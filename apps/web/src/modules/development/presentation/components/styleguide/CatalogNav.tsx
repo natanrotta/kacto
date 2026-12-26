@@ -20,7 +20,6 @@ import {
 } from "@/shared/components/icons";
 import {
   componentCount,
-  firstPage,
   useCatalog,
   type sections,
 } from "../../hooks/useCatalog";
@@ -159,18 +158,20 @@ export function CatalogNav({ active, inputRef, onSelect }: SidebarProps) {
   }, [onSelect]);
   return (
     <Flex direction="column" h="full" minH={0} bg="bg.subtle">
-      <Flex gap={3} align="center" px={5} h={20} flexShrink={0}>
-        <Link to={firstPage} onClick={select}>
-          <Image src="/pingo-icon.svg" alt="Pingo" boxSize={9} />
-        </Link>
-        <Box>
-          <Text fontSize="lg" fontWeight="semibold">
-            Pingo
-          </Text>
-          <Text color="text.muted" fontSize="xs">
-            Style guide
-          </Text>
-        </Box>
+      <Flex align="center" px={5} h={20} flexShrink={0}>
+        <Flex asChild gap={3} align="center" borderRadius="md">
+          <Link to={ROUTE_PATHS.devices} title={t("back")}>
+            <Image src="/pingo-icon.svg" alt="" boxSize={9} />
+            <Box>
+              <Text fontSize="lg" fontWeight="semibold">
+                Pingo
+              </Text>
+              <Text color="text.muted" fontSize="xs">
+                Style guide
+              </Text>
+            </Box>
+          </Link>
+        </Flex>
       </Flex>
       <Box px={4} pb={4}>
         <FilterBar

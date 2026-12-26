@@ -153,3 +153,19 @@ test("uses the full guide panel with the same gutters as the toolbar", async ({
     expect(strip?.width).toBeCloseTo(panel.width - 2 * gutter, 0);
   }
 });
+
+test("returns to the app from the guide logo and the mobile brand text", async ({
+  page,
+}) => {
+  const brand = page.getByRole("link", { name: "Pingo Style guide" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dev/styleguide/fundamentos/colors");
+  await brand.locator("img").click();
+  await expect(page).toHaveURL(/\/devices$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/styleguide");
+  await page.getByRole("button", { name: "Biblioteca" }).click();
+  await brand.getByText("Pingo", { exact: true }).click();
+  await expect(page).toHaveURL(/\/devices$/);
+});
