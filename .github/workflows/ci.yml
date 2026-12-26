@@ -45,8 +45,10 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      # Keep the API's wall-clock assertions free of competing browser DOM
+      # workers. Vitest still runs files in parallel within each workspace.
       - name: Unit tests
-        run: yarn test
+        run: yarn test --concurrency=1
 
       # Production bundle of the web app. The build also fails if a dev-only
       # module (the /dev/styleguide gallery) leaks into a chunk.
