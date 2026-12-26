@@ -56,20 +56,25 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    | Project name | `pingo` (the same as `name` in `wrangler.jsonc`) |
    | Build command | `yarn build:web` |
    | Deploy command | `npx wrangler deploy` |
-   | Preview command | `npx wrangler preview` (not used) |
-   | Enable Preview builds | off |
+   | Preview command | `npx wrangler preview` |
+   | Enable Preview builds | on |
    | Protect with Cloudflare Access | off |
    | Advanced settings › build variable `VITE_API_URL` | `https://api.<domain>/api` |
    | Optional build variables | `VITE_GOOGLE_CLIENT_ID`, `VITE_BUGSNAG_API_KEY` |
 
    They have to be **build** variables: Vite reads them during the build, so a change needs a new build. The production
    branch is `main`. Node comes from `.nvmrc`, and Yarn from `packageManager` in `package.json`.
-   On pull requests, the GitHub Actions job packages both the version and the deployment
-   with Wrangler in dry-run mode. This does not publish a preview. If the separate
+   Branch builds use [Wrangler Previews](https://developers.cloudflare.com/workers/previews/configuration/).
+   Keep `"previews": {}` in `wrangler.jsonc` even for this static site. The assets stay at the
+   top level. Keep `workers_dev` and `preview_urls` disabled. A successful branch build
+   does not require a public URL or a change to production traffic.
+
+   The GitHub Actions job checks the preview block and runs the version upload and
+   deployment in dry-run mode. Only Cloudflare runs the actual preview. If the separate
    **Workers Builds: pingo** check fails, open its build log using the Cloudflare
    account that owns the Worker. Check the commit and distinguish dependency
-   installation, `yarn build:web`, and the preview command. If branch builds are
-   enabled, review the preview command, the build token and the Worker name in
+   installation, `yarn build:web`, and the preview command. Review the preview
+   command, the build token and the Worker name in
    **Settings → Builds**. Keep the production deploy command on `main` only.
    Do not change the production domain or publish a preview URL just to test the bundle.
 
