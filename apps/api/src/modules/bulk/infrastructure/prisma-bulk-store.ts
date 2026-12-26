@@ -14,6 +14,13 @@ import {
 import type { IJobQueue } from "@shared/provider";
 import { NotFoundError } from "@shared/error";
 export const BULK_QUEUE = "crm-bulk";
+// Timestamps have millisecond precision. Break ties by insertion order,
+// keeping pre-migration operations first and ordered by their existing IDs.
+export const bulkQueueOrder: Prisma.bulk_operationOrderByWithRelationInput[] = [
+  { created_at: "asc" },
+  { ordinal: { sort: "asc", nulls: "first" } },
+  { id: "asc" },
+];
 export const summaryColumns = {
   id: true,
   kind: true,

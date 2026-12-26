@@ -45,13 +45,35 @@ jobs:
       - name: Lint
         run: yarn lint
 
+      # Keep the API's wall-clock assertions free of competing browser DOM
+      # workers. Vitest still runs files in parallel within each workspace.
       - name: Unit tests
-        run: yarn test
+        run: yarn test --concurrency=1
 
       # Production bundle of the web app. The build also fails if a dev-only
       # module (the /dev/styleguide gallery) leaks into a chunk.
       - name: Build web
         run: yarn build:web
+
+      # Exercise the Workers packaging path without needing a Cloudflare token.
+      # The separate Cloudflare check still verifies the remote deployment.
+      - name: Validate Cloudflare Workers bundle
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          test -s apps/web/dist/index.html
+          test -s apps/web/dist/version.json
+          # Neither dry run checks the configuration required by wrangler preview.
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const ts = require(require.resolve("typescript", { paths: ["apps/web"] }));
+          const { config, error } = ts.readConfigFile("wrangler.jsonc", ts.sys.readFile);
+          assert(!error, error?.messageText);
+          assert(config.previews && typeof config.previews === "object" && !Array.isArray(config.previews),
+            "wrangler preview requires a top-level previews object in wrangler.jsonc");
+          NODE
+          npx --yes wrangler@4.177.0 versions upload --dry-run
+          npx --yes wrangler@4.177.0 deploy --dry-run
 
       # The workflows lint themselves — the same actionlint the repo runs
       # locally, from the maintainer's official image.
