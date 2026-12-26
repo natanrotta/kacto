@@ -281,6 +281,20 @@ describe("S3StorageProvider", () => {
       );
     });
 
+    it("signs the private cache policy for a versioned photo", async () => {
+      await sut.getSignedUrl("photo", 300, {
+        disposition: "inline",
+        privateMaxAgeSeconds: 300,
+      });
+      expect(mockGetSignedUrl).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          ResponseCacheControl: "private, max-age=300",
+        }),
+        { expiresIn: 300 },
+      );
+    });
+
     it("makes a download of an untrusted type, with its name", async () => {
       mockGetSignedUrl.mockResolvedValue("https://signed-url.com/file");
 

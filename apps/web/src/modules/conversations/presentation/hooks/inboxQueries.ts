@@ -50,11 +50,32 @@ export const inboxQueryOptions = (filter: InboxFilter) =>
 const filterOf = (query: Query): InboxFilter | undefined =>
   query.meta?.inboxFilter as InboxFilter | undefined;
 
-/** The lists on screen, each with its filter. */
-const activeLists = (queryClient: QueryClient) =>
+/** A refresh can already be in flight when a read is confirmed. Only
+ * protect that response. Later requests must show new incoming messages. */
+const readsDuringRefresh = new WeakMap<Query, Set<string>>();
+
+function refreshInTurn(
+  query: Query,
+  refresh: (read: Set<string>) => Promise<void>,
+) {
+  return inTurn(query, async () => {
+    const read = new Set<string>();
+    readsDuringRefresh.set(query, read);
+    try {
+      await refresh(read);
+    } finally {
+      readsDuringRefresh.delete(query);
+    }
+  });
+}
+
+const inboxLists = (
+  queryClient: QueryClient,
+  type: "active" | "all" = "active",
+) =>
   queryClient
     .getQueryCache()
-    .findAll({ queryKey: queryKeys.conversations.allChats(), type: "active" })
+    .findAll({ queryKey: queryKeys.conversations.allChats(), type })
     .flatMap((query) => {
       const filter = filterOf(query);
       return filter ? [{ query, filter }] : [];
@@ -82,15 +103,21 @@ export async function refreshInboxChats(
     });
   }
   const results = await Promise.allSettled(
-    activeLists(queryClient).map(({ query, filter }) =>
-      inTurn(query, async () => {
+    inboxLists(queryClient).map(({ query, filter }) =>
+      refreshInTurn(query, async (read) => {
         const found = await onceMore(() =>
           repositories.conversations.findInboxChats(filter, ids),
         );
         if (!(await untilIdle(queryClient, query))) return;
         queryClient.setQueryData<InboxCache<InboxListPage>>(
           query.queryKey,
-          (data) => data && patchInbox(data, found, ids),
+          (data) =>
+            data &&
+            patchInbox(
+              data,
+              found.filter((chat) => !read.has(chat.id)),
+              ids.filter((id) => !read.has(id)),
+            ),
         );
       }),
     ),
@@ -118,15 +145,23 @@ export async function refreshInboxHeads(
     queryKey: queryKeys.conversations.chatsById(),
   });
   await Promise.all(
-    activeLists(queryClient).map(({ query, filter }) =>
-      inTurn(query, async () => {
+    inboxLists(queryClient).map(({ query, filter }) =>
+      refreshInTurn(query, async (read) => {
         try {
           const head = await repositories.conversations.listInbox(filter, null);
           const receivedAt = Date.now();
           if (!(await untilIdle(queryClient, query))) return;
           queryClient.setQueryData<InboxCache<InboxListPage>>(
             query.queryKey,
-            (data) => data && mergeInboxHead(data, { ...head, receivedAt }),
+            (data) =>
+              data &&
+              mergeInboxHead(data, {
+                ...head,
+                chats: head.chats.map((chat) =>
+                  read.has(chat.id) ? clearUnread(chat) : chat,
+                ),
+                receivedAt,
+              }),
           );
         } catch {
           // Read again on the next resync.
@@ -136,36 +171,55 @@ export async function refreshInboxHeads(
   );
 }
 
-/**
- * A chat that was just read shows no unread count, at once, in every list
- * that has it; the read again that follows (`refreshInboxChats`) takes it out
- * of the "unread" tab.
- */
+const clearUnread = (chat: Chat): Chat =>
+  chat.unreadCount > 0 ? { ...chat, unreadCount: 0 } : chat;
+
+/** Update cached filters too, even when the user switched tabs while the
+ * mark was in flight. A pending page includes a copy of the old pages. */
 export function clearInboxUnread(
   queryClient: QueryClient,
   chatId: string,
 ): void {
-  const clear = (chat: Chat): Chat =>
-    chat.id === chatId && chat.unreadCount > 0
-      ? { ...chat, unreadCount: 0 }
-      : chat;
-  for (const { query } of activeLists(queryClient)) {
-    queryClient.setQueryData<InboxCache<InboxListPage>>(
-      query.queryKey,
-      (data) =>
-        data && {
-          ...data,
-          pages: data.pages.map((page) =>
-            page.chats.some((chat) => chat.id === chatId)
-              ? { ...page, chats: page.chats.map(clear) }
-              : page,
-          ),
+  for (const { query, filter } of inboxLists(queryClient, "all")) {
+    readsDuringRefresh.get(query)?.add(chatId);
+    const clear = () => {
+      queryClient.setQueryData<InboxCache<InboxListPage>>(
+        query.queryKey,
+        (data) => {
+          if (
+            !data?.pages.some((page) =>
+              page.chats.some((chat) => chat.id === chatId),
+            )
+          ) {
+            return undefined;
+          }
+          if (filter.tab === "unread" && !query.isActive()) {
+            return patchInbox(data, [], [chatId]);
+          }
+          return {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              chats: page.chats.map((chat) =>
+                chat.id === chatId ? clearUnread(chat) : chat,
+              ),
+            })),
+          };
         },
-    );
+      );
+      // A local write must not make the rest of an inactive list fresh.
+      if (!query.isActive()) query.invalidate();
+    };
+    clear();
+    if (query.state.fetchStatus === "fetching") {
+      void untilIdle(queryClient, query).then((idle) => {
+        if (idle) clear();
+      });
+    }
   }
   queryClient.setQueryData<Chat | null>(
     queryKeys.conversations.chat(chatId),
-    (chat) => chat && clear(chat),
+    (chat) => chat && clearUnread(chat),
   );
 }
 
@@ -181,7 +235,7 @@ export function setInboxAssignee(
 ): void {
   const assign = (chat: Chat): Chat =>
     chat.id === chatId ? { ...chat, assignee } : chat;
-  for (const { query } of activeLists(queryClient)) {
+  for (const { query } of inboxLists(queryClient)) {
     queryClient.setQueryData<InboxCache<InboxListPage>>(
       query.queryKey,
       (data) =>

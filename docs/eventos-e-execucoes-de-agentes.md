@@ -59,7 +59,7 @@ O catálogo tem **50 fatos de conta**, **43 opções de escuta do agente** e **2
 |---|---|---|
 | `contact.` | `created` com source, `updated` com fields, customFields e template quando aplicáveis, `tagged/untagged` com tags, `merged` com fromContactId, `deleted` sem extras | Responsáveis por negócios abertos e chats do contato, ou alcance sem responsável |
 | `deal.` | `created` com IDs e nomes de pipeline e etapa, `updated` com valueCents de/para e campos personalizados, `tagged/untagged` com tags, `stage_moved` com etapas de/para, `won` sem extras, `lost` com reason, `reopened` com etapa | Responsável pelo negócio, ou alcance do pipeline |
-| `deal.` | `assigned` com from, to e taken, `removed` com nomes de pipeline e etapa, `stalled` com etapa, stageEnteredAt e stalledDays, `note_added` com noteId | Inclui o responsável anterior na transferência |
+| `deal.` | `assigned` com from, to e taken, `removed` com nomes de pipeline e etapa, `note_added` com noteId | Inclui o responsável anterior na transferência |
 | `lead.` | `received` mesmo quando há reuso. webhookId, webhookName, contact, deal possivelmente nulo e assignment entre assigned, kept, unavailable e none | Assunto negócio ou contato quando não há negócio |
 | `chat.` | `started` com by, `assigned` com from, to e taken, `updated` com fields, `deleted`. Base chatId, channel, deviceId e isGroup quando conhecidos | Atribuição do chat, vínculos do contato na abertura, escopo do dispositivo |
 | `chat.message_` | `received/sent/delivered/read/failed/edited/deleted/reacted` com base do chat, messageId, messageType e by. Falha informa reason. Reação inclui removed e permite ID e tipo nulos | Chat atribuído ou negócios do contato se livre. Grupos ficam fora da expansão para sem responsável |

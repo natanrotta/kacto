@@ -6,7 +6,6 @@ import { startCustomFieldErasureJobs } from "@modules/custom-fields/infrastructu
 import { startCustomFieldRolloutJobs } from "@modules/custom-fields/infrastructure/job/custom-field-rollout.job";
 import { startDeviceProfileJobs } from "@modules/devices/infrastructure/job/device-profile.job";
 import { startEmailSendJobs } from "@modules/email-marketing/infrastructure/job/email-sends.job";
-import { startStalledDealJobs } from "@modules/pipeline/infrastructure/job/stalled-deals.job";
 import { startReplyJobs } from "@modules/replies/infrastructure/job/replies.job";
 import { startContactImportJobs } from "@modules/contacts/infrastructure/job/contact-imports.job";
 import { startActionNoticeJobs } from "@modules/ai-actions/infrastructure/job/action-notice.job";
@@ -71,9 +70,6 @@ vi.mock(
 vi.mock("@modules/devices/infrastructure/job/device-profile.job", () => ({
   startDeviceProfileJobs: vi.fn(async () => undefined),
 }));
-vi.mock("@modules/pipeline/infrastructure/job/stalled-deals.job", () => ({
-  startStalledDealJobs: vi.fn(async () => undefined),
-}));
 vi.mock("@modules/replies/infrastructure/job/replies.job", () => ({
   startReplyJobs: vi.fn(async () => undefined),
 }));
@@ -121,7 +117,6 @@ describe("startBackgroundJobs", () => {
       startDeviceProfileJobs,
       startReplyJobs,
       startBulkJobs,
-      startStalledDealJobs,
       startContactImportJobs,
       startCustomFieldRolloutJobs,
       startCustomFieldErasureJobs,
@@ -131,9 +126,7 @@ describe("startBackgroundJobs", () => {
     ]) {
       expect(start).toHaveBeenCalledExactlyOnceWith(
         queue,
-        ...(start === startReplyJobs || start === startStalledDealJobs
-          ? []
-          : [expect.anything()]),
+        ...(start === startReplyJobs ? [] : [expect.anything()]),
       );
     }
     // Ações da IA is handed how to hear the events of the devices.

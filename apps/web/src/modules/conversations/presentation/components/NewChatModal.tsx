@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import { Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { SelectField } from "@/shared/components/forms/SelectField";
@@ -51,6 +51,7 @@ export function NewChatModal({
   const [error, setError] = useState<string | undefined>();
   const { recents, addRecipient, removeRecipient } = useRecentRecipients();
   const start = useStartChat();
+  const started = useRef(false);
 
   const digits = toInternationalDigits(phone);
   const isValid = E164_DIGITS.test(digits);
@@ -73,6 +74,7 @@ export function NewChatModal({
       {
         onSuccess: (chat) => {
           addRecipient(phone);
+          started.current = true;
           onStarted(chat);
           close();
         },
@@ -92,6 +94,13 @@ export function NewChatModal({
     <AppModal
       isOpen={isOpen}
       onClose={close}
+      finalFocusEl={() => {
+        if (!started.current) return null;
+        started.current = false;
+        return document.querySelector<HTMLTextAreaElement>(
+          '[data-cy="chat-conversation"] [data-cy="composer-field"]:enabled',
+        );
+      }}
       title={t("newChat.title")}
       primaryActionLabel={t("newChat.submit")}
       onPrimaryAction={() => submit()}

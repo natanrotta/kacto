@@ -202,7 +202,8 @@ export function ChatConversation({
    *  asked, else its line (the bar is gone while the message is deleted). */
   const returnFocus = useRef<HTMLElement | null>(null);
   const returnLine = useRef<HTMLElement | null>(null);
-  const [focusRequest, setFocusRequest] = useState(0);
+  // InboxPage mounts a new conversation for each chat. Focus once on open.
+  const [focusRequest, setFocusRequest] = useState(1);
 
   // Only while the message can still be answered (not deleted, the window
   // open); once it cannot, the quote is gone for good, so a window that

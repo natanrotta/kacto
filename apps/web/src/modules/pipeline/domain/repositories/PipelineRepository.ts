@@ -56,9 +56,6 @@ export interface PipelineRepository {
   getPipeline(id: string, signal?: AbortSignal): Promise<PipelineDetail>;
   createPipeline(input: CreatePipelineInput): Promise<PipelineDetail>;
   updatePipeline(id: string, input: UpdatePipelineInput): Promise<Pipeline>;
-  /** After how many days in a stage a deal is told as stalled; null tells
-   *  nothing (ADMIN only). */
-  setStalledDays(id: string, days: number | null): Promise<Pipeline>;
   /** Every stage between Base and Concluído, in order; a deleted stage's
    *  deals go to Base. */
   savePipelineStages(

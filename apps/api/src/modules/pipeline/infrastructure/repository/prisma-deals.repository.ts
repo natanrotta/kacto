@@ -32,7 +32,6 @@ import type {
   DealsReport,
   IDealsRepository,
   ImportedDeal,
-  StalledDeal,
   UpdateDealData,
 } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import { sortsByPosition } from "@modules/pipeline/domain/value-object/deal-cursor";
@@ -878,53 +877,6 @@ export class PrismaDealsRepository implements IDealsRepository {
         });
         return row ? { deal: this.toEntity(row), claimed: count > 0 } : null;
       });
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
-  }
-
-  async markStalledInternal(now: Date, limit: number): Promise<StalledDeal[]> {
-    try {
-      const marked = await dealClient().$queryRaw<
-        { id: string; stage_name: string; stalled_days: number }[]
-      >`
-        WITH late AS (
-          SELECT d.id, s.name AS stage_name, p.stalled_days
-          FROM pipeline p
-          JOIN deal d ON d.pipeline_id = p.id AND d.status = 'OPEN'
-          JOIN pipeline_stage s ON s.id = d.stage_id
-          WHERE p.stalled_days IS NOT NULL
-            AND d.stage_entered_at
-              <= ${now}::timestamp - make_interval(days => p.stalled_days)
-            AND d.stalled_entered_at IS DISTINCT FROM d.stage_entered_at
-            AND EXISTS (SELECT 1 FROM account_feature f
-              WHERE f.account_id = p.account_id AND f.key = 'PIPELINE')
-          ORDER BY p.account_id, p.id, d.stage_entered_at, d.id
-          LIMIT ${limit}
-          FOR NO KEY UPDATE OF d SKIP LOCKED)
-        UPDATE deal d SET stalled_entered_at = d.stage_entered_at
-        FROM late WHERE d.id = late.id
-        RETURNING d.id, late.stage_name, late.stalled_days`;
-      if (marked.length === 0) return [];
-      const known = new Map(marked.map((row) => [row.id, row]));
-      const rows = await dealClient().deal.findMany({
-        where: { id: { in: marked.map(({ id }) => id) } },
-        orderBy: [
-          { account_id: "asc" },
-          { pipeline_id: "asc" },
-          { stage_entered_at: "asc" },
-          { id: "asc" },
-        ],
-        include,
-      });
-      return rows.map((row) => ({
-        accountId: row.account_id,
-        deal: this.toEntity(row),
-        stageId: row.stage_id,
-        stageName: known.get(row.id)?.stage_name ?? "",
-        stageEnteredAt: row.stage_entered_at,
-        stalledDays: known.get(row.id)?.stalled_days ?? 0,
-      }));
     } catch (error) {
       throw mapPrismaError(error);
     }

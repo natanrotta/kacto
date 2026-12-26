@@ -336,14 +336,11 @@ describe("createWhatsAppMcpHandler", () => {
       expect(await promptsOf()).toEqual([]);
     });
 
-    it("give their text, with the arguments they take", async () => {
-      const prompt = MCP_PROMPTS.find(({ argsSchema }) => argsSchema)!;
-      const [argument] = Object.keys(prompt.argsSchema!.properties);
+    it.each(MCP_PROMPTS)("returns the text of $name", async (prompt) => {
       const { messages } = await list("prompts/get", { access, agent }, false, {
         name: prompt.name,
-        arguments: { [argument!]: "3" },
       });
-      expect(messages).toEqual(prompt.get({ [argument!]: "3" }).messages);
+      expect(messages).toEqual(prompt.get().messages);
     });
   });
 

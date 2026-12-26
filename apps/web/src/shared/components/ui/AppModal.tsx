@@ -46,6 +46,8 @@ const MAX_HEIGHT = "min(760px, calc(100dvh - 4rem))";
 interface AppModalProps extends PropsWithChildren {
   isOpen: boolean;
   onClose: () => void;
+  /** Where to return focus when the dialog closes. */
+  finalFocusEl?: () => HTMLElement | null;
   title: string;
   /** The supporting line under the title. */
   description?: string;
@@ -121,6 +123,7 @@ interface AppModalProps extends PropsWithChildren {
 export function AppModal({
   isOpen,
   onClose,
+  finalFocusEl,
   title,
   description,
   titleIcon,
@@ -191,6 +194,7 @@ export function AppModal({
     // only the close transition to `onClose` keeps the v2 contract exactly.
     <DialogRoot
       open={isOpen}
+      finalFocusEl={finalFocusEl}
       initialFocusEl={
         primaryActionFormId || submitOnEnter ? initialFocus : undefined
       }

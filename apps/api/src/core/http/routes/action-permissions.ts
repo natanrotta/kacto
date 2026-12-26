@@ -28,7 +28,6 @@ for (const answer of ["approve", "confirm", "retry"]) {
   routes.post("/ai/actions/:id/" + answer, aiAdmin);
 }
 routes.use("/ai/notifications", aiAdmin);
-routes.put("/pipeline/pipelines/:id/stalled", requireFeature("PIPELINE", true));
 routes.get("/pipeline/webhooks/assignees", leadAdmin);
 routes.put("/pipeline/webhooks/:id/assignee", leadAdmin);
 routes.post("/official/templates/sync", requireFeature("TEMPLATES", true));

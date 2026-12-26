@@ -1,4 +1,4 @@
-import { ACCOUNT_EVENT_TYPES } from "@pingo/shared-types";
+import { WEBHOOK_EVENT_TYPES } from "@pingo/shared-types";
 import {
   CreateAccountWebhookDTOSchema,
   EventOperationsQuerySchema,
@@ -28,7 +28,7 @@ describe("the bodies of the account's webhooks", () => {
     expect(
       CreateAccountWebhookDTOSchema.safeParse({
         ...body,
-        eventTypes: ACCOUNT_EVENT_TYPES,
+        eventTypes: WEBHOOK_EVENT_TYPES,
       }).success,
     ).toBe(true);
   });
@@ -36,6 +36,7 @@ describe("the bodies of the account's webhooks", () => {
   it.each([
     { ...body, url: "http://e.com/hook" },
     { ...body, eventTypes: [] },
+    { ...body, eventTypes: ["deal.stalled"] },
     { ...body, eventTypes: ["deal.exploded"] },
     { ...body, pipelineIds: ["p1"] },
     { ...body, secret: "mine" },

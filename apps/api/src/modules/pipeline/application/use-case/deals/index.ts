@@ -1,5 +1,4 @@
 export { AddDealNoteUseCase } from "./add-deal-note.use-case";
-export { AnnounceStalledDealsUseCase } from "./announce-stalled-deals.use-case";
 export { AssignDealUseCase } from "./assign-deal.use-case";
 export { ClaimDealForAgentUseCase } from "./claim-deal-for-agent.use-case";
 export { CreateDealUseCase } from "./create-deal.use-case";

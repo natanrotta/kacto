@@ -41,7 +41,7 @@ describe("ReadDeviceAvatarUseCase", () => {
     expect(storage.getSignedUrl).toHaveBeenCalledWith(
       "avatars/a/d/device/v1",
       300,
-      { disposition: "inline" },
+      { disposition: "inline", privateMaxAgeSeconds: 300 },
     );
   });
 

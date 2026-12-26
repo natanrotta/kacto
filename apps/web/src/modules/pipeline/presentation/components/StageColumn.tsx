@@ -138,6 +138,7 @@ export const StageColumn = memo(function StageColumn({
   return (
     <Stack
       as="section"
+      ref={setNodeRef}
       aria-label={stage.name}
       flex={`0 0 ${COLUMN_WIDTH}`}
       gap="1"
@@ -233,10 +234,7 @@ export const StageColumn = memo(function StageColumn({
         ) : null}
       </Flex>
       <Stack
-        ref={(element: HTMLDivElement | null) => {
-          list.current = element;
-          setNodeRef(element);
-        }}
+        ref={list}
         position="relative"
         gap="2"
         overflowY="auto"

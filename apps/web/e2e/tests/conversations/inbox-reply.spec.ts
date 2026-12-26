@@ -60,11 +60,30 @@ test.describe("Inbox Reply", () => {
     inboxPage = new InboxPage(page);
   });
 
+  test("lets the user type immediately after starting a chat", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED");
+    await page.route("**/api/chats", (route) =>
+      route.fulfill({ json: { ok: true, data: CHAT } }),
+    );
+    await inboxPage.goto();
+    await page.getByTestId("inbox-new-chat").click();
+    const phone = page.getByTestId("new-chat-phone");
+    await phone.fill("11988880000");
+    await phone.press("Enter");
+    await expect(page.getByTestId("new-chat-form")).toBeHidden();
+    await expect(inboxPage.replyInput).toBeFocused();
+    await page.keyboard.type("Oi");
+    await expect(inboxPage.replyInput).toHaveValue("Oi");
+  });
+
   test("opens at the newest message, in reading order", async ({ page }) => {
     await mockInbox(page, "CONNECTED");
     await inboxPage.goto();
     await inboxPage.openChat(CHAT.name);
 
+    await expect(inboxPage.replyInput).toBeFocused();
     await expect(
       inboxPage.thread.getByText("Mensagem número 30", { exact: true }),
     ).toBeInViewport();

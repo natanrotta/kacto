@@ -97,9 +97,14 @@ export function useDeviceDetail(id: string) {
     },
     Boolean(id),
   );
-  return useQuery({
+  return useQuery<Device>({
     queryKey: queryKeys.devices.detail(id),
     queryFn: ({ signal }) => repositories.devices.getById(id, signal),
+    // The list has the same device shape, including the versioned photo.
+    placeholderData: () =>
+      queryClient
+        .getQueryData<Device[]>(queryKeys.devices.list())
+        ?.find((device) => device.id === id),
     enabled: Boolean(id),
     refetchInterval: (query) =>
       query.state.data?.profile.refreshing

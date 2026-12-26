@@ -123,7 +123,12 @@ export class DeviceController {
     const photo = await container
       .resolve(ReadDeviceAvatarUseCase)
       .execute(req.auth.accountId, id);
-    const response = res.set("Cache-Control", "private, no-store");
+    // A new photo has a new URL. A signed redirect can have only 60s left.
+    const maxAge = typeof photo === "string" ? 30 : 86400;
+    const response = res.set(
+      "Cache-Control",
+      req.query?.["v"] ? `private, max-age=${maxAge}` : "private, no-store",
+    );
     if (typeof photo === "string") {
       response.redirect(302, photo);
       return;

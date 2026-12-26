@@ -15,7 +15,6 @@ describe("Pipeline", () => {
       groupId: "group-1",
       name: "Inbound",
       position: 0,
-      stalledDays: null,
     });
   });
 });

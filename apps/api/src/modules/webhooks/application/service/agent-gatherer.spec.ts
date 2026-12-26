@@ -159,7 +159,7 @@ describe("AgentGatherer", () => {
     for (const work of works) expect(work.dueAt).toEqual(after(2000));
   });
 
-  it("a lead with nobody, or a stalled deal, wakes who looks after its pipeline", async () => {
+  it("a lead with nobody or a deal update wakes who looks after its pipeline", async () => {
     const { gather } = setup(
       { id: "g1", reach: unassigned({ pipelineIds: ["p1"] }) },
       { id: "g2", reach: unassigned({ pipelineIds: ["p2"] }) },
@@ -167,8 +167,8 @@ describe("AgentGatherer", () => {
     );
     const works = await gather([
       event("lead.received", { contactId: "c1", pipelineId: "p1" }),
-      event("deal.stalled"),
-      event("deal.stalled", { dealId: "d2", assignee: agentRef("g3") }),
+      event("deal.updated"),
+      event("deal.updated", { dealId: "d2", assignee: agentRef("g3") }),
     ]);
     expect(heard(works)).toEqual([
       ["g1", "contact:c1", 1],

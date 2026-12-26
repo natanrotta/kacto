@@ -108,7 +108,7 @@ export function ChatComposer({
     (message !== "" || (hasFile && upload.media !== null));
 
   useEffect(() => {
-    if (focusRequest > 0) fieldRef.current?.focus();
+    if (focusRequest > 0) fieldRef.current?.focus({ preventScroll: true });
   }, [focusRequest]);
 
   // The newest draft: an answer can take a moment, and what is typed meanwhile

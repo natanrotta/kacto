@@ -43,6 +43,7 @@ export class ReadDeviceAvatarUseCase {
         this.storage,
         key,
         AVATAR_LINK_SECONDS,
+        { privateMaxAgeSeconds: AVATAR_LINK_SECONDS },
       );
     }
 

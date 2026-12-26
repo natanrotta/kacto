@@ -17,7 +17,6 @@ import { startActionWebhookJobs } from "@modules/ai-actions/infrastructure/job/a
 import { startAgentWorkJobs } from "@modules/ai-actions/infrastructure/job/agent-works.job";
 import { startAiActionJobs } from "@modules/ai-actions/infrastructure/job/ai-actions.job";
 import type { IDeviceEventsListener } from "@modules/events/domain/provider/device-events-listener.interface";
-import { startStalledDealJobs } from "@modules/pipeline/infrastructure/job/stalled-deals.job";
 import { startReplyJobs } from "@modules/replies/infrastructure/job/replies.job";
 import { startAccountEventJobs } from "@modules/webhooks/infrastructure/job/account-events.job";
 import { startWebhookJobs } from "@modules/webhooks/infrastructure/job/webhook.job";
@@ -32,8 +31,8 @@ import { startDaily } from "./daily";
  * and runs once in whichever process takes it, so it is safe with several
  * processes and a restart loses nothing. Periodic sweeps cover deferred events, webhooks, the
  * waiting chats, what is left of the accounts' events and what time changes in
- * the actions and in the queues of the agents (every minute), the stalled deals
- * (every hour), and the daily tasks. A queue that
+ * the actions and in the queues of the agents (every minute),
+ * and the daily tasks. A queue that
  * does not start is fatal: the process exits, to be started again.
  */
 export function startBackgroundJobs(): () => Promise<void> {
@@ -50,7 +49,6 @@ export function startBackgroundJobs(): () => Promise<void> {
     await startDeviceProfileJobs(queue, logger);
     await startReplyJobs(queue);
     await startBulkJobs(queue, logger);
-    await startStalledDealJobs(queue);
     await startContactImportJobs(queue, logger);
     await startCustomFieldRolloutJobs(queue, logger);
     await startCustomFieldErasureJobs(queue, logger);

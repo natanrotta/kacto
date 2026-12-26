@@ -198,31 +198,46 @@ describe("DeviceController", () => {
       send: vi.fn(),
     };
     await controller.avatar(
-      { params: { id: "d" }, auth: { accountId: "a" } } as unknown as Request,
+      {
+        params: { id: "d" },
+        query: { v: "v2" },
+        auth: { accountId: "a" },
+      } as unknown as Request,
       res as unknown as Response,
+    );
+    expect(res.set).toHaveBeenCalledWith(
+      "Cache-Control",
+      "private, max-age=86400",
     );
     expect(res.type).toHaveBeenCalledWith("image/webp");
     expect(res.send).toHaveBeenCalledWith(data);
   });
 
-  it("avatar redirects to a link that no cache keeps", async () => {
-    mockExecute.mockResolvedValue("https://storage.test/photo?sig=1");
-    const redirect = vi.fn();
-    const set = vi.fn().mockReturnValue({ redirect });
-    const req = {
-      params: { id: "d1" },
-      auth: { userId: "u-1", accountId: "acc-1" },
-    } as unknown as Request;
+  it.each([
+    ["v1", "private, max-age=30"],
+    [undefined, "private, no-store"],
+  ])(
+    "caches a signed redirect briefly only for a versioned photo (%s)",
+    async (v, policy) => {
+      mockExecute.mockResolvedValue("https://storage.test/photo?sig=1");
+      const redirect = vi.fn();
+      const set = vi.fn().mockReturnValue({ redirect });
+      const req = {
+        query: { v },
+        params: { id: "d1" },
+        auth: { userId: "u-1", accountId: "acc-1" },
+      } as unknown as Request;
 
-    await controller.avatar(req, { set } as unknown as Response);
+      await controller.avatar(req, { set } as unknown as Response);
 
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1");
-    expect(set).toHaveBeenCalledWith("Cache-Control", "private, no-store");
-    expect(redirect).toHaveBeenCalledWith(
-      302,
-      "https://storage.test/photo?sig=1",
-    );
-  });
+      expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1");
+      expect(set).toHaveBeenCalledWith("Cache-Control", policy);
+      expect(redirect).toHaveBeenCalledWith(
+        302,
+        "https://storage.test/photo?sig=1",
+      );
+    },
+  );
 
   it("disconnect and unlink → 200 with the status", async () => {
     mockExecute.mockResolvedValue({ id: "d1", status: "DISCONNECTED" });

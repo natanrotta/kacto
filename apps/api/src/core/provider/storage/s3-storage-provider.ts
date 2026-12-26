@@ -250,7 +250,12 @@ export class S3StorageProvider implements IStorageProvider {
   async getSignedUrl(
     key: string,
     expiresInSeconds = 3600,
-    { disposition, fileName, contentType }: SignedUrlOptions = {},
+    {
+      disposition,
+      fileName,
+      contentType,
+      privateMaxAgeSeconds,
+    }: SignedUrlOptions = {},
   ): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
@@ -261,6 +266,9 @@ export class S3StorageProvider implements IStorageProvider {
           : disposition,
       }),
       ...(contentType && { ResponseContentType: contentType }),
+      ...(privateMaxAgeSeconds && {
+        ResponseCacheControl: `private, max-age=${privateMaxAgeSeconds}`,
+      }),
     });
 
     return getSignedUrl(this.client, command, { expiresIn: expiresInSeconds });

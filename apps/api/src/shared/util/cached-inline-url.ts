@@ -32,9 +32,13 @@ export async function cachedInlineUrl(
   storage: IStorageProvider,
   storageKey: string,
   linkSeconds: number,
+  { privateMaxAgeSeconds }: { privateMaxAgeSeconds?: number } = {},
 ): Promise<string> {
   const sign = (): Promise<string> =>
-    storage.getSignedUrl(storageKey, linkSeconds, { disposition: "inline" });
+    storage.getSignedUrl(storageKey, linkSeconds, {
+      disposition: "inline",
+      ...(privateMaxAgeSeconds && { privateMaxAgeSeconds }),
+    });
   const ttl = linkSeconds - MIN_LINK_LEFT_SECONDS;
   // Too short a link to share: sign every time.
   if (ttl <= 0) return sign();

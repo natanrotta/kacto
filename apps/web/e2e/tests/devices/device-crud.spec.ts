@@ -67,7 +67,7 @@ test.describe("Device Create", () => {
   });
 });
 
-test.describe("Device Webhook Edit", () => {
+test.describe("Device Detail", () => {
   let detailPage: DeviceDetailPage;
   let deviceId: string;
 
@@ -93,6 +93,44 @@ test.describe("Device Webhook Edit", () => {
     await detailPage.devicesBreadcrumb.click();
 
     await expect(page).toHaveURL(/\/devices$/);
+  });
+
+  test("reuses the uploaded photo from the private cache until it changes", async ({
+    page,
+  }) => {
+    const file = {
+      name: "avatar.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    };
+    const upload = async () => {
+      const photo = page.waitForResponse((response) =>
+        response.url().includes(`/devices/${deviceId}/avatar?v=`),
+      );
+      await page.getByTestId("device-image-input").setInputFiles(file);
+      const response = await photo;
+      expect(response.headers()["cache-control"]).toBe(
+        "private, max-age=86400",
+      );
+      await expect(
+        page.getByTestId("device-avatar").locator("img").first(),
+      ).toBeVisible();
+      return response.url();
+    };
+
+    const first = await upload();
+    const cached = await page.evaluate(async (url) => {
+      const response = await fetch(url, {
+        cache: "only-if-cached",
+        mode: "same-origin",
+      });
+      return response.ok && (await response.blob()).size;
+    }, first);
+    expect(cached).toBe(file.buffer.length);
+    expect(await upload()).not.toEqual(first);
   });
 
   test("saves a webhook URL and keeps it after reload", async ({ page }) => {

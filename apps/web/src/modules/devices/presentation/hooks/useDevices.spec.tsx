@@ -263,6 +263,21 @@ describe("useDevicesList", () => {
 });
 
 describe("useDeviceDetail", () => {
+  it("shows the listed photo immediately and accepts the detail's new version", async () => {
+    const cached = makeDevice("b", { avatarUrl: "/devices/b/avatar?v=1" });
+    queryClient.setQueryData(queryKeys.devices.list(), [deviceA, cached]);
+    const fresh = makeDevice("b", { avatarUrl: "/devices/b/avatar?v=2" });
+    devicesRepository.getById.mockResolvedValue(fresh);
+    const { result } = renderHook(() => useDeviceDetail("b"), {
+      wrapper: createWrapper(queryClient),
+    });
+    expect(result.current.data?.avatarUrl).toBe(cached.avatarUrl);
+    expect(result.current.isPlaceholderData).toBe(true);
+    await waitFor(() =>
+      expect(result.current.data?.avatarUrl).toBe(fresh.avatarUrl),
+    );
+  });
+
   it("loads the device by id", async () => {
     devicesRepository.getById.mockResolvedValue(deviceB);
 

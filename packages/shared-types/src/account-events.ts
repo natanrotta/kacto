@@ -51,7 +51,7 @@ export const EMAIL_EVENT_TYPES = [
 
 export type EmailEventType = (typeof EMAIL_EVENT_TYPES)[number];
 
-export const ACCOUNT_EVENT_TYPES = [
+export const WEBHOOK_EVENT_TYPES = [
   "contact.created",
   "contact.updated",
   "contact.tagged",
@@ -68,8 +68,6 @@ export const ACCOUNT_EVENT_TYPES = [
   "deal.reopened",
   "deal.assigned",
   "deal.removed",
-  /** In the same stage for the days its pipeline says, told once per stay. */
-  "deal.stalled",
   /** Its text is read in the deal. */
   "deal.note_added",
   /** A submission to an inbound webhook of a pipeline, even one that made
@@ -101,6 +99,12 @@ export const ACCOUNT_EVENT_TYPES = [
   "handoff.assumed",
   /** Nobody took it: a person gave it back, or the agent gave it up. */
   "handoff.closed",
+] as const;
+
+/** Retired events are still readable in the activity history. */
+export const ACCOUNT_EVENT_TYPES = [
+  ...WEBHOOK_EVENT_TYPES,
+  "deal.stalled",
 ] as const;
 
 export type AccountEventType = (typeof ACCOUNT_EVENT_TYPES)[number];

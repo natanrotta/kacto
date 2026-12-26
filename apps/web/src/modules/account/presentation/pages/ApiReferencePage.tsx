@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
   ACCOUNT_EVENT_KINDS,
-  ACCOUNT_EVENT_TYPES,
+  WEBHOOK_EVENT_TYPES,
   accountEventKind,
   SAMPLE_BATCH_COMPLETED,
   sampleAccountEvent,
@@ -43,7 +43,7 @@ const SURFACES = ["rest", "mcp", "events"] as const;
 type Surface = (typeof SURFACES)[number];
 
 /** Every event, and the mass operation that tells many at once. */
-const EVENT_COUNT = ACCOUNT_EVENT_TYPES.length + 1;
+const EVENT_COUNT = WEBHOOK_EVENT_TYPES.length + 1;
 
 /** The send examples share one route: count each method and path once. */
 const REST_ROUTE_COUNT = new Set(
@@ -149,7 +149,7 @@ export function ApiReferencePage() {
     () =>
       ACCOUNT_EVENT_KINDS.map((kind) => ({
         kind,
-        events: ACCOUNT_EVENT_TYPES.filter(
+        events: WEBHOOK_EVENT_TYPES.filter(
           (type) =>
             accountEventKind(type) === kind &&
             matches(query, type, tw(`events.${type}`)),

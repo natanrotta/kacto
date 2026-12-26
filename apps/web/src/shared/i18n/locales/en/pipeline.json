@@ -321,9 +321,7 @@
     "stages": "Edit stages",
     "stagesHint": "Column names, colors and order",
     "webhooks": "Webhooks",
-    "webhooksHint": "Contacts coming in on their own",
-    "stalled": "Stalled deals",
-    "stalledHint": "Tells you when a deal is not moving"
+    "webhooksHint": "Contacts coming in on their own"
   },
   "webhooks": {
     "title": "Inbound webhooks",
@@ -501,16 +499,5 @@
       "failed": "Could not load the assignees.",
       "contactHint": "Recorded as who each lead is with. If it is an agent, it is told of each one."
     }
-  },
-  "stalled": {
-    "title": "Stalled deals",
-    "description": "When a deal stays too long in the same stage, it goes into the history and to the agent it is with.",
-    "days": "Days in the same stage",
-    "placeholder": "No warning",
-    "hint": "Leave it empty for no warning. It is sent once per stage.",
-    "range": "Use 1 to {{max}} days.",
-    "save": "Save",
-    "saved": "Stalled deal warning saved.",
-    "off": "Stalled deal warning turned off."
   }
 }

@@ -108,6 +108,9 @@ function buildApiEnv(): NodeJS.ProcessEnv {
     // Keep external integrations and passwordless login off in the test API.
     WHATSAPP_ENABLED: "false",
     RESEND_API_KEY: "",
+    AWS_ACCESS_KEY_ID: "",
+    AWS_SECRET_ACCESS_KEY: "",
+    AWS_S3_BUCKET: "",
     DEV_QUICK_LOGIN_ENABLED: "false",
     // The auth specs hit the IP-keyed auth limiter more than its default (10 /
     // 15 min) allows across one run.

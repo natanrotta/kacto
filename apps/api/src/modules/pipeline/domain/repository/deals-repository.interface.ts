@@ -34,16 +34,6 @@ export interface CreateDealData {
   customFields?: NewRecordFields | undefined;
 }
 
-/** A deal that has just become stalled, with the names of the moment. */
-export interface StalledDeal {
-  accountId: string;
-  deal: Pick<Deal, "id" | "contactId" | "pipelineId" | "assignee">;
-  stageId: string;
-  stageName: string;
-  stageEnteredAt: Date;
-  stalledDays: number;
-}
-
 /** Set the value in cents, or clear it with null. */
 export interface UpdateDealData {
   valueCents: number | null;
@@ -278,10 +268,6 @@ export interface IDealsRepository {
     id: string,
     target: NonNullable<AssigneeTarget>,
   ): Promise<{ deal: Deal; claimed: boolean } | null>;
-  /** System-triggered: open deals in the same stage for the days their
-   *  pipeline says, of accounts with the module on, not told yet for this
-   *  stay. Marked as told here, so only inside `atomic`, with their events. */
-  markStalledInternal(now: Date, limit: number): Promise<StalledDeal[]>;
   /** Every deal of the agent is left with nobody, each with its event. How
    *  many were. */
   releaseAgentDeals(

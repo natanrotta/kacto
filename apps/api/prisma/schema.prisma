@@ -1888,9 +1888,8 @@ model pipeline {
   group_id     String
   name         String
   position     Int
-  /// Days an open deal may stay in a stage before it is stalled: 1..365
-  /// (CHECK); null tells nothing.
-  stalled_days Int?
+  /// Legacy column kept for rolling deployments.
+  stalled_days Int? @ignore
   created_at   DateTime @default(now())
   updated_at   DateTime @default(now()) @updatedAt
 
@@ -1947,9 +1946,8 @@ model deal {
   status             deal_status @default(OPEN)
   position           String
   stage_entered_at   DateTime    @default(now())
-  /// The `stage_entered_at` that `deal.stalled` was told for: another one is a
-  /// new stay, to be told again.
-  stalled_entered_at DateTime?
+  /// Legacy column kept for rolling deployments.
+  stalled_entered_at DateTime? @ignore
   /// The stage it was in when it closed, to reopen there. A single-column FK
   /// (Prisma can't SET NULL one column of a composite key): only `Deal.close`
   /// writes it, from the deal's own stage, which the composite FK keeps in the

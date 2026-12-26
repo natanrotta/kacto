@@ -321,9 +321,7 @@
     "stages": "Editar etapas",
     "stagesHint": "Nomes, cores e ordem das colunas",
     "webhooks": "Webhooks",
-    "webhooksHint": "Entrada automática de contatos",
-    "stalled": "Negócios parados",
-    "stalledHint": "Avisa quando um negócio não anda"
+    "webhooksHint": "Entrada automática de contatos"
   },
   "webhooks": {
     "title": "Webhooks de entrada",
@@ -501,16 +499,5 @@
       "failed": "Não foi possível carregar os responsáveis.",
       "contactHint": "Fica como responsável no registro de cada lead. Se for um agente, ele é avisado."
     }
-  },
-  "stalled": {
-    "title": "Negócios parados",
-    "description": "Quando um negócio fica tempo demais na mesma etapa, isso entra no histórico e vai para o agente responsável.",
-    "days": "Dias na mesma etapa",
-    "placeholder": "Sem aviso",
-    "hint": "Deixe vazio para não avisar. O aviso sai uma vez por etapa.",
-    "range": "Use de 1 a {{max}} dias.",
-    "save": "Salvar",
-    "saved": "Aviso de negócio parado salvo.",
-    "off": "Aviso de negócio parado desligado."
   }
 }

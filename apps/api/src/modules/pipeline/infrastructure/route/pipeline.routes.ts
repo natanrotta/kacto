@@ -11,7 +11,6 @@ import {
 } from "@modules/pipeline/application/dto/pipeline-group.dto";
 import {
   CreatePipelineDTOSchema,
-  SetPipelineStalledDTOSchema,
   UpdatePipelineDTOSchema,
 } from "@modules/pipeline/application/dto/pipeline.dto";
 import { SavePipelineStagesDTOSchema } from "@modules/pipeline/application/dto/pipeline-stages.dto";
@@ -86,14 +85,6 @@ pipelineRoutes.patch(
   "/pipelines/:id",
   validateRequest({ params: UuidParamSchema, body: UpdatePipelineDTOSchema }),
   asyncHandler(pipelines.update.bind(pipelines)),
-);
-pipelineRoutes.put(
-  "/pipelines/:id/stalled",
-  validateRequest({
-    params: UuidParamSchema,
-    body: SetPipelineStalledDTOSchema,
-  }),
-  asyncHandler(pipelines.setStalled.bind(pipelines)),
 );
 pipelineRoutes.put(
   "/pipelines/:id/stages",

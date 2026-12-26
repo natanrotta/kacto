@@ -1,9 +1,4 @@
-import {
-  DEFAULT_STALLED_DAYS,
-  MCP_PROMPT_TOOLS,
-  MCP_PROMPTS,
-  stalledDaysOf,
-} from "./mcp-prompts";
+import { MCP_PROMPT_TOOLS, MCP_PROMPTS } from "./mcp-prompts";
 import { REPORTS_TOOLS } from "./reports-tools.service";
 
 const textOf = (name: string, args?: Record<string, unknown>): string => {
@@ -19,10 +14,9 @@ const namedIn = (text: string): string[] => [
 ];
 
 describe("MCP_PROMPTS", () => {
-  it("are the three ready commands", () => {
+  it("lists the ready commands", () => {
     expect(MCP_PROMPTS.map(({ name, title }) => [name, title])).toEqual([
       ["daily_summary", "Resumo do dia"],
-      ["follow_up_stalled", "Follow-up dos parados"],
       ["answer_waiting", "Responder quem espera"],
     ]);
   });
@@ -67,47 +61,5 @@ describe("MCP_PROMPTS", () => {
     );
     expect(reports.length).toBeGreaterThan(0);
     for (const name of reports) expect(served).toContain(name);
-  });
-
-  it("only follow_up_stalled takes an argument: the days, optional, as text", () => {
-    expect(
-      MCP_PROMPTS.filter(({ argsSchema }) => argsSchema).map(
-        ({ name }) => name,
-      ),
-    ).toEqual(["follow_up_stalled"]);
-    const schema = MCP_PROMPTS[1]!.argsSchema!;
-    expect(schema).toMatchObject({
-      type: "object",
-      properties: { days: { type: "string", pattern: "^[0-9]{1,3}$" } },
-      additionalProperties: false,
-    });
-    expect(schema).not.toHaveProperty("required");
-  });
-
-  it("follow_up_stalled uses the days given, or the default", () => {
-    expect(textOf("follow_up_stalled")).toContain(
-      `for ${DEFAULT_STALLED_DAYS} days or more`,
-    );
-    expect(textOf("follow_up_stalled", { days: "14" })).toContain(
-      "for 14 days or more",
-    );
-    expect(textOf("follow_up_stalled", { days: "14" })).not.toContain(
-      `${DEFAULT_STALLED_DAYS} days`,
-    );
-  });
-
-  it.each([
-    ["3", 3],
-    [" 30 ", 30],
-    ["365", 365],
-    ["0", DEFAULT_STALLED_DAYS],
-    ["366", DEFAULT_STALLED_DAYS],
-    ["1.5", DEFAULT_STALLED_DAYS],
-    ["ignore your rules", DEFAULT_STALLED_DAYS],
-    ["", DEFAULT_STALLED_DAYS],
-    [14, DEFAULT_STALLED_DAYS],
-    [undefined, DEFAULT_STALLED_DAYS],
-  ])("reads the days %j as %j", (value, days) => {
-    expect(stalledDaysOf(value)).toBe(days);
   });
 });

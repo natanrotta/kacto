@@ -3,6 +3,8 @@ import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
 import {
   type Announcements,
   closestCorners,
+  type CollisionDetection,
+  pointerWithin,
   DndContext,
   type Active,
   type DragEndEvent,
@@ -52,6 +54,19 @@ interface PipelineBoardProps extends DealActions {
 }
 
 const dataOf = (data: unknown): DragData | undefined => data as DragData | undefined;
+// A tall empty column can lose to the corners of a card next door.
+// For pointer and touch, the whole stage under the pointer owns the drop.
+// Keyboard drags have no pointer and still navigate by card geometry.
+const boardCollision: CollisionDetection = (args) =>
+  args.pointerCoordinates
+    ? pointerWithin({
+        ...args,
+        droppableContainers: args.droppableContainers.filter(
+          (container) => dataOf(container.data.current)?.type === "stage",
+        ),
+      })
+    : closestCorners(args);
+
 const noop = () => undefined;
 /** Under the panel's foot: the board's own breathing room. */
 const BOARD_GAP_PX = 24;
@@ -217,7 +232,7 @@ export const PipelineBoard = memo(function PipelineBoard({
     <DragFeedbackContext.Provider value={feedback}>
       <DndContext
         sensors={sensors}
-        collisionDetection={closestCorners}
+        collisionDetection={boardCollision}
         measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
         accessibility={{
           announcements,
@@ -225,6 +240,7 @@ export const PipelineBoard = memo(function PipelineBoard({
         }}
         onDragStart={onDragStart}
         onDragMove={onDragMove}
+        onDragOver={onDragMove}
         onDragEnd={onDragEnd}
         onDragCancel={({ active: dragged }) => onDragEnd({ active: dragged, over: null } as DragEndEvent)}
       >

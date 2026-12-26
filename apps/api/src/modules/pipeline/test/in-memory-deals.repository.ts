@@ -30,7 +30,6 @@ import type {
   DealTagsChange,
   IDealsRepository,
   ImportedDeal,
-  StalledDeal,
   UpdateDealData,
 } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import { sortsByPosition } from "@modules/pipeline/domain/value-object/deal-cursor";
@@ -88,7 +87,6 @@ const zeroTotals = () => ({ deals: 0, valueCents: 0 });
  *  and `agents` are who a deal can be given to (by account). */
 export class InMemoryDealsRepository implements IDealsRepository {
   readonly rows = new Map<string, DealProps>();
-  private readonly stalledFor = new Map<string, number>();
   readonly contacts = new Map<string, InMemoryContact>();
   readonly tags = new Map<string, DealTagRef>();
   /** Without `avatarRef`, the user shows the first illustration. */
@@ -483,41 +481,6 @@ export class InMemoryDealsRepository implements IDealsRepository {
     const saved: DealProps = { ...row, assignee };
     this.rows.set(id, saved);
     return { deal: new Deal(saved), claimed: true };
-  }
-
-  async markStalledInternal(now: Date, limit: number): Promise<StalledDeal[]> {
-    const late: StalledDeal[] = [];
-    for (const row of this.rows.values()) {
-      const pipeline = await this.pipelines?.findById(
-        row.accountId,
-        row.pipelineId,
-      );
-      const days = pipeline?.stalledDays;
-      const entered = row.stageEnteredAt.getTime();
-      if (
-        late.length === limit ||
-        !days ||
-        row.status !== "OPEN" ||
-        entered > now.getTime() - days * 86_400_000 ||
-        this.stalledFor.get(row.id) === entered
-      ) {
-        continue;
-      }
-      this.stalledFor.set(row.id, entered);
-      const stages = await this.stages?.listByPipeline(
-        row.accountId,
-        row.pipelineId,
-      );
-      late.push({
-        accountId: row.accountId,
-        deal: new Deal(row),
-        stageId: row.stageId,
-        stageName: stages?.find(({ id }) => id === row.stageId)?.name ?? "",
-        stageEnteredAt: row.stageEnteredAt,
-        stalledDays: days,
-      });
-    }
-    return late;
   }
 
   async releaseAgentDeals(accountId: string, agentId: string): Promise<number> {

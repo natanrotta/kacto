@@ -14,6 +14,8 @@ export interface SignedUrlOptions {
   fileName?: string;
   /** The type it is served as, whatever the stored one says. */
   contentType?: string;
+  /** Browser-only reuse of a versioned image. */
+  privateMaxAgeSeconds?: number;
 }
 
 /** What the storage knows about a file. */

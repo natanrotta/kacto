@@ -52,6 +52,15 @@ const page = (chats: Chat[], nextCursor: string | null = null) => ({
 });
 const ids = (chats: readonly Chat[]) => chats.map(({ id }) => id);
 
+/** A promise the test settles. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 function setup(live = fakeLiveEvents()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -365,6 +374,94 @@ describe("useInboxChats", () => {
     await act(() => vi.advanceTimersByTimeAsync(1_000));
     expect(result.current.chats[0]).toMatchObject({ id: "b", unreadCount: 2 });
   });
+
+  it("keeps a confirmed read across cached filters and a late live response, then counts a new message", async () => {
+    const chat = at("a", 9, { unreadCount: 3 });
+    const { wrapper, live, client } = setup();
+    conversations.listInbox.mockResolvedValue(page([chat]));
+    conversations.markRead.mockResolvedValue({ read: 3 });
+    const late = deferred<Chat[]>();
+    const confirmation = deferred<Chat[]>();
+    conversations.findInboxChats
+      .mockReturnValueOnce(late.promise)
+      .mockReturnValueOnce(confirmation.promise)
+      .mockResolvedValue([at("a", 10, { unreadCount: 1 })]);
+    const { result, rerender } = renderHook(
+      (filter: InboxFilter) => ({
+        list: useInboxChats(filter),
+        mark: useMarkChatRead(),
+      }),
+      { wrapper, initialProps: UNREAD },
+    );
+    await waitFor(() => expect(result.current.list.chats).toHaveLength(1));
+    rerender(ALL);
+    await waitFor(() =>
+      expect(result.current.list.isPlaceholderData).toBe(false),
+    );
+    live.emit({ type: "chat.updated", chatId: chat.id });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(conversations.findInboxChats).toHaveBeenCalledTimes(1);
+    await act(() => result.current.mark.mutateAsync(chat));
+    await waitFor(() =>
+      expect(result.current.list.chats[0].unreadCount).toBe(0),
+    );
+    expect(
+      client.getQueryData(queryKeys.conversations.inbox(UNREAD)),
+    ).toMatchObject({
+      pages: [{ chats: [] }],
+    });
+    expect(
+      client.getQueryState(queryKeys.conversations.inbox(UNREAD))
+        ?.isInvalidated,
+    ).toBe(true);
+    await act(async () => late.resolve([chat]));
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(result.current.list.chats[0].unreadCount).toBe(0);
+    await act(async () => confirmation.resolve([{ ...chat, unreadCount: 0 }]));
+    live.emit({ type: "message.created", chatId: chat.id });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await waitFor(() =>
+      expect(result.current.list.chats[0].unreadCount).toBe(1),
+    );
+  });
+
+  it.each(["resync", "pagination"])(
+    "keeps a confirmed read when an earlier %s finishes",
+    async (source) => {
+      const chat = at("a", 9, { unreadCount: 2 });
+      const { wrapper, live } = setup();
+      const late = deferred<ReturnType<typeof page>>();
+      const confirmation = deferred<Chat[]>();
+      conversations.listInbox
+        .mockResolvedValueOnce(page([chat], "more"))
+        .mockReturnValueOnce(late.promise);
+      conversations.markRead.mockResolvedValue({ read: 2 });
+      conversations.findInboxChats.mockReturnValue(confirmation.promise);
+      const { result } = renderHook(
+        () => ({ list: useInboxChats(ALL), mark: useMarkChatRead() }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.list.chats).toHaveLength(1));
+      if (source === "resync") live.resync();
+      else act(() => void result.current.list.fetchNextPage());
+      await waitFor(() =>
+        expect(conversations.listInbox).toHaveBeenCalledTimes(2),
+      );
+      await act(() => result.current.mark.mutateAsync(chat));
+      await act(async () => {
+        late.resolve(
+          page(source === "resync" ? [chat, at("b", 8)] : [at("b", 8)]),
+        );
+      });
+      await waitFor(() =>
+        expect(ids(result.current.list.chats)).toEqual(["a", "b"]),
+      );
+      expect(result.current.list.chats[0].unreadCount).toBe(0);
+      await act(async () =>
+        confirmation.resolve([{ ...chat, unreadCount: 0 }]),
+      );
+    },
+  );
 
   it("shows a chat marked as read with no count at once, then as the API has it", async () => {
     conversations.listInbox.mockResolvedValue(

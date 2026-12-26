@@ -24,7 +24,6 @@ const repositories = vi.hoisted(() => ({
     getBoard: vi.fn(),
     listDeals: vi.fn(),
     listWebhooks: vi.fn(),
-    setStalledDays: vi.fn(),
   },
   tags: { list: vi.fn() },
 }));
@@ -36,10 +35,10 @@ const { pipeline, tags } = repositories;
 const geral: PipelineGroup = { id: "g1", name: "Geral", color: "gray", emoji: "🚀", isDefault: true, position: 0 };
 const marketing: PipelineGroup = { id: "g2", name: "Marketing", color: "pink", emoji: "📣", isDefault: false, position: 1 };
 const summary = (id: string, name: string, groupId: string, dealCount = 0) => ({
-  id, name, groupId, position: 0, stalledDays: null, dealCount, stageCount: 2,
+  id, name, groupId, position: 0, dealCount, stageCount: 2,
 });
 const detailOf = (id: string, name: string, group = geral) => ({
-  pipeline: { id, groupId: group.id, name, position: 0, stalledDays: null },
+  pipeline: { id, groupId: group.id, name, position: 0 },
   group,
   stages: [
     { id: `${id}-s0`, pipelineId: id, name: "Base", color: "gray", kind: "ENTRY", position: 0, dealCount: 0 },
@@ -200,21 +199,11 @@ describe("PipelinePage", () => {
     await waitFor(() => expect(pipeline.deleteGroup).toHaveBeenCalledWith("g2"));
   });
 
-  it("lets an ADMIN say after how many days a deal is stalled", async () => {
-    pipeline.setStalledDays.mockResolvedValue({});
-    render("/pipeline/p1");
-    await userEvent.click(await findCy("pipeline-settings"));
-    await userEvent.click(await findCy("pipeline-settings-stalled"));
-    expect(
-      await screen.findByRole("dialog", { name: "Negócios parados" }),
-    ).toBeInTheDocument();
-  });
-
-  it("offers a member no setting of the stalled deals", async () => {
-    session.role = "MEMBER";
+  it("only offers stages and webhooks in the admin settings", async () => {
     render("/pipeline/p1");
     await userEvent.click(await findCy("pipeline-settings"));
     await findCy("pipeline-settings-stages");
+    expect(cy("pipeline-settings-webhooks")).toBeInTheDocument();
     expect(allCy("pipeline-settings-stalled")).toHaveLength(0);
   });
 });

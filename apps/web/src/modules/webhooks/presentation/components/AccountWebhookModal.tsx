@@ -1,7 +1,11 @@
 import { useContext, useMemo, useState } from "react";
 import { Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { accountEventKind, readableEventTypes } from "@pingo/shared-types";
+import {
+  accountEventKind,
+  readableEventTypes,
+  WEBHOOK_EVENT_TYPES,
+} from "@pingo/shared-types";
 import { FeatureContext, useFeature } from "@/core/access/FeatureContext";
 import { EventTypesField } from "@/shared/components/forms/EventTypesField";
 import { FormField } from "@/shared/components/forms/FormField";
@@ -46,7 +50,10 @@ export function AccountWebhookModal({
   const updateWebhook = useUpdateAccountWebhook();
   const features = useContext(FeatureContext);
   const hasPipelines = useFeature("PIPELINE");
-  const options = useMemo(() => readableEventTypes(features, true), [features]);
+  const options = useMemo(() => {
+    const readable = new Set(readableEventTypes(features, true));
+    return WEBHOOK_EVENT_TYPES.filter((type) => readable.has(type));
+  }, [features]);
   const [secret, setSecret] = useState<string | null>(null);
   const { formData, errors, setField, validate } = useFormState<WebhookForm>(
     toWebhookForm(webhook),

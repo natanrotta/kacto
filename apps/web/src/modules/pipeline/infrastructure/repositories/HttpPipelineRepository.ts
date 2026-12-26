@@ -12,7 +12,6 @@ import type {
   PipelineWebhookAssigneesDTO,
   PipelineWebhookListDTO,
   SetAssigneeRequestDTO,
-  SetPipelineStalledRequestDTO,
   SetPipelineWebhookActiveRequestDTO,
   SetPipelineWebhookAssigneeRequestDTO,
   TestPipelineWebhookRequestDTO,
@@ -106,13 +105,6 @@ export class HttpPipelineRepository implements PipelineRepository {
     return httpClient.patch<UpdatePipelineInput, Pipeline>(
       `/pipeline/pipelines/${id}`,
       input,
-    );
-  }
-
-  setStalledDays(id: string, days: number | null): Promise<Pipeline> {
-    return httpClient.put<SetPipelineStalledRequestDTO, Pipeline>(
-      `/pipeline/pipelines/${id}/stalled`,
-      { days },
     );
   }
 
