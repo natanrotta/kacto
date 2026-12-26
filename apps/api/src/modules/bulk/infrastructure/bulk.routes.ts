@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
 import { UuidParamSchema } from "@shared/dto/common.dto";
-import { summary, summaryColumns } from "./prisma-bulk-store";
+import { bulkQueueOrder, summary, summaryColumns } from "./prisma-bulk-store";
 
 export const bulkRoutes = Router();
 function visible({ auth: { active, userId, accountId } }: Request) {
@@ -25,7 +25,7 @@ bulkRoutes.get(
       where: { ...visible(req), seen_at: null },
       orderBy: [
         { finished_at: { sort: "asc", nulls: "first" } },
-        { created_at: "asc" },
+        ...bulkQueueOrder,
       ],
       select: summaryColumns,
       take: 50,

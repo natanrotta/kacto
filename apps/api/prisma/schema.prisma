@@ -2703,6 +2703,7 @@ model request_budget {
 /// Durable cursor. Only the account id travels through pg-boss.
 model bulk_operation {
   id           String    @id @default(uuid())
+  ordinal      BigInt?   @default(autoincrement())
   account_id   String
   user_id      String?
   agent_id     String?

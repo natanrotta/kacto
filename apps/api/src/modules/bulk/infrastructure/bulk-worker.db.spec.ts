@@ -286,36 +286,51 @@ describe.skipIf(noTestDatabase)("durable CRM operations", () => {
       });
     }
   });
-  it("runs link, unlink and subsequent work in account order", async () => {
-    const template = await container
-      .resolve(CreateCustomFieldTemplateUseCase)
-      .execute({
-        accountId,
-        ...CreateCustomFieldTemplateDTOSchema.parse({
-          name: "Cadastro",
-          fields: [{ label: "Email", type: "TEXT" }],
-        }),
-      });
-    const owner = { accountId, userId };
-    for (const action of ["link", "unlink"] as const) {
-      await service.submit(owner, {
-        type: "template",
-        action,
-        templateId: template.id,
-        ids: [id],
-        kind: "contact",
-        updatedAt: template.updatedAt,
-      });
-    }
-    for (const expected of [1, 0]) {
-      await processTurn(accountId, logger);
-      expect(
-        await prisma.contact_custom_template.count({
-          where: { account_id: accountId, deleted_at: null },
-        }),
-      ).toBe(expected);
-    }
-  });
+  it.each([false, true])(
+    "runs link, unlink and subsequent work in account order (timestamp tie: %s)",
+    async (tie) => {
+      const template = await container
+        .resolve(CreateCustomFieldTemplateUseCase)
+        .execute({
+          accountId,
+          ...CreateCustomFieldTemplateDTOSchema.parse({
+            name: "Cadastro",
+            fields: [{ label: "Email", type: "TEXT" }],
+          }),
+        });
+      const owner = { accountId, userId };
+      const submittedAt = new Date();
+      for (const action of ["link", "unlink"] as const) {
+        const operation = await service.submit(owner, {
+          type: "template",
+          action,
+          templateId: template.id,
+          ids: [id],
+          kind: "contact",
+          updatedAt: template.updatedAt,
+        });
+        if (tie) {
+          // Force UUID order to disagree with insertion order in the same millisecond.
+          const prefix = action === "link" ? "f" : "0";
+          await prisma.bulk_operation.update({
+            where: { id: operation.id },
+            data: {
+              id: prefix + randomUUID().slice(1),
+              created_at: submittedAt,
+            },
+          });
+        }
+      }
+      for (const expected of [1, 0]) {
+        await processTurn(accountId, logger);
+        expect(
+          await prisma.contact_custom_template.count({
+            where: { account_id: accountId, deleted_at: null },
+          }),
+        ).toBe(expected);
+      }
+    },
+  );
   it("stops retrying after three retries and continues with the next record", async () => {
     const op = await service.submit(
       { accountId, userId },

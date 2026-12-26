@@ -26,7 +26,7 @@ import { BulkDealsUseCase } from "@modules/pipeline/application/use-case/deals/b
 import { ImportDealsUseCase } from "@modules/pipeline/application/use-case/deals";
 import { AppError } from "@shared/error";
 import type { ILoggerProvider } from "@shared/provider";
-import { BULK_QUEUE, wake } from "./prisma-bulk-store";
+import { BULK_QUEUE, bulkQueueOrder, wake } from "./prisma-bulk-store";
 import type { Command } from "../application/bulk-operations";
 
 const DELAYS = [5000, 15000, 60000];
@@ -307,7 +307,7 @@ export async function processTurn(
 ) {
   const row = await prisma.bulk_operation.findFirst({
     where: { account_id: accountId, finished_at: null },
-    orderBy: [{ created_at: "asc" }, { id: "asc" }],
+    orderBy: bulkQueueOrder,
   });
   if (!row) return;
   if (row.retry_at && row.retry_at.getTime() > Date.now())
