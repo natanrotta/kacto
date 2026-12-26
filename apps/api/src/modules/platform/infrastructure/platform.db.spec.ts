@@ -2,6 +2,7 @@ import { PrismaSessionStore } from "@modules/auth/infrastructure/repository/pris
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
+import { ConflictError } from "@shared/error";
 import { noTestDatabase } from "@test/database";
 import { PlatformRepository } from "./platform-repository";
 describe.skipIf(noTestDatabase)("platform permissions", () => {
@@ -26,6 +27,14 @@ describe.skipIf(noTestDatabase)("platform permissions", () => {
         store.inspect(userId, accountId, keys, { version: 0, confirmed: true });
       const results = await Promise.allSettled([apply(), apply()]);
       expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const rejected = results.find((r) => r.status === "rejected");
+      expect(rejected?.reason).toBeInstanceOf(ConflictError);
+      await expect(apply()).rejects.toBeInstanceOf(ConflictError);
+      const unchanged = await store.inspect(userId, accountId, keys, {
+        version: 1,
+        confirmed: true,
+      });
+      expect(unchanged.version).toBe(1);
       expect((await store.inspect(userId, accountId)).selected).toEqual(keys);
       expect(
         await prisma.account_feature_change.count({

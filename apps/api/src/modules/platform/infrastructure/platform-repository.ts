@@ -19,6 +19,12 @@ export class PlatformRepository {
       >`SELECT user_id FROM platform_operator WHERE user_id=${userId} FOR SHARE`;
       if (!operator.length)
         throw new ForbiddenError("Platform operator required");
+      // Prisma reads the account and its features in separate statements.
+      // Serialize writers before either read, including the no-op path that
+      // returns without the version-checked update below.
+      if (commit) {
+        await tx.$queryRaw`SELECT id FROM account WHERE id=${accountId} AND deleted_at IS NULL FOR NO KEY UPDATE`;
+      }
       const account = await tx.account.findFirst({
         where: { id: accountId, deleted_at: null },
         select: {
