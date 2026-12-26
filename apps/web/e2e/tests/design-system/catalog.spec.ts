@@ -129,3 +129,27 @@ test("keeps the requested rows when grouping a table and filters semantic colors
   await main.getByRole("tab", { name: "Código" }).click();
   await expect(main.locator("pre")).toContainText("semanticTokens");
 });
+
+test("uses the full guide panel with the same gutters as the toolbar", async ({
+  page,
+}) => {
+  await page.goto("/dev/styleguide/fundamentos/colors");
+  const main = page.getByRole("main");
+  const tabs = main.getByRole("tablist");
+  await expect(
+    main.getByRole("heading", { name: "Cores semânticas" }),
+  ).toBeVisible();
+  for (const width of [1793, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gutter = await page
+      .getByRole("banner")
+      .evaluate((header) => parseFloat(getComputedStyle(header).paddingLeft));
+    const panel = await main.evaluate((el) => ({
+      left: el.getBoundingClientRect().left,
+      width: el.clientWidth,
+    }));
+    const strip = await tabs.boundingBox();
+    expect(strip?.x).toBeCloseTo(panel.left + gutter, 0);
+    expect(strip?.width).toBeCloseTo(panel.width - 2 * gutter, 0);
+  }
+});
