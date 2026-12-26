@@ -6,6 +6,7 @@ import {
   FiMenu,
 } from "@/shared/components/icons";
 import { Link } from "react-router-dom";
+import { PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { ColorModeToggle } from "@/shared/components/ui/ColorModeToggle";
 import { pages } from "../../hooks/useCatalog";
@@ -28,7 +29,7 @@ export function StyleguideTopbar({
       gap={{ base: 1, md: 3 }}
       h={16}
       flexShrink={0}
-      px={{ base: 3, md: 6 }}
+      px={PAGE_GUTTER_X}
       borderBottomWidth="1px"
       borderColor="border.default"
     >

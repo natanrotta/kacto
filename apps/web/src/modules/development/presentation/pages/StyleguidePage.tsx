@@ -7,6 +7,7 @@ import {
   DrawerRoot,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { PAGE_GUTTER_TOP, PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { groups } from "@/shared/components/catalog/entry";
 import { firstPage, pages, catalog } from "../hooks/useCatalog";
 import { Button, Stack } from "@chakra-ui/react";
@@ -72,17 +73,10 @@ export function StyleguidePage() {
           outline="none"
           flex={1}
           overflowY="auto"
+          px={PAGE_GUTTER_X}
+          py={PAGE_GUTTER_TOP}
         >
-          <Box
-            maxW="84rem"
-            mx="auto"
-            px={{ base: 4, md: 8, xl: 12 }}
-            pt={{ base: 6, md: 9 }}
-            pb={12}
-            key={pathname}
-          >
-            <ComponentDoc entry={entry} />
-          </Box>
+          <ComponentDoc key={pathname} entry={entry} />
         </Box>
       </Flex>
     </Flex>

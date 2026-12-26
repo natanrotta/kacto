@@ -129,3 +129,43 @@ test("keeps the requested rows when grouping a table and filters semantic colors
   await main.getByRole("tab", { name: "Código" }).click();
   await expect(main.locator("pre")).toContainText("semanticTokens");
 });
+
+test("uses the full guide panel with the same gutters as the toolbar", async ({
+  page,
+}) => {
+  await page.goto("/dev/styleguide/fundamentos/colors");
+  const main = page.getByRole("main");
+  const tabs = main.getByRole("tablist");
+  await expect(
+    main.getByRole("heading", { name: "Cores semânticas" }),
+  ).toBeVisible();
+  for (const width of [1793, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const gutter = await page
+      .getByRole("banner")
+      .evaluate((header) => parseFloat(getComputedStyle(header).paddingLeft));
+    const panel = await main.evaluate((el) => ({
+      left: el.getBoundingClientRect().left,
+      width: el.clientWidth,
+    }));
+    const strip = await tabs.boundingBox();
+    expect(strip?.x).toBeCloseTo(panel.left + gutter, 0);
+    expect(strip?.width).toBeCloseTo(panel.width - 2 * gutter, 0);
+  }
+});
+
+test("returns to the app from the guide logo and the mobile brand text", async ({
+  page,
+}) => {
+  const brand = page.getByRole("link", { name: "Pingo Style guide" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/dev/styleguide/fundamentos/colors");
+  await brand.locator("img").click();
+  await expect(page).toHaveURL(/\/devices$/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dev/styleguide");
+  await page.getByRole("button", { name: "Biblioteca" }).click();
+  await brand.getByText("Pingo", { exact: true }).click();
+  await expect(page).toHaveURL(/\/devices$/);
+});
