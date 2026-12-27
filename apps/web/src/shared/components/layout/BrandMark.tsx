@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box, Image } from "@chakra-ui/react";
 import { keyframes } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 
@@ -11,9 +11,26 @@ const echo = keyframes`
   92%, 100% { transform: scale(1.55); opacity: 0; }
 `;
 
-export function BrandMark({ decorative = false }: { decorative?: boolean }) {
+interface BrandMarkProps {
+  decorative?: boolean;
+  logo?: string | null;
+  name?: string | null;
+}
+
+export function BrandMark({ decorative = false, logo, name }: BrandMarkProps) {
   const { t } = useTranslation("common");
 
+  const alt = decorative ? "" : (name ?? t("platform.name"));
+  if (logo)
+    return (
+      <Image
+        src={logo}
+        alt={alt}
+        boxSize="36px"
+        objectFit="contain"
+        flexShrink={0}
+      />
+    );
   return (
     <Box
       position="relative"
@@ -36,12 +53,7 @@ export function BrandMark({ decorative = false }: { decorative?: boolean }) {
         },
       }}
     >
-      <img
-        src="/pingo-icon.svg"
-        width={36}
-        height={36}
-        alt={decorative ? "" : t("platform.name")}
-      />
+      <img src="/pingo-icon.svg" width={36} height={36} alt={alt} />
     </Box>
   );
 }

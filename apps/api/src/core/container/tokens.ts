@@ -27,6 +27,7 @@ export const DI_TOKENS = {
   DevUserRepository: "DevUserRepository",
 
   // Account (tenancy + public-API credential)
+  BrandingRepository: "BrandingRepository",
   ApiTokenRepository: "ApiTokenRepository",
 
   // OAuth (the authorization server of the MCP connections)

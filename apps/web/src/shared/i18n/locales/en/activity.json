@@ -17,7 +17,7 @@
     "agent": "Agents"
   },
   "actor": {
-    "pingo": "Pingo",
+    "pingo": "{{brandName}}",
     "contact": "Contact",
     "api": "API"
   },

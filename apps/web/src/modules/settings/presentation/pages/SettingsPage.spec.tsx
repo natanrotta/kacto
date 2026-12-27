@@ -53,6 +53,20 @@ const navItem = (name: RegExp) =>
   ).getByRole("button", { name });
 
 describe("SettingsPage", () => {
+  it("hides the account tab and ignores its deep link for a non-admin", () => {
+    const before = seat.active;
+    try {
+      seat.active = { role: "USER", features: ["PUBLIC_API"] };
+      renderWithProviders(<SettingsPage />, {
+        initialEntries: ["/settings?tab=account"],
+      });
+      expect(screen.queryByRole("button", { name: /^Conta/ })).toBeNull();
+      expect(navItem(/^Perfil/)).toHaveAttribute("aria-current", "page");
+    } finally {
+      seat.active = before;
+    }
+  });
+
   it("hides API e MCP and falls back to Perfil without PUBLIC_API", () => {
     renderWithProviders(<SettingsPage />, {
       initialEntries: ["/settings?tab=api"],
@@ -151,6 +165,7 @@ describe("SettingsPage", () => {
     ).toEqual([
       "PerfilNome, avatar e senha",
       "PreferênciasTema, texto e idioma",
+      "ContaNome, logo e cores",
       "Base de conhecimentoDocumentos da conta",
       "AprovaçõesWhatsApp e mensagem",
       "EquipePessoas e módulos",

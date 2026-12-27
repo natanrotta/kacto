@@ -83,3 +83,34 @@ export interface McpReferenceDTO {
   tools: McpToolReferenceDTO[];
   prompts: McpPromptReferenceDTO[];
 }
+
+/** Account-wide accent, independent of each member's light/dark preference. */
+export const ACCOUNT_THEMES = [
+  "default",
+  "ocean",
+  "teal",
+  "forest",
+  "indigo",
+  "violet",
+  "orchid",
+  "berry",
+  "ruby",
+  "wine",
+  "slate",
+] as const;
+export type AccountTheme = (typeof ACCOUNT_THEMES)[number];
+
+export interface AccountBrandingDTO {
+  displayName: string | null;
+  theme: AccountTheme;
+  /** A small PNG data URL used for the rail and the tab icon. */
+  logo: string | null;
+}
+
+export const BRAND_LOGO_SIZE = 96;
+export const BRAND_NAME_LIMIT = 60;
+export const DEFAULT_BRANDING: AccountBrandingDTO = {
+  displayName: null,
+  theme: "default",
+  logo: null,
+};

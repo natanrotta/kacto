@@ -33,8 +33,8 @@
     "stopped": "Webhook en pausa. Lo que ocurra ahora no se entregará.",
     "resumed": "Webhook activo de nuevo. Recibe lo que ocurra a partir de ahora.",
     "reason": {
-      "failures": "Pausado por Pingo: fallaron muchas entregas seguidas. Corrige el destino y reanúdalo.",
-      "gone": "Pausado por Pingo: el destino respondió que ya no existe (HTTP 410)."
+      "failures": "Pausado por {{brandName}}: fallaron muchas entregas seguidas. Corrige el destino y reanúdalo.",
+      "gone": "Pausado por {{brandName}}: el destino respondió que ya no existe (HTTP 410)."
     }
   },
   "form": {

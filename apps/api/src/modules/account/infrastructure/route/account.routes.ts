@@ -1,3 +1,5 @@
+import { requireAccountAdmin } from "@core/http/middlewares/account-access";
+import { BrandingSchema } from "@modules/account/application/dto/branding.dto";
 import { Router } from "express";
 import { container } from "tsyringe";
 import {
@@ -11,6 +13,15 @@ import { AccountController } from "../controller/account.controller";
 
 const accountRoutes = Router();
 const accountController = container.resolve(AccountController);
+
+export const brandingRoutes = Router();
+brandingRoutes.get("/", asyncHandler(accountController.getBranding));
+brandingRoutes.put(
+  "/",
+  requireAccountAdmin,
+  validateRequest({ body: BrandingSchema }),
+  asyncHandler(accountController.saveBranding),
+);
 
 accountRoutes.use(authMiddleware());
 

@@ -115,7 +115,7 @@
     },
     "url": "URL do agente",
     "copyUrl": "Copiar a URL do agente",
-    "urlHelp": "Copie a URL do agente e use como endereço do servidor MCP. É por ela que o Pingo sabe quem está agindo.",
+    "urlHelp": "Copie a URL do agente e use como endereço do servidor MCP. É por ela que o {{brandName}} sabe quem está agindo.",
     "urlAfterSave": "A URL do agente aparece aqui depois de salvar.",
     "webhook": "Webhook do agente",
     "webhookHelp": "Opcional. O webhook recebe os eventos selecionados em “O que ele ouve”. Consulte data.eventTypes para identificar os tipos. Sem URL, o agente busca os trabalhos pelo MCP. Ao salvar uma URL nova, o segredo aparece uma vez. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
@@ -200,8 +200,8 @@
       "agentOff": "O agente está desligado: nada entra na fila até ele voltar.",
       "reasons": {
         "manual": "O que acontecer agora não chega ao agente, nem depois.",
-        "failures": "Pausada pelo Pingo: muitas entregas seguidas falharam. Corrija o webhook e retome.",
-        "gone": "Pausada pelo Pingo: o webhook respondeu que não existe mais (HTTP 410). Troque a URL e retome."
+        "failures": "Pausada pelo {{brandName}}: muitas entregas seguidas falharam. Corrija o webhook e retome.",
+        "gone": "Pausada pelo {{brandName}}: o webhook respondeu que não existe mais (HTTP 410). Troque a URL e retome."
       },
       "pauseConfirm": {
         "title": "Pausar a fila?",
@@ -249,7 +249,7 @@
       },
       "stops": {
         "expired": "o prazo de entrega expirou",
-        "loop": "Muitas entregas sobre o mesmo assunto em uma hora: o Pingo segurou para evitar um ciclo entre agentes, ou com um robô do outro lado",
+        "loop": "Muitas entregas sobre o mesmo assunto em uma hora: o {{brandName}} segurou para evitar um ciclo entre agentes, ou com um robô do outro lado",
         "paused": "a fila estava pausada",
         "agent_off": "o agente foi desligado",
         "module_off": "o módulo de IA ou o MCP foi desligado",
@@ -437,7 +437,7 @@
     },
     "webhooks": {
       "label": "Alterar webhooks",
-      "description": "URLs que recebem os eventos do Pingo."
+      "description": "URLs que recebem os eventos do {{brandName}}."
     }
   },
   "filters": {
@@ -586,8 +586,8 @@
     "decisionReason": "Ajuste pedido",
     "unconfirmed": {
       "title": "Esta ação parou no meio",
-      "description": "O Pingo não sabe se ela chegou a acontecer. Confira antes de responder: tentar de novo pode repetir o que já foi feito.",
-      "adminOnly": "O Pingo não sabe se ela chegou a acontecer. Um administrador precisa conferir e responder."
+      "description": "O {{brandName}} não sabe se ela chegou a acontecer. Confira antes de responder: tentar de novo pode repetir o que já foi feito.",
+      "adminOnly": "O {{brandName}} não sabe se ela chegou a acontecer. Um administrador precisa conferir e responder."
     }
   },
   "timeline": {

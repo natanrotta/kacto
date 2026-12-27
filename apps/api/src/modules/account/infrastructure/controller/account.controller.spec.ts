@@ -27,6 +27,17 @@ describe("AccountController", () => {
 
   beforeEach(() => vi.clearAllMocks());
 
+  it("reads and writes branding in the authenticated account", async () => {
+    const body = { theme: "forest", logo: null, displayName: "Acme" };
+    mockExecute.mockResolvedValue(body);
+    const { req, res, json } = mockReqRes({ body });
+    await controller.getBranding(req, res);
+    expect(mockExecute).toHaveBeenCalledWith("acc-1");
+    await controller.saveBranding(req, res);
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", body);
+    expect(json).toHaveBeenCalledWith({ ok: true, data: body });
+  });
+
   it("listApiTokens → 200", async () => {
     mockExecute.mockResolvedValue([]);
     const { req, res, json } = mockReqRes();

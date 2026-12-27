@@ -5,6 +5,7 @@ import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  FiBriefcase,
   FiCode,
   FiFileText,
   FiListOrdered,
@@ -24,6 +25,7 @@ import { ApiPage } from "@/modules/account/presentation/pages/ApiPage";
 import { useAuth } from "@/modules/auth";
 import { CustomFieldTemplatePage } from "@/modules/custom-fields/presentation/pages/CustomFieldTemplatePage";
 import { TemplatesPanel, useCanManageTemplates } from "@/modules/custom-fields";
+import { AccountPanel } from "../components/AccountPanel";
 import { ApprovalsPanel } from "@/modules/settings/presentation/components/ApprovalsPanel";
 import { PreferencesPanel } from "@/modules/settings/presentation/components/PreferencesPanel";
 import { ProfilePanel } from "@/modules/settings/presentation/components/ProfilePanel";
@@ -39,6 +41,7 @@ import { AccountWebhooksPanel } from "@/modules/webhooks";
 const SECTIONS = [
   "profile",
   "preferences",
+  "account",
   "custom-fields",
   "knowledge",
   "approvals",
@@ -52,6 +55,7 @@ const ICONS = {
   api: FiCode,
   profile: FiUser,
   team: FiUser,
+  account: FiBriefcase,
   preferences: FiSettings,
   "custom-fields": FiListOrdered,
   knowledge: FiFileText,
@@ -82,6 +86,7 @@ export function SettingsPage() {
     () =>
       SECTIONS.filter(
         (value) =>
+          (value !== "account" || canManage) &&
           (value !== "team" || canManage) &&
           (value !== "approvals" || approvals) &&
           (value !== "custom-fields" || customFields) &&
@@ -112,17 +117,20 @@ export function SettingsPage() {
         );
         return;
       }
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          if (value === "profile") next.delete("tab");
-          else next.set("tab", value);
-          return next;
-        },
-        { replace: true },
+      if (value === section) return;
+      requestLeave(() =>
+        setParams(
+          (current) => {
+            const next = new URLSearchParams(current);
+            if (value === "profile") next.delete("tab");
+            else next.set("tab", value);
+            return next;
+          },
+          { replace: true },
+        ),
       );
     },
-    [navigate, setParams, templateId],
+    [navigate, setParams, templateId, section],
   );
 
   // The shell renders a page only with a session.
@@ -198,6 +206,8 @@ export function SettingsPage() {
             <CustomFieldTemplatePage />
           ) : section === "api" ? (
             <ApiPage heading={heading} key={user.active?.id} />
+          ) : section === "account" && user.active ? (
+            <AccountPanel key={user.active.id} account={user.active.id} />
           ) : section === "knowledge" && user.active ? (
             <KnowledgePanel
               key={user.active.id}

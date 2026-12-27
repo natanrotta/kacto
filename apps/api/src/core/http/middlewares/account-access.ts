@@ -7,6 +7,9 @@ export const activeAccount: RequestHandler = (req, _res, next) => {
     return next(new ForbiddenError("Select an authorized account"));
   next();
 };
+export const requireAccountAdmin: RequestHandler = (req, _res, next) =>
+  req.auth.active?.role === "ADMIN" ? next() : next(new ForbiddenError());
+
 /** The seat needs the feature (any of them, when more than one serves). */
 export function requireFeature(
   key: PlatformFeature | PlatformFeature[],

@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import type { PlatformFeature } from "@pingo/shared-types";
 import { ForbiddenError } from "@shared/error";
-import { requireFeature } from "./account-access";
+import { requireAccountAdmin, requireFeature } from "./account-access";
 
 describe("requireFeature", () => {
   const refused = (
@@ -13,6 +13,16 @@ describe("requireFeature", () => {
     expect(next).toHaveBeenCalledTimes(1);
     return next.mock.calls[0]![0] instanceof ForbiddenError;
   };
+
+  it("lets only active admins manage account branding, even without PUBLIC_API", () => {
+    expect(refused(requireAccountAdmin)).toBe(true);
+    expect(
+      refused(requireAccountAdmin, { role: "USER", features: ["PUBLIC_API"] }),
+    ).toBe(true);
+    expect(refused(requireAccountAdmin, { role: "ADMIN", features: [] })).toBe(
+      false,
+    );
+  });
 
   it("needs one of the modules", () => {
     const guard = requireFeature(["CONTACTS", "PIPELINE"]);

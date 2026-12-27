@@ -144,11 +144,20 @@ enum webhook_delivery_status {
 // ACCOUNT (tenancy root — pingo)
 // ============================================================
 
+model account_branding {
+  account_id   String  @id
+  account      account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  display_name String?
+  theme        String  @default("default")
+  logo         String?
+}
+
 /// The tenant boundary. One account owns N users, N devices and its API
 /// tokens; every owned table scopes by `account_id` (BASELINE R1). MVP: signup
 /// creates one account per user (1:1), but the model already supports many
 /// users per account — team management is a future evolution.
 model account {
+  branding        account_branding?
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
   bulk_operations bulk_operation[]

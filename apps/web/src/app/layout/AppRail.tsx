@@ -1,3 +1,4 @@
+import { useAccountBrand } from "./useAccountBrand";
 import { useAuth } from "@/modules/auth";
 import { memo } from "react";
 import { Badge, Box, chakra, Flex, Icon } from "@chakra-ui/react";
@@ -35,6 +36,7 @@ interface AppRailProps {
  */
 export function AppRail({ hasUnread, counts }: AppRailProps) {
   const { t } = useTranslation("common");
+  const brand = useAccountBrand();
   const { pathname } = useLocation();
   const navigationItems = navigationFor(useAuth().user?.active);
   const activeIndex = activeNavigationIndex(pathname, navigationItems);
@@ -63,7 +65,7 @@ export function AppRail({ hasUnread, counts }: AppRailProps) {
         boxShadow="shadow.rail"
       />
       <Box position="relative" mt={2}>
-        <BrandMark />
+        <BrandMark logo={brand.logo} name={brand.displayName} />
       </Box>
 
       <Flex

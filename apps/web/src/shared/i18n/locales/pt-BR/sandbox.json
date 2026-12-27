@@ -102,7 +102,7 @@
       "long": "Texto longo"
     },
     "texts": {
-      "greeting": "Olá! Esta é uma mensagem de teste do Pingo. 🐧",
+      "greeting": "Olá! Esta é uma mensagem de teste do {{brandName}}. 🐧",
       "question": "Oi, tudo bem? Pode me confirmar se esta mensagem chegou?",
       "formatted": "*Negrito*, _itálico_ e ~riscado~.\n\n- Primeiro item\n- Segundo item",
       "long": "Esta é uma mensagem de teste mais longa, para ver como o texto aparece no celular.\n\nEla tem mais de um parágrafo, acentuação (ação, café, você) e emojis 🎉✅.\n\nSe você leu até aqui, o envio de textos longos está funcionando."

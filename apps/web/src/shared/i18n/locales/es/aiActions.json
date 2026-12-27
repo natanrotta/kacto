@@ -115,7 +115,7 @@
     },
     "url": "URL del agente",
     "copyUrl": "Copiar la URL del agente",
-    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así Pingo sabe quién está actuando.",
+    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así {{brandName}} sabe quién está actuando.",
     "urlAfterSave": "La URL del agente aparece aquí después de guardar.",
     "webhook": "Webhook del agente",
     "webhookHelp": "Opcional. El webhook recibe los eventos seleccionados. Consulta data.eventTypes para identificar los tipos. Sin URL, el agente busca los trabajos por MCP. Al guardar una URL nueva, el secreto aparece una sola vez. Al cambiar la URL, los envíos pendientes pasan al nuevo destino con los intentos ya usados.",
@@ -200,8 +200,8 @@
       "agentOff": "El agente está apagado: nada entra en la cola hasta que vuelva.",
       "reasons": {
         "manual": "Lo que pase ahora no llega al agente, ni después.",
-        "failures": "Pausada por Pingo: fallaron muchas entregas seguidas. Corrige el webhook y reanuda.",
-        "gone": "Pausada por Pingo: el webhook respondió que ya no existe (HTTP 410). Cambia la URL y reanuda."
+        "failures": "Pausada por {{brandName}}: fallaron muchas entregas seguidas. Corrige el webhook y reanuda.",
+        "gone": "Pausada por {{brandName}}: el webhook respondió que ya no existe (HTTP 410). Cambia la URL y reanuda."
       },
       "pauseConfirm": {
         "title": "¿Pausar la cola?",
@@ -249,7 +249,7 @@
       },
       "stops": {
         "expired": "el plazo de entrega caducó",
-        "loop": "Demasiadas entregas sobre el mismo asunto en una hora: Pingo lo retuvo para evitar un ciclo entre agentes, o con un robot al otro lado",
+        "loop": "Demasiadas entregas sobre el mismo asunto en una hora: {{brandName}} lo retuvo para evitar un ciclo entre agentes, o con un robot al otro lado",
         "paused": "la cola estaba en pausa",
         "agent_off": "el agente se apagó",
         "module_off": "el módulo de IA o el MCP se apagó",
@@ -437,7 +437,7 @@
     },
     "webhooks": {
       "label": "Cambiar webhooks",
-      "description": "URLs que reciben los eventos de Pingo."
+      "description": "URLs que reciben los eventos de {{brandName}}."
     }
   },
   "filters": {
@@ -586,8 +586,8 @@
     "decisionReason": "Ajuste pedido",
     "unconfirmed": {
       "title": "Esta acción se detuvo a la mitad",
-      "description": "Pingo no sabe si llegó a ocurrir. Revisa antes de responder: intentar de nuevo puede repetir lo que ya se hizo.",
-      "adminOnly": "Pingo no sabe si llegó a ocurrir. Un administrador tiene que revisar y responder."
+      "description": "{{brandName}} no sabe si llegó a ocurrir. Revisa antes de responder: intentar de nuevo puede repetir lo que ya se hizo.",
+      "adminOnly": "{{brandName}} no sabe si llegó a ocurrir. Un administrador tiene que revisar y responder."
     }
   },
   "timeline": {

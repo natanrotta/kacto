@@ -61,7 +61,7 @@
     "document": "Document"
   },
   "rejectedReason": "Why it was rejected: {{reason}}",
-  "notSupported": "Approved, but it has a part that Pingo cannot send yet.",
+  "notSupported": "Approved, but it has a part that {{brandName}} cannot send yet.",
   "sync": {
     "action": "Sync",
     "label": "Sync templates",
