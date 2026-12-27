@@ -1,5 +1,10 @@
 import { container } from "tsyringe";
 import { z } from "zod";
+import {
+  ContextConditionSchema,
+  conditionProperty,
+  type ContextCondition,
+} from "../dto/mcp-context-tool.dto";
 import type { AiActionKind } from "@pingo/shared-types";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import {
@@ -21,7 +26,11 @@ import {
   untrusted,
 } from "@modules/public-api/application/service/tool-answer";
 import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
-import { BadRequestError, ForbiddenError } from "@shared/error";
+import {
+  BadRequestError,
+  ForbiddenError,
+  ServiceUnavailableError,
+} from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 /** Who acts and how what it does is written for the account's user. */
@@ -120,6 +129,7 @@ const WorkIdSchema = z.string().uuid();
 
 /** What an approval freezes: enough to run the same call again. */
 interface FrozenCall {
+  ifContext?: ContextCondition;
   tool: string;
   args: unknown;
 }
@@ -139,17 +149,24 @@ function splitCommon(raw: unknown): {
   reason: string | null;
   workId: string | null;
   rest: unknown;
+  ifContext?: ContextCondition;
 } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { reason: null, workId: null, rest: raw ?? {} };
   }
-  const { reason, workId: sent, ...rest } = raw as Record<string, unknown>;
+  const {
+    reason,
+    workId: sent,
+    ifContext: rawCondition,
+    ...rest
+  } = raw as Record<string, unknown>;
+  const ifContext = ContextConditionSchema.optional().parse(rawCondition);
   const workId =
     sent === undefined || sent === null
       ? null
       : WorkIdSchema.parse(sent, { path: ["workId"] });
   if (reason === undefined || reason === null) {
-    return { reason: null, workId, rest };
+    return { reason: null, workId, rest, ifContext };
   }
   if (typeof reason !== "string" || reason.length > MAX_REASON) {
     throw new BadRequestError(
@@ -158,7 +175,7 @@ function splitCommon(raw: unknown): {
       ErrorCodes.BAD_REQUEST,
     );
   }
-  return { reason, workId, rest };
+  return { reason, workId, rest, ifContext };
 }
 
 const say = (value: unknown): ToolContent => ({
@@ -211,6 +228,10 @@ const withoutKey = (args: unknown): unknown => {
 
 /** The MCP tool of an action: every call goes through the agent's policy. */
 export function toTool(action: AgentAction): WhatsAppTool {
+  const supportsContext =
+    /^(messages_send|messages_schedule|chats_handoff|contacts_|deals_)/.test(
+      action.name,
+    );
   return {
     name: action.name,
     title: action.title,
@@ -219,11 +240,16 @@ export function toTool(action: AgentAction): WhatsAppTool {
     hints: action.hints,
     inputSchema: {
       type: "object",
-      properties: { ...action.properties, reason: REASON, workId: WORK_ID },
+      properties: {
+        ...action.properties,
+        reason: REASON,
+        workId: WORK_ID,
+        ...(supportsContext && { ifContext: conditionProperty }),
+      },
       ...(action.required ? { required: action.required } : {}),
       additionalProperties: false,
     },
-    run: async (raw, { access, agent }) => {
+    run: async (raw, { access, agent, contextService }) => {
       if (!agent) {
         throw new ForbiddenError(
           "Connect through the agent's URL",
@@ -231,7 +257,7 @@ export function toTool(action: AgentAction): WhatsAppTool {
           ErrorCodes.AGENT_REQUIRED,
         );
       }
-      const { reason, workId, rest } = splitCommon(raw);
+      const { reason, workId, rest, ifContext } = splitCommon(raw);
       const context = await contextOf(access.accountId, agent.id);
       const findWork = async () =>
         workId === null
@@ -246,6 +272,24 @@ export function toTool(action: AgentAction): WhatsAppTool {
       const asked = await findWork();
       const work = asked?.work ?? null;
       if (asked?.earlier) return repeated(action, asked.earlier, context.t);
+      // Replays return the original result even when that very write changed
+      // the context. A fresh decision must pass its precondition before any
+      // unruled handoff, claim or request for approval.
+      if (ifContext) {
+        if (!supportsContext)
+          throw new BadRequestError("This action does not support ifContext");
+        // Cross-module decisions are valid (e.g. a chat explains a move).
+        // If both sides name the same kind of record, their IDs must agree.
+        for (const key of ["contactId", "dealId", "chatId"] as const) {
+          const target = (rest as Record<string, unknown>)[key];
+          if (ifContext[key] && target != null && target !== ifContext[key])
+            throw new BadRequestError(
+              `ifContext must refer to the same ${key} as the action.`,
+            );
+        }
+        if (!contextService) throw new ServiceUnavailableError();
+        await contextService().check(ifContext, { access, agent });
+      }
       const unruled = await action.unruled?.(rest, {
         ...context,
         agent,
@@ -269,6 +313,7 @@ export function toTool(action: AgentAction): WhatsAppTool {
       const frozen: FrozenCall = {
         tool: action.name,
         args: frozenArgs ?? rest,
+        ...(ifContext && { ifContext }),
       };
       const outcome = await container.resolve(RunAgentActionUseCase).execute({
         accountId: access.accountId,
@@ -298,6 +343,7 @@ export function toTool(action: AgentAction): WhatsAppTool {
 export async function runApprovedAction(
   actions: readonly AgentAction[],
   call: ApprovedActionCall,
+  verify?: (condition: ContextCondition) => Promise<void>,
 ): Promise<unknown> {
   const frozen = call.args as Partial<FrozenCall> | null;
   const action = actions.find(({ name }) => name === frozen?.tool);
@@ -319,6 +365,10 @@ export async function runApprovedAction(
       undefined,
       ErrorCodes.BAD_REQUEST,
     );
+  }
+  if (frozen?.ifContext) {
+    if (!verify) throw new ServiceUnavailableError();
+    await verify(ContextConditionSchema.parse(frozen.ifContext));
   }
   return action.execute(args, {
     ...context,

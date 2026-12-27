@@ -1,3 +1,5 @@
+import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
+import { toTool, runApprovedAction } from "./agent-action";
 import { givenWork } from "@modules/ai-actions/test/mock-agent-works.repository";
 import {
   type CrmWorld,
@@ -32,6 +34,79 @@ describe("a call about a work", () => {
     world = await crmWorld(instances);
     world.policy({ create_contact: "direct" });
     world.ai.works.findById.mockResolvedValue(givenWork(workId));
+  });
+
+  it("rejects the version of a different contact before requesting approval", async () => {
+    const { id: contactId } = await world.seedContact("Ana");
+    const tool = toTool(
+      AGENT_ACTIONS.find((a) => a.name === "contacts_update")!,
+    );
+    await expect(
+      tool.run(
+        {
+          contactId,
+          name: "Ana Souza",
+          ifContext: {
+            contactId: "other",
+            versions: { "contact.profile": "a".repeat(24) },
+          },
+        },
+        {
+          access: world.access,
+          agent: world.agent,
+          signal: new AbortController().signal,
+        },
+      ),
+    ).rejects.toThrow("same contactId");
+    expect(world.ai.actions.rows).toHaveLength(0);
+  });
+
+  it("checks versions before writing and again when an approval is executed", async () => {
+    const { id: contactId } = await world.seedContact("Ana");
+    const tool = toTool(
+      AGENT_ACTIONS.find((a) => a.name === "contacts_update")!,
+    );
+    world.policy({ edit_contact: "approval" });
+    const ifContext = {
+      contactId,
+      versions: { "contact.profile": "a".repeat(24) },
+    };
+    const check = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("CONTEXT_STALE"))
+      .mockResolvedValue(undefined);
+    const send = () =>
+      tool.run(
+        { contactId, name: "Ana Souza", ifContext },
+        {
+          access: world.access,
+          agent: world.agent,
+          signal: new AbortController().signal,
+          contextService: () => ({ check, read: vi.fn() }),
+        },
+      );
+    await expect(send()).rejects.toThrow("CONTEXT_STALE");
+    expect(world.ai.actions.rows).toHaveLength(0);
+    await send();
+    const pending = world.lastAction()!;
+    expect(pending.args).toMatchObject({ ifContext });
+    check.mockRejectedValueOnce(new Error("CONTEXT_STALE"));
+    await expect(
+      runApprovedAction(
+        AGENT_ACTIONS,
+        {
+          kind: "edit_contact",
+          agentId: world.agent.id,
+          accountId: "a",
+          origin: SYSTEM_ORIGIN,
+          args: pending.args,
+          requestedAt: new Date(),
+        },
+        check,
+      ),
+    ).rejects.toThrow("CONTEXT_STALE");
+    expect(check).toHaveBeenLastCalledWith(ifContext);
+    expect(world.contacts.rows.get(contactId)?.name).toBe("Ana");
   });
 
   it("is made once: the second one gets the first one's result", async () => {

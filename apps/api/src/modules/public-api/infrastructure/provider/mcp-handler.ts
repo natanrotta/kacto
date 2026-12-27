@@ -1,3 +1,4 @@
+import { ContextService } from "../../application/service/context.service";
 import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
 import { operationRequest } from "@modules/ai-actions/infrastructure/repository/operation.repository";
@@ -94,6 +95,8 @@ export async function runTool(
         access,
         agent,
         signal,
+        compactContext: profile === "agent",
+        contextService: () => container.resolve(ContextService),
         retrieveKnowledge: (query, semantic) =>
           container
             .resolve(RetrieveKnowledgeUseCase)

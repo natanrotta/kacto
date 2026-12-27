@@ -68,9 +68,14 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
               AND deleted_at IS NULL
             FOR NO KEY UPDATE`
         ).length > 0,
-      links: () =>
+      links: (templateId?: string) =>
         tx.contact_custom_template.findMany({
-          where: { contact_id, account_id, ...LINKED },
+          where: {
+            contact_id,
+            account_id,
+            ...(templateId && { template_id: templateId }),
+            ...LINKED,
+          },
           include: linkedTemplate,
           orderBy: [...IN_LINK_ORDER],
         }),
@@ -91,8 +96,14 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
         tx.contact_custom_template.deleteMany({
           where: { contact_id, account_id },
         }),
-      values: () =>
-        tx.contact_custom_value.findMany({ where: { contact_id, account_id } }),
+      values: (templateId?: string) =>
+        tx.contact_custom_value.findMany({
+          where: {
+            contact_id,
+            account_id,
+            ...(templateId && { field: { template_id: templateId } }),
+          },
+        }),
       clearValues: (field_ids?: string[]) =>
         tx.contact_custom_value.deleteMany({
           where: {
@@ -121,9 +132,14 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
           WHERE id = ${id} AND account_id = ${account_id}
           FOR NO KEY UPDATE`
       ).length > 0,
-    links: () =>
+    links: (templateId?: string) =>
       tx.deal_custom_template.findMany({
-        where: { deal_id, account_id, ...LINKED },
+        where: {
+          deal_id,
+          account_id,
+          ...(templateId && { template_id: templateId }),
+          ...LINKED,
+        },
         include: linkedTemplate,
         orderBy: [...IN_LINK_ORDER],
       }),
@@ -142,8 +158,14 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
       }),
     clearLinks: () =>
       tx.deal_custom_template.deleteMany({ where: { deal_id, account_id } }),
-    values: () =>
-      tx.deal_custom_value.findMany({ where: { deal_id, account_id } }),
+    values: (templateId?: string) =>
+      tx.deal_custom_value.findMany({
+        where: {
+          deal_id,
+          account_id,
+          ...(templateId && { field: { template_id: templateId } }),
+        },
+      }),
     clearValues: (field_ids?: string[]) =>
       tx.deal_custom_value.deleteMany({
         where: {

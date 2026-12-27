@@ -10,11 +10,33 @@ const decisions = [
 const operational = [
   ...common,
   ...decisions,
+  "work_events",
+  "work_done",
+  "work_executions",
   "context_get",
   "events_list",
   "knowledge_search",
 ];
 const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
+  agent: new Set([
+    "agents_get",
+    "actions_get",
+    "work_events",
+    "work_done",
+    "work_executions",
+    "context_get",
+    "knowledge_search",
+    "messages_send",
+    "chats_handoff",
+    "deals_notes_add",
+    "deals_move",
+    "deals_update",
+    "deals_set_status",
+    "deals_create",
+    "contacts_set_fields",
+    "deals_set_fields",
+    "work_simulate_reply",
+  ]),
   analytics: new Set([
     ...common,
     "devices_list",

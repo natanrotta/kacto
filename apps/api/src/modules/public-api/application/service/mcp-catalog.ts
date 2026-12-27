@@ -51,7 +51,7 @@ export function instructionsFor(
     has("context_get", "knowledge_search") &&
       "If you already know what to look up, include knowledgeQuery in context_get for local text search. Skip searches for routine routing, status changes and acknowledgments.",
     has("context_get") &&
-      "Read context_get for current chat, deal or contact state and notes before deciding.",
+      "Use context_get with view compact and only relevant blocks before deciding. Use since only when the prior data is in this session. For decisions based on mutable facts, pass ifContext with the same subject, selectors and relevant versions on supported actions. Refresh and reassess stale context.",
     "For analysis use the report tools where available. Use offset timestamps, inclusive start and exclusive end. Separate current snapshots from period flows. Check pagination, truncation and denominators. Never extrapolate from a page or treat missing data as zero.",
     has("reports_unanswered", "reports_response_time") &&
       "Use reports_unanswered for today's live backlog without reservations and reports_response_time for waits starting in a period.",
@@ -72,7 +72,7 @@ export function instructionsFor(
     has("work_next", "work_done", "work_list", "work_events") &&
       "A webhook or work_next gives you a work. Read all available work_events when moreEvents is positive. Check current state. Pass workId to every action that accepts it. A retry with identical data and workId is deduplicated. Finish with work_done and a short summary before the reservation expires. Inspect work_list without taking work.",
     has("context_get", "work_done") &&
-      "For agent.work on a chat, use data.chatId with context_get for its transcript and related deals. Confirm only after checking the results.",
+      "On agent.work read work_events if moreEvents is positive. For chats pass data.chatId to context_get, include contact.deals only if needed. Pass workId to supported actions. Check results before work_done and give a short factual summary.",
     has("reports_agent_work", "work_attempts", "work_executions") &&
       "Use reports_agent_work for queue outcomes, work_attempts for delivery and work_executions for linked actions. Delivery is not proof of completion.",
     has("my_work") &&

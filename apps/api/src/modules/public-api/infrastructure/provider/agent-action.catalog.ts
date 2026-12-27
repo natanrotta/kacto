@@ -1,6 +1,8 @@
 import { prisma } from "@core/database/prisma/prisma-client";
 import { allowsTool } from "../../application/service/tool-features";
-import { injectable } from "tsyringe";
+import { container, injectable } from "tsyringe";
+import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { ContextService } from "../../application/service/context.service";
 import type {
   ApprovedActionCall,
   IAgentActionCatalog,
@@ -20,6 +22,17 @@ export class AgentActionCatalog implements IAgentActionCatalog {
     return runApprovedAction(
       AGENT_ACTIONS.filter((a) => allowsTool(keys, a.name, false)),
       call,
+      (condition) =>
+        container.resolve(ContextService).check(condition, {
+          access: {
+            accountId: call.accountId,
+            tokenId: "",
+            agentAccess: "selected",
+            agentIds: [call.agentId],
+            features: PLATFORM_FEATURES.filter((key) => keys.includes(key)),
+          },
+          agent: { id: call.agentId },
+        }),
     );
   }
 }

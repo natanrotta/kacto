@@ -43,6 +43,7 @@ export interface CreateApiTokenResponseDTO {
 /** Optional discovery filters. They never grant access to a tool. */
 export const MCP_PROFILES = [
   "full",
+  "agent",
   "analytics",
   "inbox",
   "crm",

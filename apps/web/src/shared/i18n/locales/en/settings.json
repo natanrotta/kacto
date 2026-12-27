@@ -352,6 +352,7 @@
     "profileLabel": "Tool profile",
     "profileHint": "Choose a smaller catalog for the agent’s task. Permissions stay the same.",
     "profiles": {
+      "agent": "Agent · compact context",
       "full": "Full",
       "analytics": "Analytics · read only",
       "inbox": "Inbox",

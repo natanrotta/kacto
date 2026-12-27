@@ -71,7 +71,8 @@ allow(["DEVICES", "DEVICE_WEBHOOKS", ...channels], "devices_update_webhooks");
 allow(["MCP"], "knowledge_search");
 allow(["AI_ACTIONS", "INBOX", "WHATSAPP_QR"], "work_simulate_reply");
 allow(["AI_ACTIONS", "PIPELINE", ...inbox], "my_work");
-allow(["PIPELINE", "CONTACTS", ...inbox], "context_get");
+export const allowsContextOverview = (keys: readonly string[]) =>
+  ["PIPELINE", "CONTACTS", ...inbox].every((key) => keys.includes(key));
 export const overviewTools = [
   "devices_list",
   "pipelines_list",
@@ -95,6 +96,12 @@ export function allowsTool(
       channels.some((key) => isFeatureActive(keys, key))
     );
   }
+  if (name === "context_get")
+    return (
+      keys.includes("CONTACTS") ||
+      keys.includes("PIPELINE") ||
+      allowsTool(keys, "chats_list", true)
+    );
   if (name === "contacts_chats")
     return (
       isFeatureActive(keys, "CONTACTS") && allowsTool(keys, "chats_list", true)

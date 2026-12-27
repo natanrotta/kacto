@@ -119,7 +119,7 @@
     "urlAfterSave": "The agent URL shows up here after you save.",
     "webhook": "Agent webhook",
     "receiverSecret": "Receiver secret (optional)",
-    "receiverSecretHelp": "Paste the key from your OpenBot routine or Standard Webhooks receiver. Leave blank to keep the current secret. A new URL without a key generates a secret shown once.",
+    "receiverSecretHelp": "Paste the key from your routine or Standard Webhooks receiver. Leave blank to keep the current secret. A new URL without a key generates a secret shown once.",
     "receiverSecretInvalid": "Enter a valid whsec_ secret.",
     "webhookHelp": "Optional. The webhook receives the selected events. Check data.eventTypes for their types. Without a URL, the agent fetches work through MCP. When the URL changes, pending deliveries go to the new destination with their existing attempt count.",
     "active": "Agent on",

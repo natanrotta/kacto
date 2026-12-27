@@ -110,6 +110,8 @@ describe("runTool", () => {
         agent,
         signal,
         retrieveKnowledge: expect.any(Function),
+        contextService: expect.any(Function),
+        compactContext: false,
       },
     );
   });
@@ -318,6 +320,7 @@ describe("createWhatsAppMcpHandler", () => {
     const full = await fetchTools({ agent, access });
     for (const profile of [
       "analytics",
+      "agent",
       "queue",
       "inbox",
       "crm",
@@ -353,6 +356,25 @@ describe("createWhatsAppMcpHandler", () => {
         expect.objectContaining({ name: "answer_waiting" }),
       ]),
     });
+  });
+
+  it("offers a compact catalog that can finish webhook work", async () => {
+    for (const profile of ["agent", "inbox", "crm", "campaigns"] as const) {
+      const names = await listTools({ agent, access, profile });
+      expect(names).toEqual(
+        expect.arrayContaining([
+          "work_done",
+          "work_events",
+          "work_executions",
+          "context_get",
+          "knowledge_search",
+        ]),
+      );
+      if (profile === "agent") {
+        expect(names.length).toBeLessThan(20);
+        expect(names).not.toContain("operation_apply");
+      }
+    }
   });
 
   it("gives every tool a name of its own", async () => {

@@ -109,6 +109,21 @@ export class RedisCacheProvider implements ICacheProvider {
     }
   }
 
+  async renewIfUnchanged(key: string, value: string, ttlSeconds: number) {
+    if (!this.isAvailable()) return;
+    try {
+      await this.client!.eval(
+        "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('EXPIRE',KEYS[1],ARGV[2]) end return 0",
+        1,
+        key,
+        value,
+        ttlSeconds,
+      );
+    } catch (error) {
+      this.logCommandFailure("renew", key, error);
+    }
+  }
+
   async reserveFill(key: string) {
     if (!this.isAvailable()) return null;
     const client = this.client!;

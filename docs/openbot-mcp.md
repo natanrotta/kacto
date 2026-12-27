@@ -2,6 +2,8 @@
 
 O Pingo envia um trabalho à rotina de webhook do OpenBot. O agente usa o MCP do Pingo para consultar o contexto, agir e confirmar a conclusão. Não é preciso interpretar a saída do modelo em outro serviço.
 
+Consulte [Contexto dos agentes](contexto-agentes.md) para configurar o perfil `agent`, selecionar campos e conferir versões antes de agir.
+
 ## Configurar cada agente
 
 1. Crie um agente e uma rotina de webhook no OpenBot. Guarde a URL HTTPS e a chave de assinatura `whsec_…` da rotina.

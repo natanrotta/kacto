@@ -71,13 +71,16 @@ const toRecordTemplate = ({
 
 @injectable()
 export class PrismaRecordCustomFieldsRepository implements IRecordCustomFieldsRepository {
-  async find(record: RecordRef): Promise<RecordCustomFields | null> {
+  async find(
+    record: RecordRef,
+    templateId?: string,
+  ): Promise<RecordCustomFields | null> {
     const tables = customFieldTables(prisma, record);
     try {
       const [exists, links, values] = await Promise.all([
         tables.exists(),
-        tables.links(),
-        tables.values(),
+        tables.links(templateId),
+        tables.values(templateId),
       ]);
       if (!exists) return null;
       return {

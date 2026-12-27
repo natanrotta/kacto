@@ -78,6 +78,11 @@ import type { Output } from "./output-schema";
 import { type ToolContent, untrusted } from "./tool-answer";
 
 export interface ToolContext {
+  compactContext?: boolean;
+  contextService?: () => Pick<
+    import("./context.service").ContextService,
+    "read" | "check"
+  >;
   /** Bound to the authenticated account by the MCP transport. */
   retrieveKnowledge?: (
     query: string,

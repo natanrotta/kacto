@@ -2,6 +2,8 @@
 
 Há três caminhos. O Pingo distribui trabalho aos agentes, o OpenBot pede ações pelo MCP e o navegador acompanha o que precisa da equipe. Fechar o painel não interrompe a distribuição no servidor.
 
+Entre o webhook e a ação, o agente pode [consultar contexto por assunto e conferir a validade da decisão](contexto-agentes.md).
+
 ## 1. De onde vem o trabalho
 
 ```mermaid

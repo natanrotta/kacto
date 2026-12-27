@@ -119,7 +119,7 @@
     "urlAfterSave": "La URL del agente aparece aquí después de guardar.",
     "webhook": "Webhook del agente",
     "receiverSecret": "Secreto del receptor (opcional)",
-    "receiverSecretHelp": "Pega el secreto de la rutina de OpenBot o de un receptor Standard Webhooks. Si lo dejas vacío, Pingo conserva el secreto o genera y muestra uno nuevo una sola vez si cambia la URL.",
+    "receiverSecretHelp": "Pega el secreto de la rutina o de un receptor Standard Webhooks. Si lo dejas vacío, Pingo conserva el secreto o genera y muestra uno nuevo una sola vez si cambia la URL.",
     "receiverSecretInvalid": "Introduce un secreto whsec_ válido.",
     "webhookHelp": "Opcional. El webhook recibe los eventos seleccionados. Consulta data.eventTypes para identificar los tipos. Sin URL, el agente busca los trabajos por MCP. Al cambiar la URL, los envíos pendientes pasan al nuevo destino con los intentos ya usados.",
     "active": "Agente encendido",
