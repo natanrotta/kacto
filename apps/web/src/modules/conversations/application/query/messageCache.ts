@@ -1,3 +1,4 @@
+import { MESSAGES_PAGE_SIZE } from "../../domain/pageSizes";
 import type { InfiniteData } from "@tanstack/react-query";
 import type {
   ChatMessage,
@@ -47,15 +48,35 @@ export function mergeHead(
 
   const pages = [head];
   const pageParams: (string | null)[] = [null];
-  data.pages.forEach((page, index) => {
-    const older = page.messages.filter((message) => isOlder(message, oldest));
+  data.pages.forEach((page) => {
+    // An entirely older sorted page can be retained by reference.
+    const first = page.messages[0];
+    const older =
+      first && isOlder(first, oldest)
+        ? page.messages
+        : page.messages.filter((message) => isOlder(message, oldest));
     if (older.length === 0) return;
-    pages.push(
-      older.length === page.messages.length
-        ? page
-        : { ...page, messages: older },
-    );
-    pageParams.push(data.pageParams[index] ?? null);
+    // A single incoming message often leaves a one-item fragment.
+    // Pack adjacent fragments, keeping the server's head and the cursor
+    // of the oldest contributor. Never cut a page at an invented cursor.
+    const previous = pages[pages.length - 1]!;
+    if (
+      previous !== head &&
+      previous.messages.length + older.length <= MESSAGES_PAGE_SIZE
+    ) {
+      pages[pages.length - 1] = {
+        ...previous,
+        messages: [...previous.messages, ...older],
+        nextBefore: page.nextBefore,
+      };
+    } else {
+      pageParams.push(previous.nextBefore);
+      pages.push(
+        older.length === page.messages.length
+          ? page
+          : { ...page, messages: older },
+      );
+    }
   });
   // The last page keeps where it ends: the next scroll up starts there.
   return { pages, pageParams };

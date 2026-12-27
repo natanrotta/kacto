@@ -22,6 +22,10 @@ const mailDir = inbox;
 container.registerInstance<IMailProvider>(DI_TOKENS.MailProvider, {
   async send({ to, text }) {
     const code = /(?: · |: )([0-9]{6})$/m.exec(text)?.[1];
+    const invitation = /#invite=([A-Za-z0-9_-]{43})$/.exec(text)?.[1];
+    if (invitation && /^e2e\+login-[a-z0-9-]+@example\.com$/.test(to)) {
+      writeFileSync(join(mailDir, to + ".invite"), invitation, { mode: 0o600 });
+    }
     if (code && /^(?:demo|e2e\+[a-z0-9-]+)@example\.com$/.test(to)) {
       writeFileSync(join(mailDir, to), code, { mode: 0o600 });
     }

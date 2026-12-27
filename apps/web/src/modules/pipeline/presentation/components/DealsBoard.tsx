@@ -1,3 +1,5 @@
+import { useBoardSelection } from "../hooks/useBoardSelection";
+import { usePipelineLive } from "../../application/query/usePipelineLive";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Stack } from "@chakra-ui/react";
@@ -15,7 +17,6 @@ import {
   useDeleteDeal,
   useMoveDeal,
   usePipelineBoard,
-  usePipelineLive,
   useUpdateDealStatus,
 } from "@/modules/pipeline/application/query/usePipelineDeals";
 import type { DropPlace } from "@/modules/pipeline/application/query/dealMove";
@@ -107,35 +108,7 @@ export function DealsBoard({
     filters.filter,
     filters.sort,
   ]);
-  const [selectionScope, setSelectionScope] = useState(scope);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  if (selectionScope !== scope) {
-    setSelectionScope(scope);
-    setSelected(new Set());
-  }
-  const toggleSelection = useCallback(
-    (ids: string[]) =>
-      setSelected((current) => {
-        const next = new Set(current);
-        const remove = ids.every((id) => next.has(id));
-        for (const id of ids) {
-          if (remove) next.delete(id);
-          else next.add(id);
-        }
-        return next;
-      }),
-    [],
-  );
-  const finishSelection = useCallback(
-    (ids: string[]) =>
-      setSelected((current) => {
-        const done = new Set(ids);
-        return new Set([...current].filter((id) => !done.has(id)));
-      }),
-    [],
-  );
+  const { selected, toggleSelection, finishSelection, clearSelection } = useBoardSelection(scope);
   const tags = tagsQuery.data ?? [];
   const isFiltered = isBoardFiltered(filters.filter);
 
@@ -250,7 +223,7 @@ export function DealsBoard({
           tags={tags}
           detail={detail}
           onDone={finishSelection}
-          onClear={() => setSelected(new Set())}
+          onClear={clearSelection}
         />
       ) : null}
       <PipelineBoard

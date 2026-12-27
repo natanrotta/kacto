@@ -7,7 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
 import {
   type BulkDealActionDTO,
   DEAL_PAGE_SIZE,
@@ -16,7 +15,7 @@ import {
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
-import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
+import { moveScope, queueBoardRead } from "./usePipelineLive";
 import { refreshRefusedTemplates } from "@/modules/custom-fields";
 import type {
   CreateDealInput,
@@ -51,9 +50,12 @@ export function useDealColumn(
   stageId: string,
   filter: DealFilter,
   sort: DealSort,
+  enabled: boolean,
 ) {
   return useInfiniteQuery({
+    enabled,
     queryKey: queryKeys.pipeline.column(pipelineId, stageId, filter, sort),
+    meta: { stageId },
     queryFn: ({ pageParam, signal }) =>
       repositories.pipeline.listDeals(
         pipelineId,
@@ -192,24 +194,22 @@ export interface DealMove {
 
 type ColumnData = InfiniteData<DealPage, string | null>;
 
-const MOVE_SCOPE = "pipeline-deal-move";
 
 /**
  * A card dropped on the board: it moves on screen at once (the columns, the
  * counts of the filter shown and the open deal), the server places it, and a
  * failure puts back what the move changed. One move at a time, in the order
- * they were made; the board is read again once the last one is answered.
+ * they were made; affected columns are read after the last answer.
  */
 export function useMoveDeal(
   pipelineId: string,
   filter: DealFilter,
   sort: DealSort,
 ) {
-  const refresh = useRefreshDeals();
   const queryClient = useQueryClient();
   const { handleError } = useErrorHandler();
   return useMutation({
-    scope: { id: MOVE_SCOPE },
+    scope: { id: moveScope(pipelineId) },
     mutationFn: ({ deal, toStageId, place }: DealMove) =>
       repositories.pipeline.moveDeal(deal.id, {
         stageId: toStageId,
@@ -288,72 +288,13 @@ export function useMoveDeal(
         queryClient.setQueryData(key, data);
       handleError(error);
     },
-    onSettled: (deal) => {
-      // A move still waiting has its card on screen already: reading the
-      // board now would show it back where it was until its answer.
-      const pending = queryClient.isMutating({
-        predicate: (mutation) => mutation.options.scope?.id === MOVE_SCOPE,
-      });
-      if (pending <= 1) void refresh(pipelineId, deal);
+    onSettled: (saved, error, { deal, toStageId }) => {
+      // A concurrent move may have a third end. After rollback refresh
+      // the whole board because the server position is no longer known.
+      const stages = [deal.stageId, toStageId];
+      if (saved) stages.push(saved.stageId);
+      queueBoardRead(queryClient, pipelineId, error ? "all" : stages);
     },
-  });
-}
-
-/** How long the board waits for the deals' notices to stop before it reads
- *  again: an import or a drag elsewhere is one read. */
-export const LIVE_DEALS_DEBOUNCE_MS = 300;
-
-/**
- * The open origin follows what other tabs and people do to its deals
- * (`deal.updated`): its columns, counts and open deal are read again once
- * the notices stop for `LIVE_DEALS_DEBOUNCE_MS`. A notice of its own drag is
- * an echo: while a move of this tab waits, the card is already where it goes
- * and the move reads the board when it ends. Another origin's notice only
- * changes the selector's counts.
- */
-export function usePipelineLive(pipelineId: string) {
-  const queryClient = useQueryClient();
-  const refresh = useRefreshDeals();
-  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-
-  useEffect(() => {
-    const pending = timers.current;
-    return () => {
-      for (const timer of pending.values()) clearTimeout(timer);
-      pending.clear();
-    };
-  }, []);
-
-  const later = (key: string, run: () => void) => {
-    clearTimeout(timers.current.get(key));
-    timers.current.set(
-      key,
-      setTimeout(() => {
-        timers.current.delete(key);
-        run();
-      }, LIVE_DEALS_DEBOUNCE_MS),
-    );
-  };
-  const readBoard = () =>
-    later("board", () => {
-      const moving = queryClient.isMutating({
-        predicate: (mutation) => mutation.options.scope?.id === MOVE_SCOPE,
-      });
-      if (moving === 0) void refresh(pipelineId);
-    });
-
-  useLiveEvents({
-    onEvent: (event) => {
-      if (event.type !== "deal.updated") return;
-      if (event.pipelineId === pipelineId) readBoard();
-      else
-        later("groups", () => {
-          void queryClient.invalidateQueries({
-            queryKey: queryKeys.pipeline.groups(),
-          });
-        });
-    },
-    onResync: readBoard,
   });
 }
 

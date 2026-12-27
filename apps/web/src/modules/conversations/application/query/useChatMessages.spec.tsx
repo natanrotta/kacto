@@ -17,7 +17,7 @@ vi.mock("@/core/di/repositories", () => ({
 
 const { useChatMessages, usePrefetchChatMessages } =
   await import("./useChatMessages");
-const { holdChatHead, releaseChatHead } = await import("./chatHeadReads");
+const { holdChatHead, releaseChatHead } = await import("@/modules/conversations/application/query/chatHeadReads");
 
 const message = (id: string, minute: number, text = id) =>
   makeMessage({

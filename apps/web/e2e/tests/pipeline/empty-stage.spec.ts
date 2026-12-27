@@ -1,8 +1,7 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/auth.fixture";
 
-test("drops into an empty stage near its edge and at the bottom", async ({
-  page,
-}) => {
+async function emptyStage(page: Page) {
   const pipeline = { id: "p1", groupId: "g1", name: "Inbound", position: 0 };
   const group = {
     id: "g1",
@@ -101,6 +100,13 @@ test("drops into an empty stage near its edge and at the bottom", async ({
   const card = page.getByTestId("pipeline-deal-drag");
   const target = page.getByTestId("pipeline-stage").nth(1);
   await expect(card).toBeVisible();
+  return { card, target };
+}
+
+test("drops into an empty stage near its edge and at the bottom", async ({
+  page,
+}) => {
+  const { card, target } = await emptyStage(page);
   await card.hover();
   await page.mouse.down();
   // Cross the sensor's activation distance before entering the next stage.
@@ -115,5 +121,43 @@ test("drops into an empty stage near its edge and at the bottom", async ({
   const move = page.waitForRequest("**/api/pipeline/deals/d1/move");
   await page.mouse.up();
   expect((await move).postDataJSON()).toEqual({ stageId: "s1" });
+  await expect(target.getByTestId("pipeline-deal-drag")).toBeVisible();
+});
+
+test("moves a focused card to the empty column with the keyboard", async ({
+  page,
+}) => {
+  const { card, target } = await emptyStage(page);
+  await card.focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await expect(target.getByTestId("pipeline-drop-shadow")).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(target.getByTestId("pipeline-deal-drag")).toBeVisible();
+});
+
+test("drops by touch into an empty stage", async ({ page }) => {
+  const { card, target } = await emptyStage(page);
+  const source = (await card.boundingBox())!;
+  const dest = (await target.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: source.x + 85, y: source.y + 30 }],
+  });
+  // The sensor distinguishes a long press (200 ms) from a scroll.
+  await page.waitForTimeout(250);
+  for (const x of [source.x + 110, dest.x + 110]) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: dest.y + 180 }],
+    });
+  }
+  await expect(target.getByTestId("pipeline-drop-shadow")).toBeVisible();
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   await expect(target.getByTestId("pipeline-deal-drag")).toBeVisible();
 });

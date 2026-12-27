@@ -17,14 +17,14 @@ import {
   loadChatAgain,
   readChatChanges,
   type Changes,
-} from "@/modules/conversations/presentation/hooks/chatHeadReads";
+} from "@/modules/conversations/application/query/chatHeadReads";
 import {
   messagesOf,
   placeOf,
   trimMessages,
   type MessagesCache,
   type MessagesPage,
-} from "@/modules/conversations/presentation/utils/messageCache";
+} from "@/modules/conversations/application/query/messageCache";
 import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
 
 /** Events come in bursts (a message, its status, its file): one read for

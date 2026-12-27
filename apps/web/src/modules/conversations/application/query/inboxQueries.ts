@@ -1,3 +1,4 @@
+import { INBOX_PAGE_SIZE } from "../../domain/pageSizes";
 import {
   infiniteQueryOptions,
   type Query,
@@ -9,12 +10,12 @@ import {
   inTurn,
   onceMore,
   untilIdle,
-} from "@/modules/conversations/presentation/hooks/queryTurns";
+} from "@/modules/conversations/application/query/queryTurns";
 import {
   mergeInboxHead,
   patchInbox,
   type InboxCache,
-} from "@/modules/conversations/presentation/utils/inboxCache";
+} from "@/modules/conversations/application/query/inboxCache";
 import type {
   Chat,
   ChatAssignee,
@@ -108,8 +109,8 @@ export async function refreshInboxChats(
         const found = await onceMore(() =>
           repositories.conversations.findInboxChats(filter, ids),
         );
-        if (!(await untilIdle(queryClient, query))) return;
-        queryClient.setQueryData<InboxCache<InboxListPage>>(
+        if (!(await untilIdle(queryClient, query)) || !query.isActive()) return;
+        const updated = queryClient.setQueryData<InboxCache<InboxListPage>>(
           query.queryKey,
           (data) =>
             data &&
@@ -119,6 +120,28 @@ export async function refreshInboxChats(
               ids.filter((id) => !read.has(id)),
             ),
         );
+        // Live inserts collect above the server cursor. Rebase only while
+        // looking at the top, never underneath someone reading older rows.
+        const atTop = query.meta?.atTop as { current: boolean } | undefined;
+        if (
+          !atTop?.current ||
+          (updated?.pages[0]?.chats.length ?? 0) < 2 * INBOX_PAGE_SIZE
+        )
+          return;
+        const head = await repositories.conversations.listInbox(filter, null);
+        // A scroll, pagination or a confirmed read can win this race.
+        if (
+          atTop.current &&
+          query.isActive() &&
+          query.state.fetchStatus === "idle" &&
+          query.state.data === updated &&
+          !read.size
+        ) {
+          queryClient.setQueryData<InboxCache<InboxListPage>>(query.queryKey, {
+            pages: [{ ...head, receivedAt: Date.now() }],
+            pageParams: [null],
+          });
+        }
       }),
     ),
   );
@@ -150,7 +173,8 @@ export async function refreshInboxHeads(
         try {
           const head = await repositories.conversations.listInbox(filter, null);
           const receivedAt = Date.now();
-          if (!(await untilIdle(queryClient, query))) return;
+          if (!(await untilIdle(queryClient, query)) || !query.isActive())
+            return;
           queryClient.setQueryData<InboxCache<InboxListPage>>(
             query.queryKey,
             (data) =>

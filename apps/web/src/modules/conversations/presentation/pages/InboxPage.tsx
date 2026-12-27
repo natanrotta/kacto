@@ -32,12 +32,12 @@ import { ChatSendsProvider } from "@/modules/conversations/presentation/context/
 import { ChatListView } from "@/modules/conversations/presentation/components/ChatListView";
 import { InboxFilterMenu } from "@/modules/conversations/presentation/components/InboxFilterMenu";
 import { NewChatModal } from "@/modules/conversations/presentation/components/NewChatModal";
-import { usePrefetchChatMessages } from "@/modules/conversations/presentation/hooks/useChatMessages";
+import { usePrefetchChatMessages } from "@/modules/conversations/application/query/useChatMessages";
 import {
   useInboxChat,
   useInboxChats,
   usePrefetchTopChats,
-} from "@/modules/conversations/presentation/hooks/useInbox";
+} from "@/modules/conversations/application/query/useInbox";
 import { useInboxAssignees } from "../hooks/useInboxAssignees";
 import { useInboxFilters } from "@/modules/conversations/presentation/hooks/useInboxFilters";
 import { formatShortDate } from "@/shared/utils/date";
@@ -222,6 +222,7 @@ export function InboxPage() {
         isFetchingNextPage={inbox.isFetchingNextPage}
         retryBlocked={inbox.retryBlocked}
         hasLoadMoreFailed={inbox.hasLoadMoreFailed}
+        onAtTopChange={inbox.onAtTopChange}
         onLoadMore={() => void inbox.fetchNextPage()}
         onOpen={handleOpen}
         onPrefetch={prefetch}

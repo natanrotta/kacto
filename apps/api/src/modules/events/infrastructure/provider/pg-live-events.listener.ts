@@ -149,6 +149,7 @@ export function parseLiveNotice(
   }
   if (t === "deal.updated") {
     if (!isId(p)) return null;
+    const { stages } = notice as Record<string, unknown>;
     return {
       accountId: a,
       event: {
@@ -157,6 +158,9 @@ export function parseLiveNotice(
         chatId: null,
         messageId: null,
         pipelineId: p,
+        ...(Array.isArray(stages) && stages.length && stages.every(isId)
+          ? { stageIds: stages }
+          : {}),
       },
     };
   }

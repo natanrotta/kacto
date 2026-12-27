@@ -9,7 +9,7 @@ import { actionErrorKey } from "@/modules/conversations/presentation/utils/actio
 import {
   holdChatHead,
   releaseChatHead,
-} from "@/modules/conversations/presentation/hooks/chatHeadReads";
+} from "@/modules/conversations/application/query/chatHeadReads";
 
 interface ResendVariables {
   deviceId: string;

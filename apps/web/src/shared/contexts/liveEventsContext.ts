@@ -112,6 +112,7 @@ export function readLiveEvent(data: unknown): LiveEventDTO | null {
     historySync,
     campaignId,
     pipelineId,
+    stageIds,
     contactImport,
   } = data as Record<string, unknown>;
   if (!(LIVE_EVENT_TYPES as readonly unknown[]).includes(type)) return null;
@@ -145,7 +146,16 @@ export function readLiveEvent(data: unknown): LiveEventDTO | null {
   // So do the deals of an origin.
   if (type === "deal.updated") {
     return isId(pipelineId)
-      ? { type, deviceId: null, chatId: null, messageId: null, pipelineId }
+      ? {
+          type,
+          deviceId: null,
+          chatId: null,
+          messageId: null,
+          pipelineId,
+          ...(Array.isArray(stageIds) && stageIds.length && stageIds.every(isId)
+            ? { stageIds }
+            : {}),
+        }
       : null;
   }
   if (!isId(deviceId)) return null;

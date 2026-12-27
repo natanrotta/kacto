@@ -8,7 +8,7 @@ import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import { makeMessage } from "@/test/factories";
 import type { ChatMessage } from "@/modules/conversations/domain/entities/Conversation";
-import type { MessagesCache } from "@/modules/conversations/presentation/utils/messageCache";
+import type { MessagesCache } from "@/modules/conversations/application/query/messageCache";
 
 const { conversations, messaging, notify } = vi.hoisted(() => ({
   conversations: {
@@ -25,7 +25,7 @@ vi.mock("@/core/di/repositories", () => ({
 vi.mock("@/shared/hooks/useNotify", () => ({ useNotify: () => notify }));
 
 const { useMessageDelete } = await import("./useMessageDelete");
-const { readChatChanges } = await import("./chatHeadReads");
+const { readChatChanges } = await import("@/modules/conversations/application/query/chatHeadReads");
 
 const CHAT = { id: "c1", deviceId: "d1" };
 const message = makeMessage({

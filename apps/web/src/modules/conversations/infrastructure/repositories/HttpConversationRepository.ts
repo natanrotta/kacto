@@ -26,9 +26,8 @@ import type {
   MarkChatReadResult,
   QueuedAction,
 } from "@/modules/conversations/domain/entities/Conversation";
+import { INBOX_PAGE_SIZE, MESSAGES_PAGE_SIZE } from "@/modules/conversations/domain/pageSizes";
 
-const MESSAGES_PAGE_SIZE = 20;
-const INBOX_PAGE_SIZE = 50;
 /** The longest search the API takes; what is typed past it does not count. */
 const MAX_SEARCH_LENGTH = 100;
 /** The most chats the API reads by id at once. */

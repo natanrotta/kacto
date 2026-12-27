@@ -1,7 +1,15 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { retryDeadline } from "@/core/errors/AppError";
 import { LoadMoreFooter } from "@/shared/components/ui/LoadMoreFooter";
-import { Fragment, memo, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Box,
   Button,
@@ -13,6 +21,7 @@ import {
   Text,
   VisuallyHidden,
 } from "@chakra-ui/react";
+import { Virtuoso } from "react-virtuoso";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, type SortingStrategy } from "@dnd-kit/sortable";
 import { gsap } from "@/shared/lib/motion/gsapRuntime";
@@ -39,6 +48,7 @@ interface StageColumnProps extends DealActions {
   onCardsRemoved?: (ids: string[]) => void;
   pipelineId: string;
   stage: PipelineStage;
+  eager: boolean;
   /** Deals that match the filter here, from the board's counts. */
   count: number | undefined;
   filter: DealFilter;
@@ -51,12 +61,34 @@ interface StageColumnProps extends DealActions {
   dropSlot: number | null;
 }
 
+/** Start one column ahead. Keep visited columns mounted so scrolling
+ * back preserves their position, selection and keyboard focus. */
+function useStageReady(list: HTMLDivElement | null, eager: boolean) {
+  const [ready, setReady] = useState(
+    () => eager || typeof IntersectionObserver === "undefined",
+  );
+  useEffect(() => {
+    const stage = list?.parentElement;
+    if (ready || !stage) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setReady(true);
+      },
+      { root: stage.parentElement, rootMargin: `0px ${COLUMN_WIDTH}` },
+    );
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [list, ready]);
+  return ready;
+}
+
 /** One stage of the board: its header (color, name, count, entry or exit),
  *  its deals a page at a time and, but in Concluído, "Adicionar negócio" at
  *  the end. */
 export const StageColumn = memo(function StageColumn({
   pipelineId,
   stage,
+  eager,
   count,
   filter,
   sort,
@@ -70,10 +102,13 @@ export const StageColumn = memo(function StageColumn({
   ...actions
 }: StageColumnProps) {
   const { t } = useTranslation("pipeline");
-  const column = useDealColumn(pipelineId, stage.id, filter, sort);
+  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const ready = useStageReady(list, eager);
+  const column = useDealColumn(pipelineId, stage.id, filter, sort, ready);
   const deals = useMemo(
-    () => column.data?.pages.flatMap((page) => page.deals) ?? [],
-    [column.data],
+    () =>
+      ready ? (column.data?.pages.flatMap((page) => page.deals) ?? []) : [],
+    [column.data, ready],
   );
   const items = useMemo(() => deals.map((deal) => deal.id), [deals]);
   // Old pages can remain on screen briefly during a filter change.
@@ -87,22 +122,30 @@ export const StageColumn = memo(function StageColumn({
     previous.current = items;
     if (gone.length) onCardsRemoved?.(gone);
   }, [items, onCardsRemoved, selectedIds]);
-  const picked = items.filter((id) => selectedIds?.has(id)).length;
+  const picked = selectedIds?.size
+    ? items.filter((id) => selectedIds.has(id)).length
+    : 0;
   const { draggingId, dragHeight } = useDragFeedback();
   const isTarget = dropSlot !== null;
   // The shadow goes before the card at the slot (the dragged one left out),
   // or after the last one.
-  const rest = draggingId ? items.filter((id) => id !== draggingId) : items;
+  const rest =
+    draggingId && isTarget ? items.filter((id) => id !== draggingId) : items;
   const shadowBefore = dropSlot !== null ? (rest[dropSlot] ?? null) : null;
   const shadowAtEnd = dropSlot !== null && shadowBefore === null;
-  const list = useRef<HTMLDivElement | null>(null);
+  // Short and empty lists do not need a virtual scroller.
+  const virtual = deals.length > 12;
   const tops = useRef(new Map<string, number>());
 
   // While a card is dragged, the cards the shadow pushes glide to their new
   // place instead of jumping (FLIP: from where they were drawn to where they are).
   useLayoutEffect(() => {
-    const element = list.current;
-    if (!element) return;
+    const element = list;
+    // Virtuoso owns the position and height of each virtual row.
+    if (!element || virtual) {
+      tops.current.clear();
+      return;
+    }
     const isDragging = draggingId !== null;
     element.querySelectorAll<HTMLElement>("[data-deal-id]").forEach((card) => {
       const id = card.dataset.dealId ?? "";
@@ -122,11 +165,24 @@ export const StageColumn = memo(function StageColumn({
       }
       tops.current.set(id, top);
     });
-  }, [dropSlot, draggingId, deals]);
+  }, [dropSlot, draggingId, deals, list, virtual]);
   const { setNodeRef, isOver } = useDroppable({
     id: `stage:${stage.id}`,
+    disabled: !ready || column.isPending || column.isPlaceholderData,
     data: { type: "stage", stageId: stage.id, items } satisfies DragData,
   });
+  const renderCard = (deal: (typeof deals)[number]) => (
+    <Fragment key={deal.id}>
+      {shadowBefore === deal.id ? <DropShadow height={dragHeight} /> : null}
+      <SortableDealCard
+        deal={deal}
+        now={now}
+        {...actions}
+        selected={selectedIds?.has(deal.id)}
+        onSelect={select}
+      />
+    </Fragment>
+  );
   const fixed =
     stage.kind === "ENTRY"
       ? { label: t("deals.entry"), title: t("deals.entryLocked"), icon: FiLock }
@@ -234,7 +290,7 @@ export const StageColumn = memo(function StageColumn({
         ) : null}
       </Flex>
       <Stack
-        ref={list}
+        ref={setList}
         position="relative"
         gap="2"
         overflowY="auto"
@@ -245,7 +301,7 @@ export const StageColumn = memo(function StageColumn({
         data-stage-list={stage.id}
       >
         <SortableContext items={items} strategy={keepInPlace}>
-          {column.isPending ? (
+          {!ready || column.isPending ? (
             <>
               <Skeleton h="20" borderRadius="10px" />
               <Skeleton h="20" borderRadius="10px" />
@@ -281,25 +337,28 @@ export const StageColumn = memo(function StageColumn({
             </Text>
           ) : (
             <>
-              {deals.map((deal) => (
-                <Fragment key={deal.id}>
-                  {shadowBefore === deal.id ? (
-                    <DropShadow height={dragHeight} />
-                  ) : null}
-                  <SortableDealCard
-                    deal={deal}
-                    now={now}
-                    {...actions}
-                    selected={selectedIds?.has(deal.id)}
-                    onSelect={select}
-                  />
-                </Fragment>
-              ))}
+              {virtual
+                ? list && (
+                    <Virtuoso
+                      customScrollParent={list}
+                      data={deals}
+                      style={{ flexShrink: 0 }}
+                      defaultItemHeight={110}
+                      increaseViewportBy={200}
+                      computeItemKey={(_, deal) => deal.id}
+                      itemContent={(_, deal) => (
+                        <Box pb="2" minH="1px">
+                          {renderCard(deal)}
+                        </Box>
+                      )}
+                    />
+                  )
+                : deals.map(renderCard)}
               {shadowAtEnd ? <DropShadow height={dragHeight} /> : null}
             </>
           )}
         </SortableContext>
-        {column.hasNextPage ? (
+        {ready && column.hasNextPage ? (
           <LoadMoreFooter
             failed={column.isFetchNextPageError}
             retryAt={retryDeadline(column)}

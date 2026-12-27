@@ -8,7 +8,7 @@ import { useNotify } from "@/shared/hooks/useNotify";
 import {
   refreshInboxChats,
   setInboxAssignee,
-} from "@/modules/conversations/presentation/hooks/inboxQueries";
+} from "@/modules/conversations/application/query/inboxQueries";
 import type { ChatAssigneeTarget } from "@/modules/conversations/domain/entities/Conversation";
 
 /**

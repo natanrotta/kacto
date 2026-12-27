@@ -12,9 +12,8 @@ import {
   DragOverlay,
   type DragStartEvent,
   KeyboardSensor,
-  MeasuringStrategy,
   type Over,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -32,7 +31,7 @@ import type {
 import { useFillHeight } from "@/modules/pipeline/presentation/hooks/useFillHeight";
 import { type DropPlace, dropPlace } from "@/modules/pipeline/application/query/dealMove";
 import { type DealActions, DealCardView } from "./DealCardView";
-import { DragFeedbackContext, type DropSlot, type Landing, slotIndexAt } from "./dragFeedback";
+import { DragFeedbackContext, type DropSlot, type Landing, slotIndexAt, visibleSlotOffset } from "./dragFeedback";
 import type { DragData } from "./SortableDealCard";
 import { COLUMN_WIDTH, StageColumn } from "./StageColumn";
 
@@ -108,7 +107,8 @@ export const PipelineBoard = memo(function PipelineBoard({
   /** When the last drag ended: the click that ends it opens nothing. */
   const droppedAt = useRef(0);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    // Let the long-press sensor own touch. PointerSensor also claims touches.
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
@@ -143,12 +143,18 @@ export const PipelineBoard = memo(function PipelineBoard({
     };
   }, [t, stageName]);
 
+  // Virtual scrolling can unmount the picked row while the overlay is
+  // still in the hand. dnd-kit then loses the original row's data.
+  const sourceOf = (dragged: Active) => {
+    const data = dataOf(dragged.data.current);
+    return data?.type === "card" ? data.deal : active;
+  };
+
   /** Where `dragged` goes with `over` under it, or null when nowhere new. */
   const slotOf = (dragged: Active, over: Over | null): DropSlot | null => {
-    const from = dataOf(dragged.data.current);
+    const deal = sourceOf(dragged);
     const to = dataOf(over?.data.current);
-    if (!over || from?.type !== "card" || !to) return null;
-    const { deal } = from;
+    if (!over || !deal || !to) return null;
     const target = stages.find((stage) => stage.id === to.stageId);
     if (!target) return null;
     const sameStage = target.id === deal.stageId;
@@ -166,7 +172,11 @@ export const PipelineBoard = memo(function PipelineBoard({
       const rect = element.getBoundingClientRect();
       return rect.top + rect.height / 2;
     });
-    const index = box ? slotIndexAt(middles, box.top + box.height / 2) : middles.length;
+    const offset = visibleSlotOffset(
+      Number(cards[0]?.dataset.dealIndex ?? 0),
+      sameStage ? dragIndex.current : -1,
+    );
+    const index = offset + (box ? slotIndexAt(middles, box.top + box.height / 2) : middles.length);
     if (sameStage && items.indexOf(deal.id) === index) return null;
     return { stageId: target.id, index };
   };
@@ -182,22 +192,40 @@ export const PipelineBoard = memo(function PipelineBoard({
     setActive(data?.type === "card" ? data.deal : null);
   };
 
-  const onDragMove = ({ active: dragged, over }: DragMoveEvent) => {
-    const next = slotOf(dragged, over);
-    setSlot((current) =>
-      current?.stageId === next?.stageId && current?.index === next?.index ? current : next,
-    );
+  // dnd-kit can fire both move and over before a single paint. Read
+  // the current visible rows once, then measure synchronously on drop.
+  const frame = useRef<number | null>(null);
+  const latestMove = useRef<DragMoveEvent | null>(null);
+  const cancelFrame = useCallback(() => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    latestMove.current = null;
+  }, []);
+  useEffect(() => cancelFrame, [cancelFrame]);
+
+  const onDragMove = (event: DragMoveEvent) => {
+    latestMove.current = event;
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      const move = latestMove.current;
+      if (!move) return;
+      const next = slotOf(move.active, move.over);
+      setSlot((current) =>
+        current?.stageId === next?.stageId && current?.index === next?.index ? current : next,
+      );
+    });
   };
 
   const onDragEnd = ({ active: dragged, over }: DragEndEvent) => {
+    cancelFrame();
     const next = slotOf(dragged, over);
-    const from = dataOf(dragged.data.current);
+    const deal = sourceOf(dragged);
     const box = dragged.rect.current.translated;
     droppedAt.current = Date.now();
     setActive(null);
     setSlot(null);
-    if (from?.type !== "card") return;
-    const { deal } = from;
+    if (!deal) return;
     const target = stages.find((stage) => stage.id === dataOf(over?.data.current)?.stageId);
     if (target?.kind === "EXIT" && deal.status === "OPEN" && target.id !== deal.stageId) {
       onDropOnExit(deal);
@@ -233,7 +261,6 @@ export const PipelineBoard = memo(function PipelineBoard({
       <DndContext
         sensors={sensors}
         collisionDetection={boardCollision}
-        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
         accessibility={{
           announcements,
           screenReaderInstructions: { draggable: t("deals.drag.instructions") },
@@ -253,9 +280,10 @@ export const PipelineBoard = memo(function PipelineBoard({
           h={fill.height ? `${fill.height}px` : "calc(100dvh - 220px)"}
           data-cy="pipeline-board"
         >
-          {stages.map((stage) => (
+          {stages.map((stage, index) => (
             <StageColumn
               key={stage.id}
+              eager={index < 3}
               stage={stage}
               count={counts?.stages.find((item) => item.stageId === stage.id)?.count}
               onAdd={stage.kind === "EXIT" ? undefined : onAdd}

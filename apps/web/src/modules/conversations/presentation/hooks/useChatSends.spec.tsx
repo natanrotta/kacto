@@ -20,7 +20,7 @@ vi.mock("@/core/di/repositories", () => ({
   repositories: { messaging, official },
 }));
 vi.mock(
-  "@/modules/conversations/presentation/hooks/chatHeadReads",
+  "@/modules/conversations/application/query/chatHeadReads",
   () => heads,
 );
 

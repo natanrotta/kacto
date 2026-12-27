@@ -1,4 +1,4 @@
-import { type KeyboardEvent, memo, type MouseEvent, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, memo, type MouseEvent, useCallback, useLayoutEffect, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import { useSortable } from "@dnd-kit/sortable";
 import { gsap } from "@/shared/lib/motion/gsapRuntime";
@@ -33,6 +33,10 @@ export const SortableDealCard = memo(function SortableDealCard({
   });
   const { draggingId, landing, onLanded, wasJustDragged } = useDragFeedback();
   const node = useRef<HTMLDivElement | null>(null);
+  const setCardRef = useCallback((element: HTMLDivElement | null) => {
+    node.current = element;
+    setNodeRef(element);
+  }, [setNodeRef]);
   const isDragging = draggingId === deal.id;
   const isMine = landing?.id === deal.id;
   const hasLanded = isMine && deal.stageId === landing.stageId && index === landing.index;
@@ -113,10 +117,8 @@ export const SortableDealCard = memo(function SortableDealCard({
 
   return (
     <Box
-      ref={(element: HTMLDivElement | null) => {
-        node.current = element;
-        setNodeRef(element);
-      }}
+      ref={setCardRef}
+      data-deal-index={index}
       position="relative"
       flexShrink={0}
       overflow={isDragging ? "hidden" : undefined}
