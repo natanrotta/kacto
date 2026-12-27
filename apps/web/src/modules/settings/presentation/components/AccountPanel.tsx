@@ -11,7 +11,7 @@ import { accountAccents } from "@pingo/theme";
 import { useBranding, useSaveBranding } from "@/modules/account";
 import { FormField } from "@/shared/components/forms/FormField";
 import { FiCheck, FiRotateCcw, FiUploadCloud } from "@/shared/components/icons";
-import { BrandMark } from "@/shared/components/layout/BrandMark";
+import { BrandHeader } from "@/shared/components/layout/BrandHeader";
 import { SectionCardSkeleton } from "@/shared/components/skeletons/SectionCardSkeleton";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { Panel } from "@/shared/components/ui/Panel";
@@ -106,31 +106,12 @@ function BrandForm({
       }}
     >
       <Panel>
-        <Flex
-          align="center"
-          gap="3"
-          px="5"
-          py="5"
-          bg="bg.backdrop"
-          style={{
-            backgroundImage: `linear-gradient(110deg, ${accent.solid}80, transparent 85%)`,
-          }}
-        >
-          <BrandMark logo={logo} decorative />
-          <Box minW="0">
-            <Text color="text.rail-hover" fontSize="xs">
-              {t("branding.preview")}
-            </Text>
-            <Text
-              color="text.rail-hover"
-              fontSize="xl"
-              fontWeight="semibold"
-              truncate
-            >
-              {name ?? t("common:platform.name")}
-            </Text>
-          </Box>
-        </Flex>
+        <BrandHeader
+          displayName={name}
+          logo={logo}
+          theme={theme}
+          previewLabel={t("branding.preview")}
+        />
         <SettingsSection
           title={t("branding.identity")}
           description={t("branding.identityHint")}

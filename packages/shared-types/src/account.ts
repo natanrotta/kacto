@@ -87,16 +87,26 @@ export interface McpReferenceDTO {
 /** Account-wide accent, independent of each member's light/dark preference. */
 export const ACCOUNT_THEMES = [
   "default",
+  "navy",
   "ocean",
+  "cyan",
+  "petrol",
   "teal",
+  "jade",
   "forest",
+  "moss",
   "indigo",
   "violet",
+  "lavender",
   "orchid",
+  "plum",
   "berry",
+  "rose",
   "ruby",
+  "cherry",
   "wine",
   "slate",
+  "onyx",
 ] as const;
 export type AccountTheme = (typeof ACCOUNT_THEMES)[number];
 

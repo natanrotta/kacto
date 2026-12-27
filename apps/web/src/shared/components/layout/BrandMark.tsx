@@ -3,12 +3,12 @@ import { keyframes } from "@emotion/react";
 import { useTranslation } from "react-i18next";
 
 const float = keyframes`
-  50% { transform: translateY(-7%); }
+  50% { transform: translateY(-4%); }
 `;
 const echo = keyframes`
   0%, 40% { transform: scale(.72); opacity: 0; }
-  54% { opacity: .6; }
-  92%, 100% { transform: scale(1.55); opacity: 0; }
+  54% { opacity: .3; }
+  92%, 100% { transform: scale(1.35); opacity: 0; }
 `;
 
 interface BrandMarkProps {
@@ -27,6 +27,7 @@ export function BrandMark({ decorative = false, logo, name }: BrandMarkProps) {
         src={logo}
         alt={alt}
         boxSize="36px"
+        borderRadius="lg"
         objectFit="contain"
         flexShrink={0}
       />

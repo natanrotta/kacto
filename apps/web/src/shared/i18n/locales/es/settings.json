@@ -18,16 +18,26 @@
     "retryHint": "Comprueba tu conexión e inténtalo de nuevo.",
     "themes": {
       "default": "Por defecto",
+      "navy": "Marino",
       "ocean": "Océano",
+      "cyan": "Cian",
+      "petrol": "Petróleo",
       "teal": "Turquesa",
+      "jade": "Jade",
       "forest": "Bosque",
+      "moss": "Musgo",
       "indigo": "Índigo",
       "violet": "Violeta",
+      "lavender": "Lavanda",
       "orchid": "Orquídea",
+      "plum": "Ciruela",
       "berry": "Frambuesa",
+      "rose": "Rosa",
       "ruby": "Rubí",
+      "cherry": "Cereza",
       "wine": "Vino",
-      "slate": "Grafito"
+      "slate": "Grafito",
+      "onyx": "Ónix"
     }
   },
   "page": {

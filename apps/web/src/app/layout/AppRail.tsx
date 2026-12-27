@@ -57,7 +57,7 @@ export function AppRail({ hasUnread, counts }: AppRailProps) {
         bottom={0}
         left="12px"
         w="52px"
-        borderRadius="26px"
+        borderRadius="2xl"
         bg="bg.rail"
         bgImage="linear-gradient(180deg, {colors.bg.rail-tint}, transparent 55%)"
         borderWidth="1px"
@@ -153,7 +153,7 @@ const RailItem = memo(function RailItem({
         justifyContent="center"
         boxSize="44px"
         flexShrink={0}
-        borderRadius="full"
+        borderRadius="lg"
         color={isActive ? "text.brand" : "text.rail"}
         transition="color 0.25s ease, background-color 0.2s ease, transform 0.25s var(--chakra-easings-bounce)"
         // The glyph grows a little under the pointer and the item sinks on a
@@ -226,7 +226,7 @@ function ActiveTab({ index }: { index: number }) {
       // `transform`, not `top`: the slide runs on the compositor.
       transform={`translateY(${Math.max(index, 0) * ITEM_STEP}px)`}
       opacity={index >= 0 ? 1 : 0}
-      borderStartRadius="22px"
+      borderStartRadius="lg"
       bg="var(--page-surface)"
       pointerEvents="none"
       transition="transform 0.55s var(--chakra-easings-glide), opacity 0.25s ease"

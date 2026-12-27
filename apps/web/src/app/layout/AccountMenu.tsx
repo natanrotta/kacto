@@ -1,5 +1,5 @@
 import { useAccountBrand } from "./useAccountBrand";
-import { BrandMark } from "@/shared/components/layout/BrandMark";
+import { BrandHeader } from "@/shared/components/layout/BrandHeader";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -109,14 +109,9 @@ export function AccountMenu({ placement }: AccountMenuProps) {
         </MenuTrigger>
       </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
-        {(brand.displayName || brand.logo) && (
-          <Flex align="center" gap="2" px="2.5" pt="2">
-            <BrandMark logo={brand.logo} decorative />
-            <Text fontWeight="semibold" truncate>
-              {brand.displayName ?? user.active?.name}
-            </Text>
-          </Flex>
-        )}
+        <Box mx="-1" mt="-1" mb="1" borderTopRadius="xl" overflow="hidden">
+          <BrandHeader {...brand} />
+        </Box>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />
           <Box minW={0}>

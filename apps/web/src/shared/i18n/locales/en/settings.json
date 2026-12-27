@@ -18,16 +18,26 @@
     "retryHint": "Check your connection and try again.",
     "themes": {
       "default": "Default",
+      "navy": "Navy",
       "ocean": "Ocean",
+      "cyan": "Cyan",
+      "petrol": "Petrol",
       "teal": "Teal",
+      "jade": "Jade",
       "forest": "Forest",
+      "moss": "Moss",
       "indigo": "Indigo",
       "violet": "Violet",
+      "lavender": "Lavender",
       "orchid": "Orchid",
+      "plum": "Plum",
       "berry": "Berry",
+      "rose": "Rose",
       "ruby": "Ruby",
+      "cherry": "Cherry",
       "wine": "Wine",
-      "slate": "Slate"
+      "slate": "Slate",
+      "onyx": "Onyx"
     }
   },
   "page": {
