@@ -18,12 +18,12 @@ import {
   refreshInboxChats,
   refreshInboxHeads,
   type InboxListPage,
-} from "@/modules/conversations/presentation/hooks/inboxQueries";
-import { usePrefetchChatMessages } from "@/modules/conversations/presentation/hooks/useChatMessages";
+} from "@/modules/conversations/application/query/inboxQueries";
+import { usePrefetchChatMessages } from "@/modules/conversations/application/query/useChatMessages";
 import {
   trimInbox,
   type InboxCache,
-} from "@/modules/conversations/presentation/utils/inboxCache";
+} from "@/modules/conversations/application/query/inboxCache";
 import type {
   Chat,
   InboxFilter,
@@ -73,8 +73,14 @@ function namesLine(event: LiveEventDTO, loaded: Chat | undefined): boolean {
  */
 export function useInboxChats(filter: InboxFilter, enabled = true) {
   const queryClient = useQueryClient();
+  const atTop = useRef(true);
+  const onAtTopChange = useCallback((value: boolean) => {
+    atTop.current = value;
+  }, []);
+  const options = inboxQueryOptions(filter);
   const query = useInfiniteQuery({
-    ...inboxQueryOptions(filter),
+    ...options,
+    meta: { ...options.meta, atTop },
     // A window can close without a live event, even for a currently empty
     // "closed" list. Only refresh while filtering by window and in foreground.
     refetchInterval: filter.window ? 60_000 : false,
@@ -84,7 +90,7 @@ export function useInboxChats(filter: InboxFilter, enabled = true) {
     placeholderData: keepPreviousData,
   });
 
-  const { queryKey } = inboxQueryOptions(filter);
+  const { queryKey } = options;
   const keyHash = JSON.stringify(queryKey);
   useEffect(
     () => () => {
@@ -183,6 +189,7 @@ export function useInboxChats(filter: InboxFilter, enabled = true) {
   const first = pages?.[0];
   return {
     chats,
+    onAtTopChange,
     retryBlocked: useRetryBlocked(retryDeadline(query)),
     isLoading: query.isLoading,
     isError: query.isError,

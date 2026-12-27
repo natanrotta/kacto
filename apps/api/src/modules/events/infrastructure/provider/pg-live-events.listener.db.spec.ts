@@ -826,6 +826,17 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     });
     await settle(tab);
     expect(ofPipeline()).toBe(2);
+    expect(tab.events.at(-1)?.stageIds).toEqual([stage.id]);
+
+    // One statement, two ends, only one notice.
+    const target = stages[1]!;
+    await prisma.deal.updateMany({
+      where: { pipeline_id: pipeline.id },
+      data: { stage_id: target.id },
+    });
+    await settle(tab);
+    expect(ofPipeline()).toBe(3);
+    expect(tab.events.at(-1)?.stageIds).toEqual([stage.id, target.id].sort());
 
     // The contact's delete (the `contact_deals` trigger) takes its deal.
     await prisma.contact.update({
@@ -833,7 +844,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
       data: { deleted_at: new Date() },
     });
     await settle(tab);
-    expect(ofPipeline()).toBe(3);
+    expect(ofPipeline()).toBe(4);
     expect(
       await prisma.deal.count({ where: { pipeline_id: pipeline.id } }),
     ).toBe(2);

@@ -9,7 +9,7 @@ import {
   clearInboxUnread,
   refreshInboxChats,
   removeInboxChat,
-} from "@/modules/conversations/presentation/hooks/inboxQueries";
+} from "@/modules/conversations/application/query/inboxQueries";
 import type {
   Chat,
   ChatRef,

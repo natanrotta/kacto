@@ -18,6 +18,20 @@ import type {
   InboxFilter,
 } from "@/modules/conversations/domain/entities/Conversation";
 
+const listCommit = vi.hoisted(() => vi.fn());
+vi.mock("../components/ChatListView", async (load) => {
+  const { Profiler } = await import("react");
+  const { ChatListView } =
+    await load<typeof import("../components/ChatListView")>();
+  return {
+    ChatListView: (props: React.ComponentProps<typeof ChatListView>) => (
+      <Profiler id="chat-list" onRender={listCommit}>
+        <ChatListView {...props} />
+      </Profiler>
+    ),
+  };
+});
+
 const repositories = vi.hoisted(() => ({
   conversations: {
     listInbox: vi.fn(),
@@ -368,6 +382,19 @@ describe("InboxPage", () => {
     expect(screen.getByText(hint)).toBeInTheDocument();
     await userEvent.type(search, "a");
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("typing a draft does not render the conversation list", async () => {
+    renderInbox("/inbox?device=support");
+    await userEvent.click(await row("Suporte"));
+    await thread();
+    const field = screen.getByRole("textbox", { name: "Mensagem" });
+    await userEvent.type(field, "O");
+    expect(listCommit).toHaveBeenCalled();
+    listCommit.mockClear();
+    await userEvent.type(field, "i, como posso ajudar?");
+    expect(field).toHaveValue("Oi, como posso ajudar?");
+    expect(listCommit).not.toHaveBeenCalled();
   });
 
   it("opens a chat from the list, in the URL, and answers from the device of the chat", async () => {

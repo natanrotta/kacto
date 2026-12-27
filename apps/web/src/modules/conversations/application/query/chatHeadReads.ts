@@ -5,13 +5,13 @@ import {
   inTurn,
   onceMore,
   untilIdle,
-} from "@/modules/conversations/presentation/hooks/queryTurns";
+} from "@/modules/conversations/application/query/queryTurns";
 import {
   mergeHead,
   patchMessage,
   trimMessages,
   type MessagesCache,
-} from "@/modules/conversations/presentation/utils/messageCache";
+} from "@/modules/conversations/application/query/messageCache";
 
 /*
  * How the cached conversation of a chat is read again, and held while a send
@@ -100,7 +100,10 @@ export function readChatChanges(
         // Held meanwhile: the release reads it again.
         if (!canWrite()) return;
         queryClient.setQueryData<MessagesCache>(queryKey, (data) =>
-          mergeHead(data, { ...head, receivedAt }),
+          mergeHead(query.isActive() ? data : undefined, {
+            ...head,
+            receivedAt,
+          }),
         );
       }
       for (const messageId of asked.older) {

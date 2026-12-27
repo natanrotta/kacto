@@ -128,6 +128,10 @@ export function readLoginCode(email: string = DEMO_USER.email): string {
 /** The startup session already used the seed account's challenge. Give the UI
  * login a new account so the real one-minute cooldown still applies. */
 export async function createLoginUser() {
+  return (await createVerifiedUser()).user;
+}
+
+async function createVerifiedUser() {
   localInbox();
   const user = { email: `e2e+login-${randomUUID()}@example.com`, password: DEMO_USER.password };
   const response = await fetch(`${API_BASE_URL}/auth/sign-up`, {
@@ -153,10 +157,34 @@ export async function createLoginUser() {
       headers,
       body: JSON.stringify(step === "send" ? {} : { pin: readLoginCode(user.email) }),
     });
-    await check.body?.cancel();
     if (!check.ok) throw new Error(`Test verification ${step} failed (${check.status})`);
+    if (step === "verify") {
+      const verified = (await check.json()) as ApiEnvelope<SessionState>;
+      if (!verified.ok) throw new Error("Missing verified test session");
+      return { user, session: verified.data };
+    }
+    await check.body?.cancel();
   }
-  return user;
+  throw new Error("Missing verification step");
+}
+
+/** A second operator of the seeded account, with their own real session.
+ * The isolated API delivers the test invitation to its private mailbox. */
+export async function createPipelineOperator() {
+  const { user, session } = await createVerifiedUser();
+  await apiClient.post("/team/invitations", {
+    email: user.email,
+    role: "USER",
+    features: ["PIPELINE"],
+  });
+  const path = join(localInbox(), user.email + ".invite");
+  const token = readFileSync(path, "utf8");
+  unlinkSync(path);
+  const { accountId } = await request<{ accountId: string }>(
+    "POST", "/team/accept", { token }, session,
+  );
+  await request("POST", "/auth/select-account", { accountId }, session);
+  return session;
 }
 
 async function signIn(): Promise<SessionState> {
@@ -204,8 +232,13 @@ async function signIn(): Promise<SessionState> {
   return cachedSession;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const session = await signIn();
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  operator?: SessionState,
+): Promise<T> {
+  const session = operator ?? (await signIn());
   const isUnsafe = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

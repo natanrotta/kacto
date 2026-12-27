@@ -1,3 +1,4 @@
+import { reportSample, sampleHeap } from "../../fixtures/metrics";
 import { type Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/auth.fixture";
 import {
@@ -31,19 +32,35 @@ const createMessages = (count: number) =>
   });
 const MESSAGES = createMessages(30);
 
-async function mockInbox(page: Page, status: "CONNECTED" | "LOGGED_OUT") {
+async function mockInbox(
+  page: Page,
+  status: "CONNECTED" | "LOGGED_OUT",
+  volume = false,
+) {
   const device = createMockDevice({
     id: DEVICE_ID,
     name: "Atendimento",
     identifier: "5511999990000",
     status,
   });
+  const chats = volume
+    ? [
+        CHAT,
+        ...Array.from({ length: 999 }, (_, i) =>
+          createMockChat({
+            id: "chat-" + i,
+            deviceId: DEVICE_ID,
+            name: "Lead " + i,
+          }),
+        ),
+      ]
+    : [CHAT];
   const routes: [string, unknown][] = [
     ["**/api/devices", [device]],
-    ["**/api/chats/list", createMockInboxPage([CHAT])],
+    ["**/api/chats/list", createMockInboxPage(chats)],
     [
       `**/api/devices/${DEVICE_ID}/chats/messages`,
-      createMockMessagesPage(MESSAGES),
+      createMockMessagesPage(volume ? createMessages(1000) : MESSAGES),
     ],
   ];
   for (const [url, data] of routes) {
@@ -58,6 +75,74 @@ test.describe("Inbox Reply", () => {
 
   test.beforeEach(({ page }) => {
     inboxPage = new InboxPage(page);
+  });
+
+  test("keeps the DOM bounded with 1000 chats and messages", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED", true);
+    await inboxPage.goto();
+    const rows = page.getByTestId("chat-list-row");
+    await expect(rows.first()).toBeVisible();
+    const start = Date.now();
+    await inboxPage.openChat(CHAT.name);
+    await expect(inboxPage.replyInput).toBeFocused();
+    const readyMs = Date.now() - start;
+    await expect(
+      inboxPage.thread.getByText("Mensagem número 1000", { exact: true }),
+    ).toBeInViewport();
+    const chats = await rows.count();
+    const messages = await page.getByTestId("chat-row").count();
+    expect(chats).toBeLessThan(60);
+    expect(messages).toBeLessThan(100);
+    const heapBefore = await sampleHeap(page);
+    // The second frame follows the paint opportunity after input.
+    const field = inboxPage.replyInput;
+    await field.evaluate((el) => {
+      const samples: number[] = [];
+      el.addEventListener("input", () => {
+        const start = performance.now();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            samples.push(performance.now() - start);
+            el.dataset.samples = JSON.stringify(samples);
+          }),
+        );
+      });
+    });
+    await field.pressSequentially("Teste de atendimento", { delay: 35 });
+    await expect(field).toHaveValue("Teste de atendimento");
+    await expect
+      .poll(
+        async () =>
+          JSON.parse((await field.getAttribute("data-samples")) ?? "[]").length,
+      )
+      .toBe(20);
+    const samples = JSON.parse(
+      (await field.getAttribute("data-samples"))!,
+    ) as number[];
+    for (let i = 0; i < 6; i++) {
+      await rows.nth(i % 2 ? 0 : 1).click();
+      await expect(inboxPage.replyInput).toBeFocused();
+    }
+    for (let i = 0; i < 6; i++) {
+      const loaded = page.waitForResponse("**/api/chats/list");
+      await page
+        .getByRole("tab")
+        .nth(i % 2 === 0 ? 1 : 0)
+        .click();
+      await loaded;
+    }
+    await expect(rows.first()).toBeVisible();
+    const heapAfter = await sampleHeap(page);
+    await reportSample("inbox-volume", {
+      chats,
+      messages,
+      readyMs,
+      heapBefore,
+      heapAfter,
+      samples,
+    });
   });
 
   test("lets the user type immediately after starting a chat", async ({

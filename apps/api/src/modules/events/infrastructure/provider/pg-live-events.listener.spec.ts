@@ -81,6 +81,16 @@ describe("parseLiveNotice", () => {
     });
   });
 
+  it("delivers both stages and falls back to the whole board on malformed stage data", () => {
+    const change = (stages: unknown[]) =>
+      parseLiveNotice(
+        JSON.stringify({ a: "acc", t: "deal.updated", p: "pipe", stages }),
+      )?.event;
+    expect(change(["from", "to"])?.stageIds).toEqual(["from", "to"]);
+    expect(change(["from", null])?.stageIds).toBeUndefined();
+    expect(change([])?.stageIds).toBeUndefined();
+  });
+
   it("reads the progress of an import of contacts, which has no device", () => {
     const progress = {
       id: "imp",

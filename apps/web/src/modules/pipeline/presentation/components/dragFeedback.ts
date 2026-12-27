@@ -46,3 +46,8 @@ export function slotIndexAt(middles: readonly number[], middleY: number): number
   while (index < middles.length && middles[index]! < middleY) index += 1;
   return index;
 }
+
+/** The virtual row index counts the dragged card. The drop order omits it. */
+export function visibleSlotOffset(first: number, dragged: number): number {
+  return dragged >= 0 && dragged < first ? first - 1 : first;
+}

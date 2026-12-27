@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -104,8 +104,10 @@ export function PipelinePage() {
     navigate(pipelinePath(), { replace: true });
   }, [pipelineId, detailQuery.error, invalidateGroups, navigate]);
 
-  const open = (next: Opening) =>
+  const open = useCallback((next: Opening) => {
     setOpened((previous) => ({ ...next, opening: (previous?.opening ?? 0) + 1 }));
+  }, []);
+  const createDeal = useCallback((stageId: string) => open({ kind: "deal", stageId }), [open]);
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
@@ -175,7 +177,7 @@ export function PipelinePage() {
       <DealsBoard
         key={detail.pipeline.id}
         detail={detail}
-        onCreate={(stageId) => open({ kind: "deal", stageId })}
+        onCreate={createDeal}
         onEditStages={() => open({ kind: "stages" })}
         onOpenWebhooks={() => open({ kind: "webhooks" })}
       />

@@ -217,6 +217,8 @@ export interface LiveEventDTO {
   campaignId?: string;
   /** Only in `deal.updated`: the origin whose deals changed. */
   pipelineId?: string;
+  /** Both ends of a deal update. Omitted for an origin-wide change. */
+  stageIds?: string[];
   /** Only in `contact_import.progress`: where the import is. */
   contactImport?: ContactImportProgressDTO;
 }

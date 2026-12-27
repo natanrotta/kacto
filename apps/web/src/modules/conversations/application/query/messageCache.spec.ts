@@ -46,7 +46,28 @@ describe("mergeHead", () => {
       page([message("5", 5), message("4", 4)], "c4"),
     );
     expect(ids(messagesOf(merged.pages))).toEqual(["1", "2", "3", "4", "5"]);
-    expect(merged.pageParams).toEqual([null, null, "p1"]);
+    expect(merged.pageParams).toEqual([null, "c4"]);
+    expect(merged.pages[1].nextBefore).toBeNull();
+  });
+
+  it("packs 1000 single-message updates without losing history or its cursor", () => {
+    const head = (n: number) =>
+      page(
+        Array.from({ length: 20 }, (_, i) => message(String(n - i), n - i)),
+        "before" + (n - 19),
+      );
+    let data = cache(head(20));
+    for (let i = 21; i <= 1020; i++) data = mergeHead(data, head(i));
+    expect(data.pages).toHaveLength(51);
+    expect(data.pageParams).toEqual([
+      null,
+      ...data.pages.slice(0, -1).map((p) => p.nextBefore),
+    ]);
+    expect(data.pages[50].nextBefore).toBe("before1");
+    expect(ids(messagesOf(data.pages))).toEqual(
+      Array.from({ length: 1020 }, (_, i) => String(i + 1)),
+    );
+    expect(trimMessages(data).pages).toEqual([head(1020)]);
   });
 
   it("keeps only the fresh page when more than a page came meanwhile", () => {

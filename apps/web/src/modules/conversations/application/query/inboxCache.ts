@@ -1,3 +1,4 @@
+import { INBOX_PAGE_SIZE } from "../../domain/pageSizes";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
 
@@ -45,7 +46,7 @@ export function patchInbox<P extends InboxCachePage>(
   askedIds: readonly string[],
 ): InboxCache<P> {
   const asked = new Set(askedIds);
-  let pages = data.pages.map((page) =>
+  const pages = data.pages.map((page) =>
     page.chats.some((chat) => asked.has(chat.id))
       ? { ...page, chats: page.chats.filter((chat) => !asked.has(chat.id)) }
       : page,
@@ -55,9 +56,11 @@ export function patchInbox<P extends InboxCachePage>(
     // Found by its id, a chat with no message yet ("Nova conversa") is opened,
     // never listed: its first message brings it in.
     if (!chat.lastMessageAt) continue;
-    const target = pages.findIndex((page) => {
+    // Compare with the original, inclusive boundary. A read may update
+    // precisely the last item, which the next server cursor excludes.
+    const target = data.pages.findIndex((page) => {
       const last = lastOf(page.chats);
-      return last !== undefined && comesBefore(chat, last);
+      return last !== undefined && !comesBefore(last, chat);
     });
     const lastIndex = pages.length - 1;
     const index =
@@ -67,9 +70,8 @@ export function patchInbox<P extends InboxCachePage>(
           ? lastIndex
           : -1;
     if (index === -1) continue;
-    pages = pages.map((page, i) =>
-      i === index ? { ...page, chats: insertSorted(page.chats, chat) } : page,
-    );
+    const page = pages[index];
+    if (page) pages[index] = { ...page, chats: insertSorted(page.chats, chat) };
   }
   return { ...data, pages };
 }
@@ -88,6 +90,12 @@ export function mergeInboxHead<P extends InboxCachePage>(
   const boundary = lastOf(head.chats);
   if (!first || head.nextCursor === null || !boundary) {
     return { pages: [head], pageParams: data.pageParams.slice(0, 1) };
+  }
+  // More than a page arrived while offline. The previous cursor would
+  // skip the gap. Resume from the cursor of the fresh page instead.
+  const newest = data.pages.find((page) => page.chats.length)?.chats[0];
+  if (!newest || comesBefore(boundary, newest)) {
+    return { pages: [head], pageParams: [null] };
   }
   const fresh = new Set(head.chats.map(({ id }) => id));
   const below = (chats: Chat[]) =>
@@ -110,10 +118,24 @@ export function mergeInboxHead<P extends InboxCachePage>(
 export function trimInbox<P extends InboxCachePage>(
   data: InboxCache<P>,
 ): InboxCache<P> {
-  return data.pages.length <= 1
+  const first = data.pages[0];
+  if (!first) return data;
+  // The old opaque cursor would skip everything between the new tail
+  // and the old one. The inactive list is invalidated on exit and MUST
+  // reload the first page before paginating again.
+  if (first.chats.length > INBOX_PAGE_SIZE) {
+    return {
+      pages: [
+        {
+          ...first,
+          chats: first.chats.slice(0, INBOX_PAGE_SIZE),
+          nextCursor: null,
+        },
+      ],
+      pageParams: [null],
+    };
+  }
+  return data.pages.length === 1
     ? data
-    : {
-        pages: data.pages.slice(0, 1),
-        pageParams: data.pageParams.slice(0, 1),
-      };
+    : { pages: [first], pageParams: [null] };
 }

@@ -56,6 +56,31 @@ describe("patchInbox", () => {
     ]);
   });
 
+  it("keeps the inclusive tail of every page, including ties and batched reads", () => {
+    const data = cache(
+      [[at("d", 2), at("c", 1, 1)], "p1"],
+      [[at("b", 1), at("a", 1, 1)], "p2"],
+    );
+    const result = patchInbox(data, [at("c", 1), at("a", 1)], ["a", "c"]);
+    expect(ids(result)).toEqual([
+      ["d", "c"],
+      ["b", "a"],
+    ]);
+    expect(result.pages[1].chats[1].unreadCount).toBe(0);
+  });
+
+  it("keeps the 50th chat when read, with or without a next page", () => {
+    for (const cursor of ["next", null]) {
+      const chats = Array.from({ length: 50 }, (_, i) =>
+        at(String(i), 50 - i, 1),
+      );
+      const data = patchInbox(cache([chats, cursor]), [at("49", 1)], ["49"]);
+      expect(data.pages[0].chats).toHaveLength(50);
+      expect(data.pages[0].chats[49].unreadCount).toBe(0);
+      expect(data.pages[0].nextCursor).toBe(cursor);
+    }
+  });
+
   it("leaves a chat below everything loaded to the next page", () => {
     const result = patchInbox(loaded(), [at("old", 1)], ["old"]);
     expect(ids(result)).toEqual([
@@ -110,6 +135,12 @@ describe("mergeInboxHead", () => {
     expect(result.pageParams).toEqual(loaded.pageParams);
   });
 
+  it("uses the new cursor after a reconnection gap", () => {
+    const loaded = cache([[at("a", 1)], "old"]);
+    const head = { chats: [at("x", 5), at("y", 4)], nextCursor: "current" };
+    expect(mergeInboxHead(loaded, head).pages).toEqual([head]);
+  });
+
   it("is the whole list when the fresh page is all there is", () => {
     const loaded = cache([[at("a", 9)], "p1"], [[at("b", 8)], null]);
     const head = { chats: [at("a", 9)], nextCursor: null };
@@ -120,6 +151,21 @@ describe("mergeInboxHead", () => {
 });
 
 describe("trimInbox", () => {
+  it("bounds an inactive head after 1000 arrivals without reusing its old cursor", () => {
+    let data = cache([
+      Array.from({ length: 50 }, (_, i) => at(String(i), 50 - i)),
+      "old",
+    ]);
+    for (let i = 1; i <= 1000; i++) {
+      const chat = at("new" + i, i + 50);
+      data = patchInbox(data, [chat], [chat.id]);
+    }
+    const trimmed = trimInbox(data);
+    expect(trimmed.pages[0].chats).toHaveLength(50);
+    expect(trimmed.pages[0].chats[0].id).toBe("new1000");
+    expect(trimmed.pages[0].nextCursor).toBeNull();
+  });
+
   it("keeps only the first page", () => {
     const loaded = cache([[at("a", 9)], "p1"], [[at("b", 8)], null]);
     const result = trimInbox(loaded);

@@ -26,7 +26,8 @@ vi.mock("@/core/query/useErrorHandler", () => ({
 
 const { useInboxChat, useInboxChats, usePrefetchTopChats } =
   await import("./useInbox");
-const { useMarkChatRead } = await import("./useConversations");
+const { useMarkChatRead } =
+  await import("../../presentation/hooks/useConversations");
 
 const ALL: InboxFilter = {
   tab: "all",
@@ -82,6 +83,34 @@ afterEach(() => {
 });
 
 describe("useInboxChats", () => {
+  it("bounds a busy list at the top, but preserves a reader who scrolls during refresh", async () => {
+    const initial = Array.from({ length: 50 }, (_, i) => at("old" + i, 50 - i));
+    const fresh = Array.from({ length: 50 }, (_, i) => at("new" + i, 100 - i));
+    const late = deferred<ReturnType<typeof page>>();
+    conversations.listInbox
+      .mockResolvedValueOnce(page(initial, "old"))
+      .mockReturnValueOnce(late.promise)
+      .mockResolvedValue(page(fresh, "fresh"));
+    conversations.findInboxChats.mockResolvedValue(fresh);
+    const { wrapper, live } = setup();
+    const { result } = renderHook(() => useInboxChats(ALL), { wrapper });
+    await waitFor(() => expect(result.current.chats).toHaveLength(50));
+    for (const chat of fresh)
+      live.emit({ type: "message.created", chatId: chat.id });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await waitFor(() => expect(result.current.chats).toHaveLength(100));
+    result.current.onAtTopChange(false);
+    await act(async () => late.resolve(page(fresh, "fresh")));
+    expect(result.current.chats).toHaveLength(100);
+    result.current.onAtTopChange(true);
+    live.emit({ type: "chat.updated", chatId: "new0" });
+    conversations.findInboxChats.mockResolvedValue([fresh[0]]);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await waitFor(() => expect(ids(result.current.chats)).toEqual(ids(fresh)));
+    await act(() => result.current.fetchNextPage());
+    expect(conversations.listInbox.mock.lastCall?.[1]).toBe("fresh");
+  });
+
   it("loads page by page, and knows the server's clock", async () => {
     conversations.listInbox
       .mockResolvedValueOnce(page([at("a", 9)], "p1"))

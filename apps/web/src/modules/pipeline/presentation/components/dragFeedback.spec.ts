@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slotIndexAt } from "./dragFeedback";
+import { slotIndexAt, visibleSlotOffset } from "./dragFeedback";
 
 describe("slotIndexAt", () => {
   const middles = [100, 200, 300];
@@ -20,4 +20,11 @@ describe("slotIndexAt", () => {
   it("goes first in an empty column", () => {
     expect(slotIndexAt([], 10)).toBe(0);
   });
+});
+
+it("includes offscreen cards but leaves out the dragged one in the same stage", () => {
+  expect(visibleSlotOffset(25, -1)).toBe(25);
+  expect(visibleSlotOffset(25, 3)).toBe(24);
+  expect(visibleSlotOffset(25, 26)).toBe(25);
+  expect(visibleSlotOffset(0, 0)).toBe(0);
 });

@@ -67,6 +67,7 @@ interface ChatListViewProps {
   retryBlocked?: boolean;
   hasLoadMoreFailed: boolean;
   onLoadMore: () => void;
+  onAtTopChange?: (value: boolean) => void;
   onOpen: (chat: Chat) => void;
   /** Warms what a line opens. */
   onPrefetch: (chat: Chat) => void;
@@ -88,6 +89,7 @@ export function ChatListView({
   retryBlocked,
   hasLoadMoreFailed,
   onLoadMore,
+  onAtTopChange,
   onOpen,
   onPrefetch,
 }: ChatListViewProps) {
@@ -205,6 +207,7 @@ export function ChatListView({
             }
           }}
           context={{ isFetchingNextPage }}
+          atTopStateChange={onAtTopChange}
           rangeChanged={setDrawn}
           components={{ Scroller, Header, Footer }}
           itemContent={(index, chat) => (

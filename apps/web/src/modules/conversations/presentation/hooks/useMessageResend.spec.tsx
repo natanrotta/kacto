@@ -13,7 +13,7 @@ const { messaging, notify, heads } = vi.hoisted(() => ({
 vi.mock("@/core/di/repositories", () => ({ repositories: { messaging } }));
 vi.mock("@/shared/hooks/useNotify", () => ({ useNotify: () => notify }));
 vi.mock(
-  "@/modules/conversations/presentation/hooks/chatHeadReads",
+  "@/modules/conversations/application/query/chatHeadReads",
   () => heads,
 );
 

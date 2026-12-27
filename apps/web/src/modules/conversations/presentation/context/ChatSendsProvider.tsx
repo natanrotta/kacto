@@ -24,7 +24,7 @@ import {
   holdChatHead,
   readChatChanges,
   releaseChatHead,
-} from "@/modules/conversations/presentation/hooks/chatHeadReads";
+} from "@/modules/conversations/application/query/chatHeadReads";
 import type {
   PendingSend,
   SendRequest,

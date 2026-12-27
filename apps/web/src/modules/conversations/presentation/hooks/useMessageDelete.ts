@@ -10,11 +10,11 @@ import { actionErrorKey } from "@/modules/conversations/presentation/utils/actio
 import {
   patchMessage,
   type MessagesCache,
-} from "@/modules/conversations/presentation/utils/messageCache";
+} from "@/modules/conversations/application/query/messageCache";
 import {
   holdChatHead,
   releaseChatHead,
-} from "@/modules/conversations/presentation/hooks/chatHeadReads";
+} from "@/modules/conversations/application/query/chatHeadReads";
 import {
   useQueuedOverlays,
   type QueuedOverlay,
