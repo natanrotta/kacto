@@ -49,6 +49,18 @@ test.describe("Shell Navigation", () => {
     await expect(shell.navTooltip(/^contatos$|^contacts$/i)).toBeVisible();
   });
 
+  test("labels the avatar on hover and restores focus when the menu closes", async ({ page }) => {
+    const hint = shell.navTooltip(/perfil e configurações|profile and settings/i);
+    await shell.userMenuTrigger.hover();
+    await expect(hint).toBeVisible();
+
+    await shell.openUserMenu();
+    await expect(shell.userMenuSignOutItem).toBeVisible();
+    await expect(hint).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(shell.userMenuTrigger).toBeFocused();
+  });
+
   test("toggles color mode from the user menu", async () => {
     const before = await shell.getColorMode();
 

@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
@@ -13,6 +14,7 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { useColorMode } from "@/components/ui/color-mode";
+import { Tooltip } from "@/components/ui/tooltip";
 import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/shared/components/icons";
 import { AppVersion } from "@/shared/components/layout/AppVersion";
 import { UserAvatar } from "@/shared/components/ui/UserAvatar";
@@ -37,36 +39,70 @@ export function AccountMenu({ placement }: AccountMenuProps) {
   const selectAccount = useSelectAccount();
   const navigate = useNavigate();
   const isDark = colorMode === "dark";
+  const isRail = placement === "right-end";
+  // Both overlays use the same button for positioning and focus.
+  const triggerId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null;
 
   return (
-    <MenuRoot positioning={{ placement, gutter: 12 }}>
-      <MenuTrigger asChild>
-        <chakra.button
-          type="button"
-          data-cy="user-menu-trigger"
-          aria-label={t("layout.account")}
-          display="inline-flex"
-          boxSize={9}
-          p="2px"
-          borderRadius="full"
-          cursor="pointer"
-          boxShadow="inset 0 0 0 2px {colors.border.rail-strong}"
-          transition="box-shadow 0.2s ease"
-          _hover={{ boxShadow: "inset 0 0 0 2px {colors.border.rail-active}" }}
-          _expanded={{
-            boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
-          }}
-          _focusVisible={{
-            outline: "2px solid",
-            outlineColor: "border.focus",
-            outlineOffset: "2px",
-          }}
-        >
-          <UserAvatar avatarRef={user.avatarRef} size={32} />
-        </chakra.button>
-      </MenuTrigger>
+    <MenuRoot
+      ids={{ trigger: triggerId }}
+      positioning={{ placement, gutter: 12 }}
+      onOpenChange={({ open }) => setMenuOpen(open)}
+    >
+      <Tooltip
+        ids={{ trigger: triggerId }}
+        disabled={!isRail}
+        open={menuOpen ? false : undefined}
+        content={t("layout.accountMenu")}
+        positioning={{ placement: "right" }}
+        openDelay={200}
+      >
+        <MenuTrigger asChild>
+          <chakra.button
+            type="button"
+            data-cy="user-menu-trigger"
+            aria-label={t("layout.account")}
+            position="relative"
+            display="inline-flex"
+            boxSize={9}
+            p="2px"
+            borderRadius="full"
+            cursor="pointer"
+            boxShadow="inset 0 0 0 2px {colors.border.rail-strong}"
+            transition="box-shadow 0.2s ease"
+            _hover={{ boxShadow: "inset 0 0 0 2px {colors.border.rail-active}" }}
+            _expanded={{
+              boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
+            }}
+            _focusVisible={{
+              outline: "2px solid",
+              outlineColor: "border.focus",
+              outlineOffset: "2px",
+            }}
+          >
+            <UserAvatar avatarRef={user.avatarRef} size={32} />
+            {isRail && (
+              <Icon
+                aria-hidden
+                position="absolute"
+                bottom="-5px"
+                right="-4px"
+                boxSize="18px"
+                p="2px"
+                borderRadius="full"
+                bg="bg.ink"
+                color="text.onInk"
+                strokeWidth={2.2}
+              >
+                <FiSettings />
+              </Icon>
+            )}
+          </chakra.button>
+        </MenuTrigger>
+      </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />

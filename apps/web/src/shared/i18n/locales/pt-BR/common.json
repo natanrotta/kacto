@@ -70,6 +70,7 @@
   "layout": {
     "mainNavigation": "Navegação principal",
     "account": "Sua conta",
+    "accountMenu": "Perfil e configurações",
     "language": "Idioma"
   },
   "forms": {
