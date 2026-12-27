@@ -20,7 +20,7 @@ name: pingo-data
 
 services:
   db:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: pingo-db
     restart: unless-stopped
     # listen_addresses=* só vale dentro da rede do Docker: nenhuma porta é publicada.

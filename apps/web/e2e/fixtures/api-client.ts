@@ -332,3 +332,10 @@ export const agentApi = {
     apiClient.post<{ agent: { id: string; name: string } }>("/ai/agents", { name, color: 1 }),
   delete: (id: string) => apiClient.delete<void>(`/ai/agents/${id}`),
 };
+
+/** Cleanup only. Exercise the file operations through Settings. */
+export const knowledgeFileApi = {
+  list: () =>
+    apiClient.get<{ data: { id: string; name: string }[] }>("/knowledge-files"),
+  delete: (id: string) => apiClient.delete(`/knowledge-files/${id}`),
+};

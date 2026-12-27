@@ -1,3 +1,5 @@
+import { container } from "tsyringe";
+import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
 import type { McpProfile } from "@pingo/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
 import { allowsTool } from "../../application/service/tool-features";
@@ -85,7 +87,17 @@ export async function runTool(
         `${ErrorCodes.AGENT_REQUIRED}: ${i18n.t(`errors:${ErrorCodes.AGENT_REQUIRED}`, { lng: "en" })}`,
       );
     }
-    return resultOf(await tool.run(args, { access, agent, signal }));
+    return resultOf(
+      await tool.run(args, {
+        access,
+        agent,
+        signal,
+        retrieveKnowledge: (query, semantic) =>
+          container
+            .resolve(RetrieveKnowledgeUseCase)
+            .execute(access.accountId, query, semantic),
+      }),
+    );
   } catch (error) {
     if (error instanceof ZodError) {
       const problems = error.issues.map(

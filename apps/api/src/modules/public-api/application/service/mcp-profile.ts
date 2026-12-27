@@ -7,7 +7,13 @@ const decisions = [
   "actions_cancel",
   "bulk_operations_get",
 ];
-const operational = [...common, ...decisions, "context_get", "events_list"];
+const operational = [
+  ...common,
+  ...decisions,
+  "context_get",
+  "events_list",
+  "knowledge_search",
+];
 const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
   analytics: new Set([
     ...common,

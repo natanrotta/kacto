@@ -15,6 +15,7 @@ import { startEmailSendJobs } from "@modules/email-marketing/infrastructure/job/
 import { startActionNoticeJobs } from "@modules/ai-actions/infrastructure/job/action-notice.job";
 import { startActionWebhookJobs } from "@modules/ai-actions/infrastructure/job/action-webhook.job";
 import { startAgentWorkJobs } from "@modules/ai-actions/infrastructure/job/agent-works.job";
+import { startKnowledgeJobs } from "@modules/ai/infrastructure/job/knowledge.job";
 import { startAiActionJobs } from "@modules/ai-actions/infrastructure/job/ai-actions.job";
 import type { IDeviceEventsListener } from "@modules/events/domain/provider/device-events-listener.interface";
 import { startReplyJobs } from "@modules/replies/infrastructure/job/replies.job";
@@ -52,6 +53,7 @@ export function startBackgroundJobs(): () => Promise<void> {
     await startContactImportJobs(queue, logger);
     await startCustomFieldRolloutJobs(queue, logger);
     await startCustomFieldErasureJobs(queue, logger);
+    await startKnowledgeJobs(queue);
     await startAiActionJobs(queue, logger);
     await startActionWebhookJobs(queue, logger);
     await startAgentWorkJobs(queue, logger);

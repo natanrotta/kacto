@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { envFlag } from "./primitives";
+import { envFlag, optionalEnv } from "./primitives";
 
 export const LOCAL_API_PUBLIC_URL = "http://localhost:4444";
 
 export const coreSchema = z.object({
+  OPENAI_API_KEY: optionalEnv(z.string().trim().min(1)),
   NODE_ENV: z
     .enum(["local", "development", "staging", "production", "test"])
     .default("local"),

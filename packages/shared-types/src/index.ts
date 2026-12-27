@@ -33,3 +33,4 @@ export * from "./account-webhooks.js";
 export * from "./agent-queue.js";
 export * from "./features.js";
 export * from "./bulk.js";
+export * from "./knowledge.js";

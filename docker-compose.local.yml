@@ -22,7 +22,7 @@ name: pingo
 
 services:
   db:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     container_name: pingo-db
     restart: unless-stopped
     ports:

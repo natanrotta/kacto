@@ -149,6 +149,8 @@ enum webhook_delivery_status {
 /// creates one account per user (1:1), but the model already supports many
 /// users per account — team management is a future evolution.
 model account {
+  knowledge_files knowledge_file[]
+  ai_usage ai_usage[]
   bulk_operations bulk_operation[]
   features        account_feature[]
   memberships     account_membership[]
@@ -2797,4 +2799,59 @@ model destination_revision {
 
   @@index([account_id, created_at(sort: Desc), id(sort: Desc)], map: "destination_revision_account_idx")
   @@index([created_at], map: "destination_revision_time_idx")
+}
+
+enum knowledge_status {
+  text_only
+  pending
+  processing
+  ready
+  failed
+}
+
+model knowledge_file {
+  id         String @id @default(uuid())
+  account_id String
+  account    account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  name       String
+  size       Int
+  original   Bytes?
+  digest     String
+  status     knowledge_status @default(pending)
+  failure    String?
+  chunks     Int @default(0)
+  revision   Int @default(1)
+  attempts   Int @default(0)
+  updated_at DateTime @updatedAt
+  deleted_at DateTime?
+  created_at DateTime @default(now())
+  parts      document_chunk[]
+
+  @@unique([account_id, id])
+  @@index([account_id, created_at, id])
+  @@index([status, updated_at])
+}
+
+model document_chunk {
+  account_id String
+  file_id String
+  file knowledge_file @relation(fields: [account_id, file_id], references: [account_id, id], onDelete: Cascade)
+  chunk_index Int
+  content String
+  content_hash String
+  model String?
+  embedding Unsupported("vector(1536)")?
+
+  @@id([account_id, file_id, chunk_index])
+}
+
+model ai_usage {
+  id String @id @default(uuid())
+  account_id String
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  model String
+  input_tokens Int
+  created_at DateTime @default(now())
+
+  @@index([account_id, created_at])
 }

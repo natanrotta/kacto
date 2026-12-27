@@ -15,6 +15,11 @@
         "hint": "Tema, texto e idioma",
         "description": "Aparência e idioma do Pingo neste navegador."
       },
+      "knowledge": {
+        "label": "Base de conhecimento",
+        "hint": "Documentos da conta",
+        "description": "Consulte os documentos desta conta."
+      },
       "approvals": {
         "label": "Aprovações",
         "hint": "WhatsApp e mensagem",
@@ -41,6 +46,45 @@
         "description": "O que acontece na conta, entregue às suas URLs."
       }
     }
+  },
+  "knowledge": {
+    "empty": "Nenhum arquivo na base",
+    "formats": "TXT, Markdown, PDF, DOC ou DOCX com texto selecionável. Até 10 MB por arquivo. Imagens e planilhas não são aceitas.",
+    "upload": "Enviar arquivo",
+    "replace": "Substituir",
+    "download": "Baixar",
+    "remove": "Excluir",
+    "retry": "Tentar novamente",
+    "confirm": "Excluir “{{name}}”?",
+    "consequence": "O arquivo e todos os trechos indexados serão removidos desta conta. Essa ação não pode ser desfeita.",
+    "pending": "Na fila",
+    "processing": "Processando",
+    "ready": "Pronto",
+    "failed": "Falha",
+    "chunks_one": "{{count}} trecho",
+    "chunks_other": "{{count}} trechos",
+    "unreadable": "Não foi possível ler o texto. Use um arquivo sem senha e com texto selecionável.",
+    "tooLong": "O texto excede 500 mil caracteres. Divida o documento em arquivos menores.",
+    "embedding": "Não foi possível gerar os embeddings. Tente novamente.",
+    "loadError": "Não foi possível carregar os arquivos",
+    "check": "Verifique sua conexão e tente novamente.",
+    "privacy": "Busca por palavras nos arquivos da conta, sem IA e sem histórico.",
+    "text_only": "Busca por texto",
+    "sandbox": "Sandbox",
+    "explain": "Cada pergunta é independente. A busca mostra até três trechos dos arquivos da conta e não salva o histórico.",
+    "question": "Pergunta",
+    "placeholder": "Pergunte sobre os documentos…",
+    "ask": "Enviar pergunta",
+    "clear": "Limpar",
+    "searching": "Buscando referências…",
+    "noMatch": "Nenhuma referência encontrada.",
+    "searchError": "Não foi possível buscar agora. Tente novamente.",
+    "passage": "Trecho {{number}}",
+    "text": "Referências por texto",
+    "prev": "Anterior",
+    "next": "Próxima",
+    "open": "Abrir sandbox",
+    "intro": "O que você quer saber?"
   },
   "profile": {
     "avatar": {

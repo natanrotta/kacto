@@ -31,7 +31,7 @@ docker run -d --rm --name "${TEST_CONTAINER}" \
   -e POSTGRES_USER="${PG_USER}" \
   -e POSTGRES_PASSWORD=drill \
   -e POSTGRES_DB=pingo_restore \
-  postgres:15-alpine >/dev/null
+  pgvector/pgvector:pg15 >/dev/null
 
 echo "[restore-drill] aguardando Postgres de teste subir..."
 until docker exec "${TEST_CONTAINER}" pg_isready -U "${PG_USER}" >/dev/null 2>&1; do sleep 1; done

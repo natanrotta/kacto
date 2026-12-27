@@ -274,3 +274,11 @@ export function createMockTemplate<T extends { id: string; name: string }>(
     ...overrides,
   };
 }
+
+export function createUniqueKnowledgeFile(text: string) {
+  return {
+    name: `${uniqueName("E2E")}.txt`,
+    mimeType: "text/plain",
+    buffer: Buffer.from(text),
+  };
+}

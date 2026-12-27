@@ -27,6 +27,38 @@ Nothing here needs GitHub Actions. The variants that use it are `yarn make-tag:a
 > "D) The rebuild: start on empty databases" in `infra/RUNBOOK.md` (wipe, `prisma migrate deploy`, then the API and
 > the connector, in this order). Its release notes are in "Release notes that change how to deploy".
 
+### Before deploying account knowledge files
+
+The application deploy does not upgrade the data stack. Before migration
+`20270215000010_knowledge_files`, ensure PostgreSQL 15 has the `vector` extension
+available. The migration enables it. If the migration role cannot create extensions,
+have the database administrator enable `vector` in the application database first.
+
+For an existing Alpine installation, schedule a maintenance window and verify a
+restorable backup. Rehearse on a copy of the volume, checking locale compatibility
+and rebuilding affected indexes if the collation changes. Update
+`infra/data/docker-compose.data.yml` on the data host. From that directory run
+`docker compose -f docker-compose.data.yml up -d --wait db` with the existing
+project and volume. Check `SELECT default_version FROM pg_available_extensions WHERE name = 'vector'`
+in the application database before deploying. If the check returns no row, stop
+the rollout. An application rollback can leave the extension and new tables in place.
+
+Set `OPENAI_API_KEY` on the Pingo API in `infra/.env.prod` to enable embeddings.
+The Vercel AI SDK calls OpenAI directly with this single server credential for
+`text-embedding-3-small` embeddings only. Extracted passages are sent on upload
+and reprocessing. Retry existing text-only files to add vectors. Without the
+key, new files are indexed for local text search. The settings sandbox always
+uses local text search. Only administrators manage the original documents.
+
+Authenticated MCP clients can use the read-only `knowledge_search` tool in
+the full, inbox, CRM and campaigns catalogs. The input is a `query` of up to
+500 characters. When matching vectors are available, the query is embedded
+with the server key and search combines lexical and semantic matches. Pass
+`semantic: false` to keep the query local. Missing keys, missing vectors or
+an unavailable provider fall back to text search. The response indicates
+`mode` and includes up to three references from the authenticated account.
+The consuming agent is responsible for generating any answer.
+
 ## How it works
 
 1. **`yarn make-tag`** — needs a clean checkout equal to `origin/main` (`DEPLOY_REF` overrides the branch). It asks for the version (**minor** `v1.4 → v1.5`, **major** `→ v2.0`, or an exact `vX.Y`), and then, on your machine: type-check · API and connector tests · migrations (only additions since the last tag, and no drift from `schema.prisma`) · `linux/amd64` build of both images · **boot-smoke** (the previous version's schema, then the new API and connector on top of it) · push to GHCR as `:vX.Y` + `:latest` · git tag. A failure before the push leaves **no image and no tag**.

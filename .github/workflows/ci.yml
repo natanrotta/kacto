@@ -95,7 +95,7 @@ jobs:
           --health-timeout 2s
           --health-retries 30
       postgres:
-        image: postgres:15-alpine
+        image: pgvector/pgvector:pg15
         env:
           POSTGRES_DB: pingo_ci
           POSTGRES_PASSWORD: ci

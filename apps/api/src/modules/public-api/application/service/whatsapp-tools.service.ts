@@ -15,6 +15,7 @@ import {
   READS,
   type ToolHints,
 } from "@modules/public-api/application/service/tool-hints";
+import type { KnowledgeResult } from "@pingo/shared-types";
 import type { Readable } from "node:stream";
 import { container } from "tsyringe";
 import type { z } from "zod";
@@ -77,6 +78,11 @@ import type { Output } from "./output-schema";
 import { type ToolContent, untrusted } from "./tool-answer";
 
 export interface ToolContext {
+  /** Bound to the authenticated account by the MCP transport. */
+  retrieveKnowledge?: (
+    query: string,
+    semantic: boolean,
+  ) => Promise<KnowledgeResult & { mode: string }>;
   access: ApiAccess;
   /** Who the connection is, from its URL. Null on the URL that names no
    *  agent, where only the tools that read are served. */
