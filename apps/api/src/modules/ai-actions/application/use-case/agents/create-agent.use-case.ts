@@ -40,6 +40,7 @@ export class CreateAgentUseCase {
   async execute({
     accountId,
     userId,
+    responseWebhookReceiverSecret,
     ...input
   }: CreateAgentInput): Promise<AgentSavedResponseDTO> {
     assertPolicyAllowed(input.policy);
@@ -67,7 +68,7 @@ export class CreateAgentUseCase {
     });
     let secret: string | undefined;
     if (input.responseWebhookUrl) {
-      secret = generateAgentWebhookSecret();
+      secret = responseWebhookReceiverSecret ?? generateAgentWebhookSecret();
       await this.agents.update(accountId, created.id, {
         responseWebhookSecret: this.cipher.seal(
           agentWebhookSecretContext(created.id),
@@ -81,7 +82,8 @@ export class CreateAgentUseCase {
     );
     return {
       agent: created.toJSON(),
-      ...(secret && { responseWebhookSecret: secret }),
+      ...(secret &&
+        !responseWebhookReceiverSecret && { responseWebhookSecret: secret }),
     };
   }
 

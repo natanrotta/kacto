@@ -47,7 +47,7 @@ const webhookUrlFields = Object.fromEntries(
 // instead of failing on every delivery.
 const RECEIVER_SECRET = /^whsec_([A-Za-z0-9+/]+={0,2})$/;
 
-const receiverSecretField = z
+export const ReceiverSecretSchema = z
   .string()
   .trim()
   .refine(
@@ -58,9 +58,9 @@ const receiverSecretField = z
       return length >= 24 && length <= 64;
     },
     { message: "Use the whsec_ secret given by the receiver (base64)" },
-  )
-  .nullable()
-  .optional();
+  );
+
+const receiverSecretField = ReceiverSecretSchema.nullable().optional();
 
 const waitingField = (field: keyof WaitingSettings) => {
   const { min, max } = WAITING_LIMITS[field];

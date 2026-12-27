@@ -99,6 +99,8 @@ const SENSITIVE_BODY_FIELDS = [
   // a token), the words that approve or refuse by WhatsApp, and what the
   // agent wrote for the user (a handoff's reason, a notice's body).
   "responseWebhookUrl",
+  "responseWebhookSecret",
+  "responseWebhookReceiverSecret",
   "yesWord",
   "noWord",
   "reason",

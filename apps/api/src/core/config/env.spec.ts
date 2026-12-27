@@ -11,6 +11,31 @@ const VALID_ENV = {
 };
 
 describe("envSchema", () => {
+  it("limits the optional simulator to local mode with a local database", () => {
+    const simulator = {
+      ...VALID_ENV,
+      DEV_SIMULATOR_DEVICE_ID: "550e8400-e29b-41d4-a716-446655440000",
+    };
+    expect(
+      envSchema.safeParse({ ...simulator, NODE_ENV: "local" }).success,
+    ).toBe(true);
+    for (const NODE_ENV of ["test", "production", "staging", "development"]) {
+      expect(envSchema.safeParse({ ...simulator, NODE_ENV }).success).toBe(
+        false,
+      );
+    }
+    expect(
+      envSchema.safeParse({
+        ...simulator,
+        DATABASE_URL: "postgresql://example.org/pingo",
+      }).success,
+    ).toBe(false);
+    expect(
+      envSchema.safeParse({ ...simulator, DEV_SIMULATOR_DEVICE_ID: "invalid" })
+        .success,
+    ).toBe(false);
+  });
+
   it("passes with the required fields and fills every default", () => {
     const result = envSchema.safeParse(VALID_ENV);
     expect(result.success).toBe(true);

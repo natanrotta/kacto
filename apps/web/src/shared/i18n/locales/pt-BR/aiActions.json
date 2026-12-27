@@ -118,7 +118,10 @@
     "urlHelp": "Copie a URL do agente e use como endereço do servidor MCP. É por ela que o Pingo sabe quem está agindo.",
     "urlAfterSave": "A URL do agente aparece aqui depois de salvar.",
     "webhook": "Webhook do agente",
-    "webhookHelp": "Opcional. O webhook recebe os eventos selecionados em “O que ele ouve”. Consulte data.eventTypes para identificar os tipos. Sem URL, o agente busca os trabalhos pelo MCP. Ao salvar uma URL nova, o segredo aparece uma vez. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
+    "receiverSecret": "Segredo do receptor (opcional)",
+    "receiverSecretHelp": "Cole o segredo da rotina do OpenBot ou de um receptor Standard Webhooks. Em branco, o Pingo mantém o segredo atual ou gera e mostra um novo uma única vez se a URL mudar.",
+    "receiverSecretInvalid": "Informe um segredo whsec_ válido.",
+    "webhookHelp": "Opcional. O webhook recebe os eventos selecionados em “O que ele ouve”. Consulte data.eventTypes para identificar os tipos. Sem URL, o agente busca os trabalhos pelo MCP. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
     "active": "Agente ligado",
     "activeOn": "Pode agir e abrir pedidos.",
     "activeOff": "Tudo o que ele tentar é recusado. Os pedidos de aprovação dele são cancelados e o que esperava na fila é descartado.",
@@ -191,6 +194,9 @@
       }
     },
     "queue": {
+      "toWebhook": "Aceite do webhook em {{seconds}} s",
+      "toConfirmation": "Do aceite à confirmação em {{seconds}} s",
+      "awaitingConfirmation": "Aguardando work_done",
       "description": "O que espera pelo agente, o que está com ele e o que já terminou.",
       "pause": "Pausar fila",
       "resume": "Retomar",

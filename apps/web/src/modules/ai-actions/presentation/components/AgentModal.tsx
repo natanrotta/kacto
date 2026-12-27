@@ -77,9 +77,9 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const handleSave = () => {
     if (!validate()) {
       // The tab of the first thing to fix.
-      const isDataValid = (["name", "responseWebhookUrl"] as const).every(
-        (field) => !agentValidators[field]?.(formData[field], formData),
-      );
+      const isDataValid = (
+        ["name", "responseWebhookUrl", "responseWebhookReceiverSecret"] as const
+      ).every((field) => !agentValidators[field]?.(formData[field], formData));
       setTab(isDataValid ? "hears" : "data");
       return;
     }

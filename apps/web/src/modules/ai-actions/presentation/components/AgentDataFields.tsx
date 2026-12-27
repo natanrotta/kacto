@@ -2,6 +2,7 @@ import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { AGENT_COLOR_COUNT } from "@pingo/shared-types";
 import { FormField } from "@/shared/components/forms/FormField";
+import { SecretField } from "@/shared/components/forms/SecretField";
 import { SwitchRow } from "@/shared/components/forms/SwitchRow";
 import { AgentAvatar } from "@/shared/components/ui/AgentAvatar";
 import { CopyField } from "@/shared/components/ui/CopyField";
@@ -114,12 +115,30 @@ export function AgentDataFields({
         type="url"
         inputMode="url"
         value={formData.responseWebhookUrl}
-        onChange={(value) => setField("responseWebhookUrl", value)}
+        onChange={(value) => {
+          setField("responseWebhookUrl", value);
+          setField("responseWebhookReceiverSecret", "");
+        }}
         error={
           errors.responseWebhookUrl ? t("agent.errors.webhook") : undefined
         }
         helperText={t("agent.webhookHelp")}
       />
+
+      {formData.responseWebhookUrl.trim() && (
+        <SecretField
+          label={t("agent.receiverSecret")}
+          placeholder="whsec_…"
+          value={formData.responseWebhookReceiverSecret}
+          onChange={(value) => setField("responseWebhookReceiverSecret", value)}
+          helperText={t("agent.receiverSecretHelp")}
+          error={
+            errors.responseWebhookReceiverSecret
+              ? t("agent.receiverSecretInvalid")
+              : undefined
+          }
+        />
+      )}
 
       <SwitchRow
         isFlush

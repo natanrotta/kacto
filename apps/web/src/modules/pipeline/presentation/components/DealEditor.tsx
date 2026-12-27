@@ -208,6 +208,10 @@ export function DealEditor({
       id={formId}
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
+      display="flex"
+      flexDirection="column"
+      flex="1"
+      minH="0"
       data-cy="pipeline-deal-modal"
     >
       <PageTabs
@@ -230,8 +234,14 @@ export function DealEditor({
         value={tab}
         onChange={(value) => onTabChange(value as DealTab)}
         ariaLabel={t("deals.modal.tabs.label")}
+        isFill
       >
-        <Box p="6">
+        <Box
+          p="6"
+          flex="1"
+          minH="0"
+          overflowY={tab === "history" || tab === "fields" ? "auto" : undefined}
+        >
           {tab === "deal" ? (
             <DealFieldsTab
               deal={deal}

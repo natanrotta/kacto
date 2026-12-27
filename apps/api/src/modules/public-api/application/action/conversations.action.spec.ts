@@ -971,22 +971,51 @@ describe("CONVERSATIONS_ACTIONS", () => {
       ]);
     });
 
-    it("refuses an agent that does not exist, and the agent itself", async () => {
+    it("refuses an agent that does not exist", async () => {
       await expect(
         call("chats_handoff", {
           chatJid: "ana@lid",
           to: { agentId: OTHER_AGENT },
         }),
       ).rejects.toMatchObject({ code: ErrorCodes.AGENT_NOT_FOUND });
-      const self = makeAgent({ id: OTHER_AGENT });
-      await expect(
-        call(
-          "chats_handoff",
-          { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } },
-          self,
-        ),
-      ).rejects.toMatchObject({ statusCode: 400 });
       expect(history()).toEqual([]);
+    });
+
+    it("claims an unassigned chat once, including a repeat, without replacing another owner", async () => {
+      const self = agents.seed({ id: OTHER_AGENT, accountId: ACCOUNT });
+      const args = { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } };
+      for (let i = 0; i < 2; i++) {
+        expect(await call("chats_handoff", args, self)).toMatchObject({
+          chatId: chatIdOf("ana@lid"),
+          assignee: { type: "agent", id: OTHER_AGENT },
+        });
+      }
+      expect(conversations.assigneeWrites).toBe(1);
+      conversations.addChat({
+        deviceId: D1,
+        jid: "bia@lid",
+        assignee: { type: "user", id: "u", name: "User", avatarRef: "user-01" },
+      });
+      await expect(
+        call("chats_handoff", { ...args, chatJid: "bia@lid" }, self),
+      ).rejects.toMatchObject({ code: ErrorCodes.AGENT_NOT_ASSIGNEE });
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("leaves a self-claim unassigned while waiting for approval", async () => {
+      const self = agents.seed({
+        id: OTHER_AGENT,
+        accountId: ACCOUNT,
+        policy: { chat_owner: "approval" },
+      });
+      const result = await call(
+        "chats_handoff",
+        { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } },
+        self,
+      );
+      expect(result["status"]).toBe("pending_approval");
+      expect(harness.work.chats.size).toBe(0);
+      expect(conversations.assigneeWrites).toBe(0);
     });
 
     it("is one tool, with the arguments of both ways", () => {

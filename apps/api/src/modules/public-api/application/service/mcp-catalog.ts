@@ -50,6 +50,8 @@ export function instructionsFor(
     "For analysis use the report tools where available. Use offset timestamps, inclusive start and exclusive end. Separate current snapshots from period flows. Check pagination, truncation and denominators. Never extrapolate from a page or treat missing data as zero.",
     has("reports_unanswered", "reports_response_time") &&
       "Use reports_unanswered for today's live backlog without reservations and reports_response_time for waits starting in a period.",
+    has("reports_unanswered", "actions_list") &&
+      "A reply can clear a chat while a human handoff remains open. Check actions_list with open true for outstanding handoffs separately.",
     has("reports_team") &&
       "Use reports_team for roster totals, checking the scope. Avoid averaging agent rates.",
     has("reports_stage_time", "reports_conversion") &&
@@ -64,6 +66,8 @@ export function instructionsFor(
       "Check agents_get for direct, approval and blocked modes. Give a short user-facing reason where supported. With pending_approval nothing has run. Never repeat it. Check actions_get with actionId or wait for action.decided. If refused with adjust true, read the reason before revising. Unanswered requests expire after 72 hours. Use actions_cancel to withdraw a pending request.",
     has("work_next", "work_done", "work_list", "work_events") &&
       "A webhook or work_next gives you a work. Read all available work_events when moreEvents is positive. Check current state. Pass workId to every action that accepts it. A retry with identical data and workId is deduplicated. Finish with work_done and a short summary before the reservation expires. Inspect work_list without taking work.",
+    has("context_get", "work_done") &&
+      "For agent.work on a chat, use data.chatId with context_get for its transcript and related deals. Confirm only after checking the results.",
     has("reports_agent_work", "work_attempts", "work_executions") &&
       "Use reports_agent_work for queue outcomes, work_attempts for delivery and work_executions for linked actions. Delivery is not proof of completion.",
     has("my_work") &&

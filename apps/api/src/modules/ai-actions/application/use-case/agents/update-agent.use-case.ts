@@ -60,6 +60,7 @@ export class UpdateAgentUseCase {
     policy,
     hears,
     responseWebhookUrl,
+    responseWebhookReceiverSecret,
     ...rest
   }: UpdateAgentInput): Promise<AgentSavedResponseDTO> {
     const current = await this.agents.findById(accountId, agentId);
@@ -74,10 +75,13 @@ export class UpdateAgentUseCase {
     let secret: string | undefined;
     if (
       responseWebhookUrl !== undefined &&
-      responseWebhookUrl !== current.responseWebhookUrl
+      (responseWebhookUrl !== current.responseWebhookUrl ||
+        responseWebhookReceiverSecret)
     ) {
       data.responseWebhookUrl = responseWebhookUrl;
-      secret = responseWebhookUrl ? generateAgentWebhookSecret() : undefined;
+      secret = responseWebhookUrl
+        ? (responseWebhookReceiverSecret ?? generateAgentWebhookSecret())
+        : undefined;
       data.responseWebhookSecret = secret
         ? this.cipher.seal(agentWebhookSecretContext(agentId), secret)
         : null;
@@ -106,7 +110,8 @@ export class UpdateAgentUseCase {
     const statsOf = await this.stats.forAccount(accountId);
     return {
       agent: updated.toJSON(statsOf(agentId)),
-      ...(secret && { responseWebhookSecret: secret }),
+      ...(secret &&
+        !responseWebhookReceiverSecret && { responseWebhookSecret: secret }),
     };
   }
 

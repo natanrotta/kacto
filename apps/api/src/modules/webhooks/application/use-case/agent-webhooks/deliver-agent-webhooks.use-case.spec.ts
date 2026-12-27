@@ -17,6 +17,7 @@ const ACCOUNT = "account-1";
 const setup = ({
   answer = { ok: true, statusCode: 200 } as WebhookResult,
   url = "https://agent.example.com/hook" as string | null,
+  secret = "s3cret",
   subject = "action:action-1",
   workId = "w1" as string | null,
 } = {}) => {
@@ -25,7 +26,7 @@ const setup = ({
   const agent = agents.seed({ accountId: ACCOUNT, responseWebhookUrl: url });
   agents.secrets.set(
     agent.id,
-    cipher.seal(agentWebhookSecretContext(agent.id), "s3cret"),
+    cipher.seal(agentWebhookSecretContext(agent.id), secret),
   );
   const addEvent = vi.fn(async () => undefined);
   const settle = vi.fn(async () => undefined);
@@ -59,6 +60,15 @@ const setup = ({
 };
 
 describe("DeliverAgentWebhooksUseCase", () => {
+  it("signs a work with the supplied receiver secret", async () => {
+    const secret = "whsec_" + "A".repeat(44);
+    const { run, send } = setup({ secret, subject: "chat:c1" });
+    await run();
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ receiverSecret: secret }),
+    );
+  });
+
   it("sends to the agent's own URL, signed with its secret, and writes it in the action", async () => {
     const { run, send, addEvent, settle, agent } = setup();
     const { event } = await run();

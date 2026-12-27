@@ -118,7 +118,10 @@
     "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así Pingo sabe quién está actuando.",
     "urlAfterSave": "La URL del agente aparece aquí después de guardar.",
     "webhook": "Webhook del agente",
-    "webhookHelp": "Opcional. El webhook recibe los eventos seleccionados. Consulta data.eventTypes para identificar los tipos. Sin URL, el agente busca los trabajos por MCP. Al guardar una URL nueva, el secreto aparece una sola vez. Al cambiar la URL, los envíos pendientes pasan al nuevo destino con los intentos ya usados.",
+    "receiverSecret": "Secreto del receptor (opcional)",
+    "receiverSecretHelp": "Pega el secreto de la rutina de OpenBot o de un receptor Standard Webhooks. Si lo dejas vacío, Pingo conserva el secreto o genera y muestra uno nuevo una sola vez si cambia la URL.",
+    "receiverSecretInvalid": "Introduce un secreto whsec_ válido.",
+    "webhookHelp": "Opcional. El webhook recibe los eventos seleccionados. Consulta data.eventTypes para identificar los tipos. Sin URL, el agente busca los trabajos por MCP. Al cambiar la URL, los envíos pendientes pasan al nuevo destino con los intentos ya usados.",
     "active": "Agente encendido",
     "activeOn": "Puede actuar y abrir solicitudes.",
     "activeOff": "Todo lo que intente se rechaza. Las aprobaciones que pidió se cancelan y lo que esperaba en la cola se descarta.",
@@ -191,6 +194,9 @@
       }
     },
     "queue": {
+      "toWebhook": "Webhook aceptado en {{seconds}} s",
+      "toConfirmation": "Confirmado {{seconds}} s después",
+      "awaitingConfirmation": "Esperando work_done",
       "description": "Lo que espera al agente, lo que está con él y lo que ya terminó.",
       "pause": "Pausar cola",
       "resume": "Reanudar",

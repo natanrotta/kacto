@@ -22,6 +22,32 @@ const form = (overrides: Partial<AgentForm> = {}): AgentForm => ({
 });
 
 describe("agentForm", () => {
+  it("pairs a write-only key with the URL even when only the key changes", () => {
+    const responseWebhookUrl = "https://example.org/hook";
+    const responseWebhookReceiverSecret = "whsec_" + "A".repeat(44);
+    const agent = makeAgent({ responseWebhookUrl });
+    const initial = agentToForm(agent);
+    expect(buildUpdateAgentInput(agent, initial)).toEqual({});
+    const changed = { ...initial, responseWebhookReceiverSecret };
+    expect(buildUpdateAgentInput(agent, changed)).toEqual({
+      responseWebhookReceiverSecret,
+      responseWebhookUrl,
+    });
+    expect(buildCreateAgentInput(changed)).toMatchObject({
+      responseWebhookReceiverSecret,
+      responseWebhookUrl,
+    });
+    expect(
+      agentValidators.responseWebhookReceiverSecret!(
+        responseWebhookReceiverSecret,
+        changed,
+      ),
+    ).toBeNull();
+    expect(
+      agentValidators.responseWebhookReceiverSecret!("whsec_bad", changed),
+    ).toBe("invalid");
+  });
+
   it("needs a name and takes only an https webhook", () => {
     expect(agentValidators.name!(" ", form())).toBe("required");
     expect(agentValidators.responseWebhookUrl!("", form())).toBeNull();

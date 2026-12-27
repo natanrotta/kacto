@@ -26,6 +26,7 @@ export type AgentForm = {
   policy: AgentPolicy;
   /** Where what wakes it goes; empty when it takes that itself. */
   responseWebhookUrl: string;
+  responseWebhookReceiverSecret: string;
   hears: AgentHears;
   /** Also what is with nobody: of everything, or of what is chosen. */
   unassigned: boolean;
@@ -48,6 +49,7 @@ export const INITIAL_AGENT_FORM: AgentForm = {
   active: true,
   policy: DEFAULT_AGENT_POLICY,
   responseWebhookUrl: "",
+  responseWebhookReceiverSecret: "",
   hears: DEFAULT_AGENT_HEARS,
   unassigned: false,
   pipelineScope: "all",
@@ -67,6 +69,7 @@ export function agentToForm(agent: Agent): AgentForm {
     active: agent.active,
     policy: agent.policy,
     responseWebhookUrl: agent.responseWebhookUrl ?? "",
+    responseWebhookReceiverSecret: "",
     hears: agent.hears,
     unassigned,
     pipelineScope: scopeOf(pipelineIds),
@@ -80,6 +83,14 @@ export function agentToForm(agent: Agent): AgentForm {
 export const agentValidators: ValidationSchema<AgentForm> = {
   name: (value) => (value.trim() ? null : "required"),
   responseWebhookUrl: (value) => validateWebhookUrl(value),
+  responseWebhookReceiverSecret: (value) => {
+    const secret = value.trim();
+    if (!secret) return null;
+    const encoded = /^whsec_([a-zA-Z0-9+/]+={0,2})$/.exec(secret)?.[1];
+    if (!encoded || encoded.length % 4 || encoded.length > 88) return "invalid";
+    const bytes = atob(encoded).length;
+    return bytes >= 24 && bytes <= 64 ? null : "invalid";
+  },
   pipelineIds: (value, form) =>
     form.unassigned && form.pipelineScope === "selected" && value.length === 0
       ? "required"
@@ -114,6 +125,11 @@ export function buildCreateAgentInput(form: AgentForm): CreateAgentInput {
     active: form.active,
     policy: form.policy,
     responseWebhookUrl: webhookOf(form),
+    ...(webhookOf(form) &&
+      form.responseWebhookReceiverSecret.trim() && {
+        responseWebhookReceiverSecret:
+          form.responseWebhookReceiverSecret.trim(),
+      }),
     hears: form.hears,
     reach: reachOf(form),
     confirmsDone: form.confirmsDone,
@@ -138,7 +154,14 @@ export function buildUpdateAgentInput(
       changed.map(({ key }) => [key, form.policy[key]]),
     );
   }
-  if (webhookOf(form) !== agent.responseWebhookUrl) {
+  if (webhookOf(form) && form.responseWebhookReceiverSecret.trim()) {
+    input.responseWebhookReceiverSecret =
+      form.responseWebhookReceiverSecret.trim();
+  }
+  if (
+    input.responseWebhookReceiverSecret ||
+    webhookOf(form) !== agent.responseWebhookUrl
+  ) {
     input.responseWebhookUrl = webhookOf(form);
   }
   const heard = AGENT_EVENT_TYPES.filter(

@@ -5,7 +5,10 @@ import {
   AI_ACTION_KIND_KEYS,
   AI_ACTION_MODES,
 } from "@pingo/shared-types";
-import { WebhookUrlSchema } from "@modules/devices/application/dto/device.dto";
+import {
+  ReceiverSecretSchema,
+  WebhookUrlSchema,
+} from "@modules/devices/application/dto/device.dto";
 
 const name = z.string().trim().min(1).max(60);
 const color = z
@@ -32,6 +35,16 @@ const reach = z
   })
   .strict();
 
+// A write-only key must always be paired with its explicit destination.
+const hasDestination = (input: {
+  responseWebhookUrl?: string | null;
+  responseWebhookReceiverSecret?: string;
+}) => !input.responseWebhookReceiverSecret || !!input.responseWebhookUrl;
+const missingDestination = {
+  path: ["responseWebhookUrl"],
+  message: "A receiver secret requires a webhook URL",
+};
+
 export const CreateAgentDTOSchema = z
   .object({
     name,
@@ -39,11 +52,13 @@ export const CreateAgentDTOSchema = z
     active: z.boolean().default(true),
     policy: policy.default({}),
     responseWebhookUrl: responseWebhookUrl.default(null),
+    responseWebhookReceiverSecret: ReceiverSecretSchema.optional(),
     hears: hears.optional(),
     reach: reach.optional(),
     confirmsDone: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(hasDestination, missingDestination);
 
 export type CreateAgentDTO = z.infer<typeof CreateAgentDTOSchema>;
 
@@ -54,12 +69,14 @@ export const UpdateAgentDTOSchema = z
     active: z.boolean().optional(),
     policy: policy.optional(),
     responseWebhookUrl: responseWebhookUrl.optional(),
+    responseWebhookReceiverSecret: ReceiverSecretSchema.optional(),
     hears: hears.optional(),
     reach: reach.optional(),
     queuePaused: z.boolean().optional(),
     confirmsDone: z.boolean().optional(),
   })
   .strict()
+  .refine(hasDestination, missingDestination)
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: "Nothing to update",
   });

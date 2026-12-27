@@ -5,6 +5,7 @@ import { Box, Button, Flex, Icon, Skeleton, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
+import { useFeature } from "@/core/access/FeatureContext";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { FiBookOpen, FiPlus, FiWebhook } from "@/shared/components/icons";
 import { DelayedSkeleton } from "@/shared/components/skeletons/DelayedSkeleton";
@@ -27,6 +28,7 @@ export function AccountWebhooksPanel({ account = "" }: { account?: string }) {
   const { t } = useTranslation("webhooks");
   const { showSuccess } = useNotify();
   const query = useAccountWebhooks();
+  const hasAgents = useFeature("AI_ACTIONS");
   const deleteWebhook = useDeleteAccountWebhook();
   // The form: `null` closed, `"new"`, or the webhook it edits.
   const [editing, setEditing] = useState<AccountWebhook | "new" | null>(null);
@@ -60,7 +62,14 @@ export function AccountWebhooksPanel({ account = "" }: { account?: string }) {
         icon={<ToneTile icon={FiWebhook} tone="info" />}
         data-cy="account-webhooks"
         actions={
-          <Flex gap="2">
+          <Flex gap="2" wrap="wrap">
+            {hasAgents && (
+              <Button asChild size="sm" variant="outline">
+                <RouterLink to={`${ROUTE_PATHS.aiActions}?tab=agents`}>
+                  {t("panel.agents")}
+                </RouterLink>
+              </Button>
+            )}
             <Button asChild size="sm" variant="outline">
               <RouterLink to={`${ROUTE_PATHS.apiReference}?surface=events`}>
                 <Icon boxSize="3.5" aria-hidden>

@@ -1,5 +1,6 @@
 {
   "panel": {
+    "agents": "Agent webhooks",
     "title": "Destinations",
     "description": "A signed POST for each event.",
     "full": "You already use the account's {{max}} webhooks. Delete one to create another.",

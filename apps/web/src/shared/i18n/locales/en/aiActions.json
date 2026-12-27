@@ -118,7 +118,10 @@
     "urlHelp": "Copy the agent URL and use it as the address of the MCP server. It is how Pingo knows who is acting.",
     "urlAfterSave": "The agent URL shows up here after you save.",
     "webhook": "Agent webhook",
-    "webhookHelp": "Optional. The webhook receives the selected events. Check data.eventTypes for their types. Without a URL, the agent fetches work through MCP. Saving a new URL shows the secret once. When the URL changes, pending deliveries go to the new destination with their existing attempt count.",
+    "receiverSecret": "Receiver secret (optional)",
+    "receiverSecretHelp": "Paste the key from your OpenBot routine or Standard Webhooks receiver. Leave blank to keep the current secret. A new URL without a key generates a secret shown once.",
+    "receiverSecretInvalid": "Enter a valid whsec_ secret.",
+    "webhookHelp": "Optional. The webhook receives the selected events. Check data.eventTypes for their types. Without a URL, the agent fetches work through MCP. When the URL changes, pending deliveries go to the new destination with their existing attempt count.",
     "active": "Agent on",
     "activeOn": "It can act and open requests.",
     "activeOff": "Everything it tries is refused. The approvals it asked for are cancelled and what waited in its queue is discarded.",
@@ -191,6 +194,9 @@
       }
     },
     "queue": {
+      "toWebhook": "Webhook accepted after {{seconds}} s",
+      "toConfirmation": "Confirmed {{seconds}} s later",
+      "awaitingConfirmation": "Waiting for work_done",
       "description": "What waits for the agent, what is with it and what has ended.",
       "pause": "Pause queue",
       "resume": "Resume",

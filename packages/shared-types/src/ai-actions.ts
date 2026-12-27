@@ -204,6 +204,8 @@ export interface CreateAgentRequestDTO {
   active?: boolean;
   policy?: Partial<AgentPolicy>;
   responseWebhookUrl?: string | null;
+  /** Write-only whsec_ key supplied with the URL, including on rotation. */
+  responseWebhookReceiverSecret?: string;
   hears?: Partial<AgentHears>;
   reach?: AgentReachDTO;
   confirmsDone?: boolean;
@@ -217,6 +219,8 @@ export interface UpdateAgentRequestDTO {
   active?: boolean;
   policy?: Partial<AgentPolicy>;
   responseWebhookUrl?: string | null;
+  /** Write-only whsec_ key supplied with the URL, including on rotation. */
+  responseWebhookReceiverSecret?: string;
   hears?: Partial<AgentHears>;
   reach?: AgentReachDTO;
   queuePaused?: boolean;
@@ -303,7 +307,8 @@ export type AiActionVia = (typeof AI_ACTION_VIAS)[number];
 /** A handoff is not in the policy: an agent can always pass its work on. */
 export const AI_ACTION_HANDOFF_KIND = "handoff";
 
-export type AiActionKindOrHandoff = AiActionKind | typeof AI_ACTION_HANDOFF_KIND;
+export type AiActionKindOrHandoff =
+  AiActionKind | typeof AI_ACTION_HANDOFF_KIND;
 
 export const AI_ACTION_TARGET_TYPES = [
   "chat",

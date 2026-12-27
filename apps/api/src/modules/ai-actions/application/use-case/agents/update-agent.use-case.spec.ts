@@ -7,6 +7,43 @@ import {
 import { ErrorCodes } from "@shared/error/error-codes";
 
 describe("UpdateAgentUseCase", () => {
+  it("seals a receiver key without echoing it, rotates it on the same URL and drops it on a URL change", async () => {
+    const { create, update, agents, cipher } = setupAgents();
+    const responseWebhookUrl = "https://bot.example.org/hook";
+    const responseWebhookReceiverSecret = "whsec_" + "A".repeat(44);
+    const created = await create.execute({
+      ...freshAgent,
+      responseWebhookUrl,
+      responseWebhookReceiverSecret,
+    });
+    const agentId = created.agent.id;
+    const stored = async () =>
+      cipher.open(
+        "agent-webhook:" + agentId,
+        (await agents.findWebhookDestination("a", agentId))!.sealedSecret,
+      );
+    expect(JSON.stringify(created)).not.toContain(
+      responseWebhookReceiverSecret,
+    );
+    expect(await stored()).toBe(responseWebhookReceiverSecret);
+    const rotated = "whsec_" + "B".repeat(44);
+    const result = await update.execute({
+      ...who,
+      agentId,
+      responseWebhookUrl,
+      responseWebhookReceiverSecret: rotated,
+    });
+    expect(JSON.stringify(result)).not.toContain(rotated);
+    expect(await stored()).toBe(rotated);
+    const changed = await update.execute({
+      ...who,
+      agentId,
+      responseWebhookUrl: responseWebhookUrl + "/next",
+    });
+    expect(changed.responseWebhookSecret).toMatch(/^[0-9a-f]{64}$/);
+    expect(await stored()).toBe(changed.responseWebhookSecret);
+  });
+
   it("changes only the actions that were sent", async () => {
     const { agents, update } = setupAgents();
     const agent = agents.seed({

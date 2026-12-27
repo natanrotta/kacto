@@ -28,7 +28,10 @@ import {
   AssignChatUseCase,
   ClaimChatForAgentUseCase,
 } from "@modules/conversations/application/use-case/conversations";
-import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
+import {
+  type Chat,
+  toAssigneeDTO,
+} from "@modules/conversations/domain/entity/chat.entity";
 import type { ChannelSendResult } from "@modules/conversations/domain/provider/channel.interface";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import { GetInstagramInteractionUseCase } from "@modules/instagram/application/use-case/interactions";
@@ -55,7 +58,7 @@ import {
 } from "@modules/public-api/application/service/whatsapp-tools.service";
 import { DismissWaitingChatUseCase } from "@modules/replies/application/use-case/replies";
 import { ListAccountTemplatesUseCase } from "@modules/whatsapp-official/application/use-case/templates";
-import { BadRequestError, NotFoundError } from "@shared/error";
+import { BadRequestError, ForbiddenError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import {
@@ -282,6 +285,11 @@ const send = async (
   return sent;
 };
 
+const claimChat = (accountId: string, chatId: string, agentId: string) =>
+  container
+    .resolve(ClaimChatForAgentUseCase)
+    .execute({ accountId, chatId, agentId });
+
 /** The message is out: whatever happens here, the send worked. */
 const claimStarted = async (
   accountId: string,
@@ -293,9 +301,7 @@ const claimStarted = async (
   try {
     const chatId = sent.chatId ?? (await chatOf(accountId, device, key))?.id;
     if (!chatId) return;
-    await container
-      .resolve(ClaimChatForAgentUseCase)
-      .execute({ accountId, chatId, agentId });
+    await claimChat(accountId, chatId, agentId);
   } catch (error) {
     container.resolve<ILoggerProvider>(DI_TOKENS.LoggerProvider).warn(
       {
@@ -771,14 +777,13 @@ const chatsHandoff = defineAction({
   description: [
     "Passes a chat of yours on, when you should not go on with it: somebody asks for a person, you cannot solve it, or it is another agent's subject.",
     "to: \"user\" hands it to the account's user, with reason (required: it is what the user reads). It is always allowed and waits in the user's pending list; the chat stays yours until the user takes it, and then you can no longer write in it.",
-    "to: { agentId } gives it to another agent of the account (see agents_list) at once, or after an approval, as your policy says.",
+    "to: { agentId } gives it to an agent of the account (see agents_list) under your policy. Use your own agentId to claim an unassigned chat. A chat with somebody else cannot be claimed.",
   ].join(" "),
   properties: {
     deviceId: DEVICE_ID,
     chatJid: CHAT_JID,
     to: {
-      description:
-        'Who gets the chat: "user", or { "agentId": "<the other agent\'s id>" }.',
+      description: 'Who gets the chat: "user", or { "agentId": "<agent id>" }.',
       oneOf: [
         { type: "string", enum: ["user"] },
         {
@@ -793,14 +798,18 @@ const chatsHandoff = defineAction({
   required: ["chatJid", "to"],
   args: HandoffToAgentArgsSchema,
   plan: async ({ deviceId, chatJid, to }, { accountId, agentId, t }) => {
-    if (to.agentId === agentId) {
-      throw new BadRequestError(
-        "The chat is already yours",
+    const chat = await chatToPass(accountId, deviceId, chatJid);
+    if (
+      to.agentId === agentId &&
+      chat.assignee &&
+      (chat.assignee.type !== "agent" || chat.assignee.id !== agentId)
+    ) {
+      throw new ForbiddenError(
+        "The chat is with somebody else",
         undefined,
-        ErrorCodes.BAD_REQUEST,
+        ErrorCodes.AGENT_NOT_ASSIGNEE,
       );
     }
-    const chat = await chatToPass(accountId, deviceId, chatJid);
     const agent = await container
       .resolve<IAgentsRepository>(DI_TOKENS.AgentsRepository)
       .findById(accountId, to.agentId);
@@ -813,12 +822,22 @@ const chatsHandoff = defineAction({
     }
     return {
       kind: "chat_owner",
+      isChatClaim: to.agentId === agentId,
       title: t("conversations.titles.chat_owner", { agent: agent.name }),
       ...aboutChat(chat, chatJid),
     };
   },
-  execute: async ({ deviceId, chatJid, to }, { accountId, origin }) => {
+  execute: async (
+    { deviceId, chatJid, to },
+    { accountId, agentId, origin },
+  ) => {
     const chat = await chatToPass(accountId, deviceId, chatJid);
+    if (to.agentId === agentId) {
+      // Claim under the row lock. A normal assignment could take someone else's chat.
+      await claimChat(accountId, chat.id, agentId);
+      const saved = await chatToPass(accountId, deviceId, chatJid);
+      return { chatId: chat.id, assignee: toAssigneeDTO(saved.assignee) };
+    }
     const assignee = await container.resolve(AssignChatUseCase).execute({
       accountId,
       chatId: chat.id,

@@ -65,6 +65,7 @@ const scopedInbox = new Set([
 allow(["DEVICES", "WHATSAPP_QR"], "devices_disconnect devices_list_groups");
 allow(["DEVICES", "DEVICE_WEBHOOKS", ...channels], "devices_update_webhooks");
 allow(["MCP"], "knowledge_search");
+allow(["AI_ACTIONS", "INBOX", "WHATSAPP_QR"], "work_simulate_reply");
 allow(["AI_ACTIONS", "PIPELINE", ...inbox], "my_work");
 allow(["PIPELINE", "CONTACTS", ...inbox], "context_get");
 export const overviewTools = [

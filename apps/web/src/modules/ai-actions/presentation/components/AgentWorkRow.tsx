@@ -30,6 +30,12 @@ export const AgentWorkRow = memo(function AgentWorkRow({
   const { t } = useTranslation("aiActions");
   const { subject, status, attempts, error, summary, actions } = work;
   const moment = workMoment(work);
+  const received =
+    work.deliveredAt && work.via === "webhook"
+      ? Date.parse(work.deliveredAt)
+      : null;
+  const confirmed = work.confirmedAt ? Date.parse(work.confirmedAt) : null;
+  const created = Date.parse(work.createdAt);
   const reason = error
     ? t(`agent.queue.stops.${error}`, {
         defaultValue: t(`webhooks:errors.${error}`, {
@@ -59,7 +65,11 @@ export const AgentWorkRow = memo(function AgentWorkRow({
           </Text>
           <StatusBadge
             flexShrink={0}
-            status={WORK_TONES[status]}
+            status={
+              status === "done" && work.via === "webhook" && !work.confirmedAt
+                ? "info"
+                : WORK_TONES[status]
+            }
             label={
               status === "done" && work.via === "webhook" && !work.confirmedAt
                 ? t("agent.trace.accepted")
@@ -75,6 +85,18 @@ export const AgentWorkRow = memo(function AgentWorkRow({
             : ""}
           {reason ? ` · ${reason}` : ""}
         </Text>
+        {received !== null && received >= created && (
+          <Text fontSize="xs" color="text.muted">
+            {t("agent.queue.toWebhook", {
+              seconds: Math.round((received - created) / 1000),
+            })}
+            {confirmed !== null && confirmed >= received
+              ? ` · ${t("agent.queue.toConfirmation", { seconds: Math.round((confirmed - received) / 1000) })}`
+              : status === "delivered"
+                ? ` · ${t("agent.queue.awaitingConfirmation")}`
+                : null}
+          </Text>
+        )}
         {actions.length > 0 ? (
           <Text fontSize="xs" color="text.secondary" lineClamp={2}>
             {t("agent.queue.did", {

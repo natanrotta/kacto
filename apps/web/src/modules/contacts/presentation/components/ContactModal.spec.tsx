@@ -610,6 +610,8 @@ describe("ContactModal", () => {
       });
       await openHistory();
       await waitFor(() => expect(lines()).toHaveLength(3));
+      const panel = screen.getByRole("tabpanel", { name: "Histórico" });
+      expect(panel.firstElementChild).toHaveStyle({ overflowY: "auto" });
       expect(lines()[0]).toMatch(
         /^.*Marcado como ganho.*Natan · Negócio em Inbound · /,
       );

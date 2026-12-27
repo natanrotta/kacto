@@ -127,7 +127,7 @@ export class RunAgentActionUseCase {
     }
 
     try {
-      if (description.chatId) {
+      if (description.chatId && !description.isChatClaim) {
         await this.work.claimChat(accountId, description.chatId, agent.id);
       }
       if (description.dealId && needsOwnDeal(kind)) {

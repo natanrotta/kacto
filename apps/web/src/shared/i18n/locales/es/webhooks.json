@@ -1,5 +1,6 @@
 {
   "panel": {
+    "agents": "Webhooks de agentes",
     "title": "Destinos",
     "description": "Un POST firmado por cada evento.",
     "full": "Ya usas los {{max}} webhooks de la cuenta. Elimina uno para crear otro.",

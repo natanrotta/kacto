@@ -900,6 +900,8 @@ describe("DealsBoard", () => {
         if (found.length === 0) throw new Error("loading");
         return found;
       });
+      const panel = within(dialog).getByRole("tabpanel", { name: "Histórico" });
+      expect(panel.firstElementChild).toHaveStyle({ overflowY: "auto" });
       expect(lines).toHaveLength(3);
       expect(lines[0]).toHaveTextContent(
         "Pediu aprovação: Marcar como perdido",

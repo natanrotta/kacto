@@ -1,5 +1,6 @@
 import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
+import { localSimulatorTools } from "./local-simulator";
 import type { McpProfile } from "@pingo/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
 import { allowsTool } from "../../application/service/tool-features";
@@ -138,11 +139,12 @@ export async function runTool(
 export function createWhatsAppMcpHandler(
   logger: ILoggerProvider,
 ): McpHttpHandler {
+  const tools = [...TOOLS, ...localSimulatorTools()];
   return createMcpHandler(
     ({ authInfo }) => {
       const identity = authInfo?.extra?.["identity"] as McpIdentity | undefined;
       const offered = identity
-        ? TOOLS.filter(
+        ? tools.filter(
             (tool) =>
               inProfile(identity.profile, tool.name) &&
               (identity.agent || (tool.readOnly && !tool.requiresAgent)) &&
