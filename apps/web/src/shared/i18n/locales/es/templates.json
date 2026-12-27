@@ -61,7 +61,7 @@
     "document": "Documento"
   },
   "rejectedReason": "Motivo del rechazo: {{reason}}",
-  "notSupported": "Aprobada, pero tiene una parte que Pingo todavía no envía.",
+  "notSupported": "Aprobada, pero tiene una parte que {{brandName}} todavía no envía.",
   "sync": {
     "action": "Sincronizar",
     "label": "Sincronizar plantillas",

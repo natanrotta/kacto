@@ -6,8 +6,24 @@ import {
   RevokeApiTokenUseCase,
 } from "@modules/account/application/use-case/api-token";
 
-/** The API tokens of the account, and what they were used for. */
+import { GetBrandingUseCase } from "@modules/account/application/use-case/branding/get-branding.use-case";
+import { SaveBrandingUseCase } from "@modules/account/application/use-case/branding/save-branding.use-case";
+
 export class AccountController {
+  async getBranding(req: Request, res: Response): Promise<Response> {
+    const data = await container
+      .resolve(GetBrandingUseCase)
+      .execute(req.auth.accountId);
+    return res.status(200).json({ ok: true, data });
+  }
+
+  async saveBranding(req: Request, res: Response): Promise<Response> {
+    const data = await container
+      .resolve(SaveBrandingUseCase)
+      .execute(req.auth.accountId, req.body);
+    return res.status(200).json({ ok: true, data });
+  }
+
   async listApiTokens(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListApiTokensUseCase);
     const data = await useCase.execute(req.auth.accountId);

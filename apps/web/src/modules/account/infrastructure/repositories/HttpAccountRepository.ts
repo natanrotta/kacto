@@ -1,4 +1,4 @@
-import type { McpReferenceDTO } from "@pingo/shared-types";
+import type { AccountBrandingDTO, McpReferenceDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AccountRepository } from "@/modules/account/domain/repositories/AccountRepository";
 import type {
@@ -15,6 +15,29 @@ import type {
 } from "@/modules/account/domain/entities/OAuth";
 
 export class HttpAccountRepository implements AccountRepository {
+  getBranding(
+    account: string,
+    signal?: AbortSignal,
+  ): Promise<AccountBrandingDTO> {
+    return httpClient.get<never, AccountBrandingDTO>("/account/branding", {
+      headers: { "X-Account-Id": account },
+      signal,
+    });
+  }
+
+  saveBranding(
+    account: string,
+    input: AccountBrandingDTO,
+  ): Promise<AccountBrandingDTO> {
+    return httpClient.put<AccountBrandingDTO, AccountBrandingDTO>(
+      "/account/branding",
+      input,
+      {
+        headers: { "X-Account-Id": account },
+      },
+    );
+  }
+
   getMcpReference(signal?: AbortSignal): Promise<McpReferenceDTO> {
     return httpClient.get<never, McpReferenceDTO>("/developer/mcp", {
       signal,

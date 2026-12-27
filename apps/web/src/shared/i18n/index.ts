@@ -70,7 +70,9 @@ i18n
     supportedLngs: ["en", "pt-BR", "es"],
     ns: NAMESPACES as unknown as string[],
     defaultNS: "common",
+    react: { bindI18n: "languageChanged brandChanged" },
     interpolation: {
+      defaultVariables: { brandName: "Pingo" },
       escapeValue: false,
     },
     detection: {
@@ -128,5 +130,14 @@ void ensureLanguageResources(i18n.language);
 i18n.on("languageChanged", (language) => {
   void ensureLanguageResources(language);
 });
+
+/** Only translated copy uses this variable. Never replace text typed by a user. */
+export function setBrandName(name: string | null) {
+  const variables = i18n.options.interpolation?.defaultVariables;
+  const brandName = name ?? "Pingo";
+  if (!variables || variables.brandName === brandName) return;
+  variables.brandName = brandName;
+  i18n.emit("brandChanged");
+}
 
 export default i18n;

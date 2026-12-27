@@ -1,4 +1,45 @@
 {
+  "branding": {
+    "preview": "Brand preview",
+    "identity": "Brand identity",
+    "identityHint": "The name appears in the dashboard and browser tab. The logo doubles as the tab icon.",
+    "name": "Display name",
+    "upload": "Choose logo",
+    "replace": "Change logo",
+    "remove": "Remove logo",
+    "logoHint": "PNG, JPG or WebP up to 2 MB. Square images work best.",
+    "invalid": "Unable to use this image. Check the file format and size.",
+    "theme": "Account theme",
+    "themeHint": "The accent color highlights buttons, links and selections. Each person keeps their light or dark mode preference.",
+    "reset": "Restore defaults",
+    "saved": "Account branding saved.",
+    "saveError": "Could not save branding.",
+    "loadError": "Could not load branding.",
+    "retryHint": "Check your connection and try again.",
+    "themes": {
+      "default": "Default",
+      "navy": "Navy",
+      "ocean": "Ocean",
+      "cyan": "Cyan",
+      "petrol": "Petrol",
+      "teal": "Teal",
+      "jade": "Jade",
+      "forest": "Forest",
+      "moss": "Moss",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "lavender": "Lavender",
+      "orchid": "Orchid",
+      "plum": "Plum",
+      "berry": "Berry",
+      "rose": "Rose",
+      "ruby": "Ruby",
+      "cherry": "Cherry",
+      "wine": "Wine",
+      "slate": "Slate",
+      "onyx": "Onyx"
+    }
+  },
   "page": {
     "title": "Settings",
     "description": "{{name}} · Your profile, the appearance and approvals on WhatsApp.",
@@ -8,12 +49,17 @@
       "profile": {
         "label": "Profile",
         "hint": "Name, avatar and password",
-        "description": "How you appear on the dashboard, in chats and in Pingo's notices."
+        "description": "How you appear on the dashboard, in chats and in {{brandName}}'s notices."
       },
       "preferences": {
         "label": "Preferences",
         "hint": "Theme, text and language",
-        "description": "Pingo's appearance and language in this browser."
+        "description": "{{brandName}}'s appearance and language in this browser."
+      },
+      "account": {
+        "label": "Account",
+        "hint": "Name, logo and colors",
+        "description": "Customize the dashboard for everyone in this account."
       },
       "knowledge": {
         "label": "Knowledge base",
@@ -28,7 +74,7 @@
       "api": {
         "label": "API and MCP",
         "hint": "Tokens and integrations",
-        "description": "Access tokens, and how to connect your system to Pingo."
+        "description": "Access tokens, and how to connect your system to {{brandName}}."
       },
       "team": {
         "label": "Team",
@@ -112,7 +158,7 @@
     },
     "textSize": {
       "title": "Text size",
-      "description": "Adjusts the text across Pingo. Applies to this browser only.",
+      "description": "Adjusts the text across {{brandName}}. Applies to this browser only.",
       "sm": "Small",
       "smDescription": "More content on screen",
       "md": "Medium",
@@ -122,7 +168,7 @@
     },
     "language": {
       "title": "Language",
-      "description": "Language of the interface and of Pingo's emails.",
+      "description": "Language of the interface and of {{brandName}}'s emails.",
       "label": "Language"
     }
   },
@@ -132,7 +178,7 @@
     "changePassword": "Change password",
     "linkSent": "Link sent to {{email}}",
     "linkError": "Could not send the link. Try again in a moment.",
-    "googleOnly": "You sign in with Google, so your account has no Pingo password. To change how you sign in, use your Google account."
+    "googleOnly": "You sign in with Google, so your account has no {{brandName}} password. To change how you sign in, use your Google account."
   },
   "approvals": {
     "title": "Approvals",
@@ -195,7 +241,7 @@
     },
     "message": {
       "title": "Approval message",
-      "description": "The agent does not write this message. Pingo builds it from the action's data and sends it through the notices WhatsApp.",
+      "description": "The agent does not write this message. {{brandName}} builds it from the action's data and sends it through the notices WhatsApp.",
       "restore": "Restore default",
       "restored": "Default message restored",
       "saved": "Message saved",
@@ -214,7 +260,7 @@
       },
       "yesLabel": "Answer to approve",
       "noLabel": "Answer to refuse",
-      "wordsHelper": "Pingo accepts upper case, lower case and no accents. Any other answer decides nothing."
+      "wordsHelper": "{{brandName}} accepts upper case, lower case and no accents. Any other answer decides nothing."
     },
     "preview": {
       "title": "Preview",
@@ -225,7 +271,7 @@
         "handoff": "Handoff",
         "failure": "Failure"
       },
-      "sender": "Pingo · Notices",
+      "sender": "{{brandName}} · Notices",
       "simulate": "Simulate reply",
       "approve": "Approve",
       "decline": "Decline",
@@ -259,7 +305,7 @@
     "new": "New",
     "empty": {
       "title": "No tokens yet",
-      "description": "Create a token to connect your system to Pingo.",
+      "description": "Create a token to connect your system to {{brandName}}.",
       "action": "Create token"
     },
     "error": {
@@ -326,7 +372,7 @@
     "authLogin": "Sign in with the account",
     "authToken": "Token",
     "loginUrl": "In your agent, add an MCP server with this URL:",
-    "loginSignIn": "When it opens Pingo, sign in to the account and choose the agent that will act.",
+    "loginSignIn": "When it opens {{brandName}}, sign in to the account and choose the agent that will act.",
     "loginDone": "Done: it works in this account as the chosen agent. The connection shows under Connected applications, where you revoke it whenever you want.",
     "label": "How to connect",
     "mcp": "MCP",
@@ -363,10 +409,10 @@
   },
   "oauthConsent": {
     "title": "{{name}} wants to connect",
-    "subtitle": "If you authorize, this application reads and acts in Pingo as the agent you choose, within what that agent's approval allows.",
+    "subtitle": "If you authorize, this application reads and acts in {{brandName}} as the agent you choose, within what that agent's approval allows.",
     "unverified": "Not verified",
     "returnsTo": "After you answer, you go back to",
-    "unverifiedHint": "The name was given by the application itself and Pingo does not confirm who is behind it. Check that the return address is the one you expect.",
+    "unverifiedHint": "The name was given by the application itself and {{brandName}} does not confirm who is behind it. Check that the return address is the one you expect.",
     "agent": {
       "label": "Connect as",
       "hint": "The connection is of one agent only. You can revoke it in API and MCP.",
@@ -464,7 +510,7 @@
       "other": "Other"
     },
     "events": "Events · {{count}}",
-    "eventsIntro": "The body the account's webhooks deliver and the events_list tool returns. Every POST is signed with the webhook's secret, as Standard Webhooks do (webhook-signature) and in X-Signature; answer 2xx to confirm it. Otherwise Pingo tries again, with the same eventId. It never holds the text of a message, a phone, an e-mail or the value of a custom field.",
+    "eventsIntro": "The body the account's webhooks deliver and the events_list tool returns. Every POST is signed with the webhook's secret, as Standard Webhooks do (webhook-signature) and in X-Signature; answer 2xx to confirm it. Otherwise {{brandName}} tries again, with the same eventId. It never holds the text of a message, a phone, an e-mail or the value of a custom field.",
     "batchHint": "An import or a bulk action arrives once, with how many events of each type it had. Read each one with events_list and the batchId. Its seq is the one of its last event, so it can arrive after an event with a higher seq.",
     "eventBody": "Delivered body",
     "mass": "Bulk"

@@ -74,7 +74,7 @@
       "register": "Registrar de nuevo",
       "registered": "Webhook registrado con un nuevo secreto",
       "events": "Eventos usados",
-      "unusedEvents": "Eventos que Pingo no usa",
+      "unusedEvents": "Eventos que {{brandName}} no usa",
       "problems": {
         "public_url_unusable": "La API no tiene una dirección pública HTTPS: MillionSend no puede entregar los eventos. Sin ellos, no aparecen entregas, aperturas ni clics.",
         "key_unreadable": "La clave guardada no se puede leer: conecta de nuevo.",
@@ -248,7 +248,7 @@
     },
     "loadError": "No se pudieron cargar las campañas",
     "emptyTitle": "Aún no hay campañas",
-    "emptyDescription": "Elige una plantilla y los contactos: Pingo envía dentro de la cuota diaria de MillionSend.",
+    "emptyDescription": "Elige una plantilla y los contactos: {{brandName}} envía dentro de la cuota diaria de MillionSend.",
     "startsAt": "empieza el {{day}} a las {{time}}",
     "waitingQuota": "Esperando la cuota · vuelve a las {{time}}",
     "pausedReason": {

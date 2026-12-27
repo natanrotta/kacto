@@ -49,7 +49,6 @@ export function AuthSplitLayout({ children }: PropsWithChildren) {
 
 function AuthHero() {
   const { t } = useTranslation("auth");
-  const { t: tc } = useTranslation("common");
 
   return (
     <Flex
@@ -75,31 +74,27 @@ function AuthHero() {
           color="text.primary"
           mt={2}
         >
-          {t("hero.titleLead")} {t("hero.titleHighlight")}.
+          {t("hero.titleLead")}{" "}
+          <Box as="span" color="text.brand">
+            {t("hero.titleHighlight")}
+          </Box>
         </Heading>
 
         <Text fontSize="lg" lineHeight="1.5" color="text.primary" maxW="36ch">
-          {tc("platform.tagline")}
+          {t("common:platform.tagline")}
         </Text>
 
         <Flex gap={2} wrap="wrap" mt={2.5}>
-          <HeroPill label={t("hero.pills.api")} isLive />
-          <HeroPill label={t("hero.pills.pace")} />
-          <HeroPill label={t("hero.pills.webhooks")} />
+          <HeroPill label={t("hero.pills.inbox")} />
+          <HeroPill label={t("hero.pills.pipeline")} />
+          <HeroPill label={t("hero.pills.automation")} />
         </Flex>
       </Stack>
     </Flex>
   );
 }
 
-/** A capability the product states on the auth screen. */
-function HeroPill({
-  label,
-  isLive = false,
-}: {
-  label: string;
-  isLive?: boolean;
-}) {
+function HeroPill({ label }: { label: string }) {
   return (
     <Flex
       align="center"
@@ -114,31 +109,26 @@ function HeroPill({
       fontSize="sm"
       color="text.secondary"
     >
-      {isLive && (
-        <Box
-          as="span"
-          w="5px"
-          h="5px"
-          borderRadius="full"
-          bg="status.success.solid"
-          animation="statusBlink 2.4s ease-in-out infinite"
-        />
-      )}
       {label}
     </Flex>
   );
 }
 
 function AuthMobileBrand() {
+  const { t } = useTranslation("auth");
   return (
     <Stack
       gap={3}
       align="center"
+      mt={10}
       mb={6}
       display={{ base: "flex", lg: "none" }}
       position="relative"
     >
       <BrandEyebrow />
+      <Text textAlign="center" fontWeight="medium" color="text.brand">
+        {t("hero.titleLead")} {t("hero.titleHighlight")}
+      </Text>
     </Stack>
   );
 }

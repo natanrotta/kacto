@@ -74,7 +74,7 @@
       "register": "Register again",
       "registered": "Webhook registered with a new secret",
       "events": "Events used",
-      "unusedEvents": "Events Pingo does not use",
+      "unusedEvents": "Events {{brandName}} does not use",
       "problems": {
         "public_url_unusable": "The API has no public HTTPS address: MillionSend cannot deliver the events. Without them, deliveries, opens and clicks do not show.",
         "key_unreadable": "The saved key cannot be read: connect again.",
@@ -248,7 +248,7 @@
     },
     "loadError": "Could not load the campaigns",
     "emptyTitle": "No campaigns yet",
-    "emptyDescription": "Pick a template and the contacts: Pingo sends within MillionSend's daily quota.",
+    "emptyDescription": "Pick a template and the contacts: {{brandName}} sends within MillionSend's daily quota.",
     "startsAt": "starts on {{day}} at {{time}}",
     "waitingQuota": "Waiting for the quota · back at {{time}}",
     "pausedReason": {

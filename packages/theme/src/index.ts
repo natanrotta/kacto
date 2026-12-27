@@ -154,3 +154,4 @@ export {
   fontWeights,
   letterSpacings,
 } from "./foundations/typography";
+export { accountAccents, accountThemeVariables } from "./foundations/account-themes";

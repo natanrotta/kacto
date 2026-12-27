@@ -107,6 +107,9 @@ function fulfillData(route: Route, data: unknown) {
 export async function mockVisualData(page: Page) {
   await page.clock.setFixedTime(NOW);
   await page.route("**/api/auth/me", (route) => fulfillData(route, USER));
+  await page.route("**/api/account/branding", (route) =>
+    fulfillData(route, { displayName: null, logo: null, theme: "default" }),
+  );
   await page.route("**/api/devices", (route) => fulfillData(route, DEVICES));
 
   await page.route("**/api/history-syncs**", (route) => fulfillData(route, []));

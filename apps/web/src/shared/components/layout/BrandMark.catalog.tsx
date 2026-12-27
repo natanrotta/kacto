@@ -1,4 +1,5 @@
 import { Box, Flex } from "@chakra-ui/react";
+import { ACCOUNT_THEMES } from "@pingo/shared-types";
 import {
   editable,
   sample,
@@ -6,6 +7,7 @@ import {
 } from "@/shared/components/catalog/entry";
 import { PageHeader } from "../ui/PageHeader";
 import { AppVersion } from "./AppVersion";
+import { BrandHeader } from "./BrandHeader";
 import { BrandMark } from "./BrandMark";
 import { UnreadDot } from "./UnreadDot";
 
@@ -24,6 +26,10 @@ function Identity() {
   );
 }
 
+const MenuBrand = editable(BrandHeader, {
+  displayName: "text",
+  theme: ACCOUNT_THEMES,
+});
 const Header = editable(PageHeader, { title: "text", description: "text" });
 function HeadingExample({ brand = false }: { brand?: boolean }) {
   return (
@@ -40,7 +46,14 @@ function HeadingExample({ brand = false }: { brand?: boolean }) {
 export default {
   preview: "block",
   example: sample("PageHeader · props", () => <HeadingExample />),
-  variants: [sample("Com marca", () => <HeadingExample brand />)],
+  variants: [
+    sample("Com marca", () => <HeadingExample brand />),
+    sample("Marca no menu da conta", () => (
+      <Box w="248px" borderTopRadius="xl" overflow="hidden">
+        <MenuBrand displayName="Estúdio Aurora" theme="jade" logo={null} />
+      </Box>
+    )),
+  ],
   id: "shell",
   title: "Marca e estrutura",
   group: "layout",
@@ -48,6 +61,7 @@ export default {
   components: [
     "PageHeader",
     "AppVersion",
+    "BrandHeader",
     "BrandMark",
     "UnreadDot",
     "ShellFrame",

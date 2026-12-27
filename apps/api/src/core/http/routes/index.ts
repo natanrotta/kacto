@@ -10,7 +10,10 @@ import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
-import { accountRoutes } from "@modules/account/infrastructure/route/account.routes";
+import {
+  accountRoutes,
+  brandingRoutes,
+} from "@modules/account/infrastructure/route/account.routes";
 import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
 import { aiActionsRoutes } from "@modules/ai-actions/infrastructure/route/ai-actions.routes";
 import { oauthRoutes } from "@modules/oauth/infrastructure/route/oauth.routes";
@@ -98,7 +101,8 @@ router.use(
 );
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
-// Account settings (API-token generation) — auth-guarded inside account.routes.
+// Every active seat sees its account's brand, independently of API access.
+router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(
   "/account-webhooks",

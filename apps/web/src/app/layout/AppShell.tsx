@@ -1,3 +1,5 @@
+import { useAuth } from "@/modules/auth";
+import { AccountBrand } from "./AccountBrand";
 import type { PropsWithChildren } from "react";
 import { Flex } from "@chakra-ui/react";
 import { AppRail } from "@/app/layout/AppRail";
@@ -20,22 +22,25 @@ export function AppShell({
   hasUnread = false,
   counts = NO_COUNTS,
 }: AppShellProps) {
+  const { user } = useAuth();
   return (
-    <ShellFrame
-      rail={<AppRail hasUnread={hasUnread} counts={counts} />}
-      bottomNav={<MobileBottomNav hasUnread={hasUnread} counts={counts} />}
-    >
-      {/* At least the height of `main` and taller with the page: a page that
-          grows into the space left (the inbox) fills the panel exactly. */}
-      <Flex
-        direction="column"
-        flex="1 0 auto"
-        px={PAGE_GUTTER_X}
-        pt={PAGE_GUTTER_TOP}
-        pb={PAGE_GUTTER_TOP}
+    <AccountBrand account={user?.active?.id ?? ""}>
+      <ShellFrame
+        rail={<AppRail hasUnread={hasUnread} counts={counts} />}
+        bottomNav={<MobileBottomNav hasUnread={hasUnread} counts={counts} />}
       >
-        {children}
-      </Flex>
-    </ShellFrame>
+        {/* At least the height of `main` and taller with the page: a page that
+          grows into the space left (the inbox) fills the panel exactly. */}
+        <Flex
+          direction="column"
+          flex="1 0 auto"
+          px={PAGE_GUTTER_X}
+          pt={PAGE_GUTTER_TOP}
+          pb={PAGE_GUTTER_TOP}
+        >
+          {children}
+        </Flex>
+      </ShellFrame>
+    </AccountBrand>
   );
 }

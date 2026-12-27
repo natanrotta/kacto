@@ -157,6 +157,8 @@ app.use(
   ["/api/official", /^\/api\/devices\/[^/]+\/messages$/],
   express.json({ limit: "64kb" }),
 );
+// The dashboard sends a 96px square PNG with the account branding.
+app.put("/api/account/branding", express.json({ limit: "64kb" }));
 // A campaign's audience may list up to 1000 contact ids (EMAIL_CAMPAIGN_LIMITS).
 app.use("/api/email-marketing/campaigns", express.json({ limit: "64kb" }));
 // The answers of a contact or a deal, a template of up to 60 fields with their
