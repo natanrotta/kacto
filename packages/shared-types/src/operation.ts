@@ -129,7 +129,7 @@ export interface OperationPreview {
   }[];
 }
 export type OperationInput =
-  | { action: "get"; cursor?: string }
+  | { action: "get"; cursor?: string; includeTraces?: boolean }
   | { action: "simulate"; config: OperationConfig }
   | { action: "apply"; config: OperationConfig; managerTokenId?: string | null }
   | { action: "resolve"; eventId: string; agentId: string }

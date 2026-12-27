@@ -218,12 +218,16 @@ export async function operationRequest(
       );
     });
   const options = await optionsFor(access);
-  const traces = await tracesFor(
-    accountId,
-    readable,
-    channels,
-    command.action === "get" ? command.cursor : undefined,
-  );
+  const traces =
+    command.action === "simulate" ||
+    (command.action === "get" && command.includeTraces !== false)
+      ? await tracesFor(
+          accountId,
+          readable,
+          channels,
+          command.action === "get" ? command.cursor : undefined,
+        )
+      : [];
   if (command.action === "get") {
     const versions = await prisma.operation_revision.findMany({
       where: { account_id: accountId },

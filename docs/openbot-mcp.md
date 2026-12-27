@@ -30,12 +30,12 @@ O OpenBot remoto precisa alcançar o MCP por HTTPS. Para desenvolvimento, restri
 
 A migração `20270215000010_operation` habilita o registro de decisões. Atualize o pacote de tipos compartilhados, o Prisma Client, a API, os workers e o painel antes de ativar uma conta. O modo inicial é **Comparação**. Ele registra a previsão e mantém as entregas habituais, inclusive as que já se sobrepunham. Em um LAB, mantenha os envios reais bloqueados.
 
-1. Em **Ações da IA → Operação → Como funciona**, abra a origem e selecione o agente. O mapa usa os canais, funis, campanhas e inscrições da conta. Os números representam a amostra de até 50 decisões recentes.
+1. Em **Ações da IA → Agentes**, abra o agente que receberá os eventos.
 2. Em **O que ele ouve**, escolha eventos e alcance. Salve alterações de inscrição antes de configurar **Distribuição**. Em **Ações**, revise a política. A inscrição define elegibilidade, a regra delimita quando participar e a política limita o que fazer.
 3. Em **Distribuição**, combine os filtros desejados. Cada regra exige todos os seus filtros. O agente pode ter alternativas. Para uma conversa livre, a maior prioridade entre os responsáveis elegíveis vence. Uma inscrição sem regra específica entra com prioridade zero. Uma pessoa com a conversa ou o negócio atribuído tem precedência. A prioridade não substitui um responsável existente.
 4. Use **Simular** antes de aplicar. A simulação reutiliza os fatos e destinatários originais da amostra e considera os agentes atualmente habilitados. Não reconstrói vínculos antigos ausentes nem testa a disponibilidade do OpenBot. Sem amostra, apenas a configuração pode ser avaliada.
-5. Em **Configurar**, revise as divergências, conclua trabalhos em andamento e só então escolha **Distribuição ativa**. Cada publicação gera uma versão. Em **O que aconteceu**, abra um evento para conferir a decisão, trabalhos e ações. Vários eventos podem citar o mesmo trabalho. Use o ID de ação para contabilizar o efeito uma vez.
-6. Em caso de empate ativo, escolha um dos finalistas enquanto o contexto continuar válido. Se houver mudança de versão, responsável ou pedido, confira a situação atual. Restaurar uma versão cria outra revisão e mantém as decisões registradas. Não reenvia trabalhos concluídos, não desfaz ações anteriores e não restaura credenciais.
+5. Em **Agentes → Distribuição**, revise as divergências, conclua trabalhos em andamento e só então escolha **Distribuição ativa**. Cada publicação gera uma versão. Consulte as decisões e os trabalhos pelo MCP com `operation_get`. Vários eventos podem citar o mesmo trabalho. Use o ID de ação para contabilizar o efeito uma vez.
+6. Em caso de empate ativo, use `operation_resolve` para escolher um dos finalistas enquanto o contexto continuar válido. Se houver mudança de versão, responsável ou pedido, confira a situação atual. Restaurar uma versão cria outra revisão e mantém as decisões registradas. Não reenvia trabalhos concluídos, não desfaz ações anteriores e não restaura credenciais.
 
 ### Exemplos de configuração
 
@@ -52,7 +52,7 @@ A decisão cobre início de chat e mensagem recebida, entrada de lead, criação
 
 ### Administrar pelo MCP
 
-Um administrador designa em **Operação → Configurar** um token exclusivo com acesso a todos os agentes. Use o perfil completo em uma conexão de gestão separada. O Jev pode usar essa conexão quando solicitado. A resolução comum funciona no Pingo sem chamada a outro modelo.
+Um administrador designa em **Agentes → Distribuição** um token exclusivo com acesso a todos os agentes. Use o perfil completo em uma conexão de gestão separada. O Jev pode usar essa conexão quando solicitado. A resolução comum funciona no Pingo sem chamada a outro modelo.
 
 | Ferramenta | Uso |
 | --- | --- |

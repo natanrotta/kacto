@@ -53,7 +53,13 @@ export const operationConfig = z
   .strict();
 export const operationCommand = z.discriminatedUnion("action", [
   z.object({ action: z.literal("resolve"), eventId: id, agentId: id }).strict(),
-  z.object({ action: z.literal("get"), cursor: id.optional() }).strict(),
+  z
+    .object({
+      action: z.literal("get"),
+      cursor: id.optional(),
+      includeTraces: z.boolean().optional(),
+    })
+    .strict(),
   z.object({ action: z.literal("simulate"), config: operationConfig }).strict(),
   z
     .object({

@@ -1,7 +1,7 @@
 import { test, expect } from "../../fixtures/auth.fixture";
 import { apiClient } from "../../fixtures/api-client";
 import { uniqueName } from "../../fixtures/test-data";
-test("shows automatic subscriptions, simulates routing and restores the original rules", async ({
+test("configures and simulates distribution directly from Agents", async ({
   page,
 }) => {
   const name = uniqueName("Roteamento");
@@ -14,11 +14,14 @@ test("shows automatic subscriptions, simulates routing and restores the original
     { action: "get" },
   );
   try {
-    await page.goto("/ai-actions?tab=operation");
-    const map = page.getByTestId("operation");
-    await expect(map.getByText(name, { exact: true })).toBeVisible();
-    await map.getByText(name, { exact: true }).click();
+    await page.goto("/ai-actions?tab=agents");
+    const agents = page.getByTestId("agents-tab");
     const dialog = page.getByRole("dialog");
+    await agents.getByRole("button", { name: "Distribuição" }).click();
+    await expect(dialog.getByText("Modo da conta")).toBeVisible();
+    await page.keyboard.press("Escape");
+    const row = agents.getByText(name, { exact: true });
+    await row.click();
     await dialog.getByRole("tab", { name: "Distribuição" }).click();
     await dialog.getByText("Adicionar regra", { exact: true }).click();
     const apply = dialog.getByText("Aplicar alteração", { exact: true });
@@ -28,12 +31,14 @@ test("shows automatic subscriptions, simulates routing and restores the original
     await apply.click();
     await expect(apply).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await expect(map.getByText(/Prioridade 10/).first()).toBeVisible();
-    await map.getByText("O que aconteceu", { exact: true }).click();
-    await expect(map.getByText(/Cada decisão/)).toBeVisible();
+    await row.click();
+    await dialog.getByRole("tab", { name: "Distribuição" }).click();
+    await expect(dialog.getByRole("spinbutton")).toHaveValue("10");
+    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 740 });
-    await map.getByText("Como funciona", { exact: true }).click();
-    await expect(map.getByText(name, { exact: true })).toBeVisible();
+    await expect(
+      agents.getByRole("button", { name: "Distribuição" }),
+    ).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

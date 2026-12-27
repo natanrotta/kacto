@@ -1,4 +1,3 @@
-import { OperationTab } from "../components/OperationTab";
 import { useAuth } from "@/modules/auth";
 import { useCallback, useEffect, useState } from "react";
 import { Box } from "@chakra-ui/react";
@@ -26,7 +25,7 @@ import {
   useAiSummary,
 } from "@/modules/ai-actions/presentation/hooks/useAiActions";
 
-const TABS = ["pending", "history", "agents", "operation"] as const;
+const TABS = ["pending", "history", "agents"] as const;
 type AiActionsTab = (typeof TABS)[number];
 
 const TAB_PARAM = "tab";
@@ -48,8 +47,7 @@ export function AiActionsPage() {
   const admin = useAuth().user?.active?.role === "ADMIN";
   const requested = params.get(TAB_PARAM);
   const tab: AiActionsTab =
-    isTab(requested) &&
-    ((requested !== "agents" && requested !== "operation") || admin)
+    isTab(requested) && (requested !== "agents" || admin)
       ? requested
       : "pending";
   const { data: summary } = useAiSummary();
@@ -124,12 +122,7 @@ export function AiActionsPage() {
       count: pending > 0 ? pending : undefined,
     },
     { value: "history", label: t("page.tabs.history") },
-    ...(admin
-      ? [
-          { value: "agents", label: t("page.tabs.agents") },
-          { value: "operation", label: t("op.page") },
-        ]
-      : []),
+    ...(admin ? [{ value: "agents", label: t("page.tabs.agents") }] : []),
   ];
 
   return (
@@ -164,8 +157,6 @@ export function AiActionsPage() {
                 onFiltersClear={clear}
                 onOpen={openAction}
               />
-            ) : tab === "operation" ? (
-              <OperationTab />
             ) : (
               <AgentsTab onViewHistory={viewHistoryOf} />
             )}

@@ -1,4 +1,4 @@
-import type { OperationDecision } from "@pingo/shared-types";
+import type { OperationConfig, OperationDecision } from "@pingo/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import type {
   RoutingBatch,
@@ -15,10 +15,61 @@ export type Reservation = {
   dealVersion?: number;
   chatId?: string;
 };
+// A tie does not grant authority. Remember the versions seen before review so
+// even a reassignment followed by a release invalidates the original choice.
+async function reviewSnapshot(
+  tx: Tx,
+  accountId: string,
+  d: OperationDecision,
+  config: OperationConfig,
+): Promise<Reservation> {
+  const c = d.context;
+  const snapshot: Reservation = {};
+  if (c.dealId) {
+    const deal = await tx.deal.findFirst({
+      where: { id: c.dealId, account_id: accountId },
+      select: { routing_version: true },
+    });
+    snapshot.dealVersion = deal?.routing_version;
+  }
+  const linked =
+    c.contactId &&
+    c.assignedAgent &&
+    d.candidates.some(
+      (x) =>
+        d.finalists?.includes(x.agentId) &&
+        x.rule !== null &&
+        config.rules[x.rule]?.transferChat,
+    );
+  if (c.chatId || linked) {
+    const chats = await tx.chat.findMany({
+      where: {
+        account_id: accountId,
+        deleted_at: null,
+        ...(c.chatId
+          ? { id: c.chatId }
+          : {
+              contact_id: c.contactId,
+              assignee_agent_id: c.assignedAgent,
+              is_group: false,
+            }),
+      },
+      select: { id: true, routing_version: true },
+      take: 2,
+    });
+    if (chats.length === 1) {
+      snapshot.chatId = chats[0]!.id;
+      snapshot.chatVersion = chats[0]!.routing_version;
+    }
+  }
+  return snapshot;
+}
+
 export async function reserve(
   tx: Tx,
   accountId: string,
   d: OperationDecision,
+  review?: Reservation,
 ): Promise<Reservation | null> {
   const c = d.context,
     agentId = d.owner!;
@@ -99,7 +150,13 @@ export async function reserve(
   if (
     (chatId && !chat) ||
     (c.dealId && !deal) ||
-    (deal && c.stageId && deal.stage_id !== c.stageId)
+    (deal && c.stageId && deal.stage_id !== c.stageId) ||
+    (deal && c.pipelineId && deal.pipeline_id !== c.pipelineId) ||
+    (review &&
+      chat &&
+      (review.chatId !== chat.id ||
+        review.chatVersion !== chat.routing_version)) ||
+    (review && deal && review.dealVersion !== deal.routing_version)
   )
     return null;
   if (chat) {
@@ -171,6 +228,10 @@ export async function recordRouting(
         invalid.add(d.eventId);
       }
     }
+    const review =
+      config.mode === "active" && d.reason === "tie"
+        ? await reviewSnapshot(tx, accountId, d, config)
+        : undefined;
     rows.push({
       event_id: d.eventId,
       account_id: accountId,
@@ -178,7 +239,7 @@ export async function recordRouting(
       mode: config.mode,
       owner: d.owner,
       reason: d.reason,
-      detail: JSON.parse(JSON.stringify({ ...d, reservation })),
+      detail: JSON.parse(JSON.stringify({ ...d, reservation, review })),
     });
   }
   await tx.operation_decision.createMany({ data: rows });

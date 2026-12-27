@@ -5,15 +5,15 @@ import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 const key = [...queryKeys.aiActions.all, "operation"] as const;
-export function useOperation(cursor?: string) {
+export function useOperation() {
   return useQuery({
-    queryKey: [...key, cursor],
+    queryKey: key,
     queryFn: ({ signal }) =>
       repositories.agents.operation(
-        { action: "get", cursor },
+        { action: "get", includeTraces: false },
         signal,
       ) as Promise<OperationView>,
-    refetchInterval: cursor ? false : STALE_TIMES.subscription,
+    staleTime: STALE_TIMES.subscription,
   });
 }
 export function useOperationChange() {

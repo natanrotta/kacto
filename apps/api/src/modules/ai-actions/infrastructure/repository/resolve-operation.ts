@@ -4,7 +4,7 @@ import type {
   AccountEventType,
   AgentEventType,
 } from "@pingo/shared-types";
-import { reserve } from "@core/database/reserve-operation";
+import { reserve, type Reservation } from "@core/database/reserve-operation";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import type { Prisma } from "@generated/prisma/client";
 import { ConflictError } from "@shared/error";
@@ -35,7 +35,10 @@ export async function resolveTie(
     !readable.some((t) => t === row.event.type)
   )
     throw new ConflictError("Review expired");
-  const d = row.detail as unknown as OperationDecision;
+  const d = row.detail as unknown as OperationDecision & {
+    review?: Reservation;
+  };
+  if (!d.review) throw new ConflictError("Review expired");
   if (
     d.context.event.startsWith("chat.") &&
     (!d.context.channel || !channels.includes(d.context.channel))
@@ -64,7 +67,9 @@ export async function resolveTie(
           : dealId
             ? { deal_id: dealId }
             : { contact_id: contactId }),
-        type: row.event.type,
+        type: chatId
+          ? { in: [row.event.type, "chat.message_received"] }
+          : row.event.type,
         ordinal: { gt: row.event.ordinal ?? 0n },
       },
     }))
@@ -77,7 +82,7 @@ export async function resolveTie(
     reason: "reviewed" as const,
     transferChat: rule != null && config.rules[rule]?.transferChat,
   };
-  const reservation = await reserve(tx, accountId, reviewed);
+  const reservation = await reserve(tx, accountId, reviewed, d.review);
   if (!reservation) throw new ConflictError("Responsibility changed");
   const saved = await tx.operation_decision.updateMany({
     where: { account_id: accountId, event_id: eventId, reason: "tie" },

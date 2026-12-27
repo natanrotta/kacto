@@ -251,7 +251,7 @@ describe.skipIf(noTestDatabase)("operation reservation and history", () => {
     ).toBe(agentId);
   });
 
-  it("resolves a tie exactly once and records a single job", async () => {
+  const holdTie = async () => {
     const d = await make();
     await commit({
       ...d,
@@ -263,7 +263,29 @@ describe.skipIf(noTestDatabase)("operation reservation and history", () => {
         { agentId: other, role: "owner", priority: 1, rule: null },
       ],
     });
-    const command = { action: "resolve" as const, eventId: d.eventId, agentId };
+    return { action: "resolve" as const, eventId: d.eventId, agentId };
+  };
+  it("rejects a stale tie even if the chat is free again", async () => {
+    const command = await holdTie();
+    for (const owner of [other, null]) {
+      await prisma.chat.update({
+        where: { id: chatId },
+        data: { assignee_agent_id: owner },
+      });
+    }
+    await expect(operationRequest(user(), command)).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    expect(
+      await prisma.agent_work.count({ where: { account_id: accountId } }),
+    ).toBe(0);
+    expect(
+      (await prisma.chat.findUniqueOrThrow({ where: { id: chatId } }))
+        .assignee_agent_id,
+    ).toBeNull();
+  });
+  it("resolves a tie exactly once and records a single job", async () => {
+    const command = await holdTie();
     const attempts = await Promise.allSettled([
       operationRequest(user(), command),
       operationRequest(user(), { ...command, agentId: other }),
@@ -460,6 +482,12 @@ describe.skipIf(noTestDatabase)("operation reservation and history", () => {
       action: "get",
     })) as OperationView;
     expect(view.traces).toHaveLength(3);
+    await expect(
+      operationRequest(user(), { action: "get", includeTraces: false }),
+    ).resolves.toMatchObject({
+      config: routing.config,
+      traces: [],
+    });
     const jobs = view.traces.flatMap((d) => d.works);
     expect(jobs).toHaveLength(1);
     const input = {

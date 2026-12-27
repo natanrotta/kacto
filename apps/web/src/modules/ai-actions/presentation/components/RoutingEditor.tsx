@@ -76,9 +76,6 @@ function Rule({ rule: r, view, agent, update, remove }: RuleProps) {
         onChange={(v) =>
           patch({
             [key]: v || undefined,
-            ...(key === "author" && v !== "agent"
-              ? { authorAgentId: undefined }
-              : {}),
             ...(key === "pipelineId"
               ? {
                   stageId: undefined,
@@ -179,17 +176,14 @@ function Rule({ rule: r, view, agent, update, remove }: RuleProps) {
     </Stack>
   );
 }
-export function AgentRouting({ agent }: { agent: Agent }) {
+export function RoutingEditor({ agent }: { agent?: Agent }) {
   const { data, isError } = useOperation();
   const { t } = useTranslation("aiActions");
   return data ? (
-    <Editor view={data} key={agent.id} agent={agent} />
+    <Editor view={data} key={agent?.id} agent={agent} />
   ) : (
     <Text>{t(isError ? "op.error" : "op.loading")}</Text>
   );
-}
-export function OperationSettings({ view }: { view: OperationView }) {
-  return <Editor view={view} />;
 }
 function Editor({ agent, view }: { agent?: Agent; view: OperationView }) {
   const { t } = useTranslation("aiActions"),

@@ -1,4 +1,4 @@
-import { AgentRouting } from "./RoutingEditor";
+import { RoutingEditor } from "./RoutingEditor";
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Icon, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +35,6 @@ import {
 type AgentModalTab = "routing" | "data" | "policy" | "hears" | "queue";
 
 interface AgentModalProps {
-  initialTab?: AgentModalTab;
   isOpen: boolean;
   onClose: () => void;
   /** The agent to edit; null makes a new one. */
@@ -46,12 +45,7 @@ interface AgentModalProps {
  * An agent: who it is, what it may do without a person, what wakes it and the
  * queue of what did. A new webhook has its secret shown here once.
  */
-export function AgentModal({
-  isOpen,
-  onClose,
-  agent,
-  initialTab = "data",
-}: AgentModalProps) {
+export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const { t } = useTranslation("aiActions");
   const { showSuccess } = useNotify();
   const createAgent = useCreateAgent();
@@ -59,7 +53,7 @@ export function AgentModal({
   const deleteAgent = useDeleteAgent();
   const { formData, errors, setField, validate, reset } =
     useFormState<AgentForm>(INITIAL_AGENT_FORM, agentValidators);
-  const [tab, setTab] = useState<AgentModalTab>(initialTab);
+  const [tab, setTab] = useState<AgentModalTab>("data");
   const [secret, setSecret] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -67,9 +61,9 @@ export function AgentModal({
   useEffect(() => {
     if (!isOpen) return;
     reset(agent ? agentToForm(agent) : INITIAL_AGENT_FORM);
-    setTab(initialTab);
+    setTab("data");
     setSecret(null);
-  }, [isOpen, agent, reset, initialTab]);
+  }, [isOpen, agent, reset]);
 
   const isSaving = createAgent.isPending || updateAgent.isPending;
 
@@ -215,7 +209,7 @@ export function AgentModal({
                     setField={setField}
                   />
                 ) : agent && tab === "routing" ? (
-                  <AgentRouting agent={agent} />
+                  <RoutingEditor agent={agent} />
                 ) : agent ? (
                   <AgentQueueTab agent={agent} />
                 ) : null}
