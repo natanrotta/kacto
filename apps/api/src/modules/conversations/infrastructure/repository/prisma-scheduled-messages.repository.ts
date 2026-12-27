@@ -1,3 +1,5 @@
+import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
+import { ForbiddenError } from "@shared/error";
 import type { PlatformFeature } from "@pingo/shared-types";
 import { activeDevice } from "@core/database/account-features";
 import { tellScheduledMessages } from "@core/database/scheduled-message-events";
@@ -352,14 +354,52 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     {
       id,
       created_by_agent_id: agentId,
-    }: { id: string; created_by_agent_id: string | null },
+      account_id: accountId,
+      chat_id: chatId,
+      ai_action_id: actionId,
+    }: Pick<
+      Row,
+      "id" | "created_by_agent_id" | "account_id" | "chat_id" | "ai_action_id"
+    >,
   ): Promise<string | null> {
     const modules: PlatformFeature[] = agentId ? ["AI_ACTIONS", "MCP"] : [];
     const isEnabled = await tx.scheduled_message.count({
       where: { id, ...enabled(...modules) },
     });
     if (isEnabled === 0) return ErrorCodes.SCHEDULED_MESSAGE_MODULE_OFF;
-    if (agentId || (await seatHolds(tx, id))) return null;
+    if (agentId) {
+      const action = actionId
+        ? await tx.ai_action.findFirst({
+            where: {
+              id: actionId,
+              account_id: accountId,
+              agent_id: agentId,
+              chat_id: chatId,
+            },
+            select: { work_id: true },
+          })
+        : null;
+      try {
+        // Delivery may be much later than work_done. A newer message, transfer or rule change cancels it.
+        await checkOperation(
+          {
+            accountId,
+            agentId,
+            chatId,
+            workId: action?.work_id ?? null,
+            kind: "schedule_message",
+            approved: true,
+          },
+          tx,
+        );
+      } catch (error) {
+        if (error instanceof ForbiddenError)
+          return ErrorCodes.AGENT_NOT_ASSIGNEE;
+        throw error;
+      }
+      return null;
+    }
+    if (await seatHolds(tx, id)) return null;
     return "MEMBERSHIP_REVOKED";
   }
 

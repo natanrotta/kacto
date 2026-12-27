@@ -1,5 +1,6 @@
 import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
+import { operationRequest } from "@modules/ai-actions/infrastructure/repository/operation.repository";
 import { localSimulatorTools } from "./local-simulator";
 import type { McpProfile } from "@pingo/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
@@ -97,6 +98,17 @@ export async function runTool(
           container
             .resolve(RetrieveKnowledgeUseCase)
             .execute(access.accountId, query, semantic),
+        ...(tool.name.startsWith("operation_") && {
+          operation: (command) =>
+            operationRequest(
+              {
+                accountId: access.accountId,
+                tokenId: access.tokenId,
+                features: access.features ?? [],
+              },
+              command,
+            ),
+        }),
       }),
     );
   } catch (error) {

@@ -8,7 +8,18 @@ import type {
  * this one (an assignee may be an agent), so this one reaches them only
  * through this port, implemented where both are known (`public-api`).
  */
+export interface OperationCheck {
+  accountId: string;
+  agentId: string;
+  workId?: string | null;
+  chatId?: string | null;
+  contactId?: string | null;
+  dealId?: string | null;
+  kind: string;
+  approved?: boolean;
+}
 export interface IAgentWorkGateway {
+  checkOperation?(input: OperationCheck): Promise<void>;
   /**
    * The agent's rule to write: a chat with nobody becomes the agent's, its
    * own is fine, and one with the user or another agent is refused

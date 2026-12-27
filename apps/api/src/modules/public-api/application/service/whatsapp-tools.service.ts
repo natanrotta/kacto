@@ -83,6 +83,9 @@ export interface ToolContext {
     query: string,
     semantic: boolean,
   ) => Promise<KnowledgeResult & { mode: string }>;
+  operation?: (
+    command: import("@modules/ai-actions/application/dto/operation.dto").OperationCommand,
+  ) => Promise<unknown>;
   access: ApiAccess;
   /** Who the connection is, from its URL. Null on the URL that names no
    *  agent, where only the tools that read are served. */

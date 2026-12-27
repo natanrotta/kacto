@@ -109,6 +109,16 @@ export class RunApprovedActionUseCase {
           ErrorCodes.AGENT_ACTION_BLOCKED,
         );
       }
+      await this.work.checkOperation?.({
+        accountId,
+        agentId,
+        workId: action.workId,
+        chatId: action.chatId,
+        dealId: action.dealId,
+        contactId: action.contactId,
+        kind,
+        approved: true,
+      });
       if (action.chatId) {
         await this.work.claimChat(accountId, action.chatId, agentId);
       }

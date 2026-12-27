@@ -1,3 +1,4 @@
+import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { env } from "@core/config";
@@ -63,6 +64,8 @@ export async function simulateChat(input: Simulation) {
           chat.assignee_agent_id !== input.agentId))
     )
       return unavailable();
+    if (reply)
+      await checkOperation({ ...input, kind: "send_message", chatId }, tx);
     const waMessageId = "sim-" + (reply ? input.workId : randomUUID());
     if (reply) {
       const previous = await tx.message.findUnique({

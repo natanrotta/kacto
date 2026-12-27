@@ -14,6 +14,10 @@ const channels: PlatformFeature[] = [
 ];
 const inbox: PlatformFeature[] = ["INBOX", ...channels];
 const rules: Record<string, PlatformFeature[]> = {};
+allow(
+  ["AI_ACTIONS"],
+  "operation_get operation_resolve operation_simulate operation_apply operation_rollback",
+);
 function allow(features: PlatformFeature[], names: string) {
   for (const name of names.split(" ")) rules[name] = features;
 }

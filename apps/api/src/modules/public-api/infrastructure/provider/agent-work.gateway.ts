@@ -1,3 +1,4 @@
+import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { container, inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentWorkGateway } from "@modules/ai-actions/domain/provider/agent-work-gateway.interface";
@@ -24,6 +25,7 @@ import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals
  */
 @injectable()
 export class AgentWorkGateway implements IAgentWorkGateway {
+  readonly checkOperation = checkOperation;
   constructor(
     @inject(DI_TOKENS.ConversationsRepository)
     private readonly conversations: IConversationsRepository,

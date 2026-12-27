@@ -1,3 +1,5 @@
+import { recordRouting } from "@core/database/reserve-operation";
+import { currentOperation } from "@modules/ai-actions/infrastructure/repository/operation-revision";
 import { ConflictError } from "@shared/error";
 import { injectable } from "tsyringe";
 import {
@@ -162,7 +164,34 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
     }
   }
 
+  async transferTrails(accountId: string, actionIds: string[]) {
+    const trails = new Map<string, string[]>();
+    if (!actionIds.length) return trails;
+    // Follow only the work that caused this move, never another deal of the contact.
+    const rows = await prisma.$queryRaw<
+      {
+        action_id: string;
+        detail: import("@pingo/shared-types").OperationDecision;
+      }[]
+    >`
+      SELECT DISTINCT ON (a.id) a.id AS action_id, d.detail
+      FROM ai_action a JOIN agent_work_event w ON w.work_id=a.work_id
+      JOIN account_event e ON e.id=w.event_id AND e.account_id=a.account_id AND e.deal_id=a.deal_id
+      JOIN operation_decision d ON d.event_id=e.id AND d.account_id=a.account_id
+      WHERE a.account_id=${accountId} AND a.id=ANY(${actionIds}::text[]) AND e.type='deal.stage_moved'
+      ORDER BY a.id, e.seq DESC`;
+    for (const { action_id, detail } of rows) {
+      const { agentTrail = [], authorAgentId } = detail.context;
+      if (authorAgentId)
+        trails.set(action_id, [...new Set([...agentTrail, authorAgentId])]);
+    }
+    return trails;
+  }
+  async routingConfig(accountId: string) {
+    return (await currentOperation(accountId)).config;
+  }
   async fanOut({
+    routing,
     accountId,
     fromSeq,
     eventIds,
@@ -206,6 +235,15 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
             })),
             skipDuplicates: true,
           });
+        }
+        if (routing?.decisions.length) {
+          await tx.$queryRaw`SELECT id FROM account WHERE id=${accountId} FOR SHARE`;
+          if (
+            (await currentOperation(accountId, tx)).config.revision !==
+            routing.config.revision
+          )
+            throw new ConflictError("Operation changed during routing");
+          works = await recordRouting(tx, accountId, routing, works);
         }
         await gatherAgentWork(
           tx,

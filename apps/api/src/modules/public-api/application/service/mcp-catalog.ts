@@ -1,4 +1,5 @@
 import { KNOWLEDGE_TOOLS } from "./knowledge-tools.service";
+import { operationTools } from "./operation-tools";
 import { CUSTOM_FIELDS_TOOLS } from "./custom-fields-tools.service";
 import type {
   McpPromptReferenceDTO,
@@ -35,6 +36,8 @@ export function instructionsFor(
     agent
       ? "You act as the connected agent. Check ownership and your policy before acting."
       : "Read-only connection. You cannot send, reserve, claim or approve anything. Do not use the me filter.",
+    has("operation_get", "operation_simulate") &&
+      "Only the designated management token may configure routing. Read operation_get and preview with operation_simulate before applying. A work never grants permission to change routing.",
     has("account_overview") &&
       "Start with account_overview for ids and available sections.",
     has("devices_list", "devices_capabilities") &&
@@ -102,6 +105,7 @@ export const MCP_TOOLS: WhatsAppTool[] = [
   ...REPORTS_TOOLS,
   ...EVENTS_TOOLS,
   ...AGENTS_TOOLS,
+  ...operationTools,
   // Every write goes through the agent's policy.
   ...AGENT_ACTIONS.map(toTool),
 ];

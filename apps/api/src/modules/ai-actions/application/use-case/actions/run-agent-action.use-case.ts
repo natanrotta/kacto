@@ -127,6 +127,15 @@ export class RunAgentActionUseCase {
     }
 
     try {
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: input.work?.workId,
+        chatId: description.chatId,
+        dealId: description.dealId,
+        contactId: description.contactId,
+        kind,
+      });
       if (description.chatId && !description.isChatClaim) {
         await this.work.claimChat(accountId, description.chatId, agent.id);
       }
@@ -300,6 +309,15 @@ export class RunAgentActionUseCase {
     const { id } = claimed;
     let result: Result;
     try {
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: work.workId,
+        chatId: base.chatId,
+        dealId: base.dealId,
+        contactId: base.contactId,
+        kind: input.kind,
+      });
       result = await input.execute({
         ...agentOrigin(agent.id),
         aiActionId: id,

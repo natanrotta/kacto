@@ -167,6 +167,7 @@ model account {
   api_tokens               api_token[]
   agents                   agent[]
   account_events           account_event[]
+  operation_revisions operation_revision[]
   account_event_stream     account_event_stream?
   account_event_batches    account_event_batch[]
   account_webhooks         account_webhook[]
@@ -605,6 +606,7 @@ model device_event {
 /// `chat_assignee_user_idx` (hand-written, partial): the live chats with a
 /// person, newest first.
 model chat {
+  routing_version Int @default(0)
   id         String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   device_id  String
@@ -1940,6 +1942,7 @@ model pipeline_stage {
 /// those of a merged one to the contact it merged into.
 /// `deal_assignee_user_idx` (hand-written, partial): the deals with a person.
 model deal {
+  routing_version Int @default(0)
   id                 String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id         String
   pipeline_id        String
@@ -2099,6 +2102,7 @@ model crm_event {
 /// `account_event_stage_moved_idx` (hand-written, partial): the stage moves of
 /// an account by date, for the pipeline report.
 model account_event {
+  operation_decision operation_decision?
   batch_event_id    String?
   published_at      DateTime?
   disposition       String?
@@ -2854,4 +2858,27 @@ model ai_usage {
   created_at DateTime @default(now())
 
   @@index([account_id, created_at])
+}
+model operation_revision {
+  account_id String
+  version Int
+  mode String
+  rules Json
+  manager_token_id String?
+  changed_by String
+  created_at DateTime @default(now())
+  account account @relation(fields:[account_id],references:[id],onDelete:Cascade)
+  @@id([account_id, version])
+}
+model operation_decision {
+  event_id String @id
+  account_id String
+  revision Int
+  mode String
+  reason String
+  owner String?
+  detail Json
+  created_at DateTime @default(now())
+  event account_event @relation(fields:[event_id], references:[id],onDelete:Cascade)
+  @@index([account_id,created_at,event_id])
 }
