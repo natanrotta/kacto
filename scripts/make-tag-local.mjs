@@ -219,7 +219,7 @@ function buildSteps({ target, sha, latest, images }) {
             "POSTGRES_DB=ci_shadow",
             "-p",
             `127.0.0.1:${SHADOW_PORT}:5432`,
-            "postgres:15-alpine",
+            "pgvector/pgvector:pg15",
           ]
         );
         try {

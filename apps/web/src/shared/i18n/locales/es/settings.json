@@ -15,6 +15,11 @@
         "hint": "Tema, texto e idioma",
         "description": "Apariencia e idioma de Pingo en este navegador."
       },
+      "knowledge": {
+        "label": "Base de conocimiento",
+        "hint": "Documentos de la cuenta",
+        "description": "Consulta los documentos de esta cuenta."
+      },
       "approvals": {
         "label": "Aprobaciones",
         "hint": "WhatsApp y mensaje",
@@ -41,6 +46,45 @@
         "description": "Lo que ocurre en la cuenta, entregado a tus URL."
       }
     }
+  },
+  "knowledge": {
+    "empty": "Todavía no hay archivos",
+    "formats": "TXT, Markdown, PDF, DOC o DOCX con texto seleccionable. Hasta 10 MB por archivo. No se admiten imágenes ni hojas de cálculo.",
+    "upload": "Subir archivo",
+    "replace": "Reemplazar",
+    "download": "Descargar",
+    "remove": "Eliminar",
+    "retry": "Reintentar",
+    "confirm": "¿Eliminar «{{name}}»?",
+    "consequence": "El archivo y todos los fragmentos indexados se eliminarán de esta cuenta. Esta acción no se puede deshacer.",
+    "pending": "En cola",
+    "processing": "Procesando",
+    "ready": "Listo",
+    "failed": "Error",
+    "chunks_one": "{{count}} fragmento",
+    "chunks_other": "{{count}} fragmentos",
+    "unreadable": "No se pudo leer el texto. Usa un archivo sin contraseña y con texto seleccionable.",
+    "tooLong": "El texto supera los 500 000 caracteres. Divide el documento en archivos más pequeños.",
+    "embedding": "No se pudieron generar los embeddings. Vuelve a intentarlo.",
+    "loadError": "No se pudieron cargar los archivos",
+    "check": "Comprueba tu conexión e inténtalo de nuevo.",
+    "privacy": "Búsqueda por palabras en los archivos de la cuenta, sin IA ni historial.",
+    "text_only": "Búsqueda por texto",
+    "sandbox": "Sandbox",
+    "explain": "Cada pregunta es independiente. La búsqueda muestra hasta tres fragmentos de los archivos de la cuenta y no guarda el historial.",
+    "question": "Pregunta",
+    "placeholder": "Pregunta sobre los documentos…",
+    "ask": "Enviar pregunta",
+    "clear": "Limpiar",
+    "searching": "Buscando referencias…",
+    "noMatch": "No se encontraron referencias.",
+    "searchError": "No se pudo buscar. Vuelve a intentarlo.",
+    "passage": "Fragmento {{number}}",
+    "text": "Referencias por texto",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "open": "Abrir sandbox",
+    "intro": "¿Qué quieres saber?"
   },
   "profile": {
     "avatar": {

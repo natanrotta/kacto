@@ -11,6 +11,7 @@ import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
 import { accountRoutes } from "@modules/account/infrastructure/route/account.routes";
+import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
 import { aiActionsRoutes } from "@modules/ai-actions/infrastructure/route/ai-actions.routes";
 import { oauthRoutes } from "@modules/oauth/infrastructure/route/oauth.routes";
 import { contactImportRoutes } from "@modules/contacts/infrastructure/route/contact-imports.routes";
@@ -104,6 +105,7 @@ router.use(
   requireFeature("DEVICE_WEBHOOKS", true),
   accountWebhookRoutes,
 );
+router.use("/knowledge-files", knowledgeRoutes);
 router.use("/ai", requireFeature("AI_ACTIONS"), aiActionsRoutes);
 // The reference of the MCP server, for the "API e MCP" page.
 router.use("/developer", requireFeature("PUBLIC_API"), developerRoutes);

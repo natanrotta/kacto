@@ -134,7 +134,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("textbox", { name: "Nome" })).toBeInTheDocument();
   });
 
-  it("opens Aprovações from its link, after Perfil and Preferências", async () => {
+  it("opens Aprovações from its link, after Perfil, Preferências and Base de conhecimento", async () => {
     aiNotices.get.mockResolvedValue(makeAiNoticeSettings());
     aiNotices.preview.mockResolvedValue({ text: "Prévia" });
     renderWithProviders(<SettingsPage />, {
@@ -151,6 +151,7 @@ describe("SettingsPage", () => {
     ).toEqual([
       "PerfilNome, avatar e senha",
       "PreferênciasTema, texto e idioma",
+      "Base de conhecimentoDocumentos da conta",
       "AprovaçõesWhatsApp e mensagem",
       "EquipePessoas e módulos",
     ]);

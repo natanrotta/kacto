@@ -82,7 +82,7 @@ The session and database tests also need a Postgres. Use a **disposable** one, b
 it. From the repo root:
 
 ```bash
-docker run -d --rm --name pingo-connector-test -p 127.0.0.1:5499:5432 -e POSTGRES_PASSWORD=test postgres:15-alpine
+docker run -d --rm --name pingo-connector-test -p 127.0.0.1:5499:5432 -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15
 export CONNECTOR_TEST_DATABASE_URL='postgresql://postgres:test@127.0.0.1:5499/postgres?schema=public'
 
 # once it accepts connections (a few seconds)

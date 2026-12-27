@@ -17,7 +17,7 @@ trap stop_test_services EXIT
 trap 'exit 130' INT TERM
 export POSTGRES_PASSWORD
 POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-database="$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_DB=pingo_load -e POSTGRES_PASSWORD postgres:17-alpine)"
+database="$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_DB=pingo_load -e POSTGRES_PASSWORD pgvector/pgvector:pg17)"
 cache="$(docker run --rm -d -p 127.0.0.1::6379 redis:7-alpine)"
 db_addr="$(docker port "$database" 5432/tcp)"
 cache_addr="$(docker port "$cache" 6379/tcp)"

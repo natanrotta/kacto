@@ -10,6 +10,12 @@
  * do not need an entry here.
  */
 export const DI_TOKENS = {
+  LlmProvider: "LlmProvider",
+  KnowledgeRepository: "KnowledgeRepository",
+  AiUsageRepository: "AiUsageRepository",
+  DocumentTextProvider: "DocumentTextProvider",
+  EmbeddingService: "EmbeddingService",
+
   // ── Repositories ────────────────────────────────────────────────────────
   BulkStore: "BulkStore",
   SessionStore: "SessionStore",

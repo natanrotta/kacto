@@ -6,6 +6,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   FiCode,
+  FiFileText,
   FiListOrdered,
   FiSettings,
   FiSparkles,
@@ -30,6 +31,7 @@ import {
   SettingsNav,
   type SettingsNavItem,
 } from "@/modules/settings/presentation/components/SettingsNav";
+import { KnowledgePanel } from "@/modules/knowledge";
 import { TeamPanel } from "@/modules/team/presentation/TeamPanel";
 import { AccountWebhooksPanel } from "@/modules/webhooks";
 
@@ -38,6 +40,7 @@ const SECTIONS = [
   "profile",
   "preferences",
   "custom-fields",
+  "knowledge",
   "approvals",
   "team",
   "api",
@@ -51,6 +54,7 @@ const ICONS = {
   team: FiUser,
   preferences: FiSettings,
   "custom-fields": FiListOrdered,
+  knowledge: FiFileText,
   approvals: FiSparkles,
   webhooks: FiWebhook,
 } as const;
@@ -194,6 +198,12 @@ export function SettingsPage() {
             <CustomFieldTemplatePage />
           ) : section === "api" ? (
             <ApiPage heading={heading} key={user.active?.id} />
+          ) : section === "knowledge" && user.active ? (
+            <KnowledgePanel
+              key={user.active.id}
+              account={user.active.id}
+              canManage={canManage}
+            />
           ) : section === "webhooks" ? (
             <AccountWebhooksPanel
               key={user.active?.id}

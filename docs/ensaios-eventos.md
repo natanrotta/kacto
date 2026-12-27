@@ -15,7 +15,7 @@ probe="$dir/auditoria-$$.db.spec.ts"
 test ! -e "$probe"
 password=$(openssl rand -hex 18)
 cid=$(docker run --rm -d -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=audit \
-  -p 127.0.0.1::5432 postgres:17-alpine)
+  -p 127.0.0.1::5432 pgvector/pgvector:pg17)
 trap 'docker stop "$cid" >/dev/null; rm -f "$probe"' EXIT
 addr=$(docker port "$cid" 5432/tcp)
 [[ "$addr" =~ ^127\.0\.0\.1:[0-9]+$ ]]

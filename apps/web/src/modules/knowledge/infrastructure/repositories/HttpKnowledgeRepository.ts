@@ -1,0 +1,36 @@
+import type {
+  KnowledgeFile,
+  KnowledgeResult,
+  KnowledgePage,
+} from "@pingo/shared-types";
+import { httpClient } from "@/core/http/httpClient";
+
+export const knowledge = {
+  list: (page: number, signal: AbortSignal) =>
+    httpClient.get<never, KnowledgePage>("/knowledge-files", {
+      signal,
+      params: { page },
+    }),
+  search: (query: string) =>
+    httpClient.post<{ query: string }, KnowledgeResult>(
+      "/knowledge-files/search",
+      {
+        query,
+      },
+    ),
+  save(file: File, id?: string) {
+    const form = new FormData();
+    form.append("file", file);
+    return id
+      ? httpClient.put<FormData, KnowledgeFile>(`/knowledge-files/${id}`, form)
+      : httpClient.post<FormData, KnowledgeFile>("/knowledge-files", form);
+  },
+  remove: (id: string) =>
+    httpClient.delete<never, void>(`/knowledge-files/${id}`),
+  retry: (id: string) =>
+    httpClient.post<never, void>(`/knowledge-files/${id}/retry`),
+  download: (id: string) =>
+    httpClient.get<never, Blob>(`/knowledge-files/${id}`, {
+      responseType: "blob",
+    }),
+};

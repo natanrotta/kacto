@@ -108,6 +108,7 @@ function buildApiEnv(): NodeJS.ProcessEnv {
     // Keep external integrations and passwordless login off in the test API.
     WHATSAPP_ENABLED: "false",
     RESEND_API_KEY: "",
+    OPENAI_API_KEY: "",
     AWS_ACCESS_KEY_ID: "",
     AWS_SECRET_ACCESS_KEY: "",
     AWS_S3_BUCKET: "",

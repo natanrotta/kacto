@@ -1,6 +1,10 @@
 import type { InboxQueryDTO } from "@pingo/shared-types";
 
 export const queryKeys = {
+  knowledge: {
+    all: ["knowledge"] as const,
+    list: (account: string) => [...queryKeys.knowledge.all, "list", account] as const,
+  },
   devices: {
     all: ["devices"] as const,
     list: () => [...queryKeys.devices.all, "list"] as const,

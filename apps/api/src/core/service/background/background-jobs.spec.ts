@@ -11,6 +11,7 @@ import { startContactImportJobs } from "@modules/contacts/infrastructure/job/con
 import { startActionNoticeJobs } from "@modules/ai-actions/infrastructure/job/action-notice.job";
 import { startActionWebhookJobs } from "@modules/ai-actions/infrastructure/job/action-webhook.job";
 import { startAgentWorkJobs } from "@modules/ai-actions/infrastructure/job/agent-works.job";
+import { startKnowledgeJobs } from "@modules/ai/infrastructure/job/knowledge.job";
 import { startAiActionJobs } from "@modules/ai-actions/infrastructure/job/ai-actions.job";
 import { startAccountEventJobs } from "@modules/webhooks/infrastructure/job/account-events.job";
 import { startWebhookJobs } from "@modules/webhooks/infrastructure/job/webhook.job";
@@ -87,6 +88,9 @@ vi.mock(
 vi.mock("@modules/ai-actions/infrastructure/job/action-webhook.job", () => ({
   startActionWebhookJobs: vi.fn(async () => undefined),
 }));
+vi.mock("@modules/ai/infrastructure/job/knowledge.job", () => ({
+  startKnowledgeJobs: vi.fn(async () => undefined),
+}));
 vi.mock("@modules/ai-actions/infrastructure/job/ai-actions.job", () => ({
   startAiActionJobs: vi.fn(async () => undefined),
 }));
@@ -108,6 +112,7 @@ describe("startBackgroundJobs", () => {
 
   it("starts the jobs of every module on the one queue", async () => {
     await startBackgroundJobs()();
+    expect(startKnowledgeJobs).toHaveBeenCalledExactlyOnceWith(queue);
     for (const start of [
       startEmailSendJobs,
       startWebhookJobs,

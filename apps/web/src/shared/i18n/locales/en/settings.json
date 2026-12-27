@@ -15,6 +15,11 @@
         "hint": "Theme, text and language",
         "description": "Pingo's appearance and language in this browser."
       },
+      "knowledge": {
+        "label": "Knowledge base",
+        "hint": "Account documents",
+        "description": "Search the documents in this account."
+      },
       "approvals": {
         "label": "Approvals",
         "hint": "WhatsApp and message",
@@ -41,6 +46,45 @@
         "description": "What happens in the account, delivered to your URLs."
       }
     }
+  },
+  "knowledge": {
+    "empty": "No files yet",
+    "formats": "TXT, Markdown, PDF, DOC or DOCX with selectable text. Up to 10 MB per file. Images and spreadsheets are not supported.",
+    "upload": "Upload file",
+    "replace": "Replace",
+    "download": "Download",
+    "remove": "Delete",
+    "retry": "Try again",
+    "confirm": "Delete “{{name}}”?",
+    "consequence": "The file and all indexed passages will be removed from this account. This cannot be undone.",
+    "pending": "Queued",
+    "processing": "Processing",
+    "ready": "Ready",
+    "failed": "Failed",
+    "chunks_one": "{{count}} passage",
+    "chunks_other": "{{count}} passages",
+    "unreadable": "We could not read the text. Use a file with selectable text and no password.",
+    "tooLong": "The text exceeds 500,000 characters. Split the document into smaller files.",
+    "embedding": "Could not generate embeddings. Try again.",
+    "loadError": "Could not load files",
+    "check": "Check your connection and try again.",
+    "privacy": "Keyword search across account files, without AI or history.",
+    "text_only": "Text search",
+    "sandbox": "Sandbox",
+    "explain": "Each question is independent. Search shows up to three passages from account documents and saves no history.",
+    "question": "Question",
+    "placeholder": "Ask about the documents…",
+    "ask": "Send question",
+    "clear": "Clear",
+    "searching": "Searching for references…",
+    "noMatch": "No references found.",
+    "searchError": "Search failed. Try again.",
+    "passage": "Passage {{number}}",
+    "text": "Text matches",
+    "prev": "Previous",
+    "next": "Next",
+    "open": "Open sandbox",
+    "intro": "What would you like to know?"
   },
   "profile": {
     "avatar": {

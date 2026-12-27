@@ -27,6 +27,28 @@ Nothing here needs GitHub Actions. The variants that use it are `yarn make-tag:a
 > "D) The rebuild: start on empty databases" in `infra/RUNBOOK.md` (wipe, `prisma migrate deploy`, then the API and
 > the connector, in this order). Its release notes are in "Release notes that change how to deploy".
 
+### Before deploying account knowledge files
+
+The application deploy does not upgrade the data stack. Before migration
+`20270215000010_knowledge_files`, ensure PostgreSQL 15 has the `vector` extension
+available. The migration enables it. If the migration role cannot create extensions,
+have the database administrator enable `vector` in the application database first.
+
+For an existing Alpine installation, schedule a maintenance window and verify a
+restorable backup. Rehearse on a copy of the volume, checking locale compatibility
+and rebuilding affected indexes if the collation changes. Update
+`infra/data/docker-compose.data.yml` on the data host. From that directory run
+`docker compose -f docker-compose.data.yml up -d --wait db` with the existing
+project and volume. Check `SELECT default_version FROM pg_available_extensions WHERE name = 'vector'`
+in the application database before deploying. If the check returns no row, stop
+the rollout. An application rollback can leave the extension and new tables in place.
+
+Set `OPENAI_API_KEY` in the API's `infra/.env.prod` to enable embeddings.
+With a key, the API sends extracted document passages to OpenAI. Sandbox
+questions always use PostgreSQL full-text search and stay out of the model.
+Use the file's retry action after configuring the key to add vectors. The sandbox
+is available to all active account members. Only admins manage original files.
+
 ## How it works
 
 1. **`yarn make-tag`** — needs a clean checkout equal to `origin/main` (`DEPLOY_REF` overrides the branch). It asks for the version (**minor** `v1.4 → v1.5`, **major** `→ v2.0`, or an exact `vX.Y`), and then, on your machine: type-check · API and connector tests · migrations (only additions since the last tag, and no drift from `schema.prisma`) · `linux/amd64` build of both images · **boot-smoke** (the previous version's schema, then the new API and connector on top of it) · push to GHCR as `:vX.Y` + `:latest` · git tag. A failure before the push leaves **no image and no tag**.
