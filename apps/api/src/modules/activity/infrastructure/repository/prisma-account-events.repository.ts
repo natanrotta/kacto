@@ -1,3 +1,4 @@
+import { ofChannels } from "@core/database/event-channels";
 import { injectable } from "tsyringe";
 import {
   type AccountEventSource,
@@ -5,6 +6,7 @@ import {
   type AssigneeDTO,
   type UserAvatarRef,
 } from "@pingo/shared-types";
+import { bounded } from "@core/database/bounded-read";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
@@ -18,11 +20,12 @@ import type {
   StageMoveCount,
 } from "@modules/activity/domain/repository/account-events-repository.interface";
 import type { Actor } from "@modules/activity/domain/value-object/actor";
-import {
-  contactPerson,
-  ofChannels,
-  oncePerStart,
-} from "./account-event-conditions";
+import { contactPerson, oncePerStart } from "./account-event-conditions";
+
+const olderThan = (before: ContactEventsFilter["before"]) =>
+  before
+    ? Prisma.sql`AND (e.occurred_at<${before.at}::timestamp OR (e.occurred_at=${before.at}::timestamp AND e.id>${before.id}))`
+    : Prisma.empty;
 
 interface AccountEventRow {
   id: string;
@@ -129,21 +132,27 @@ export class PrismaAccountEventsRepository implements IAccountEventsRepository {
     accountId: string,
     dealId: string,
     limit: number,
+    filter?: Omit<ContactEventsFilter, "limit">,
   ): Promise<AccountEvent[]> {
-    return this.list(accountId, Prisma.sql`e.deal_id = ${dealId}`, limit);
+    return this.list(
+      accountId,
+      Prisma.sql`e.deal_id = ${dealId}
+      ${filter ? Prisma.sql`AND e.type=ANY(${[...filter.types]}::text[]) AND ${ofChannels(filter.channels)} ${olderThan(filter.before)}` : Prisma.empty}`,
+      limit,
+    );
   }
 
   listByContact(
     accountId: string,
     contactId: string,
-    { types, channels, limit }: ContactEventsFilter,
+    { types, channels, limit, before }: ContactEventsFilter,
   ): Promise<AccountEvent[]> {
     return this.list(
       accountId,
       Prisma.sql`e.contact_id IN ${contactPerson(accountId, contactId)}
         AND e.type = ANY(${[...types]}::text[])
         AND ${ofChannels(channels)}
-        AND ${oncePerStart}`,
+        AND ${oncePerStart} ${olderThan(before)}`,
       limit,
     );
   }
@@ -152,11 +161,13 @@ export class PrismaAccountEventsRepository implements IAccountEventsRepository {
     accountId: string,
     { from, to }: { from: Date; to: Date },
     limit: number,
+    stageIds?: string[],
   ): Promise<StageMoveCount[]> {
     try {
       // The partial index `account_event_stage_moved_idx` (account, date, only
       // the stage moves).
-      return await prisma.$queryRaw<StageMoveCount[]>`
+      return await bounded(
+        (tx) => tx.$queryRaw<StageMoveCount[]>`
         SELECT payload->>'fromStageId' AS "fromStageId",
                (array_agg(payload->>'fromStageName' ORDER BY occurred_at DESC))[1]
                  AS "fromStageName",
@@ -167,13 +178,21 @@ export class PrismaAccountEventsRepository implements IAccountEventsRepository {
         FROM account_event
         WHERE account_id = ${accountId}
           AND type = 'deal.stage_moved'
+          AND disposition IS DISTINCT FROM 'quarantined'
           AND occurred_at >= ${from}::timestamp
           AND occurred_at < ${to}::timestamp
           AND payload->>'fromStageId' IS NOT NULL
           AND payload->>'toStageId' IS NOT NULL
+          ${
+            stageIds
+              ? Prisma.sql`AND payload->>'fromStageId' = ANY(${stageIds}::text[])
+              AND payload->>'toStageId' = ANY(${stageIds}::text[])`
+              : Prisma.empty
+          }
         GROUP BY 1, 3
         ORDER BY deals DESC, 1, 3
-        LIMIT ${limit}`;
+        LIMIT ${limit}`,
+      );
     } catch (error) {
       throw mapPrismaError(error);
     }

@@ -57,10 +57,20 @@ export class PrismaDealNotesRepository implements IDealNotesRepository {
     accountId: string,
     dealIds: string[],
     limit: number,
+    before?: { at: Date; id: string },
   ): Promise<DealNote[]> {
     if (dealIds.length === 0) return [];
     return this.find(
-      { account_id: accountId, deal_id: { in: dealIds } },
+      {
+        account_id: accountId,
+        deal_id: { in: dealIds },
+        ...(before && {
+          OR: [
+            { created_at: { lt: before.at } },
+            { created_at: before.at, id: { gt: before.id } },
+          ],
+        }),
+      },
       limit,
     );
   }

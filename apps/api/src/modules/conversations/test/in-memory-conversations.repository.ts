@@ -27,7 +27,7 @@ import type {
   ChatClaim,
   DailyActivity,
   DailyActivityQuery,
-  ReportPeriod,
+  ResponseTimeQuery,
   ResponseTimes,
   ResponseTimeStats,
   UnansweredChats,
@@ -95,13 +95,28 @@ const countsInReports = (message: ChatMessageProps): boolean =>
   !/^(comment|mention):/.test(message.waMessageId ?? "") &&
   !(message.fromMe && message.status === "FAILED");
 
-const statsOf = (waits: (number | null)[]): ResponseTimeStats => {
+const statsOf = (
+  waits: (number | null)[],
+  targetSeconds?: number,
+): ResponseTimeStats => {
   const seconds = waits
     .filter((wait): wait is number => wait !== null)
     .sort((a, b) => a - b);
+  const p90Index = (seconds.length - 1) * 0.9;
+  const lower = Math.floor(p90Index);
   const middle = seconds.length / 2;
   return {
     answered: seconds.length,
+    withinTarget:
+      targetSeconds === undefined
+        ? null
+        : seconds.filter((s) => s <= targetSeconds).length,
+    p90Seconds:
+      seconds.length === 0
+        ? null
+        : seconds[lower]! +
+          (seconds[Math.ceil(p90Index)]! - seconds[lower]!) *
+            (p90Index - lower),
     waiting: waits.length - seconds.length,
     averageSeconds:
       seconds.length === 0
@@ -231,12 +246,21 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     accountId: string,
     contactId: string,
     limit: number,
+    types?: readonly DeviceType[],
+    before?: { at: Date | null; id: string },
   ): Promise<Chat[]> {
     return this.chats
       .filter(
         (chat) =>
           chat.accountId === accountId &&
           chat.contactId === contactId &&
+          (!types || types.includes(chat.type)) &&
+          (!before ||
+            (chat.lastMessageAt?.getTime() ?? -1) <
+              (before.at?.getTime() ?? -1) ||
+            ((chat.lastMessageAt?.getTime() ?? -1) ===
+              (before.at?.getTime() ?? -1) &&
+              chat.id < before.id)) &&
           !chat.deletedAt,
       )
       .sort(
@@ -800,7 +824,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
 
   async responseTimes(
     accountId: string,
-    { from, to, deviceId }: ReportPeriod & { deviceId?: string | undefined },
+    { from, to, deviceId, types, targetSeconds, assignee }: ResponseTimeQuery,
   ): Promise<ResponseTimes> {
     const waits = new Map<string, (number | null)[]>();
     const open = new Map<
@@ -809,10 +833,15 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     >();
     const last = new Map<string, boolean>();
     for (const { message, chat } of this.reported(accountId, deviceId)) {
-      if (chat.isGroup || message.sentAt < from) continue;
+      if (
+        chat.isGroup ||
+        !isWith(chat.assignee ?? null, assignee) ||
+        (types && !types.includes(chat.type))
+      )
+        continue;
       const turned = last.get(chat.id) !== message.fromMe;
       last.set(chat.id, message.fromMe);
-      if (!turned) continue;
+      if (!turned || message.sentAt < from) continue;
       const waiting = open.get(chat.id);
       if (message.fromMe) {
         if (!waiting) continue;
@@ -830,16 +859,26 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       }
     }
     return {
-      total: statsOf([...waits.values()].flat()),
+      total: statsOf([...waits.values()].flat(), targetSeconds),
       byDevice: [...waits]
         .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([id, list]) => ({ deviceId: id, ...statsOf(list) })),
+        .map(([id, list]) => ({
+          deviceId: id,
+          ...statsOf(list, targetSeconds),
+        })),
     };
   }
 
   async listUnanswered(
     accountId: string,
-    { deviceId, since, assignee, includeGroups, limit }: UnansweredFilter,
+    {
+      deviceId,
+      since,
+      assignee,
+      includeGroups,
+      limit,
+      types,
+    }: UnansweredFilter,
   ): Promise<UnansweredChats> {
     const found = this.chats
       .flatMap((chat) =>
@@ -847,6 +886,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         !chat.deletedAt &&
         chat.waitingSince &&
         (!deviceId || chat.deviceId === deviceId) &&
+        (!types || types.includes(chat.type)) &&
         (includeGroups || !chat.isGroup) &&
         isWith(chat.assignee ?? null, assignee) &&
         (!since?.from || chat.waitingSince >= since.from) &&
@@ -869,12 +909,13 @@ export class InMemoryConversationsRepository implements IConversationsRepository
 
   async dailyActivity(
     accountId: string,
-    { from, to, timeZone, deviceId }: DailyActivityQuery,
+    { from, to, timeZone, deviceId, types }: DailyActivityQuery,
   ): Promise<DailyActivity[]> {
     // `en-CA` writes a date as YYYY-MM-DD.
     const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone });
     const days = new Map<string, DailyActivity & { seen: Set<string> }>();
-    for (const { message } of this.reported(accountId, deviceId)) {
+    for (const { message, chat } of this.reported(accountId, deviceId)) {
+      if (types && !types.includes(chat.type)) continue;
       if (message.sentAt < from || message.sentAt >= to) continue;
       const day = dayOf.format(message.sentAt);
       const key = `${day} ${message.deviceId}`;

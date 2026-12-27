@@ -1,3 +1,4 @@
+import { ofChannels } from "@core/database/event-channels";
 import { injectable } from "tsyringe";
 import type {
   AccountEventSource,
@@ -13,11 +14,7 @@ import type {
   IAccountEventFeedRepository,
 } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
-import {
-  contactPerson,
-  ofChannels,
-  oncePerStart,
-} from "./account-event-conditions";
+import { contactPerson, oncePerStart } from "./account-event-conditions";
 
 interface FeedRow {
   duplicate_start: boolean;

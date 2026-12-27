@@ -14,6 +14,7 @@ import type { WhatsAppTool } from "./whatsapp-tools.service";
 export const CUSTOM_FIELDS_TOOLS: WhatsAppTool[] = [
   readTool({
     name: "bulk_operations_get",
+    requiresAgent: true,
     hints: READS,
     output: bulkOperationsGetOutput,
     title: "Check a bulk operation",

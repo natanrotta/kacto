@@ -24,6 +24,10 @@ export function assigneeFilterOf(
   agent: Agent | null,
 ): AssigneeFilter | undefined {
   if (assignee !== "me") return assignee;
+  return { agentId: agentOf(agent).id };
+}
+
+export function agentOf(agent: Agent | null): Agent {
   if (!agent) {
     throw new ForbiddenError(
       "Connect through the agent's URL",
@@ -31,5 +35,5 @@ export function assigneeFilterOf(
       ErrorCodes.AGENT_REQUIRED,
     );
   }
-  return { agentId: agent.id };
+  return agent;
 }

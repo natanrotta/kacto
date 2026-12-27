@@ -7,7 +7,7 @@ import {
 import { assigneeSnapshot, releaseChats } from "@core/database/release-work";
 import { bounded } from "@core/database/bounded-read";
 import { clearRawInternal } from "./conversation-maintenance";
-import { dailyActivity, responseTimes } from "./conversation-reports";
+import { dailyActivity, responseTimes, isWith } from "./conversation-reports";
 import { injectable } from "tsyringe";
 import {
   type AgentRefDTO,
@@ -127,25 +127,6 @@ interface StoredLastMessage {
   /** Absent in a copy made before messages said for whom they were deleted. */
   deletedScope?: "EVERYONE" | "ME" | null;
 }
-
-const isWith = (assignee: InboxFilter["assignee"]): Prisma.Sql => {
-  switch (assignee) {
-    case undefined:
-      return Prisma.empty;
-    case "user":
-      return Prisma.sql`AND c.assignee_user_id IS NOT NULL`;
-    case "agent":
-      return Prisma.sql`AND c.assignee_agent_id IS NOT NULL`;
-    case "both":
-      return Prisma.sql`AND (c.assignee_user_id IS NOT NULL OR c.assignee_agent_id IS NOT NULL)`;
-    case "none":
-      return Prisma.sql`AND c.assignee_user_id IS NULL AND c.assignee_agent_id IS NULL`;
-    default:
-      return "userId" in assignee
-        ? Prisma.sql`AND c.assignee_user_id = ${assignee.userId}`
-        : Prisma.sql`AND c.assignee_agent_id = ${assignee.agentId}`;
-  }
-};
 
 const assigneeOf = ({
   assignee_user: user,
@@ -456,6 +437,8 @@ export class PrismaConversationsRepository implements IConversationsRepository {
     accountId: string,
     contactId: string,
     limit: number,
+    types?: readonly DeviceType[],
+    before?: { at: Date | null; id: string },
   ): Promise<Chat[]> {
     try {
       const rows = await prisma.chat.findMany({
@@ -465,6 +448,17 @@ export class PrismaConversationsRepository implements IConversationsRepository {
           contact_id: contactId,
           deleted_at: null,
           device: { is_notifier: false },
+          ...(types && { type: { in: [...types] } }),
+          ...(before &&
+            (before.at === null
+              ? { last_message_at: null, id: { lt: before.id } }
+              : {
+                  OR: [
+                    { last_message_at: { lt: before.at } },
+                    { last_message_at: before.at, id: { lt: before.id } },
+                    { last_message_at: null },
+                  ],
+                })),
         },
         orderBy: [
           { last_message_at: { sort: "desc", nulls: "last" } },
@@ -1078,7 +1072,14 @@ export class PrismaConversationsRepository implements IConversationsRepository {
   readonly responseTimes = responseTimes;
   async listUnanswered(
     accountId: string,
-    { deviceId, since, assignee, includeGroups, limit }: UnansweredFilter,
+    {
+      deviceId,
+      since,
+      assignee,
+      includeGroups,
+      limit,
+      types,
+    }: UnansweredFilter,
   ): Promise<UnansweredChats> {
     try {
       // The literal predicate of the "waiting" tab, for `chat_waiting_idx`.
@@ -1090,6 +1091,7 @@ export class PrismaConversationsRepository implements IConversationsRepository {
           AND c.waiting_since IS NOT NULL
           ${notOfNotifier("c")}
           ${deviceId ? Prisma.sql`AND c.device_id = ${deviceId}` : Prisma.empty}
+          ${types ? Prisma.sql`AND c.type::text = ANY(${[...types]}::text[])` : Prisma.empty}
           ${includeGroups ? Prisma.empty : Prisma.sql`AND NOT c.is_group`}
           ${isWith(assignee)}
           ${since?.from ? Prisma.sql`AND c.waiting_since >= ${since.from}::timestamp` : Prisma.empty}

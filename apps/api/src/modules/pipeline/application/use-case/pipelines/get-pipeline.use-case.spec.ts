@@ -11,6 +11,20 @@ describe("GetPipelineUseCase", () => {
       groupId: main.id,
       name: "Inbound",
     });
+    const second = await pipelines.create("a", {
+      groupId: main.id,
+      name: "Outbound",
+    });
+    const read = vi.spyOn(stages, "listByPipelines");
+    const count = vi.spyOn(stages, "countDeals");
+    const ids = [pipeline.id, second.pipeline.id];
+    const details = await sut.stagesByPipeline("a", ids);
+    expect(read).toHaveBeenCalledExactlyOnceWith("a", ids);
+    expect(count).toHaveBeenCalledExactlyOnceWith("a", ids);
+    expect(
+      details.get(second.pipeline.id)?.map((stage) => stage.position),
+    ).toEqual([0, 1]);
+    expect((await sut.stagesByPipeline("b", ids)).size).toBe(0);
     const detail = await sut.execute("a", pipeline.id);
     expect(detail.group.id).toBe(main.id);
     expect(detail.stages.map((stage) => stage.position)).toEqual([0, 1]);

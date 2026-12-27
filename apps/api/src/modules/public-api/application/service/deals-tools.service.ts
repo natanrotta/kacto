@@ -1,13 +1,22 @@
 import {
   dealsGetOutput,
   dealsHistoryOutput,
+  notesPageOutput,
   dealsListOutput,
   dealsLostReasonsOutput,
   pipelinesListOutput,
 } from "./crm-outputs";
 import { READS } from "@modules/public-api/application/service/tool-hints";
 import { container } from "tsyringe";
-import { DEAL_PAGE_SIZE, DEAL_SORTS, DEAL_STATUSES } from "@pingo/shared-types";
+import {
+  type AccountEventDTO,
+  type PlatformFeature,
+  PLATFORM_FEATURES,
+  channelsFor,
+  DEAL_PAGE_SIZE,
+  DEAL_SORTS,
+  DEAL_STATUSES,
+} from "@pingo/shared-types";
 import { ListContactChatsUseCase } from "@modules/conversations/application/use-case/conversations";
 import {
   GetDealHistoryUseCase,
@@ -26,6 +35,8 @@ import {
   PipelinesListArgsSchema,
 } from "@modules/public-api/application/dto/mcp-crm-tool.dto";
 import { assigneeFilterOf } from "./assignee-argument";
+import { allowsTool } from "./tool-features";
+import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { customFieldsOf } from "./record-fields.service";
 import { readTool } from "./read-tool.builder";
 import { untrusted, wholeUntrusted } from "./tool-answer";
@@ -39,6 +50,17 @@ const HISTORY_TEXT = 500;
 /** The contact's chats that `deals_get` brings along. */
 const CONTACT_CHATS = 10;
 
+function visibleEvents(
+  events: AccountEventDTO[],
+  features?: PlatformFeature[],
+) {
+  if (!features) return events;
+  const reader = new EventReader(features);
+  return events.filter((event) => reader.reads(event));
+}
+
+const listNotes = () => container.resolve(ListDealNotesUseCase);
+const historyOf = () => container.resolve(GetDealHistoryUseCase);
 const DEAL_ID = { type: "string", description: "From deals_list." };
 
 /**
@@ -60,20 +82,20 @@ export const DEALS_TOOLS: WhatsAppTool[] = [
       const groups = await container
         .resolve(ListPipelineGroupsUseCase)
         .execute(accountId);
-      const pipelines = container.resolve(GetPipelineUseCase);
+      const ids = groups.flatMap((group) =>
+        group.pipelines.map((pipeline) => pipeline.id),
+      );
+      const stages = await container
+        .resolve(GetPipelineUseCase)
+        .stagesByPipeline(accountId, ids);
       return wholeUntrusted(
-        await Promise.all(
-          groups.map(async (group) => ({
-            ...group,
-            pipelines: await Promise.all(
-              group.pipelines.map(async (pipeline) => ({
-                ...pipeline,
-                stages: (await pipelines.execute(accountId, pipeline.id))
-                  .stages,
-              })),
-            ),
+        groups.map((group) => ({
+          ...group,
+          pipelines: group.pipelines.map((pipeline) => ({
+            ...pipeline,
+            stages: stages.get(pipeline.id) ?? [],
           })),
-        ),
+        })),
       );
     },
   }),
@@ -144,7 +166,7 @@ export const DEALS_TOOLS: WhatsAppTool[] = [
     hints: READS,
     output: dealsGetOutput,
     title: "Get a deal",
-    description: `One deal by its id: contact, pipeline and stage ids, status, value, tags, assignee, its custom fields with their answers (deals_set_fields writes them), the contact's chats (id, device, last message time, assignee; ${CONTACT_CHATS} at most), the last ${RECENT_NOTES} notes written in it by members and agents (deals_notes_add writes one) and the last ${RECENT_EVENTS} lines of its history, both the newest first.`,
+    description: `One deal by its id: contact, pipeline and stage ids, status, value, tags, assignee, its custom fields with their answers (deals_set_fields writes them), the contact's chats on visible inbox channels (id, device, last message time, assignee; ${CONTACT_CHATS} at most), the last ${RECENT_NOTES} notes written in it by members and agents (deals_notes_add writes one) and the last ${RECENT_EVENTS} lines of its history, both newest first. Page through contacts_chats, deals_notes_list and deals_history for more.`,
     properties: { dealId: DEAL_ID },
     required: ["dealId"],
     args: DealsGetArgsSchema,
@@ -154,17 +176,27 @@ export const DEALS_TOOLS: WhatsAppTool[] = [
         .resolve(GetDealUseCase)
         .execute(accountId, dealId);
       const [{ events }, chats, notes, customFields] = await Promise.all([
-        container
-          .resolve(GetDealHistoryUseCase)
-          .execute({ accountId, dealId, limit: RECENT_EVENTS }),
-        container.resolve(ListContactChatsUseCase).execute({
+        historyOf().execute({
           accountId,
-          contactId: deal.contact.id,
-          limit: CONTACT_CHATS,
+          dealId,
+          limit: RECENT_EVENTS,
+          page: {
+            reader: new EventReader(access.features ?? PLATFORM_FEATURES),
+          },
         }),
-        container
-          .resolve(ListDealNotesUseCase)
-          .execute({ accountId, dealIds: [dealId], limit: RECENT_NOTES }),
+        !access.features || allowsTool(access.features, "chats_list", true)
+          ? container.resolve(ListContactChatsUseCase).execute({
+              accountId,
+              contactId: deal.contact.id,
+              limit: CONTACT_CHATS,
+              types: access.features && channelsFor(access.features),
+            })
+          : undefined,
+        listNotes().execute({
+          accountId,
+          dealIds: [dealId],
+          limit: RECENT_NOTES,
+        }),
         customFieldsOf({ kind: "deal", accountId, id: dealId }),
       ]);
       return wholeUntrusted({
@@ -172,7 +204,7 @@ export const DEALS_TOOLS: WhatsAppTool[] = [
         customFields,
         chats,
         notes,
-        recentEvents: events,
+        recentEvents: visibleEvents(events, access.features),
       });
     },
   }),
@@ -182,19 +214,53 @@ export const DEALS_TOOLS: WhatsAppTool[] = [
     hints: READS,
     output: dealsHistoryOutput,
     title: "A deal's history",
-    description: `What happened to a deal, the newest first: created, moved between stages, won, lost, reopened, who took it or passed it on, the notes written in it (their texts are in notes, by noteId, cut at ${HISTORY_TEXT} characters; deals_get has the last ones whole), chats started, and the actions that waited for the user. 100 lines by default, 200 at most.`,
+    description: `What happened to a deal, the newest first: created, moved between stages, won, lost, reopened, who took it or passed it on, the notes written in it (their texts are in notes, by noteId, cut at ${HISTORY_TEXT} characters; deals_get has the last ones whole), chats started, and the actions that waited for the user. 100 lines by default, 200 at most. Pass nextCursor as cursor until null. Read full notes with deals_notes_list.`,
     properties: {
       dealId: DEAL_ID,
+      cursor: { type: "string" },
       limit: { type: "integer", minimum: 1, maximum: 200 },
     },
     required: ["dealId"],
     args: DealsHistoryArgsSchema,
-    run: async (args, { access }) =>
-      untrusted(
-        await container
-          .resolve(GetDealHistoryUseCase)
-          .execute({ ...args, accountId: access.accountId }),
+    run: async ({ cursor, ...args }, { access }) => {
+      const history = await historyOf().execute({
+        ...args,
+        accountId: access.accountId,
+        page: {
+          cursor,
+          reader: new EventReader(access.features ?? PLATFORM_FEATURES),
+        },
+      });
+      return untrusted(
+        {
+          ...history,
+          nextCursor: history.nextCursor ?? null,
+          events: visibleEvents(history.events, access.features),
+        },
         HISTORY_TEXT,
+      );
+    },
+  }),
+
+  readTool({
+    name: "deals_notes_list",
+    title: "Full deal notes",
+    hints: READS,
+    output: notesPageOutput,
+    description:
+      "Full notes on one deal, newest first, with authors. Pass nextCursor as cursor until null. Default 20, maximum 50.",
+    properties: {
+      dealId: DEAL_ID,
+      cursor: { type: "string" },
+      limit: { type: "integer", minimum: 1, maximum: 50 },
+    },
+    required: ["dealId"],
+    args: DealsHistoryArgsSchema.extend({
+      limit: DealsHistoryArgsSchema.shape.limit.unwrap().max(50).default(20),
+    }),
+    run: async (args, { access }) =>
+      wholeUntrusted(
+        await listNotes().page({ ...args, accountId: access.accountId }),
       ),
   }),
 

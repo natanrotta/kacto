@@ -15,6 +15,7 @@ export interface ContactEventsFilter {
   types: readonly AccountEventType[];
   channels: readonly DeviceType[];
   limit: number;
+  before?: { at: Date; id: string } | undefined;
 }
 
 /** The account's log, read only: who changes a row writes its event, in the
@@ -25,6 +26,7 @@ export interface IAccountEventsRepository {
     accountId: string,
     dealId: string,
     limit: number,
+    filter?: Omit<ContactEventsFilter, "limit">,
   ): Promise<AccountEvent[]>;
   /** What happened to a contact, its deals and its conversations, and to the
    *  contacts merged into it, only of these types, and only the chats of
@@ -42,5 +44,6 @@ export interface IAccountEventsRepository {
     accountId: string,
     period: { from: Date; to: Date },
     limit: number,
+    stageIds?: string[],
   ): Promise<StageMoveCount[]>;
 }

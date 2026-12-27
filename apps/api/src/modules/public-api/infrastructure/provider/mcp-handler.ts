@@ -1,3 +1,5 @@
+import type { McpProfile } from "@pingo/shared-types";
+import { inProfile } from "../../application/service/mcp-profile";
 import { allowsTool } from "../../application/service/tool-features";
 import {
   createMcpHandler,
@@ -13,9 +15,12 @@ import {
   type McpPrompt,
 } from "@modules/public-api/application/service/mcp-prompts";
 import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
-import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
 import {
-  MCP_INSTRUCTIONS as INSTRUCTIONS,
+  canReserveWaiting,
+  type WhatsAppTool,
+} from "@modules/public-api/application/service/whatsapp-tools.service";
+import {
+  instructionsFor,
   MCP_TOOLS as TOOLS,
 } from "@modules/public-api/application/service/mcp-catalog";
 import { answerSchema } from "@modules/public-api/application/service/output-schema";
@@ -26,6 +31,7 @@ import { i18n } from "@shared/i18n";
 
 /** Who an MCP request is: the token's account and, on an agent's URL, the agent. */
 export interface McpIdentity {
+  profile?: McpProfile;
   access: ApiAccess;
   agent: Agent | null;
 }
@@ -61,18 +67,20 @@ function resultOf(answer: ToolContent[]): ToolResult {
 export async function runTool(
   tool: WhatsAppTool,
   args: unknown,
-  { access, agent }: McpIdentity,
+  { access, agent, profile }: McpIdentity,
   signal: AbortSignal,
   logger: ILoggerProvider,
 ): Promise<ToolResult> {
   try {
+    if (!inProfile(profile, tool.name))
+      return failed("Unavailable in this MCP profile");
     // Already filtered by `registerTool`. Checked again, where the call is made.
     if (
       access.features &&
       !allowsTool(access.features, tool.name, tool.readOnly)
     )
       return failed("Module unavailable");
-    if (!tool.readOnly && !agent) {
+    if ((!tool.readOnly || tool.requiresAgent) && !agent) {
       return failed(
         `${ErrorCodes.AGENT_REQUIRED}: ${i18n.t(`errors:${ErrorCodes.AGENT_REQUIRED}`, { lng: "en" })}`,
       );
@@ -98,7 +106,7 @@ export async function runTool(
         tool: tool.name,
         tokenId: access.tokenId,
         agentId: agent?.id,
-        message: error instanceof Error ? error.message : String(error),
+        kind: error instanceof Error ? error.name : "unknown",
       },
       "mcp tool failed",
     );
@@ -108,7 +116,7 @@ export async function runTool(
 
 /**
  * The MCP endpoint, without state: every request is complete and builds its own
- * server. An agent's URL gets every tool; the URL that names no agent gets only
+ * server. The profile narrows the catalog. A URL without an agent gets only
  * the ones that read. It serves the 2026-07-28
  * revision and, on the same URL, the clients that still use the 2025 ones.
  *
@@ -121,20 +129,35 @@ export function createWhatsAppMcpHandler(
   return createMcpHandler(
     ({ authInfo }) => {
       const identity = authInfo?.extra?.["identity"] as McpIdentity | undefined;
+      const offered = identity
+        ? TOOLS.filter(
+            (tool) =>
+              inProfile(identity.profile, tool.name) &&
+              (identity.agent || (tool.readOnly && !tool.requiresAgent)) &&
+              (!identity.access.features ||
+                allowsTool(identity.access.features, tool.name, tool.readOnly)),
+          )
+        : [];
+      const names = new Set(offered.map((t) => t.name));
       const server = new McpServer(
-        { name: "pingo", title: "Pingo (WhatsApp)", version: "1.0.0" },
-        { instructions: INSTRUCTIONS },
+        { name: "pingo", title: "Pingo", version: "1.0.0" },
+        {
+          instructions: [
+            identity?.profile &&
+              identity.profile !== "full" &&
+              `Catalog profile: ${identity.profile}.`,
+            identity?.agent &&
+              !offered.some((tool) => !tool.readOnly) &&
+              "Read-only tools. Do not take work or change records.",
+            instructionsFor(names, !!identity?.agent),
+          ]
+            .filter(Boolean)
+            .join(" "),
+        },
       );
-      if (!identity) return server; // no identity, no tools
-      const offered = TOOLS.filter(
-        (tool) =>
-          (tool.readOnly || identity.agent) &&
-          (!identity.access.features ||
-            allowsTool(identity.access.features, tool.name, tool.readOnly)),
-      );
+      if (!identity) return server;
       for (const tool of offered) register(server, tool, identity);
       // A ready command is offered only where every tool it names is.
-      const names = new Set(offered.map(({ name }) => name));
       for (const prompt of MCP_PROMPTS) {
         if (prompt.tools.every((name) => names.has(name))) {
           registerPrompt(server, prompt);
@@ -172,13 +195,27 @@ export function createWhatsAppMcpHandler(
     tool: WhatsAppTool,
     identity: McpIdentity,
   ): void {
+    const reserves =
+      tool.name === "chats_waiting" &&
+      (canReserveWaiting(identity, "only") ||
+        canReserveWaiting(identity, "exclude"));
+    const required =
+      !identity.agent &&
+      (tool.name === "agents_get"
+        ? "key"
+        : tool.name === "scheduled_messages_list"
+          ? "chatJid"
+          : undefined);
+    const inputSchema = required
+      ? { ...tool.inputSchema, required: [required] }
+      : tool.inputSchema;
     server.registerTool(
       tool.name,
       {
         title: tool.title,
         description: tool.description,
         inputSchema: fromJsonSchema<Record<string, unknown>>(
-          tool.inputSchema as Parameters<typeof fromJsonSchema>[0],
+          inputSchema as Parameters<typeof fromJsonSchema>[0],
         ),
         ...(tool.output && {
           outputSchema: fromJsonSchema<Record<string, unknown>>(
@@ -187,9 +224,9 @@ export function createWhatsAppMcpHandler(
         }),
         annotations: {
           title: tool.title,
-          readOnlyHint: tool.readOnly,
+          readOnlyHint: tool.readOnly && !reserves,
           destructiveHint: tool.hints.destructive,
-          idempotentHint: tool.hints.idempotent,
+          idempotentHint: tool.hints.idempotent && !reserves,
           openWorldHint: tool.hints.openWorld,
         },
       },

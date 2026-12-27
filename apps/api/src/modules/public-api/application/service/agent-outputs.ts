@@ -162,6 +162,25 @@ export const myWorkOutput = record({
   scheduled: record({ items: list(scheduledMessage), hasMore: flag }),
   pending: record({ items: list(actionLine), hasMore: flag }),
 });
+export const workAttemptsOutput = record({
+  items: list(
+    record({
+      id: text,
+      via: text,
+      attempt: number,
+      outcome: text,
+      httpCode: nullable(number),
+      startedAt: text,
+      finishedAt: nullable(text),
+      nextAt: nullable(text),
+    }),
+  ),
+  nextCursor: nullable(text),
+});
+export const workExecutionsOutput = record({
+  items: list(record({ id: text, title: text, status: text, createdAt: text })),
+  nextCursor: nullable(text),
+});
 export const workListOutput = agentWorks;
 export const workEventsOutput = record({
   events: list(anything),
@@ -174,30 +193,38 @@ export const eventsListOutput = record({
   hasMore: flag,
 });
 export const accountOverviewOutput = record({
-  devices: list(device),
-  pipelineGroups: list(
-    record({
-      id: text,
-      name: text,
-      pipelines: list(
-        record({
-          id: text,
-          name: text,
-          dealCount: number,
-          stageCount: number,
-          stages: optional(
-            list(
-              record({ id: text, name: text, kind: text, dealCount: number }),
+  devices: optional(list(device)),
+  pipelineGroups: optional(
+    list(
+      record({
+        id: text,
+        name: text,
+        pipelines: list(
+          record({
+            id: text,
+            name: text,
+            dealCount: number,
+            stageCount: number,
+            stages: optional(
+              list(
+                record({ id: text, name: text, kind: text, dealCount: number }),
+              ),
             ),
-          ),
-        }),
-      ),
+          }),
+        ),
+      }),
+    ),
+  ),
+  tags: optional(
+    record({
+      total: number,
+      items: list(record({ id: text, label: text, contactCount: number })),
     }),
   ),
-  tags: record({
-    total: number,
-    items: list(record({ id: text, label: text, contactCount: number })),
-  }),
-  whatsappTemplates: record({ total: number, items: list(template) }),
-  agents: list(record({ id: text, key: text, name: text, active: flag })),
+  whatsappTemplates: optional(
+    record({ total: number, items: list(template), truncated: optional(flag) }),
+  ),
+  agents: optional(
+    list(record({ id: text, key: text, name: text, active: flag })),
+  ),
 });

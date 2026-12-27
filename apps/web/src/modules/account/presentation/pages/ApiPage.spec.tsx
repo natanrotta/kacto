@@ -328,6 +328,16 @@ describe("ApiPage", () => {
     expect(config()).toMatchObject({
       mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao` } },
     });
+    await userEvent.selectOptions(
+      within(connect).getByRole("combobox", { name: "Perfil de ferramentas" }),
+      "analytics",
+    );
+    expect(config()).toMatchObject({
+      mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao?profile=analytics` } },
+    });
+    expect(
+      within(connect).getByText(`${MCP_URL}/a/recepcao?profile=analytics`),
+    ).toBeInTheDocument();
     expect(within(connect).getByText("Authorization")).toBeInTheDocument();
     expect(
       within(connect).getByText("Bearer pgo_SEU_TOKEN"),

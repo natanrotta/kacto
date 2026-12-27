@@ -1,3 +1,5 @@
+import type { IPipelineAnalytics } from "./domain/repository/pipeline-analytics.interface";
+import { PrismaPipelineAnalytics } from "./infrastructure/repository/prisma-pipeline-analytics";
 import type { DependencyContainer } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-history.interface";
@@ -36,6 +38,10 @@ export function registerPipelineModule(container: DependencyContainer): void {
   container.registerSingleton<IPipelineStagesRepository>(
     DI_TOKENS.PipelineStagesRepository,
     PrismaPipelineStagesRepository,
+  );
+  container.registerSingleton<IPipelineAnalytics>(
+    DI_TOKENS.PipelineAnalytics,
+    PrismaPipelineAnalytics,
   );
   container.registerSingleton<IDealsRepository>(
     DI_TOKENS.DealsRepository,

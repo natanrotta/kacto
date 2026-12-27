@@ -1,3 +1,4 @@
+import { allowsTool, type overviewTools } from "./tool-features";
 import { accountOverviewOutput } from "./agent-outputs";
 import {
   devicesListGroupsOutput,
@@ -12,10 +13,7 @@ import type {
 } from "@pingo/shared-types";
 import { DescribeAgentsUseCase } from "@modules/ai-actions/application/use-case/agents";
 import { ListTagsUseCase } from "@modules/contacts/application/use-case/tags";
-import {
-  ListDeviceGroupsUseCase,
-  ListDevicesUseCase,
-} from "@modules/devices/application/use-case/devices";
+import { ListDeviceGroupsUseCase } from "@modules/devices/application/use-case/devices";
 import { ListPipelineGroupsUseCase } from "@modules/pipeline/application/use-case/groups";
 import { GetPipelineUseCase } from "@modules/pipeline/application/use-case/pipelines";
 import {
@@ -26,7 +24,7 @@ import {
 import { ListAccountTemplatesUseCase } from "@modules/whatsapp-official/application/use-case/templates";
 import { readTool } from "./read-tool.builder";
 import { untrusted } from "./tool-answer";
-import type { WhatsAppTool } from "./whatsapp-tools.service";
+import { reachableDevices, type WhatsAppTool } from "./whatsapp-tools.service";
 
 /** The most of each list the overview carries: it is a map of the account,
  *  and each list has its own tool. */
@@ -69,14 +67,9 @@ async function pipelinesOf(accountId: string) {
   const ids = groups
     .flatMap(({ pipelines }) => pipelines.map(({ id }) => id))
     .slice(0, OVERVIEW_LIMIT);
-  const details = await Promise.all(
-    ids.map((id) =>
-      container.resolve(GetPipelineUseCase).execute(accountId, id),
-    ),
-  );
-  const stagesOf = new Map(
-    details.map(({ pipeline, stages }) => [pipeline.id, stages]),
-  );
+  const stagesOf = await container
+    .resolve(GetPipelineUseCase)
+    .stagesByPipeline(accountId, ids);
   return groups.map((group) => ({
     id: group.id,
     name: group.name,
@@ -106,32 +99,46 @@ export const CHANNELS_TOOLS: WhatsAppTool[] = [
     hints: READS,
     output: accountOverviewOutput,
     title: "Account overview",
-    description: `A map of the account in one call: its devices and whether each works, the pipelines by group with their stages, the tags, the WhatsApp templates and the agents. Start here to learn the ids the other tools take. Tags and templates come up to ${OVERVIEW_LIMIT} each, with the total: tags_list and templates_list have them all.`,
+    description: `A map of the account in one call: its devices and whether each works, the pipelines by group with their stages, the tags, the WhatsApp templates and the agents. Start here to learn the ids the other tools take. Only authorized sections are present. Omitted means unavailable. Up to ${OVERVIEW_LIMIT} tags, templates and pipelines with stages. Use pipelines_list for the remaining stages. A truncated template list has only a lower bound for total.`,
     properties: {},
     args: NoArgsSchema,
-    run: async (_args, { access: { accountId } }) => {
+    run: async (_args, { access }) => {
+      const { accountId, features } = access;
+      const can = (name: (typeof overviewTools)[number]) =>
+        !features || allowsTool(features, name, true);
       const [devices, pipelineGroups, tags, templates, agents] =
         await Promise.all([
-          container.resolve(ListDevicesUseCase).execute(accountId),
-          pipelinesOf(accountId),
-          container.resolve(ListTagsUseCase).execute(accountId),
-          container
-            .resolve(ListAccountTemplatesUseCase)
-            .execute(accountId, null),
-          container.resolve(DescribeAgentsUseCase).execute(accountId),
+          can("devices_list") ? reachableDevices(access) : undefined,
+          can("pipelines_list") ? pipelinesOf(accountId) : undefined,
+          can("tags_list")
+            ? container.resolve(ListTagsUseCase).execute(accountId)
+            : undefined,
+          can("templates_list")
+            ? container
+                .resolve(ListAccountTemplatesUseCase)
+                .execute(accountId, null)
+            : undefined,
+          can("agents_list")
+            ? container.resolve(DescribeAgentsUseCase).execute(accountId)
+            : undefined,
         ]);
       return untrusted({
-        devices: devices.map(deviceSummary),
+        devices: devices?.map(deviceSummary),
         pipelineGroups,
-        tags: capped(
-          tags.map(({ id, label, contactCount }) => ({
-            id,
-            label,
-            contactCount,
-          })),
-        ),
-        whatsappTemplates: capped(templates.templates.map(templateSummary)),
-        agents: agents.map(({ id, key, name, active }) => ({
+        tags:
+          tags &&
+          capped(
+            tags.map(({ id, label, contactCount }) => ({
+              id,
+              label,
+              contactCount,
+            })),
+          ),
+        whatsappTemplates: templates && {
+          ...capped(templates.templates.map(templateSummary)),
+          ...(templates.truncated && { truncated: true }),
+        },
+        agents: agents?.map(({ id, key, name, active }) => ({
           id,
           key,
           name,
@@ -151,11 +158,7 @@ export const CHANNELS_TOOLS: WhatsAppTool[] = [
     properties: {},
     args: NoArgsSchema,
     run: async (_args, { access }) =>
-      untrusted(
-        (
-          await container.resolve(ListDevicesUseCase).execute(access.accountId)
-        ).map(deviceSummary),
-      ),
+      untrusted((await reachableDevices(access)).map(deviceSummary)),
   }),
 
   readTool({

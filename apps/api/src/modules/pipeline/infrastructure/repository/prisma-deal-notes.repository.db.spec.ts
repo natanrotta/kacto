@@ -72,6 +72,29 @@ describe.skipIf(noTestDatabase)("deal notes (Postgres)", () => {
   const write = (author: Parameters<typeof notes.create>[1]["author"]) =>
     notes.create(accountId, { dealId, author, text: `de ${author?.type}` });
 
+  it("uses id ascending to page through notes created in one millisecond", async () => {
+    const ids = await Promise.all([
+      write({ type: "agent", agentId }),
+      write({ type: "user", userId }),
+    ]);
+    const at = new Date(5000);
+    await prisma.deal_note.updateMany({
+      where: { account_id: accountId, deal_id: dealId },
+      data: { created_at: at },
+    });
+    const [first, second] = ids.map((n) => n.id).sort();
+    expect((await notes.listByDeals(accountId, [dealId], 1))[0]!.id).toBe(
+      first,
+    );
+    expect(
+      (await notes.listByDeals(accountId, [dealId], 1, { at, id: first! }))[0]!
+        .id,
+    ).toBe(second);
+    expect(
+      await notes.listByDeals(accountId, [dealId], 1, { at, id: second! }),
+    ).toEqual([]);
+  });
+
   it("reads each with its author, the newest first, of the account only", async () => {
     const byAgent = await write({ type: "agent", agentId });
     const byUser = await write({ type: "user", userId });

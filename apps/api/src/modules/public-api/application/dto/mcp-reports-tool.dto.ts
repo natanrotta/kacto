@@ -1,3 +1,4 @@
+import { DEVICE_TYPES } from "@pingo/shared-types";
 import { z } from "zod";
 import { assigneeField } from "./mcp-tool.dto";
 
@@ -17,6 +18,7 @@ const id = z.string().uuid();
 const instant = z
   .string()
   .datetime({ offset: true })
+  .refine((value) => Number.isFinite(Date.parse(value)), "Invalid ISO instant")
   .transform((value) => new Date(value));
 
 interface Period {
@@ -47,6 +49,7 @@ const period =
 
 const isTimeZone = (value: string): boolean => {
   try {
+    if (/^[+-]/.test(value)) return false;
     new Intl.DateTimeFormat("en", { timeZone: value });
     return true;
   } catch {
@@ -63,7 +66,25 @@ const timeZone = z
   .refine(isTimeZone, "Not an IANA time zone (for example America/Sao_Paulo)");
 
 export const ReportsResponseTimeArgsSchema = z
-  .object({ from: instant, to: instant, deviceId: id.optional() })
+  .object({
+    from: instant,
+    to: instant,
+    deviceId: id.optional(),
+    channel: z.enum(DEVICE_TYPES).optional(),
+    assignee: z
+      .union([
+        assigneeField,
+        z.object({ userId: id }).strict(),
+        z.literal("agent"),
+      ])
+      .optional(),
+    compare: z
+      .object({ from: instant, to: instant })
+      .strict()
+      .superRefine(period(MAX_MESSAGES_REPORT_DAYS))
+      .optional(),
+    targetSeconds: z.number().int().min(1).max(604800).optional(),
+  })
   .strict()
   .superRefine(period(MAX_MESSAGES_REPORT_DAYS));
 
@@ -80,13 +101,41 @@ export const ReportsUnansweredArgsSchema = z
   .strict()
   .superRefine(period(Number.POSITIVE_INFINITY));
 
+export const ReportsConversionArgsSchema = z
+  .object({
+    from: instant,
+    to: instant,
+    pipelineId: id.optional(),
+    groupBy: z.enum(["source", "contactTag", "dealTag"]).default("source"),
+    limit: z.number().int().min(1).max(100).default(30),
+    cursor: z
+      .string()
+      .regex(/^[a-f0-9]{20}_[a-zA-Z0-9_-]{1,64}$/)
+      .optional(),
+  })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+export const ReportsStageTimeArgsSchema = z
+  .object({ from: instant, to: instant, pipelineId: id })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+
 export const ReportsPipelineArgsSchema = z
   .object({ from: instant, to: instant, pipelineId: id.optional() })
   .strict()
   .superRefine(period(MAX_REPORT_DAYS));
 
-export const ReportsEmailCampaignsArgsSchema = z
+export const ReportsAgentWorkArgsSchema = z
   .object({ from: instant, to: instant })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+
+export const ReportsEmailCampaignsArgsSchema = z
+  .object({
+    from: instant,
+    to: instant,
+    cursor: z.string().min(1).max(128).optional(),
+  })
   .strict()
   .superRefine(period(MAX_REPORT_DAYS));
 

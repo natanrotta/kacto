@@ -1,3 +1,9 @@
+import {
+  cursorScope,
+  checkCursorScope,
+  decodeCursor,
+  encodeCursor,
+} from "@shared/util/page-cursor";
 import type { WorkCapacity } from "@shared/provider/work-capacity";
 import { inject, injectable } from "tsyringe";
 import type {
@@ -37,7 +43,15 @@ export interface EmailCampaignResults extends Results {
   completedAt: string | null;
 }
 
+interface ReportQuery {
+  from: Date;
+  to: Date;
+  cursor?: string | undefined;
+}
+
 export interface EmailCampaignsReport {
+  nextCursor: string | null;
+  totalsScope: "page" | "period";
   from: string;
   to: string;
   /** How many campaigns the totals add up. */
@@ -82,7 +96,7 @@ export class GetEmailCampaignsReportUseCase {
 
   async execute(
     accountId: string,
-    input: { from: Date; to: Date },
+    input: ReportQuery,
   ): Promise<EmailCampaignsReport> {
     return this.capacity.run(accountId, "reports", () =>
       this.perform(accountId, input),
@@ -91,21 +105,33 @@ export class GetEmailCampaignsReportUseCase {
 
   private async perform(
     accountId: string,
-    { from, to }: { from: Date; to: Date },
+    { from, to, cursor }: ReportQuery,
   ): Promise<EmailCampaignsReport> {
+    const scope = cursorScope("reports_email_campaigns", accountId, from, to);
+    if (cursor !== undefined) checkCursorScope(scope, cursor.split(".", 1)[0]);
     const found = await this.campaigns.listStartedBetween(
       accountId,
       { from, to },
       EMAIL_REPORT_MAX_CAMPAIGNS + 1,
+      cursor ? decodeCursor(cursor.slice(scope.length + 1)) : undefined,
     );
     const campaigns = found
       .slice(0, EMAIL_REPORT_MAX_CAMPAIGNS)
       .map((campaign) => campaign.toJSON());
+    const last = campaigns.at(-1);
+    const hasMore = found.length > campaigns.length;
     return {
+      nextCursor:
+        hasMore && last?.startedAt
+          ? scope +
+            "." +
+            encodeCursor({ at: new Date(last.startedAt), id: last.id })
+          : null,
+      totalsScope: hasMore || cursor ? "page" : "period",
       from: from.toISOString(),
       to: to.toISOString(),
       campaigns: campaigns.length,
-      hasMore: found.length > campaigns.length,
+      hasMore,
       totals: totalsOf(campaigns),
       results: campaigns.map((campaign) => ({
         id: campaign.id,

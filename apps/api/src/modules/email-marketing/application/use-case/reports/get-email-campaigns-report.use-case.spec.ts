@@ -167,5 +167,26 @@ describe("GetEmailCampaignsReportUseCase", () => {
 
     expect(report.campaigns).toBe(EMAIL_REPORT_MAX_CAMPAIGNS);
     expect(report.hasMore).toBe(true);
+    expect(report.totalsScope).toBe("page");
+    const next = await sut.execute(ACCOUNT, {
+      ...period,
+      cursor: report.nextCursor!,
+    });
+    expect(next).toMatchObject({
+      campaigns: 1,
+      hasMore: false,
+      nextCursor: null,
+      totalsScope: "page",
+    });
+    expect(
+      new Set([...report.results, ...next.results].map((c) => c.id)).size,
+    ).toBe(EMAIL_REPORT_MAX_CAMPAIGNS + 1);
+    await expect(
+      sut.execute(ACCOUNT, {
+        ...period,
+        to: day(20),
+        cursor: report.nextCursor!,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

@@ -37,6 +37,7 @@ const contactPage = record({
 });
 export const assignee = anything;
 const contactChat = record({
+  jid: optional(nullable(text)),
   id: text,
   deviceId: text,
   type: text,
@@ -106,6 +107,7 @@ const dealCard = record({
 const dealPage = record({ deals: list(dealCard), nextCursor: nullable(text) });
 const accountHistory = record({
   events: list(anything),
+  nextCursor: nullable(text),
   notes: optional(anything),
 });
 export const dealNote = record({
@@ -125,8 +127,8 @@ export const contactsListOutput = contactPage;
 export const contactsGetOutput = record({
   contact,
   customFields: list(customField),
-  chats: list(contactChat),
-  deals: list(contactDeal),
+  chats: optional(list(contactChat)),
+  deals: optional(list(contactDeal)),
 });
 export const tagsListOutput = list(tagWithCount);
 export const bulkOperationsGetOutput = record({
@@ -174,9 +176,21 @@ export const dealsListOutput = dealPage;
 export const dealsGetOutput = record({
   deal: dealCard,
   customFields: list(customField),
-  chats: list(contactChat),
+  chats: optional(list(contactChat)),
   notes: list(dealNote),
   recentEvents: list(anything),
 });
 export const dealsHistoryOutput = accountHistory;
+export const notesPageOutput = record({
+  notes: list(dealNote),
+  nextCursor: nullable(text),
+});
+export const contactDealsPageOutput = record({
+  deals: list(contactDeal),
+  nextCursor: nullable(text),
+});
+export const contactChatsPageOutput = record({
+  chats: list(contactChat),
+  nextCursor: nullable(text),
+});
 export const dealsLostReasonsOutput = lostReasonPage;

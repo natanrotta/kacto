@@ -170,6 +170,28 @@ export class InMemoryDealsRepository implements IDealsRepository {
       });
   }
 
+  async listOpenByAgent(
+    accountId: string,
+    agentId: string,
+    limit: number,
+  ): Promise<DealCard[]> {
+    return [...this.rows.values()]
+      .filter(
+        (r) =>
+          r.accountId === accountId &&
+          r.status === "OPEN" &&
+          r.assignee?.type === "agent" &&
+          r.assignee.id === agentId,
+      )
+      .sort(
+        (a, b) =>
+          a.stageEnteredAt.getTime() - b.stageEnteredAt.getTime() ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, limit)
+      .map((row) => this.toCard(row));
+  }
+
   async listColumn(
     accountId: string,
     query: DealColumnQuery,
@@ -619,6 +641,7 @@ export class InMemoryDealsRepository implements IDealsRepository {
   async report(
     accountId: string,
     { from, to }: { from: Date; to: Date },
+    onlyPipelineId?: string,
   ): Promise<DealsReport> {
     const within = (at: Date | null): boolean =>
       at !== null && at >= from && at < to;
@@ -640,7 +663,11 @@ export class InMemoryDealsRepository implements IDealsRepository {
       return row;
     };
     for (const deal of this.rows.values()) {
-      if (deal.accountId !== accountId) continue;
+      if (
+        deal.accountId !== accountId ||
+        (onlyPipelineId && deal.pipelineId !== onlyPipelineId)
+      )
+        continue;
       const { pipelineId, stageId, status, lostReason } = deal;
       const totals =
         status === "OPEN"

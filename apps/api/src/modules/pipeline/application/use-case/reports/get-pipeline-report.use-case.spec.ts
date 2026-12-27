@@ -110,6 +110,11 @@ describe("GetPipelineReportUseCase", () => {
       won: { deals: 1, valueCents: 50_000 },
       lost: { deals: 3, valueCents: 26_000 },
       hasMore: false,
+      pipelineCount: 1,
+      created: 7,
+      open: { deals: 2, valueCents: 10000 },
+      winRate: 0.25,
+      movesTruncated: false,
       pipelines: [
         {
           pipelineId,
@@ -140,6 +145,7 @@ describe("GetPipelineReportUseCase", () => {
             { reason: null, deals: 1, valueCents: 1_000 },
           ],
           moves: [],
+          lostReasonsTruncated: false,
         },
       ],
     });
@@ -207,7 +213,7 @@ describe("GetPipelineReportUseCase", () => {
   });
 
   it("describes a bounded number of pipelines and says there are more", async () => {
-    const { sut, pipelines, groups } = await setup();
+    const { sut, pipelines, groups, deals } = await setup();
     const group = await groups.ensureDefault("a");
     for (let i = 0; i < PIPELINE_REPORT_MAX_PIPELINES; i++) {
       await pipelines.create("a", { groupId: group.id, name: `Origem ${i}` });
@@ -215,6 +221,29 @@ describe("GetPipelineReportUseCase", () => {
 
     const report = await sut.execute("a", period);
 
+    const last = (await pipelines.listSummaries("a")).at(-1)!.pipeline;
+    expect(report.pipelines.some((p) => p.pipelineId === last.id)).toBe(false);
+    const stage = [...deals.stages!.rows.values()].find(
+      (s) => s.pipelineId === last.id && s.kind === "ENTRY",
+    )!;
+    const won = await deals.create("a", {
+      pipelineId: last.id,
+      stageId: stage.id,
+      contactId: "c1",
+      tagIds: [],
+      valueCents: 5000,
+    });
+    await deals.changeStatus(
+      "a",
+      won!.id,
+      { status: "WON", lostReason: null },
+      day(2),
+    );
+    expect(await sut.execute("a", period)).toMatchObject({
+      won: { deals: 1, valueCents: 5000 },
+      winRate: 1,
+    });
+    expect(report.pipelineCount).toBe(PIPELINE_REPORT_MAX_PIPELINES + 1);
     expect(report.pipelines).toHaveLength(PIPELINE_REPORT_MAX_PIPELINES);
     expect(report.hasMore).toBe(true);
   });

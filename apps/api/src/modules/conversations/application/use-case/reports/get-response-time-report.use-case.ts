@@ -3,26 +3,37 @@ import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   IConversationsRepository,
+  ReportScope,
   ReportPeriod,
+  ResponseTimeQuery,
   ResponseTimeStats,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { type ReportDevice, reportDevices } from "./report-devices";
 
 export interface ResponseTimeReportInput extends ReportPeriod {
+  assignee?: ResponseTimeQuery["assignee"];
+  compare?: ReportPeriod | undefined;
+  types?: ReportScope["types"];
   deviceId?: string | undefined;
+  targetSeconds?: number | undefined;
 }
 
-export interface ResponseTimeReport {
+export interface ResponseTimeReport extends ResponsePeriod {
+  comparison?: ResponsePeriod & { delta: ResponseTimeStats };
+}
+interface ResponsePeriod {
   from: string;
   to: string;
   total: ResponseTimeStats;
+  targetSeconds: number | null;
   /** Only the devices where somebody wrote in the period. */
   devices: (ReportDevice & ResponseTimeStats)[];
 }
 
 const rounded = (stats: ResponseTimeStats): ResponseTimeStats => ({
   ...stats,
+  p90Seconds: stats.p90Seconds === null ? null : Math.round(stats.p90Seconds),
   averageSeconds:
     stats.averageSeconds === null ? null : Math.round(stats.averageSeconds),
   medianSeconds:
@@ -52,22 +63,62 @@ export class GetResponseTimeReportUseCase {
 
   private async perform(
     accountId: string,
-    { from, to, deviceId }: ResponseTimeReportInput,
+    {
+      from,
+      to,
+      deviceId,
+      targetSeconds,
+      types,
+      assignee,
+      compare,
+    }: ResponseTimeReportInput,
   ): Promise<ResponseTimeReport> {
-    const devices = await reportDevices(this.devices, accountId, deviceId);
-    const { total, byDevice } = await this.conversations.responseTimes(
+    const devices = await reportDevices(
+      this.devices,
       accountId,
-      { from, to, deviceId },
+      deviceId,
+      types,
     );
+    const read = async ({
+      from,
+      to,
+    }: ReportPeriod): Promise<ResponsePeriod> => {
+      const { total, byDevice } = await this.conversations.responseTimes(
+        accountId,
+        { from, to, deviceId, targetSeconds, types, assignee },
+      );
+      return {
+        from: from.toISOString(),
+        to: to.toISOString(),
+        targetSeconds: targetSeconds ?? null,
+        total: rounded(total),
+        devices: byDevice.flatMap(({ deviceId: id, ...stats }) => {
+          const device = devices.find((one) => one.deviceId === id);
+          // Deleted since the query: its numbers stay in the total.
+          return device ? [{ ...device, ...rounded(stats) }] : [];
+        }),
+      };
+    };
+    const current = await read({ from, to });
+    if (!compare) return current;
+    const previous = await read(compare);
+    const a = current.total,
+      b = previous.total;
+    const diff = (v: number | null, base: number | null) =>
+      v === null || base === null ? null : v - base;
     return {
-      from: from.toISOString(),
-      to: to.toISOString(),
-      total: rounded(total),
-      devices: byDevice.flatMap(({ deviceId: id, ...stats }) => {
-        const device = devices.find((one) => one.deviceId === id);
-        // Deleted since the query: its numbers stay in the total.
-        return device ? [{ ...device, ...rounded(stats) }] : [];
-      }),
+      ...current,
+      comparison: {
+        ...previous,
+        delta: {
+          answered: a.answered - b.answered,
+          waiting: a.waiting - b.waiting,
+          withinTarget: diff(a.withinTarget, b.withinTarget),
+          medianSeconds: diff(a.medianSeconds, b.medianSeconds),
+          averageSeconds: diff(a.averageSeconds, b.averageSeconds),
+          p90Seconds: diff(a.p90Seconds, b.p90Seconds),
+        },
+      },
     };
   }
 }

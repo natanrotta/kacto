@@ -1,3 +1,6 @@
+import { cursorScope } from "@shared/util/page-cursor";
+import { readPosition, scopedPage } from "@shared/util/scoped-page";
+import type { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { AccountHistoryDTO } from "@pingo/shared-types";
@@ -10,7 +13,8 @@ import { dealNotFound } from "@modules/pipeline/domain/value-object/pipeline-err
 export interface GetDealHistoryInput {
   accountId: string;
   dealId: string;
-  limit?: number;
+  limit?: number | undefined;
+  page?: { reader: EventReader; cursor?: string | undefined };
 }
 
 /** What happened to a deal, the newest first, with the notes written in it. */
@@ -29,14 +33,32 @@ export class GetDealHistoryUseCase {
     accountId,
     dealId,
     limit,
-  }: GetDealHistoryInput): Promise<AccountHistoryDTO> {
+    page,
+  }: GetDealHistoryInput): Promise<
+    AccountHistoryDTO & { nextCursor?: string | null }
+  > {
     if (!(await this.deals.findById(accountId, dealId))) throw dealNotFound();
-    const lines = await this.events.listByDeal(
+    const size = historyLimit(limit);
+    const scope = cursorScope(
+      "deal-history",
       accountId,
       dealId,
-      historyLimit(limit),
+      page?.reader.types,
+      page?.reader.channels,
     );
-    const events = lines.map((event) => event.toJSON());
+    const lines = page
+      ? await this.events.listByDeal(accountId, dealId, size + 1, {
+          types: page.reader.types,
+          channels: page.reader.channels,
+          before: readPosition(scope, page.cursor),
+        })
+      : await this.events.listByDeal(accountId, dealId, size);
+    const { items: events, nextCursor } = scopedPage(
+      scope,
+      lines.map((event) => event.toJSON()),
+      size,
+      (row) => row.occurredAt,
+    );
     const notes = await this.notes.findByIds(
       accountId,
       dealId,
@@ -46,6 +68,7 @@ export class GetDealHistoryUseCase {
     );
     return {
       events,
+      ...(page && { nextCursor }),
       notes: Object.fromEntries(notes.map(({ id, text }) => [id, text])),
     };
   }

@@ -77,6 +77,11 @@ describe.skipIf(noTestDatabase)(
         "Segunda",
         "Primeira",
       ]);
+      const next = await campaigns.listStartedBetween(accountId, period, 10, {
+        at: day(9),
+        id: found[0]!.id,
+      });
+      expect(next.map((c) => c.id)).toEqual([first.id]);
       expect(found[1]?.toJSON().metrics).toMatchObject({
         audience: 2,
         sent: 2,

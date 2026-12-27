@@ -142,10 +142,20 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
     accountId: string,
     { from, to }: { from: Date; to: Date },
     limit: number,
+    after?: { at: Date; id: string },
   ): Promise<EmailCampaign[]> {
     try {
       const rows = await prisma.email_campaign.findMany({
-        where: { account_id: accountId, started_at: { gte: from, lt: to } },
+        where: {
+          account_id: accountId,
+          started_at: { gte: from, lt: to },
+          ...(after && {
+            OR: [
+              { started_at: { lt: after.at } },
+              { started_at: after.at, id: { lt: after.id } },
+            ],
+          }),
+        },
         orderBy: [{ started_at: "desc" }, { id: "desc" }],
         take: limit,
         include,

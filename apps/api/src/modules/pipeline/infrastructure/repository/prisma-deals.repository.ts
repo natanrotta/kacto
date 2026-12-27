@@ -109,12 +109,6 @@ const centsField = (
 ): bigint | null | undefined =>
   value === undefined || value === null ? value : BigInt(value);
 
-const isPrismaCode = (error: unknown, code: string): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-
-/** A search typed as a number ("+55 (48) 9910") is also looked for in the
- *  phones, by its digits. */
-
 const byLabel = (a: { label: string }, b: { label: string }): number =>
   a.label.localeCompare(b.label);
 
@@ -413,6 +407,31 @@ export class PrismaDealsRepository implements IDealsRepository {
         createdAt: row.created_at.toISOString(),
         assignee: assigneeOf(row),
       }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async listOpenByAgent(
+    accountId: string,
+    agentId: string,
+    limit: number,
+  ): Promise<DealCard[]> {
+    try {
+      const rows = await bounded((tx) =>
+        tx.deal.findMany({
+          where: {
+            account_id: accountId,
+            status: "OPEN",
+            assignee_agent_id: agentId,
+            contact: { deleted_at: null },
+          },
+          orderBy: [{ stage_entered_at: "asc" }, { id: "asc" }],
+          include: cardInclude,
+          take: limit,
+        }),
+      );
+      return rows.map((row) => this.toCard(row));
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -919,8 +938,12 @@ export class PrismaDealsRepository implements IDealsRepository {
   async report(
     accountId: string,
     { from, to }: { from: Date; to: Date },
+    onlyPipelineId?: string,
   ): Promise<DealsReport> {
     try {
+      const scope = onlyPipelineId
+        ? Prisma.sql`AND pipeline_id = ${onlyPipelineId}`
+        : Prisma.empty;
       const [open, closed, created] = await bounded((tx) =>
         Promise.all([
           tx.$queryRaw<
@@ -934,7 +957,7 @@ export class PrismaDealsRepository implements IDealsRepository {
             SELECT pipeline_id, stage_id, count(*)::int AS deals,
                    COALESCE(sum(value_cents), 0)::bigint AS value_cents
             FROM deal
-            WHERE account_id = ${accountId} AND status = 'OPEN'
+            WHERE account_id = ${accountId} ${scope} AND status = 'OPEN'
             GROUP BY pipeline_id, stage_id`,
           tx.$queryRaw<
             {
@@ -948,14 +971,14 @@ export class PrismaDealsRepository implements IDealsRepository {
             SELECT pipeline_id, status, lost_reason, count(*)::int AS deals,
                    COALESCE(sum(value_cents), 0)::bigint AS value_cents
             FROM deal
-            WHERE account_id = ${accountId} AND status IN ('WON', 'LOST')
+            WHERE account_id = ${accountId} ${scope} AND status IN ('WON', 'LOST')
               AND closed_at >= ${from}::timestamp
               AND closed_at < ${to}::timestamp
             GROUP BY pipeline_id, status, lost_reason`,
           tx.$queryRaw<{ pipeline_id: string; deals: number }[]>`
             SELECT pipeline_id, count(*)::int AS deals
             FROM deal
-            WHERE account_id = ${accountId}
+            WHERE account_id = ${accountId} ${scope}
               AND created_at >= ${from}::timestamp
               AND created_at < ${to}::timestamp
             GROUP BY pipeline_id`,

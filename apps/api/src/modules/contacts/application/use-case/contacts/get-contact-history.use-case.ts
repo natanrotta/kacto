@@ -1,3 +1,5 @@
+import { cursorScope } from "@shared/util/page-cursor";
+import { readPosition, scopedPage } from "@shared/util/scoped-page";
 import { inject, injectable } from "tsyringe";
 import {
   type HistoryEventKind,
@@ -22,6 +24,7 @@ export interface GetContactHistoryInput {
   channels: readonly DeviceType[];
   kind?: HistoryEventKind | undefined;
   limit?: number | undefined;
+  page?: { cursor?: string | undefined };
 }
 
 /** What happened to a contact, its deals, its chats and what agents asked for
@@ -42,17 +45,36 @@ export class GetContactHistoryUseCase {
     channels,
     kind,
     limit,
-  }: GetContactHistoryInput): Promise<AccountHistoryDTO> {
+    page,
+  }: GetContactHistoryInput): Promise<
+    AccountHistoryDTO & { nextCursor?: string | null }
+  > {
     if (!(await this.contacts.findById(accountId, contactId)))
       throw contactNotFound();
+    const size = historyLimit(limit);
+    const scope = cursorScope(
+      "contact-history",
+      accountId,
+      contactId,
+      types,
+      channels,
+      kind,
+    );
     const events = await this.events.listByContact(accountId, contactId, {
       types: HISTORY_EVENT_TYPES.filter(
         (type) =>
           types.includes(type) && (!kind || accountEventKind(type) === kind),
       ),
       channels,
-      limit: historyLimit(limit),
+      limit: size + (page ? 1 : 0),
+      ...(page && { before: readPosition(scope, page.cursor) }),
     });
-    return { events: events.map((event) => event.toJSON()) };
+    const { items, nextCursor } = scopedPage(
+      scope,
+      events.map((event) => event.toJSON()),
+      size,
+      (row) => row.occurredAt,
+    );
+    return { events: items, ...(page && { nextCursor }) };
   }
 }

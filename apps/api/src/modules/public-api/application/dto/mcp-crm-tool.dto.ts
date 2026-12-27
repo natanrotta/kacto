@@ -108,7 +108,11 @@ export const DealsListArgsSchema = ListDealsDTOSchema.extend({
 export const DealsGetArgsSchema = z.object({ dealId: id }).strict();
 
 export const DealsHistoryArgsSchema = z
-  .object({ dealId: id, limit: z.number().int().min(1).max(200).optional() })
+  .object({
+    dealId: id,
+    cursor: z.string().min(1).max(512).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+  })
   .strict();
 
 export const DealsLostReasonsArgsSchema = PickerPageQuerySchema;

@@ -46,6 +46,54 @@ describe("GetResponseTimeReportUseCase", () => {
     );
   });
 
+  it("compares the same portfolio across periods with nullable deltas", async () => {
+    conversations.addChat({
+      deviceId: "d1",
+      jid: "own@lid",
+      assignee: { type: "user", id: "u", name: "Ana", avatarRef: "user-01" },
+    });
+    said("own@lid", -4);
+    said("own@lid", -1, true);
+    said("own@lid", 0);
+    said("own@lid", 2, true);
+    said("bia@lid", 1);
+    const result = await sut.execute(ACCOUNT, {
+      ...period,
+      assignee: { userId: "u" },
+      compare: { from: at(-60), to: at(0) },
+    });
+    expect(result.total).toMatchObject({
+      answered: 1,
+      waiting: 0,
+      medianSeconds: 120,
+    });
+    expect(result.comparison).toMatchObject({
+      total: { answered: 1, medianSeconds: 180 },
+      delta: {
+        answered: 0,
+        waiting: 0,
+        medianSeconds: -60,
+        p90Seconds: -60,
+        withinTarget: null,
+      },
+    });
+    const empty = await sut.execute(ACCOUNT, {
+      ...period,
+      compare: { from: at(-120), to: at(-60) },
+    });
+    expect(empty.comparison?.delta.p90Seconds).toBeNull();
+  });
+
+  it("excludes unauthorized channels even by explicit id", async () => {
+    const args = { ...period, types: ["INSTAGRAM"] as const };
+    expect(await sut.execute(ACCOUNT, args)).toMatchObject({
+      devices: [],
+      total: { answered: 0, waiting: 0 },
+    });
+    await expect(
+      sut.execute(ACCOUNT, { ...args, deviceId: "d1" }),
+    ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
+  });
   it("measures each wait from the person's first message to our next one", async () => {
     // Ana: two messages, answered 10 min after the first; then again, 2 min.
     said("ana@lid", 0);
@@ -65,11 +113,14 @@ describe("GetResponseTimeReportUseCase", () => {
     expect(report).toEqual({
       from: period.from.toISOString(),
       to: period.to.toISOString(),
+      targetSeconds: null,
       total: {
         answered: 3,
         waiting: 1,
         averageSeconds: 360,
         medianSeconds: 360,
+        p90Seconds: 552,
+        withinTarget: null,
       },
       devices: [
         {
@@ -80,6 +131,8 @@ describe("GetResponseTimeReportUseCase", () => {
           waiting: 1,
           averageSeconds: 360,
           medianSeconds: 360,
+          p90Seconds: 552,
+          withinTarget: null,
         },
         {
           deviceId: "d2",
@@ -89,6 +142,8 @@ describe("GetResponseTimeReportUseCase", () => {
           waiting: 0,
           averageSeconds: 360,
           medianSeconds: 360,
+          p90Seconds: 360,
+          withinTarget: null,
         },
       ],
     });
@@ -112,6 +167,8 @@ describe("GetResponseTimeReportUseCase", () => {
       waiting: 0,
       averageSeconds: 480,
       medianSeconds: 480,
+      p90Seconds: 480,
+      withinTarget: null,
     });
   });
 
@@ -122,8 +179,28 @@ describe("GetResponseTimeReportUseCase", () => {
         waiting: 0,
         averageSeconds: null,
         medianSeconds: null,
+        p90Seconds: null,
+        withinTarget: null,
       },
       devices: [],
+    });
+  });
+
+  it("counts new waits once, including answers beyond the end and exact targets", async () => {
+    said("ana@lid", -1);
+    said("ana@lid", 0);
+    said("ana@lid", 1, true);
+    said("ana@lid", 59);
+    said("ana@lid", 60, true);
+    said("bia@lid", 60);
+    const report = await sut.execute(ACCOUNT, { ...period, targetSeconds: 60 });
+    expect(report.total).toEqual({
+      answered: 1,
+      waiting: 0,
+      averageSeconds: 60,
+      medianSeconds: 60,
+      p90Seconds: 60,
+      withinTarget: 1,
     });
   });
 

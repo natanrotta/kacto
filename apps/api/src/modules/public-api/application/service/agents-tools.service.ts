@@ -6,6 +6,8 @@ import {
   myWorkOutput,
   workListOutput,
   workEventsOutput,
+  workAttemptsOutput,
+  workExecutionsOutput,
 } from "./agent-outputs";
 import {
   ADDS,
@@ -16,6 +18,8 @@ import {
 import { container } from "tsyringe";
 import { z } from "zod";
 import {
+  type PlatformFeature,
+  AGENT_WORK_STOPS,
   AI_ACTION_STATUSES,
   AI_ACTION_VALID_HOURS,
   MAX_WORK_EVENTS,
@@ -38,12 +42,7 @@ import {
 import type { IAgentWorksRepository } from "@modules/ai-actions/domain/repository/agent-works-repository.interface";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import { dealCardDTO } from "@modules/pipeline/application/service/deal-card";
-import type {
-  DealCard,
-  DealFilter,
-  IDealsRepository,
-} from "@modules/pipeline/domain/repository/deals-repository.interface";
-import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
+import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import {
   DoneWorkArgsSchema,
   GetActionArgsSchema,
@@ -54,8 +53,8 @@ import {
   MyWorkArgsSchema,
   NextWorkArgsSchema,
 } from "@modules/public-api/application/dto/mcp-tool.dto";
-import { ForbiddenError } from "@shared/error";
-import { ErrorCodes } from "@shared/error/error-codes";
+import { agentOf } from "./assignee-argument";
+import { readTool } from "./read-tool.builder";
 import { plain, type ToolContent, wholeUntrusted } from "./tool-answer";
 import type { Output } from "./output-schema";
 import { waitingOf } from "./scheduled-messages-tools.service";
@@ -73,18 +72,6 @@ const answering = <Data>(
 ): WhatsAppTool => tool;
 
 const GetArgsSchema = z.object({ key: z.string().trim().min(1) }).strict();
-
-/** These read what one agent did and holds: the connection must be one. */
-const agentOf = (agent: Agent | null): Agent => {
-  if (!agent) {
-    throw new ForbiddenError(
-      "Connect through the agent's URL",
-      undefined,
-      ErrorCodes.AGENT_REQUIRED,
-    );
-  }
-  return agent;
-};
 
 /** How much of each kind `my_work` shows: a summary, not a list to page. */
 const MY_WORK_LIMIT = 50;
@@ -120,49 +107,32 @@ const chatsOf = async (accountId: string, agentId: string) => {
   };
 };
 
-/**
- * The agent's open deals, in every pipeline. The deals are read a column at
- * a time, as the board reads them: only the columns that have one of its.
- */
+/** Limit after ordering across every pipeline, so late stages cannot starve. */
 const dealsOf = async (accountId: string, agentId: string) => {
-  const deals = container.resolve<IDealsRepository>(DI_TOKENS.DealsRepository);
-  const pipelines = await container
-    .resolve<IPipelinesRepository>(DI_TOKENS.PipelinesRepository)
-    .listSummaries(accountId);
-  const filter: DealFilter = { assignee: { agentId }, statuses: ["OPEN"] };
-  const cards: DealCard[] = [];
-  let total = 0;
-  for (const { pipeline, dealCount } of pipelines) {
-    if (dealCount === 0) continue;
-    const { byStage } = await deals.board(accountId, pipeline.id, filter);
-    for (const [stageId, count] of byStage) {
-      total += count;
-      const room = MY_WORK_LIMIT - cards.length;
-      if (count === 0 || room <= 0) continue;
-      const page = await deals.listColumn(accountId, {
-        pipelineId: pipeline.id,
-        stageId,
-        filter,
-        sort: "longestInStage",
-        limit: room,
-      });
-      cards.push(...page.cards);
-    }
-  }
+  const cards = await container
+    .resolve<IDealsRepository>(DI_TOKENS.DealsRepository)
+    .listOpenByAgent(accountId, agentId, MY_WORK_LIMIT + 1);
   return {
-    items: cards.map(dealCardDTO).map(({ contact, ...deal }) => ({
-      ...deal,
-      contact: { id: contact.id, name: contact.name, phone: contact.phone },
-    })),
-    hasMore: total > cards.length,
+    items: cards
+      .slice(0, MY_WORK_LIMIT)
+      .map(dealCardDTO)
+      .map(({ contact, ...deal }) => ({
+        ...deal,
+        contact: { id: contact.id, name: contact.name, phone: contact.phone },
+      })),
+    hasMore: cards.length > MY_WORK_LIMIT,
   };
 };
 
 /** How many works wait for the agent, and how many it has. */
-const queueOf = async (accountId: string, agent: Agent) => {
+const queueOf = async (
+  accountId: string,
+  agent: Agent,
+  modules?: readonly PlatformFeature[],
+) => {
   const { waiting, withAgent } = await container
     .resolve<IAgentWorksRepository>(DI_TOKENS.AgentWorksRepository)
-    .count({ accountId, agentId: agent.id });
+    .count({ accountId, agentId: agent.id, ...(modules && { modules }) });
   return { waiting, withYou: withAgent, paused: !agent.takesWork };
 };
 
@@ -179,6 +149,40 @@ const forAgent = <Row extends { code?: unknown; body?: unknown }>(
   const body = rest.body as { kind?: unknown } | null | undefined;
   return body?.kind === "webhooks" ? { ...rest, body: null } : rest;
 };
+
+const readWork = () => container.resolve(ReadAgentWorkUseCase);
+const workPage = {
+  requiresAgent: true,
+  hints: READS,
+  required: ["workId"],
+  properties: {
+    workId: {
+      type: "string",
+      format: "uuid",
+      description: "The id from work_list.",
+    },
+    cursor: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description: "nextCursor of this same history.",
+    },
+    limit: {
+      type: "integer",
+      minimum: 1,
+      maximum: MAX_ACTIONS_PAGE,
+      description: "Page size. Default 20.",
+    },
+  },
+  args: ListWorksArgsSchema.omit({ finished: true }).extend({
+    workId: z.string().uuid(),
+  }),
+};
+const workScope = ({ agent, access }: ToolContext) => ({
+  accountId: access.accountId,
+  agentId: agentOf(agent).id,
+  ...(access.features && { modules: access.features }),
+});
 
 /**
  * Who the agents of the account are, what each may do, and the queue of the
@@ -242,6 +246,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
   }),
   answering({
     name: "actions_get",
+    requiresAgent: true,
     hints: READS,
     output: actionsGetOutput,
     title: "One of your actions",
@@ -276,6 +281,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
   }),
   answering({
     name: "actions_list",
+    requiresAgent: true,
     hints: READS,
     output: actionsListOutput,
     title: "Your actions",
@@ -350,6 +356,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
   },
   answering({
     name: "my_work",
+    requiresAgent: true,
     hints: READS,
     output: myWorkOutput,
     title: "What is yours",
@@ -367,7 +374,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
       MyWorkArgsSchema.parse(raw ?? {});
       const { accountId, features } = access;
       const [queue, chats, deals, pending, scheduled] = await Promise.all([
-        queueOf(accountId, connected),
+        queueOf(accountId, connected, features),
         chatsOf(accountId, id),
         dealsOf(accountId, id),
         container.resolve(ListAiActionsUseCase).execute({
@@ -450,6 +457,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
   },
   answering({
     name: "work_events",
+    requiresAgent: true,
     hints: READS,
     output: workEventsOutput,
     title: "Events of one work",
@@ -477,7 +485,7 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
         .strict()
         .parse(raw);
       return wholeUntrusted(
-        await container.resolve(ReadAgentWorkUseCase).events({
+        await readWork().events({
           ...page,
           accountId: access.accountId,
           agentId: id,
@@ -486,8 +494,40 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
       );
     },
   }),
+  readTool({
+    ...workPage,
+    name: "work_attempts",
+    title: "Delivery attempts of a work",
+    output: workAttemptsOutput,
+    description:
+      "Your work's webhook deliveries or pull reservations, newest first. Check outcome, httpCode and nextAt before retrying. An accepted delivery alone does not confirm completion. Pass nextCursor as cursor until null.",
+    run: async (page, context) => {
+      const { items, nextCursor } = await readWork().attempts({
+        ...workScope(context),
+        ...page,
+      });
+      // Exclude provider errors and any payload the receiver may have echoed.
+      return wholeUntrusted({
+        items: items.map(({ error: _error, ...attempt }) => attempt),
+        nextCursor,
+      });
+    },
+  }),
+  readTool({
+    ...workPage,
+    name: "work_executions",
+    title: "Actions linked to a work",
+    output: workExecutionsOutput,
+    description:
+      "All actions linked by workId to your work, oldest first, including those beyond the work_list preview. Pass nextCursor as cursor until null. Use each id as actionId in actions_get to check the outcome before acting again.",
+    run: async (page, context) =>
+      wholeUntrusted(
+        await readWork().executions({ ...workScope(context), ...page }),
+      ),
+  }),
   answering({
     name: "work_list",
+    requiresAgent: true,
     hints: READS,
     output: workListOutput,
     title: "Your queue",
@@ -518,15 +558,28 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
     run: async (raw, { access, agent }) => {
       const { id } = agentOf(agent);
       const { finished, ...page } = ListWorksArgsSchema.parse(raw ?? {});
-      return wholeUntrusted(
-        await container.resolve(ListAgentWorksUseCase).execute({
+      const { items, nextCursor } = await container
+        .resolve(ListAgentWorksUseCase)
+        .execute({
           accountId: access.accountId,
           agentId: id,
           open: !finished,
           ...(access.features && { modules: access.features }),
           ...page,
-        }),
-      );
+        });
+      // A webhook may echo arbitrary data. Only expose known queue codes.
+      return wholeUntrusted({
+        items: items.map((work) => ({
+          ...work,
+          error:
+            work.error === null ||
+            work.error === "no_url" ||
+            AGENT_WORK_STOPS.some((code) => code === work.error)
+              ? work.error
+              : "delivery_error",
+        })),
+        nextCursor,
+      });
     },
   }),
 ];
