@@ -6,6 +6,7 @@ import type { ToolContext, WhatsAppTool } from "./whatsapp-tools.service";
 
 interface Definition<Schema extends z.ZodTypeAny, Data> {
   name: string;
+  requiresAgent?: boolean;
   output: Output<Data>;
   hints: ToolHints;
   title: string;

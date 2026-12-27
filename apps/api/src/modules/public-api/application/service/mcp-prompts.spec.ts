@@ -18,6 +18,11 @@ describe("MCP_PROMPTS", () => {
     expect(MCP_PROMPTS.map(({ name, title }) => [name, title])).toEqual([
       ["daily_summary", "Resumo do dia"],
       ["answer_waiting", "Responder quem espera"],
+      ["queue_review", "Diagnóstico da fila do agente"],
+      ["shift_review", "Passagem de turno"],
+      ["team_review", "Desempenho da equipe"],
+      ["sales_review", "Conversão e tempo por etapa"],
+      ["service_review", "Análise do atendimento"],
     ]);
   });
 

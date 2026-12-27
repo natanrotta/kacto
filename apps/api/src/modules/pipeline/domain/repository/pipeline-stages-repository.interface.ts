@@ -8,10 +8,14 @@ export interface IPipelineStagesRepository {
     accountId: string,
     pipelineId: string,
   ): Promise<PipelineStage[]>;
+  listByPipelines(
+    accountId: string,
+    pipelineIds: string[],
+  ): Promise<PipelineStage[]>;
   /** How many deals each stage holds; a stage with none is left out. */
   countDeals(
     accountId: string,
-    pipelineId: string,
+    pipelineId: string | string[],
   ): Promise<Map<string, number>>;
   /** Every stage between Base and Concluído, in order (`planStages`), under
    *  a lock on the pipeline: saves at the same time go one after the other.

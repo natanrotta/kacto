@@ -11,6 +11,8 @@ import type {
 /** What a queue gives and to whom lives in SQL, so specs only script its
  *  answers. */
 export const mockAgentWorksRepository = () => ({
+  teamReport: vi.fn<IAgentWorksRepository["teamReport"]>(),
+  report: vi.fn<IAgentWorksRepository["report"]>(),
   list: vi
     .fn<IAgentWorksRepository["list"]>()
     .mockResolvedValue({ items: [], hasMore: false }),

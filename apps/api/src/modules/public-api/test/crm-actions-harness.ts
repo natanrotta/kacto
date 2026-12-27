@@ -19,6 +19,7 @@ import {
   BulkContactsUseCase,
   CreateContactUseCase,
   GetContactUseCase,
+  GetContactHistoryUseCase,
   ImportContactsUseCase,
   ListContactsUseCase,
   UpdateContactUseCase,
@@ -206,6 +207,10 @@ export async function crmWorld(instances: Map<unknown, unknown>) {
     )
     .set(UpdateContactUseCase, new UpdateContactUseCase(contacts, tags))
     .set(GetContactUseCase, new GetContactUseCase(contacts))
+    .set(
+      GetContactHistoryUseCase,
+      new GetContactHistoryUseCase(contacts, events),
+    )
     .set(ListContactsUseCase, new ListContactsUseCase(contacts))
     .set(
       ImportContactsUseCase,

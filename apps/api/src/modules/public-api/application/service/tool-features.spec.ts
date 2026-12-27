@@ -17,6 +17,34 @@ describe("MCP feature coverage", () => {
     expect(allowsTool(keys, "deals_list", true)).toBe(false);
     expect(allowsTool(["MCP", "CONTACTS"], "contacts_list", true)).toBe(false);
   });
+  it("offers scoped reads to single-channel accounts", () => {
+    const base = ["PUBLIC_API", "MCP", "INBOX", "DEVICES"];
+    for (const name of [
+      "reports_response_time",
+      "reports_unanswered",
+      "devices_stats",
+      "devices_list",
+      "devices_capabilities",
+      "chats_list",
+      "chats_transcript",
+      "messages_search",
+      "messages_list",
+      "messages_status",
+    ]) {
+      expect(allowsTool(base, name, true)).toBe(false);
+      expect(allowsTool([...base, "WHATSAPP_QR"], name, true)).toBe(true);
+    }
+    expect(
+      allowsTool([...base, "WHATSAPP_QR", "CONTACTS"], "contacts_chats", true),
+    ).toBe(true);
+    expect(
+      allowsTool(
+        [...base, "WHATSAPP_QR", "AI_ACTIONS"],
+        "messages_send",
+        false,
+      ),
+    ).toBe(false);
+  });
   it("offers the log to who reads any module it tells about", () => {
     const base = ["PUBLIC_API", "MCP"];
     for (const key of ["CONTACTS", "PIPELINE", "INBOX", "AI_ACTIONS"])

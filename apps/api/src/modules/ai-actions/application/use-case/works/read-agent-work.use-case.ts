@@ -16,6 +16,7 @@ import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 import { agentWorkNotFound } from "./agent-work-errors";
 
 interface WorkPage extends AgentQueueRef {
+  modules?: readonly PlatformFeature[];
   workId: string;
   limit: number;
 }
@@ -30,7 +31,7 @@ export class ReadAgentWorkUseCase {
   ) {}
 
   async events(
-    input: WorkPage & { after: number; modules?: readonly PlatformFeature[] },
+    input: WorkPage & { after: number },
   ): Promise<AgentWorkEventsDTO> {
     const page = await this.works.eventPage(
       input,
@@ -56,6 +57,7 @@ export class ReadAgentWorkUseCase {
       input.workId,
       input.limit + 1,
       input.cursor ? decodeCursor(input.cursor) : undefined,
+      input.modules,
     );
     if (!rows) throw agentWorkNotFound();
     const items = rows.slice(0, input.limit);
@@ -77,6 +79,7 @@ export class ReadAgentWorkUseCase {
       input.workId,
       input.limit + 1,
       input.cursor ? decodeCursor(input.cursor) : undefined,
+      input.modules,
     );
     if (!rows) throw agentWorkNotFound();
     const items = rows.slice(0, input.limit);

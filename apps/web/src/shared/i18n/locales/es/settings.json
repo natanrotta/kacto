@@ -305,6 +305,16 @@
     "mcpAgent": "Elige el agente que se va a conectar:",
     "agent": "Agente",
     "noAgents": "Aún no hay agentes. Cambia el ejemplo por el ID que quieras: con un token de todos los agentes, se crea en la primera conexión.",
+    "profileLabel": "Perfil de herramientas",
+    "profileHint": "Elige un catálogo más pequeño para la tarea del agente. Los permisos se mantienen.",
+    "profiles": {
+      "full": "Completo",
+      "analytics": "Análisis · solo lectura",
+      "inbox": "Atención",
+      "crm": "CRM y ventas",
+      "queue": "Cola de agentes · solo lectura",
+      "campaigns": "Campañas"
+    },
     "agentPlaceholder": "mi-agente"
   },
   "oauthConsent": {

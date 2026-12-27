@@ -180,17 +180,25 @@ export class InMemoryEmailCampaignsRepository
     accountId: string,
     { from, to }: { from: Date; to: Date },
     limit: number,
+    after?: { at: Date; id: string },
   ): Promise<EmailCampaign[]> {
     return [...this.campaigns.values()]
       .flatMap((row) =>
         row.accountId === accountId &&
         row.startedAt &&
         row.startedAt >= from &&
-        row.startedAt < to
+        row.startedAt < to &&
+        (!after ||
+          row.startedAt < after.at ||
+          (row.startedAt.getTime() === after.at.getTime() && row.id < after.id))
           ? [{ row, startedAt: row.startedAt }]
           : [],
       )
-      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+      .sort(
+        (a, b) =>
+          b.startedAt.getTime() - a.startedAt.getTime() ||
+          (a.row.id < b.row.id ? 1 : -1),
+      )
       .slice(0, limit)
       .map(({ row }) => this.toEntity(row));
   }

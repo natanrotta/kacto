@@ -24,12 +24,15 @@ describe("CONTACTS_TOOLS", () => {
     world = await crmWorld(instances);
   });
 
-  it("are three tools that only read, with no device", () => {
+  it("are six tools that only read, with no device", () => {
     expect(
       CONTACTS_TOOLS.map(({ name, readOnly }) => [name, readOnly]),
     ).toEqual([
       ["contacts_list", true],
       ["contacts_get", true],
+      ["contacts_chats", true],
+      ["contacts_deals", true],
+      ["contacts_history", true],
       ["tags_list", true],
     ]);
     for (const tool of CONTACTS_TOOLS) {
@@ -90,6 +93,80 @@ describe("CONTACTS_TOOLS", () => {
     expect(dataOf(labels)).toEqual([
       { id: vip.id, label: "VIP", color: "blue", contactCount: 1 },
     ]);
+  });
+
+  it("pages chats with tied times, missing activity and a hidden channel", async () => {
+    const { id: contactId } = await world.seedContact("A");
+    for (const id of ["a", "b", "c", "d", "e"])
+      world.conversations.addChat({
+        id,
+        contactId,
+        deviceId: id,
+        jid: id + "@lid",
+        type: id === "c" ? "INSTAGRAM" : "WHATSAPP",
+        lastMessageAt: id < "c" ? new Date(500) : null,
+      });
+    Object.assign(world.access, {
+      features: ["PUBLIC_API", "MCP", "INBOX", "WHATSAPP_QR", "CONTACTS"],
+    });
+    const ids: string[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const page = dataOf<{
+        chats: { id: string }[];
+        nextCursor: string | null;
+      }>(await call("contacts_chats", { contactId, limit: 1, cursor }));
+      ids.push(...page.chats.map((c) => c.id));
+      cursor = page.nextCursor;
+    } while (cursor && ids.length < 6);
+    expect(ids).toEqual(["b", "a", "e", "d"]);
+    expect(cursor).toBeNull();
+    expect(dataOf(await call("contacts_get", { contactId }))).toMatchObject({
+      chats: ids.map((id) => ({ id })),
+    });
+  });
+
+  it("pages a contact's deals and visible history with scoped cursors", async () => {
+    const { id: contactId } = await world.seedContact("A");
+    const other = await world.seedContact("B");
+    for (const id of ["b", "a"]) {
+      const d = await world.deals.create("a", {
+        pipelineId: world.pipelineId,
+        stageId: world.base.id,
+        contactId,
+        tagIds: [],
+      });
+      world.events.seed({
+        accountId: "a",
+        id,
+        contactId,
+        dealId: d!.id,
+        type: "deal.won",
+        origin: SYSTEM_ORIGIN,
+        payload: {},
+        occurredAt: new Date(500),
+      });
+    }
+    for (const [tool, key] of [
+      ["contacts_history", "events"],
+      ["contacts_deals", "deals"],
+    ] as const) {
+      const first = dataOf<{
+        nextCursor: string;
+        events: { id: string }[];
+        deals: { id: string }[];
+      }>(await call(tool, { contactId, limit: 1 }));
+      expect(first.nextCursor).toBeTruthy();
+      const next = dataOf<typeof first>(
+        await call(tool, { contactId, cursor: first.nextCursor }),
+      );
+      expect(next.nextCursor).toBeNull();
+      expect(next[key]).toHaveLength(1);
+      expect(next[key][0]!.id).not.toBe(first[key][0]!.id);
+      await expect(
+        call(tool, { contactId: other.id, cursor: first.nextCursor }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    }
   });
 
   it("gets one contact of the account, and no other account's", async () => {
@@ -159,6 +236,14 @@ describe("CONTACTS_TOOLS", () => {
       ],
     });
 
+    Object.assign(world.access, {
+      features: ["PUBLIC_API", "MCP", "CONTACTS"],
+    });
+    const restricted = dataOf(
+      await call("contacts_get", { contactId: ana.id }),
+    );
+    expect(restricted).not.toHaveProperty("chats");
+    expect(restricted).not.toHaveProperty("deals");
     const foreign = await world.contacts.create({
       accountId: "b",
       name: "Outra",

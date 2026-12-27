@@ -40,6 +40,17 @@ export interface CreateApiTokenResponseDTO {
   apiToken: ApiTokenDTO;
 }
 
+/** Optional discovery filters. They never grant access to a tool. */
+export const MCP_PROFILES = [
+  "full",
+  "analytics",
+  "inbox",
+  "crm",
+  "queue",
+  "campaigns",
+] as const;
+export type McpProfile = (typeof MCP_PROFILES)[number];
+
 /** An MCP tool as the model reads it, for the reference of the dashboard. */
 export interface McpToolReferenceDTO {
   name: string;

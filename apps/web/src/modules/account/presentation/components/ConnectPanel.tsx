@@ -1,3 +1,4 @@
+import { MCP_PROFILES } from "@pingo/shared-types";
 import { memo, useState, type ReactNode } from "react";
 import { Box, Button, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -122,7 +123,9 @@ export const ConnectPanel = memo(function ConnectPanel({
   // token of every agent creates the agent on its first connection.
   const [agentKey, setAgentKey] = useState("");
   const chosen = agents.find(({ key }) => key === agentKey) ?? agents[0];
-  const agentUrl = `${mcpUrl}/a/${chosen?.key ?? t("connect.agentPlaceholder")}`;
+  const [profile, setProfile] = useState("full");
+  const suffix = profile === "full" ? "" : `?profile=${profile}`;
+  const agentUrl = `${mcpUrl}/a/${chosen?.key ?? t("connect.agentPlaceholder")}${suffix}`;
 
   const fields = [
     { key: "url", value: agentUrl, shown: agentUrl },
@@ -226,6 +229,19 @@ export const ConnectPanel = memo(function ConnectPanel({
                   )}
                 </Step>
                 <Step number={2} isLast={false} text={t("connect.mcpConfig")}>
+                  <SelectField
+                    label={t("connect.profileLabel")}
+                    aria-label={t("connect.profileLabel")}
+                    value={profile}
+                    onChange={setProfile}
+                    options={MCP_PROFILES.map((value) => ({
+                      value,
+                      label: t(`connect.profiles.${value}`),
+                    }))}
+                  />
+                  <Text color="text.muted" fontSize="xs">
+                    {t("connect.profileHint")}
+                  </Text>
                   <CodeSnippet
                     dataCy="connect-mcp-config"
                     value={mcpConfig(agentUrl, value)}

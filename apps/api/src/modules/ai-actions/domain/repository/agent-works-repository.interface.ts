@@ -54,9 +54,45 @@ export interface UnsettledWork extends AgentQueueRef {
   failure: DeliveryFailure | null;
 }
 
+export interface AgentWorkReportQuery extends AgentQueueRef {
+  from: Date;
+  to: Date;
+  modules?: readonly PlatformFeature[];
+}
+
+export interface TeamWorkQuery extends Omit<AgentWorkReportQuery, "agentId"> {
+  /** Absent only on an account-wide credential. An empty list sees nobody. */
+  agentIds?: readonly string[];
+}
+export interface TeamWorkStats {
+  total: AgentWorkStats;
+  agents: (AgentWorkStats & {
+    agentId: string;
+    name: string;
+    active: boolean;
+  })[];
+}
+
+export interface AgentWorkStats {
+  total: number;
+  waiting: number;
+  sending: number;
+  delivered: number;
+  done: number;
+  confirmed: number;
+  failed: number;
+  noAnswer: number;
+  discarded: number;
+  oldestOpenAt: Date | null;
+  medianConfirmationSeconds: number | null;
+}
+
 /** The queues of the agents. What gathers the works is the relay of the
  *  account's events (`core/database/gather-agent-work.ts`). */
 export interface IAgentWorksRepository {
+  /** Current outcomes for works created during the period. */
+  report(query: AgentWorkReportQuery): Promise<AgentWorkStats>;
+  teamReport(query: TeamWorkQuery): Promise<TeamWorkStats>;
   /** The newest first. */
   list(
     queue: AgentQueueRef,
@@ -68,7 +104,9 @@ export interface IAgentWorksRepository {
     id: string,
     modules?: readonly PlatformFeature[],
   ): Promise<AgentWork | null>;
-  count(queue: AgentQueueRef): Promise<{ waiting: number; withAgent: number }>;
+  count(
+    queue: AgentQueueRef & { modules?: readonly PlatformFeature[] },
+  ): Promise<{ waiting: number; withAgent: number }>;
   /** The first events of a work, by id. */
   eventIds(queue: AgentQueueRef, id: string): Promise<string[]>;
 
@@ -90,12 +128,14 @@ export interface IAgentWorksRepository {
     workId: string,
     limit: number,
     cursor?: { at: Date; id: string },
+    modules?: readonly PlatformFeature[],
   ): Promise<AgentExecutionsDTO["items"] | null>;
   attempts(
     queue: AgentQueueRef,
     workId: string,
     limit: number,
     cursor?: { at: Date; id: string },
+    modules?: readonly PlatformFeature[],
   ): Promise<AgentAttemptDTO[] | null>;
 
   /** The answer to a request, once; false when it is there already. */

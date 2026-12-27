@@ -55,6 +55,16 @@ describe("GetUnansweredReportUseCase", () => {
     );
   });
 
+  it("excludes unauthorized channels even by explicit id", async () => {
+    const args = { ...defaults, types: ["INSTAGRAM"] as const };
+    expect(await sut.execute(ACCOUNT, args)).toMatchObject({
+      total: 0,
+      oldest: [],
+    });
+    await expect(
+      sut.execute(ACCOUNT, { ...args, deviceId: "d1" }),
+    ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
+  });
   it("counts who waits and lists the longest waits first", async () => {
     const report = await sut.execute(ACCOUNT, defaults);
 

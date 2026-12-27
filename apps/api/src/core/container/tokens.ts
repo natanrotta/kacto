@@ -64,6 +64,7 @@ export const DI_TOKENS = {
   PipelineGroupsRepository: "PipelineGroupsRepository",
   PipelinesRepository: "PipelinesRepository",
   PipelineStagesRepository: "PipelineStagesRepository",
+  PipelineAnalytics: "PipelineAnalytics",
   DealsRepository: "DealsRepository",
   /** Writes a deal and its events in one transaction. */
   DealHistory: "DealHistory",

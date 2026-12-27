@@ -3,6 +3,7 @@ import {
   MAX_MESSAGES_REPORT_DAYS,
   MAX_REPORT_DAYS,
   MAX_UNANSWERED_CHATS,
+  ReportsAgentWorkArgsSchema,
   ReportsEmailCampaignsArgsSchema,
   ReportsPipelineArgsSchema,
   ReportsResponseTimeArgsSchema,
@@ -18,6 +19,7 @@ const daysLater = (days: number) =>
 describe("the arguments of the report tools", () => {
   const withPeriod = [
     ["reports_response_time", ReportsResponseTimeArgsSchema],
+    ["reports_agent_work", ReportsAgentWorkArgsSchema],
     ["reports_pipeline", ReportsPipelineArgsSchema],
     ["reports_email_campaigns", ReportsEmailCampaignsArgsSchema],
     ["devices_stats", DevicesStatsArgsSchema],
@@ -35,6 +37,7 @@ describe("the arguments of the report tools", () => {
       [{ to }],
       [{ from }],
       [{ from: "2026-01-01", to }],
+      [{ from: "2026-01-01T00:00:00+99:99", to }],
       [{ from: "2026-01-01T00:00:00", to }],
       [{ from, to: from }],
       [{ from: to, to: from }],
@@ -48,6 +51,7 @@ describe("the arguments of the report tools", () => {
     [ReportsResponseTimeArgsSchema, MAX_MESSAGES_REPORT_DAYS],
     [DevicesStatsArgsSchema, MAX_MESSAGES_REPORT_DAYS],
     [ReportsPipelineArgsSchema, MAX_REPORT_DAYS],
+    [ReportsAgentWorkArgsSchema, MAX_REPORT_DAYS],
     [ReportsEmailCampaignsArgsSchema, MAX_REPORT_DAYS],
   ])("a period has a longest length", (schema, days) => {
     expect(schema.safeParse({ from, to: daysLater(days) }).success).toBe(true);
@@ -67,6 +71,13 @@ describe("the arguments of the report tools", () => {
   ])("an id is a UUID", (schema, key) => {
     expect(schema.safeParse({ from, to, [key]: ID }).success).toBe(true);
     expect(schema.safeParse({ from, to, [key]: "abc" }).success).toBe(false);
+  });
+
+  it.each([0, 1.2, 604801])("refuses invalid target %s", (targetSeconds) => {
+    expect(
+      ReportsResponseTimeArgsSchema.safeParse({ from, to, targetSeconds })
+        .success,
+    ).toBe(false);
   });
 
   describe("reports_unanswered", () => {
@@ -111,7 +122,7 @@ describe("the arguments of the report tools", () => {
       ).toBe("America/Sao_Paulo");
     });
 
-    it.each([["Brasilia"], [""], ["UTC'; DROP TABLE chat; --"]])(
+    it.each([["+03:00"], ["Brasilia"], [""], ["UTC'; DROP TABLE chat; --"]])(
       "refuses the time zone %j",
       (timeZone) => {
         expect(

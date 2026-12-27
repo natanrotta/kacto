@@ -229,8 +229,8 @@ export const chatsListOutput = record({
 });
 export const chatsGetOutput = record({
   chat: chatLine,
-  contact: nullable(contact),
-  deals: list(contactDeal),
+  contact: optional(nullable(contact)),
+  deals: optional(list(contactDeal)),
 });
 export const chatsTranscriptOutput = record({
   messages: number,
@@ -242,6 +242,16 @@ export const messagesListOutput = chatMessagesPage;
 export const messagesSearchOutput = list(chatMessage);
 export const updatesGetOutput = deviceUpdates;
 export const chatsWaitingOutput = waitingChats;
+export const messagesStatusOutput = record({
+  messageId: text,
+  storedMessageId: nullable(text),
+  chatId: nullable(text),
+  status: text,
+  failureReason: nullable(text),
+  error: nullable(messageError),
+  createdAt: text,
+  updatedAt: text,
+});
 export const mediaDownloadOutput = record({
   mimeType: text,
   fileName: nullable(text),

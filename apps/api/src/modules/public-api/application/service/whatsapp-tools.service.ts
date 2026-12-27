@@ -7,6 +7,7 @@ import {
   instagramInteractionsOutput,
   mediaDownloadOutput,
   messagesListOutput,
+  messagesStatusOutput,
   messagesSearchOutput,
   updatesGetOutput,
 } from "./channel-outputs";
@@ -18,12 +19,14 @@ import type { Readable } from "node:stream";
 import { container } from "tsyringe";
 import type { z } from "zod";
 import {
+  channelsFor,
   CHANNEL_CAPABILITIES,
   type ChatMessageDTO,
   type ChatPreviewDTO,
   type DeviceResponseDTO,
   type DeviceType,
   INBOX_TABS,
+  isFeatureActive,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
@@ -45,9 +48,10 @@ import { ReadMediaUseCase } from "@modules/conversations/application/use-case/me
 import { ListContactDealsUseCase } from "@modules/pipeline/application/use-case/deals";
 import { ListDevicesUseCase } from "@modules/devices/application/use-case/devices";
 import { MAX_WAIT_SECONDS } from "@modules/events/application/dto/device-updates.dto";
+import { GetSentMessageUseCase } from "@modules/conversations/application/use-case/channel-messages";
 import { GetDeviceUpdatesUseCase } from "@modules/events/application/use-case/events";
 import {
-  DownloadMediaArgsSchema,
+  MessageByIdArgsSchema,
   InstagramInteractionsArgsSchema,
   GetChatArgsSchema,
   GetMessagesArgsSchema,
@@ -62,6 +66,7 @@ import {
 import {
   MAX_WAITING_CHATS,
   WAITING_GROUPS_FILTERS,
+  type WaitingGroupsFilter,
 } from "@modules/replies/application/dto/waiting-chats.dto";
 import { ListWaitingChatsUseCase } from "@modules/replies/application/use-case/replies";
 import { ListInstagramInteractionsUseCase } from "@modules/instagram/application/use-case/interactions";
@@ -80,12 +85,29 @@ export interface ToolContext {
   signal: AbortSignal;
 }
 
+/** A read-only connection must never hide a waiting chat from responders. */
+export function canReserveWaiting(
+  { access, agent }: Pick<ToolContext, "agent" | "access">,
+  groups?: WaitingGroupsFilter,
+) {
+  if (
+    !agent ||
+    (access.features && !isFeatureActive(access.features, "AI_ACTIONS"))
+  )
+    return false;
+  return (
+    (groups === "only" || agent.modeOf("send_message") !== "blocked") &&
+    (groups === "exclude" || agent.modeOf("send_group_message") !== "blocked")
+  );
+}
+
 export interface WhatsAppTool {
   name: string;
   title: string;
   description: string;
   /** Changes nothing. A tool that writes needs the agent of the connection. */
   readOnly: boolean;
+  requiresAgent?: boolean;
   hints: ToolHints;
   /** What the model reads. `args` is what is enforced. */
   inputSchema: {
@@ -173,14 +195,21 @@ export const transcriptLine = (
 /** Shorter when many chats come together. */
 const MAX_TEXT_IN_WAITING_CHATS = 1500;
 
-const reachableDevices = ({
+export const reachableDevices = async ({
   accountId,
-}: Pick<ApiAccess, "accountId">): Promise<DeviceResponseDTO[]> =>
-  container.resolve(ListDevicesUseCase).execute(accountId);
+  features,
+}: Pick<ApiAccess, "accountId" | "features">): Promise<DeviceResponseDTO[]> => {
+  const devices = await container
+    .resolve(ListDevicesUseCase)
+    .execute(accountId);
+  if (!features) return devices;
+  const types = channelsFor(features);
+  return devices.filter(({ type }) => types.includes(type));
+};
 
 /** The device a call is about: one of the account's. */
 export const pickDevice = async (
-  access: Pick<ApiAccess, "accountId">,
+  access: Pick<ApiAccess, "accountId" | "features">,
   requested: string | undefined,
 ): Promise<DeviceResponseDTO> => {
   const devices = await reachableDevices(access);
@@ -298,6 +327,8 @@ const openMedia = async (
   };
 };
 
+const listMessages = () => container.resolve(ListMessagesUseCase);
+
 /**
  * The tools of the MCP server: few and high-level, over the same use cases as
  * the dashboard and the REST API. No tool can skip a rule of theirs.
@@ -363,6 +394,18 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
         type: "string",
         description: "ISO 8601 with offset: at or before it.",
       },
+      reply: {
+        type: "string",
+        enum: ["waiting", "sent"],
+        description:
+          "Waiting for an answer, or already answered with no current wait.",
+      },
+      window: {
+        type: "string",
+        enum: ["open", "closed"],
+        description:
+          "24-hour reply window on official WhatsApp and Instagram Direct. Excludes QR chats.",
+      },
       assignee: CHAT_ASSIGNEE,
       cursor: {
         type: "string",
@@ -371,12 +414,17 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
       limit: LIMIT,
     },
     args: ListChatsArgsSchema,
-    run: async ({ deviceId, filter, assignee, ...rest }, { access, agent }) => {
+    run: async (
+      { deviceId, filter, assignee, ...rest },
+      { access, agent, pick },
+    ) => {
+      if (deviceId && access.features) await pick();
       const page = await container
         .resolve(ListInboxUseCase)
         .execute(access.accountId, {
           ...ListChatPreviewsDTOSchema.parse({
             tab: filter,
+            ...(access.features && { types: channelsFor(access.features) }),
             ...(deviceId !== undefined && { deviceIds: [deviceId] }),
             ...rest,
           }),
@@ -395,12 +443,12 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
     output: chatsGetOutput,
     title: "One chat",
     description:
-      "One conversation by its jid (or its id): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it only a template goes), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest).",
+      "One conversation by its jid (or its id): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it only a template goes), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest). Related contact and deals are omitted without module access.",
     readOnly: true,
     properties: { chatJid: CHAT_JID },
     required: ["chatJid"],
     args: GetChatArgsSchema,
-    run: async ({ chatJid }, { access: { accountId }, pick }) => {
+    run: async ({ chatJid }, { access: { accountId, features }, pick }) => {
       const device = await pick();
       const conversations = container.resolve<IConversationsRepository>(
         DI_TOKENS.ConversationsRepository,
@@ -424,17 +472,21 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
       const { contactId } = summary;
       const [contact, deals] = contactId
         ? await Promise.all([
-            container
-              .resolve(GetContactUseCase)
-              .execute(accountId, contactId)
-              // A contact deleted meanwhile: the chat is still read.
-              .catch((error: unknown) => {
-                if (error instanceof NotFoundError) return null;
-                throw error;
-              }),
-            container
-              .resolve(ListContactDealsUseCase)
-              .execute({ accountId, contactId }),
+            !features || isFeatureActive(features, "CONTACTS")
+              ? container
+                  .resolve(GetContactUseCase)
+                  .execute(accountId, contactId)
+                  // A contact deleted meanwhile: the chat is still read.
+                  .catch((error: unknown) => {
+                    if (error instanceof NotFoundError) return null;
+                    throw error;
+                  })
+              : undefined,
+            !features || isFeatureActive(features, "PIPELINE")
+              ? container
+                  .resolve(ListContactDealsUseCase)
+                  .execute({ accountId, contactId })
+              : undefined,
           ])
         : [null, []];
       return untrusted({
@@ -470,9 +522,10 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
     args: TranscriptArgsSchema,
     run: async ({ chatJid, limit }, { access, pick }) => {
       const { id, type } = await pick();
-      const page = await container
-        .resolve(ListMessagesUseCase)
-        .execute(access.accountId, id, { ...chatKeyOf(type, chatJid), limit });
+      const page = await listMessages().execute(access.accountId, id, {
+        ...chatKeyOf(type, chatJid),
+        limit,
+      });
       return untrusted(
         {
           messages: page.messages.length,
@@ -495,7 +548,7 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
     output: messagesListOutput,
     title: "Read a chat",
     description:
-      "Reads the messages of one chat, newest first. For older messages, pass nextBefore as before. A reaction is not a message: each message lists its reactions (one per person, the newest) in reactions.",
+      "Reads the messages of one chat, newest first. Use just one of before (older), after (newer) or around (context of a search hit). A reaction is not a message: each message lists its reactions (one per person, the newest) in reactions.",
     readOnly: true,
     properties: {
       chatJid: CHAT_JID,
@@ -503,20 +556,29 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
         type: "string",
         description: "nextBefore of the previous page.",
       },
+      after: { type: "string", description: "nextAfter of the previous page." },
+      around: {
+        type: "string",
+        format: "uuid",
+        description: "Message id from messages_search in this chat.",
+      },
       limit: LIMIT,
     },
     required: ["chatJid"],
     args: GetMessagesArgsSchema,
-    run: async ({ chatJid, before, limit }, { access, pick }) => {
+    run: async (
+      { chatJid, before, after, around, limit },
+      { access, pick },
+    ) => {
       const { id, type } = await pick();
       return untrusted(
-        await container
-          .resolve(ListMessagesUseCase)
-          .execute(access.accountId, id, {
-            ...chatKeyOf(type, chatJid),
-            before,
-            limit,
-          }),
+        await listMessages().execute(access.accountId, id, {
+          ...chatKeyOf(type, chatJid),
+          before,
+          after,
+          around,
+          limit,
+        }),
       );
     },
   }),
@@ -601,7 +663,7 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
     description: [
       "Returns the chats and groups where somebody waits for an answer, the longest wait first, each with its newest messages, oldest first. Call it when Pingo calls you with chats.waiting, or when your queue has a work of a device. You get the chats that are yours and the ones with nobody, never those of the user or of another agent.",
       "Answer what has isNew: true; the other messages are context. If newMessages is larger than the ones shown, read the rest with messages_list.",
-      "For each chat, answer with messages_send, passing the id of the last message you read as lastMessageId, or call chats_dismiss. If you can send, the chats you get are reserved for you for 10 minutes: handle them before asking for more. If hasMore is true, call again for the next ones.",
+      "For each chat, answer with messages_send, passing the id of the last message you read as lastMessageId, or call chats_dismiss. For analysis use reports_unanswered. Only an agent allowed to send to the requested chat types reserves these chats for 10 minutes (use groups to select one type): handle them before asking for more. If hasMore is true, call again for the next ones.",
       "A message with failed: true is ours and did not arrive. In an official number, answer to the chat's id. Chats whose windowClosesAt has passed come last: a text to them is refused (WINDOW_CLOSED), so do not try again, and tell your user that they need a template.",
       "If enabled is false, this list is off for this number.",
     ].join(" "),
@@ -628,13 +690,41 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
           (await pick()).id,
           { limit, groups },
           {
-            canSend: true,
+            canSend: canReserveWaiting({ access, agent }, groups),
             allowedRecipients: [],
             agentId: agent?.id ?? null,
           },
         ),
         MAX_TEXT_IN_WAITING_CHATS,
       ),
+  }),
+
+  tool({
+    name: "messages_status",
+    hints: READS,
+    output: messagesStatusOutput,
+    title: "Check a sent message",
+    description:
+      "Check a send by messageId on its original device before considering a retry. PENDING and SENDING are in progress. UNCERTAIN may already have arrived. SERVER_ACK means provider acceptance. DELIVERY_ACK, READ or PLAYED confirm delivery. Inspect failures and the chat before any new send. This never sends or marks a chat read.",
+    readOnly: true,
+    properties: {
+      messageId: {
+        type: "string",
+        format: "uuid",
+        description:
+          "Pingo messageId returned by the send, not the provider id or actionId.",
+      },
+    },
+    required: ["messageId"],
+    args: MessageByIdArgsSchema,
+    run: async ({ messageId }, { access, pick }) => {
+      const { id } = await pick();
+      return untrusted(
+        await container
+          .resolve(GetSentMessageUseCase)
+          .execute(access.accountId, id, messageId),
+      );
+    },
   }),
 
   tool({
@@ -652,7 +742,7 @@ export const WHATSAPP_TOOLS: WhatsAppTool[] = [
       },
     },
     required: ["messageId"],
-    args: DownloadMediaArgsSchema,
+    args: MessageByIdArgsSchema,
     run: async ({ messageId }, { access, pick }) => {
       const media = await openMedia(access, await pick(), messageId);
       const mimeType = media.mimeType.split(";")[0]!.trim().toLowerCase();

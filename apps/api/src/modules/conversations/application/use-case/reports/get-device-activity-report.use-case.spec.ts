@@ -44,6 +44,13 @@ describe("GetDeviceActivityReportUseCase", () => {
     );
   });
 
+  it("excludes unauthorized channels even by explicit id", async () => {
+    const args = { ...period, types: ["INSTAGRAM"] as const };
+    expect(await sut.execute(ACCOUNT, args)).toMatchObject({ devices: [] });
+    await expect(
+      sut.execute(ACCOUNT, { ...args, deviceId: "d1" }),
+    ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
+  });
   it("counts chats and messages per day of the time zone, per device", async () => {
     // 02:30 UTC of the 11th is still the 10th in São Paulo.
     said("ana@lid", "2026-01-10T15:00:00Z");

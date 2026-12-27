@@ -3,9 +3,11 @@ import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
 import { notACarrier } from "@core/database/reaction-carrier";
 import type {
+  InboxFilter,
+  ReportScope,
   DailyActivity,
   DailyActivityQuery,
-  ReportPeriod,
+  ResponseTimeQuery,
   ResponseTimes,
   ResponseTimeStats,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -25,11 +27,29 @@ const countsInReports = (alias: "m"): Prisma.Sql => Prisma.sql`
  *  index `(device_id, occurred_at, id)`. */
 const reportDevices = (
   accountId: string,
-  deviceId: string | undefined,
-): Prisma.Sql =>
-  deviceId
-    ? Prisma.sql`(SELECT id FROM device WHERE account_id = ${accountId} AND id = ${deviceId})`
-    : Prisma.sql`(SELECT id FROM device WHERE account_id = ${accountId})`;
+  { deviceId, types }: ReportScope,
+): Prisma.Sql => Prisma.sql`(SELECT id FROM device WHERE account_id = ${accountId} AND NOT is_notifier
+  ${deviceId ? Prisma.sql`AND id=${deviceId}` : Prisma.empty}
+  ${types ? Prisma.sql`AND type::text = ANY(${[...types]}::text[])` : Prisma.empty})`;
+
+export const isWith = (assignee: InboxFilter["assignee"]): Prisma.Sql => {
+  switch (assignee) {
+    case undefined:
+      return Prisma.empty;
+    case "user":
+      return Prisma.sql`AND c.assignee_user_id IS NOT NULL`;
+    case "agent":
+      return Prisma.sql`AND c.assignee_agent_id IS NOT NULL`;
+    case "both":
+      return Prisma.sql`AND (c.assignee_user_id IS NOT NULL OR c.assignee_agent_id IS NOT NULL)`;
+    case "none":
+      return Prisma.sql`AND c.assignee_user_id IS NULL AND c.assignee_agent_id IS NULL`;
+    default:
+      return "userId" in assignee
+        ? Prisma.sql`AND c.assignee_user_id = ${assignee.userId}`
+        : Prisma.sql`AND c.assignee_agent_id = ${assignee.agentId}`;
+  }
+};
 
 interface ResponseTimeRow {
   device_id: string | null;
@@ -38,6 +58,8 @@ interface ResponseTimeRow {
   waiting: number;
   average: number | null;
   median: number | null;
+  p90: number | null;
+  within_target: number | null;
 }
 
 const statsOf = (row: ResponseTimeRow | undefined): ResponseTimeStats => ({
@@ -45,15 +67,18 @@ const statsOf = (row: ResponseTimeRow | undefined): ResponseTimeStats => ({
   waiting: row?.waiting ?? 0,
   averageSeconds: row?.average ?? null,
   medianSeconds: row?.median ?? null,
+  p90Seconds: row?.p90 ?? null,
+  withinTarget: row?.within_target ?? null,
 });
 
 export async function responseTimes(
   accountId: string,
-  { from, to, deviceId }: ReportPeriod & { deviceId?: string | undefined },
+  { from, to, deviceId, types, targetSeconds, assignee }: ResponseTimeQuery,
 ): Promise<ResponseTimes> {
   try {
-    // A turn is a run of messages of one side; the start of the next turn
-    // of a chat is the answer to this one.
+    // Window only the requested period. For each chat the first inbound may
+    // continue an older wait, and the last turn may be answered later. Only
+    // those edges need an indexed (chat_id, occurred_at, id) lookup.
     const rows = await bounded(
       (tx) => tx.$queryRaw<ResponseTimeRow[]>`
         WITH counted AS (
@@ -62,33 +87,50 @@ export async function responseTimes(
           FROM message m
           JOIN chat c ON c.id = m.chat_id
           WHERE m.account_id = ${accountId}
-            AND m.device_id IN ${reportDevices(accountId, deviceId)}
+            AND m.device_id IN ${reportDevices(accountId, { deviceId, types })}
             AND m.occurred_at >= ${from}::timestamp
+            AND m.occurred_at < ${to}::timestamp
             AND c.account_id = ${accountId}
             AND c.deleted_at IS NULL
             AND NOT c.is_group
+            ${isWith(assignee)}
             AND ${countsInReports("m")}
           WINDOW turn AS (PARTITION BY m.chat_id ORDER BY m.occurred_at, m.id)
         ),
         turns AS (
-          SELECT device_id, type, occurred_at,
+          SELECT device_id, chat_id, type, previous, occurred_at,
                  lead(occurred_at) OVER (
                    PARTITION BY chat_id ORDER BY occurred_at, id) AS answered_at
           FROM counted
           WHERE previous IS DISTINCT FROM type
         ),
-        waits AS (
+        waits AS MATERIALIZED (
           SELECT device_id,
-                 EXTRACT(EPOCH FROM answered_at - occurred_at)::float8 AS seconds
+                 EXTRACT(EPOCH FROM COALESCE(answered_at, (
+                   SELECT m.occurred_at FROM message m
+                   WHERE m.account_id = ${accountId} AND m.chat_id = turns.chat_id
+                     AND m.occurred_at >= ${to}::timestamp AND m.type = 'OUTBOUND'
+                     AND ${countsInReports("m")}
+                   ORDER BY m.occurred_at, m.id LIMIT 1
+                 )) - occurred_at)::float8 AS seconds
           FROM turns
-          WHERE type = 'INBOUND' AND occurred_at < ${to}::timestamp
+          WHERE type = 'INBOUND' AND (previous IS NOT NULL OR (
+            SELECT m.type FROM message m
+            WHERE m.account_id = ${accountId} AND m.chat_id = turns.chat_id
+              AND m.occurred_at < ${from}::timestamp AND ${countsInReports("m")}
+            ORDER BY m.occurred_at DESC, m.id DESC LIMIT 1
+          ) IS DISTINCT FROM 'INBOUND')
         )
         SELECT device_id,
                (GROUPING(device_id) = 1) AS is_total,
                count(seconds)::int AS answered,
                (count(*) - count(seconds))::int AS waiting,
                avg(seconds)::float8 AS average,
-               (percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds))::float8 AS median
+               (percentile_cont(0.5) WITHIN GROUP (ORDER BY seconds))::float8 AS median,
+               percentile_cont(0.9) WITHIN GROUP (ORDER BY seconds) AS p90,
+               CASE WHEN ${targetSeconds ?? null}::int IS NOT NULL THEN
+                 count(*) FILTER (WHERE seconds <= ${targetSeconds ?? null}::int)::int
+               END AS within_target
         FROM waits
         GROUP BY GROUPING SETS ((device_id), ())
         ORDER BY device_id`,
@@ -108,7 +150,7 @@ export async function responseTimes(
 
 export async function dailyActivity(
   accountId: string,
-  { from, to, timeZone, deviceId }: DailyActivityQuery,
+  { from, to, timeZone, deviceId, types }: DailyActivityQuery,
 ): Promise<DailyActivity[]> {
   try {
     // `occurred_at` is UTC without a zone. Grouped by position: the day's
@@ -125,7 +167,7 @@ export async function dailyActivity(
         FROM message m
         JOIN chat c ON c.id = m.chat_id
         WHERE m.account_id = ${accountId}
-          AND m.device_id IN ${reportDevices(accountId, deviceId)}
+          AND m.device_id IN ${reportDevices(accountId, { deviceId, types })}
           AND m.occurred_at >= ${from}::timestamp
           AND m.occurred_at < ${to}::timestamp
           AND c.account_id = ${accountId}

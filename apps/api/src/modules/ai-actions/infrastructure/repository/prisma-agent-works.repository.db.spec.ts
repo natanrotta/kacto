@@ -88,6 +88,110 @@ describe.skipIf(noTestDatabase)("the works of an agent (Postgres)", () => {
   });
   afterEach(() => device.remove());
 
+  it("keeps CRM events when the connection has no chat channels, respecting modules and quarantine", async () => {
+    await prisma.account_feature.createMany({
+      data: [{ account_id: queue.accountId, key: "PIPELINE" }],
+      skipDuplicates: true,
+    });
+    const work = await gather(deal());
+    const [eventId] = await works.eventIds(queue, work.id);
+    await prisma.account_event.update({
+      where: { id: eventId! },
+      data: { seq: 1 },
+    });
+    expect(
+      await works.eventPage(queue, work.id, 0, 10, ["PIPELINE"]),
+    ).toMatchObject({ ids: [eventId] });
+    expect(await works.eventPage(queue, work.id, 0, 10, [])).toMatchObject({
+      ids: [],
+    });
+    await prisma.account_event.update({
+      where: { id: eventId! },
+      data: { disposition: "quarantined" },
+    });
+    expect(
+      await works.eventPage(queue, work.id, 0, 10, ["PIPELINE"]),
+    ).toMatchObject({ ids: [] });
+  });
+
+  it("reports visible works of the agent created in a half-open period and scopes details", async () => {
+    const first = await gather(deal());
+    const second = await gather(deal());
+    await gather(deal(), { agentId: await addAgent() });
+    const from = new Date("2026-01-01T00:00:00Z");
+    const to = new Date("2026-01-02T00:00:00Z");
+    await prisma.agent_work.update({
+      where: { id: first.id },
+      data: {
+        created_at: from,
+        status: "done",
+        finished_at: new Date(+from + 12000),
+        confirmed_at: new Date(+from + 12000),
+      },
+    });
+    await prisma.agent_work.update({
+      where: { id: second.id },
+      data: { created_at: to },
+    });
+    const modules: PlatformFeature[] = ["PIPELINE"];
+    const query = { ...queue, from, to, modules };
+    expect(await works.count({ ...queue, modules })).toEqual({
+      waiting: 1,
+      withAgent: 0,
+    });
+    expect(await works.count({ ...queue, modules: [] })).toEqual({
+      waiting: 0,
+      withAgent: 0,
+    });
+    const team = await works.teamReport({
+      ...query,
+      agentIds: [queue.agentId],
+    });
+    expect(team.total).toEqual(await works.report(query));
+    expect(team.agents).toMatchObject([
+      { agentId: queue.agentId, confirmed: 1, total: 1 },
+    ]);
+    expect(await works.teamReport({ ...query, agentIds: [] })).toMatchObject({
+      total: { total: 0 },
+      agents: [],
+    });
+    expect(
+      await works.teamReport({
+        ...query,
+        agentIds: [queue.agentId],
+        modules: [],
+      }),
+    ).toMatchObject({ total: { total: 0 }, agents: [{ total: 0 }] });
+    expect(await works.report(query)).toMatchObject({
+      total: 1,
+      done: 1,
+      confirmed: 1,
+      waiting: 0,
+      oldestOpenAt: null,
+      medianConfirmationSeconds: 12,
+    });
+    expect(
+      await works.report({ ...query, to: new Date(+to + 1) }),
+    ).toMatchObject({ total: 2, waiting: 1, oldestOpenAt: to });
+    for (const change of [
+      { modules: [] },
+      { agentId: randomUUID() },
+      { accountId: randomUUID() },
+    ]) {
+      expect(await works.report({ ...query, ...change })).toMatchObject({
+        total: 0,
+        medianConfirmationSeconds: null,
+      });
+    }
+    expect(await works.attempts(queue, first.id, 5, undefined, [])).toBeNull();
+    expect(
+      await works.executions(queue, first.id, 5, undefined, []),
+    ).toBeNull();
+    expect(
+      await works.executions(queue, first.id, 5, undefined, modules),
+    ).toEqual([]);
+  });
+
   it("a work is given only as it was read, so no event is left behind", async () => {
     const subject = deal();
     await gather(subject);

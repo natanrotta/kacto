@@ -13,6 +13,10 @@ import type {
   StageMoveCount,
 } from "@modules/activity/domain/repository/account-events-repository.interface";
 
+const older = (row: Row, before: ContactEventsFilter["before"]) =>
+  !before ||
+  row.occurredAt < before.at ||
+  (+row.occurredAt === +before.at && row.id > before.id);
 type Row = Omit<AccountEventProps, "author" | "pipelineName">;
 
 /** In-memory log for specs. `authors` are the names a read joins, by the id
@@ -55,20 +59,32 @@ export class InMemoryAccountEventsRepository implements IAccountEventsRepository
     accountId: string,
     dealId: string,
     limit: number,
+    filter?: Omit<ContactEventsFilter, "limit">,
   ): Promise<AccountEvent[]> {
-    return this.list(accountId, (row) => row.dealId === dealId, limit);
+    return this.list(
+      accountId,
+      (row) =>
+        row.dealId === dealId &&
+        (!filter ||
+          (older(row, filter.before) &&
+            filter.types.includes(row.type) &&
+            (!("channel" in row.payload) ||
+              filter.channels.includes(row.payload.channel as DeviceType)))),
+      limit,
+    );
   }
 
   async listByContact(
     accountId: string,
     contactId: string,
-    { types, channels, limit }: ContactEventsFilter,
+    { types, channels, limit, before }: ContactEventsFilter,
   ): Promise<AccountEvent[]> {
     const isPerson = (id: string | null | undefined): boolean =>
       id === contactId || (!!id && isPerson(this.mergedInto.get(id)));
     return this.list(
       accountId,
       (row) =>
+        older(row, before) &&
         isPerson(row.contactId) &&
         types.includes(row.type) &&
         (!("channel" in row.payload) ||
@@ -81,6 +97,7 @@ export class InMemoryAccountEventsRepository implements IAccountEventsRepository
     accountId: string,
     { from, to }: { from: Date; to: Date },
     limit: number,
+    stageIds?: string[],
   ): Promise<StageMoveCount[]> {
     const moves = new Map<
       string,
@@ -99,6 +116,12 @@ export class InMemoryAccountEventsRepository implements IAccountEventsRepository
         continue;
       }
       const payload = row.payload as AccountEventPayloads["deal.stage_moved"];
+      if (
+        stageIds &&
+        (!stageIds.includes(payload.fromStageId) ||
+          !stageIds.includes(payload.toStageId))
+      )
+        continue;
       const key = `${payload.fromStageId} ${payload.toStageId}`;
       const move = moves.get(key) ?? { ...payload, deals: 0, seen: new Set() };
       moves.set(key, move);

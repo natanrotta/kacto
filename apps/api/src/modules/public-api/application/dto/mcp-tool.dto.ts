@@ -53,6 +53,8 @@ export const ListChatsArgsSchema = z
   .object({
     deviceId,
     filter: z.enum(INBOX_TABS).default("all"),
+    reply: z.enum(["waiting", "sent"]).optional(),
+    window: z.enum(["open", "closed"]).optional(),
     search: z.string().trim().min(1).max(100).optional(),
     from: instant.optional(),
     to: instant.optional(),
@@ -77,7 +79,13 @@ export const TranscriptArgsSchema = z
 export const GetMessagesArgsSchema = ListMessagesDTOSchema.extend({
   chatJid: chatRefField,
   deviceId,
-}).strict();
+})
+  .strict()
+  .refine(
+    ({ before, after, around }) =>
+      [before, after, around].filter((v) => v !== undefined).length <= 1,
+    "Use only one of before, after or around",
+  );
 export const SearchMessagesArgsSchema = SearchMessagesDTOSchema.extend({
   chatJid: chatRefField.optional(),
   deviceId,
@@ -91,7 +99,7 @@ export const WaitingChatsArgsSchema = ListWaitingChatsDTOSchema.extend({
 export const NoReplyNeededArgsSchema = DismissWaitingChatDTOSchema.extend({
   deviceId,
 }).strict();
-export const DownloadMediaArgsSchema = z
+export const MessageByIdArgsSchema = z
   .object({ deviceId, messageId: z.string().uuid() })
   .strict();
 export const MarkReadArgsSchema = z

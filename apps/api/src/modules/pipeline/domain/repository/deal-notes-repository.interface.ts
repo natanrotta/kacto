@@ -16,6 +16,7 @@ export interface IDealNotesRepository {
     accountId: string,
     dealIds: string[],
     limit: number,
+    before?: { at: Date; id: string },
   ): Promise<DealNote[]>;
   /** The ones of these ids the deal has, in no order. */
   findByIds(

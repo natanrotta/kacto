@@ -247,6 +247,52 @@ describe("CHANNELS_TOOLS", () => {
     expect(textOf(answer)).not.toMatch(/policy|actions|Oi \{\{1\}\}/);
   });
 
+  it.each(["devices_list", "account_overview"])(
+    "limits %s to accessible device types",
+    async (name) => {
+      const visible = await configured();
+      const hidden = world.seedOfficial();
+      const answer = await CHANNELS_TOOLS.find((t) => t.name === name)!.run(
+        {},
+        {
+          access: {
+            accountId: ACCOUNT,
+            tokenId: "t",
+            agentAccess: "all",
+            agentIds: [],
+            features: ["PUBLIC_API", "MCP", "DEVICES", "WHATSAPP_QR"],
+          },
+          agent: null,
+          signal: new AbortController().signal,
+        },
+      );
+      expect(textOf(answer)).toContain(visible.id);
+      expect(textOf(answer)).not.toContain(hidden.id);
+    },
+  );
+
+  it("loads only sections readable with this token", async () => {
+    await configured();
+    const answer = await CHANNELS_TOOLS.find(
+      (t) => t.name === "account_overview",
+    )!.run(
+      {},
+      {
+        access: {
+          accountId: ACCOUNT,
+          tokenId: "t",
+          agentAccess: "all",
+          agentIds: [],
+          features: ["PUBLIC_API", "MCP", "PIPELINE"],
+        },
+        agent: null,
+        signal: new AbortController().signal,
+      },
+    );
+    expect(dataOf(answer)).toEqual({ pipelineGroups: expect.any(Array) });
+    expect(world.waTemplates.listByAccount).not.toHaveBeenCalled();
+  });
+
   it("caps the long lists of the overview and says how many there are", async () => {
     for (let n = 0; n < 60; n++) {
       world.tags.seed({ accountId: ACCOUNT, label: `Tag ${n}` });

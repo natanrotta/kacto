@@ -15,8 +15,10 @@ export async function reportDevices(
   devices: IDevicesRepository,
   accountId: string,
   deviceId: string | undefined,
+  types?: readonly DeviceType[],
 ): Promise<ReportDevice[]> {
   const found = (await devices.list(accountId))
+    .filter((device) => !types || types.includes(device.type))
     .filter((device) => !deviceId || device.id === deviceId)
     .map((device): ReportDevice => ({
       deviceId: device.id,

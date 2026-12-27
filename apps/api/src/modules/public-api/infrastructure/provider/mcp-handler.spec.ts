@@ -1,3 +1,7 @@
+import { container } from "tsyringe";
+import { DI_TOKENS } from "@core/container/tokens";
+import { mockAgentWorksRepository } from "@modules/ai-actions/test/mock-agent-works.repository";
+import { availableCapacity } from "@test/work-capacity";
 import { READS } from "@modules/public-api/application/service/tool-hints";
 import { AI_ACTION_KINDS } from "@pingo/shared-types";
 import { z } from "zod";
@@ -89,6 +93,11 @@ describe("runTool", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("refuses a direct call to a tool outside the requested catalog", async () => {
+    const result = await execute({ agent, access, profile: "analytics" });
+    expect(result.isError).toBe(true);
+    expect(run).not.toHaveBeenCalled();
+  });
   it("runs a tool that writes as the agent of the connection", async () => {
     run.mockResolvedValue([{ type: "text", text: "sent" }]);
     expect(await write({ access, agent })).toEqual({
@@ -220,6 +229,10 @@ describe("createWhatsAppMcpHandler", () => {
   const AGENT_READS = [
     "actions_get",
     "actions_list",
+    "bulk_operations_get",
+    "work_attempts",
+    "work_executions",
+    "reports_agent_work",
     "my_work",
     "work_events",
     "work_list",
@@ -269,12 +282,16 @@ describe("createWhatsAppMcpHandler", () => {
       tools.map(() => true),
     );
     const names = tools.map((tool) => tool.name);
-    expect(names).toEqual(expect.arrayContaining([...READS, ...AGENT_READS]));
-    for (const name of WRITES) expect(names).not.toContain(name);
+    expect(names).toEqual(expect.arrayContaining(READS));
+    for (const name of [...WRITES, ...AGENT_READS])
+      expect(names).not.toContain(name);
   });
 
   it("offers every tool to an agent, each write of the conversations once", async () => {
     const tools = await fetchTools({ access, agent });
+    expect(
+      tools.find((t) => t.name === "chats_waiting")?.annotations?.readOnlyHint,
+    ).toBe(false);
     const writes = tools
       .filter((tool) => tool.annotations?.readOnlyHint === false)
       .map((tool) => tool.name);
@@ -286,6 +303,47 @@ describe("createWhatsAppMcpHandler", () => {
     );
     // No tool keeps the names of before the catalog.
     expect(names.filter((name) => name.startsWith("whatsapp_"))).toEqual([]);
+  });
+
+  it("offers compact catalogs without granting a new permission or action", async () => {
+    const full = await fetchTools({ agent, access });
+    for (const profile of [
+      "analytics",
+      "queue",
+      "inbox",
+      "crm",
+      "campaigns",
+    ] as const) {
+      const tools = await fetchTools({ access, agent, profile });
+      expect(JSON.stringify(tools).length).toBeLessThan(
+        JSON.stringify(full).length * 0.65,
+      );
+      if (profile === "analytics" || profile === "queue")
+        expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    }
+    expect(
+      await listTools({ agent, access, profile: "analytics" }, true),
+    ).toContain("reports_team");
+    expect(
+      await listTools({
+        agent,
+        access: { ...access, features: ["PUBLIC_API", "MCP", "PIPELINE"] },
+        profile: "analytics",
+      }),
+    ).not.toContain("reports_team");
+    expect(
+      await listTools({ agent: null, access, profile: "inbox" }),
+    ).not.toContain("messages_send");
+    expect(await listTools({ agent, access, profile: "full" })).toEqual(
+      full.map((t) => t.name),
+    );
+    expect(
+      await list("prompts/list", { agent, access, profile: "analytics" }),
+    ).toMatchObject({
+      prompts: expect.not.arrayContaining([
+        expect.objectContaining({ name: "answer_waiting" }),
+      ]),
+    });
   });
 
   it("gives every tool a name of its own", async () => {
@@ -354,6 +412,12 @@ describe("createWhatsAppMcpHandler", () => {
         },
       }),
       {
+        authInfo: {
+          token: "",
+          clientId: "t",
+          scopes: [],
+          extra: { identity: { access, agent } },
+        },
         parsedBody: {
           jsonrpc: "2.0",
           id: 1,
@@ -385,6 +449,123 @@ describe("createWhatsAppMcpHandler", () => {
       expect(text).toContain(word);
     }
     expect(text).not.toMatch(/whatsapp_[a-z]/);
+  });
+
+  it("only recommends the tools a restricted connection can actually call", async () => {
+    const identity: McpIdentity = {
+      agent: null,
+      access: { ...access, features: ["PUBLIC_API", "MCP", "PIPELINE"] },
+    };
+    const names = await listTools(identity);
+    expect(names).toContain("account_overview");
+    expect(names).not.toContain("work_attempts");
+    const init = await list("initialize", identity, false, {
+      protocolVersion: "2025-11-25",
+      capabilities: {},
+      clientInfo: { name: "spec", version: "1" },
+    });
+    expect(init["instructions"]).toContain("Read-only");
+    expect(init["instructions"]).toContain("account_overview");
+    expect(init["instructions"]).not.toContain("work_next");
+    expect(init["instructions"]).not.toContain("messages_send");
+  });
+
+  it("serves a validated structured queue report through tools/call", async () => {
+    const works = mockAgentWorksRepository();
+    works.report.mockResolvedValue({
+      total: 2,
+      done: 1,
+      confirmed: 1,
+      delivered: 1,
+      waiting: 0,
+      sending: 0,
+      oldestOpenAt: new Date(0),
+      medianConfirmationSeconds: 12,
+      failed: 0,
+      noAnswer: 0,
+      discarded: 0,
+    });
+    container.registerInstance(DI_TOKENS.AgentWorksRepository, works);
+    container.registerInstance(DI_TOKENS.WorkCapacity, availableCapacity);
+    try {
+      const result = await list("tools/call", { access, agent }, false, {
+        name: "reports_agent_work",
+        arguments: { from: "2026-03-01T00:00:00Z", to: "2026-03-02T00:00:00Z" },
+      });
+      expect(result).toMatchObject({
+        structuredContent: {
+          data: {
+            total: 2,
+            open: 1,
+            confirmationRate: 0.5,
+            oldestOpenAt: "1970-01-01T00:00:00.000Z",
+          },
+        },
+      });
+      expect(works.report).toHaveBeenCalledWith(
+        expect.objectContaining({
+          agentId: agent.id,
+          accountId: access.accountId,
+        }),
+      );
+    } finally {
+      container.clearInstances();
+    }
+  });
+
+  it("applies the credential scope to a team report and validates both result levels", async () => {
+    const works = mockAgentWorksRepository();
+    const stats = {
+      total: 3,
+      done: 1,
+      confirmed: 1,
+      waiting: 0,
+      sending: 1,
+      delivered: 1,
+      oldestOpenAt: new Date(1),
+      medianConfirmationSeconds: 12,
+      failed: 0,
+      noAnswer: 0,
+      discarded: 0,
+    };
+    works.teamReport.mockResolvedValue({
+      total: stats,
+      agents: [{ ...stats, agentId: agent.id, name: "Ana", active: true }],
+    });
+    container.registerInstance(DI_TOKENS.AgentWorksRepository, works);
+    container.registerInstance(DI_TOKENS.WorkCapacity, availableCapacity);
+    try {
+      const result = await list(
+        "tools/call",
+        {
+          access: { ...access, agentAccess: "selected", agentIds: [agent.id] },
+          agent: null,
+          profile: "analytics",
+        },
+        false,
+        {
+          name: "reports_team",
+          arguments: {
+            from: "2026-03-01T00:00:00Z",
+            to: "2026-03-02T00:00:00Z",
+          },
+        },
+      );
+      expect(result).toMatchObject({
+        structuredContent: {
+          data: {
+            scope: "selected",
+            total: { confirmationRate: 1 / 3, open: 2 },
+            agents: [{ agentId: agent.id, open: 2, confirmationRate: 1 / 3 }],
+          },
+        },
+      });
+      expect(works.teamReport).toHaveBeenCalledWith(
+        expect.objectContaining({ agentIds: [agent.id], accountId: "a" }),
+      );
+    } finally {
+      container.clearInstances();
+    }
   });
 
   it("offers nothing without an identity", async () => {

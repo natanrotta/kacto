@@ -21,9 +21,17 @@ export class InMemoryPipelineStagesRepository implements IPipelineStagesReposito
     accountId: string,
     pipelineId: string,
   ): Promise<PipelineStage[]> {
+    return this.listByPipelines(accountId, [pipelineId]);
+  }
+
+  async listByPipelines(
+    accountId: string,
+    pipelineIds: string[],
+  ): Promise<PipelineStage[]> {
     return [...this.rows.values()]
       .filter(
-        (row) => row.accountId === accountId && row.pipelineId === pipelineId,
+        (row) =>
+          row.accountId === accountId && pipelineIds.includes(row.pipelineId),
       )
       .sort((a, b) => a.position - b.position)
       .map((row) => new PipelineStage(row));
@@ -31,12 +39,12 @@ export class InMemoryPipelineStagesRepository implements IPipelineStagesReposito
 
   async countDeals(
     accountId: string,
-    pipelineId: string,
+    pipelineId: string | string[],
   ): Promise<Map<string, number>> {
+    const ids = new Set(Array.isArray(pipelineId) ? pipelineId : [pipelineId]);
     const counts = new Map<string, number>();
     for (const deal of this.deals?.rows.values() ?? []) {
-      if (deal.accountId !== accountId || deal.pipelineId !== pipelineId)
-        continue;
+      if (deal.accountId !== accountId || !ids.has(deal.pipelineId)) continue;
       counts.set(deal.stageId, (counts.get(deal.stageId) ?? 0) + 1);
     }
     return counts;

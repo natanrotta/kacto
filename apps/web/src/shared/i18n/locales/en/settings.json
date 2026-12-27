@@ -305,6 +305,16 @@
     "mcpAgent": "Choose the agent that will connect:",
     "agent": "Agent",
     "noAgents": "No agents yet. Replace the example with the ID you want: with a token of all agents, it is created on the first connection.",
+    "profileLabel": "Tool profile",
+    "profileHint": "Choose a smaller catalog for the agent’s task. Permissions stay the same.",
+    "profiles": {
+      "full": "Full",
+      "analytics": "Analytics · read only",
+      "inbox": "Inbox",
+      "crm": "CRM and sales",
+      "queue": "Agent queue · read only",
+      "campaigns": "Campaigns"
+    },
     "agentPlaceholder": "my-agent"
   },
   "oauthConsent": {

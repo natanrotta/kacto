@@ -38,9 +38,16 @@ export class PrismaPipelineStagesRepository implements IPipelineStagesRepository
     accountId: string,
     pipelineId: string,
   ): Promise<PipelineStage[]> {
+    return this.listByPipelines(accountId, [pipelineId]);
+  }
+
+  async listByPipelines(
+    accountId: string,
+    pipelineIds: string[],
+  ): Promise<PipelineStage[]> {
     try {
       const rows = await prisma.pipeline_stage.findMany({
-        where: { account_id: accountId, pipeline_id: pipelineId },
+        where: { account_id: accountId, pipeline_id: { in: pipelineIds } },
         orderBy: { position: "asc" },
       });
       return rows.map(pipelineStageToEntity);
@@ -51,12 +58,17 @@ export class PrismaPipelineStagesRepository implements IPipelineStagesRepository
 
   async countDeals(
     accountId: string,
-    pipelineId: string,
+    pipelineId: string | string[],
   ): Promise<Map<string, number>> {
     try {
       const rows = await prisma.deal.groupBy({
         by: ["stage_id"],
-        where: { account_id: accountId, pipeline_id: pipelineId },
+        where: {
+          account_id: accountId,
+          pipeline_id: Array.isArray(pipelineId)
+            ? { in: pipelineId }
+            : pipelineId,
+        },
         _count: { _all: true },
       });
       return new Map(rows.map((row) => [row.stage_id, row._count._all]));

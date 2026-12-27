@@ -37,6 +37,9 @@ export interface ResponseTimeStats {
   waiting: number;
   averageSeconds: number | null;
   medianSeconds: number | null;
+  p90Seconds: number | null;
+  /** Answered at or below the requested threshold, null without a target. */
+  withinTarget: number | null;
 }
 
 export interface ResponseTimes {
@@ -45,8 +48,18 @@ export interface ResponseTimes {
   byDevice: (ResponseTimeStats & { deviceId: string })[];
 }
 
-export interface UnansweredFilter {
+export interface ReportScope {
   deviceId?: string | undefined;
+  /** Supplied by the connection, never a tool argument. Empty means none. */
+  types?: readonly DeviceType[] | undefined;
+}
+
+export interface ResponseTimeQuery extends ReportPeriod, ReportScope {
+  assignee?: InboxAssigneeFilter | undefined;
+  targetSeconds?: number | undefined;
+}
+
+export interface UnansweredFilter extends ReportScope {
   /** Only the chats that wait since a moment of this period. */
   since?: Partial<ReportPeriod> | undefined;
   assignee?: AssigneeFilter | undefined;
@@ -61,10 +74,9 @@ export interface UnansweredChats {
   chats: ChatPreview[];
 }
 
-export interface DailyActivityQuery extends ReportPeriod {
+export interface DailyActivityQuery extends ReportPeriod, ReportScope {
   /** An IANA name: where each day begins. */
   timeZone: string;
-  deviceId?: string | undefined;
 }
 
 /** One day of one device. A day with no message has no row. */
@@ -181,6 +193,8 @@ export interface IConversationsRepository {
     accountId: string,
     contactId: string,
     limit: number,
+    types?: readonly DeviceType[],
+    before?: { at: Date | null; id: string },
   ): Promise<Chat[]>;
   /** `phone` is digits only. */
   findChatByPhone(
@@ -312,15 +326,14 @@ export interface IConversationsRepository {
   /**
    * The time to the first answer, in the chats with a person (no group, no
    * deleted chat). A wait begins at the first message a person sends after
-   * one of ours, or with none before it in the period, and ends at our next
+   * one of ours, or the first stored inbound, and ends at our next
    * message, sent by anyone (dashboard, agent, phone) and not failed. A
    * reaction, a system notice and a comment or a mention of a post neither
-   * wait nor answer. Only what was stored since `from` is read: a wait that
-   * began before the period counts from its first message inside it.
+   * wait nor answer. A wait that began before the period is excluded.
    */
   responseTimes(
     accountId: string,
-    query: ReportPeriod & { deviceId?: string | undefined },
+    query: ResponseTimeQuery,
   ): Promise<ResponseTimes>;
   /** The live chats where a person waits for an answer (`chat.waiting_since`,
    *  as the "waiting" tab of the inbox), the longest wait first. */

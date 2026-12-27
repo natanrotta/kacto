@@ -93,10 +93,13 @@ const responseTimeStats = record({
   waiting: number,
   averageSeconds: nullable(number),
   medianSeconds: nullable(number),
+  p90Seconds: nullable(number),
+  withinTarget: nullable(number),
 });
-const responseTimeReport = record({
+const responseFields = {
   from: text,
   to: text,
+  targetSeconds: nullable(number),
   total: responseTimeStats,
   devices: list(
     record({
@@ -107,8 +110,14 @@ const responseTimeReport = record({
       waiting: number,
       averageSeconds: nullable(number),
       medianSeconds: nullable(number),
+      p90Seconds: nullable(number),
+      withinTarget: nullable(number),
     }),
   ),
+};
+const responseTimeReport = record({
+  ...responseFields,
+  comparison: optional(record({ ...responseFields, delta: responseTimeStats })),
 });
 const unansweredChat = record({
   chatId: text,
@@ -159,6 +168,7 @@ const pipelineReportEntry = record({
     record({ reason: nullable(text), deals: number, valueCents: number }),
   ),
   moves: list(pipelineReportMove),
+  lostReasonsTruncated: flag,
 });
 const pipelineReport = record({
   from: text,
@@ -166,6 +176,11 @@ const pipelineReport = record({
   won: dealTotals,
   lost: dealTotals,
   pipelines: list(pipelineReportEntry),
+  pipelineCount: number,
+  movesTruncated: flag,
+  created: number,
+  open: dealTotals,
+  winRate: nullable(number),
   hasMore: flag,
 });
 const campaignTotals = record({
@@ -203,6 +218,8 @@ const emailCampaignResults = record({
   rates,
 });
 const emailCampaignsReport = record({
+  nextCursor: nullable(text),
+  totalsScope: text,
   from: text,
   to: text,
   campaigns: number,
@@ -270,6 +287,72 @@ export const emailTemplatesListOutput = list(
     updatedAt: text,
   }),
 );
+const outcomeFields = {
+  created: number,
+  open: number,
+  won: number,
+  lost: number,
+  conversionRate: nullable(number),
+  winRate: nullable(number),
+};
+export const reportsConversionOutput = record({
+  from: text,
+  to: text,
+  pipelineId: nullable(text),
+  groupBy: text,
+  total: record(outcomeFields),
+  groups: list(record({ key: text, label: nullable(text), ...outcomeFields })),
+  nextCursor: nullable(text),
+});
+export const reportsStageTimeOutput = record({
+  from: text,
+  to: text,
+  pipelineId: text,
+  unmatchedExits: number,
+  stages: list(
+    record({
+      stageId: text,
+      name: text,
+      exits: number,
+      won: number,
+      lost: number,
+      medianSeconds: nullable(number),
+      p90Seconds: nullable(number),
+      open: number,
+      medianOpenSeconds: nullable(number),
+      oldestOpenSeconds: nullable(number),
+    }),
+  ),
+});
+const workFields = {
+  total: number,
+  waiting: number,
+  sending: number,
+  delivered: number,
+  open: number,
+  done: number,
+  confirmed: number,
+  failed: number,
+  noAnswer: number,
+  discarded: number,
+  oldestOpenAt: nullable(text),
+  medianConfirmationSeconds: nullable(number),
+  confirmationRate: nullable(number),
+};
+export const reportsAgentWorkOutput = record({
+  from: text,
+  to: text,
+  ...workFields,
+});
+export const reportsTeamOutput = record({
+  from: text,
+  to: text,
+  scope: text,
+  total: record(workFields),
+  agents: list(
+    record({ agentId: text, name: text, active: flag, ...workFields }),
+  ),
+});
 export const reportsResponseTimeOutput = responseTimeReport;
 export const reportsUnansweredOutput = unansweredReport;
 export const reportsPipelineOutput = pipelineReport;

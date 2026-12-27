@@ -180,6 +180,12 @@ export interface IDealsRepository {
     limit: number,
     before?: { at: Date; id: string },
   ): Promise<ContactDealDTO[]>;
+  /** The oldest stage entries first across every pipeline. */
+  listOpenByAgent(
+    accountId: string,
+    agentId: string,
+    limit: number,
+  ): Promise<DealCard[]>;
   /** One page of one column of the pipeline, or of the whole pipeline. */
   listColumn(
     accountId: string,
@@ -281,5 +287,6 @@ export interface IDealsRepository {
   report(
     accountId: string,
     period: { from: Date; to: Date },
+    pipelineId?: string,
   ): Promise<DealsReport>;
 }

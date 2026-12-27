@@ -74,6 +74,8 @@ describe("AGENTS_TOOLS", () => {
       ["work_next", false],
       ["work_done", false],
       ["work_events", true],
+      ["work_attempts", true],
+      ["work_executions", true],
       ["work_list", true],
     ]);
     for (const tool of AGENTS_TOOLS) {
@@ -178,8 +180,7 @@ describe("AGENTS_TOOLS", () => {
     let harness: ReturnType<typeof setupActions>;
     let conversations: InMemoryConversationsRepository;
     let scheduled: InMemoryScheduledMessagesRepository;
-    const pipelines = { listSummaries: vi.fn() };
-    const deals = { board: vi.fn(), listColumn: vi.fn() };
+    const deals = { listOpenByAgent: vi.fn() };
     const next = { execute: vi.fn() };
     const finish = { execute: vi.fn() };
     const listWorks = { execute: vi.fn() };
@@ -190,7 +191,7 @@ describe("AGENTS_TOOLS", () => {
       harness = setupActions();
       conversations = new InMemoryConversationsRepository(ACCOUNT);
       scheduled = new InMemoryScheduledMessagesRepository();
-      pipelines.listSummaries.mockResolvedValue([]);
+      deals.listOpenByAgent.mockResolvedValue([]);
       works = mockAgentWorksRepository();
       instances
         .set(TakeNextWorkUseCase, next)
@@ -202,7 +203,6 @@ describe("AGENTS_TOOLS", () => {
         .set(CancelAiActionUseCase, harness.cancel)
         .set(DI_TOKENS.ConversationsRepository, conversations)
         .set(DI_TOKENS.ScheduledMessagesRepository, scheduled)
-        .set(DI_TOKENS.PipelinesRepository, pipelines)
         .set(DI_TOKENS.DealsRepository, deals);
     });
     afterEach(() => instances.clear());
@@ -215,6 +215,8 @@ describe("AGENTS_TOOLS", () => {
       ["work_next", {}],
       ["work_done", { workId: WORK }],
       ["work_events", { workId: WORK }],
+      ["work_attempts", { workId: WORK }],
+      ["work_executions", { workId: WORK }],
       ["work_list", {}],
     ])("%s needs the agent of the connection", async (name, args) => {
       await expect(mine(name, args, null)).rejects.toMatchObject({
@@ -327,43 +329,30 @@ describe("AGENTS_TOOLS", () => {
         chatIdOf("bia@lid"),
         other.id,
       );
-      pipelines.listSummaries.mockResolvedValue([
-        { pipeline: { id: "p-1" }, dealCount: 3 },
-        { pipeline: { id: "p-empty" }, dealCount: 0 },
-      ]);
-      deals.board.mockResolvedValue({
-        byStage: new Map([
-          ["s-1", 1],
-          ["s-2", 0],
-        ]),
-      });
       const at = new Date("2026-12-01T10:00:00.000Z");
-      deals.listColumn.mockResolvedValue({
-        cards: [
-          {
-            id: "deal-1",
-            pipelineId: "p-1",
-            stageId: "s-1",
-            status: "OPEN",
-            stageEnteredAt: at,
-            lostReason: null,
-            closedAt: null,
-            valueCents: 1000,
-            createdAt: at,
-            contact: {
-              id: "c-1",
-              name: "Ana",
-              email: "ana@example.com",
-              phone: "5511999990000",
-              avatarRef: null,
-            },
-            contactTags: [],
-            dealTags: [],
-            assignee: { type: "agent", id: me.id, name: "SDR Bot", color: 0 },
+      deals.listOpenByAgent.mockResolvedValue([
+        {
+          id: "deal-1",
+          pipelineId: "p-1",
+          stageId: "s-1",
+          status: "OPEN",
+          stageEnteredAt: at,
+          lostReason: null,
+          closedAt: null,
+          valueCents: 1000,
+          createdAt: at,
+          contact: {
+            id: "c-1",
+            name: "Ana",
+            email: "ana@example.com",
+            phone: "5511999990000",
+            avatarRef: null,
           },
-        ],
-        next: null,
-      });
+          contactTags: [],
+          dealTags: [],
+          assignee: { type: "agent", id: me.id, name: "SDR Bot", color: 0 },
+        },
+      ]);
       await harness.handoff.execute(agentHandoff({ agent: me }));
 
       const waiting = scheduled.add({
@@ -405,20 +394,11 @@ describe("AGENTS_TOOLS", () => {
         hasMore: false,
       });
 
-      // Only the pipelines and the columns that have a deal of the agent.
-      const filter = { assignee: { agentId: me.id }, statuses: ["OPEN"] };
-      expect(deals.board).toHaveBeenCalledExactlyOnceWith(
+      expect(deals.listOpenByAgent).toHaveBeenCalledExactlyOnceWith(
         ACCOUNT,
-        "p-1",
-        filter,
+        me.id,
+        51,
       );
-      expect(deals.listColumn).toHaveBeenCalledExactlyOnceWith(ACCOUNT, {
-        pipelineId: "p-1",
-        stageId: "s-1",
-        filter,
-        sort: "longestInStage",
-        limit: 50,
-      });
     });
 
     it("my_work is empty for an agent that holds nothing", async () => {
@@ -469,6 +449,34 @@ describe("AGENTS_TOOLS", () => {
       ).rejects.toThrow();
       expect(events).toHaveBeenCalledOnce();
     });
+
+    it.each(["attempts", "executions"])(
+      "pages through %s for the connected agent",
+      async (kind) => {
+        const read = vi.fn().mockResolvedValue({
+          items: [
+            kind === "attempts"
+              ? { id: "one", error: "private webhook detail" }
+              : { id: "one" },
+          ],
+          nextCursor: "more",
+        });
+        instances.set(ReadAgentWorkUseCase, { [kind]: read });
+        const args = { workId: WORK, cursor: "previous", limit: 5 };
+        expect(dataOf(await mine("work_" + kind, args))).toEqual({
+          items: [{ id: "one" }],
+          nextCursor: "more",
+        });
+        expect(read).toHaveBeenCalledExactlyOnceWith({
+          ...args,
+          accountId: ACCOUNT,
+          agentId: me.id,
+        });
+        await expect(
+          mine("work_" + kind, { ...args, agentId: "other" }),
+        ).rejects.toThrow();
+      },
+    );
 
     it("work_next gives the next work and until when, or why there is none", async () => {
       const until = new Date("2026-12-25T12:10:00.000Z");
@@ -537,6 +545,25 @@ describe("AGENTS_TOOLS", () => {
       await expect(
         mine("work_done", { workId: WORK, summary: "a".repeat(501) }),
       ).rejects.toMatchObject({ name: "ZodError" });
+    });
+
+    it("work_list keeps queue codes without returning raw webhook errors", async () => {
+      listWorks.execute.mockResolvedValue({
+        items: [
+          { error: "private webhook detail" },
+          { error: "loop" },
+          { error: null },
+        ],
+        nextCursor: null,
+      });
+      expect(dataOf(await mine("work_list", {}))).toEqual({
+        items: [
+          { error: "delivery_error" },
+          { error: "loop" },
+          { error: null },
+        ],
+        nextCursor: null,
+      });
     });
 
     it("work_list reads the agent's queue: what is open, or what ended", async () => {

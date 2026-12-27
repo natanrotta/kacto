@@ -1,5 +1,6 @@
 import {
   DeleteMessageArgsSchema,
+  MessageByIdArgsSchema,
   GetActionArgsSchema,
   GetChatArgsSchema,
   MAX_TRANSCRIPT_MESSAGES,
@@ -23,6 +24,18 @@ const key = { idempotencyKey: "12345678" };
 const id = "3f1c2f0e-0000-4000-8000-000000000001";
 
 describe("MCP tool arguments", () => {
+  it("looks up one message by Pingo id", () => {
+    expect(MessageByIdArgsSchema.parse({ messageId: id })).toEqual({
+      messageId: id,
+    });
+    expect(
+      MessageByIdArgsSchema.safeParse({ messageId: "provider" }).success,
+    ).toBe(false);
+    expect(
+      MessageByIdArgsSchema.safeParse({ messageId: id, accountId: "other" })
+        .success,
+    ).toBe(false);
+  });
   it("a text is the default, to a chat or to a phone in any mask", () => {
     expect(
       SendArgsSchema.parse({ to: "99@lid", text: "oi", ...key }),

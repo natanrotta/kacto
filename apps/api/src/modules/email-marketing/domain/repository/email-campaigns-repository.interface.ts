@@ -79,6 +79,7 @@ export interface IEmailCampaignsRepository {
     accountId: string,
     period: { from: Date; to: Date },
     limit: number,
+    after?: { at: Date; id: string },
   ): Promise<EmailCampaign[]>;
   findById(accountId: string, id: string): Promise<EmailCampaign | null>;
   create(
