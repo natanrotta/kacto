@@ -12,20 +12,27 @@ interface CountBadgeProps {
   ariaLabel?: string;
 }
 
+const solid = {
+  bg: "bg.brand.solid",
+  color: "text.onBrand",
+  fontWeight: "600",
+} as const;
+
 const VARIANTS = {
   navigation: {
+    ...solid,
     position: "absolute",
-    top: "2px",
-    right: "2px",
-    minW: "16px",
-    h: "16px",
+    // Anchor to the icon so wider counts grow equally on both sides.
+    top: "calc(50% - 23px)",
+    left: "calc(50% + 14px)",
+    transform: "translateX(-50%)",
+    minW: "15px",
+    h: "15px",
     px: "4px",
-    bg: "bg.nav-dot",
-    color: "bg.backdrop",
-    fontWeight: "600",
-    boxShadow: "shadow.navDot",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
   },
-  solid: { bg: "bg.brand.solid", color: "text.onBrand", fontWeight: "600" },
+  solid,
   subtle: { bg: "bg.hover", color: "text.muted", fontWeight: "500" },
 } as const;
 

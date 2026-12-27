@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Box, Flex, Stack } from "@chakra-ui/react";
+import { Box, Flex, Icon, Stack } from "@chakra-ui/react";
 import {
   AGENT_COLOR_COUNT,
   type AgentRefDTO,
   type AssigneeDTO,
 } from "@pingo/shared-types";
+import { FiSparkles } from "@/shared/components/icons";
 import { NavCount } from "@/shared/components/layout/NavCount";
 import { AgentAvatar } from "@/shared/components/ui/AgentAvatar";
 import { AgentBanner } from "@/shared/components/ui/AgentBanner";
@@ -189,10 +190,16 @@ function NavCounts() {
           <Box
             key={count}
             position="relative"
-            boxSize="40px"
-            borderRadius="lg"
-            bg="bg.rail"
+            boxSize="44px"
+            display="grid"
+            placeItems="center"
+            borderRadius="full"
+            bg={count === 1 ? "bg.shell" : "bg.rail"}
+            color={count === 1 ? "text.brand" : "text.rail"}
           >
+            <Icon boxSize="19px" strokeWidth={1.7}>
+              <FiSparkles />
+            </Icon>
             <NavCount count={count} />
           </Box>
         ))}
