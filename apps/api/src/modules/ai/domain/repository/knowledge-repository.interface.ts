@@ -23,6 +23,13 @@ export interface EmbeddedChunk {
 }
 export interface IKnowledgeRepository {
   list(accountId: string, page: number): Promise<KnowledgePage>;
+  hasVectors(accountId: string, model: string): Promise<boolean>;
+  hybrid(
+    accountId: string,
+    query: string,
+    model: string,
+    vector: number[],
+  ): Promise<KnowledgeReference[]>;
   search(accountId: string, query: string): Promise<KnowledgeReference[]>;
   read(key: FileKey): Promise<Original | null>;
   save(

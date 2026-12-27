@@ -89,6 +89,45 @@ describe.skipIf(noTestDatabase)("account knowledge in pgvector", () => {
     ).toMatchObject({ original: null });
   });
 
+  it("combines same-account lexical and vector results once and ignores removed or incompatible vectors", async () => {
+    const saved = await files.save(accountId, file);
+    const key = { accountId, id: saved!.id };
+    const claim = await files.claim(key);
+    if (!claim) throw new Error("missing claim");
+    await files.publish(
+      claim,
+      [
+        { content: "Preço de entrega", vector },
+        { content: "Transporte", vector },
+        { content: "Distante", vector: vector.map((n) => -n) },
+      ],
+      "fixture",
+    );
+    const local = await files.save(accountId, { ...file, name: "local.txt" });
+    const localClaim = await files.claim({ accountId, id: local!.id });
+    if (!localClaim) throw new Error("missing local claim");
+    await files.publish(localClaim, [{ content: "Preço", vector: null }], null);
+    const foreign = randomUUID();
+    expect(await files.hasVectors(accountId, "fixture")).toBe(true);
+    expect(await files.hasVectors(foreign, "fixture")).toBe(false);
+    expect(await files.hasVectors(accountId, "other")).toBe(false);
+    expect(await files.hybrid(foreign, "Preço", "fixture", vector)).toEqual([]);
+    const hits = await files.hybrid(accountId, "Preço", "fixture", vector);
+    expect(hits).toHaveLength(3);
+    expect(hits[0]).toMatchObject({ fileId: key.id, passage: 1 });
+    expect(hits.map((hit) => hit.excerpt)).toEqual(
+      expect.arrayContaining(["Preço", "Transporte"]),
+    );
+    expect(await files.hybrid(accountId, "unrelated", "other", vector)).toEqual(
+      [],
+    );
+    await files.remove(key);
+    expect(await files.hasVectors(accountId, "fixture")).toBe(false);
+    expect(
+      await files.hybrid(accountId, "unrelated", "fixture", vector),
+    ).toEqual([]);
+  });
+
   it("serves a local passage only to the owning account, then replaces it with one vector on retry", async () => {
     const saved = await files.save(accountId, file);
     if (!saved) throw new Error("missing file");

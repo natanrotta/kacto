@@ -10,6 +10,8 @@ export function mockFiles() {
   return {
     list: vi.fn(),
     search: vi.fn(),
+    hasVectors: vi.fn(),
+    hybrid: vi.fn(),
     read: vi.fn(),
     save: vi.fn(),
     remove: vi.fn(),

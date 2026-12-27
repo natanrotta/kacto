@@ -43,11 +43,21 @@ project and volume. Check `SELECT default_version FROM pg_available_extensions W
 in the application database before deploying. If the check returns no row, stop
 the rollout. An application rollback can leave the extension and new tables in place.
 
-Set `OPENAI_API_KEY` in the API's `infra/.env.prod` to enable embeddings.
-With a key, the API sends extracted document passages to OpenAI. Sandbox
-questions always use PostgreSQL full-text search and stay out of the model.
-Use the file's retry action after configuring the key to add vectors. The sandbox
-is available to all active account members. Only admins manage original files.
+Set `OPENAI_API_KEY` on the Pingo API in `infra/.env.prod` to enable embeddings.
+The Vercel AI SDK calls OpenAI directly with this single server credential for
+`text-embedding-3-small` embeddings only. Extracted passages are sent on upload
+and reprocessing. Retry existing text-only files to add vectors. Without the
+key, new files are indexed for local text search. The settings sandbox always
+uses local text search. Only administrators manage the original documents.
+
+Authenticated MCP clients can use the read-only `knowledge_search` tool in
+the full, inbox, CRM and campaigns catalogs. The input is a `query` of up to
+500 characters. When matching vectors are available, the query is embedded
+with the server key and search combines lexical and semantic matches. Pass
+`semantic: false` to keep the query local. Missing keys, missing vectors or
+an unavailable provider fall back to text search. The response indicates
+`mode` and includes up to three references from the authenticated account.
+The consuming agent is responsible for generating any answer.
 
 ## How it works
 

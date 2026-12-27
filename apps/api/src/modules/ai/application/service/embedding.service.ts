@@ -19,6 +19,15 @@ export class EmbeddingService {
     return this.provider.configured;
   }
 
+  get model() {
+    return this.provider.model;
+  }
+
+  async query(accountId: string, query: string) {
+    const result = await this.embed(accountId, [query], async () => true);
+    return result?.chunks[0]?.vector ?? null;
+  }
+
   async embed(
     accountId: string,
     texts: string[],

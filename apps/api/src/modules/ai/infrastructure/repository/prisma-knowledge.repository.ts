@@ -81,7 +81,69 @@ export class PrismaKnowledgeRepository implements IKnowledgeRepository {
     };
   }
 
+  async hasVectors(accountId: string, model: string) {
+    const hit = await prisma.document_chunk
+      .findFirst({
+        where: {
+          account_id: accountId,
+          model,
+          file: { status: "ready", deleted_at: null },
+        },
+        select: { file_id: true },
+      })
+      .catch(mapError);
+    return !!hit;
+  }
+
+  async hybrid(
+    accountId: string,
+    query: string,
+    model: string,
+    vector: number[],
+  ) {
+    const embedding = JSON.stringify(vector);
+    // Read both rankings in one snapshot after the network call. A passage
+    // cannot be combined with an older revision of the same document.
+    const [terms, similar] = await prisma
+      .$transaction(
+        [
+          this.matchText(accountId, query),
+          prisma.$queryRaw<KnowledgeReference[]>`
+        SELECT c.file_id AS "fileId", f.name, c.chunk_index + 1 AS passage, c.content AS excerpt
+        FROM document_chunk c
+        JOIN knowledge_file f ON (f.account_id, f.id) = (c.account_id, c.file_id)
+        WHERE c.account_id = ${accountId} AND f.deleted_at IS NULL AND f.status = 'ready'
+          AND c.model = ${model} AND c.embedding IS NOT NULL
+          AND (c.embedding <=> ${embedding}::vector) < 0.75
+        ORDER BY c.embedding <=> ${embedding}::vector, c.file_id, c.chunk_index
+        LIMIT 3`,
+        ],
+        { isolationLevel: "RepeatableRead" },
+      )
+      .catch(mapError);
+
+    // Reciprocal rank fusion rewards matches in both lists. Keep the full
+    // passage for semantic hits and allow text-only documents to compete.
+    const hits = new Map<string, { ref: KnowledgeReference; score: number }>();
+    for (const ranking of [similar, terms]) {
+      ranking.forEach((ref, index) => {
+        const id = ref.fileId + ":" + ref.passage;
+        const hit = hits.get(id) ?? { ref, score: 0 };
+        hit.score += 1 / (61 + index);
+        hits.set(id, hit);
+      });
+    }
+    return [...hits.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((hit) => hit.ref);
+  }
+
   async search(accountId: string, query: string) {
+    return this.matchText(accountId, query).catch(mapError);
+  }
+
+  private matchText(accountId: string, query: string) {
     // Treat punctuation as text. Only PostgreSQL-normalized words participate
     // in the OR query. Rank within this account before preparing excerpts.
     return prisma.$queryRaw<KnowledgeReference[]>`
@@ -105,7 +167,7 @@ export class PrismaKnowledgeRepository implements IKnowledgeRepository {
           ELSE ts_headline('portuguese',content,q,
             'MaxWords=85, MinWords=30, StartSel="", StopSel=""')
         END AS excerpt
-      FROM matches`.catch(mapError);
+      FROM matches`;
   }
 
   async read(key: FileKey) {
