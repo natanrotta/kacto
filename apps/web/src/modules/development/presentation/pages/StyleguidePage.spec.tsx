@@ -71,7 +71,7 @@ describe("StyleguideGallery", () => {
     ).toBeInTheDocument();
   });
 
-  it("draws the agents' pieces: avatars, the assignee menu, the banner and the menu's count", () => {
+  it("draws the agents' pieces: avatars, the assignee menu, the banner and the menu's pending dot", () => {
     renderWithProviders(<StyleguideGallery />);
     const agents = within(section("agents"));
 
@@ -94,10 +94,8 @@ describe("StyleguideGallery", () => {
     expect(agents.getByText("SDR Bot cuida deste negócio")).toBeInTheDocument();
     expect(agents.getByRole("button", { name: "Assumir agora" })).toBeEnabled();
     expect(
-      [...section("agents").querySelectorAll('[data-cy="nav-count"]')].map(
-        (node) => node.textContent,
-      ),
-    ).toEqual(["1", "12", "99+"]);
+      section("agents").querySelectorAll('[data-cy="nav-unread-dot"]'),
+    ).toHaveLength(2);
   });
 
   it("draws every bubble specimen in both themes", () => {

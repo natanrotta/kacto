@@ -144,7 +144,9 @@ export interface IAiActionsRepository {
     filter: AiActionListFilter,
   ): Promise<{ items: AiAction[]; hasMore: boolean }>;
   /** What waits for the user. */
-  countPending(accountId: string): Promise<number>;
+  pendingSummary(
+    accountId: string,
+  ): Promise<{ count: number; latest: Date | null }>;
   statsByAgent(accountId: string): Promise<Map<string, AgentActionStats>>;
   /**
    * Moves an action on, only from one of `from`: null when it was not there

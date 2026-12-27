@@ -21,3 +21,4 @@ export {
   useSendAiNoticeCode,
   useUpdateAiNoticeSettings,
 } from "@/modules/ai-actions/presentation/hooks/useAiNotices";
+export { usePendingActionSound } from "@/modules/ai-actions/presentation/hooks/usePendingActionSound";

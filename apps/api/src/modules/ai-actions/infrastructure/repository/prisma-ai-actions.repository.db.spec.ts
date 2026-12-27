@@ -384,7 +384,10 @@ describe.skipIf(noTestDatabase)("PrismaAiActionsRepository", () => {
     ] as const) {
       await old(status);
     }
-    expect(await repo.countPending(accountId)).toBe(3);
+    expect(await repo.pendingSummary(accountId)).toEqual({
+      count: 3,
+      latest: expect.any(Date),
+    });
     expect((await repo.statsByAgent(accountId)).get(agentId)?.pending).toBe(3);
     const statusesOf = async (open: boolean) =>
       (await repo.list(accountId, { open, limit: 50 })).items

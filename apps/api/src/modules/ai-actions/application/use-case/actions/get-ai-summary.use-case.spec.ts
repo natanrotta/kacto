@@ -15,7 +15,10 @@ describe("GetAiSummaryUseCase", () => {
     );
     await handoff.execute(agentHandoff());
 
-    expect(await summary.execute(ACCOUNT)).toEqual({ pending: 2 });
+    expect(await summary.execute(ACCOUNT)).toEqual({
+      pending: 2,
+      latestPendingAt: expect.any(String),
+    });
     expect(await summary.execute("other")).toEqual({ pending: 0 });
   });
 });

@@ -33,6 +33,7 @@ export function useAiSummary(enabled = true) {
     queryKey: queryKeys.aiActions.summary(),
     queryFn: ({ signal }) => repositories.aiActions.summary(signal),
     refetchInterval: AI_ACTIONS_POLL_MS,
+    refetchIntervalInBackground: true,
   });
 }
 

@@ -6,7 +6,7 @@ import {
   type AssigneeDTO,
 } from "@pingo/shared-types";
 import { FiSparkles } from "@/shared/components/icons";
-import { NavCount } from "@/shared/components/layout/NavCount";
+import { UnreadDot } from "@/shared/components/layout/UnreadDot";
 import { AgentAvatar } from "@/shared/components/ui/AgentAvatar";
 import { AgentBanner } from "@/shared/components/ui/AgentBanner";
 import { AssigneeAvatar } from "@/shared/components/ui/AssigneeAvatar";
@@ -27,7 +27,6 @@ const AGENTS: AgentRefDTO[] = [
   { id: "a3", name: "Atendimento", color: 6 },
 ];
 const AGENT_COLORS = Array.from({ length: AGENT_COLOR_COUNT }, (_, i) => i);
-const NAV_COUNTS = [1, 12, 120];
 const noop = () => undefined;
 const USER_AVATAR = "user-14";
 
@@ -173,34 +172,27 @@ function Banners() {
   );
 }
 
-/** The count over a navigation item, on the backdrop it is drawn on. */
-function NavCounts() {
+/** The shared dot on active and inactive navigation items. */
+function UnreadDots() {
   return (
     <Stack gap={3}>
-      <StyleguideLabel>Contador do menu: 1, 12 e acima de 99</StyleguideLabel>
-      <Flex
-        gap={3}
-        p={3}
-        w="fit-content"
-        borderRadius="xl"
-        bg="bg.backdrop"
-        data-cy="styleguide-nav-counts"
-      >
-        {NAV_COUNTS.map((count) => (
+      <StyleguideLabel>Indicador de pendências no menu</StyleguideLabel>
+      <Flex gap={3} p={3} w="fit-content" borderRadius="xl" bg="bg.backdrop">
+        {["active", "idle"].map((state) => (
           <Box
-            key={count}
+            key={state}
             position="relative"
             boxSize="44px"
             display="grid"
             placeItems="center"
             borderRadius="full"
-            bg={count === 1 ? "bg.shell" : "bg.rail"}
-            color={count === 1 ? "text.brand" : "text.rail"}
+            bg={state === "active" ? "bg.shell" : "bg.rail"}
+            color={state === "active" ? "text.brand" : "text.rail"}
           >
             <Icon boxSize="19px" strokeWidth={1.7}>
               <FiSparkles />
             </Icon>
-            <NavCount count={count} />
+            <UnreadDot />
           </Box>
         ))}
       </Flex>
@@ -215,7 +207,7 @@ function AgentsSection() {
         <Avatars />
         <AssigneeMenus />
         <Banners />
-        <NavCounts />
+        <UnreadDots />
       </Stack>
     </>
   );
@@ -263,9 +255,9 @@ export default {
     "AssigneeAvatar",
     "AssigneeMenu",
     "AgentBanner",
-    "NavCount",
+    "UnreadDot",
   ],
-  description: "Agentes, responsáveis e contadores de pendências.",
+  description: "Agentes, responsáveis e indicadores de pendências.",
   rule: "Distinga a pessoa conectada, um agente e a ausência de responsável.",
   order: 120,
   Preview: AgentsSection,

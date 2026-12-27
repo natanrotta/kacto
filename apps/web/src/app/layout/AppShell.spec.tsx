@@ -41,7 +41,6 @@ function renderShell(path: string, hasUnread = false) {
 }
 
 const DOT = '[data-cy="nav-unread-dot"]';
-const COUNT = '[data-cy="nav-count"]';
 const nav = () =>
   screen.getByRole("navigation", { name: "Navegação principal" });
 const link = (name: RegExp) => within(nav()).getByRole("link", { name });
@@ -128,7 +127,7 @@ describe("AppShell on a wide screen", () => {
     expect(link(/^Conversas$/)).toBeInTheDocument();
   });
 
-  it("counts what waits behind an item, and draws nothing at zero", () => {
+  it("shows the same dot as chat and keeps the pending count in the accessible name", () => {
     useWideScreen();
     const { rerender } = renderWithProviders(
       <AppShell counts={{ aiActions: 3 }}>
@@ -138,15 +137,19 @@ describe("AppShell on a wide screen", () => {
     );
 
     const item = link(/^Ações da IA, 3 pedidos esperando você$/);
-    expect(item.querySelector(COUNT)).toHaveTextContent("3");
-    expect(document.querySelectorAll(COUNT)).toHaveLength(1);
+    expect(item.querySelector(DOT)).toBeInTheDocument();
+    expect(item).not.toHaveTextContent("3");
+    expect(document.querySelectorAll(DOT)).toHaveLength(1);
 
     rerender(
       <AppShell counts={{ aiActions: 120 }}>
         <p>page</p>
       </AppShell>,
     );
-    expect(document.querySelector(COUNT)).toHaveTextContent("99+");
+    expect(
+      link(/Ações da IA, 120 pedidos/).querySelector(DOT),
+    ).toBeInTheDocument();
+    expect(item).not.toHaveTextContent("99+");
 
     rerender(
       <AppShell counts={{ aiActions: 1 }}>
@@ -160,7 +163,7 @@ describe("AppShell on a wide screen", () => {
         <p>page</p>
       </AppShell>,
     );
-    expect(document.querySelector(COUNT)).not.toBeInTheDocument();
+    expect(document.querySelector(DOT)).not.toBeInTheDocument();
     expect(link(/^Ações da IA$/)).toBeInTheDocument();
   });
 
@@ -199,7 +202,7 @@ describe("AppShell on a narrow screen", () => {
     expect(link(/^Dispositivos$/)).toHaveFocus();
   });
 
-  it("counts what waits on the bottom navigation too", () => {
+  it("shows a pending dot on the bottom navigation too", () => {
     renderWithProviders(
       <AppShell counts={{ aiActions: 2 }}>
         <p>page</p>
@@ -208,7 +211,7 @@ describe("AppShell on a narrow screen", () => {
     );
 
     expect(
-      link(/^Ações da IA, 2 pedidos esperando você$/).querySelector(COUNT),
-    ).toHaveTextContent("2");
+      link(/^Ações da IA, 2 pedidos esperando você$/).querySelector(DOT),
+    ).toBeInTheDocument();
   });
 });

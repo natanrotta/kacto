@@ -26,7 +26,8 @@ import {
 import { HistorySyncWidget, type Device } from "@/modules/devices";
 import { BulkProgress } from "@/shared/components/layout/BulkProgress";
 import { ContactImportWidget } from "@/modules/contacts";
-import { useAiSummary } from "@/modules/ai-actions";
+import { useAuth } from "@/modules/auth";
+import { useAiSummary, usePendingActionSound } from "@/modules/ai-actions";
 import { CornerStack } from "@/shared/components/layout/CornerStack";
 
 // Lazy-loaded pages — each becomes a separate chunk
@@ -191,7 +192,10 @@ function ShellWithInbox({ children }: PropsWithChildren) {
   const qr = useFeature("WHATSAPP_QR");
   const devices = useFeature("DEVICES");
   const { data: hasUnread = false } = useInboxSummary(useFeature("INBOX"));
-  const { data: aiSummary } = useAiSummary(useFeature("AI_ACTIONS"));
+  const accountId = useAuth().user?.active?.id;
+  const aiEnabled = useFeature("AI_ACTIONS");
+  const { data: aiSummary } = useAiSummary(aiEnabled);
+  usePendingActionSound(aiEnabled ? accountId : undefined, aiSummary);
   const counts = useMemo(
     () => ({ aiActions: aiSummary?.pending ?? 0 }),
     [aiSummary?.pending],

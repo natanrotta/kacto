@@ -1,8 +1,7 @@
 import { useRef } from "react";
 import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
+import { useNotificationSound } from "@/shared/hooks/useNotificationSound";
 
-/** A short "pop", made for Pingo (`public/sounds`). */
-export const INCOMING_SOUND_URL = "/sounds/pop.wav";
 /** Enough to know a message heard again; the oldest are forgotten. */
 const REMEMBERED = 500;
 
@@ -13,7 +12,7 @@ const REMEMBERED = 500;
  * the sound (no click on the page yet) keeps quiet: nothing is shown.
  */
 export function useIncomingMessageSound(): void {
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const play = useNotificationSound();
   const heard = useRef(new Set<string>());
 
   useLiveEvents({
@@ -32,13 +31,7 @@ export function useIncomingMessageSound(): void {
         seen.delete(seen.values().next().value as string);
       }
       if (document.visibilityState !== "hidden") return;
-      try {
-        audio.current ??= new Audio(INCOMING_SOUND_URL);
-        audio.current.currentTime = 0;
-        void audio.current.play()?.catch(() => undefined);
-      } catch {
-        // No audio in this browser: the pop is a courtesy.
-      }
+      play();
     },
   });
 }

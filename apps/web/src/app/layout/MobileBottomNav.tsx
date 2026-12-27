@@ -4,7 +4,6 @@ import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/app/layout/AccountMenu";
-import { NavCount } from "@/shared/components/layout/NavCount";
 import { UnreadDot } from "@/shared/components/layout/UnreadDot";
 import {
   activeNavigationIndex,
@@ -147,8 +146,7 @@ const NavItem = memo(function NavItem({
         <Icon boxSize="19px" strokeWidth={1.7} position="relative">
           <ItemIcon />
         </Icon>
-        {hasDot && <UnreadDot />}
-        {count > 0 && <NavCount count={count} />}
+        {(hasDot || count > 0) && <UnreadDot />}
       </Flex>
     </NavItemLink>
   );

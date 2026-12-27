@@ -241,9 +241,15 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
     };
   }
 
-  async countPending(accountId: string): Promise<number> {
-    return this.of(accountId).filter((row) => PENDING.includes(row.status))
-      .length;
+  async pendingSummary(accountId: string) {
+    const waiting = this.of(accountId).filter((row) =>
+      PENDING.includes(row.status),
+    );
+    const latest = waiting.reduce<Date | null>(
+      (at, row) => (!at || row.createdAt > at ? row.createdAt : at),
+      null,
+    );
+    return { count: waiting.length, latest };
   }
 
   async statsByAgent(
