@@ -314,12 +314,12 @@ describe("AiActionsPage: the agents", () => {
 });
 
 describe("AiActionsPage: the tabs", () => {
-  it("opens on Pendentes, with Histórico and Agentes after it", async () => {
+  it("opens on Pendentes and shows operation to administrators", async () => {
     renderTab("pending");
 
     expect(
       (await screen.findAllByRole("tab")).map((tab) => tab.textContent),
-    ).toEqual(["Pendentes", "Histórico", "Agentes"]);
+    ).toEqual(["Pendentes", "Histórico", "Agentes", "Operação"]);
     expect(screen.getByRole("tab", { name: "Pendentes" })).toHaveAttribute(
       "aria-selected",
       "true",

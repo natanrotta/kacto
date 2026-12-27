@@ -1,3 +1,4 @@
+import type { OperationInput } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
 import type {
@@ -12,6 +13,12 @@ import type {
 } from "@/modules/ai-actions/domain/entities/Agent";
 
 export class HttpAgentRepository implements AgentRepository {
+  operation(input: OperationInput, signal?: AbortSignal) {
+    return httpClient.post<
+      never,
+      Awaited<ReturnType<AgentRepository["operation"]>>
+    >("/ai/operation", input, { signal });
+  }
   list(signal?: AbortSignal): Promise<Agent[]> {
     return httpClient.get<never, Agent[]>("/ai/agents", { signal });
   }

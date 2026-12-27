@@ -1,4 +1,10 @@
 import type {
+  OperationView,
+  OperationPreview,
+  OperationInput,
+  OperationConfig,
+} from "@pingo/shared-types";
+import type {
   Agent,
   AgentWorksPage,
   AgentAttemptsDTO,
@@ -10,6 +16,15 @@ import type {
 } from "@/modules/ai-actions/domain/entities/Agent";
 
 export interface AgentRepository {
+  operation(
+    input: OperationInput,
+    signal?: AbortSignal,
+  ): Promise<
+    | OperationView
+    | OperationPreview
+    | OperationConfig
+    | { agentId: string; eventId: string }
+  >;
   /** The account's agents, the oldest first. */
   list(signal?: AbortSignal): Promise<Agent[]>;
   create(input: CreateAgentInput): Promise<SavedAgent>;
