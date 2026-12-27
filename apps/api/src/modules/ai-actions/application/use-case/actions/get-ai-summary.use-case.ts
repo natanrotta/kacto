@@ -12,7 +12,6 @@ export class GetAiSummaryUseCase {
   ) {}
 
   async execute(accountId: string): Promise<AiActionsSummaryDTO> {
-    const { count, latest } = await this.actions.pendingSummary(accountId);
-    return { pending: count, latestPendingAt: latest?.toISOString() };
+    return { pending: await this.actions.countPending(accountId) };
   }
 }

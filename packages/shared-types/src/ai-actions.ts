@@ -467,6 +467,4 @@ export interface AiActionListDTO {
 /** `GET /ai/summary` 200: the badge of the menu and of the Pendentes tab. */
 export interface AiActionsSummaryDTO {
   pending: number;
-  /** Creation of the newest waiting request. Absent when the queue is empty. */
-  latestPendingAt?: string;
 }

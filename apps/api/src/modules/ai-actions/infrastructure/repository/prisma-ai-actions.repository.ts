@@ -416,14 +416,11 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     }
   }
 
-  async pendingSummary(accountId: string) {
+  async countPending(accountId: string): Promise<number> {
     try {
-      const { _count, _max } = await prisma.ai_action.aggregate({
+      return await prisma.ai_action.count({
         where: { account_id: accountId, status: { in: PENDING_STATUSES } },
-        _count: { _all: true },
-        _max: { created_at: true },
       });
-      return { count: _count._all, latest: _max.created_at };
     } catch (error) {
       throw mapPrismaError(error);
     }

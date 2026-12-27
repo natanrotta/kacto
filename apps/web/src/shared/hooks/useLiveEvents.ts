@@ -17,7 +17,7 @@ export function useLiveEvents(listener: LiveEventsListener, enabled = true) {
     if (!enabled) return;
     return subscribe({
       onEvent: (event) => latest.current.onEvent?.(event),
-      onResync: () => latest.current.onResync?.(),
+      onResync: (reason) => latest.current.onResync?.(reason),
       onDown: () => latest.current.onDown?.(),
     });
   }, [subscribe, enabled]);

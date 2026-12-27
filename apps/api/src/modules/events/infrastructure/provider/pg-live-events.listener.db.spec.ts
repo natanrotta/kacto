@@ -130,6 +130,56 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     await Promise.all([device.remove(), other.remove()]);
   });
 
+  it("streams committed AI changes without content, scoped to the account", async () => {
+    const tab = heard(),
+      outsider = heard();
+    replicas[0].subscribe(device.accountId, tab);
+    replicas[0].subscribe(other.accountId, outsider);
+    await listening(1);
+    const account_id = device.accountId;
+    const agent = await prisma.agent.create({
+      data: { account_id, key: randomUUID(), source: "MCP", name: "Test" },
+    });
+    const data = {
+      account_id,
+      agent_id: agent.id,
+      kind: "send_message",
+      mode: "APPROVAL" as const,
+      status: "PENDING" as const,
+      title: "Never in the stream",
+      code: "1234",
+    };
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.ai_action.create({ data });
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+    const { id } = await prisma.ai_action.create({ data });
+    await until(() => expect(tab.events).toHaveLength(1), 1000);
+    for (const status of [
+      "PENDING",
+      "APPROVED",
+      "EXECUTING",
+      "UNCONFIRMED",
+    ] as const) {
+      await prisma.ai_action.update({ where: { id }, data: { status } });
+    }
+    await prisma.ai_action.delete({ where: { id } });
+    await settle(tab);
+    expect(tab.events).toEqual(
+      ["entered", "left", "none", "entered", "left"].map((pendingChange) => ({
+        type: "ai_action.updated",
+        deviceId: null,
+        chatId: null,
+        messageId: null,
+        actionId: id,
+        pendingChange,
+      })),
+    );
+    expect(outsider.events).toEqual([]);
+  });
+
   it("a message reaches the tabs of the account on every replica in under a second", async () => {
     const tabs = [heard(), heard()];
     const outsider = heard();

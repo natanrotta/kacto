@@ -1,7 +1,10 @@
 export type { Agent } from "@/modules/ai-actions/domain/entities/Agent";
 export { AiActionsPage } from "@/modules/ai-actions/presentation/pages/AiActionsPage";
 export { useAgentsList } from "@/modules/ai-actions/presentation/hooks/useAgents";
-export { useAiSummary } from "@/modules/ai-actions/presentation/hooks/useAiActions";
+export {
+  useAiActionsLive,
+  useAiSummary,
+} from "@/modules/ai-actions/presentation/hooks/useAiActions";
 export { AiActionModal } from "@/modules/ai-actions/presentation/components/AiActionModal";
 export {
   useAiAction,
@@ -21,4 +24,3 @@ export {
   useSendAiNoticeCode,
   useUpdateAiNoticeSettings,
 } from "@/modules/ai-actions/presentation/hooks/useAiNotices";
-export { usePendingActionSound } from "@/modules/ai-actions/presentation/hooks/usePendingActionSound";

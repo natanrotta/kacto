@@ -47,7 +47,7 @@ export function LiveEventsProvider({ children }: PropsWithChildren) {
     };
     const pollWhileDown = () => {
       fallback = setTimeout(() => {
-        resync();
+        each((listener) => listener.onResync?.("fallback"));
         pollWhileDown();
       }, LIVE_FALLBACK_MS);
     };

@@ -62,7 +62,7 @@ export function AiActionModal({ action: line, onClose }: AiActionModalProps) {
   const { approve, refuse, adjust, assume, giveBack, confirm, retry, busy } =
     useAiActionDecisions(close);
   const detail = detailQuery.data;
-  // The detail is the newer of the two: the line may be a poll behind.
+  // The detail is the newer of the two: the list can still be refreshing.
   const action = detail ?? line;
 
   if (!action) return null;

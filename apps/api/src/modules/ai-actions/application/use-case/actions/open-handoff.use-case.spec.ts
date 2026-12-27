@@ -24,10 +24,7 @@ describe("OpenHandoffUseCase", () => {
       type: "agent",
       agentId: "agent-1",
     });
-    expect(await summary.execute(ACCOUNT)).toEqual({
-      pending: 1,
-      latestPendingAt: expect.any(String),
-    });
+    expect(await summary.execute(ACCOUNT)).toEqual({ pending: 1 });
   });
 
   it("asks for the WhatsApp notice of a handoff that opened, not of one that already waits", async () => {
