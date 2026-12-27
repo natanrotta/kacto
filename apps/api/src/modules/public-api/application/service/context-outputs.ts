@@ -1,10 +1,12 @@
 import { assignee, dealNote, tag } from "./crm-outputs";
+import { knowledgeOutput } from "./knowledge-tools.service";
 import { scheduledMessage } from "./channel-outputs";
 import {
   anything,
   flag,
   list,
   nullable,
+  optional,
   number,
   record,
   text,
@@ -13,6 +15,7 @@ import {
 const answer = record({ label: text, value: anything });
 
 export const contextGetOutput = record({
+  knowledge: optional(knowledgeOutput),
   contact: nullable(
     record({
       id: text,

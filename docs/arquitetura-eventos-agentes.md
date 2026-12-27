@@ -15,11 +15,15 @@ flowchart LR
     R --> T[Fila por agente]
     T --> O[Webhook do OpenBot]
     O --> P[MCP do Pingo]
+    P -. Consulta sob demanda .-> B[(Base de conhecimento da conta)]
+    B -. Até três trechos com fonte .-> O
     P --> A[(Ação e histórico)]
     A -. Mudança no CRM .-> E
 ```
 
 O webhook geral segue as inscrições da integração. O webhook do agente entrega um trabalho com identificador próprio. Eventos próximos sobre o mesmo assunto podem entrar no mesmo trabalho. Uma resposta HTTP de sucesso indica recebimento. Com confirmação habilitada, o agente informa a conclusão por `work_done`.
+
+O agente pode consultar a [base de conhecimento pelo MCP](openbot-mcp.md#consultar-documentos-da-conta) se precisar confirmar um preço, uma política ou um procedimento. Os documentos ficam fora do webhook. A consulta não altera a distribuição, a reserva ou a política de ações.
 
 | Origem | Eventos cobertos pela distribuição | Filtros específicos |
 | --- | --- | --- |
