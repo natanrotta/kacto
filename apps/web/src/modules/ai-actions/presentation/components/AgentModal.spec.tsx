@@ -52,6 +52,66 @@ beforeEach(() => {
   agents.listWorks.mockResolvedValue({ items: [], nextCursor: null });
 });
 
+describe("AgentModal: how it should work", () => {
+  const field = () =>
+    screen.getByRole("textbox", { name: "Instruções do agente" });
+
+  it("shows, changes and clears the instructions", async () => {
+    await openTab("Instruções", makeAgent({ id: "a1", instructions: "Oi." }));
+    expect(field()).toHaveValue("Oi.");
+    expect(screen.getByText("3 / 8.000")).toBeInTheDocument();
+    expect(
+      screen.getByText(/A aba Aprovação continua valendo/),
+    ).toBeInTheDocument();
+
+    await userEvent.clear(field());
+    // Enter is a new line here, not a save.
+    await userEvent.type(field(), "Seja breve.{Enter}Pergunte o nome.");
+    expect(agents.update).not.toHaveBeenCalled();
+    await save();
+    await waitFor(() =>
+      expect(agents.update).toHaveBeenLastCalledWith("a1", {
+        instructions: "Seja breve.\nPergunte o nome.",
+      }),
+    );
+
+    await userEvent.clear(field());
+    await save();
+    await waitFor(() =>
+      expect(agents.update).toHaveBeenLastCalledWith("a1", {
+        instructions: null,
+      }),
+    );
+  });
+
+  it("is not closed by a stray key once something was written", async () => {
+    await openTab("Instruções");
+    await userEvent.type(field(), "Seja breve.");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(field()).toHaveValue("Seja breve.");
+
+    await userEvent.clear(field());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("goes back to a text that is too long, and does not cut it", async () => {
+    await openTab("Instruções");
+    await userEvent.click(field());
+    await userEvent.paste("a".repeat(8001));
+    expect(screen.getByText("8.001 / 8.000")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Dados" }));
+    await save();
+    expect(
+      await screen.findByText("Use até 8.000 caracteres."),
+    ).toBeInTheDocument();
+    expect(field()).toHaveValue("a".repeat(8001));
+    expect(agents.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("AgentModal: what it hears", () => {
   it("saves the events, the origins with no owner and how a delivery ends", async () => {
     await openTab(

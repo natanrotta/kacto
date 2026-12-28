@@ -21,6 +21,7 @@ const PREFIXES: [McpGroup, string[]][] = [
     [
       "account_",
       "bulk_operations_",
+      "my_instructions",
       "my_work",
       "work_",
       "events_",

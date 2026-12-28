@@ -4,6 +4,7 @@ import {
   AI_ACTION_KINDS,
   DEFAULT_AGENT_HEARS,
   DEFAULT_AGENT_POLICY,
+  MAX_AGENT_INSTRUCTIONS,
   type AiActionKindDefinition,
 } from "@pingo/shared-types";
 import { toWebhookUrl, validateWebhookUrl } from "@/shared/utils/webhookUrl";
@@ -23,6 +24,8 @@ export type AgentForm = {
   name: string;
   color: number;
   active: boolean;
+  /** How it should work, in words; empty when it has none. */
+  instructions: string;
   policy: AgentPolicy;
   /** Where what wakes it goes; empty when it takes that itself. */
   responseWebhookUrl: string;
@@ -46,6 +49,7 @@ export const INITIAL_AGENT_FORM: AgentForm = {
   name: "",
   color: 0,
   active: true,
+  instructions: "",
   policy: DEFAULT_AGENT_POLICY,
   responseWebhookUrl: "",
   hears: DEFAULT_AGENT_HEARS,
@@ -65,6 +69,7 @@ export function agentToForm(agent: Agent): AgentForm {
     name: agent.name,
     color: agent.color,
     active: agent.active,
+    instructions: agent.instructions ?? "",
     policy: agent.policy,
     responseWebhookUrl: agent.responseWebhookUrl ?? "",
     hears: agent.hears,
@@ -80,6 +85,9 @@ export function agentToForm(agent: Agent): AgentForm {
 export const agentValidators: ValidationSchema<AgentForm> = {
   name: (value) => (value.trim() ? null : "required"),
   responseWebhookUrl: (value) => validateWebhookUrl(value),
+  // No limit on the field itself: a long paste would lose its end unseen.
+  instructions: (value) =>
+    value.trim().length > MAX_AGENT_INSTRUCTIONS ? "too_long" : null,
   pipelineIds: (value, form) =>
     form.unassigned && form.pipelineScope === "selected" && value.length === 0
       ? "required"
@@ -92,6 +100,9 @@ export const agentValidators: ValidationSchema<AgentForm> = {
 
 const webhookOf = (form: AgentForm): string | null =>
   toWebhookUrl(form.responseWebhookUrl);
+
+const instructionsOf = (form: AgentForm): string | null =>
+  form.instructions.trim() || null;
 
 const reachOf = (form: AgentForm): Agent["reach"] => ({
   unassigned: form.unassigned,
@@ -112,6 +123,7 @@ export function buildCreateAgentInput(form: AgentForm): CreateAgentInput {
     name: form.name.trim(),
     color: form.color,
     active: form.active,
+    instructions: instructionsOf(form),
     policy: form.policy,
     responseWebhookUrl: webhookOf(form),
     hears: form.hears,
@@ -130,6 +142,9 @@ export function buildUpdateAgentInput(
   if (name !== agent.name) input.name = name;
   if (form.color !== agent.color) input.color = form.color;
   if (form.active !== agent.active) input.active = form.active;
+  if (instructionsOf(form) !== agent.instructions) {
+    input.instructions = instructionsOf(form);
+  }
   const changed = AI_ACTION_KINDS.filter(
     ({ key }) => form.policy[key] !== agent.policy[key],
   );

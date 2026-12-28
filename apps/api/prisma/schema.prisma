@@ -296,6 +296,9 @@ model agent {
   hears_since             DateTime     @default(now())
   /// A work ends with `work_done`, not when it is accepted.
   confirms_done           Boolean      @default(false)
+  /// How it should work, for the AI client connected as it. Never blank, up
+  /// to 8000 characters (`agent_instructions_chk`).
+  instructions            String?
   /// While paused nothing is gathered (`agent_queue_pause_chk`: both or none).
   queue_paused_at         DateTime?
   queue_pause_reason      String?

@@ -61,6 +61,14 @@ describe("Agent", () => {
     expect(JSON.stringify(json)).not.toContain("secret");
   });
 
+  it("gives the dashboard how it should work, or null", () => {
+    const instructions = "Never quote a price.";
+    expect(makeAgent({ instructions }).toJSON().instructions).toBe(
+      instructions,
+    );
+    expect(makeAgent().toJSON().instructions).toBeNull();
+  });
+
   it("a new one hears only what became of what it asked for", () => {
     const at = new Date("2026-12-02T10:00:00.000Z");
     const agent = makeAgent();

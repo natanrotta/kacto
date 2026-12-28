@@ -12,6 +12,7 @@ describe("DescribeAgentsUseCase", () => {
     policy: { send_campaign: "blocked" },
     hears: { "deal.assigned": true },
     responseWebhookUrl: "https://bot.example.com/hook",
+    instructions: "Never quote a price.",
   });
   agents.seed({ accountId: "b", key: "other" });
   const sut = new DescribeAgentsUseCase(agents);
@@ -43,6 +44,8 @@ describe("DescribeAgentsUseCase", () => {
       tools: ["email_campaigns_start", "email_campaigns_schedule"],
     });
     expect(JSON.stringify(agent)).not.toContain("bot.example.com");
+    // Any agent reads this one: how it should work is its own.
+    expect(JSON.stringify(agent)).not.toContain("Never quote a price.");
   });
 
   it("finds one by its key, only in the account", async () => {

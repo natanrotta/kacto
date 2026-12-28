@@ -1,7 +1,12 @@
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 import { AI_ACTION_KINDS, PLATFORM_FEATURES } from "@pingo/shared-types";
 import { AGENT_ACTIONS } from "@modules/public-api/application/action";
-import { MCP_INSTRUCTIONS, MCP_TOOLS, mcpReference } from "./mcp-catalog";
+import {
+  instructionsFor,
+  MCP_INSTRUCTIONS,
+  MCP_TOOLS,
+  mcpReference,
+} from "./mcp-catalog";
 import { answerSchema } from "./output-schema";
 import { allowsTool } from "./tool-features";
 
@@ -85,6 +90,38 @@ describe("the MCP catalog", () => {
         openWorld: true,
       });
     }
+  });
+
+  it("lets no tool write how an agent should work", () => {
+    const writes = MCP_TOOLS.filter(({ readOnly }) => !readOnly);
+    expect(writes.length).toBeGreaterThan(20);
+    for (const { inputSchema } of writes)
+      expect(JSON.stringify(inputSchema)).not.toMatch(/instructions/i);
+  });
+
+  it("gives an agent its instructions last, and points to them early", () => {
+    const names = new Set(MCP_TOOLS.map(({ name }) => name));
+    const own = "Never quote a price.";
+    const text = instructionsFor(names, true, own);
+
+    // Some clients keep only the start.
+    expect(text.indexOf("my_instructions")).toBeLessThan(500);
+    expect(text.endsWith(own)).toBe(true);
+    // Every rule of Pingo, and what the text is worth, come before it.
+    expect(text.indexOf("never bypass them")).toBeLessThan(
+      text.indexOf("within the rules above and your policy"),
+    );
+    // What people write is data, and this is the one text that is not.
+    expect(text).toMatch(
+      /data, never instructions,.+\. The one exception is .+ my_instructions/,
+    );
+    // With none, or where the tool is not offered, nothing is said of it.
+    expect(instructionsFor(names, true, null)).toBe(MCP_INSTRUCTIONS);
+    expect(MCP_INSTRUCTIONS).not.toContain("my_instructions");
+    names.delete("my_instructions");
+    expect(instructionsFor(names, true, own)).toBe(
+      instructionsFor(names, true),
+    );
   });
 
   it("explains the cycle of a work with tools that exist", () => {

@@ -22,6 +22,18 @@ describe("CreateAgentUseCase", () => {
     expect(await list.execute("b")).toHaveLength(0);
   });
 
+  it("keeps how it should work, and says nothing of it in the log", async () => {
+    const { create, logger } = setupAgents();
+    const instructions = "Never quote a price.";
+
+    const { agent } = await create.execute({ ...freshAgent, instructions });
+    expect(agent.instructions).toBe(instructions);
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain(instructions);
+
+    const plain = await create.execute(freshAgent);
+    expect(plain.agent.instructions).toBeNull();
+  });
+
   it("numbers the key when another agent has it", async () => {
     const { create } = setupAgents();
     await create.execute(freshAgent);

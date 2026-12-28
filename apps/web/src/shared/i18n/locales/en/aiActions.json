@@ -91,6 +91,7 @@
     "tabs": {
       "label": "Agent sections",
       "data": "Details",
+      "instructions": "Instructions",
       "policy": "Approval",
       "hears": "What it hears",
       "queue": "Queue"
@@ -122,9 +123,15 @@
     "active": "Agent on",
     "activeOn": "It can act and open requests.",
     "activeOff": "Everything it tries is refused. The approvals it asked for are cancelled and what waited in its queue is discarded.",
+    "instructions": {
+      "label": "Agent instructions",
+      "placeholder": "E.g.: You are the clinic's front desk. Ask for the person's name and what they need before offering a time. Never quote prices: call someone from the team.",
+      "help": "The AI client connected to this agent's URL receives this text. The Approval tab still applies, even if the text says otherwise. Anyone who can see the agents can also read this text: do not write passwords or keys here."
+    },
     "errors": {
       "name": "Enter a name.",
-      "webhook": "Use HTTPS on port 443 or a port of 1024 or higher."
+      "webhook": "Use HTTPS on port 443 or a port of 1024 or higher.",
+      "instructions": "Use up to {{max}} characters."
     },
     "delete": "Delete",
     "deleteConfirm": {

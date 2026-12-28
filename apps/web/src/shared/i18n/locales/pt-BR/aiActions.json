@@ -91,6 +91,7 @@
     "tabs": {
       "label": "Seções do agente",
       "data": "Dados",
+      "instructions": "Instruções",
       "policy": "Aprovação",
       "hears": "O que ele ouve",
       "queue": "Fila"
@@ -122,9 +123,15 @@
     "active": "Agente ligado",
     "activeOn": "Pode agir e abrir pedidos.",
     "activeOff": "Tudo o que ele tentar é recusado. Os pedidos de aprovação dele são cancelados e o que esperava na fila é descartado.",
+    "instructions": {
+      "label": "Instruções do agente",
+      "placeholder": "Ex.: Você é a recepção da clínica. Pergunte o nome e o que a pessoa precisa antes de oferecer um horário. Nunca informe preços: chame uma pessoa do time.",
+      "help": "O cliente de IA conectado à URL deste agente recebe este texto. A aba Aprovação continua valendo, mesmo que o texto diga o contrário. Quem vê os agentes também lê este texto: não escreva senhas nem chaves aqui."
+    },
     "errors": {
       "name": "Informe um nome.",
-      "webhook": "Use HTTPS com a porta 443 ou uma porta a partir de 1024."
+      "webhook": "Use HTTPS com a porta 443 ou uma porta a partir de 1024.",
+      "instructions": "Use até {{max}} caracteres."
     },
     "delete": "Excluir",
     "deleteConfirm": {

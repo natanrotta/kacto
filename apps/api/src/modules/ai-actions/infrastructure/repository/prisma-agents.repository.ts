@@ -55,6 +55,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
         reason: row.queue_pause_reason as AgentQueuePauseDTO["reason"],
       },
       confirmsDone: row.confirms_done,
+      instructions: row.instructions,
       createdAt: row.created_at,
       deletedAt: row.deleted_at,
     });
@@ -152,6 +153,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
           hears: data.hears ?? {},
           ...(data.reach && reachColumns(data.reach)),
           confirms_done: data.confirmsDone ?? false,
+          instructions: data.instructions ?? null,
           hears_since: new Date(),
         },
       });
@@ -213,6 +215,9 @@ export class PrismaAgentsRepository implements IAgentsRepository {
             ...(data.confirmsDone !== undefined && {
               confirms_done: data.confirmsDone,
             }),
+            ...(data.instructions !== undefined && {
+              instructions: data.instructions,
+            }),
           },
         });
         if (row && data.responseWebhookSecret !== undefined) {
@@ -263,7 +268,8 @@ export class PrismaAgentsRepository implements IAgentsRepository {
     try {
       const { count } = await prisma.agent.updateMany({
         where: { id, account_id: accountId, deleted_at: null },
-        data: { deleted_at: new Date(), active: false },
+        // The history keeps its name and colour, not how it worked.
+        data: { deleted_at: new Date(), active: false, instructions: null },
       });
       return count > 0;
     } catch (error) {

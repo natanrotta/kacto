@@ -386,6 +386,7 @@ export const makeAgent = (overrides: Partial<AgentDTO> = {}): AgentDTO => ({
   reach: { unassigned: false, pipelineIds: [], deviceIds: [] },
   queuePaused: null,
   confirmsDone: false,
+  instructions: null,
   createdAt: DATE,
   stats: { actions: 0, pending: 0, attending: 0 },
   ...overrides,

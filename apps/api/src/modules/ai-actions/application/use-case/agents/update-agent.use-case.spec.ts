@@ -26,6 +26,28 @@ describe("UpdateAgentUseCase", () => {
     expect(saved.active).toBe(false);
   });
 
+  it("writes, keeps and clears how it should work, never in the log", async () => {
+    const { agents, update, logger } = setupAgents();
+    const { id: agentId } = agents.seed({ accountId: "a" });
+    const instructions = "Never quote a price.";
+    const change = async (input: object) =>
+      (await update.execute({ ...who, agentId, ...input })).agent.instructions;
+
+    expect(await change({ instructions })).toBe(instructions);
+    expect(logger.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ instructionsChanged: true }),
+      "agent updated",
+    );
+    expect(await change({ name: "SDR 2", instructions })).toBe(instructions);
+    expect(await change({ name: "SDR 3" })).toBe(instructions);
+    expect(logger.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ instructionsChanged: false }),
+      "agent updated",
+    );
+    expect(await change({ instructions: null })).toBeNull();
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain(instructions);
+  });
+
   it("gives a new secret for a new URL, keeps it for the same, clears both", async () => {
     const { agents, update } = setupAgents();
     const agent = agents.seed({ accountId: "a" });

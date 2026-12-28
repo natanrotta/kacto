@@ -19,6 +19,7 @@ export interface CreateAgentData {
   hears?: Partial<AgentHears> | undefined;
   reach?: AgentReachDTO | undefined;
   confirmsDone?: boolean | undefined;
+  instructions?: string | null | undefined;
 }
 
 /** Who is told when something of an agent stops. */
@@ -42,6 +43,8 @@ export interface UpdateAgentData {
   /** Resumed, like turned on, it hears only what happens from now on. */
   queuePaused?: boolean;
   confirmsDone?: boolean;
+  /** `null` clears it. */
+  instructions?: string | null;
 }
 
 /** Every method is scoped by the account (R1) and, unless it says otherwise,

@@ -1,6 +1,11 @@
 import type { McpProfile } from "@pingo/shared-types";
 
-const common = ["account_overview", "agents_get", "agents_list"];
+const common = [
+  "account_overview",
+  "agents_get",
+  "agents_list",
+  "my_instructions",
+];
 const decisions = [
   "actions_get",
   "actions_list",

@@ -55,6 +55,9 @@ describe("logger redact paths", () => {
       'request.headers["svix-signature"]',
       "request.body.signing_secret",
       "request.body.signingSecret",
+      // How an ADMIN wants an agent to work.
+      "req.body.instructions",
+      "request.body.instructions",
     ]) {
       expect(redactPaths).toContain(path);
     }

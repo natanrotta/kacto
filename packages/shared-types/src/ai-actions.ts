@@ -157,6 +157,9 @@ export const AGENT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 export const MAX_AGENTS_PER_ACCOUNT = 50;
 
+/** The characters an agent's own instructions may have. */
+export const MAX_AGENT_INSTRUCTIONS = 8_000;
+
 export const AGENT_SOURCES = ["mcp", "dashboard"] as const;
 
 export type AgentSource = (typeof AGENT_SOURCES)[number];
@@ -183,6 +186,9 @@ export interface AgentDTO {
   /** A work ends when the agent says so (`work_done`), not when it is
    *  accepted. */
   confirmsDone: boolean;
+  /** How it should work, in the words of an ADMIN: the AI client connected as
+   *  the agent receives it. It grants nothing: the policy does. */
+  instructions: string | null;
   createdAt: string;
   /** What it did and what it holds now. */
   stats: AgentStatsDTO;
@@ -207,6 +213,7 @@ export interface CreateAgentRequestDTO {
   hears?: Partial<AgentHears>;
   reach?: AgentReachDTO;
   confirmsDone?: boolean;
+  instructions?: string | null;
 }
 
 /** `PATCH /ai/agents/:id` body. `queuePaused: true`, like turning the agent
@@ -221,6 +228,7 @@ export interface UpdateAgentRequestDTO {
   reach?: AgentReachDTO;
   queuePaused?: boolean;
   confirmsDone?: boolean;
+  instructions?: string | null;
 }
 
 /** The answer of a create or an update. `responseWebhookSecret` is present

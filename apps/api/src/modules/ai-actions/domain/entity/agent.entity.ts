@@ -31,6 +31,7 @@ export interface AgentProps {
   hearsSince: Date;
   queuePaused: { at: Date; reason: AgentQueuePauseDTO["reason"] } | null;
   confirmsDone: boolean;
+  instructions: string | null;
   createdAt: Date;
   deletedAt: Date | null;
 }
@@ -88,6 +89,12 @@ export class Agent {
   /** A work ends when the agent says so, not when it is accepted. */
   get confirmsDone(): boolean {
     return this.props.confirmsDone;
+  }
+
+  /** How an ADMIN wants it to work. Only for the agent itself and the
+   *  dashboard, and never in a log. */
+  get instructions(): string | null {
+    return this.props.instructions;
   }
 
   /** Something may be put in its queue. */
@@ -151,6 +158,7 @@ export class Agent {
         reason: this.props.queuePaused.reason,
       },
       confirmsDone: this.confirmsDone,
+      instructions: this.instructions,
       createdAt: this.props.createdAt.toISOString(),
       stats,
     };

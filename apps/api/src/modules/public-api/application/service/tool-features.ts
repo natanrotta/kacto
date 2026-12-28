@@ -30,7 +30,7 @@ allow(["CONTACTS", "TAGS"], "contacts_tag contacts_untag");
 allow(["TAGS"], "tags_create tags_delete tags_update tags_list");
 allow(
   ["AI_ACTIONS"],
-  "agents_list agents_get actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
+  "agents_list agents_get my_instructions actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
 );
 allow(
   ["PIPELINE"],

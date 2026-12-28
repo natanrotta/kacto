@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { toRawText } from "@shared/util/raw-text";
 
 /** The subject is a header sent as it is: one line, no control character
  *  and no mark that reorders text (bidi). */
@@ -16,16 +17,10 @@ const htmlField = z
     { message: "The HTML is larger than 512 KB" },
   );
 
-/** Raw text as it goes out: one kind of line break, and no control character
- *  but the line break and the tab (a paste from Word brings them). */
+/** Raw text as it goes out. */
 const textField = z
   .string()
-  .transform((value) =>
-    value
-      .replace(/\r\n?/g, "\n")
-      // eslint-disable-next-line no-control-regex -- taking them out is the point
-      .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, ""),
-  )
+  .transform(toRawText)
   .pipe(z.string().min(1).max(EMAIL_TEMPLATE_LIMITS.text).regex(/\S/));
 
 export const emailTemplateNameField = z

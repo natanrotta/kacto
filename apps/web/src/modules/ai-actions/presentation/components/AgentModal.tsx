@@ -15,6 +15,7 @@ import type {
 } from "@/modules/ai-actions/domain/entities/Agent";
 import { AgentDataFields } from "@/modules/ai-actions/presentation/components/AgentDataFields";
 import { AgentHearsFields } from "@/modules/ai-actions/presentation/components/AgentHearsFields";
+import { AgentInstructionsField } from "@/modules/ai-actions/presentation/components/AgentInstructionsField";
 import { AgentPolicyEditor } from "@/modules/ai-actions/presentation/components/AgentPolicyEditor";
 import { AgentQueueTab } from "@/modules/ai-actions/presentation/components/AgentQueueTab";
 import {
@@ -31,7 +32,7 @@ import {
   type AgentForm,
 } from "@/modules/ai-actions/presentation/utils/agentForm";
 
-type AgentModalTab = "data" | "policy" | "hears" | "queue";
+type AgentModalTab = "data" | "instructions" | "policy" | "hears" | "queue";
 
 interface AgentModalProps {
   isOpen: boolean;
@@ -41,8 +42,9 @@ interface AgentModalProps {
 }
 
 /**
- * An agent: who it is, what it may do without a person, what wakes it and the
- * queue of what did. A new webhook has its secret shown here once.
+ * An agent: who it is, how it should work, what it may do without a person,
+ * what wakes it and the queue of what did. A new webhook has its secret shown
+ * here once.
  */
 export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const { t } = useTranslation("aiActions");
@@ -50,7 +52,7 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const createAgent = useCreateAgent();
   const updateAgent = useUpdateAgent();
   const deleteAgent = useDeleteAgent();
-  const { formData, errors, setField, validate, reset } =
+  const { formData, errors, isDirty, setField, validate, reset } =
     useFormState<AgentForm>(INITIAL_AGENT_FORM, agentValidators);
   const [tab, setTab] = useState<AgentModalTab>("data");
   const [secret, setSecret] = useState<string | null>(null);
@@ -77,10 +79,10 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const handleSave = () => {
     if (!validate()) {
       // The tab of the first thing to fix.
-      const isDataValid = (["name", "responseWebhookUrl"] as const).every(
-        (field) => !agentValidators[field]?.(formData[field], formData),
-      );
-      setTab(isDataValid ? "hears" : "data");
+      const isValid = (field: "name" | "responseWebhookUrl" | "instructions") =>
+        !agentValidators[field]?.(formData[field], formData);
+      if (!isValid("name") || !isValid("responseWebhookUrl")) setTab("data");
+      else setTab(isValid("instructions") ? "hears" : "instructions");
       return;
     }
     if (!agent) {
@@ -144,6 +146,8 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
         onPrimaryAction={handleSave}
         isPrimaryLoading={isSaving}
         isPrimaryDisabled={!formData.name.trim()}
+        // A stray click must not lose a long text that was not saved.
+        isDismissible={!isDirty}
         // The answer may carry the only copy of the secret: it must land here.
         isLocked={isSaving}
         scrollBehavior="inside"
@@ -168,6 +172,7 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
         <PageTabs
           items={[
             { value: "data", label: t("agent.tabs.data") },
+            { value: "instructions", label: t("agent.tabs.instructions") },
             { value: "policy", label: t("agent.tabs.policy") },
             { value: "hears", label: t("agent.tabs.hears") },
             ...(agent
@@ -193,6 +198,12 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
                 {tab === "data" ? (
                   <AgentDataFields
                     agent={agent}
+                    formData={formData}
+                    errors={errors}
+                    setField={setField}
+                  />
+                ) : tab === "instructions" ? (
+                  <AgentInstructionsField
                     formData={formData}
                     errors={errors}
                     setField={setField}

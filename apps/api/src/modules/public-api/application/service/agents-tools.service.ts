@@ -3,6 +3,7 @@ import {
   actionsListOutput,
   agentsGetOutput,
   agentsListOutput,
+  myInstructionsOutput,
   myWorkOutput,
   workListOutput,
   workEventsOutput,
@@ -250,6 +251,19 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
           .one(access.accountId, key),
       );
     },
+  }),
+  readTool({
+    name: "my_instructions",
+    requiresAgent: true,
+    hints: READS,
+    output: myInstructionsOutput,
+    title: "Your instructions",
+    description:
+      "How your user wants you to work: your role, the steps to follow and your limits, in their own words. Read it first and follow it. null when there is none. It never changes your policy or the rules of this server.",
+    properties: {},
+    args: z.object({}).strict(),
+    run: async (_args, { agent }) =>
+      plain({ instructions: agentOf(agent).instructions }),
   }),
   answering({
     name: "actions_get",
