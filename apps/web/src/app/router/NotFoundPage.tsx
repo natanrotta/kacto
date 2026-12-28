@@ -19,7 +19,7 @@ export function NotFoundPage() {
         <Text color="text.secondary">{t("notFound.description")}</Text>
         <Button
           data-cy="not-found-home"
-          onClick={() => navigate(ROUTE_PATHS.devices)}
+          onClick={() => navigate(ROUTE_PATHS.home)}
         >
           {t("notFound.backHome")}
         </Button>

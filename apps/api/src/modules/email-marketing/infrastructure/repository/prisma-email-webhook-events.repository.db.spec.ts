@@ -15,7 +15,9 @@ import { PrismaEmailWebhookEventsRepository } from "./prisma-email-webhook-event
 
 const copy = {
   subject: "Oi",
+  format: "HTML" as const,
   html: '<p>Oi</p><a href="https://cuidda.digital">Ir</a>',
+  text: null,
 };
 
 const T0 = new Date("2026-12-01T12:00:00Z");
@@ -82,6 +84,8 @@ describe.skipIf(noTestDatabase)(
         await campaigns.create(accountId, {
           name: "Campanha",
           templateId,
+          fromName: null,
+          replyTo: null,
           status: "SENDING",
           copy,
           scheduledAt: null,
@@ -338,6 +342,21 @@ describe.skipIf(noTestDatabase)(
         emailId,
         clickAt: at(seconds),
       });
+
+    it("of raw text keeps the click and no open, not even the one it implies", async () => {
+      await prisma.email_campaign.update({
+        where: { id: campaignId },
+        data: { html: null, text: "Oi https://cuidda.digital" },
+      });
+      await click(20);
+      await open(30);
+      expect(await recipient()).toMatchObject({
+        clicked_at: at(20),
+        opened_at: null,
+        opened_by_click: false,
+      });
+      expect(await happened()).toEqual([["CLICKED", at(20)]]);
+    });
 
     it("keeps each open and click, tells each once, and counts them for the contact", async () => {
       await apply({ type: "email.sent", createdAt: at(1), emailId });

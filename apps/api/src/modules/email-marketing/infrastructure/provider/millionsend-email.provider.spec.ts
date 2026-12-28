@@ -261,6 +261,16 @@ describe("MillionSendEmailProvider", () => {
     });
   });
 
+  it("sends raw text with no HTML beside it", async () => {
+    route({ "/emails": () => json(200, { id: "em_1" }) });
+    const { html: _html, ...rest } = email;
+    await sut.send(KEY, { ...rest, text: "Oi, Silva & Filhos" });
+    const [, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
+    const body = JSON.parse(init.body as string) as Record<string, unknown>;
+    expect(body["text"]).toBe("Oi, Silva & Filhos");
+    expect(body).not.toHaveProperty("html");
+  });
+
   it("is REJECTED with MillionSend's error name only, never its message", async () => {
     route({
       "/emails": () =>

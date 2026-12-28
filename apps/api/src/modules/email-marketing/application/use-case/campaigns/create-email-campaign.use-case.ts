@@ -80,6 +80,8 @@ export class CreateEmailCampaignUseCase {
     const campaign = await this.campaigns.create(accountId, {
       name: dto.name,
       templateId: template.id,
+      fromName: dto.fromName ?? null,
+      replyTo: dto.replyTo ?? null,
       status:
         dto.action === "start"
           ? "SENDING"

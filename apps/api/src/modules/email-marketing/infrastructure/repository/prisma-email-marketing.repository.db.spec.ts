@@ -128,7 +128,9 @@ describe.skipIf(noTestDatabase)("Prisma e-mail marketing (Postgres)", () => {
   it("soft-deletes templates, lists the live ones by last edit, and scopes by account", async () => {
     const template = {
       subject: "Oi",
+      format: "HTML" as const,
       html: "<p>a</p>",
+      text: null,
     };
     const first = await templates.create(accountId, { ...template, name: "A" });
     const second = await templates.create(accountId, {
@@ -158,5 +160,34 @@ describe.skipIf(noTestDatabase)("Prisma e-mail marketing (Postgres)", () => {
       where: { id: second.id },
     });
     expect(row?.deleted_at).toBeInstanceOf(Date);
+  });
+
+  it("keeps the body of a template's format, and only that one", async () => {
+    const text = "Oi, {{contato.primeiro_nome}}!\n\nTudo & bem <hoje>?";
+    const created = await templates.create(accountId, {
+      name: "Texto",
+      subject: "Oi",
+      format: "TEXT",
+      html: null,
+      text,
+    });
+    expect(created.body).toEqual({ format: "TEXT", html: null, text });
+    const edited = await templates.update(accountId, created.id, {
+      text: "Outro",
+    });
+    expect(edited?.body).toEqual({ format: "TEXT", html: null, text: "Outro" });
+
+    const row = (data: object) =>
+      prisma.email_template.create({
+        data: { account_id: accountId, name: "x", subject: "s", ...data },
+      });
+    await expect(row({ format: "TEXT", html: "<p>a</p>" })).rejects.toThrow();
+    await expect(row({ html: "<p>a</p>", text: "a" })).rejects.toThrow();
+    await expect(row({})).rejects.toThrow();
+    // What an older version of the API writes: HTML, with no format named.
+    await expect(row({ html: "<p>a</p>" })).resolves.toMatchObject({
+      format: "HTML",
+      text: null,
+    });
   });
 });

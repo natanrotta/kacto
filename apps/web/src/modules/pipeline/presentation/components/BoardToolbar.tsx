@@ -1,27 +1,40 @@
+import { FieldFilterButton } from "@/modules/custom-fields";
 import { memo, useMemo } from "react";
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   DEAL_SORTS,
   DEAL_STATUSES,
   type AgentRefDTO,
+  type FieldFilterDTO,
 } from "@pingo/shared-types";
 import { TagsFilterMenu, type TagWithCount } from "@/modules/contacts";
 import type {
   DealSort,
   PipelineBoard,
+  PipelineStage,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 import type {
   AssigneeChoice,
   StatusFilter,
 } from "@/modules/pipeline/presentation/utils/boardFilters";
-import { FiArrowUpDown, FiCircleDot, FiUserRound } from "@/shared/components/icons";
+import {
+  FiArrowDown,
+  FiArrowUp,
+  FiArrowUpDown,
+  FiCircleDot,
+  FiGrip,
+  FiUserRound,
+} from "@/shared/components/icons";
 import { AssigneeAvatar } from "@/shared/components/ui/AssigneeAvatar";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
 import { PipelineSettingsMenu } from "./PipelineSettingsMenu";
 
 interface BoardToolbarProps {
+  stages: PipelineStage[];
+  fields?: FieldFilterDTO;
+  onFieldsChange: (fields?: FieldFilterDTO) => void;
   search: string;
   onSearchChange: (value: string) => void;
   tags: TagWithCount[];
@@ -47,10 +60,19 @@ interface BoardToolbarProps {
 /** The dot of each status in the menu: blue open, green won, red lost. */
 const STATUS_TONES = { OPEN: "info", WON: "success", LOST: "error" } as const;
 
+const SORT_ICONS = {
+  manual: [FiGrip, "status.info.fg"],
+  longestInStage: [FiArrowUp, "status.warning.fg"],
+  shortestInStage: [FiArrowDown, "status.success.fg"],
+} as const;
+
 /** Above the board: the search, the tags, the status, the assignee, the
  *  order and, at the end, how many deals match, open, won and lost, and the
  *  gear of the origin's settings. */
 export const BoardToolbar = memo(function BoardToolbar({
+  stages,
+  fields,
+  onFieldsChange,
   search,
   onSearchChange,
   tags,
@@ -115,7 +137,14 @@ export const BoardToolbar = memo(function BoardToolbar({
   );
   const sortOptions = useMemo(
     () =>
-      DEAL_SORTS.map((value) => ({ value, label: t(`deals.sort.${value}`) })),
+      DEAL_SORTS.map((value) => {
+        const [SortIcon, color] = SORT_ICONS[value];
+        return {
+          value,
+          label: t(`deals.sort.${value}`),
+          icon: <Icon boxSize="4" color={color} aria-hidden><SortIcon /></Icon>,
+        };
+      }),
     [t],
   );
   return (
@@ -151,6 +180,12 @@ export const BoardToolbar = memo(function BoardToolbar({
         options={assigneeOptions}
         onChange={onAssigneeChange}
         dataCy="pipeline-assignee-filter"
+      />
+      <FieldFilterButton
+        kind="deal"
+        stages={stages}
+        value={fields}
+        onChange={onFieldsChange}
       />
       <FilterMenu<DealSort>
         label={t("deals.sort.idle")}

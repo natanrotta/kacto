@@ -39,6 +39,20 @@ describe("validateConnection", () => {
       replyTo: "connection.errors.email",
     });
   });
+
+  it("refuses a mark that reorders the name", () => {
+    expect(
+      validateConnection({ ...DRAFT, fromName: "Ana\u202egro.knab" }, true),
+    ).toEqual({ fromName: "connection.errors.fromNameChars" });
+  });
+
+  it("refuses what the API would: an accent or a one-letter domain ending", () => {
+    for (const replyTo of ["joão@empresa.com", "a@b.c"]) {
+      expect(validateConnection({ ...DRAFT, replyTo }, true)).toEqual({
+        replyTo: "connection.errors.email",
+      });
+    }
+  });
 });
 
 describe("connectionFailure", () => {

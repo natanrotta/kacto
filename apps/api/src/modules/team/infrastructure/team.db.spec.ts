@@ -98,6 +98,17 @@ describe.skipIf(noTestDatabase)("team isolation", () => {
     expect(second.members).toEqual([]);
     expect(last.members).toEqual([]);
     expect(last.next).toBeNull();
+    const byName = await team.list(actor, { search: "SpEc" });
+    expect(byName.members).toHaveLength(1);
+    expect(byName.invitations).toHaveLength(0);
+    const invitation = last.invitations[0]!;
+    const byEmail = await team.list(actor, {
+      search: invitation.email.toUpperCase(),
+    });
+    expect(byEmail.invitations).toEqual([invitation]);
+    expect(byEmail.members).toEqual([]);
+    expect(byEmail.next).toBeNull();
+    expect((await team.list(actor, { search: "%" })).members).toHaveLength(0);
     expect(
       new Set(
         [first, second, last].flatMap((page) =>

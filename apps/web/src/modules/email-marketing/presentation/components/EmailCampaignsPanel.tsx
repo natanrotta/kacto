@@ -124,16 +124,21 @@ export function EmailCampaignsPanel({
           header: t(`campaigns.table.${rate}`),
           width: "88px",
           align: "end",
-          render: (campaign) => (
-            <Text
-              fontSize="sm"
-              fontWeight={rate === "clicked" ? "600" : "400"}
-              color={rate === "clicked" ? "text.primary" : "text.secondary"}
-              fontVariantNumeric="tabular-nums"
-            >
-              {formatRate(campaign.metrics.rates[rate])}
-            </Text>
-          ),
+          render: (campaign) =>
+            campaign.metrics[rate] === null ? (
+              <Text fontSize="xs" color="text.muted">
+                {t("detail.metrics.notMeasured")}
+              </Text>
+            ) : (
+              <Text
+                fontSize="sm"
+                fontWeight={rate === "clicked" ? "600" : "400"}
+                color={rate === "clicked" ? "text.primary" : "text.secondary"}
+                fontVariantNumeric="tabular-nums"
+              >
+                {formatRate(campaign.metrics.rates[rate])}
+              </Text>
+            ),
         }),
       ),
       {

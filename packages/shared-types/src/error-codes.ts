@@ -366,8 +366,10 @@ export const ErrorCodes = {
   /** 422: the template's HTML cannot be saved; `details.reason` says why
    *  (`EmailTemplateHtmlRefusal`). */
   EMAIL_TEMPLATE_HTML_REFUSED: "EMAIL_TEMPLATE_HTML_REFUSED",
-  /** Its subject or HTML has a variable Pingo does not know. */
+  /** Its subject or body has a variable Pingo does not know. */
   EMAIL_TEMPLATE_VARIABLE_REFUSED: "EMAIL_TEMPLATE_VARIABLE_REFUSED",
+  /** 422: HTML for a raw text template, or the other way around. */
+  EMAIL_TEMPLATE_FORMAT_FIXED: "EMAIL_TEMPLATE_FORMAT_FIXED",
   /** 503: the saved MillionSend key could not be read here (the API's own
    *  cipher), not a key MillionSend refused. */
   EMAIL_CONNECTION_KEY_UNREADABLE: "EMAIL_CONNECTION_KEY_UNREADABLE",
@@ -403,6 +405,13 @@ export const ErrorCodes = {
    *  or is not the one the MCP URL names. */
   OAUTH_AGENT_UNAVAILABLE: "OAUTH_AGENT_UNAVAILABLE",
   OAUTH_GRANT_NOT_FOUND: "OAUTH_GRANT_NOT_FOUND",
+
+  // Marketplace
+  MARKETPLACE_MODEL_NOT_FOUND: "MARKETPLACE_MODEL_NOT_FOUND",
+  MARKETPLACE_NOTHING_TO_APPLY: "MARKETPLACE_NOTHING_TO_APPLY",
+  MARKETPLACE_ALREADY_INSTALLED: "MARKETPLACE_ALREADY_INSTALLED",
+  EMAIL_TEMPLATE_NAME_TAKEN: "EMAIL_TEMPLATE_NAME_TAKEN",
+  AGENT_NAME_TAKEN: "AGENT_NAME_TAKEN",
 
   // Transport-level (HTTP status defaults). Used by AppError subclasses and by
   // middleware that responds outside of a thrown AppError (rate-limit, 404

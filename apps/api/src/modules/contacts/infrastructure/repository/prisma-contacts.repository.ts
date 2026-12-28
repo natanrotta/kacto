@@ -1,3 +1,4 @@
+import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
 import type { AvatarRef, DeviceType } from "@pingo/shared-types";
 import {
@@ -175,7 +176,8 @@ export class PrismaContactsRepository implements IContactsRepository {
       ${createdTo ? Prisma.sql`AND c.created_at <= ${createdTo}` : Prisma.empty}
       ${tags}
       ${campaigns}
-      ${matches}`;
+      ${matches}
+      ${fieldFilterSql("contact", filter.fields)}`;
   }
 
   async list(accountId: string, filter: ContactFilter): Promise<ContactPage> {
@@ -250,6 +252,29 @@ export class PrismaContactsRepository implements IContactsRepository {
           ORDER BY c.created_at, c.id
           LIMIT ${limit}`,
       );
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findAvatarSources(
+    accountId: string,
+    ids: string[],
+    channels: DeviceType[],
+  ) {
+    // Every private chat of a contact reads the same photo. Pick one live
+    // chat deterministically, for the entire result page in a single query.
+    try {
+      return await prisma.$queryRaw<
+        { contactId: string; chatId: string; key: string }[]
+      >`
+        SELECT DISTINCT ON (c.id) c.id AS "contactId", ch.id AS "chatId", c.avatar_key AS key
+        FROM contact c
+        JOIN chat ch ON ch.contact_id = c.id AND ch.account_id = c.account_id
+        WHERE c.account_id = ${accountId} AND c.id = ANY(${ids}::text[])
+          AND c.deleted_at IS NULL AND c.avatar_key IS NOT NULL AND c.avatar_checked_at IS NOT NULL
+          AND ch.deleted_at IS NULL AND NOT ch.is_group AND ch.type::text = ANY(${channels}::text[])
+        ORDER BY c.id, ch.id`;
     } catch (error) {
       throw mapPrismaError(error);
     }

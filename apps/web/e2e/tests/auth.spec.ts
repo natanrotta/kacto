@@ -1,7 +1,6 @@
 import { test, expect } from "../fixtures/auth.fixture";
 import { createLoginUser, readLoginCode } from "../fixtures/api-client";
 import { SignInPage } from "../pages/auth/SignInPage.page";
-import { DevicesListPage } from "../pages/devices/DevicesList.page";
 import { ProfilePage } from "../pages/settings/ProfilePage.page";
 
 test.describe("auth", () => {
@@ -22,8 +21,8 @@ test.describe("auth", () => {
     await signIn.codeInput.fill(readLoginCode(user.email));
     await signIn.submit();
 
-    await expect(page).toHaveURL(/\/devices$/, { timeout: 15000 });
-    await expect(new DevicesListPage(page).pageTitle).toBeVisible();
+    await expect(page).toHaveURL("/", { timeout: 15000 });
+    await expect(page.getByRole("heading", { level: 1, name: /visão geral|overview/i })).toBeVisible();
   });
 
   test("an authenticated session can open settings", async ({ page }) => {

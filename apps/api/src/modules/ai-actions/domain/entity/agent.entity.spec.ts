@@ -13,6 +13,20 @@ describe("Agent", () => {
     expect(chosen.policy.schedule_message).toBe("direct");
   });
 
+  it("applies no model when it may not create a pipeline, until it has its own", () => {
+    const modes = (policy: Parameters<typeof makeAgent>[0]) => {
+      const agent = makeAgent(policy);
+      expect(agent.policy.apply_model).toBe(agent.modeOf("apply_model"));
+      return agent.modeOf("apply_model");
+    };
+    expect(modes({})).toBe("approval");
+    expect(modes({ policy: { create_pipe: "direct" } })).toBe("approval");
+    expect(modes({ policy: { create_pipe: "blocked" } })).toBe("blocked");
+    expect(
+      modes({ policy: { create_pipe: "blocked", apply_model: "approval" } }),
+    ).toBe("approval");
+  });
+
   it("blocking either the schedule or the group stops what is scheduled for a group", () => {
     const may = (policy: Parameters<typeof makeAgent>[0]) =>
       [false, true].map((toGroup) => makeAgent(policy).maySchedule(toGroup));
@@ -59,6 +73,14 @@ describe("Agent", () => {
     });
     expect(Object.keys(json)).not.toContain("accountId");
     expect(JSON.stringify(json)).not.toContain("secret");
+  });
+
+  it("gives the dashboard how it should work, or null", () => {
+    const instructions = "Never quote a price.";
+    expect(makeAgent({ instructions }).toJSON().instructions).toBe(
+      instructions,
+    );
+    expect(makeAgent().toJSON().instructions).toBeNull();
   });
 
   it("a new one hears only what became of what it asked for", () => {

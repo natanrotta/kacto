@@ -52,11 +52,14 @@ export function sqlStateOf(error: unknown): string | null {
 /** Postgres undid the whole transaction to break a deadlock, or for bad
  *  timing (40001): running it again is safe, and usually goes through. */
 export function isDeadlock(error: unknown): boolean {
-  if ((error as { code?: unknown } | null)?.code === "P2034") return true;
+  // One a repository already mapped, inside somebody else's transaction.
+  const code =
+    error instanceof DatabaseUnavailableError
+      ? (error.details as { code?: unknown } | undefined)?.code
+      : (sqlStateOf(error) ?? (error as { code?: unknown } | null)?.code);
   // 40001: a serialization failure, as `person_chat` raises when the chat it
   // found kept moving: bad timing too.
-  const code = driverCause(error)?.["originalCode"];
-  return code === "40P01" || code === "40001";
+  return code === "P2034" || code === "40P01" || code === "40001";
 }
 
 /** The database could not do it now, and may in a moment. */
@@ -88,7 +91,7 @@ export function mapPrismaError(error: unknown): AppError {
   }
 
   if (isTransient(error)) {
-    const code = (error as { code?: unknown }).code;
+    const code = sqlStateOf(error) ?? (error as { code?: unknown }).code;
     return new DatabaseUnavailableError(
       typeof code === "string" ? { code } : undefined,
     );

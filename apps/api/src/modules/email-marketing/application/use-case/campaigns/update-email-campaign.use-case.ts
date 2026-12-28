@@ -24,7 +24,7 @@ import type { IEmailTemplatesRepository } from "@modules/email-marketing/domain/
 const EDITABLE = ["DRAFT", "SCHEDULED"] as const;
 
 /**
- * Edits a draft or a scheduled campaign: its name, template (a scheduled
+ * Edits a draft or a scheduled campaign: its name, sender, template (a scheduled
  * one copies the new template now) and audience (saved again whole). Once it
  * is sending, nothing of it changes.
  */
@@ -47,7 +47,11 @@ export class UpdateEmailCampaignUseCase {
     const campaign = await loadCampaign(this.campaigns, accountId, id, [
       ...EDITABLE,
     ]);
-    const changes: EmailCampaignChanges = { name: dto.name };
+    const changes: EmailCampaignChanges = {
+      name: dto.name,
+      fromName: dto.fromName,
+      replyTo: dto.replyTo,
+    };
     if (dto.templateId) {
       const template = await loadTemplate(
         this.templates,
@@ -68,14 +72,19 @@ export class UpdateEmailCampaignUseCase {
       }
       changes.recipients = recipients;
     }
+    // Only in the status that was read: whether the copy changes with the
+    // template depends on it.
     const updated = await this.campaigns.update(
       accountId,
       id,
-      [...EDITABLE],
+      [campaign.status],
       changes,
     );
-    // It started (or was canceled) in the meantime.
-    if (!updated) throw emailCampaignInvalidState("SENDING");
+    if (!updated) {
+      // It was scheduled, started or canceled in the meantime.
+      const { status } = await loadCampaign(this.campaigns, accountId, id);
+      throw emailCampaignInvalidState(status);
+    }
     return updated.toJSON();
   }
 }

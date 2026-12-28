@@ -101,6 +101,9 @@ const SENSITIVE_BODY_FIELDS = [
   "responseWebhookUrl",
   "responseWebhookSecret",
   "responseWebhookReceiverSecret",
+  // How an ADMIN wants an agent to work: their own words, up to 8,000
+  // characters.
+  "instructions",
   "yesWord",
   "noWord",
   "reason",

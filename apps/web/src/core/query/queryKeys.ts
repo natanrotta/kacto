@@ -1,6 +1,11 @@
-import type { InboxQueryDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO, InboxQueryDTO } from "@pingo/shared-types";
 
 export const queryKeys = {
+  home: {
+    all: ["home"] as const,
+    overview: (account: string, features: readonly string[] | undefined, zone: string) =>
+      [...queryKeys.home.all, account, features, zone] as const,
+  },
   knowledge: {
     all: ["knowledge"] as const,
     list: (account: string) => [...queryKeys.knowledge.all, "list", account] as const,
@@ -64,6 +69,7 @@ export const queryKeys = {
     /** One list, a page at a time. The tags are sorted by the caller, so the
      *  same choice is the same list. */
     list: (filter: {
+      fields?: FieldFilterDTO;
       search: string;
       tagIds: readonly string[];
       tagMatch: string;
@@ -85,6 +91,7 @@ export const queryKeys = {
         filter.createdTo ?? "",
         filter.campaigns.participated.join(","),
         filter.campaigns.notParticipated.join(","),
+        ...(filter.fields ? [filter.fields] : []),
       ] as const,
     /** The e-mail campaigns a contact can be filtered by (`contacts` owns
      *  this read of the campaigns: their id, name and status only). */
@@ -105,6 +112,13 @@ export const queryKeys = {
     list: () => [...queryKeys.tags.all, "list"] as const,
     /** A picker's pages, by its search. */
     page: (search: string) => [...queryKeys.tags.all, "page", search] as const,
+  },
+  marketplace: {
+    all: ["marketplace"] as const,
+    list: () => [...queryKeys.marketplace.all, "list"] as const,
+    /** A model and what applying it would do now. */
+    detail: (key: string) =>
+      [...queryKeys.marketplace.all, "detail", key] as const,
   },
   customFields: {
     all: ["custom-fields"] as const,
@@ -200,6 +214,7 @@ export const queryKeys = {
   },
   account: {
     all: ["account"] as const,
+    branding: (account: string) => [...queryKeys.account.all, "branding", account] as const,
     apiTokens: () => [...queryKeys.account.all, "api-tokens"] as const,
     apiHealth: () => [...queryKeys.account.all, "api-health"] as const,
     /** The MCP server's tools and prompts: they change only with a deploy. */

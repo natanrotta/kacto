@@ -1,5 +1,6 @@
+import { EmojiPickerDialog } from "@/shared/components/ui/EmojiPickerDialog";
 import { useState } from "react";
-import { Flex, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, Stack, Text } from "@chakra-ui/react";
 import { EmojiPicker } from "@/shared/components/ui/EmojiPicker";
 import { StyleguideLabel } from "@/shared/components/catalog/StyleguideLabel";
 import {
@@ -54,16 +55,40 @@ function EmojiExample({
   );
 }
 
+function AllEmojis({ title }: { title: string }) {
+  const [open, setOpen] = useState(false);
+  const [emoji, setEmoji] = useState("🚀");
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        {emoji} Mais emojis
+      </Button>
+      {open && (
+        <EmojiPickerDialog
+          title={title}
+          onClose={() => setOpen(false)}
+          onSelect={setEmoji}
+        />
+      )}
+    </>
+  );
+}
+
+const DialogExample = editable(AllEmojis, { title: "text" });
+
 export default {
   example: sample("EmojiPicker · props", () => <EmojiExample />),
-  variants: [sample("Com mensagem", () => <EmojiExample initial="Olá!" />)],
+  variants: [
+    sample("Com mensagem", () => <EmojiExample initial="Olá!" />),
+    sample("Seletor completo", () => <DialogExample title="Escolher emoji" />),
+  ],
   states: [sample("Desabilitado", () => <EmojiExample disabled />)],
   id: "emoji",
   title: "Emojis",
   group: "conversas",
-  components: ["EmojiPicker"],
+  components: ["EmojiPicker", "EmojiPickerDialog"],
   description: "Escolha de emoji por teclado ou ponteiro.",
-  rule: "Mantenha o foco no campo de composição após inserir o emoji.",
+  rule: "Use a grade rápida na conversa e o seletor com busca para escolher qualquer emoji nos grupos.",
   order: 102,
   Preview: EmojiPickers,
 } satisfies CatalogEntry;

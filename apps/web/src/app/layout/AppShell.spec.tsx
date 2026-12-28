@@ -31,9 +31,9 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
-function renderShell(path: string, hasUnread = false) {
+function renderShell(path: string, unreadChats = 0) {
   return renderWithProviders(
-    <AppShell hasUnread={hasUnread}>
+    <AppShell counts={{ inbox: unreadChats }}>
       <p>page</p>
     </AppShell>,
     { initialEntries: [path] },
@@ -41,36 +41,30 @@ function renderShell(path: string, hasUnread = false) {
 }
 
 const DOT = '[data-cy="nav-unread-dot"]';
+const COUNT = '[data-cy="nav-count"]';
 const nav = () =>
   screen.getByRole("navigation", { name: "Navegação principal" });
 const link = (name: RegExp) => within(nav()).getByRole("link", { name });
 
 describe("AppShell on a wide screen", () => {
-  it("marks the item of the route as the current page, and follows it", async () => {
-    useWideScreen();
-    renderShell("/devices/abc");
+  it.each(["/devices/abc", "/templates", ROUTE_PATHS.settings])(
+    "marks the settings shortcut for %s",
+    async (path) => {
+      useWideScreen();
+      renderShell(path);
+      expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");
+      expect(link(/^Início$/)).not.toHaveAttribute("aria-current");
+      expect(link(/^Configurações$/)).toHaveAttribute("href", "/settings");
+      expect(
+        within(nav()).queryByRole("link", { name: /Dispositivos|Modelos/ }),
+      ).toBeNull();
+      await userEvent.click(link(/^Contatos$/));
+      expect(link(/^Contatos$/)).toHaveAttribute("aria-current", "page");
+      expect(link(/^Configurações$/)).not.toHaveAttribute("aria-current");
+    },
+  );
 
-    expect(link(/^Dispositivos$/)).toHaveAttribute("aria-current", "page");
-    expect(
-      within(nav())
-        .getAllByRole("link")
-        .filter((item) => item.hasAttribute("aria-current")),
-    ).toHaveLength(1);
-
-    await userEvent.click(link(/^Modelos$/));
-    expect(link(/^Modelos$/)).toHaveAttribute("aria-current", "page");
-    expect(link(/^Dispositivos$/)).not.toHaveAttribute("aria-current");
-  });
-
-  it("marks nothing on a route with no item of its own (Configurações)", () => {
-    useWideScreen();
-    renderShell(ROUTE_PATHS.settings);
-
-    expect(within(nav()).getAllByRole("link")).toHaveLength(7);
-    expect(document.querySelector("[aria-current]")).not.toBeInTheDocument();
-  });
-
-  it("lists Conversas, Contatos, Pipeline, E-mail, Dispositivos, Modelos and Ações da IA (the Sandbox is a tab of a device), and the account menu", () => {
+  it("lists the main areas, settings, marketplace and the account menu", () => {
     useWideScreen();
     renderShell("/inbox");
 
@@ -79,13 +73,14 @@ describe("AppShell on a wide screen", () => {
         .getAllByRole("link")
         .map((item) => item.getAttribute("aria-label")),
     ).toEqual([
+      "Início",
       "Conversas",
       "Contatos",
       "Pipeline",
       "E-mail",
-      "Dispositivos",
-      "Modelos",
       "Ações da IA",
+      "Configurações",
+      "Marketplace",
     ]);
     expect(screen.getByRole("button", { name: "Sua conta" })).toBeVisible();
     expect(screen.getByText("page")).toBeInTheDocument();
@@ -99,35 +94,35 @@ describe("AppShell on a wide screen", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(link(/^Contatos$/)).toHaveFocus();
     await userEvent.keyboard("{End}");
-    expect(link(/^Ações da IA$/)).toHaveFocus();
+    expect(link(/^Marketplace$/)).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(link(/^Conversas$/)).toHaveFocus();
+    expect(link(/^Início$/)).toHaveFocus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(link(/^Ações da IA$/)).toHaveFocus();
+    expect(link(/^Marketplace$/)).toHaveFocus();
     await userEvent.keyboard("{Home}");
-    expect(link(/^Conversas$/)).toHaveFocus();
+    expect(link(/^Início$/)).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    expect(link(/^Conversas$/)).toHaveAttribute("aria-current", "page");
+    expect(link(/^Início$/)).toHaveAttribute("aria-current", "page");
   });
 
-  it("puts the unread dot on Conversas only while a chat is unread", () => {
+  it("shows the unread count on Conversas only while a chat is unread", () => {
     useWideScreen();
-    const { rerender } = renderShell("/devices", true);
+    const { rerender } = renderShell("/devices", 3);
 
-    const inbox = link(/^Conversas, com mensagens não lidas$/);
-    expect(inbox.querySelector(DOT)).toBeInTheDocument();
-    expect(document.querySelectorAll(DOT)).toHaveLength(1);
+    const inbox = link(/^Conversas, 3 conversas não lidas$/);
+    expect(inbox.querySelector(COUNT)).toHaveTextContent("3");
+    expect(document.querySelectorAll(COUNT)).toHaveLength(1);
 
     rerender(
-      <AppShell hasUnread={false}>
+      <AppShell counts={{ inbox: 0 }}>
         <p>page</p>
       </AppShell>,
     );
-    expect(document.querySelector(DOT)).not.toBeInTheDocument();
+    expect(document.querySelector(COUNT)).not.toBeInTheDocument();
     expect(link(/^Conversas$/)).toBeInTheDocument();
   });
 
-  it("shows the same dot as chat and keeps the pending count in the accessible name", () => {
+  it("shows a dot for pending AI actions and keeps the pending count in the accessible name", () => {
     useWideScreen();
     const { rerender } = renderWithProviders(
       <AppShell counts={{ aiActions: 3 }}>
@@ -181,7 +176,7 @@ describe("AppShell on a wide screen", () => {
 
 describe("AppShell on a narrow screen", () => {
   it("drops the rail for the bottom navigation, with the same items and the account menu", async () => {
-    const { container } = renderShell("/templates", true);
+    const { container } = renderShell("/templates", 3);
 
     expect(container.querySelector("[data-app-shell]")).toHaveAttribute(
       "data-layout",
@@ -191,15 +186,15 @@ describe("AppShell on a narrow screen", () => {
       screen.queryByRole("img", { name: "Pingo" }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
-    expect(link(/^Modelos$/)).toHaveAttribute("aria-current", "page");
+    expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");
     expect(link(/não lidas$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sua conta" })).toBeVisible();
 
-    link(/^Modelos$/).focus();
+    link(/^Configurações$/).focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(link(/^Ações da IA$/)).toHaveFocus();
+    expect(link(/^Marketplace$/)).toHaveFocus();
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(link(/^Dispositivos$/)).toHaveFocus();
+    expect(link(/^Ações da IA$/)).toHaveFocus();
   });
 
   it("shows a pending dot on the bottom navigation too", () => {

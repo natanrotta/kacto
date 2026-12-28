@@ -23,7 +23,7 @@ export function AppShellSkeleton() {
           <Placeholder boxSize={9} borderRadius="lg" mt={2} />
           <Flex direction="column" gap={2} mt="26px">
             {navigationItems.map((item) => (
-              <Placeholder key={item.id} boxSize="44px" />
+              <Placeholder key={item.id} boxSize="44px" borderRadius="lg" />
             ))}
           </Flex>
           <Box flex="1" />

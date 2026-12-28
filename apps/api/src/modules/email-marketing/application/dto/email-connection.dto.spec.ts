@@ -39,6 +39,7 @@ describe("SaveEmailConnectionDTOSchema", () => {
     { ...valid, fromName: "" },
     { ...valid, fromName: 'Ev"il <x@y.com>' },
     { ...valid, fromName: "a\r\nBcc: x@y.com" },
+    { ...valid, fromName: "Ana\u202egro.knab" },
     { ...valid, fromName: "x".repeat(121) },
     { ...valid, fromEmail: "not-an-email" },
     { ...valid, replyTo: "nope" },

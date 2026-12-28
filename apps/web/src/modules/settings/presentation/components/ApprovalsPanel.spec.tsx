@@ -70,16 +70,11 @@ describe("ApprovalsPanel: loading", () => {
     ).toBeInTheDocument();
     await userEvent.click(button("Tentar de novo"));
 
-    for (const name of [
-      "WhatsApp de avisos",
-      "Seu número",
-      "O que chega",
-      "Mensagem de aprovação",
-    ]) {
-      expect(
-        await screen.findByRole("heading", { name }),
-      ).toBeInTheDocument();
+    for (const name of ["WhatsApp de avisos", "Seu número", "O que chega"]) {
+      expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
     }
+    expect(button("Personalizar mensagem")).toBeEnabled();
+    expect(screen.queryByLabelText("Mensagem")).toBeNull();
   });
 });
 
@@ -111,7 +106,7 @@ describe("ApprovalsPanel: WhatsApp de avisos", () => {
 
     expect(
       await screen.findByText(
-        "Nenhum conectado. Os pedidos ficam só no painel.",
+        "Os pedidos ficam só no painel até você conectar um número.",
       ),
     ).toBeInTheDocument();
     expect(aiNotices.removeNotifier).toHaveBeenCalledTimes(1);
@@ -147,7 +142,10 @@ describe("ApprovalsPanel: WhatsApp de avisos", () => {
     expect(screen.queryByLabelText("Segredo do webhook")).toBeNull();
 
     // The phone read it: the number shows once the settings say so too.
-    aiNotices.getNotifierQr.mockResolvedValue({ status: "CONNECTED", qr: null });
+    aiNotices.getNotifierQr.mockResolvedValue({
+      status: "CONNECTED",
+      qr: null,
+    });
     aiNotices.get.mockResolvedValue(makeAiNoticeSettings());
     await userEvent.click(button("Já li o código"));
 
@@ -236,7 +234,10 @@ describe("ApprovalsPanel: Seu número", () => {
     aiNotices.confirmCode.mockResolvedValue(makeAiNoticeSettings());
 
     expect(button("Enviar código")).toBeDisabled();
-    await userEvent.type(screen.getByLabelText("Número com DDD"), "54999990000");
+    await userEvent.type(
+      screen.getByLabelText("Número com DDD"),
+      "54999990000",
+    );
     expect(screen.queryByLabelText("Código recebido")).toBeNull();
     await userEvent.click(button("Enviar código"));
 
@@ -284,15 +285,16 @@ describe("ApprovalsPanel: Seu número", () => {
     expect(phone).toHaveTextContent(
       "Conecte o WhatsApp de avisos antes. É ele que manda o código.",
     );
-    await userEvent.type(screen.getByLabelText("Número com DDD"), "54999990000");
-    expect(button("Enviar código")).toBeDisabled();
+    expect(screen.queryByLabelText("Número com DDD")).toBeNull();
   });
 
   it("replaces a verified number only by verifying again, and can give up", async () => {
     await renderPanel();
     const phone = section("Seu número");
 
-    await userEvent.click(within(phone).getByRole("button", { name: "Trocar" }));
+    await userEvent.click(
+      within(phone).getByRole("button", { name: "Trocar" }),
+    );
     expect(screen.getByLabelText("Número com DDD")).toHaveValue("");
 
     await userEvent.click(
@@ -329,10 +331,7 @@ describe("ApprovalsPanel: O que chega", () => {
   it("is off limits without a verified number", async () => {
     await renderPanel(NO_PHONE);
 
-    expect(
-      screen.getByRole("checkbox", { name: "Pedidos de aprovação" }),
-    ).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Repasses" })).toBeDisabled();
+    expect(screen.queryByRole("checkbox")).toBeNull();
     expect(section("O que chega")).toHaveTextContent(
       "Verifique seu número para escolher o que chega no WhatsApp.",
     );
@@ -340,12 +339,19 @@ describe("ApprovalsPanel: O que chega", () => {
 });
 
 describe("ApprovalsPanel: Mensagem de aprovação", () => {
+  const openEditor = async (settings = makeAiNoticeSettings()) => {
+    await renderPanel(settings);
+    await userEvent.click(button("Personalizar mensagem"));
+    await screen.findByRole("dialog");
+  };
   const body = () => screen.getByLabelText("Mensagem");
 
   it("saves the text and the two answers, upper-cased", async () => {
-    await renderPanel();
+    await openEditor();
     expect(button("Salvar")).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Restaurar padrão" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Restaurar padrão" }),
+    ).toBeNull();
 
     await userEvent.click(button("{link}"));
     expect(body()).toHaveValue(`${makeAiNoticeSettings().body} {link}`);
@@ -375,7 +381,7 @@ describe("ApprovalsPanel: Mensagem de aprovação", () => {
   });
 
   it("warns about a missing required variable and does not save", async () => {
-    await renderPanel();
+    await openEditor();
 
     await userEvent.clear(body());
     await userEvent.type(body(), "Aprova? {{contexto}");
@@ -394,7 +400,7 @@ describe("ApprovalsPanel: Mensagem de aprovação", () => {
   });
 
   it("restores the default message by sending nulls", async () => {
-    await renderPanel(
+    await openEditor(
       makeAiNoticeSettings({
         body: "{contexto} {sim} {nao}",
         bodyIsDefault: false,
@@ -405,7 +411,9 @@ describe("ApprovalsPanel: Mensagem de aprovação", () => {
 
     await userEvent.click(button("Restaurar padrão"));
 
-    await waitFor(() => expect(body()).toHaveValue(makeAiNoticeSettings().body));
+    await waitFor(() =>
+      expect(body()).toHaveValue(makeAiNoticeSettings().body),
+    );
     expect(aiNotices.update).toHaveBeenCalledWith({
       body: null,
       yesWord: null,
@@ -413,11 +421,13 @@ describe("ApprovalsPanel: Mensagem de aprovação", () => {
     });
     expect(screen.getByLabelText("Resposta para aprovar")).toHaveValue("SIM");
     expect(toastTitles()).toContain("Mensagem padrão restaurada");
-    expect(screen.queryByRole("button", { name: "Restaurar padrão" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Restaurar padrão" }),
+    ).toBeNull();
   });
 
   it("previews each type: the approval with what is on the form, in bold where marked", async () => {
-    await renderPanel();
+    await openEditor();
     const preview = screen.getByRole("region", {
       name: "Prévia da mensagem no WhatsApp",
     });
@@ -470,7 +480,7 @@ describe("ApprovalsPanel: Mensagem de aprovação", () => {
     aiNotices.preview.mockRejectedValue(
       new AppError("Variável desconhecida.", "AI_NOTICE_BODY_INVALID", 400),
     );
-    await renderPanel();
+    await openEditor();
 
     expect(
       await screen.findByText("Não foi possível montar a prévia"),

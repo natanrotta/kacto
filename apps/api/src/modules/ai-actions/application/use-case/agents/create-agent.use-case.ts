@@ -22,6 +22,8 @@ export interface CreateAgentInput extends CreateAgentDTO {
   userId: string;
   /** Explicit, unique key for MCP provisioning. Retrying cannot silently create a second agent. */
   mcpKey?: string;
+  /** Nothing wakes it until a person turns its queue on. */
+  startsPaused?: boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ export class CreateAgentUseCase {
     userId,
     mcpKey,
     responseWebhookReceiverSecret,
+    startsPaused,
     ...input
   }: CreateAgentInput): Promise<AgentSavedResponseDTO> {
     assertPolicyAllowed(input.policy);
@@ -74,6 +77,7 @@ export class CreateAgentUseCase {
       accountId,
       key: mcpKey ?? (await this.freeKey(accountId, base)),
       source: mcpKey ? "mcp" : "dashboard",
+      queuePaused: startsPaused,
     });
     let secret: string | undefined;
     if (input.responseWebhookUrl) {

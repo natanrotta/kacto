@@ -21,5 +21,5 @@ module.exports = {
     "@typescript-eslint/no-explicit-any": "warn",
     "no-console": "warn",
   },
-  ignorePatterns: ["node_modules/", "dist/", "coverage/"],
+  ignorePatterns: ["node_modules/", "dist/", "coverage/", "src/generated/prisma/"],
 };

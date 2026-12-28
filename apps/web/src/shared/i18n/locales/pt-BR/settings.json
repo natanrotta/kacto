@@ -1,19 +1,75 @@
 {
+  "branding": {
+    "preview": "Prévia da marca",
+    "identity": "Identidade visual",
+    "identityHint": "O nome aparece nos textos e na aba do navegador. A logo também vira o ícone da aba.",
+    "name": "Nome de exibição",
+    "upload": "Escolher logo",
+    "replace": "Trocar logo",
+    "remove": "Remover logo",
+    "logoHint": "PNG, JPG ou WebP de até 2 MB. Prefira uma imagem quadrada.",
+    "invalid": "Não foi possível usar a imagem. Confira o formato e o tamanho do arquivo.",
+    "theme": "Tema da conta",
+    "themeHint": "A cor destaca botões, links e seleções. Cada pessoa mantém sua preferência por modo claro ou escuro.",
+    "reset": "Restaurar padrão",
+    "saved": "Marca da conta salva.",
+    "saveError": "Não foi possível salvar a marca.",
+    "loadError": "Não foi possível carregar a marca.",
+    "retryHint": "Confira sua conexão e tente novamente.",
+    "themes": {
+      "default": "Padrão",
+      "navy": "Marinho",
+      "ocean": "Oceano",
+      "cyan": "Ciano",
+      "petrol": "Petróleo",
+      "teal": "Turquesa",
+      "jade": "Jade",
+      "forest": "Floresta",
+      "moss": "Musgo",
+      "indigo": "Índigo",
+      "violet": "Violeta",
+      "lavender": "Lavanda",
+      "orchid": "Orquídea",
+      "plum": "Ameixa",
+      "berry": "Framboesa",
+      "rose": "Rosa",
+      "ruby": "Rubi",
+      "cherry": "Cereja",
+      "wine": "Vinho",
+      "slate": "Grafite",
+      "onyx": "Ônix"
+    }
+  },
   "page": {
     "title": "Configurações",
-    "description": "{{name}} · Seu perfil, a aparência e as aprovações por WhatsApp.",
+    "description": "{{name}} · Seu perfil e os recursos da conta.",
     "nav": {
       "label": "Seções das configurações",
       "group": "Sua conta",
       "profile": {
         "label": "Perfil",
         "hint": "Nome, avatar e senha",
-        "description": "Como você aparece no painel, nas conversas e nos avisos do Pingo."
+        "description": "Como você aparece no painel, nas conversas e nos avisos do {{brandName}}."
       },
       "preferences": {
         "label": "Preferências",
         "hint": "Tema, texto e idioma",
-        "description": "Aparência e idioma do Pingo neste navegador."
+        "description": "Aparência e idioma do {{brandName}} neste navegador."
+      },
+      "account": {
+        "label": "Conta",
+        "hint": "Nome, logo e cores",
+        "description": "Personalize o painel para todas as pessoas desta conta."
+      },
+      "devices": {
+        "label": "Dispositivos",
+        "hint": "Canais e conexões",
+        "description": "Conecte e gerencie os canais de atendimento da conta."
+      },
+      "templates": {
+        "label": "Modelos de mensagem",
+        "hint": "Mensagens da Meta",
+        "description": "Consulte e sincronize as mensagens aprovadas pela Meta para iniciar conversas."
       },
       "knowledge": {
         "label": "Base de conhecimento",
@@ -23,12 +79,12 @@
       "approvals": {
         "label": "Aprovações",
         "hint": "WhatsApp e mensagem",
-        "description": "Onde os agentes pedem seu aval pelo WhatsApp e como a mensagem chega."
+        "description": "Configure como receber e responder aos pedidos dos agentes."
       },
       "api": {
         "label": "API e MCP",
         "hint": "Tokens e integrações",
-        "description": "Tokens de acesso e como conectar seu sistema ao Pingo."
+        "description": "Tokens de acesso e como conectar seu sistema ao {{brandName}}."
       },
       "team": {
         "label": "Equipe",
@@ -37,13 +93,13 @@
       },
       "custom-fields": {
         "label": "Campos personalizados",
-        "hint": "Modelos para contatos e negócios",
+        "hint": "Contatos e negócios",
         "description": "Crie modelos de campos e vincule a contatos e negócios."
       },
       "webhooks": {
         "label": "Webhooks",
         "hint": "Eventos para o seu sistema",
-        "description": "O que acontece na conta, entregue às suas URLs."
+        "description": "Escolha quais eventos enviar a cada URL e acompanhe as entregas."
       }
     }
   },
@@ -84,12 +140,35 @@
     "prev": "Anterior",
     "next": "Próxima",
     "open": "Abrir sandbox",
-    "intro": "O que você quer saber?"
+    "intro": "O que você quer saber?",
+    "search": "Buscar por nome do arquivo",
+    "files": "Arquivos",
+    "file": "Arquivo",
+    "status": "Status",
+    "size": "Tamanho",
+    "passages": "Trechos",
+    "updated": "Atualizado em",
+    "actions": "Ações",
+    "noFiles": "Nenhum arquivo encontrado",
+    "emptyHint": "Envie o primeiro documento para consultar seu conteúdo no Sandbox.",
+    "drop": "Arraste o arquivo aqui",
+    "selectFile": "selecione um arquivo",
+    "or": "ou",
+    "changeFile": "Trocar arquivo",
+    "formatsTitle": "Formatos aceitos",
+    "send": "Enviar",
+    "replaceFile": "Substituir arquivo",
+    "replaceHint": "O novo arquivo substituirá “{{name}}” e os trechos atuais.",
+    "oneFile": "Selecione um arquivo por vez.",
+    "emptyFile": "Este arquivo está vazio. Escolha outro.",
+    "tooLarge": "O arquivo excede o limite de 10 MB.",
+    "invalidFormat": "Formato incompatível. Escolha um dos formatos aceitos."
   },
   "profile": {
     "avatar": {
       "change": "Trocar avatar",
-      "error": "Não foi possível trocar o avatar."
+      "error": "Não foi possível trocar o avatar.",
+      "choose": "Escolher avatar do perfil"
     },
     "name": "Nome",
     "nameRequired": "Informe seu nome.",
@@ -112,7 +191,7 @@
     },
     "textSize": {
       "title": "Tamanho do texto",
-      "description": "Ajusta o texto em todo o Pingo. Vale só neste navegador.",
+      "description": "Ajusta o texto em todo o {{brandName}}. Vale só neste navegador.",
       "sm": "Pequeno",
       "smDescription": "Mais conteúdo na tela",
       "md": "Médio",
@@ -122,7 +201,7 @@
     },
     "language": {
       "title": "Idioma",
-      "description": "Idioma da interface e dos e-mails do Pingo.",
+      "description": "Idioma da interface e dos e-mails do {{brandName}}.",
       "label": "Idioma"
     }
   },
@@ -132,11 +211,9 @@
     "changePassword": "Alterar senha",
     "linkSent": "Link enviado para {{email}}",
     "linkError": "Não foi possível enviar o link. Tente de novo em instantes.",
-    "googleOnly": "Você entra com o Google, então sua conta não tem senha no Pingo. Para mudar o acesso, use a sua conta Google."
+    "googleOnly": "Você entra com o Google, então sua conta não tem senha no {{brandName}}. Para mudar o acesso, use a sua conta Google."
   },
   "approvals": {
-    "title": "Aprovações",
-    "description": "Receba os pedidos dos agentes no WhatsApp e responda por lá.",
     "cancel": "Cancelar",
     "loadError": {
       "title": "Não foi possível carregar as aprovações",
@@ -145,8 +222,8 @@
     },
     "notifier": {
       "title": "WhatsApp de avisos",
-      "description": "Número só para mandar os pedidos dos agentes. Não aparece em Dispositivos nem atende conversas.",
-      "none": "Nenhum conectado. Os pedidos ficam só no painel.",
+      "description": "Conecte um número exclusivo para enviar os pedidos dos agentes.",
+      "none": "Os pedidos ficam só no painel até você conectar um número.",
       "connect": "Conectar",
       "reconnect": "Reconectar",
       "disconnect": "Desconectar",
@@ -164,7 +241,7 @@
     },
     "phone": {
       "title": "Seu número",
-      "description": "Recebe os pedidos e responde com as palavras de aprovar ou recusar.",
+      "description": "Confirme o número em que você recebe e responde aos pedidos.",
       "verified": "Verificado",
       "receivesFrom": "Recebe de {{number}}, o WhatsApp de avisos.",
       "noNotifier": "Sem WhatsApp de avisos conectado: nada chega aqui.",
@@ -195,7 +272,7 @@
     },
     "message": {
       "title": "Mensagem de aprovação",
-      "description": "O agente não escreve essa mensagem. O Pingo monta com os dados da ação e envia pelo WhatsApp de avisos.",
+      "description": "Edite o texto e as respostas. A prévia usa um pedido de exemplo.",
       "restore": "Restaurar padrão",
       "restored": "Mensagem padrão restaurada",
       "saved": "Mensagem salva",
@@ -214,7 +291,9 @@
       },
       "yesLabel": "Resposta para aprovar",
       "noLabel": "Resposta para recusar",
-      "wordsHelper": "O Pingo aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada."
+      "wordsHelper": "O {{brandName}} aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
+      "discard": "Descartar alterações?",
+      "discardAction": "Descartar"
     },
     "preview": {
       "title": "Prévia",
@@ -225,7 +304,7 @@
         "handoff": "Repasse",
         "failure": "Falha"
       },
-      "sender": "Pingo · Avisos",
+      "sender": "{{brandName}} · Avisos",
       "simulate": "Simular resposta",
       "approve": "Aprovar",
       "decline": "Recusar",
@@ -233,7 +312,12 @@
       "replyNote": "O pedido é aprovado assim que essa resposta chega.",
       "incomplete": "A prévia volta quando a mensagem tiver as variáveis que faltam.",
       "error": "Não foi possível montar a prévia"
-    }
+    },
+    "channel": "Avisos pelo WhatsApp",
+    "panelOnly": "Só no painel",
+    "pending": "Em configuração",
+    "ready": "Configurado",
+    "edit": "Personalizar mensagem"
   },
   "apiPage": {
     "newToken": "Novo token",
@@ -256,11 +340,9 @@
   "apiToken": {
     "title": "Tokens de acesso",
     "description": "Cada token conecta como um agente. O que o agente pode fazer é a aprovação dele.",
-    "new": "Novo",
     "empty": {
       "title": "Nenhum token ainda",
-      "description": "Crie um token para conectar seu sistema ao Pingo.",
-      "action": "Criar token"
+      "description": "Crie um token para conectar seu sistema ao {{brandName}}."
     },
     "error": {
       "title": "Não foi possível carregar os tokens",
@@ -326,7 +408,7 @@
     "authLogin": "Entrar com a conta",
     "authToken": "Token",
     "loginUrl": "No seu agente, adicione um servidor MCP com esta URL:",
-    "loginSignIn": "Quando ele abrir o Pingo, entre na conta e escolha o agente que vai agir.",
+    "loginSignIn": "Quando ele abrir o {{brandName}}, entre na conta e escolha o agente que vai agir.",
     "loginDone": "Pronto: ele trabalha nesta conta como o agente escolhido. A conexão aparece em Aplicativos conectados, onde você revoga quando quiser.",
     "label": "Como conectar",
     "mcp": "MCP",
@@ -364,10 +446,10 @@
   },
   "oauthConsent": {
     "title": "{{name}} quer se conectar",
-    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no Pingo como o agente escolhido, dentro do que a aprovação dele permite.",
+    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no {{brandName}} como o agente escolhido, dentro do que a aprovação dele permite.",
     "unverified": "Não verificado",
     "returnsTo": "Depois de responder, você volta para",
-    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o Pingo não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
+    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o {{brandName}} não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
     "agent": {
       "label": "Conectar como",
       "hint": "A conexão é de um agente só. Você pode revogá-la em API e MCP.",
@@ -465,12 +547,15 @@
       "other": "Outras"
     },
     "events": "Eventos · {{count}}",
-    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o Pingo tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
+    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o {{brandName}} tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
     "batchHint": "Uma importação ou ação em massa chega uma vez só, com quantos eventos teve de cada tipo. Leia cada um com events_list e o batchId. O seq é o do último evento da operação, por isso ela pode chegar depois de um evento com seq maior.",
     "eventBody": "Corpo entregue",
     "mass": "Em massa"
   },
   "team": {
+    "loadError": "Não foi possível carregar a equipe.",
+    "empty": "Ninguém na equipe ainda",
+    "emptyHint": "Convide alguém para compartilhar o acesso à conta.",
     "people": "Pessoas",
     "role": "Perfil",
     "modules": "Módulos",
@@ -497,7 +582,10 @@
     "save": "Salvar",
     "edit": "Editar",
     "remove": "Remover",
-    "transfer": "Transferir propriedade"
+    "transfer": "Transferir propriedade",
+    "search": "Buscar por nome ou e-mail",
+    "noResults": "Nenhuma pessoa ou convite encontrado",
+    "retryHint": "Confira sua conexão e tente novamente."
   },
   "features": {
     "DEVICES": "Dispositivos",

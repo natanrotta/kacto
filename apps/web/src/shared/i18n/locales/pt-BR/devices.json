@@ -17,11 +17,9 @@
   },
   "list": {
     "title": "Dispositivos",
-    "description": "Números do WhatsApp e contas do Instagram conectados ao Pingo.",
     "add": "Novo dispositivo",
     "searchLabel": "Buscar dispositivo",
     "searchPlaceholder": "Buscar nome ou número",
-    "panelTitle": "Canais conectados",
     "neverConnected": "Nunca conectado",
     "notPaired": "Não pareado",
     "layout": {
@@ -74,7 +72,7 @@
     },
     "deleteConfirm": {
       "title": "Excluir {{name}}?",
-      "description": "As conversas desse canal saem do Pingo e os tokens ligados a ele param de enviar. Não dá para desfazer."
+      "description": "As conversas desse canal saem do {{brandName}} e os tokens ligados a ele param de enviar. Não dá para desfazer."
     }
   },
   "create": {
@@ -106,8 +104,8 @@
         "description": "Direct, comentários e menções de uma conta profissional."
       }
     },
-    "officialDisabled": "Não está configurado neste servidor. Quem administra o Pingo precisa cadastrar o app da Meta e o ID de configuração do login (META_WHATSAPP_SIGNUP_CONFIG_ID) nas variáveis de ambiente.",
-    "instagramDisabled": "O Instagram não está configurado neste servidor. Quem administra o Pingo precisa ativar o Instagram e cadastrar o app da Meta e o ID de configuração do login (META_INSTAGRAM_SIGNUP_CONFIG_ID) nas variáveis de ambiente.",
+    "officialDisabled": "Não está configurado neste servidor. Quem administra o {{brandName}} precisa cadastrar o app da Meta e o ID de configuração do login (META_WHATSAPP_SIGNUP_CONFIG_ID) nas variáveis de ambiente.",
+    "instagramDisabled": "O Instagram não está configurado neste servidor. Quem administra o {{brandName}} precisa ativar o Instagram e cadastrar o app da Meta e o ID de configuração do login (META_INSTAGRAM_SIGNUP_CONFIG_ID) nas variáveis de ambiente.",
     "generateQr": "Gerar QR Code",
     "nameHelper": "Aparece na lista de dispositivos e nas conversas.",
     "stepTitle": {
@@ -210,13 +208,13 @@
       "scanned": "Já escaneei",
       "later": "Conectar depois",
       "connectedTitle": "Conectado",
-      "connectedDescription": "O número já está no Pingo e começa a receber mensagens.",
+      "connectedDescription": "O número já está no {{brandName}} e começa a receber mensagens.",
       "stepsLabel": "Como conectar"
     }
   },
   "webhooks": {
     "title": "Webhooks",
-    "description": "Uma URL por evento para receber as notificações do dispositivo. Se o destino falhar, o Pingo faz até 3 tentativas no total.",
+    "description": "Uma URL por evento para receber as notificações do dispositivo. Se o destino falhar, o {{brandName}} faz até 3 tentativas no total.",
     "saved": "Webhooks salvos.",
     "onConnect": "Ao conectar",
     "onDisconnect": "Ao desconectar",
@@ -263,7 +261,7 @@
       }
     },
     "events": "Eventos",
-    "eventsDescription": "O Pingo avisa estas URLs. Se o destino falhar, faz até 3 tentativas no total. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
+    "eventsDescription": "O {{brandName}} avisa estas URLs. Se o destino falhar, faz até 3 tentativas no total. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
     "addUrl": "Adicionar URL",
     "editUrl": "Editar URL",
     "removeUrl": "Remover URL",
@@ -289,7 +287,7 @@
     "unlinked": "Dispositivo desvinculado.",
     "unlinkConfirm": {
       "title": "Desvincular o número",
-      "description": "O pareamento é apagado e o Pingo sai dos aparelhos conectados. Para usar este número de novo, será preciso parear outra vez. Se quiser só uma pausa, use Desconectar."
+      "description": "O pareamento é apagado e o {{brandName}} sai dos aparelhos conectados. Para usar este número de novo, será preciso parear outra vez. Se quiser só uma pausa, use Desconectar."
     },
     "info": "Informações",
     "nameSaved": "Nome salvo.",
@@ -341,7 +339,7 @@
     },
     "deleteRow": {
       "title": "Excluir dispositivo",
-      "description": "Remove o canal e as conversas guardadas no Pingo. Não dá para desfazer."
+      "description": "Remove o canal e as conversas guardadas no {{brandName}}. Não dá para desfazer."
     },
     "deleteConfirm": {
       "keeps": {
@@ -358,7 +356,7 @@
       "started": "Sincronização iniciada. Acompanhe no canto da tela.",
       "confirm": {
         "title": "Sincronizar o histórico",
-        "description": "O Pingo vai pedir ao celular as mensagens dos últimos {{days}} dias de cada conversa. Pode levar vários minutos, e o celular precisa ficar conectado. O que já está salvo não se repete.",
+        "description": "O {{brandName}} vai pedir ao celular as mensagens dos últimos {{days}} dias de cada conversa. Pode levar vários minutos, e o celular precisa ficar conectado. O que já está salvo não se repete.",
         "confirm": "Sincronizar"
       }
     },
@@ -428,11 +426,11 @@
     },
     "REPLACED": {
       "title": "A sessão foi aberta em outro lugar",
-      "description": "O Pingo parou para não disputar a conexão. Feche a outra sessão e só então clique em Conectar."
+      "description": "O {{brandName}} parou para não disputar a conexão. Feche a outra sessão e só então clique em Conectar."
     },
     "TEMP_BANNED": {
       "title": "Bloqueio temporário do WhatsApp",
-      "description": "Termina em {{date}}. O Pingo volta sozinho depois disso. Não tente conectar antes: insistir pode aumentar o bloqueio."
+      "description": "Termina em {{date}}. O {{brandName}} volta sozinho depois disso. Não tente conectar antes: insistir pode aumentar o bloqueio."
     },
     "BANNED": {
       "title": "O WhatsApp baniu este número",
@@ -443,12 +441,12 @@
       "description": "O WhatsApp recusou a versão atual. O pareamento foi mantido: depois de atualizar o conector, clique em Conectar."
     },
     "NEEDS_OPERATOR": {
-      "title": "O Pingo parou de reconectar",
+      "title": "O {{brandName}} parou de reconectar",
       "description": "O WhatsApp repetiu um erro desconhecido. Confira o celular antes de clicar em Conectar."
     },
     "passkey": {
       "title": "O WhatsApp pediu uma chave de acesso",
-      "description": "O Pingo não consegue responder a esse pedido, então este pareamento não foi concluído."
+      "description": "O {{brandName}} não consegue responder a esse pedido, então este pareamento não foi concluído."
     },
     "outreachPaused": {
       "title": "Novos contatos pausados até {{date}}",
@@ -456,10 +454,10 @@
     },
     "phoneSilent": {
       "title": "O celular está sem aparecer",
-      "description": "Último sinal em {{date}}. Abra o WhatsApp no celular deste número: depois de cerca de 14 dias sem ele, o WhatsApp desvincula o Pingo."
+      "description": "Último sinal em {{date}}. Abra o WhatsApp no celular deste número: depois de cerca de 14 dias sem ele, o WhatsApp desvincula o {{brandName}}."
     },
     "CREDENTIALS_INVALID": {
-      "title": "O Pingo perdeu o acesso à Meta",
+      "title": "O {{brandName}} perdeu o acesso à Meta",
       "description": "Clique em Reconectar e entre com a mesma conta do Facebook que conectou o dispositivo. Até lá, nada é enviado."
     },
     "tokenExpiring": {
@@ -471,7 +469,7 @@
       "description": "Resolva no Gerenciador do WhatsApp, na Meta. Depois, clique em \"Verificar agora\" em Credenciais."
     },
     "instagramCredentials": {
-      "title": "O Pingo perdeu o acesso ao Instagram",
+      "title": "O {{brandName}} perdeu o acesso ao Instagram",
       "description": "Clique em Reconectar e entre com a mesma conta do Facebook que conectou o dispositivo. Até lá, nada é enviado."
     },
     "instagramBlocked": {
@@ -517,8 +515,8 @@
   },
   "waiting": {
     "title": "Conversas esperando resposta",
-    "description": "Acorde seu bot uma vez para várias conversas, e não a cada mensagem. A cada 30 segundos, o Pingo verifica as conversas e os grupos sem resposta e chama esta URL quando o primeiro limite é atingido.",
-    "officialDescription": "Acorde seu bot uma vez para várias conversas, e não a cada mensagem. A cada 30 segundos, o Pingo verifica as conversas sem resposta e chama esta URL quando o primeiro limite é atingido.",
+    "description": "Acorde seu bot uma vez para várias conversas, e não a cada mensagem. A cada 30 segundos, o {{brandName}} verifica as conversas e os grupos sem resposta e chama esta URL quando o primeiro limite é atingido.",
+    "officialDescription": "Acorde seu bot uma vez para várias conversas, e não a cada mensagem. A cada 30 segundos, o {{brandName}} verifica as conversas sem resposta e chama esta URL quando o primeiro limite é atingido.",
     "saved": "Aviso de conversas salvo.",
     "maxChats": "Limite de conversas",
     "maxChatsHelper": "Chama o bot quando esta quantidade de conversas tem mensagens novas.",

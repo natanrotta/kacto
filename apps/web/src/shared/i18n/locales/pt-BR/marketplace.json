@@ -1,0 +1,278 @@
+{
+  "page": {
+    "title": "Marketplace",
+    "search": "Buscar modelo",
+    "kinds": "Módulos",
+    "all": "Todos",
+    "catalog": "Todos os modelos",
+    "library": "Modelos instalados",
+    "explore": "Explorar",
+    "installed": "Instalados",
+    "modelCount_one": "{{count}} modelo",
+    "modelCount_other": "{{count}} modelos",
+    "modelCount_zero": "{{count}} modelos"
+  },
+  "kinds": {
+    "kits": "Kits por processo",
+    "pipeline": "Pipelines",
+    "customFields": "Campos personalizados",
+    "lostReasons": "Motivos de perda",
+    "tags": "Etiquetas",
+    "emails": "E-mails",
+    "agents": "Agentes"
+  },
+  "areas": {
+    "all": "Todas as categorias",
+    "sales": "Vendas",
+    "service": "Atendimento",
+    "postSale": "Pós-venda",
+    "marketing": "Marketing",
+    "operations": "Operação",
+    "segment": "Por segmento"
+  },
+  "records": {
+    "contact": "Para contatos",
+    "deal": "Para negócios"
+  },
+  "card": {
+    "open": "Abrir {{name}}",
+    "applied": "Aplicado em {{date}}",
+    "appliedBy": "Aplicado em {{date}} por {{name}}",
+    "preview": "Ver prévia",
+    "install": "Instalar",
+    "installModel": "Instalar {{name}}",
+    "installed": "Instalado",
+    "details": "Ver detalhes"
+  },
+  "modal": {
+    "title": "Modelo",
+    "choose": "Escolha o que entra na sua conta",
+    "applied": "Instalação concluída",
+    "reuseHint": "O que já existe é usado como está, sem mudar nada.",
+    "apply": "Aplicar",
+    "close": "Fechar",
+    "nothingNew": "Modelo instalado com os itens que já existiam na conta",
+    "seePipeline": "Abrir pipeline",
+    "seeFields": "Abrir modelo de campos",
+    "seeTags": "Ver etiquetas",
+    "seeEmail": "Editar e-mail",
+    "seeEmails": "Ver e-mails",
+    "newCampaign": "Criar campanha com este e-mail",
+    "seeAgent": "Abrir agente",
+    "all": "Marcar tudo",
+    "none": "Desmarcar tudo",
+    "allOf": "Marcar tudo: {{section}}",
+    "noneOf": "Desmarcar tudo: {{section}}",
+    "preview": "Prévia",
+    "setup": "Configurar instalação",
+    "backToSetup": "Voltar aos ajustes",
+    "included": "Conteúdo do modelo",
+    "selected_one": "{{count}} item selecionado",
+    "selected_other": "{{count}} itens selecionados"
+  },
+  "pipeline": {
+    "name": "Nome da pipeline",
+    "group": "Grupo",
+    "stages": "Etapas",
+    "nameTaken": "Já existe uma pipeline com esse nome.",
+    "serviceHint": "No atendimento, ganho quer dizer resolvido, e perdido quer dizer encerrado sem solução.",
+    "defaultGroup": "Grupo padrão",
+    "groupError": "Não foi possível carregar os grupos."
+  },
+  "fields": {
+    "name": "Nome do modelo",
+    "nameTaken": "Já existe um modelo de campos com esse nome.",
+    "list": "Campos",
+    "sensitive": "Este modelo pede dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "sensitiveInside_one": "{{names}} pede dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "sensitiveInside_other": "{{names}} pedem dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "archived": "Está arquivado: reative em Configurações para usar.",
+    "kitHint": "Os campos ficam prontos para você vincular aos contatos e negócios que quiser.",
+    "room_zero": "Não cabem mais modelos de campos na sua conta: o limite é {{limit}} em uso.",
+    "room_one": "Cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso.",
+    "room_other": "Cabem mais {{count}} modelos de campos na sua conta: o limite é {{limit}} em uso.",
+    "over_zero": "Sua conta já tem {{limit}} modelos de campos em uso, que é o limite. Arquive ou exclua algum em Configurações para aplicar estes.",
+    "over_one": "Só cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
+    "over_other": "Só cabem mais {{count}} modelos de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
+    "over_kit_zero": "Sua conta já tem {{limit}} modelos de campos em uso, que é o limite. Desmarque os daqui, ou arquive algum em Configurações.",
+    "autoLink": {
+      "contact": "Vincular a todo contato novo",
+      "deal": "Vincular a todo negócio novo",
+      "hint_zero": "As {{limit}} vagas da conta já estão em uso. Libere uma em Configurações.",
+      "hint_one": "Vale para a conta inteira, e o que já existe fica como está. Resta {{count}} de {{limit}} vagas.",
+      "hint_other": "Vale para a conta inteira, e o que já existe fica como está. Restam {{count}} de {{limit}} vagas."
+    }
+  },
+  "emails": {
+    "format": "Formato",
+    "intent": "Objetivo",
+    "shapes": {
+      "all": "Todos os formatos",
+      "series": "Séries",
+      "TEXT": "Texto puro",
+      "HTML": "HTML"
+    },
+    "series": "Série",
+    "shapeHelp": {
+      "series": "Vários e-mails em ordem, com o dia sugerido de cada um.",
+      "TEXT": "Como um e-mail escrito à mão. As aberturas não são medidas.",
+      "HTML": "Com layout, botões e espaço para imagens."
+    },
+    "intents": {
+      "all": "Todos os objetivos",
+      "capture": "Captar",
+      "question": "Gerar dúvida",
+      "attract": "Atrair",
+      "sell": "Vender",
+      "dates": "Datas e promoções",
+      "event": "Eventos",
+      "resume": "Retomar",
+      "care": "Relacionamento",
+      "feedback": "Ouvir o cliente",
+      "notice": "Avisos"
+    },
+    "length_one": "{{count}} e-mail em {{days}} dias",
+    "length_other": "{{count}} e-mails em {{days}} dias",
+    "name": "Nome do template",
+    "subject": "Assunto",
+    "start": "No início",
+    "day": "Dia {{day}}",
+    "preview": "Prévia de {{name}}",
+    "see": "Ver e-mail",
+    "seeOne": "Ver {{name}}",
+    "hide": "Fechar",
+    "hideOne": "Fechar {{name}}",
+    "hint": "Troque os textos entre colchetes e os links antes de enviar.",
+    "seriesHint": "Os dias são uma sugestão: a sequência não é enviada sozinha. Crie uma campanha para cada e-mail.",
+    "nameTaken": "Já existe um template de e-mail com esse nome."
+  },
+  "agents": {
+    "name": "Nome do agente",
+    "wakes": "Acorda com: {{events}}",
+    "see": "Ver como trabalha",
+    "seeOne": "Ver como {{name}} trabalha",
+    "hide": "Fechar",
+    "hideOne": "Fechar {{name}}",
+    "profiles": {
+      "sales": "Vendas",
+      "service": "Atendimento",
+      "email": "E-mail e marketing",
+      "records": "Cadastro e organização",
+      "readOnly": "Só leitura"
+    },
+    "profileHelp": {
+      "sales": "Cuidam dos negócios e das conversas de quem quer comprar.",
+      "service": "Cuidam das conversas de quem já é cliente ou pede ajuda.",
+      "email": "Escrevem e preparam e-mails. Enviar é sempre com uma pessoa.",
+      "records": "Deixam contatos, etiquetas e campos em ordem.",
+      "readOnly": "Leem a conta e contam o que viram. Não mudam nada."
+    },
+    "hears": "O que acorda este agente",
+    "hearsNothing": "Nada o acorda sozinho: ele trabalha quando você chama.",
+    "given": "Só do que estiver com ele.",
+    "unassigned": "Também do que ainda não está com ninguém.",
+    "follows": "Também dos negócios sem responsável, só em: {{pipelines}}.",
+    "followsAll": "Também dos negócios sem responsável, em todas as pipelines da conta: as que ele seguiria ficaram de fora.",
+    "andChats": "E das conversas sem responsável, em todos os dispositivos.",
+    "modes": {
+      "direct": "Faz sozinho",
+      "approval": "Pede a uma pessoa antes",
+      "blocked": "Nunca faz"
+    },
+    "readOnly": "Só lê e responde a você. Não muda nada na conta.",
+    "seeText": "Ver instruções",
+    "hideText": "Fechar instruções",
+    "timed": "Este trabalho tem hora marcada, e o horário não é marcado aqui: agende no seu programa de IA (por exemplo, todo dia às 8h).",
+    "blanks": "As instruções têm trechos entre colchetes, como os seus horários. Troque pelos seus dados antes de ligar a fila.",
+    "missing_one": "Sua conta não tem {{features}}. Sem isso, o agente não faz parte do trabalho.",
+    "missing_other": "Sua conta não tem {{features}}. Sem isso, o agente não faz parte do trabalho.",
+    "pairs": "Combina com",
+    "pair": "{{name}} ({{kind}})",
+    "over_zero": "Sua conta já tem {{limit}} agentes, que é o limite. Exclua algum em Ações da IA para aplicar este.",
+    "over_one": "Só cabe mais {{count}} agente na sua conta: o limite é {{limit}}. Desmarque os outros.",
+    "over_other": "Só cabem mais {{count}} agentes na sua conta: o limite é {{limit}}. Desmarque os outros.",
+    "over_kit_zero": "Sua conta já tem {{limit}} agentes, que é o limite. Desmarque os daqui, ou exclua algum em Ações da IA.",
+    "next": {
+      "title_one": "Falta pouco para o agente trabalhar",
+      "title_other": "Falta pouco para os agentes trabalharem",
+      "copy_one": "Copie o endereço do agente.",
+      "copy_other": "Copie o endereço de cada agente.",
+      "copyOne": "Copiar o endereço de {{name}}",
+      "connect": "Conecte esse endereço no seu programa de IA. É ele que pensa e escreve.",
+      "connectHow": "Ver como conectar",
+      "fill": "Nas instruções de {{names}}, troque o que está entre colchetes pelos seus dados.",
+      "resume_one": "Ligue a fila: ela começa pausada. Abra o agente, vá em Fila e clique em Retomar. O que acontecer antes disso não chega ao agente.",
+      "resume_other": "Ligue as filas: elas começam pausadas. Abra cada agente, vá em Fila e clique em Retomar. O que acontecer antes disso não chega aos agentes.",
+      "open": "Abrir {{name}}",
+      "give_one": "{{names}} não pega sozinho o que está sem responsável. Escolha esse agente como responsável no negócio, na conversa ou no webhook de entrada.",
+      "give_other": "Estes agentes não pegam sozinhos o que está sem responsável: {{names}}. Escolha cada um como responsável no negócio, na conversa ou no webhook de entrada.",
+      "schedule_one": "Agende no seu programa de IA o horário de {{names}}.",
+      "schedule_other": "Agende no seu programa de IA os horários de: {{names}}."
+    },
+    "nameTaken": "Já existe um agente com esse nome."
+  },
+  "sections": {
+    "pipeline": "Pipelines",
+    "fieldTemplate": "Campos personalizados",
+    "lostReason": "Motivos de perda",
+    "tag": "Etiquetas",
+    "email": "E-mails",
+    "agent": "Agentes"
+  },
+  "blocked": {
+    "pipeline": "Seu acesso não permite criar pipelines. Elas ficam de fora.",
+    "fieldTemplate": "Seu acesso não permite criar campos personalizados. Eles ficam de fora.",
+    "lostReason": "Seu acesso não permite criar motivos de perda. Eles ficam de fora.",
+    "tag": "Seu acesso não permite criar etiquetas. Elas ficam de fora.",
+    "email": "Seu acesso não permite criar e-mails. Eles ficam de fora.",
+    "agent": "Só um administrador com acesso às ações da IA cria agentes. Eles ficam de fora."
+  },
+  "part": {
+    "new": "Novo",
+    "new_pipeline": "Nova",
+    "new_tag": "Nova",
+    "exists": "Já existe",
+    "created": "Criado",
+    "created_pipeline": "Criada",
+    "created_tag": "Criada"
+  },
+  "empty": {
+    "title": "Nenhum modelo encontrado",
+    "description": "Tente outra palavra ou outro filtro.",
+    "clear": "Limpar filtros"
+  },
+  "loadError": {
+    "title": "Não foi possível carregar",
+    "description": "Verifique sua conexão e tente de novo.",
+    "retry": "Tentar novamente"
+  },
+  "notFound": {
+    "title": "Modelo não encontrado",
+    "description": "Ele pode ter saído do catálogo. Feche e escolha outro."
+  },
+  "featured": {
+    "title": "Kit em destaque",
+    "open": "Conhecer kit",
+    "next": "Próximo destaque",
+    "previous": "Destaque anterior"
+  },
+  "library": {
+    "empty": "Nenhum modelo instalado",
+    "hint": "Os modelos que sua equipe instalar pelo marketplace vão aparecer aqui."
+  },
+  "types": {
+    "kits": "Kit",
+    "pipeline": "Pipeline",
+    "agents": "Agente de IA",
+    "customFields": "Campos personalizados",
+    "tags": "Etiquetas",
+    "emails": "E-mail",
+    "lostReasons": "Motivos de perda"
+  },
+  "uninstall": {
+    "action": "Desinstalar",
+    "title": "Desinstalar {{name}}?",
+    "description": "O modelo sairá de Instalados para toda a conta. Todos os itens e dados continuarão disponíveis nos seus módulos.",
+    "done": "Modelo desinstalado. Seus dados foram mantidos."
+  }
+}

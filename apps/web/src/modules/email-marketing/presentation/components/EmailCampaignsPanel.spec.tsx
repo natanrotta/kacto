@@ -33,6 +33,9 @@ const campaign = (overrides: Partial<EmailCampaign>): EmailCampaign => ({
   templateId: "t",
   templateName: "Convite",
   templateDeleted: false,
+  format: "HTML",
+  fromName: null,
+  replyTo: null,
   subject: null,
   status: "DRAFT",
   pausedReason: null,
@@ -98,6 +101,17 @@ describe("EmailCampaignsPanel", () => {
     expect(screen.getByText("95%")).toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
     expect(document.querySelectorAll('[data-cy="ring-progress"]')).toHaveLength(3);
+  });
+
+  it("says that a raw text campaign does not measure opens", async () => {
+    emailCampaigns.list.mockResolvedValue([
+      campaign({
+        format: "TEXT",
+        metrics: makeEmailMetrics({ sent: 4, delivered: 4, opened: null, clicked: null }),
+      }),
+    ]);
+    render();
+    expect(await screen.findAllByText("Não medido")).toHaveLength(2);
   });
 
   it("finds a campaign by its name", async () => {

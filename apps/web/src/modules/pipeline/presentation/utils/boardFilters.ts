@@ -85,6 +85,7 @@ export const dealFilterOf = (
 
 export const isBoardFiltered = (filter: DealFilter): boolean =>
   Boolean(
+    filter.fields ||
     filter.search ||
     filter.tagIds?.length ||
     filter.statuses?.length ||

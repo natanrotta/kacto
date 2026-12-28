@@ -25,6 +25,7 @@ export const setupAgents = () => {
   return {
     agents,
     cipher,
+    logger,
     actions,
     work,
     works,

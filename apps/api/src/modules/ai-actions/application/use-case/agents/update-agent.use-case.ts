@@ -71,7 +71,7 @@ export class UpdateAgentUseCase {
     const data: UpdateAgentData = { ...rest };
     if (policy) {
       assertPolicyAllowed(policy);
-      data.policy = { ...current.policy, ...policy };
+      data.policy = { ...current.chosenPolicy, ...policy };
     }
     if (hears) data.hears = { ...current.hears, ...hears };
     let secret: string | undefined;
@@ -111,6 +111,8 @@ export class UpdateAgentUseCase {
         active: updated.active,
         queuePaused: updated.isQueuePaused,
         policyChanged: policy !== undefined,
+        // Never the text itself.
+        instructionsChanged: updated.instructions !== current.instructions,
       },
       "agent updated",
     );

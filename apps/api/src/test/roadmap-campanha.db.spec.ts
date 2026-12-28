@@ -17,6 +17,8 @@ import { PrismaEmailSuppressionsRepository } from "@modules/email-marketing/infr
 import { PrismaEmailTemplatesRepository } from "@modules/email-marketing/infrastructure/repository/prisma-email-templates.repository";
 
 const copy = {
+  format: "HTML" as const,
+  text: null,
   subject: "Oi, tudo bem?",
   html: '<p>Oi</p><a href="https://example.invalid">Ir</a>',
 };
@@ -54,6 +56,8 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     overrides: Partial<CreateEmailCampaignData> = {},
   ): CreateEmailCampaignData => ({
     name: "Campanha",
+    fromName: null,
+    replyTo: null,
     templateId,
     status: "DRAFT",
     copy: null,

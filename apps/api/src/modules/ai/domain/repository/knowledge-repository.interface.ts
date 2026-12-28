@@ -22,7 +22,11 @@ export interface EmbeddedChunk {
   vector: number[] | null;
 }
 export interface IKnowledgeRepository {
-  list(accountId: string, page: number): Promise<KnowledgePage>;
+  list(
+    accountId: string,
+    page: number,
+    search?: string,
+  ): Promise<KnowledgePage>;
   hasVectors(accountId: string, model: string): Promise<boolean>;
   hybrid(
     accountId: string,

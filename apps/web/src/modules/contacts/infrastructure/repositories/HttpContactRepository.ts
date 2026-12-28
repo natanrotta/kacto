@@ -1,3 +1,4 @@
+import { apiUrl } from "@/core/http/apiUrl";
 import { httpClient } from "@/core/http/httpClient";
 import type { ContactRepository } from "@/modules/contacts/domain/repositories/ContactRepository";
 import type {
@@ -12,18 +13,29 @@ import type {
   UpdateContactInput,
 } from "@/modules/contacts/domain/entities/Contact";
 
+const withAvatar = (contact: Contact): Contact =>
+  contact.avatarUrl
+    ? { ...contact, avatarUrl: apiUrl(contact.avatarUrl) }
+    : contact;
+
 export class HttpContactRepository implements ContactRepository {
-  list(query: ContactListQuery, signal?: AbortSignal): Promise<ContactPage> {
+  async list(
+    query: ContactListQuery,
+    signal?: AbortSignal,
+  ): Promise<ContactPage> {
     // A POST: the filter carries lists of ids, too long for a query string.
-    return httpClient.post<ContactListQuery, ContactPage>(
+    const page = await httpClient.post<ContactListQuery, ContactPage>(
       "/contacts/list",
       query,
       { signal },
     );
+    return { ...page, contacts: page.contacts.map(withAvatar) };
   }
 
   get(id: string, signal?: AbortSignal): Promise<Contact> {
-    return httpClient.get<never, Contact>(`/contacts/${id}`, { signal });
+    return httpClient
+      .get<never, Contact>(`/contacts/${id}`, { signal })
+      .then(withAvatar);
   }
 
   getHistory(
@@ -38,14 +50,15 @@ export class HttpContactRepository implements ContactRepository {
   }
 
   create(input: CreateContactInput): Promise<Contact> {
-    return httpClient.post<CreateContactInput, Contact>("/contacts", input);
+    return httpClient
+      .post<CreateContactInput, Contact>("/contacts", input)
+      .then(withAvatar);
   }
 
   update(id: string, input: UpdateContactInput): Promise<Contact> {
-    return httpClient.patch<UpdateContactInput, Contact>(
-      `/contacts/${id}`,
-      input,
-    );
+    return httpClient
+      .patch<UpdateContactInput, Contact>(`/contacts/${id}`, input)
+      .then(withAvatar);
   }
 
   delete(id: string): Promise<void> {

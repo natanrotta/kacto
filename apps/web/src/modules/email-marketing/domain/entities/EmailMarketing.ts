@@ -54,6 +54,8 @@ export type {
   EmailRecipientStatus,
   EmailRecipientEventType,
   EmailRate,
+  EmailBodyDTO as EmailBody,
+  EmailFormat,
 } from "@pingo/shared-types";
 
 export type EmailCampaign = EmailCampaignDTO;

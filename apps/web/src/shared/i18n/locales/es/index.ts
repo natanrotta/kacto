@@ -1,5 +1,6 @@
 // Aggregated es bundle — imported ONLY via dynamic import() from
 // shared/i18n/index.ts so the whole language ships as one lazy chunk.
+import home from "./home.json";
 import common from "./common.json";
 import auth from "./auth.json";
 import settings from "./settings.json";
@@ -16,8 +17,10 @@ import pipeline from "./pipeline.json";
 import aiActions from "./aiActions.json";
 import activity from "./activity.json";
 import webhooks from "./webhooks.json";
+import marketplace from "./marketplace.json";
 
 export default {
+  home,
   common: common,
   auth: auth,
   settings: settings,
@@ -34,4 +37,5 @@ export default {
   aiActions: aiActions,
   activity: activity,
   webhooks: webhooks,
+  marketplace: marketplace,
 } as const;

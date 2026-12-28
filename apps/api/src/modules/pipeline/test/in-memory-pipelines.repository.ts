@@ -9,6 +9,7 @@ import {
 } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   CreatePipelineData,
+  MiddleStages,
   IPipelinesRepository,
   PipelineSummary,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
@@ -41,6 +42,12 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
       (row) => row.accountId === accountId && row.groupId === groupId,
     );
     return Math.max(-1, ...inGroup.map((row) => row.position)) + 1;
+  }
+
+  async listNames(accountId: string): Promise<{ id: string; name: string }[]> {
+    return [...this.rows.values()]
+      .filter((row) => row.accountId === accountId)
+      .map(({ id, name }) => ({ id, name }));
   }
 
   async listSummaries(accountId: string): Promise<PipelineSummary[]> {
@@ -103,6 +110,7 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
   async create(
     accountId: string,
     data: CreatePipelineData,
+    middle: MiddleStages = [],
   ): Promise<{ pipeline: Pipeline; stages: PipelineStage[] }> {
     this.assertNameFree(accountId, data.name);
     const now = new Date();
@@ -115,7 +123,7 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
       updatedAt: now,
     };
     this.rows.set(props.id, props);
-    const stages = Pipeline.initialStages().map((stage) => {
+    const stages = Pipeline.initialStages(middle).map((stage) => {
       const row: PipelineStageProps = {
         id: randomUUID(),
         accountId,

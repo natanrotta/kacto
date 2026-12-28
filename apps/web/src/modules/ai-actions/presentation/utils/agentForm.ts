@@ -4,6 +4,7 @@ import {
   AI_ACTION_KINDS,
   DEFAULT_AGENT_HEARS,
   DEFAULT_AGENT_POLICY,
+  MAX_AGENT_INSTRUCTIONS,
   type AiActionKindDefinition,
 } from "@pingo/shared-types";
 import { toWebhookUrl, validateWebhookUrl } from "@/shared/utils/webhookUrl";
@@ -23,6 +24,8 @@ export type AgentForm = {
   name: string;
   color: number;
   active: boolean;
+  /** How it should work, in words; empty when it has none. */
+  instructions: string;
   policy: AgentPolicy;
   /** Where what wakes it goes; empty when it takes that itself. */
   responseWebhookUrl: string;
@@ -43,19 +46,31 @@ export type SetAgentField = <Field extends keyof AgentForm>(
   value: AgentForm[Field],
 ) => void;
 
+/** Of which pipelines and devices it hears what is with nobody. */
+export type AgentReachForm = Pick<
+  AgentForm,
+  "pipelineScope" | "pipelineIds" | "deviceScope" | "deviceIds"
+>;
+export type AgentReachErrors = Partial<Record<keyof AgentReachForm, string>>;
+
+export const INITIAL_REACH_FORM: AgentReachForm = {
+  pipelineScope: "all",
+  pipelineIds: [],
+  deviceScope: "all",
+  deviceIds: [],
+};
+
 export const INITIAL_AGENT_FORM: AgentForm = {
   name: "",
   color: 0,
   active: true,
+  instructions: "",
   policy: DEFAULT_AGENT_POLICY,
   responseWebhookUrl: "",
   responseWebhookReceiverSecret: "",
   hears: DEFAULT_AGENT_HEARS,
   unassigned: false,
-  pipelineScope: "all",
-  pipelineIds: [],
-  deviceScope: "all",
-  deviceIds: [],
+  ...INITIAL_REACH_FORM,
   confirmsDone: true,
 };
 
@@ -67,6 +82,7 @@ export function agentToForm(agent: Agent): AgentForm {
     name: agent.name,
     color: agent.color,
     active: agent.active,
+    instructions: agent.instructions ?? "",
     policy: agent.policy,
     responseWebhookUrl: agent.responseWebhookUrl ?? "",
     responseWebhookReceiverSecret: "",
@@ -80,6 +96,14 @@ export function agentToForm(agent: Agent): AgentForm {
   };
 }
 
+/** "Only the chosen ones" with none chosen. */
+export const reachErrorsOf = (form: AgentReachForm): AgentReachErrors => ({
+  ...(form.pipelineScope === "selected" &&
+    form.pipelineIds.length === 0 && { pipelineIds: "required" }),
+  ...(form.deviceScope === "selected" &&
+    form.deviceIds.length === 0 && { deviceIds: "required" }),
+});
+
 export const agentValidators: ValidationSchema<AgentForm> = {
   name: (value) => (value.trim() ? null : "required"),
   responseWebhookUrl: (value) => validateWebhookUrl(value),
@@ -91,20 +115,26 @@ export const agentValidators: ValidationSchema<AgentForm> = {
     const bytes = atob(encoded).length;
     return bytes >= 24 && bytes <= 64 ? null : "invalid";
   },
-  pipelineIds: (value, form) =>
-    form.unassigned && form.pipelineScope === "selected" && value.length === 0
-      ? "required"
-      : null,
-  deviceIds: (value, form) =>
-    form.unassigned && form.deviceScope === "selected" && value.length === 0
-      ? "required"
-      : null,
+  // No limit on the field itself: a long paste would lose its end unseen.
+  instructions: (value) =>
+    value.trim().length > MAX_AGENT_INSTRUCTIONS ? "too_long" : null,
+  pipelineIds: (pipelineIds, form) =>
+    (form.unassigned && reachErrorsOf({ ...form, pipelineIds }).pipelineIds) ||
+    null,
+  deviceIds: (deviceIds, form) =>
+    (form.unassigned && reachErrorsOf({ ...form, deviceIds }).deviceIds) ||
+    null,
 };
 
 const webhookOf = (form: AgentForm): string | null =>
   toWebhookUrl(form.responseWebhookUrl);
 
-const reachOf = (form: AgentForm): Agent["reach"] => ({
+const instructionsOf = (form: AgentForm): string | null =>
+  form.instructions.trim() || null;
+
+export const reachOf = (
+  form: AgentReachForm & Pick<AgentForm, "unassigned">,
+): Agent["reach"] => ({
   unassigned: form.unassigned,
   pipelineIds: form.pipelineScope === "selected" ? form.pipelineIds : [],
   deviceIds: form.deviceScope === "selected" ? form.deviceIds : [],
@@ -123,6 +153,7 @@ export function buildCreateAgentInput(form: AgentForm): CreateAgentInput {
     name: form.name.trim(),
     color: form.color,
     active: form.active,
+    instructions: instructionsOf(form),
     policy: form.policy,
     responseWebhookUrl: webhookOf(form),
     ...(webhookOf(form) &&
@@ -146,6 +177,9 @@ export function buildUpdateAgentInput(
   if (name !== agent.name) input.name = name;
   if (form.color !== agent.color) input.color = form.color;
   if (form.active !== agent.active) input.active = form.active;
+  if (instructionsOf(form) !== agent.instructions) {
+    input.instructions = instructionsOf(form);
+  }
   const changed = AI_ACTION_KINDS.filter(
     ({ key }) => form.policy[key] !== agent.policy[key],
   );

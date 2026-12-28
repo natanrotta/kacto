@@ -319,6 +319,7 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
       return runApprovedAction(actions, {
         accountId: ACCOUNT,
         agentId: agent.id,
+        modules: access.features ?? [],
         kind: row.kind as AiActionKind,
         args: row.args,
         requestedAt: row.createdAt,

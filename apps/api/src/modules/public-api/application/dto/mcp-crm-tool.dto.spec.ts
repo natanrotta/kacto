@@ -81,6 +81,17 @@ describe("mcp-crm-tool.dto", () => {
       }),
     ).toMatchObject({ contactId: B, stoppedDays: 7, sort: "longestInStage" });
     const valid = ok(DealsListArgsSchema);
+    expect(
+      valid({
+        pipelineId: A,
+        fields: {
+          match: "any",
+          conditions: [
+            { kind: "contact", field: "name", operator: "eq", value: "Ana" },
+          ],
+        },
+      }),
+    ).toBe(false);
     expect(valid({ pipelineId: A, stageId: B, assignee: "user" })).toBe(true);
     expect(valid({ pipelineId: A, stageId: B, assignee: { agentId: A } })).toBe(
       true,

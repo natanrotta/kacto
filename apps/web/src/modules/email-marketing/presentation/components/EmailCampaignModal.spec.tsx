@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { makeEmailMetrics } from "@/test/factories";
+import { makeEmailMetrics, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 import type { EmailCampaignDetail } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 const repositories = vi.hoisted(() => ({
+  emailTemplates: { getById: vi.fn() },
   emailCampaigns: {
     getById: vi.fn(),
     run: vi.fn(),
@@ -17,7 +18,7 @@ const repositories = vi.hoisted(() => ({
 vi.mock("@/core/di/repositories", () => ({ repositories }));
 
 const { EmailCampaignModal } = await import("./EmailCampaignModal");
-const { emailCampaigns } = repositories;
+const { emailCampaigns, emailTemplates } = repositories;
 
 const counts = {
   QUEUED: 60,
@@ -38,6 +39,9 @@ const SENDING: EmailCampaignDetail = {
   templateId: "t1",
   templateName: "Promo",
   templateDeleted: false,
+  format: "HTML",
+  fromName: null,
+  replyTo: null,
   subject: "Só hoje",
   status: "SENDING",
   pausedReason: null,
@@ -65,6 +69,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   seat.role = "ADMIN";
   seat.features = ["CONTACTS"];
+  emailTemplates.getById.mockResolvedValue(makeEmailTemplate());
   emailCampaigns.getById.mockResolvedValue(SENDING);
   emailCampaigns.run.mockResolvedValue({ ...SENDING, status: "PAUSED" });
   emailCampaigns.quota.mockResolvedValue({
@@ -102,6 +107,25 @@ describe("EmailCampaignModal", () => {
         "Telefone: 1 contato não tem e recebe o e-mail com esse espaço em branco.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says what a draft's template still has to replace, and not once it goes out", async () => {
+    emailTemplates.getById.mockResolvedValue(
+      makeEmailTemplate({ html: "<p>Sou da [sua empresa]</p>" }),
+    );
+    emailCampaigns.getById.mockResolvedValue({ ...SENDING, status: "DRAFT" });
+    const { unmount } = render();
+    expect(
+      await screen.findByText("O template tem [sua empresa]."),
+    ).toBeInTheDocument();
+    expect(emailTemplates.getById).toHaveBeenCalledWith("t1", expect.anything());
+    unmount();
+    emailTemplates.getById.mockClear();
+    emailCampaigns.getById.mockResolvedValue(SENDING);
+    render();
+    expect(await screen.findByText("Enviando")).toBeInTheDocument();
+    expect(emailTemplates.getById).not.toHaveBeenCalled();
+    expect(screen.queryByText(/sua empresa/)).toBeNull();
   });
 
   it("shows the campaign with its state and pauses it from the header", async () => {
@@ -191,6 +215,39 @@ describe("EmailCampaignModal", () => {
     expect(screen.getByText("Primeira vez")).toBeInTheDocument();
     expect(screen.getByText("Última vez")).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
+  });
+
+  describe("of a raw text campaign", () => {
+    const TEXT: EmailCampaignDetail = {
+      ...SENDING,
+      format: "TEXT",
+      fromName: "Ana, da Pingo",
+      replyTo: "ana@pingo.com",
+      metrics: makeEmailMetrics({ sent: 40, delivered: 38, opened: null, clicked: null }),
+    };
+    beforeEach(() => emailCampaigns.getById.mockResolvedValue(TEXT));
+
+    it("says that opens and clicks are not measured, never 0", async () => {
+      render();
+      expect(await screen.findAllByText("Não medido")).toHaveLength(2);
+      expect(screen.getByText("Texto")).toBeInTheDocument();
+      expect(screen.getByText("Ana, da Pingo")).toBeInTheDocument();
+      expect(screen.getByText("ana@pingo.com")).toBeInTheDocument();
+    });
+
+    it("offers no column and no filter of what it does not measure", async () => {
+      render();
+      await userEvent.click(await screen.findByRole("tab", { name: "Contatos" }));
+      expect(await screen.findByText("Enviado em")).toBeInTheDocument();
+      expect(screen.queryByText("Abriu")).not.toBeInTheDocument();
+      expect(screen.queryByText("Clicou")).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: /Filtrar destinatários/ }),
+      );
+      expect(await screen.findByText("Entregues")).toBeInTheDocument();
+      expect(screen.queryByText("Abriram")).not.toBeInTheDocument();
+      expect(screen.queryByText("Clicaram")).not.toBeInTheDocument();
+    });
   });
 
   it("keeps the campaign on screen while it closes", async () => {

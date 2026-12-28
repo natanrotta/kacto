@@ -375,7 +375,7 @@ describe("AccountWebhooksPanel", () => {
     open();
     await row();
     expect(accountWebhooks.operations).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Monitoramento" }));
     expect(await screen.findByText("Aguarda a entrega holding")).toBeVisible();
     accountWebhooks.operations.mockResolvedValueOnce({
       ...page,
@@ -475,7 +475,7 @@ describe("AccountWebhooksPanel", () => {
       });
     open();
     await row();
-    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Monitoramento" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Eventos" }),
     );
@@ -536,7 +536,7 @@ describe("AccountWebhooksPanel", () => {
       });
     open();
     await row();
-    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Monitoramento" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Histórico" }),
     );

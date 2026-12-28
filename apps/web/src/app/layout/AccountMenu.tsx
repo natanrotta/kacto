@@ -1,3 +1,5 @@
+import { useAccountBrand } from "./useAccountBrand";
+import { BrandHeader } from "@/shared/components/layout/BrandHeader";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -33,6 +35,7 @@ interface AccountMenuProps {
  *  the language, sign-out and the build version. Nothing without a user. */
 export function AccountMenu({ placement }: AccountMenuProps) {
   const { t } = useTranslation("common");
+  const brand = useAccountBrand();
   const { user, signOut, isSubmitting } = useAuth();
   const { language, languages, changeLanguage } = useChangeLanguage();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -73,7 +76,9 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             cursor="pointer"
             boxShadow="inset 0 0 0 2px {colors.border.rail-strong}"
             transition="box-shadow 0.2s ease"
-            _hover={{ boxShadow: "inset 0 0 0 2px {colors.border.rail-active}" }}
+            _hover={{
+              boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
+            }}
             _expanded={{
               boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
             }}
@@ -84,26 +89,13 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             }}
           >
             <UserAvatar avatarRef={user.avatarRef} size={32} />
-            {isRail && (
-              <Icon
-                aria-hidden
-                position="absolute"
-                bottom="-5px"
-                right="-4px"
-                boxSize="18px"
-                p="2px"
-                borderRadius="full"
-                bg="bg.ink"
-                color="text.onInk"
-                strokeWidth={2.2}
-              >
-                <FiSettings />
-              </Icon>
-            )}
           </chakra.button>
         </MenuTrigger>
       </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
+        <Box mx="-1" mt="-1" mb="1" borderTopRadius="xl" overflow="hidden">
+          <BrandHeader {...brand} />
+        </Box>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />
           <Box minW={0}>

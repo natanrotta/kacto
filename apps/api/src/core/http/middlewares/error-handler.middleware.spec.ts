@@ -1,4 +1,6 @@
-import { Request, Response, NextFunction } from "express";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import express, { Request, Response, NextFunction } from "express";
 import { errorHandlerMiddleware } from "./error-handler.middleware";
 import {
   BadRequestError,
@@ -239,6 +241,33 @@ describe("errorHandlerMiddleware", () => {
 
     errorHandlerMiddleware(error, req, res, next);
 
+    expect(errorReporter.notify).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 to a body that is not JSON, and keeps no piece of it", async () => {
+    const app = express();
+    app.use(express.json());
+    const { req, log } = mockReqRes();
+    app.use((err: unknown, _req: Request, res: Response, next: NextFunction) =>
+      errorHandlerMiddleware(err, req, res, next),
+    );
+    const server = app.listen(0);
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo;
+    const response = await fetch(`http://127.0.0.1:${port}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"instructions": LEAKMARK}',
+    });
+    const answer = await response.text();
+    server.close();
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(answer).error.code).toBe("BAD_REQUEST");
+    expect(answer).not.toContain("LEAK");
+    expect(log.warn).toHaveBeenCalled();
+    expect(JSON.stringify(log.warn.mock.calls)).not.toContain("LEAK");
+    expect(log.error).not.toHaveBeenCalled();
     expect(errorReporter.notify).not.toHaveBeenCalled();
   });
 

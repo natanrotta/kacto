@@ -1,3 +1,4 @@
+import { timeZone } from "@shared/dto/time-zone";
 import { DEVICE_TYPES } from "@pingo/shared-types";
 import { z } from "zod";
 import { assigneeField } from "./mcp-tool.dto";
@@ -46,24 +47,6 @@ const period =
       });
     }
   };
-
-const isTimeZone = (value: string): boolean => {
-  try {
-    if (/^[+-]/.test(value)) return false;
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** An IANA name, as Postgres and `Intl` know it. */
-const timeZone = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .refine(isTimeZone, "Not an IANA time zone (for example America/Sao_Paulo)");
 
 export const ReportsResponseTimeArgsSchema = z
   .object({

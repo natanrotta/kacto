@@ -1,5 +1,6 @@
 import { selectionIds } from "@shared/util/bulk";
 import { z } from "zod";
+import { fieldFilterSchema } from "@shared/dto/field-filter.dto";
 import {
   DEAL_PAGE_SIZE,
   DEAL_SORTS,
@@ -38,6 +39,7 @@ const assigneeFilterField = z.union([
 ]);
 
 const filterFields = {
+  fields: fieldFilterSchema.optional(),
   search: z.string().trim().max(200).optional(),
   tagIds: tagIdsField.optional(),
   statuses: z

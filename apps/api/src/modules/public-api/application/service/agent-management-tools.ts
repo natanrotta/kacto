@@ -76,6 +76,9 @@ async function manager(
 ) {
   if (!agent || !operation || access.agentAccess !== "all")
     throw new ForbiddenError();
+  // Only a person can set the instructions that the MCP presents as trusted.
+  // The dashboard DTO accepts them, even when called outside the SDK.
+  if (input.instructions !== undefined) throw new ForbiddenError();
   // This call verifies the current designated, unrevoked manager token.
   const { options } = (await operation({
     action: "get",

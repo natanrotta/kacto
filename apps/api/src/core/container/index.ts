@@ -19,6 +19,7 @@ import { registerCustomFieldsModule } from "@modules/custom-fields/custom-fields
 import { registerContactsModule } from "@modules/contacts/contacts.module";
 import { registerPipelineModule } from "@modules/pipeline/pipeline.module";
 import { registerEmailMarketingModule } from "@modules/email-marketing/email-marketing.module";
+import { registerMarketplaceModule } from "@modules/marketplace/marketplace.module";
 import { registerDevicesModule } from "@modules/devices/devices.module";
 import { registerConversationsModule } from "@modules/conversations/conversations.module";
 import { registerEventsModule } from "@modules/events/events.module";
@@ -79,6 +80,7 @@ registerContactsModule(container);
 container.registerSingleton<BulkStore>(DI_TOKENS.BulkStore, PrismaBulkStore);
 registerPipelineModule(container);
 registerEmailMarketingModule(container);
+registerMarketplaceModule(container);
 registerDevicesModule(container);
 registerConversationsModule(container);
 registerEventsModule(container);

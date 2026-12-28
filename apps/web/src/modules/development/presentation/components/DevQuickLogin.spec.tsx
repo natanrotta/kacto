@@ -68,7 +68,7 @@ describe("DevQuickLogin", () => {
     );
 
     await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith(ROUTE_PATHS.devices),
+      expect(assign).toHaveBeenCalledWith(ROUTE_PATHS.home),
     );
     expect(post).toHaveBeenCalledWith(
       "/dev/impersonate",

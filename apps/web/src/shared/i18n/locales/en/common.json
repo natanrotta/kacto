@@ -16,16 +16,17 @@
     "copyFailed": "Could not copy"
   },
   "nav": {
+    "home": "Home",
     "styleguide": "Style guide",
     "aiActions": "AI actions",
-    "devices": "Devices",
     "settings": "Settings",
     "inbox": "Inbox",
     "contacts": "Contacts",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
-    "templates": "Templates",
-    "withUnread": "{{label}}, with unread messages",
+    "marketplace": "Marketplace",
+    "withUnread_one": "{{label}}, {{count}} unread chat",
+    "withUnread_other": "{{label}}, {{count}} unread chats",
     "withPending_one": "{{label}}, {{count}} request waiting for you",
     "withPending_other": "{{label}}, {{count}} requests waiting for you"
   },
@@ -56,6 +57,7 @@
     "typeToConfirm": "Type “{{text}}” to confirm"
   },
   "filter": {
+    "noResultsHint": "Try a different word or clear your search.",
     "searchPlaceholder": "Search...",
     "range": "{{from}} – {{to}}",
     "since": "Since {{day}}",
@@ -79,7 +81,7 @@
   },
   "platform": {
     "name": "Pingo",
-    "tagline": "Your messaging gateway"
+    "tagline": "Bring WhatsApp, Instagram and sales together in one dashboard with your company’s name, logo and colors."
   },
   "theme": {
     "switchToLight": "Switch to light theme",

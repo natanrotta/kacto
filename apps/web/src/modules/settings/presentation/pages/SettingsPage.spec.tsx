@@ -53,6 +53,55 @@ const navItem = (name: RegExp) =>
   ).getByRole("button", { name });
 
 describe("SettingsPage", () => {
+  it.each([
+    {
+      feature: "DEVICES",
+      tab: "devices",
+      name: /^Dispositivos/,
+      hidden: /^Modelos de mensagem/,
+    },
+    {
+      feature: "TEMPLATES",
+      tab: "templates",
+      name: /^Modelos de mensagem/,
+      hidden: /^Dispositivos/,
+    },
+  ])(
+    "shows only the enabled messaging section for $feature",
+    ({ feature, tab, name, hidden }) => {
+      const before = seat.active;
+      try {
+        seat.active = { role: "USER", features: [feature] };
+        renderWithProviders(
+          <SettingsPage
+            devices={<div>panel-devices</div>}
+            templates={<div>panel-templates</div>}
+          />,
+          { initialEntries: ["/settings?tab=" + tab] },
+        );
+        expect(navItem(name)).toHaveAttribute("aria-current", "page");
+        expect(screen.getByText("panel-" + tab)).toBeVisible();
+        expect(screen.queryByRole("button", { name: hidden })).toBeNull();
+      } finally {
+        seat.active = before;
+      }
+    },
+  );
+
+  it("hides the account tab and ignores its deep link for a non-admin", () => {
+    const before = seat.active;
+    try {
+      seat.active = { role: "USER", features: ["PUBLIC_API"] };
+      renderWithProviders(<SettingsPage />, {
+        initialEntries: ["/settings?tab=account"],
+      });
+      expect(screen.queryByRole("button", { name: /^Conta/ })).toBeNull();
+      expect(navItem(/^Perfil/)).toHaveAttribute("aria-current", "page");
+    } finally {
+      seat.active = before;
+    }
+  });
+
   it("hides API e MCP and falls back to Perfil without PUBLIC_API", () => {
     renderWithProviders(<SettingsPage />, {
       initialEntries: ["/settings?tab=api"],
@@ -151,6 +200,7 @@ describe("SettingsPage", () => {
     ).toEqual([
       "PerfilNome, avatar e senha",
       "PreferênciasTema, texto e idioma",
+      "ContaNome, logo e cores",
       "Base de conhecimentoDocumentos da conta",
       "AprovaçõesWhatsApp e mensagem",
       "EquipePessoas e módulos",

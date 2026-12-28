@@ -1,3 +1,4 @@
+import { likeLiteral } from "@shared/util/search-terms";
 import { createHash } from "node:crypto";
 import { injectable } from "tsyringe";
 import type {
@@ -60,8 +61,19 @@ function summary(row: Pick<knowledge_file, keyof typeof meta>): KnowledgeFile {
 
 @injectable()
 export class PrismaKnowledgeRepository implements IKnowledgeRepository {
-  async list(accountId: string, page = 1) {
-    const where = { account_id: accountId, deleted_at: null };
+  async list(accountId: string, page = 1, search?: string) {
+    const where = {
+      account_id: accountId,
+      deleted_at: null,
+      ...(search
+        ? {
+            name: {
+              contains: likeLiteral(search),
+              mode: "insensitive" as const,
+            },
+          }
+        : {}),
+    };
     const limit = 25;
     const [rows, total] = await prisma
       .$transaction([

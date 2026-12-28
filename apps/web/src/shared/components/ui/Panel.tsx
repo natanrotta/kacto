@@ -8,6 +8,7 @@ interface PanelProps extends Omit<BoxProps, "title"> {
   description?: ReactNode;
   icon?: ReactNode;
   actions?: ReactNode;
+  wrapActions?: boolean;
   children?: ReactNode;
 }
 
@@ -22,6 +23,7 @@ export const Panel = memo(function Panel({
   description,
   icon,
   actions,
+  wrapActions,
   children,
   ...props
 }: PanelProps) {
@@ -43,6 +45,7 @@ export const Panel = memo(function Panel({
         <Flex
           align="center"
           gap="2.5"
+          wrap={wrapActions ? "wrap" : undefined}
           px="4"
           py="13px"
           minH="56px"
@@ -56,7 +59,7 @@ export const Panel = memo(function Panel({
               {icon}
             </Box>
           ) : null}
-          <Stack gap="0.5" minW={0} flex="1">
+          <Stack gap="0.5" minW={0} flex={wrapActions ? "1 0 180px" : "1"}>
             <Text
               as="h2"
               textStyle="sectionTitle"
@@ -72,7 +75,13 @@ export const Panel = memo(function Panel({
             ) : null}
           </Stack>
           {actions ? (
-            <Flex align="center" gap="1.5" flexShrink={0}>
+            <Flex
+              align="center"
+              gap="1.5"
+              flexShrink={0}
+              maxW="full"
+              wrap={wrapActions ? "wrap" : undefined}
+            >
               {actions}
             </Flex>
           ) : null}

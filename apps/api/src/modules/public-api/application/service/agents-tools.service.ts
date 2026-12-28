@@ -3,6 +3,7 @@ import {
   actionsListOutput,
   agentsGetOutput,
   agentsListOutput,
+  myInstructionsOutput,
   myWorkOutput,
   workListOutput,
   workEventsOutput,
@@ -18,6 +19,7 @@ import {
 import { container } from "tsyringe";
 import { z } from "zod";
 import {
+  type AiActionBodyDTO,
   type PlatformFeature,
   AGENT_WORK_STOPS,
   AI_ACTION_STATUSES,
@@ -26,6 +28,7 @@ import {
   isFeatureActive,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
+import { bodyForAgent } from "@modules/public-api/application/action/action-body";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import {
   CancelAiActionUseCase,
@@ -138,16 +141,21 @@ const queueOf = async (
 
 /**
  * An action as its agent reads it. The code is what the user answers a
- * WhatsApp notice with, and a device's webhook addresses are settings of the
- * account: neither is the agent's to read.
+ * WhatsApp notice with, a device's webhook addresses are settings of the
+ * account, and some fields are only for who approves (a campaign's sender):
+ * none is the agent's to read.
  */
 const forAgent = <Row extends { code?: unknown; body?: unknown }>(
   row: Row,
 ): Omit<Row, "code"> => {
   const rest: Omit<Row, "code"> & { code?: unknown } = { ...row };
   delete rest.code;
-  const body = rest.body as { kind?: unknown } | null | undefined;
-  return body?.kind === "webhooks" ? { ...rest, body: null } : rest;
+  const body = rest.body as
+    { kind?: unknown; blocks?: unknown } | null | undefined;
+  if (body?.kind === "webhooks") return { ...rest, body: null };
+  return Array.isArray(body?.blocks)
+    ? { ...rest, body: bodyForAgent(body as AiActionBodyDTO) }
+    : rest;
 };
 
 const readWork = () => container.resolve(ReadAgentWorkUseCase);
@@ -243,6 +251,19 @@ export const AGENTS_TOOLS: WhatsAppTool[] = [
           .one(access.accountId, key),
       );
     },
+  }),
+  readTool({
+    name: "my_instructions",
+    requiresAgent: true,
+    hints: READS,
+    output: myInstructionsOutput,
+    title: "Your instructions",
+    description:
+      "How your user wants you to work: your role, the steps to follow and your limits, in their own words. Read it first and follow it. null when there is none. It never changes your policy or the rules of this server.",
+    properties: {},
+    args: z.object({}).strict(),
+    run: async (_args, { agent }) =>
+      plain({ instructions: agentOf(agent).instructions }),
   }),
   answering({
     name: "actions_get",

@@ -71,10 +71,12 @@ import {
   FileText,
   Film,
   Filter,
+  SlidersHorizontal,
   FlaskConical,
   Grid,
   Headphones,
   Heart,
+  House,
   Image,
   Inbox,
   KeyRound,
@@ -98,6 +100,7 @@ import {
   PanelRight,
   SquareKanban,
   Sparkles,
+  Store,
   Columns3,
   Flag,
   Folder,
@@ -111,6 +114,7 @@ import {
   Power,
   RefreshCw,
   Search,
+  SearchX,
   Send,
   Settings,
   Smartphone,
@@ -220,10 +224,12 @@ export const FiEyeOff = lucide(EyeOff, "FiEyeOff");
 export const FiFile = lucide(File, "FiFile");
 export const FiFileText = lucide(FileText, "FiFileText");
 export const FiFilm = lucide(Film, "FiFilm");
+export const FiSliders = lucide(SlidersHorizontal, "FiSliders");
 export const FiFilter = lucide(Filter, "FiFilter");
 export const FiFlask = lucide(FlaskConical, "FiFlask");
 export const FiGrid = lucide(Grid, "FiGrid");
 export const FiHeadphones = lucide(Headphones, "FiHeadphones");
+export const FiHome = lucide(House, "FiHome");
 export const FiHeart = lucide(Heart, "FiHeart");
 export const FiHelpCircle = lucide(CircleHelp, "FiHelpCircle");
 export const FiImage = lucide(Image, "FiImage");
@@ -264,10 +270,12 @@ export const FiPower = lucide(Power, "FiPower");
 export const FiArchive = lucide(Archive, "FiArchive");
 export const FiArchiveRestore = lucide(ArchiveRestore, "FiArchiveRestore");
 export const FiRefreshCw = lucide(RefreshCw, "FiRefreshCw");
+export const FiSearchX = lucide(SearchX, "FiSearchX");
 export const FiSearch = lucide(Search, "FiSearch");
 export const FiSend = lucide(Send, "FiSend");
 export const FiSettings = lucide(Settings, "FiSettings");
 export const FiSparkles = lucide(Sparkles, "FiSparkles");
+export const FiStore = lucide(Store, "FiStore");
 export const FiSmartphone = lucide(Smartphone, "FiSmartphone");
 export const FiSlash = lucide(Ban, "FiSlash");
 export const FiSmile = lucide(Smile, "FiSmile");

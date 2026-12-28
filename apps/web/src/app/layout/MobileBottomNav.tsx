@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/app/layout/AccountMenu";
 import { UnreadDot } from "@/shared/components/layout/UnreadDot";
+import { NavCount } from "@/shared/components/layout/NavCount";
 import {
   activeNavigationIndex,
   navigationFor,
@@ -17,14 +18,12 @@ import { useSlidingIndicator } from "@/shared/lib/motion";
 const NavItemLink = chakra(Link);
 
 interface MobileBottomNavProps {
-  hasUnread: boolean;
   counts: NavigationCounts;
 }
 
 /** The rail of a narrow screen, under the panel: the same items (icons only,
  *  the names stay for screen readers) and the account menu at the end. */
 export const MobileBottomNav = memo(function MobileBottomNav({
-  hasUnread,
   counts,
 }: MobileBottomNavProps) {
   const { t } = useTranslation("common");
@@ -78,7 +77,6 @@ export const MobileBottomNav = memo(function MobileBottomNav({
             key={item.id}
             item={item}
             isActive={index === activeIndex}
-            hasDot={Boolean(item.showsUnread) && hasUnread}
             count={counts[item.id] ?? 0}
           />
         ))}
@@ -91,17 +89,11 @@ export const MobileBottomNav = memo(function MobileBottomNav({
 interface NavItemProps {
   item: NavigationItem;
   isActive: boolean;
-  hasDot: boolean;
   /** What waits behind the item; nothing is drawn at zero. */
   count: number;
 }
 
-const NavItem = memo(function NavItem({
-  item,
-  isActive,
-  hasDot,
-  count,
-}: NavItemProps) {
+const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
   const { t } = useTranslation("common");
   const ItemIcon = item.icon;
   const label = t(item.labelKey);
@@ -111,11 +103,12 @@ const NavItem = memo(function NavItem({
       to={item.to}
       aria-current={isActive ? "page" : undefined}
       aria-label={
-        hasDot
-          ? t("nav.withUnread", { label })
-          : count > 0
-            ? t("nav.withPending", { label, count })
-            : label
+        count > 0
+          ? t(item.id === "inbox" ? "nav.withUnread" : "nav.withPending", {
+              label,
+              count,
+            })
+          : label
       }
       data-cy={`nav-${item.id}`}
       flex="1"
@@ -146,7 +139,8 @@ const NavItem = memo(function NavItem({
         <Icon boxSize="19px" strokeWidth={1.7} position="relative">
           <ItemIcon />
         </Icon>
-        {(hasDot || count > 0) && <UnreadDot />}
+        {count > 0 &&
+          (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
       </Flex>
     </NavItemLink>
   );

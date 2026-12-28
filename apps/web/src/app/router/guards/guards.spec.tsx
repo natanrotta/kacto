@@ -57,6 +57,22 @@ const renderApp = (entry: string | { pathname: string; state: unknown }) =>
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/devices/*"
+        element={
+          <ProtectedRoute>
+            <Where />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/templates"
+        element={
+          <ProtectedRoute>
+            <Where />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Where />} />
     </Routes>,
     { initialEntries: [entry] },
@@ -66,6 +82,19 @@ describe("route guards", () => {
   beforeEach(() => {
     auth.state = { isAuthenticated: false, isLoading: false, user: null };
   });
+
+  it.each(["/devices", "/devices/abc", "/templates"])(
+    "keeps %s protected when it moves to settings",
+    (path) => {
+      auth.state = {
+        isAuthenticated: true,
+        isLoading: false,
+        user: { emailVerified: true, active: { features: ["INBOX"] } },
+      };
+      renderApp(path);
+      expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
+    },
+  );
 
   it.each([
     { features: [], destination: "/settings" },
@@ -113,7 +142,7 @@ describe("route guards", () => {
       user: { emailVerified: true },
     };
     renderApp("/sign-in");
-    expect(screen.getByTestId("where")).toHaveTextContent("/devices");
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
   });
 
   it("an e-mail still to confirm goes to its own step first", () => {

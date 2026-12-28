@@ -27,6 +27,7 @@ export function useContactsList(
   limit?: number,
 ) {
   return useInfiniteQuery({
+    meta: { fieldFilter: Boolean(filter.fields) },
     queryKey: limit
       ? [...queryKeys.contacts.list(filter), limit]
       : queryKeys.contacts.list(filter),

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { DEFAULT_AGENT_HEARS, type PlatformFeature } from "@pingo/shared-types";
+import {
+  DEFAULT_AGENT_HEARS,
+  MAX_AGENT_INSTRUCTIONS,
+  type PlatformFeature,
+} from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase } from "@test/database";
 import { PrismaAgentsRepository } from "./prisma-agents.repository";
@@ -53,6 +57,33 @@ describe.skipIf(noTestDatabase)(
         reach,
         confirmsDone: true,
       });
+    });
+
+    it("keeps how an agent should work, and clears it", async () => {
+      const { id } = await create();
+      expect((await read(id)).instructions).toBeNull();
+
+      const text = "You are the front desk.\n\n1. Ask the name. 👋";
+      await agents.update(accountId, id, { instructions: text });
+      await agents.update(accountId, id, { name: "Front desk" });
+      expect((await read(id)).instructions).toBe(text);
+      await agents.update(accountId, id, { instructions: null });
+      expect((await read(id)).instructions).toBeNull();
+
+      const born = await create({ instructions: text });
+      expect((await read(born.id)).instructions).toBe(text);
+      await agents.softDelete(accountId, born.id);
+      expect((await row(born.id)).instructions).toBeNull();
+    });
+
+    it("refuses instructions that are blank or too long", async () => {
+      const { id } = await create();
+      const save = (instructions: string) =>
+        prisma.agent.update({ where: { id }, data: { instructions } });
+
+      await save("á".repeat(MAX_AGENT_INSTRUCTIONS));
+      for (const text of ["", " \n ", "a".repeat(MAX_AGENT_INSTRUCTIONS + 1)])
+        await expect(save(text)).rejects.toThrow(/agent_instructions_chk/);
     });
 
     it("resumed or turned on, it hears only from then", async () => {
@@ -115,6 +146,18 @@ describe.skipIf(noTestDatabase)(
       await agents.update(accountId, id, { queuePaused: true });
       expect(await dead(true)).toBeNull();
       expect((await read(id)).toJSON().queuePaused?.reason).toBe("manual");
+    });
+
+    it("one can be born with its queue paused, by a person", async () => {
+      const { id } = await create({ queuePaused: true });
+      const born = await read(id);
+      expect(born.takesWork).toBe(false);
+      expect(born.toJSON().queuePaused).toEqual({
+        at: expect.any(String),
+        reason: "manual",
+      });
+      await agents.update(accountId, id, { queuePaused: false });
+      expect((await read(id)).takesWork).toBe(true);
     });
 
     it("only one tells of a loop, and only the ADMINs hear", async () => {

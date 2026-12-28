@@ -21,7 +21,7 @@ export class AgentActionCatalog implements IAgentActionCatalog {
     const keys = features.map((f) => f.key);
     return runApprovedAction(
       AGENT_ACTIONS.filter((a) => allowsTool(keys, a.name, false)),
-      call,
+      { ...call, modules: keys },
       (condition) =>
         container.resolve(ContextService).check(condition, {
           access: {

@@ -2,10 +2,12 @@
   "panel": {
     "agents": "Agent webhooks",
     "title": "Destinations",
-    "description": "A signed POST for each event.",
     "full": "You already use the account's {{max}} webhooks. Delete one to create another.",
     "new": "New webhook",
-    "catalogue": "See events"
+    "catalogue": "See events",
+    "view": "Webhook view",
+    "search": "Search by URL",
+    "noResults": "No destinations found"
   },
   "empty": {
     "title": "No webhooks yet",
@@ -34,8 +36,8 @@
     "stopped": "Webhook paused. What happens now will not be delivered.",
     "resumed": "Webhook is back. It receives what happens from now on.",
     "reason": {
-      "failures": "Paused by Pingo: too many deliveries in a row failed. Fix the destination and resume.",
-      "gone": "Paused by Pingo: the destination answered that it no longer exists (HTTP 410)."
+      "failures": "Paused by {{brandName}}: too many deliveries in a row failed. Fix the destination and resume.",
+      "gone": "Paused by {{brandName}}: the destination answered that it no longer exists (HTTP 410)."
     }
   },
   "form": {
@@ -191,10 +193,7 @@
     }
   },
   "ops": {
-    "title": "Event operations",
-    "description": "Track queues, attempts and confirmations for this account.",
-    "open": "Show operations",
-    "hide": "Hide operations",
+    "title": "Monitoring",
     "queue": "Queue",
     "history": "History",
     "events": "Events",
@@ -205,7 +204,7 @@
     "clear": "Clear",
     "error": "Unable to load events",
     "loading": "Loading events…",
-    "snapshot": "Account totals at {{date}}. Filters apply to the list.",
+    "snapshot": "Account totals at {{date}}",
     "oldest": "Oldest pending since {{date}}.",
     "empty": "No records found.",
     "previous": "Previous",
@@ -311,6 +310,9 @@
     "noWork": "No linked work.",
     "noAttempts": "No delivery attempts match these filters.",
     "moreActions": "The 3 most recent actions for this work",
-    "moreEntries": "Showing the 10 most recent records."
+    "moreEntries": "Showing the 10 most recent records.",
+    "filters": "Filters",
+    "showMetrics": "More metrics",
+    "hideMetrics": "Fewer metrics"
   }
 }

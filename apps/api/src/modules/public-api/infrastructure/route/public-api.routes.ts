@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
 import {
   ImportContactsDTOSchema,
-  ListContactsDTOSchema,
+  PublicListContactsDTOSchema,
   TagContactsDTOSchema,
 } from "@modules/contacts/application/dto/contact.dto";
 import { ListChatsDTOSchema } from "@modules/conversations/application/dto/conversation.dto";
@@ -97,7 +97,7 @@ publicApiRoutes.post(
 );
 publicApiRoutes.post(
   "/contacts/list",
-  validateRequest({ body: ListContactsDTOSchema }),
+  validateRequest({ body: PublicListContactsDTOSchema }),
   asyncHandler(contacts.list.bind(contacts)),
 );
 publicApiRoutes.post(

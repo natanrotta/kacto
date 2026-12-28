@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 import { AppError } from "@/core/errors/AppError";
-import { makeAiAction, makeAiActionDetail } from "@/test/factories";
+import { queryKeys } from "@/core/query/queryKeys";
+import { makeAgent, makeAiAction, makeAiActionDetail } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
@@ -47,13 +49,13 @@ function Search() {
 const search = () =>
   document.querySelector('[data-cy="search"]')?.textContent ?? "";
 
-const renderAt = (path: string) =>
+const renderAt = (path: string, queryClient?: QueryClient) =>
   renderWithProviders(
     <>
       <AiActionsPage />
       <Search />
     </>,
-    { initialEntries: [path] },
+    { initialEntries: [path], queryClient },
   );
 
 beforeEach(() => {
@@ -164,6 +166,49 @@ describe("AiActionsPage: the action of the link", () => {
       }),
     );
     expect(toasts.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AiActionsPage: the agent of the link", () => {
+  it("opens the agent over the list, and leaves the URL to the tab", async () => {
+    agents.list.mockResolvedValue([
+      makeAgent(),
+      makeAgent({ id: "a2", key: "recepcao", name: "Recepção" }),
+    ]);
+    renderAt("/ai-actions?tab=agents&agent=a2");
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar agente" });
+    expect(within(dialog).getByDisplayValue("Recepção")).toBeInTheDocument();
+    expect(search()).toBe("?tab=agents");
+    // Closing it does not open it again.
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Fechar" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("waits for the new list when the one it has is from before", async () => {
+    agents.list.mockResolvedValue([makeAgent({ id: "a2", name: "Recepção" })]);
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(queryKeys.aiActions.agents(), [makeAgent()]);
+    renderAt("/ai-actions?tab=agents&agent=a2", queryClient);
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar agente" });
+    expect(within(dialog).getByDisplayValue("Recepção")).toBeInTheDocument();
+    expect(toasts.create).not.toHaveBeenCalled();
+  });
+
+  it("says so once when the agent does not exist", async () => {
+    agents.list.mockResolvedValue([makeAgent()]);
+    renderAt("/ai-actions?tab=agents&agent=gone");
+
+    await waitFor(() => expect(search()).toBe("?tab=agents"));
+    expect(toasts.create).toHaveBeenCalledTimes(1);
+    expect(toasts.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Este agente não existe mais nesta conta.",
+      }),
+    );
   });
 });
 

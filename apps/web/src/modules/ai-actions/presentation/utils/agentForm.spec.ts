@@ -3,6 +3,7 @@ import {
   AI_ACTION_KINDS,
   DEFAULT_AGENT_HEARS,
   DEFAULT_AGENT_POLICY,
+  MAX_AGENT_INSTRUCTIONS,
 } from "@pingo/shared-types";
 import { makeAgent } from "@/test/factories";
 import {
@@ -70,6 +71,7 @@ describe("agentForm", () => {
       name: "SDR",
       color: 3,
       active: true,
+      instructions: null,
       policy: DEFAULT_AGENT_POLICY,
       responseWebhookUrl: null,
       hears: DEFAULT_AGENT_HEARS,
@@ -94,6 +96,25 @@ describe("agentForm", () => {
       policy: { send_message: "blocked" },
       responseWebhookUrl: null,
     });
+  });
+
+  it("sends the instructions that changed, and none as null", () => {
+    const agent = makeAgent({ instructions: "Pergunte o nome." });
+    const saved = agentToForm(agent);
+    const inputOf = (instructions: string) =>
+      buildUpdateAgentInput(agent, { ...saved, instructions });
+
+    expect(saved.instructions).toBe("Pergunte o nome.");
+    expect(inputOf("Pergunte o nome.\n")).toEqual({});
+    expect(inputOf(" Seja breve. ")).toEqual({ instructions: "Seja breve." });
+    expect(inputOf("  ")).toEqual({ instructions: null });
+    expect(agentToForm(makeAgent()).instructions).toBe("");
+  });
+
+  it("refuses instructions past the limit, blanks around aside", () => {
+    const full = "a".repeat(MAX_AGENT_INSTRUCTIONS);
+    expect(agentValidators.instructions!(`${full} `, form())).toBeNull();
+    expect(agentValidators.instructions!(`${full}a`, form())).toBe("too_long");
   });
 
   it("sends the types that changed, and where it hears from as a whole", () => {
@@ -169,6 +190,7 @@ describe("agentForm", () => {
       "deals",
       "email",
       "channels",
+      "marketplace",
     ]);
     expect(all.flatMap(({ rows }) => rows)).toHaveLength(
       AI_ACTION_KINDS.length,

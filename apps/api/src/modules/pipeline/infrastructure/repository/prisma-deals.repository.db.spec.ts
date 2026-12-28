@@ -10,12 +10,13 @@ import { sqlStateOf } from "@core/database/prisma/prisma-error-mapper";
 import { inTransaction } from "@core/database/transaction";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { noTestDatabase } from "@test/database";
-import type { DealStatus } from "@pingo/shared-types";
+import type { DealStatus, FieldFilterDTO } from "@pingo/shared-types";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   DealColumnQuery,
   DealTagsChange,
 } from "@modules/pipeline/domain/repository/deals-repository.interface";
+import { PrismaContactsRepository } from "@modules/contacts/infrastructure/repository/prisma-contacts.repository";
 import { PrismaDealsRepository } from "./prisma-deals.repository";
 import { PrismaPipelineGroupsRepository } from "./prisma-pipeline-groups.repository";
 import { PrismaPipelinesRepository } from "./prisma-pipelines.repository";
@@ -160,6 +161,146 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
       }),
     ).toEqual([{ value: "2026-12-31" }]);
   });
+  it("uses one field filter for the board and column including custom dates and contact data", async () => {
+    const deal = await newDeal(base);
+    await newDeal(base);
+    await deals.update(accountId, deal.id, { valueCents: 10000 });
+    const fields: FieldFilterDTO = {
+      match: "all",
+      conditions: [
+        { kind: "contact", field: "name", operator: "contains", value: "ana" },
+        { kind: "deal", field: "stageId", operator: "eq", value: base.id },
+        { kind: "deal", field: "valueCents", operator: "gt", value: 9999 },
+      ],
+    };
+    const account_id = accountId;
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id,
+        name: "Dados",
+        fields: { create: { label: "Prazo", type: "DATE", position: 0 } },
+      },
+      include: { fields: true },
+    });
+    const id = template.fields[0]!.id;
+    await prisma.custom_field_template_version.create({
+      data: {
+        account_id,
+        template_id: template.id,
+        name: template.name,
+        number: 1,
+        fields: [{ id }],
+      },
+    });
+    await prisma.deal_custom_template.create({
+      data: {
+        account_id,
+        deal_id: deal.id,
+        template_id: template.id,
+        version: 1,
+      },
+    });
+    await prisma.deal_custom_value.create({
+      data: { account_id, deal_id: deal.id, field_id: id, value: "2026-05-31" },
+    });
+    fields.conditions.push({
+      kind: "deal",
+      field: { id, type: "DATE" },
+      operator: "between",
+      value: "2026-05-01",
+      to: "2026-05-31",
+    });
+    const matches = async () => {
+      const counts = await deals.board(accountId, pipelineId, { fields });
+      const page = await column(base, { filter: { fields } });
+      expect(counts.open).toBe(page.cards.length);
+      return page.cards.map((card) => card.id);
+    };
+    expect(await matches()).toEqual([deal.id]);
+    const end = fields.conditions.at(-1)!;
+    end.to = "2026-05-30";
+    expect(await matches()).toEqual([]);
+    end.to = "2026-05-31";
+
+    // A single template linked on both sides holds independent answers.
+    await prisma.contact_custom_template.create({
+      data: {
+        account_id,
+        contact_id: contactId,
+        template_id: template.id,
+        version: 1,
+      },
+    });
+    await prisma.contact_custom_value.create({
+      data: {
+        account_id,
+        contact_id: contactId,
+        field_id: id,
+        value: "2026-06-10",
+      },
+    });
+    fields.conditions.push({
+      kind: "contact",
+      field: { id, type: "DATE" },
+      operator: "eq",
+      value: "2026-06-10",
+    });
+    expect(await matches()).toEqual([deal.id]);
+    const contacts = new PrismaContactsRepository();
+    const ids = async () =>
+      (
+        await contacts.list(accountId, {
+          tagMatch: "any",
+          email: "any",
+          limit: 50,
+          fields,
+        })
+      ).contacts.map((entry) => entry.id);
+    expect(await ids()).toEqual([contactId]);
+    fields.conditions.at(-1)!.value = "2026-05-31";
+    expect(await ids()).toEqual([]);
+    expect(await matches()).toEqual([]);
+  });
+
+  it("applies every deal field filter to the same deal without duplicating contacts", async () => {
+    const contacts = new PrismaContactsRepository();
+    const first = await newDeal(base);
+    const second = await newDeal(base);
+    const withoutDeals = await newContact(accountId, { name: "Bia" });
+    await deals.update(accountId, first.id, { valueCents: 100 });
+    await deals.update(accountId, second.id, { valueCents: 300 });
+    const fields: FieldFilterDTO = {
+      match: "all",
+      conditions: [
+        { kind: "deal", field: "valueCents", operator: "gt", value: 150 },
+        { kind: "deal", field: "valueCents", operator: "lt", value: 250 },
+        { kind: "deal", field: "stageName", operator: "eq", value: base.name },
+      ],
+    };
+    const list = () =>
+      contacts.list(accountId, {
+        tagMatch: "any",
+        email: "any",
+        limit: 50,
+        fields,
+      });
+    expect((await list()).total).toBe(0);
+    await deals.update(accountId, first.id, { valueCents: 200 });
+    expect((await list()).total).toBe(1);
+    fields.match = "any";
+    fields.conditions.push({
+      kind: "contact",
+      field: "name",
+      operator: "eq",
+      value: "Bia",
+    });
+    const page = await list();
+    expect(page.total).toBe(2);
+    expect(page.contacts.map((c) => c.id).sort()).toEqual(
+      [contactId, withoutDeals].sort(),
+    );
+  });
+
   const setStatus = async (
     id: string,
     status: DealStatus,

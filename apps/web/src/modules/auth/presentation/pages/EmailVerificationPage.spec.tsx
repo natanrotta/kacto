@@ -117,7 +117,7 @@ describe("EmailVerificationPage", () => {
       expect(verifyEmailPinMock).toHaveBeenCalledWith("123456"),
     );
     await waitFor(() =>
-      expect(navigateMock).toHaveBeenCalledWith(ROUTE_PATHS.devices, {
+      expect(navigateMock).toHaveBeenCalledWith(ROUTE_PATHS.home, {
         replace: true,
       }),
     );

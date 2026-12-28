@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { Box, chakra, Icon } from "@chakra-ui/react";
 import type { DeviceType } from "@pingo/shared-types";
 import { Avatar } from "@/components/ui/avatar";
@@ -94,6 +94,46 @@ function GroupStack({ seed, size }: { seed: string; size: string }) {
   );
 }
 
+/** A native lazy image needs a visible box to start loading. Keep the
+ * contact's illustration underneath until the channel photo is ready. */
+function ChannelPhoto({
+  src,
+  size,
+  children,
+}: {
+  src: string;
+  size: string;
+  children: ReactNode;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <Box
+      position="relative"
+      boxSize={size}
+      borderRadius="full"
+      overflow="hidden"
+      bg="bg.hover"
+    >
+      {!loaded && children}
+      <chakra.img
+        src={src}
+        alt=""
+        draggable={false}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        position="absolute"
+        inset="0"
+        boxSize="full"
+        objectFit="cover"
+        opacity={loaded ? 1 : 0}
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(false)}
+        data-cy="chat-avatar-photo"
+      />
+    </Box>
+  );
+}
+
 /**
  * Who a conversation is with (`.av`): the photo when there is one; without
  * it the contact's illustration, or the initials; a stack of three
@@ -111,7 +151,7 @@ export const ChatAvatar = memo(function ChatAvatar({
   channelLabel,
 }: ChatAvatarProps) {
   const look = SIZES[size];
-  const photoOrInitials = (
+  const initials = (
     <Avatar
       aria-hidden="true"
       boxSize={look.box}
@@ -120,8 +160,6 @@ export const ChatAvatar = memo(function ChatAvatar({
       fontSize={look.fontSize}
       fontWeight="600"
       name={isGroup ? undefined : (name ?? undefined)}
-      src={src ?? undefined}
-      loading="lazy"
       icon={
         isGroup || !name ? (
           <Icon boxSize={look.glyph}>{isGroup ? <FiUsers /> : <FiUser />}</Icon>
@@ -130,18 +168,23 @@ export const ChatAvatar = memo(function ChatAvatar({
     />
   );
   const illustration = isGroup ? null : avatarIllustrationUrl(avatarRef);
-  const picture = src ? (
-    photoOrInitials
-  ) : isGroup && groupSeed ? (
-    <GroupStack seed={groupSeed} size={look.box} />
-  ) : illustration ? (
-    <Illustration url={illustration} size={look.box} />
-  ) : (
-    photoOrInitials
-  );
+  const fallback =
+    isGroup && groupSeed ? (
+      <GroupStack seed={groupSeed} size={look.box} />
+    ) : illustration ? (
+      <Illustration url={illustration} size={look.box} />
+    ) : (
+      initials
+    );
   return (
     <Box position="relative" flexShrink={0} data-cy="chat-avatar">
-      {picture}
+      {src ? (
+        <ChannelPhoto key={src} src={src} size={look.box}>
+          {fallback}
+        </ChannelPhoto>
+      ) : (
+        fallback
+      )}
       {channel ? (
         <Box
           position="absolute"

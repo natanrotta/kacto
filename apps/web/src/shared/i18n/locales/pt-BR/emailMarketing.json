@@ -74,7 +74,7 @@
       "register": "Registrar de novo",
       "registered": "Webhook registrado com um novo segredo",
       "events": "Eventos usados",
-      "unusedEvents": "Eventos que o Pingo não usa",
+      "unusedEvents": "Eventos que o {{brandName}} não usa",
       "problems": {
         "public_url_unusable": "A API não tem um endereço público HTTPS: a MillionSend não consegue entregar os eventos. Sem eles, entregas, aberturas e cliques não aparecem.",
         "key_unreadable": "A chave salva não pode ser lida: conecte de novo.",
@@ -135,7 +135,7 @@
   "templates": {
     "new": "Novo template",
     "emptyTitle": "Nenhum template ainda",
-    "emptyDescription": "Crie um template colando o HTML do seu e-mail ou enviando um arquivo .html.",
+    "emptyDescription": "Escreva um e-mail em texto ou cole o HTML de um e-mail pronto.",
     "loadError": "Não foi possível carregar os templates",
     "loadErrorDescription": "Tente de novo em instantes.",
     "title": "Templates",
@@ -148,14 +148,14 @@
     "table": {
       "template": "Template",
       "campaigns": "Campanhas",
-      "updatedAt": "Editado em"
+      "updatedAt": "Editado em",
+      "format": "Formato"
     }
   },
   "editor": {
     "newTitle": "Novo template",
     "name": "Nome",
     "subject": "Assunto",
-    "html": "HTML",
     "htmlHelper": "Scripts, formulários e iframes saem ao salvar.",
     "upload": "Enviar arquivo .html",
     "preview": "Prévia",
@@ -182,7 +182,8 @@
       "variables": {
         "unknown": "Variável desconhecida: {{variables}}. Use o botão Inserir variável.",
         "blank_subject": "O assunto fica vazio para quem não tem esse dado ({{variables}}). Escreva algum texto ou uma alternativa."
-      }
+      },
+      "textTooLong": "O texto passa de 20.000 caracteres."
     },
     "sanitized": "Partes do HTML que executam código foram removidas. A pré-visualização mostra o que será enviado.",
     "config": "Configuração",
@@ -192,7 +193,21 @@
     "uploadShort": "Enviar .html",
     "format": "Formatar",
     "moreActions": "Mais ações do template",
-    "view": "Ver como"
+    "view": "Ver como",
+    "formats": {
+      "HTML": "HTML",
+      "TEXT": "Texto"
+    },
+    "formatHelp": {
+      "HTML": "Com layout, imagens e botões.",
+      "TEXT": "Como um e-mail escrito à mão: sem layout nem imagens. As aberturas não são medidas."
+    },
+    "formatFixed": "O formato não muda depois de salvar.",
+    "textBody": "Texto do e-mail",
+    "textPlaceholder": "Oi, tudo bem?\n\nEscreva como você escreveria para uma pessoa.",
+    "textHelper": "Sai como você digitou. Escreva os links por extenso.",
+    "textCount": "{{used}} de {{max}}",
+    "formatLabel": "Formato"
   },
   "variables": {
     "insert": "Inserir variável",
@@ -214,7 +229,8 @@
       "fallback_other": "{{name}}: {{count}} contatos não têm e recebem o texto alternativo.",
       "blank_one": "{{name}}: {{count}} contato não tem e recebe o e-mail com esse espaço em branco.",
       "blank_other": "{{name}}: {{count}} contatos não têm e recebem o e-mail com esse espaço em branco."
-    }
+    },
+    "insertText": "Inserir variável no texto"
   },
   "quota": {
     "resets": "volta às {{time}}",
@@ -248,7 +264,7 @@
     },
     "loadError": "Não foi possível carregar as campanhas",
     "emptyTitle": "Nenhuma campanha ainda",
-    "emptyDescription": "Escolha um template e os contatos: o Pingo envia dentro da cota diária da MillionSend.",
+    "emptyDescription": "Escolha um template e os contatos: o {{brandName}} envia dentro da cota diária da MillionSend.",
     "startsAt": "começa em {{day}} às {{time}}",
     "waitingQuota": "Aguardando a cota · volta às {{time}}",
     "pausedReason": {
@@ -325,7 +341,8 @@
         "suppressed": "Bloqueados",
         "unsubscribed": "Descadastrados",
         "skipped": "Ignorados"
-      }
+      },
+      "notMeasured": "Não medido"
     },
     "tabs": {
       "label": "Seções da campanha",
@@ -444,7 +461,8 @@
       "scheduled": "{{day}} às {{time}}",
       "from": "De: {{name}} <{{email}}>",
       "preview": "Prévia do e-mail",
-      "skipped": "Quem se descadastrou ou está bloqueado fica de fora."
+      "skipped": "Quem se descadastrou ou está bloqueado fica de fora.",
+      "replyTo": "Responder para: {{email}}"
     },
     "saveDraft": "Salvar rascunho",
     "back": "Voltar",
@@ -465,7 +483,16 @@
       "tooManyContacts": "Selecione no máximo {{max}} contatos um a um, ou use \"Selecionar todos\".",
       "schedule_invalid": "Informe a data e a hora.",
       "schedule_too_soon": "Agende para daqui a pelo menos 5 minutos.",
-      "schedule_too_far": "Agende para no máximo 90 dias a partir de hoje."
-    }
+      "schedule_too_far": "Agende para no máximo 90 dias a partir de hoje.",
+      "fromNameChars": "O nome não pode ter < > \" nem quebra de linha.",
+      "replyToInvalid": "Informe um e-mail válido."
+    },
+    "senderHelper": "Em branco, a campanha usa o remetente da conexão."
+  },
+  "placeholders": {
+    "title": "Ainda há textos para trocar",
+    "list": "O template tem {{names}}.",
+    "more_one": "O template tem {{names}} e mais {{count}}.",
+    "more_other": "O template tem {{names}} e mais {{count}}."
   }
 }

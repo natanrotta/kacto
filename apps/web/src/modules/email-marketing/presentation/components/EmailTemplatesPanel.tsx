@@ -81,6 +81,16 @@ export function EmailTemplatesPanel({
         ),
       },
       {
+        key: "format",
+        header: t("templates.table.format"),
+        width: "100px",
+        render: (template) => (
+          <Text fontSize="sm" color="text.secondary" data-cy="email-template-format">
+            {t(`editor.formats.${template.format}`)}
+          </Text>
+        ),
+      },
+      {
         key: "campaigns",
         header: t("templates.table.campaigns"),
         width: "140px",
@@ -169,7 +179,7 @@ export function EmailTemplatesPanel({
       minH="360px"
     >
       {isPending ? (
-        <TableSkeleton rows={4} columns={3} hasAvatar={false} />
+        <TableSkeleton rows={4} columns={4} hasAvatar={false} />
       ) : (
         <DataTable
           columns={columns}
@@ -178,7 +188,7 @@ export function EmailTemplatesPanel({
           ariaLabel={t("templates.title")}
           onRowClick={onOpen}
           rowHeight="64px"
-          minWidth="640px"
+          minWidth="740px"
           empty={
             <EmptyState
               icon={FiSearch}

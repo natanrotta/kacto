@@ -9,12 +9,13 @@ import { emailTemplateVariableRefused } from "@modules/email-marketing/applicati
 import type { IEmailTemplatesRepository } from "@modules/email-marketing/domain/repository/email-templates-repository.interface";
 import { sanitizeEmailHtml } from "@modules/email-marketing/util/email-html-sanitizer";
 
-export interface CreateEmailTemplateInput extends CreateEmailTemplateDTO {
+export type CreateEmailTemplateInput = CreateEmailTemplateDTO & {
   accountId: string;
-}
+};
 
-/** The HTML is saved sanitized: what was taken out is gone. A variable is
- *  checked in what is saved, which is what is sent. */
+/** HTML is saved sanitized: what was taken out is gone. Raw text is saved as
+ *  it is: the sanitizer would read a `<` in it as a tag. A variable is checked
+ *  in what is saved, which is what is sent. */
 @injectable()
 export class CreateEmailTemplateUseCase {
   constructor(
@@ -24,13 +25,15 @@ export class CreateEmailTemplateUseCase {
 
   async execute({
     accountId,
-    html,
-    ...fields
+    ...template
   }: CreateEmailTemplateInput): Promise<EmailTemplateDTO> {
-    const content = { ...fields, html: sanitizeEmailHtml(html) };
+    const content =
+      template.format === "HTML"
+        ? { ...template, html: sanitizeEmailHtml(template.html) }
+        : template;
     const refusal = emailTemplateRefusal(content);
     if (refusal) throw emailTemplateVariableRefused(refusal);
-    const template = await this.templates.create(accountId, content);
-    return template.toJSON();
+    const created = await this.templates.create(accountId, content);
+    return created.toJSON();
   }
 }

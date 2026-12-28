@@ -5,6 +5,8 @@ import {
   type CustomFieldTemplateDTO,
 } from "@pingo/shared-types";
 import type {
+  MarketplaceAgentDTO,
+  MarketplaceModelDTO,
   AgentDTO,
   AgentWorkDTO,
   AiActionDetailDTO,
@@ -19,6 +21,7 @@ import type {
   InstagramInteractionDTO,
   AccountTemplateDTO,
   EmailCampaignMetricsDTO,
+  EmailTemplateDTO,
   MessageTemplateDTO,
   HistorySyncDTO,
   OfficialDeviceDTO,
@@ -254,7 +257,7 @@ export const makeHistorySync = (
 });
 
 /** A key of the tag palette, not a color of the interface. */
-const TAG_COLOR: TagWithCountDTO["color"] = "pink";
+export const TAG_COLOR: TagWithCountDTO["color"] = "pink";
 
 export const makeTag = (
   overrides: Partial<TagWithCountDTO> = {},
@@ -312,6 +315,23 @@ export const makeCustomTemplate = ({
   ...overrides,
 });
 
+/** An e-mail template in HTML; pass the three of the body for a raw text one. */
+export const makeEmailTemplate = (
+  overrides: Partial<EmailTemplateDTO> = {},
+): EmailTemplateDTO =>
+  ({
+    id: "t-1",
+    name: "Boas-vindas",
+    subject: "Oi {{contato.primeiro_nome}}",
+    format: "HTML",
+    html: "<p>Oi </p>",
+    text: null,
+    campaignCount: 0,
+    createdAt: DATE,
+    updatedAt: DATE,
+    ...overrides,
+  }) as EmailTemplateDTO;
+
 /** A campaign's metrics: nothing sent yet, unless said. */
 export const makeEmailMetrics = (
   overrides: Partial<EmailCampaignMetricsDTO> = {},
@@ -367,6 +387,7 @@ export const makeAgent = (overrides: Partial<AgentDTO> = {}): AgentDTO => ({
   reach: { unassigned: false, pipelineIds: [], deviceIds: [] },
   queuePaused: null,
   confirmsDone: false,
+  instructions: null,
   createdAt: DATE,
   stats: { actions: 0, pending: 0, attending: 0 },
   ...overrides,
@@ -457,5 +478,34 @@ export const makeAiNoticeSettings = (
   noWord: "NÃO",
   defaultYesWord: "SIM",
   defaultNoWord: "NÃO",
+  ...overrides,
+});
+
+export const makeMarketplaceAgent = (
+  overrides: Partial<MarketplaceAgentDTO> = {},
+): MarketplaceAgentDTO => ({
+  name: "Recepção",
+  description: "Recebe quem chega.",
+  profile: "service",
+  hears: ["chat.started", "chats.waiting"],
+  hearsUnassigned: true,
+  needs: ["INBOX"],
+  pairs: [],
+  ...overrides,
+});
+
+export const makeMarketplaceModel = (
+  overrides: Partial<MarketplaceModelDTO> = {},
+): MarketplaceModelDTO => ({
+  key: "tags-temperatura",
+  kind: "tags",
+  area: "sales",
+  name: "Temperatura",
+  description: "Quem está perto de comprar.",
+  tags: [
+    { label: "Quente", color: TAG_COLOR },
+    { label: "Frio", color: TAG_COLOR },
+  ],
+  lastApplied: null,
   ...overrides,
 });

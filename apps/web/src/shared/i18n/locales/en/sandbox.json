@@ -102,7 +102,7 @@
       "long": "Long text"
     },
     "texts": {
-      "greeting": "Hi! This is a test message from Pingo. 🐧",
+      "greeting": "Hi! This is a test message from {{brandName}}. 🐧",
       "question": "Hi, how are you? Can you confirm that you got this message?",
       "formatted": "*Bold*, _italic_ and ~strikethrough~.\n\n- First item\n- Second item",
       "long": "This is a longer test message, to see how the text looks on the phone.\n\nIt has more than one paragraph, accents (café, naïve) and emojis 🎉✅.\n\nIf you read this far, sending long texts works."

@@ -1,21 +1,28 @@
-import { memo } from "react";
-import { chakra, Grid } from "@chakra-ui/react";
+import { memo, useState } from "react";
+import { Button, chakra, Grid, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { PIPELINE_EMOJIS, type PipelineEmoji } from "@pingo/shared-types";
+import { PIPELINE_EMOJIS } from "@pingo/shared-types";
+
+import { FiSmile } from "@/shared/components/icons";
+import { EmojiPickerDialog } from "@/shared/components/ui/EmojiPickerDialog";
 
 interface EmojiGridProps {
   value: string;
-  onChange: (emoji: PipelineEmoji) => void;
+  onChange: (emoji: string) => void;
 }
 
-/** The emojis a group can have, nine a row; the chosen one is pressed. */
-export const EmojiGrid = memo(function EmojiGrid({ value, onChange }: EmojiGridProps) {
+export const EmojiGrid = memo(function EmojiGrid({
+  value,
+  onChange,
+}: EmojiGridProps) {
   const { t } = useTranslation("pipeline");
+  const [open, setOpen] = useState(false);
+  const custom = !PIPELINE_EMOJIS.some((emoji) => emoji === value);
   return (
     <Grid
       role="group"
       aria-label={t("groupModal.emoji")}
-      templateColumns="repeat(9, 1fr)"
+      templateColumns="repeat(9, minmax(0, 1fr))"
       gap="1"
       data-cy="pipeline-emoji-grid"
     >
@@ -47,6 +54,32 @@ export const EmojiGrid = memo(function EmojiGrid({ value, onChange }: EmojiGridP
           </chakra.button>
         );
       })}
+      <Button
+        type="button"
+        gridColumn="1 / -1"
+        size="sm"
+        variant="outline"
+        mt="1"
+        onClick={() => setOpen(true)}
+        data-cy="pipeline-emoji-more"
+        aria-haspopup="dialog"
+      >
+        {custom ? (
+          <Text as="span" fontSize="lg">
+            {value}
+          </Text>
+        ) : (
+          <FiSmile />
+        )}
+        {t("groupModal.moreEmojis")}
+      </Button>
+      {open && (
+        <EmojiPickerDialog
+          title={t("groupModal.chooseEmoji")}
+          onClose={() => setOpen(false)}
+          onSelect={onChange}
+        />
+      )}
     </Grid>
   );
 });

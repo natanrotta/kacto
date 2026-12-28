@@ -10,6 +10,7 @@ import { listAccountAdmins } from "@core/database/account-admins";
 import { hasModules } from "@core/database/account-features";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
+import { bulkClient } from "@core/database/transaction";
 import type { agent as PrismaAgent } from "@generated/prisma/client";
 import { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import type {
@@ -55,6 +56,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
         reason: row.queue_pause_reason as AgentQueuePauseDTO["reason"],
       },
       confirmsDone: row.confirms_done,
+      instructions: row.instructions,
       createdAt: row.created_at,
       deletedAt: row.deleted_at,
     });
@@ -62,7 +64,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
 
   async list(accountId: string): Promise<Agent[]> {
     try {
-      const rows = await prisma.agent.findMany({
+      const rows = await bulkClient().agent.findMany({
         where: { account_id: accountId, deleted_at: null },
         orderBy: [{ created_at: "asc" }, { id: "asc" }],
       });
@@ -95,7 +97,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
 
   async count(accountId: string): Promise<number> {
     try {
-      return await prisma.agent.count({
+      return await bulkClient().agent.count({
         where: { account_id: accountId, deleted_at: null },
       });
     } catch (error) {
@@ -116,7 +118,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
 
   async findByKey(accountId: string, key: string): Promise<Agent | null> {
     try {
-      const row = await prisma.agent.findFirst({
+      const row = await bulkClient().agent.findFirst({
         where: { key, account_id: accountId, deleted_at: null },
       });
       return row ? this.toEntity(row) : null;
@@ -139,7 +141,8 @@ export class PrismaAgentsRepository implements IAgentsRepository {
 
   async create(data: CreateAgentData): Promise<Agent> {
     try {
-      const row = await prisma.agent.create({
+      const now = new Date();
+      const row = await bulkClient().agent.create({
         data: {
           account_id: data.accountId,
           key: data.key,
@@ -152,7 +155,12 @@ export class PrismaAgentsRepository implements IAgentsRepository {
           hears: data.hears ?? {},
           ...(data.reach && reachColumns(data.reach)),
           confirms_done: data.confirmsDone ?? false,
-          hears_since: new Date(),
+          instructions: data.instructions ?? null,
+          hears_since: now,
+          ...(data.queuePaused && {
+            queue_paused_at: now,
+            queue_pause_reason: "manual",
+          }),
         },
       });
       return this.toEntity(row);
@@ -213,6 +221,9 @@ export class PrismaAgentsRepository implements IAgentsRepository {
             ...(data.confirmsDone !== undefined && {
               confirms_done: data.confirmsDone,
             }),
+            ...(data.instructions !== undefined && {
+              instructions: data.instructions,
+            }),
           },
         });
         if (row && data.responseWebhookSecret !== undefined) {
@@ -263,7 +274,8 @@ export class PrismaAgentsRepository implements IAgentsRepository {
     try {
       const { count } = await prisma.agent.updateMany({
         where: { id, account_id: accountId, deleted_at: null },
-        data: { deleted_at: new Date(), active: false },
+        // The history keeps its name and colour, not how it worked.
+        data: { deleted_at: new Date(), active: false, instructions: null },
       });
       return count > 0;
     } catch (error) {

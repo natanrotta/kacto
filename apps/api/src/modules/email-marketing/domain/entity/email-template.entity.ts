@@ -1,18 +1,24 @@
-import type { EmailTemplateDTO } from "@pingo/shared-types";
+import type { EmailBodyDTO, EmailTemplateDTO } from "@pingo/shared-types";
 
-export interface EmailTemplateProps {
+export type EmailTemplateProps = EmailBodyDTO & {
   id: string;
   accountId: string;
   name: string;
   subject: string;
-  html: string;
   /** Campaigns made with it. */
   campaignCount: number;
   createdAt: Date;
   updatedAt: Date;
-}
+};
 
-/** An HTML e-mail of the account: a name, a subject and the HTML. */
+/** Only the body of what has one. */
+export const bodyOf = (from: EmailBodyDTO): EmailBodyDTO =>
+  from.format === "HTML"
+    ? { format: "HTML", html: from.html, text: null }
+    : { format: "TEXT", html: null, text: from.text };
+
+/** An e-mail of the account: a name, a subject and the body, in HTML or in
+ *  raw text. */
 export class EmailTemplate {
   constructor(private readonly props: EmailTemplateProps) {}
 
@@ -28,8 +34,9 @@ export class EmailTemplate {
     return this.props.subject;
   }
 
-  get html(): string {
-    return this.props.html;
+  /** The body, in the template's own format. */
+  get body(): EmailBodyDTO {
+    return bodyOf(this.props);
   }
 
   public toJSON(): EmailTemplateDTO {
@@ -37,7 +44,7 @@ export class EmailTemplate {
       id: this.props.id,
       name: this.props.name,
       subject: this.props.subject,
-      html: this.props.html,
+      ...bodyOf(this.props),
       campaignCount: this.props.campaignCount,
       createdAt: this.props.createdAt.toISOString(),
       updatedAt: this.props.updatedAt.toISOString(),

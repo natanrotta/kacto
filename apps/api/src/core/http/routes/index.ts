@@ -6,11 +6,16 @@ import { channelAccess } from "../middlewares/channel-access";
 import { teamRoutes } from "@modules/team/infrastructure/team.routes";
 import { activeAccount, requireFeature } from "../middlewares/account-access";
 import { Router } from "express";
+import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
-import { accountRoutes } from "@modules/account/infrastructure/route/account.routes";
+import {
+  accountRoutes,
+  brandingRoutes,
+  homeRoutes,
+} from "@modules/account/infrastructure/route/account.routes";
 import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
 import { aiActionsRoutes } from "@modules/ai-actions/infrastructure/route/ai-actions.routes";
 import { oauthRoutes } from "@modules/oauth/infrastructure/route/oauth.routes";
@@ -23,6 +28,7 @@ import {
 import { contactRoutes } from "@modules/contacts/infrastructure/route/contacts.routes";
 import { tagRoutes } from "@modules/contacts/infrastructure/route/tags.routes";
 import { emailMarketingRoutes } from "@modules/email-marketing/infrastructure/route/email-marketing.routes";
+import { marketplaceRoutes } from "@modules/marketplace/infrastructure/route/marketplace.routes";
 import { deviceRoutes } from "@modules/devices/infrastructure/route/device.routes";
 import { historySyncRoutes } from "@modules/devices/infrastructure/route/history-sync.routes";
 import { conversationRoutes } from "@modules/conversations/infrastructure/route/conversation.routes";
@@ -98,7 +104,10 @@ router.use(
 );
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
-// Account settings (API-token generation) — auth-guarded inside account.routes.
+// Home returns only the modules enabled for the active seat.
+router.use("/account/home", homeRoutes);
+// Every active seat sees its account's brand, independently of API access.
+router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(
   "/account-webhooks",
@@ -148,6 +157,14 @@ router.use(
   dealCustomFieldRoutes,
 );
 router.use("/pipeline", requireFeature("PIPELINE"), pipelineRoutes);
+// Any kind opens it; the use cases check the kind of each model.
+router.use(
+  "/marketplace",
+  requireFeature(
+    Object.values(MARKETPLACE_ACCESS).flatMap(({ features }) => features),
+  ),
+  marketplaceRoutes,
+);
 
 // WhatsApp. Every router guards its own routes with the session. The last four
 // hold paths under both /devices/:id and elsewhere, so they mount at the root.

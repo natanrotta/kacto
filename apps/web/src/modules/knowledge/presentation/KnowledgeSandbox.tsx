@@ -1,14 +1,9 @@
-import { memo, useRef, useState } from "react";
 import {
-  Box,
-  Button,
-  Flex,
-  Icon,
-  IconButton,
-  Portal,
-  Stack,
-  Text,
-} from "@chakra-ui/react";
+  EmptyState,
+  SearchEmptyState,
+} from "@/shared/components/ui/EmptyState";
+import { memo, useRef, useState } from "react";
+import { Box, Button, Flex, Icon, IconButton, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { KnowledgeReference } from "@pingo/shared-types";
 import {
@@ -25,7 +20,6 @@ import {
   FiArrowUp,
   FiFileText,
   FiMessageCircle,
-  FiChevronLeft,
   FiBookOpen,
 } from "@/shared/components/icons";
 import { FormField } from "@/shared/components/forms/FormField";
@@ -64,7 +58,11 @@ const Reference = memo(function Reference({
   );
 });
 
-export function KnowledgeSandbox({ canManage }: { canManage: boolean }) {
+export function KnowledgeSandbox({
+  canManage = false,
+}: {
+  canManage?: boolean;
+}) {
   const { t } = useTranslation("settings", { keyPrefix: "knowledge" });
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -78,48 +76,21 @@ export function KnowledgeSandbox({ canManage }: { canManage: boolean }) {
       unmountOnExit
       initialFocusEl={() => input.current}
     >
-      <Portal>
+      {canManage ? (
         <DrawerTrigger asChild>
-          <Button
-            position="fixed"
-            right="0"
-            top="50%"
-            translate="0 -50%"
-            zIndex="sticky"
-            borderRightRadius="0"
-            borderLeftRadius="xl"
-            flexDirection="column"
-            gap="2.5"
-            w="11"
-            h="auto"
-            py="4"
-            px="0"
-            shadow="lg"
-            transition="width 180ms ease, opacity 160ms ease"
-            opacity={open ? 0 : 1}
-            _hover={{ w: "12" }}
-            _motionReduce={{ transition: "none" }}
-          >
+          <Button size="sm" variant="outline">
             <FiMessageCircle />
-            <Text
-              as="span"
-              css={{ writingMode: "vertical-rl" }}
-              letterSpacing="0.03em"
-              fontSize="sm"
-            >
-              {t("sandbox")}
-            </Text>
-            <FiChevronLeft />
+            {t("sandbox")}
           </Button>
         </DrawerTrigger>
-      </Portal>
-      {!canManage && (
-        <Flex justify="center" py="16">
-          <Button onClick={() => setOpen(true)}>
-            <FiMessageCircle />
-            {t("open")}
-          </Button>
-        </Flex>
+      ) : (
+        <EmptyState
+          icon={FiBookOpen}
+          title={t("intro")}
+          description={t("explain")}
+          actionLabel={t("open")}
+          onAction={() => setOpen(true)}
+        />
       )}
       <DrawerContent
         maxW={{ base: "100vw", md: "460px" }}
@@ -141,6 +112,11 @@ function SandboxConversation({
   const [question, setQuestion] = useState("");
   const search = useKnowledgeSearch();
   const body = useRef<HTMLDivElement>(null);
+  function clear() {
+    setQuestion("");
+    search.reset();
+    input.current?.focus();
+  }
   return (
     <>
       <DrawerHeader borderBottomWidth="1px" borderColor="border.subtle" pe="14">
@@ -148,16 +124,7 @@ function SandboxConversation({
           <PageIconTile icon={FiMessageCircle} />
           <DrawerTitle>{t("sandbox")}</DrawerTitle>
           {search.variables && (
-            <Button
-              size="xs"
-              ms="auto"
-              variant="ghost"
-              onClick={() => {
-                setQuestion("");
-                search.reset();
-                input.current?.focus();
-              }}
-            >
+            <Button size="xs" ms="auto" variant="ghost" onClick={clear}>
               {t("clear")}
             </Button>
           )}
@@ -172,22 +139,13 @@ function SandboxConversation({
         aria-live="polite"
       >
         {!search.variables ? (
-          <Stack gap="3" align="center" my="auto" textAlign="center" px="4">
-            <Flex
-              bg="bg.brand.subtle"
-              color="text.primary"
-              p="4"
-              borderRadius="2xl"
-            >
-              <Icon as={FiBookOpen} boxSize="7" />
-            </Flex>
-            <Text fontWeight="semibold" fontSize="lg">
-              {t("intro")}
-            </Text>
-            <Text fontSize="sm" color="text.muted" maxW="300px">
-              {t("explain")}
-            </Text>
-          </Stack>
+          <Box my="auto">
+            <EmptyState
+              icon={FiBookOpen}
+              title={t("intro")}
+              description={t("explain")}
+            />
+          </Box>
         ) : (
           <>
             <Box
@@ -216,7 +174,7 @@ function SandboxConversation({
             )}
             {search.data &&
               (search.data.references.length === 0 ? (
-                <Text fontSize="sm">{t("noMatch")}</Text>
+                <SearchEmptyState title={t("noMatch")} onClear={clear} />
               ) : (
                 <>
                   <Text color="text.muted" fontSize="xs">

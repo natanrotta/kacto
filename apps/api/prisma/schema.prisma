@@ -144,12 +144,21 @@ enum webhook_delivery_status {
 // ACCOUNT (tenancy root — pingo)
 // ============================================================
 
+model account_branding {
+  account_id   String  @id
+  account      account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  display_name String?
+  theme        String  @default("default")
+  logo         String?
+}
+
 /// The tenant boundary. One account owns N users, N devices and its API
 /// tokens; every owned table scopes by `account_id` (BASELINE R1). MVP: signup
 /// creates one account per user (1:1), but the model already supports many
 /// users per account — team management is a future evolution.
 model account {
   manual_syncs manual_history_sync[]
+  branding        account_branding?
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
   bulk_operations bulk_operation[]
@@ -203,6 +212,7 @@ model account {
   deal_tags                deal_tag[]
   deal_lost_reasons        deal_lost_reason[]
   custom_field_templates   custom_field_template[]
+  marketplace_applications marketplace_application[]
 
   @@map("account")
 }
@@ -288,6 +298,9 @@ model agent {
   hears_since             DateTime     @default(now())
   /// A work ends with `work_done`, not when it is accepted.
   confirms_done           Boolean      @default(false)
+  /// How it should work, for the AI client connected as it. Never blank, up
+  /// to 8000 characters (`agent_instructions_chk`).
+  instructions            String?
   /// While paused nothing is gathered (`agent_queue_pause_chk`: both or none).
   queue_paused_at         DateTime?
   queue_pause_reason      String?
@@ -361,6 +374,7 @@ model user {
   deal_notes                 deal_note[]
   assigned_pipeline_webhooks pipeline_webhook[]
   scheduled_messages         scheduled_message[]
+  marketplace_applications   marketplace_application[]
 
   @@index([account_id])
   @@map("user")
@@ -1674,16 +1688,24 @@ model email_webhook_event {
   @@map("email_webhook_event")
 }
 
-/// An HTML e-mail (name, subject and HTML, sent as it is), sanitized when
-/// saved. Soft-deleted.
+enum email_format {
+  HTML
+  TEXT
+}
+
+/// An e-mail in HTML (sanitized when saved) or in raw text. `format` never
+/// changes. Not modeled by Prisma: the CHECK `email_template_body_chk` (it
+/// has the body of its format, and only that one). Soft-deleted.
 model email_template {
-  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  id         String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
   subject    String
-  html       String
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now()) @updatedAt
+  format     email_format @default(HTML)
+  html       String?
+  text       String?
+  created_at DateTime     @default(now())
+  updated_at DateTime     @default(now()) @updatedAt
   deleted_at DateTime?
 
   account   account          @relation(fields: [account_id], references: [id], onDelete: Cascade)
@@ -1737,13 +1759,14 @@ model email_suppression {
   @@map("email_suppression")
 }
 
-/// A template sent to contacts. `subject` and `html` are copied from the
-/// template when it is scheduled or started, so editing or deleting the
-/// template never changes it. Not modeled by Prisma (hand-written in
+/// A template sent to contacts. `subject` and the body (`html` or `text`, as
+/// the template's `format`) are copied from the template when it is scheduled
+/// or started, so editing or deleting the template never changes it.
+/// `from_name` and `reply_to` are its own; null, the connection's. Not modeled by Prisma (hand-written in
 /// `email_campaigns`): `email_campaign_scheduled_idx` on `scheduled_at` where
 /// SCHEDULED; the CHECKs `email_campaign_scheduled_chk` (SCHEDULED has
-/// `scheduled_at`) and `email_campaign_copy_chk` (out of DRAFT, but CANCELED,
-/// it has its copy: `subject` and `html`). A statement that writes it, or its
+/// `scheduled_at`) and `email_campaign_copy_chk` (never two bodies; out of
+/// DRAFT, but CANCELED, it has its copy: `subject` and one body). A statement that writes it, or its
 /// recipients, tells the live stream once per campaign
 /// (`email_campaign.updated`, migration `email_campaigns_v2`).
 model email_campaign {
@@ -1753,6 +1776,9 @@ model email_campaign {
   template_id   String
   subject       String?
   html          String?
+  text          String?
+  from_name     String?
+  reply_to      String?
   status        email_campaign_status @default(DRAFT)
   paused_reason String?
   scheduled_at  DateTime?
@@ -2923,4 +2949,33 @@ model manual_history_sync {
 model maintenance_checkpoint {
   name String @id
   completed_on DateTime @db.Date
+}
+
+// ============================================================
+// MARKETPLACE
+// ============================================================
+
+/// A model of the marketplace applied to an account. What it created lives on
+/// its own: no row points back here.
+model marketplace_application {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id String
+  user_id    String?
+  /// The key of the model in the catalog, which is code.
+  model_key  String
+  /// One per intent, of one model: a double click applies once.
+  request_id String
+  /// `MarketplaceApplicationDTO["parts"]`: what was created and reused.
+  parts      Json
+  created_at DateTime @default(now())
+  /// Removing a model from the marketplace keeps its data and request history.
+  uninstalled_at DateTime?
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  user    user?   @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@unique([account_id, model_key, request_id])
+  @@index([account_id, model_key, created_at(sort: Desc)])
+  @@index([user_id])
+  @@map("marketplace_application")
 }

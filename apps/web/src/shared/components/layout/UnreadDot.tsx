@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react";
 
 /** The dot on a navigation item over the backdrop. Decorative: the item's
- *  name says it (`nav.withUnread`). */
+ *  name says it (`nav.withPending`). */
 export function UnreadDot() {
   return (
     <Box
@@ -14,7 +14,7 @@ export function UnreadDot() {
       borderRadius="full"
       bg="bg.nav-dot"
       boxShadow="shadow.navDot"
-      animation="pingo-nav-pulse 2.6s ease-in-out infinite"
+      animation="statusBlink 2.6s ease-in-out infinite"
       _motionReduce={{ animation: "none" }}
     />
   );

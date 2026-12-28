@@ -43,6 +43,7 @@ export class ListContactsUseCase {
       filter.campaigns?.notParticipated?.slice().sort(),
       filter.campaigns?.opened?.slice().sort(),
       filter.campaigns?.clicked?.slice().sort(),
+      ...(filter.fields ? [filter.fields] : []),
     );
     if (cursor !== undefined) checkCursorScope(scope, cursor.split(".", 1)[0]);
     const page = await this.contacts.list(accountId, {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fieldFilterSchema } from "@shared/dto/field-filter.dto";
 import {
   HISTORY_EVENT_KINDS,
   AVATAR_REFS,
@@ -53,7 +54,7 @@ export const ContactCampaignFilterSchema = z
   })
   .strict();
 
-export const ListContactsDTOSchema = z
+export const PublicListContactsDTOSchema = z
   .object({
     search: z.string().trim().max(100).optional(),
     // Repeated ids would never match "all", which counts them.
@@ -73,6 +74,11 @@ export const ListContactsDTOSchema = z
     limit: z.number().int().min(1).max(100).default(50),
   })
   .strict();
+
+// Cross-module field access is checked on the authenticated dashboard routes.
+export const ListContactsDTOSchema = PublicListContactsDTOSchema.extend({
+  fields: fieldFilterSchema.optional(),
+});
 
 export type ListContactsDTO = z.infer<typeof ListContactsDTOSchema>;
 

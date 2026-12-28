@@ -28,6 +28,8 @@ export const DI_TOKENS = {
   DevUserRepository: "DevUserRepository",
 
   // Account (tenancy + public-API credential)
+  HomeRepository: "HomeRepository",
+  BrandingRepository: "BrandingRepository",
   ApiTokenRepository: "ApiTokenRepository",
 
   // OAuth (the authorization server of the MCP connections)
@@ -62,6 +64,9 @@ export const DI_TOKENS = {
   ContactImportsRepository: "ContactImportsRepository",
   /** Asks the queue for the next turn of an import of contacts. */
   ContactImportQueue: "ContactImportQueue",
+
+  // Marketplace
+  MarketplaceApplicationsRepository: "MarketplaceApplicationsRepository",
 
   // Activity
   AccountEventsRepository: "AccountEventsRepository",

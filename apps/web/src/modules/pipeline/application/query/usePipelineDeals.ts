@@ -37,6 +37,7 @@ import {
 /** How many deals match the filter, per stage and per status. */
 export function usePipelineBoard(pipelineId: string, filter: DealFilter) {
   return useQuery({
+    meta: { fieldFilter: Boolean(filter.fields) },
     queryKey: queryKeys.pipeline.board(pipelineId, filter),
     queryFn: ({ signal }) =>
       repositories.pipeline.getBoard(pipelineId, filter, signal),
@@ -55,7 +56,7 @@ export function useDealColumn(
   return useInfiniteQuery({
     enabled,
     queryKey: queryKeys.pipeline.column(pipelineId, stageId, filter, sort),
-    meta: { stageId },
+    meta: { stageId, fieldFilter: Boolean(filter.fields) },
     queryFn: ({ pageParam, signal }) =>
       repositories.pipeline.listDeals(
         pipelineId,

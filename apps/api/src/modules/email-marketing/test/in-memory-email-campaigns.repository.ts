@@ -43,6 +43,8 @@ export interface CampaignRow {
   accountId: string;
   name: string;
   templateId: string;
+  fromName: string | null;
+  replyTo: string | null;
   copy: EmailCampaignCopy | null;
   status: EmailCampaignStatus;
   pausedReason: EmailCampaignPauseReason | null;
@@ -127,6 +129,7 @@ export class InMemoryEmailCampaignsRepository
       ...row,
       templateName: template?.name ?? "Template",
       templateDeleted: template?.deleted ?? false,
+      format: row.copy?.format ?? template?.format ?? "HTML",
       counts,
       tally,
     });
@@ -222,6 +225,8 @@ export class InMemoryEmailCampaignsRepository
       accountId,
       name: data.name,
       templateId: data.templateId,
+      fromName: data.fromName,
+      replyTo: data.replyTo,
       copy: data.copy,
       status: data.status,
       pausedReason: null,
@@ -247,6 +252,8 @@ export class InMemoryEmailCampaignsRepository
     if (changes.recipients) this.place(row, changes.recipients);
     if (changes.name !== undefined) row.name = changes.name;
     if (changes.templateId !== undefined) row.templateId = changes.templateId;
+    if (changes.fromName !== undefined) row.fromName = changes.fromName;
+    if (changes.replyTo !== undefined) row.replyTo = changes.replyTo;
     if (changes.copy !== undefined) row.copy = changes.copy;
     row.updatedAt = this.tick();
     return this.toEntity(row);
@@ -259,6 +266,7 @@ export class InMemoryEmailCampaignsRepository
   ): Promise<boolean> {
     const row = this.of(accountId, id);
     if (!row || !t.from.includes(row.status)) return false;
+    if (t.templateId && row.templateId !== t.templateId) return false;
     row.status = t.to;
     if (t.copy !== undefined) row.copy = t.copy;
     if (t.scheduledAt !== undefined) row.scheduledAt = t.scheduledAt;
@@ -502,8 +510,9 @@ export class InMemoryEmailCampaignsRepository
   async sendingCampaignsInternal(
     accountId: string,
   ): Promise<SendingCampaign[]> {
-    return this.sendingOf(accountId).flatMap((row) =>
-      row.copy ? [{ id: row.id, name: row.name, copy: row.copy }] : [],
+    return this.sendingOf(accountId).flatMap(
+      ({ id, name, fromName, replyTo, copy }) =>
+        copy ? [{ id, name, fromName, replyTo, copy }] : [],
     );
   }
 

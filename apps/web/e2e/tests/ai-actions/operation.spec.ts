@@ -6,9 +6,10 @@ test("configures and simulates distribution directly from Agents", async ({
   page,
 }) => {
   const name = uniqueName("Roteamento");
+  const instructions = "Confirme a etapa antes de passar o atendimento.";
   const { agent } = await apiClient.post<{ agent: { id: string } }>(
     "/ai/agents",
-    { name, color: 2, hears: { "chat.message_received": true } },
+    { name, instructions, color: 2, hears: { "chat.message_received": true } },
   );
   const current = await apiClient.post<{ config: { revision: number } }>(
     "/ai/operation",
@@ -38,6 +39,10 @@ test("configures and simulates distribution directly from Agents", async ({
     await row.click();
     await dialog.getByRole("tab", { name: "Distribuição" }).click();
     await expect(dialog.getByRole("spinbutton")).toHaveValue("10");
+    await dialog.getByRole("tab", { name: "Instruções" }).click();
+    await expect(
+      dialog.getByRole("textbox", { name: "Instruções do agente" }),
+    ).toHaveValue(instructions);
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 390, height: 740 });
     await expect(

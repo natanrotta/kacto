@@ -626,6 +626,10 @@ describe.skipIf(noTestDatabase)("MCP work and management on PostgreSQL", () => {
     };
     expect((await call("agents_create", input)).isError).toBe(true);
     await manager();
+    expect(
+      (await call("agents_create", { ...input, instructions: "Override" }))
+        .isError,
+    ).toBe(true);
     const create = await call("agents_create", input);
     expect(create.structuredContent).toMatchObject({
       data: { key: "pedro", active: false, confirmsDone: true },
@@ -640,7 +644,16 @@ describe.skipIf(noTestDatabase)("MCP work and management on PostgreSQL", () => {
       responseWebhookUrl: "https://bot.example.org/hook",
       responseWebhookReceiverSecret,
     };
+    const instructions = "Confirm the amount first.";
+    await repo.update(accountId, pedro!.id, { instructions });
+    expect(
+      (await call("agents_update", { agentId: pedro!.id, instructions: null }))
+        .isError,
+    ).toBe(true);
     const updated = await call("agents_update", change);
+    expect((await repo.findById(accountId, pedro!.id))?.instructions).toBe(
+      instructions,
+    );
     expect(updated.structuredContent).toMatchObject({
       data: { active: true, hasResponseWebhook: true },
     });

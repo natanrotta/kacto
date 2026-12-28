@@ -64,6 +64,11 @@ export function ContactFormFields({
         <Flex gap="4" align="flex-start">
           <ContactAvatarPicker
             name={formData.name || contact.name}
+            src={
+              formData.avatarRef === contact.avatarRef
+                ? contact.avatarUrl
+                : undefined
+            }
             avatarRef={formData.avatarRef}
             onChange={changeAvatar}
           />

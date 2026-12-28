@@ -30,8 +30,8 @@ describe("getPostAuthDestination", () => {
     );
   });
 
-  it("redirects to devices for a verified user", () => {
-    expect(getPostAuthDestination(makeUser())).toBe(ROUTE_PATHS.devices);
+  it("redirects home for a verified user", () => {
+    expect(getPostAuthDestination(makeUser())).toBe(ROUTE_PATHS.home);
   });
 });
 
@@ -61,7 +61,7 @@ describe("resolveSignInRedirect", () => {
     ["a pathname that is no text", { pathname: ["/x"] }],
   ])("never leaves the app for %s", (_label, from) => {
     expect(resolveSignInRedirect({ from }, makeUser())).toBe(
-      ROUTE_PATHS.devices,
+      ROUTE_PATHS.home,
     );
   });
 
@@ -74,7 +74,7 @@ describe("resolveSignInRedirect", () => {
   it("falls back to the post-auth destination when from points at sign-in itself", () => {
     const state = { from: { pathname: ROUTE_PATHS.signIn } };
 
-    expect(resolveSignInRedirect(state, makeUser())).toBe(ROUTE_PATHS.devices);
+    expect(resolveSignInRedirect(state, makeUser())).toBe(ROUTE_PATHS.home);
   });
 
   it.each([
@@ -86,7 +86,7 @@ describe("resolveSignInRedirect", () => {
     ["a null from", { from: null }],
     ["an empty pathname", { from: { pathname: "" } }],
   ])("falls back to the post-auth destination for %s", (_label, state) => {
-    expect(resolveSignInRedirect(state, makeUser())).toBe(ROUTE_PATHS.devices);
+    expect(resolveSignInRedirect(state, makeUser())).toBe(ROUTE_PATHS.home);
   });
 
   it("sends an unverified user to verify-email when there is no stored page", () => {

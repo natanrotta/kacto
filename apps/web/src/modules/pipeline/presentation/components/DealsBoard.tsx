@@ -1,3 +1,4 @@
+import { ActiveFieldFilters } from "@/modules/custom-fields";
 import { useBoardSelection } from "../hooks/useBoardSelection";
 import { usePipelineLive } from "../../application/query/usePipelineLive";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -198,6 +199,9 @@ export function DealsBoard({
   return (
     <Stack gap="4">
       <BoardToolbar
+        stages={detail.stages}
+        fields={filters.fields}
+        onFieldsChange={filters.setFields}
         search={filters.search}
         onSearchChange={filters.setSearch}
         tags={tags}
@@ -216,6 +220,9 @@ export function DealsBoard({
         onEditStages={onEditStages}
         onOpenWebhooks={onOpenWebhooks}
       />
+      {filters.fields && (
+        <ActiveFieldFilters kind="deal" stages={detail.stages} value={filters.fields} onChange={filters.setFields} />
+      )}
       {selected.size ? (
         <DealBulkActions
           key={scope}

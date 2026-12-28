@@ -495,17 +495,27 @@ describe("ContactsPage", () => {
   });
 });
 
+it("opens the manager of the tags by its link, and leaves the URL clean", async () => {
+  render("/contacts?manage=tags");
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+  await waitFor(() =>
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/contacts$/),
+  );
+});
+
 it("lists contacts without querying disabled modules or showing their actions", async () => {
   renderWithProviders(
     <FeatureContext.Provider value={["CONTACTS"]}>
       <ContactsPage />
     </FeatureContext.Provider>,
-    { initialEntries: ["/contacts?tag=t1"] },
+    { initialEntries: ["/contacts?tag=t1&manage=tags"] },
   );
   await table();
   expect(tags.list).not.toHaveBeenCalled();
   expect(repositories.emailCampaigns.list).not.toHaveBeenCalled();
   expect(byCy("contacts-import")).toBeNull();
   expect(byCy("contacts-open-tags")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(lastQuery()?.tagIds).toBeUndefined();
 });

@@ -8,7 +8,9 @@ import { DisconnectEmailConnectionUseCase } from "./disconnect-email-connection.
 
 const copy = {
   subject: "Oi",
+  format: "HTML" as const,
   html: "<p>Oi</p>",
+  text: null,
 };
 
 describe("DisconnectEmailConnectionUseCase", () => {
@@ -34,6 +36,8 @@ describe("DisconnectEmailConnectionUseCase", () => {
     const campaigns = new InMemoryEmailCampaignsRepository();
     const base = {
       templateId: "t",
+      fromName: null,
+      replyTo: null,
       copy,
       startedAt: null,
       recipients: [],

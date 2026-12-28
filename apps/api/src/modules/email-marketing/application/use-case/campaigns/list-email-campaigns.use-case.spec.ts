@@ -13,6 +13,8 @@ describe("ListEmailCampaignsUseCase", () => {
     await world.campaigns.create("account-2", {
       name: "Outra conta",
       templateId: world.template.id,
+      fromName: null,
+      replyTo: null,
       status: "DRAFT",
       copy: null,
       scheduledAt: null,

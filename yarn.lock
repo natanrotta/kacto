@@ -2570,6 +2570,13 @@
     pg-protocol "*"
     pg-types "^2.2.0"
 
+"@types/pngjs@^6.0.5":
+  version "6.0.5"
+  resolved "https://registry.yarnpkg.com/@types/pngjs/-/pngjs-6.0.5.tgz#6dec2f7eb8284543ca4e423f3c09b119fa939ea3"
+  integrity sha512-0k5eKfrA83JOZPppLtS2C7OUtyNAl2wKNxfyYl9Q5g9lPkgBl/9hNyAu6HuEH2J4XmIv2znEpkDd0SaZVxW6iQ==
+  dependencies:
+    "@types/node" "*"
+
 "@types/qrcode@^1.5.6":
   version "1.5.6"
   resolved "https://registry.npmjs.org/@types/qrcode/-/qrcode-1.5.6.tgz"
@@ -4903,6 +4910,13 @@ electron-to-chromium@^1.5.263:
   version "1.5.302"
   resolved "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.302.tgz"
   integrity sha512-sM6HAN2LyK82IyPBpznDRqlTQAtuSaO+ShzFiWTvoMJLHyZ+Y39r8VMfHzwbU8MVBzQ4Wdn85+wlZl2TLGIlwg==
+
+emoji-picker-react@^5.8.0:
+  version "5.8.0"
+  resolved "https://registry.npmjs.org/emoji-picker-react/-/emoji-picker-react-5.8.0.tgz#bc760857f9702ebc928e498b731d310777d2ef00"
+  integrity sha512-YTpTC30Du+cyLhEmrlG5Maj86FtuaB+PEgdFJEezGh+LEacQ+NXH4Lxg4V6GqT4w22b1FpUvygqnBmEm4E8cQw==
+  dependencies:
+    shipstyles "^1.1.0"
 
 emoji-regex@^10.3.0:
   version "10.6.0"
@@ -7813,6 +7827,11 @@ pngjs@^5.0.0:
   resolved "https://registry.npmjs.org/pngjs/-/pngjs-5.0.0.tgz"
   integrity sha512-40QW5YalBNfQo5yRYmiw7Yz6TKKVr3h6970B2YE+3fQpsWcrbj1PzJgxeJ19DRQjhMbKPIuMY8rFaXc8moolVw==
 
+pngjs@^7.0.0:
+  version "7.0.0"
+  resolved "https://registry.yarnpkg.com/pngjs/-/pngjs-7.0.0.tgz#a8b7446020ebbc6ac739db6c5415a65d17090e26"
+  integrity sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==
+
 possible-typed-array-names@^1.0.0:
   version "1.1.0"
   resolved "https://registry.npmjs.org/possible-typed-array-names/-/possible-typed-array-names-1.1.0.tgz"
@@ -8640,6 +8659,11 @@ shell-quote@1.8.3:
   version "1.8.3"
   resolved "https://registry.yarnpkg.com/shell-quote/-/shell-quote-1.8.3.tgz#55e40ef33cf5c689902353a3d8cd1a6725f08b4b"
   integrity sha512-ObmnIF4hXNg1BqhnHmgbDETF8dLPCggZWBjkQfhZpbszZnYur5DUljTcCHii5LC3J5E0yeO/1LIMyH+UvHQgyw==
+
+shipstyles@^1.1.0:
+  version "1.1.0"
+  resolved "https://registry.npmjs.org/shipstyles/-/shipstyles-1.1.0.tgz#888d8686fedbbb9bf161961a6fe2f7699c448667"
+  integrity sha512-q28L583rftUvR99w7c9hDY1MsYMz0M8EYXSOS6C/S7sdjcqF5AbCGPqrVJ6yISEpBdHMOxAjvx3WNVMWUWaiTA==
 
 side-channel-list@^1.0.0:
   version "1.0.0"

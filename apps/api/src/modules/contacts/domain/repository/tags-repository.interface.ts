@@ -16,6 +16,11 @@ export interface TagPage {
   next: LabelPosition | null;
 }
 
+export interface FoundOrCreatedTag {
+  tag: Tag;
+  isNew: boolean;
+}
+
 /** A label is one tag's per account, whatever its case (409
  *  `TAG_LABEL_TAKEN`). */
 export interface ITagsRepository {
@@ -36,12 +41,14 @@ export interface ITagsRepository {
   ): Promise<Tag | null>;
   /** Takes it off every contact. */
   delete(accountId: string, id: string): Promise<boolean>;
+  /** The ones with these labels, whatever their case. */
+  findByLabels(accountId: string, labels: string[]): Promise<Tag[]>;
   /** The tags with these labels, whatever their case; the first `maxNew`
-   *  missing ones are created with `color`, the others are left out. */
+   *  missing ones are created with the color given, the others are left out.
+   *  One the account already has keeps its color. */
   findOrCreateByLabels(
     accountId: string,
-    labels: string[],
-    color: TagColor,
+    wanted: { label: string; color: TagColor }[],
     maxNew: number,
-  ): Promise<Tag[]>;
+  ): Promise<FoundOrCreatedTag[]>;
 }

@@ -210,7 +210,8 @@ export class MillionSendEmailProvider implements IEmailCampaignProvider {
         from: fromHeader(email.fromName, email.fromEmail),
         to: [email.to],
         subject: email.subject,
-        html: email.html,
+        // Raw text goes with no HTML beside it: `text/plain` and nothing else.
+        ...("html" in email ? { html: email.html } : { text: email.text }),
         ...(email.replyTo ? { reply_to: email.replyTo } : {}),
         tags: Object.entries(email.tags).map(([name, value]) => ({
           name,

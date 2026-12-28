@@ -1,9 +1,8 @@
 import { performance } from "node:perf_hooks";
 import { inject, injectable } from "tsyringe";
 import {
-  renderEmailHtml,
+  renderEmailBody,
   renderEmailSubject,
-  withUnsubscribeFooter,
   type EmailCampaignPauseReason,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -190,20 +189,16 @@ export class SendAccountEmailsUseCase {
     contact: AudienceContact & { email: string },
   ): Promise<"sent" | SendFailure> {
     const unsubscribeUrl = this.links.urlFor(recipient.id);
-    // The template's copy with the contact's data, as it is now, and the
-    // person's unsubscribe footer.
-    const html = withUnsubscribeFooter(
-      renderEmailHtml(campaign.copy.html, contact),
-      unsubscribeUrl,
-    );
     try {
       const { id } = await this.provider.send(apiKey, {
-        fromName: connection.fromName,
+        fromName: campaign.fromName ?? connection.fromName,
         fromEmail: connection.fromEmail,
         to: contact.email,
-        replyTo: connection.replyTo,
+        replyTo: campaign.replyTo ?? connection.replyTo,
         subject: renderEmailSubject(campaign.copy.subject, contact),
-        html,
+        // The template's copy with the contact's data, as it is now, and the
+        // person's unsubscribe footer.
+        ...renderEmailBody(campaign.copy, contact, unsubscribeUrl),
         tags: { pingo_campaign: campaign.id, pingo_recipient: recipient.id },
         idempotencyKey: recipient.id,
         unsubscribeUrl,

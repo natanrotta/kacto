@@ -14,7 +14,8 @@
     "contacts": "Contactos",
     "deals": "Negocios",
     "email": "Correo",
-    "channels": "Canales e integraciones"
+    "channels": "Canales e integraciones",
+    "marketplace": "Marketplace"
   },
   "modes": {
     "direct": "Directo",
@@ -66,6 +67,7 @@
       "description": "Crea un agente y conecta tu sistema por su URL. Un agente nuevo también aparece aquí solo en la primera conexión."
     },
     "noMatch": "Ningún agente encontrado",
+    "notFound": "Este agente ya no existe en esta cuenta.",
     "autoCreated": "Si el MCP usa un agente que no existe, aparece aquí solo.",
     "error": {
       "title": "No se pudieron cargar los agentes",
@@ -91,6 +93,7 @@
     "tabs": {
       "label": "Secciones del agente",
       "data": "Datos",
+      "instructions": "Instrucciones",
       "policy": "Aprobación",
       "hears": "Qué escucha",
       "queue": "Cola"
@@ -115,7 +118,7 @@
     },
     "url": "URL del agente",
     "copyUrl": "Copiar la URL del agente",
-    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así Pingo sabe quién está actuando.",
+    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así {{brandName}} sabe quién está actuando.",
     "urlAfterSave": "La URL del agente aparece aquí después de guardar.",
     "webhook": "Webhook del agente",
     "receiverSecret": "Secreto del receptor (opcional)",
@@ -125,9 +128,15 @@
     "active": "Agente encendido",
     "activeOn": "Puede actuar y abrir solicitudes.",
     "activeOff": "Todo lo que intente se rechaza. Las aprobaciones que pidió se cancelan y lo que esperaba en la cola se descarta.",
+    "instructions": {
+      "label": "Instrucciones del agente",
+      "placeholder": "Ej.: Eres la recepción de la clínica. Pregunta el nombre y qué necesita la persona antes de ofrecer un horario. Nunca informes precios: llama a alguien del equipo.",
+      "help": "El cliente de IA conectado a la URL de este agente recibe este texto. La pestaña Aprobación sigue valiendo, aunque el texto diga lo contrario. Quien ve los agentes también lee este texto: no escribas contraseñas ni claves aquí."
+    },
     "errors": {
       "name": "Escribe un nombre.",
-      "webhook": "Usa HTTPS en el puerto 443 o en un puerto a partir de 1024."
+      "webhook": "Usa HTTPS en el puerto 443 o en un puerto a partir de 1024.",
+      "instructions": "Usa hasta {{max}} caracteres."
     },
     "delete": "Eliminar",
     "deleteConfirm": {
@@ -206,8 +215,8 @@
       "agentOff": "El agente está apagado: nada entra en la cola hasta que vuelva.",
       "reasons": {
         "manual": "Lo que pase ahora no llega al agente, ni después.",
-        "failures": "Pausada por Pingo: fallaron muchas entregas seguidas. Corrige el webhook y reanuda.",
-        "gone": "Pausada por Pingo: el webhook respondió que ya no existe (HTTP 410). Cambia la URL y reanuda."
+        "failures": "Pausada por {{brandName}}: fallaron muchas entregas seguidas. Corrige el webhook y reanuda.",
+        "gone": "Pausada por {{brandName}}: el webhook respondió que ya no existe (HTTP 410). Cambia la URL y reanuda."
       },
       "pauseConfirm": {
         "title": "¿Pausar la cola?",
@@ -255,7 +264,7 @@
       },
       "stops": {
         "expired": "el plazo de entrega caducó",
-        "loop": "Demasiadas entregas sobre el mismo asunto en una hora: Pingo lo retuvo para evitar un ciclo entre agentes, o con un robot al otro lado",
+        "loop": "Demasiadas entregas sobre el mismo asunto en una hora: {{brandName}} lo retuvo para evitar un ciclo entre agentes, o con un robot al otro lado",
         "paused": "la cola estaba en pausa",
         "agent_off": "el agente se apagó",
         "module_off": "el módulo de IA o el MCP se apagó",
@@ -443,7 +452,11 @@
     },
     "webhooks": {
       "label": "Cambiar webhooks",
-      "description": "URLs que reciben los eventos de Pingo."
+      "description": "URLs que reciben los eventos de {{brandName}}."
+    },
+    "apply_model": {
+      "label": "Aplicar modelo del marketplace",
+      "description": "Crea de una vez las pipelines, los campos, los motivos de pérdida, las etiquetas y los correos de un modelo listo."
     }
   },
   "filters": {
@@ -592,8 +605,8 @@
     "decisionReason": "Ajuste pedido",
     "unconfirmed": {
       "title": "Esta acción se detuvo a la mitad",
-      "description": "Pingo no sabe si llegó a ocurrir. Revisa antes de responder: intentar de nuevo puede repetir lo que ya se hizo.",
-      "adminOnly": "Pingo no sabe si llegó a ocurrir. Un administrador tiene que revisar y responder."
+      "description": "{{brandName}} no sabe si llegó a ocurrir. Revisa antes de responder: intentar de nuevo puede repetir lo que ya se hizo.",
+      "adminOnly": "{{brandName}} no sabe si llegó a ocurrir. Un administrador tiene que revisar y responder."
     }
   },
   "timeline": {

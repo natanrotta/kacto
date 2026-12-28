@@ -106,6 +106,7 @@ describe("a call about a work", () => {
         AGENT_ACTIONS,
         {
           kind: "edit_contact",
+          modules: ["CONTACTS"],
           agentId: world.agent.id,
           accountId: "a",
           origin: SYSTEM_ORIGIN,

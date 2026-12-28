@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@pingo/shared-types";
 import { AppError } from "@/core/errors/AppError";
+import { makeEmailTemplate } from "@/test/factories";
 import {
+  bodyOf,
   changedInput,
+  draftOf,
   isSameDraft,
   searchTemplates,
   templateFailure,
@@ -14,8 +17,11 @@ import {
 const DRAFT: TemplateDraft = {
   name: "Boas-vindas",
   subject: " Oi {{contato.primeiro_nome}} oi ",
+  format: "HTML",
   html: " <p>Oi</p> ",
+  text: "",
 };
+const TEXT: TemplateDraft = { ...DRAFT, format: "TEXT", html: "", text: "Oi!\n\nTudo bem?\n" };
 
 describe("validateTemplate", () => {
   it("takes a full draft", () => {
@@ -23,7 +29,7 @@ describe("validateTemplate", () => {
   });
 
   it("asks for every field", () => {
-    expect(validateTemplate({ name: " ", subject: "", html: " " })).toEqual({
+    expect(validateTemplate({ ...DRAFT, name: " ", subject: "", html: " " })).toEqual({
       name: { key: "editor.errors.required" },
       subject: { key: "editor.errors.required" },
       html: { key: "editor.errors.required" },
@@ -34,6 +40,16 @@ describe("validateTemplate", () => {
     expect(
       validateTemplate({ ...DRAFT, html: "x".repeat(EMAIL_TEMPLATE_LIMITS.htmlBytes + 1) }),
     ).toEqual({ html: { key: "editor.errors.htmlTooBig" } });
+  });
+
+  it("checks only the body of the format", () => {
+    expect(validateTemplate(TEXT)).toEqual({});
+    expect(validateTemplate({ ...TEXT, html: "<p>x</p>", text: " \n" })).toEqual({
+      text: { key: "editor.errors.required" },
+    });
+    expect(
+      validateTemplate({ ...TEXT, text: "x".repeat(EMAIL_TEMPLATE_LIMITS.text + 1) }),
+    ).toEqual({ text: { key: "editor.errors.textTooLong" } });
   });
 });
 
@@ -49,6 +65,15 @@ describe("validateTemplate, the variables", () => {
       subject: {
         key: "editor.errors.variables.blank_subject",
         values: { variables: "contato.nome" },
+      },
+    });
+  });
+
+  it("reads the raw text as it is, comments and all", () => {
+    expect(validateTemplate({ ...TEXT, text: "Oi <!-- {{contato.cargo}} -->" })).toEqual({
+      text: {
+        key: "editor.errors.variables.unknown",
+        values: { variables: "contato.cargo" },
       },
     });
   });
@@ -71,6 +96,38 @@ describe("templateInput", () => {
       name: "Boas-vindas",
       subject: "Oi {{contato.primeiro_nome}} oi",
       html: " <p>Oi</p> ",
+    });
+  });
+});
+
+describe("a raw text template", () => {
+  it("sends the text as it was typed, and no HTML", () => {
+    expect(templateInput({ ...TEXT, html: "<p>left over</p>" })).toEqual({
+      name: "Boas-vindas",
+      subject: "Oi {{contato.primeiro_nome}} oi",
+      text: "Oi!\n\nTudo bem?\n",
+    });
+    expect(changedInput({ ...TEXT, text: "Oi" }, TEXT)).toEqual({ text: "Oi" });
+  });
+
+  it("opens as it was saved", () => {
+    const saved = makeEmailTemplate({ format: "TEXT", html: null, text: "Oi  \n <b>" });
+    const draft = draftOf(saved);
+    expect(draft).toMatchObject({ format: "TEXT", html: "", text: "Oi  \n <b>" });
+    expect(bodyOf(draft)).toEqual({ format: "TEXT", html: null, text: "Oi  \n <b>" });
+  });
+
+  it("puts what the API refused on the text", () => {
+    expect(
+      templateFailure(
+        new AppError("x", ErrorCodes.EMAIL_TEMPLATE_VARIABLE_REFUSED, 422, {
+          field: "text",
+          reason: "unknown",
+          variables: ["nome"],
+        }),
+      ),
+    ).toEqual({
+      text: { key: "editor.errors.variables.unknown", values: { variables: "nome" } },
     });
   });
 });

@@ -1,3 +1,4 @@
+import { SearchEmptyState } from "@/shared/components/ui/EmptyState";
 import { GroupTile } from "./GroupTile";
 import { memo, useMemo, useRef, useState } from "react";
 import { Box, Button, chakra, Flex, Icon, IconButton, Stack, Text } from "@chakra-ui/react";
@@ -164,9 +165,7 @@ export const OriginSwitcher = memo(function OriginSwitcher({
         </Stack>
         <Stack gap="2" maxH="min(400px, var(--available-height))" overflowY="auto" p="2">
           {shown.length === 0 ? (
-            <Text px="2" py="3" fontSize="sm" color="text.muted" textAlign="center">
-              {t("switcher.noResults")}
-            </Text>
+            <SearchEmptyState size="xs" title={t("switcher.noResults")} onClear={() => setSearch("")} />
           ) : (
             shown.map((group) => (
               <Stack key={group.id} gap="1" role="group" aria-label={group.name} data-cy="pipeline-group">

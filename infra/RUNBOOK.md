@@ -448,7 +448,7 @@ After migrating the database and replacing the workers, follow the [event monito
 
 ## Process roles
 
-Use one image and a shared migrated database. Deploy the three migrations in order with Prisma.
+Use one image and a shared migrated database. Apply all pending migrations with `prisma migrate deploy`. The routing and live event migrations share timestamp prefixes with other features, so use the complete directory names when checking migration history.
 Run the concurrent index outside an enclosing transaction. Confirm the new index is valid in
 `pg_index` before increasing load. Apply migrations before switching application versions.
 

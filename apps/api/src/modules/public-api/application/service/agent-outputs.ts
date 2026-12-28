@@ -107,6 +107,7 @@ const template = record({
 
 export const agentsListOutput = list(agentPolicyView);
 export const agentsGetOutput = agentPolicyView;
+export const myInstructionsOutput = record({ instructions: nullable(text) });
 export const actionsGetOutput = record({
   ...actionFields,
   body: nullable(aiActionBody),

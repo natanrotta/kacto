@@ -298,11 +298,10 @@ export class ImportContactsUseCase {
     if (labels.length === 0) return new Map();
     const tags = await this.tags.findOrCreateByLabels(
       accountId,
-      labels,
-      NEW_TAG_COLOR,
+      labels.map((label) => ({ label, color: NEW_TAG_COLOR })),
       MAX_NEW_TAGS_PER_IMPORT,
     );
-    return new Map(tags.map((tag) => [tag.label.toLowerCase(), tag.id]));
+    return new Map(tags.map(({ tag }) => [tag.label.toLowerCase(), tag.id]));
   }
 
   /** null when it created the contact; else the fields the contact kept. */

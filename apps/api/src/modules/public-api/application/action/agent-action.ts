@@ -40,6 +40,10 @@ import { ErrorCodes } from "@shared/error/error-codes";
 export interface ActionContext {
   accountId: string;
   agentId: string;
+  /** The modules of who calls; when an approval runs, the account's. */
+  modules: readonly string[];
+  /** It runs what a person approved, and maybe not for the first time. */
+  isApproved?: boolean;
   t: Translate;
 }
 
@@ -143,9 +147,11 @@ interface FrozenCall {
 const contextOf = async (
   accountId: string,
   agentId: string,
+  modules: readonly string[],
 ): Promise<ActionContext> => ({
   accountId,
   agentId,
+  modules,
   t: await container.resolve(AccountLanguageService).translator(accountId),
 });
 
@@ -316,7 +322,11 @@ export function toTool(action: AgentAction): WhatsAppTool {
         );
       }
       const { reason, workId, rest, ifContext, intentId } = splitCommon(raw);
-      const context = await contextOf(access.accountId, agent.id);
+      const context = await contextOf(
+        access.accountId,
+        agent.id,
+        access.features ?? [],
+      );
       const intentFingerprint =
         !workId && intentId
           ? workCallOf(action.name, [rest, ifContext])
@@ -452,7 +462,7 @@ export function toTool(action: AgentAction): WhatsAppTool {
  */
 export async function runApprovedAction(
   actions: readonly AgentAction[],
-  call: ApprovedActionCall,
+  call: ApprovedActionCall & Pick<ActionContext, "modules">,
   verify?: (condition: ContextCondition) => Promise<void>,
 ): Promise<unknown> {
   const frozen = call.args as Partial<FrozenCall> | null;
@@ -467,7 +477,10 @@ export async function runApprovedAction(
     );
   }
   const args: unknown = action.args.parse(frozen?.args ?? {});
-  const context = await contextOf(call.accountId, call.agentId);
+  const context: ActionContext = {
+    ...(await contextOf(call.accountId, call.agentId, call.modules)),
+    isApproved: true,
+  };
   const plan = await action.plan(args, context);
   if (plan.kind !== call.kind) {
     // What the call is changed since it was asked (a chat that now exists, a

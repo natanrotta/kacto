@@ -13,7 +13,7 @@ import {
   type AiNotifier,
 } from "@/modules/ai-actions";
 import { QrPairingStep } from "@/modules/devices";
-import { SettingsSection } from "@/modules/settings/presentation/components/SettingsSection";
+import { ApprovalStep } from "@/modules/settings/presentation/components/ApprovalStep";
 
 interface NotifierSectionProps {
   notifier: AiNotifier | null;
@@ -54,17 +54,21 @@ export function NotifierSection({ notifier }: NotifierSectionProps) {
     );
 
   return (
-    <SettingsSection
+    <ApprovalStep
       title={t("approvals.notifier.title")}
+      step={1}
+      state={isConnected ? "done" : "current"}
       description={t("approvals.notifier.description")}
+      action={
+        !isPairing &&
+        !number && (
+          <Button size="sm" onClick={() => setIsPairing(true)}>
+            {t("approvals.notifier.connect")}
+          </Button>
+        )
+      }
     >
-      <Box
-        borderWidth="1px"
-        borderColor="border.subtle"
-        borderRadius="xl"
-        p="4"
-        data-cy="approvals-notifier"
-      >
+      <Box data-cy="approvals-notifier">
         {hasPaired ? (
           <Stack gap="2" aria-hidden data-cy="approvals-notifier-skeleton">
             <Skeleton h="4" w="40%" />
@@ -140,14 +144,9 @@ export function NotifierSection({ notifier }: NotifierSectionProps) {
             </Button>
           </Flex>
         ) : (
-          <Flex align="center" gap="3" wrap="wrap">
-            <Text flex="1" minW="0" fontSize="sm" color="text.secondary">
-              {t("approvals.notifier.none")}
-            </Text>
-            <Button size="sm" onClick={() => setIsPairing(true)}>
-              {t("approvals.notifier.connect")}
-            </Button>
-          </Flex>
+          <Text color="text.muted" fontSize="xs">
+            {t("approvals.notifier.none")}
+          </Text>
         )}
       </Box>
       <ConfirmDialog
@@ -158,6 +157,6 @@ export function NotifierSection({ notifier }: NotifierSectionProps) {
         description={t("approvals.notifier.confirmDescription")}
         confirmLabel={t("approvals.notifier.disconnect")}
       />
-    </SettingsSection>
+    </ApprovalStep>
   );
 }

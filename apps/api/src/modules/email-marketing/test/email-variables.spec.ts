@@ -3,8 +3,10 @@ import {
   emailVariableProblems,
   emailVariablesOf,
   missingEmailVariables,
+  renderEmailBody,
   renderEmailHtml,
   renderEmailSubject,
+  renderEmailText,
 } from "@pingo/shared-types";
 
 const ANA = {
@@ -68,9 +70,45 @@ describe("e-mail variables", () => {
   it("leave as it is what they do not know", () => {
     const old = '<p>{{nome}} {{contato.telefone | "sem &amp; fone"}}</p>';
     expect(renderEmailHtml(old, NOBODY)).toBe("<p>{{nome}} sem &amp; fone</p>");
-    expect(emailVariablesOf({ subject: "{{nome}}", html: old })).toEqual([
-      "contato.telefone",
-    ]);
+    expect(
+      emailVariablesOf({ subject: "{{nome}}", html: old, text: null }),
+    ).toEqual(["contato.telefone"]);
+  });
+
+  it("fill raw text with no escape", () => {
+    const text =
+      "Oi, {{contato.nome}} <{{contato.email}}>\n{{contato.telefone | '-'}}";
+    expect(renderEmailText(text, { ...ANA, name: "Silva & Filhos" })).toBe(
+      "Oi, Silva & Filhos <ana+x@x.com>\n+5511999990000",
+    );
+    expect(renderEmailText(text, NOBODY)).toBe("Oi,  <n@x.com>\n-");
+  });
+
+  it("render the body in its own format, always with the way out", () => {
+    expect(
+      renderEmailBody(
+        { format: "TEXT", html: null, text: "Oi, {{contato.nome}}\n\n" },
+        ANA,
+        "https://x.com/u",
+      ),
+    ).toEqual({
+      text: "Oi, Ana Souza\n\nNão quer mais receber estes e-mails? Descadastre-se: https://x.com/u\n",
+    });
+    // After a "-- " line, a mail app hides the rest as a signature.
+    expect(
+      renderEmailBody(
+        { format: "TEXT", html: null, text: "Oi\n-- \nAna" },
+        ANA,
+        null,
+      ),
+    ).toEqual({ text: expect.stringMatching(/^Oi\n--\nAna\n\nNão quer/) });
+    const { html } = renderEmailBody(
+      { format: "HTML", html: "<p>{{contato.nome}}</p>", text: null },
+      ANA,
+      "https://x.com/u",
+    ) as { html: string };
+    expect(html).toMatch(/^<p>Ana Souza<\/p><div /);
+    expect(html).toContain('href="https://x.com/u"');
   });
 
   it("name what a template cannot be saved with", () => {
@@ -94,17 +132,31 @@ describe("e-mail variables", () => {
       emailTemplateRefusal({ subject: "{{contato.nome | 'Olá'}}" }),
     ).toBeNull();
     expect(emailTemplateRefusal({ html: "{{contato.nome}}" })).toBeNull();
+    expect(
+      emailTemplateRefusal({ html: null, text: "{{contato.cargo}}" }),
+    ).toEqual({
+      field: "text",
+      reason: "unknown",
+      variables: ["contato.cargo"],
+    });
   });
 
   it("count who has nothing, and whether every use has a fallback", () => {
     const template = {
       subject: "{{contato.nome | 'x'}} {{contato.telefone | 'y'}}",
       html: "{{contato.nome}} {{contato.email}}",
+      text: null,
     };
     expect(missingEmailVariables(template, [ANA, NOBODY, NOBODY])).toEqual([
       { variable: "contato.nome", count: 2, hasFallback: false },
       { variable: "contato.telefone", count: 2, hasFallback: true },
     ]);
+    expect(
+      missingEmailVariables(
+        { subject: "Oi", html: null, text: "{{contato.telefone}}" },
+        [ANA, NOBODY],
+      ),
+    ).toEqual([{ variable: "contato.telefone", count: 1, hasFallback: false }]);
   });
 
   it("cost no more than the size of what is pasted", () => {

@@ -282,6 +282,7 @@ describe("createWhatsAppMcpHandler", () => {
     "work_attempts",
     "work_executions",
     "reports_agent_work",
+    "my_instructions",
     "my_work",
     "work_events",
     "work_list",
@@ -519,6 +520,45 @@ describe("createWhatsAppMcpHandler", () => {
       expect(text).toContain(word);
     }
     expect(text).not.toMatch(/whatsapp_[a-z]/);
+  });
+
+  it("gives its instructions to the agent of the connection, and to no other", async () => {
+    const own = "Never quote a price.";
+    const instructed = makeAgent({ accountId: "a", instructions: own });
+    const told = async (identity: McpIdentity) =>
+      String(
+        (
+          await list("initialize", identity, false, {
+            protocolVersion: "2025-11-25",
+            capabilities: {},
+            clientInfo: { name: "spec", version: "1" },
+          })
+        )["instructions"],
+      );
+
+    for (const profile of [
+      undefined,
+      "full",
+      "agent",
+      "analytics",
+      "queue",
+      "inbox",
+      "crm",
+      "campaigns",
+    ] as const) {
+      const identity: McpIdentity = {
+        access,
+        agent: instructed,
+        ...(profile && { profile }),
+      };
+      expect(await told(identity)).toContain(own);
+      expect(await listTools(identity)).toContain("my_instructions");
+    }
+    for (const other of [agent, null]) {
+      const text = await told({ access, agent: other });
+      expect(text).not.toContain(own);
+      expect(text).not.toContain("my_instructions");
+    }
   });
 
   it("only recommends the tools a restricted connection can actually call", async () => {

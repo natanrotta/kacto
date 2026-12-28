@@ -14,7 +14,8 @@
     "contacts": "Contacts",
     "deals": "Deals",
     "email": "Email",
-    "channels": "Channels and integrations"
+    "channels": "Channels and integrations",
+    "marketplace": "Marketplace"
   },
   "modes": {
     "direct": "Direct",
@@ -66,6 +67,7 @@
       "description": "Create an agent and connect your system through its URL. A new agent also shows up here by itself on its first connection."
     },
     "noMatch": "No agents found",
+    "notFound": "This agent is no longer in this account.",
     "autoCreated": "If the MCP uses an agent that does not exist, it shows up here by itself.",
     "error": {
       "title": "Could not load the agents",
@@ -91,6 +93,7 @@
     "tabs": {
       "label": "Agent sections",
       "data": "Details",
+      "instructions": "Instructions",
       "policy": "Approval",
       "hears": "What it hears",
       "queue": "Queue"
@@ -115,7 +118,7 @@
     },
     "url": "Agent URL",
     "copyUrl": "Copy the agent URL",
-    "urlHelp": "Copy the agent URL and use it as the address of the MCP server. It is how Pingo knows who is acting.",
+    "urlHelp": "Copy the agent URL and use it as the address of the MCP server. It is how {{brandName}} knows who is acting.",
     "urlAfterSave": "The agent URL shows up here after you save.",
     "webhook": "Agent webhook",
     "receiverSecret": "Receiver secret (optional)",
@@ -125,9 +128,15 @@
     "active": "Agent on",
     "activeOn": "It can act and open requests.",
     "activeOff": "Everything it tries is refused. The approvals it asked for are cancelled and what waited in its queue is discarded.",
+    "instructions": {
+      "label": "Agent instructions",
+      "placeholder": "E.g.: You are the clinic's front desk. Ask for the person's name and what they need before offering a time. Never quote prices: call someone from the team.",
+      "help": "The AI client connected to this agent's URL receives this text. The Approval tab still applies, even if the text says otherwise. Anyone who can see the agents can also read this text: do not write passwords or keys here."
+    },
     "errors": {
       "name": "Enter a name.",
-      "webhook": "Use HTTPS on port 443 or a port of 1024 or higher."
+      "webhook": "Use HTTPS on port 443 or a port of 1024 or higher.",
+      "instructions": "Use up to {{max}} characters."
     },
     "delete": "Delete",
     "deleteConfirm": {
@@ -206,8 +215,8 @@
       "agentOff": "The agent is off: nothing enters the queue until it is back.",
       "reasons": {
         "manual": "What happens now does not reach the agent, not even later.",
-        "failures": "Paused by Pingo: too many deliveries in a row failed. Fix the webhook and resume.",
-        "gone": "Paused by Pingo: the webhook answered that it is gone (HTTP 410). Change the URL and resume."
+        "failures": "Paused by {{brandName}}: too many deliveries in a row failed. Fix the webhook and resume.",
+        "gone": "Paused by {{brandName}}: the webhook answered that it is gone (HTTP 410). Change the URL and resume."
       },
       "pauseConfirm": {
         "title": "Pause the queue?",
@@ -255,7 +264,7 @@
       },
       "stops": {
         "expired": "delivery expired",
-        "loop": "Too many deliveries on the same subject in an hour: Pingo held it to avoid a loop between agents, or with a bot on the other side",
+        "loop": "Too many deliveries on the same subject in an hour: {{brandName}} held it to avoid a loop between agents, or with a bot on the other side",
         "paused": "the queue was paused",
         "agent_off": "the agent was turned off",
         "module_off": "the AI module or the MCP was turned off",
@@ -443,7 +452,11 @@
     },
     "webhooks": {
       "label": "Change webhooks",
-      "description": "The URLs that receive Pingo's events."
+      "description": "The URLs that receive {{brandName}}'s events."
+    },
+    "apply_model": {
+      "label": "Apply a marketplace model",
+      "description": "Creates at once the pipelines, fields, lost reasons, tags and emails of a ready-made model."
     }
   },
   "filters": {
@@ -592,8 +605,8 @@
     "decisionReason": "Change asked for",
     "unconfirmed": {
       "title": "This action stopped midway",
-      "description": "Pingo does not know whether it happened. Check before you answer: trying again may repeat what was already done.",
-      "adminOnly": "Pingo does not know whether it happened. An administrator has to check and answer."
+      "description": "{{brandName}} does not know whether it happened. Check before you answer: trying again may repeat what was already done.",
+      "adminOnly": "{{brandName}} does not know whether it happened. An administrator has to check and answer."
     }
   },
   "timeline": {

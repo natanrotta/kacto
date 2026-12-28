@@ -5,11 +5,17 @@ test.describe("Event operations", () => {
     page,
   }) => {
     await page.goto("/settings?tab=webhooks");
-    const open = page.getByRole("button", {
-      name: /ver operação|show operations/i,
+    const open = page.getByRole("radio", {
+      name: /monitoramento|monitoring/i,
     });
     await expect(open).toBeVisible({ timeout: 15000 });
     await open.click();
+    await expect(
+      page.getByText(/^reservas vencidas$|^expired leases$/i),
+    ).toBeHidden();
+    await page
+      .getByRole("button", { name: /mais métricas|more metrics/i })
+      .click();
     await expect(
       page.getByText(/^reservas vencidas$|^expired leases$/i),
     ).toBeVisible();
@@ -44,7 +50,7 @@ test.describe("Event operations", () => {
     await expect.poll(() => searched.get("queue")).toBe(200);
 
     for (const [label, view] of [
-      [/^tentativas$|^attempts$/i, "history"],
+      [/^histórico$|^history$/i, "history"],
       [/^eventos$|^events$/i, "events"],
       [/^agentes$|^agents$/i, "works"],
       [/^entradas$|^inbox$/i, "inbox"],

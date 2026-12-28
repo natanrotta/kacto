@@ -18,8 +18,7 @@ import type {
 /** Events come in bursts (a message, then its status): one read for all. */
 const SUMMARY_LIVE_DELAY_MS = 1_000;
 
-/** Whether a chat of any device of the account has a message not read: the
- *  dot on the menu. Read again when the live stream says that a message came
+/** Unread chat count across devices. Read again when the live stream says that a message came
  *  or a chat changed, when it drops, when it came back, every 30 s while it
  *  stays down, and when the window gets focus. */
 export function useInboxSummary(enabled = true) {
@@ -60,7 +59,7 @@ export function useInboxSummary(enabled = true) {
     queryFn: ({ signal }) => repositories.conversations.getSummary(signal),
     staleTime: STALE_TIMES.volatile,
     refetchOnWindowFocus: true,
-    select: (summary) => summary.unreadChats > 0,
+    select: (summary) => summary.unreadChats,
   });
 }
 
@@ -72,7 +71,7 @@ export function useMarkChatRead() {
   return useMutation({
     mutationFn: (chat: ChatRef) => repositories.conversations.markRead(chat),
     // Its line in the lists at once, then as the API has it (out of the
-    // "unread" tab); and the dot on the menu. Neither holds the mutation.
+    // "unread" tab); and the menu count. Neither holds the mutation.
     onSuccess: (_result, chat) => {
       clearInboxUnread(queryClient, chat.id);
       void refreshInboxChats(queryClient, [chat.id]);

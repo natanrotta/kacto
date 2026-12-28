@@ -3,6 +3,7 @@
 // that put a contact in one of them.
 // ------------------------------------------------------------------
 
+import type { FieldFilterDTO } from "./field-filters.js";
 import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { AssigneeDTO, AssigneeFilter } from "./assignee.js";
 import type { AvatarRef } from "./avatars.js";
@@ -27,8 +28,7 @@ export const DEAL_SORTS = [
 
 export type DealSort = (typeof DEAL_SORTS)[number];
 
-/** The emojis a group can have. The database keeps the character, so one is
- *  never taken out of this list. */
+/** Quick choices. A group may use any single emoji. */
 export const PIPELINE_EMOJIS = [
   "🗂️",
   "🚀",
@@ -68,7 +68,6 @@ export const PIPELINE_EMOJIS = [
   "🎪",
 ] as const;
 
-export type PipelineEmoji = (typeof PIPELINE_EMOJIS)[number];
 
 /** Base and Concluído included. */
 export const MAX_STAGES_PER_PIPELINE = 20;
@@ -154,14 +153,14 @@ export interface SavePipelineStagesRequestDTO {
 export interface CreatePipelineGroupRequestDTO {
   name: string;
   color: TagColor;
-  emoji: PipelineEmoji;
+  emoji: string;
 }
 
 /** `PATCH /pipeline/groups/:id` body. */
 export interface UpdatePipelineGroupRequestDTO {
   name?: string;
   color?: TagColor;
-  emoji?: PipelineEmoji;
+  emoji?: string;
 }
 
 /** `POST /pipeline/pipelines` body: with no group, the default one. */
@@ -209,6 +208,7 @@ export interface DealDTO {
  *  deal with any of them, on the contact or on the deal; no `statuses` (or
  *  an empty list) is every status. */
 export interface DealFilterDTO {
+  fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
   statuses?: DealStatus[];

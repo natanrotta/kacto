@@ -26,7 +26,9 @@ flowchart TD
 
 Para receber por webhook, use o perfil `agent` com um token restrito ao agente. Para retirar trabalhos com `work_next`, escolha uma conexão que ofereça essa ferramenta. Confira `tools/list` na própria conexão. Os módulos contratados, o perfil e a identidade limitam o catálogo.
 
-Na medição local de `tools/list` com todos os módulos habilitados, o perfil `agent` ofereceu 18 ferramentas em 50.335 bytes. O perfil `full` ofereceu 119 em 277.821 bytes. A redução de 81,9% mede o tamanho da resposta de descoberta. A economia de tokens depende de como o cliente fornece as ferramentas ao modelo. Para repetir a medição após o build, execute `node scripts/measure-mcp-catalog.mjs` na raiz do repositório.
+Na medição local de `tools/list` com todos os módulos habilitados, o perfil `agent` ofereceu 19 ferramentas em 51.033 bytes. O perfil `full` ofereceu 123 em 285.640 bytes. A redução de 82,1% mede o tamanho da resposta de descoberta. A economia de tokens depende de como o cliente fornece as ferramentas ao modelo. Para repetir a medição após o build, execute `node scripts/measure-mcp-catalog.mjs` na raiz do repositório.
+
+O perfil `agent` inclui `my_instructions`. Consulte as instruções que o administrador salvou para o agente conectado. Somente o painel permite editá-las. As ferramentas de gestão do MCP preservam esse texto ao mudar regras e webhooks.
 
 1. Preserve o `workId` da entrega. Quando `moreEvents` for positivo, percorra `work_events` até esgotar o cursor. Uma entrega pode representar várias mensagens.
 2. Para um trabalho sobre conversa, contato ou negócio, passe `workId` em lugar do ID do assunto. Solicite só os blocos necessários. Em trabalhos de lote ou dispositivo consulte `work_events`. Para uma decisão de aprovação consulte `actions_get` com o identificador da ação.

@@ -41,13 +41,45 @@ team.list.mockResolvedValue({
   ],
 });
 
+it("searches both members and invitations and resets the list", async () => {
+  const user = userEvent.setup();
+  renderWithProviders(<TeamPanel account={account} />);
+  await screen.findByText("Ana");
+  const search = screen.getByRole("textbox", {
+    name: "Buscar por nome ou e-mail",
+  });
+  team.list.mockResolvedValueOnce({
+    next: null,
+    members: [],
+    invitations: [
+      { id: "i", email: "pending@example.com", role: "USER", features: [] },
+    ],
+  });
+  await user.type(search, "pending@");
+  await waitFor(() =>
+    expect(team.list).toHaveBeenLastCalledWith(
+      null,
+      expect.anything(),
+      "pending@",
+    ),
+  );
+  expect(await screen.findByRole("table")).toHaveTextContent(
+    "pending@example.com",
+  );
+  expect(screen.queryByText("Ana")).toBeNull();
+  await user.clear(search);
+  expect(await screen.findByText("Ana")).toBeVisible();
+});
+
 it("lists people and sends only enabled grants from the invite dialog", async () => {
   const user = userEvent.setup();
   renderWithProviders(<TeamPanel account={account} />);
   const table = await screen.findByRole("table");
   expect(table).toHaveTextContent("Ana");
   expect(table).toHaveTextContent("pending@example.com");
-  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(
+    screen.getByRole("textbox", { name: "Buscar por nome ou e-mail" }),
+  ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Convidar" }));
   const modal = within(await screen.findByRole("dialog"));
   await user.type(modal.getByRole("textbox"), "new@example.com");

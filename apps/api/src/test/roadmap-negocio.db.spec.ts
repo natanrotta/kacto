@@ -117,6 +117,7 @@ describe.skipIf(noTestDatabase)("deal commands (Postgres)", () => {
     expect(revision?.authority).toBeTruthy();
     const approve = (schemaVersion = 1) =>
       runApprovedAction(DEALS_ACTIONS, {
+        modules: ["PIPELINE", "CONTACTS"],
         accountId,
         agentId: agent.id,
         kind: "edit_deal",
@@ -219,6 +220,7 @@ describe.skipIf(noTestDatabase)("deal commands (Postgres)", () => {
     const a = await stage(1),
       b = await stage(2);
     const ctx = {
+      modules: ["PIPELINE", "CONTACTS"],
       accountId,
       agentId: randomUUID(),
       origin: SYSTEM_ORIGIN,

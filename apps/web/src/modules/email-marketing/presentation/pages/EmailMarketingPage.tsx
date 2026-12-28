@@ -20,11 +20,16 @@ import { EmailCampaignCreateModal } from "@/modules/email-marketing/presentation
 import { EmailCampaignModal } from "@/modules/email-marketing/presentation/components/EmailCampaignModal";
 import { EmailQuotaHeader } from "@/modules/email-marketing/presentation/components/EmailQuotaHeader";
 import { EmailTemplateEditor } from "@/modules/email-marketing/presentation/components/EmailTemplateEditor";
+import { useCanCreateCampaign } from "@/modules/email-marketing/presentation/hooks/useCanCreateCampaign";
 import { useEmailCampaignsLive } from "@/modules/email-marketing/presentation/hooks/useEmailCampaigns";
 import { useEmailTemplates } from "@/modules/email-marketing/presentation/hooks/useEmailTemplates";
 import { EmailCampaignsPanel } from "@/modules/email-marketing/presentation/components/EmailCampaignsPanel";
 import { EmailConnectionPanel } from "@/modules/email-marketing/presentation/components/EmailConnectionPanel";
 import { EmailTemplatesPanel } from "@/modules/email-marketing/presentation/components/EmailTemplatesPanel";
+import {
+  NEW_CAMPAIGN_PARAM,
+  TEMPLATE_PARAM,
+} from "@/modules/email-marketing/presentation/utils/emailPaths";
 
 const TABS = ["campaigns", "templates", "connection"] as const;
 type EmailMarketingTab = (typeof TABS)[number];
@@ -37,13 +42,15 @@ const isTab = (value: string | null): value is EmailMarketingTab =>
 
 /** E-mail: the campaigns (first), the templates and the MillionSend
  *  connection. The tab is in the URL (`?tab=`), and so is the campaign open
- *  in its modal (`?campanha=`). The campaigns follow the live stream. */
+ *  in its modal (`?campanha=`). A link also opens a template in the editor
+ *  (`?template=`) or a new campaign with it (`?newCampaign=`). The campaigns
+ *  follow the live stream. */
 export function EmailMarketingPage() {
   const { t } = useTranslation("emailMarketing");
   const [params, setParams] = useSearchParams();
   const active = useAuth().user?.active;
   const admin = active?.role === "ADMIN";
-  const canCreate = admin && active?.features.includes("CONTACTS");
+  const canCreate = useCanCreateCampaign();
   const requested = params.get("tab");
   const tab: EmailMarketingTab =
     isTab(requested) && (requested !== "connection" || admin)
@@ -56,26 +63,44 @@ export function EmailMarketingPage() {
     undefined,
   );
   const { data: templates } = useEmailTemplates();
+  const linkedTemplateId = params.get(TEMPLATE_PARAM);
+  const newCampaignTemplateId = params.get(NEW_CAMPAIGN_PARAM);
+  const isNewCampaignLinked = newCampaignTemplateId !== null;
+  const edited =
+    editing === undefined
+      ? templates?.find((item) => item.id === linkedTemplateId)
+      : editing;
   useEmailCampaignsLive();
 
-  const setCampaign = useCallback(
-    (id: string | null) =>
+  // The router does not add up two changes in a row: whatever opens or closes
+  // here also ends the link of a new campaign, and "back" does not reopen it.
+  const setParam = useCallback(
+    (name: string, value: string | null) =>
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
-          if (id) next.set(CAMPAIGN_PARAM, id);
-          else next.delete(CAMPAIGN_PARAM);
+          next.delete(NEW_CAMPAIGN_PARAM);
+          if (value) next.set(name, value);
+          else next.delete(name);
           return next;
         },
-        { replace: !id },
+        { replace: !value || isNewCampaignLinked },
       ),
-    [setParams],
+    [setParams, isNewCampaignLinked],
+  );
+  const setCampaign = useCallback(
+    (id: string | null) => setParam(CAMPAIGN_PARAM, id),
+    [setParam],
   );
   const openCampaign = useCallback(
     (campaign: EmailCampaign) => setCampaign(campaign.id),
     [setCampaign],
   );
   const openNewCampaign = useCallback(() => setCreating(true), []);
+  const closeNewCampaign = () => {
+    setCreating(false);
+    setParam(NEW_CAMPAIGN_PARAM, null);
+  };
   const openNewTemplate = useCallback(() => setEditing(null), []);
   const openTemplateById = useCallback(
     (templateId: string) => {
@@ -197,21 +222,25 @@ export function EmailMarketingPage() {
         onClose={() => setCampaign(null)}
         onOpenTemplate={openTemplateById}
       />
-      {canCreate && isCreating ? (
+      {canCreate && (isCreating || isNewCampaignLinked) ? (
         <EmailCampaignCreateModal
           isOpen
-          onClose={() => setCreating(false)}
+          templateId={newCampaignTemplateId ?? undefined}
+          onClose={closeNewCampaign}
           onCreated={(campaign) => {
             setCreating(false);
             setCampaign(campaign.id);
           }}
         />
       ) : null}
-      {editing !== undefined ? (
+      {edited !== undefined ? (
         <EmailTemplateEditor
-          key={editing?.id ?? "new"}
-          template={editing}
-          onClose={() => setEditing(undefined)}
+          key={edited?.id ?? "new"}
+          template={edited}
+          onClose={() => {
+            setEditing(undefined);
+            setParam(TEMPLATE_PARAM, null);
+          }}
         />
       ) : null}
     </>

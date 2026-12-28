@@ -2,10 +2,12 @@
   "panel": {
     "agents": "Webhooks de agentes",
     "title": "Destinos",
-    "description": "Un POST firmado por cada evento.",
     "full": "Ya usas los {{max}} webhooks de la cuenta. Elimina uno para crear otro.",
     "new": "Nuevo webhook",
-    "catalogue": "Ver eventos"
+    "catalogue": "Ver eventos",
+    "view": "Vista de webhooks",
+    "search": "Buscar por URL",
+    "noResults": "No se encontraron destinos"
   },
   "empty": {
     "title": "Aún no hay webhooks",
@@ -34,8 +36,8 @@
     "stopped": "Webhook en pausa. Lo que ocurra ahora no se entregará.",
     "resumed": "Webhook activo de nuevo. Recibe lo que ocurra a partir de ahora.",
     "reason": {
-      "failures": "Pausado por Pingo: fallaron muchas entregas seguidas. Corrige el destino y reanúdalo.",
-      "gone": "Pausado por Pingo: el destino respondió que ya no existe (HTTP 410)."
+      "failures": "Pausado por {{brandName}}: fallaron muchas entregas seguidas. Corrige el destino y reanúdalo.",
+      "gone": "Pausado por {{brandName}}: el destino respondió que ya no existe (HTTP 410)."
     }
   },
   "form": {
@@ -191,10 +193,7 @@
     }
   },
   "ops": {
-    "title": "Operación de eventos",
-    "description": "Consulta las colas, los intentos y las confirmaciones de esta cuenta.",
-    "open": "Ver operación",
-    "hide": "Ocultar operación",
+    "title": "Monitoreo",
     "queue": "Cola",
     "history": "Historial",
     "events": "Eventos",
@@ -205,7 +204,7 @@
     "clear": "Limpiar",
     "error": "Error al consultar los eventos",
     "loading": "Consultando eventos…",
-    "snapshot": "Totales de la cuenta a las {{date}}. El filtro se aplica a la lista.",
+    "snapshot": "Totales de la cuenta a las {{date}}",
     "oldest": "Pendiente más antiguo desde {{date}}.",
     "empty": "No se encontraron registros.",
     "previous": "Anterior",
@@ -311,6 +310,9 @@
     "noWork": "No hay trabajo vinculado.",
     "noAttempts": "No hay intentos de entrega para estos filtros.",
     "moreActions": "Las 3 acciones más recientes de este trabajo",
-    "moreEntries": "Se muestran los 10 registros más recientes."
+    "moreEntries": "Se muestran los 10 registros más recientes.",
+    "filters": "Filtros",
+    "showMetrics": "Más métricas",
+    "hideMetrics": "Menos métricas"
   }
 }

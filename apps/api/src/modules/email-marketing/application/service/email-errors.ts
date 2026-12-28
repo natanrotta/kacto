@@ -101,6 +101,14 @@ export const emailTemplateVariableRefused = (
     ErrorCodes.EMAIL_TEMPLATE_VARIABLE_REFUSED,
   );
 
+/** A raw text template given HTML, or the other way around. */
+export const emailTemplateFormatFixed = (): ValidationError =>
+  new ValidationError(
+    "The body is not of the template's format, which never changes",
+    undefined,
+    ErrorCodes.EMAIL_TEMPLATE_FORMAT_FIXED,
+  );
+
 export const emailCampaignNotFound = (): NotFoundError =>
   new NotFoundError(
     "E-mail campaign not found",

@@ -4,16 +4,25 @@ import { useFeature } from "@/core/access/FeatureContext";
 import { ScopeField } from "@/shared/components/forms/ScopeField";
 import { useAgentPipelines } from "@/modules/ai-actions/application/query/useAgentPipelines";
 import type {
-  AgentForm,
-  AgentFormErrors,
-  SetAgentField,
+  AgentReachErrors,
+  AgentReachForm,
 } from "@/modules/ai-actions/presentation/utils/agentForm";
 import { useDevicesList } from "@/modules/devices";
 
 interface AgentReachFieldsProps {
-  formData: AgentForm;
-  errors: AgentFormErrors;
-  setField: SetAgentField;
+  formData: AgentReachForm;
+  errors: AgentReachErrors;
+  setField: (
+    ...change: {
+      [Field in keyof AgentReachForm]: [
+        field: Field,
+        value: AgentReachForm[Field],
+      ];
+    }[keyof AgentReachForm]
+  ) => void;
+  /** For an agent that hears of no deal, or of no conversation. */
+  hidesPipelines?: boolean;
+  hidesDevices?: boolean;
 }
 
 /** Of which pipelines and devices the agent hears what is with nobody. */
@@ -21,9 +30,11 @@ export function AgentReachFields({
   formData,
   errors,
   setField,
+  hidesPipelines = false,
+  hidesDevices = false,
 }: AgentReachFieldsProps) {
   const { t } = useTranslation("aiActions");
-  const hasPipelines = useFeature("PIPELINE");
+  const hasPipelines = useFeature("PIPELINE") && !hidesPipelines;
   const pipelines = useAgentPipelines(hasPipelines);
   const devices = useDevicesList();
   const deviceOptions = useMemo(
@@ -49,20 +60,22 @@ export function AgentReachFields({
           error={errors.pipelineIds ? t("agent.hears.noPipeline") : undefined}
         />
       ) : null}
-      <ScopeField
-        label={t("agent.hears.devices")}
-        allLabel={t("agent.hears.allDevices")}
-        selectedLabel={t("agent.hears.selectedDevices")}
-        scope={formData.deviceScope}
-        onScopeChange={(value) => setField("deviceScope", value)}
-        options={deviceOptions}
-        isError={devices.isError && !devices.data}
-        loadError={t("agent.hears.devicesError")}
-        deletedNotice={t("agent.hears.deletedDevice")}
-        value={formData.deviceIds}
-        onChange={(value) => setField("deviceIds", value)}
-        error={errors.deviceIds ? t("agent.hears.noDevice") : undefined}
-      />
+      {hidesDevices ? null : (
+        <ScopeField
+          label={t("agent.hears.devices")}
+          allLabel={t("agent.hears.allDevices")}
+          selectedLabel={t("agent.hears.selectedDevices")}
+          scope={formData.deviceScope}
+          onScopeChange={(value) => setField("deviceScope", value)}
+          options={deviceOptions}
+          isError={devices.isError && !devices.data}
+          loadError={t("agent.hears.devicesError")}
+          deletedNotice={t("agent.hears.deletedDevice")}
+          value={formData.deviceIds}
+          onChange={(value) => setField("deviceIds", value)}
+          error={errors.deviceIds ? t("agent.hears.noDevice") : undefined}
+        />
+      )}
     </>
   );
 }

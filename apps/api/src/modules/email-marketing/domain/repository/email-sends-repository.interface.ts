@@ -12,6 +12,9 @@ import type { EmailCampaignCopy } from "../entity/email-campaign.entity";
 export interface SendingCampaign {
   id: string;
   name: string;
+  /** Its own, or `null` for the connection's. */
+  fromName: string | null;
+  replyTo: string | null;
   copy: EmailCampaignCopy;
 }
 

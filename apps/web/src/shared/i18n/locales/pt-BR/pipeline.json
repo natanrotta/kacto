@@ -51,7 +51,9 @@
     "preview": "Prévia",
     "previewEmpty": "Nome do grupo",
     "create": "Criar grupo",
-    "save": "Salvar"
+    "save": "Salvar",
+    "moreEmojis": "Mais emojis",
+    "chooseEmoji": "Escolher emoji"
   },
   "originModal": {
     "createTitle": "Nova origem",
@@ -378,9 +380,9 @@
       "deal": "Negócio",
       "noTags": "Sem tags",
       "mapping": "De-para dos campos",
-      "mappingHint": "Como cada campo do JSON vira um dado no Pingo",
+      "mappingHint": "Como cada campo do JSON vira um dado no {{brandName}}",
       "jsonField": "Campo no JSON",
-      "pingoField": "Campo no Pingo",
+      "pingoField": "Campo no {{brandName}}",
       "ignored": "Campos do JSON que não estão aqui são ignorados.",
       "url": "URL",
       "copyUrl": "Copiar URL do webhook",
@@ -412,9 +414,9 @@
       "stage": "Etapa de entrada",
       "stagePlaceholder": "Escolha a etapa",
       "mapping": "De-para dos campos",
-      "mappingHint": "Campo do JSON recebido → dado no Pingo",
+      "mappingHint": "Campo do JSON recebido → dado no {{brandName}}",
       "keyLabel": "Campo do JSON, linha {{n}}",
-      "fieldLabel": "Campo no Pingo, linha {{n}}",
+      "fieldLabel": "Campo no {{brandName}}, linha {{n}}",
       "removeRow": "Remover a linha {{n}}",
       "addRow": "Adicionar campo",
       "inUse": "Em uso",
@@ -441,7 +443,7 @@
         "reachable": "Mapeie o telefone ou o e-mail: sem eles não há como criar o contato.",
         "key": "Informe o campo do JSON.",
         "stage": "Escolha a etapa.",
-        "target": "Escolha o campo do Pingo.",
+        "target": "Escolha o campo do {{brandName}}.",
         "gone": "Este campo foi excluído: escolha outro ou remova a linha.",
         "templates": "Use campos de até {{max}} modelos no contato e {{max}} no negócio."
       },

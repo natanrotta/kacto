@@ -7,6 +7,7 @@ import {
   type EmailCampaignDetailDTO,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
+import { copyOf } from "@modules/email-marketing/application/service/campaign-audience.service";
 import { loadCampaign } from "@modules/email-marketing/application/service/campaign-lookup.service";
 import type { EmailCampaign } from "@modules/email-marketing/domain/entity/email-campaign.entity";
 import type { IEmailAudience } from "@modules/email-marketing/domain/provider/email-audience.interface";
@@ -68,9 +69,10 @@ export class GetEmailCampaignUseCase {
   ): Promise<EmailMissingVariableDTO[]> {
     if (!["DRAFT", "SCHEDULED"].includes(campaign.status)) return [];
     // A scheduled one keeps the copy it took; a draft has none yet.
-    const content =
-      campaign.copy ??
-      (await this.templates.findById(accountId, campaign.templateId));
+    const template = campaign.copy
+      ? null
+      : await this.templates.findById(accountId, campaign.templateId);
+    const content = campaign.copy ?? (template && copyOf(template));
     if (!content || emailVariablesOf(content).length === 0) return [];
     const contactIds = await this.campaigns.recipientContactIds(
       accountId,

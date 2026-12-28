@@ -7,6 +7,7 @@ import {
   type TagWithCount,
 } from "@modules/contacts/domain/entity/tag.entity";
 import type {
+  FoundOrCreatedTag,
   ITagsRepository,
   TagPage,
   TagPageQuery,
@@ -120,21 +121,27 @@ export class InMemoryTagsRepository implements ITagsRepository {
     return this.rows.delete(id);
   }
 
+  async findByLabels(accountId: string, labels: string[]): Promise<Tag[]> {
+    const keys = new Set(labels.map((label) => label.toLowerCase()));
+    return this.ofAccount(accountId)
+      .filter((row) => keys.has(row.label.toLowerCase()))
+      .map((row) => new Tag(row));
+  }
+
   async findOrCreateByLabels(
     accountId: string,
-    labels: string[],
-    color: TagColor,
+    wanted: { label: string; color: TagColor }[],
     maxNew: number,
-  ): Promise<Tag[]> {
+  ): Promise<FoundOrCreatedTag[]> {
     let created = 0;
-    return labels.flatMap((label) => {
+    return wanted.flatMap(({ label, color }): FoundOrCreatedTag[] => {
       const found = this.ofAccount(accountId).find(
         (row) => row.label.toLowerCase() === label.toLowerCase(),
       );
-      if (found) return [new Tag(found)];
+      if (found) return [{ tag: new Tag(found), isNew: false }];
       if (created >= maxNew) return [];
       created += 1;
-      return [this.seed({ accountId, label, color })];
+      return [{ tag: this.seed({ accountId, label, color }), isNew: true }];
     });
   }
 }

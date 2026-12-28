@@ -1,20 +1,22 @@
 import { randomUUID } from "node:crypto";
+import type { EmailFormat } from "@pingo/shared-types";
 import {
   EmailTemplate,
   type EmailTemplateProps,
 } from "@modules/email-marketing/domain/entity/email-template.entity";
 import type {
+  EmailTemplateChanges,
   EmailTemplateData,
   IEmailTemplatesRepository,
 } from "@modules/email-marketing/domain/repository/email-templates-repository.interface";
 
-interface Row extends EmailTemplateProps {
-  deletedAt: Date | null;
-}
+type Row = EmailTemplateProps & { deletedAt: Date | null };
 
 /** A template as a campaign reads it: deleted ones too. */
 export interface TemplateLookup {
-  findAnyInternal(id: string): { name: string; deleted: boolean } | null;
+  findAnyInternal(
+    id: string,
+  ): { name: string; format: EmailFormat; deleted: boolean } | null;
 }
 
 /** In-memory templates for specs; a deleted one is never read. */
@@ -31,25 +33,33 @@ export class InMemoryEmailTemplatesRepository
 
   seed(overrides: Partial<Row> = {}): EmailTemplate {
     const now = this.tick();
-    const row: Row = {
+    const row = {
       id: randomUUID(),
       accountId: "account-1",
       name: `Template ${this.rows.size + 1}`,
       subject: "Oi, tudo bem?",
+      format: "HTML",
+      text: null,
       html: '<p>Oi</p><a href="https://cuidda.digital">Ir</a>',
       campaignCount: 0,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,
       ...overrides,
-    };
+    } as Row;
     this.rows.set(row.id, row);
     return new EmailTemplate(row);
   }
 
-  findAnyInternal(id: string): { name: string; deleted: boolean } | null {
+  findAnyInternal(id: string) {
     const row = this.rows.get(id);
-    return row ? { name: row.name, deleted: row.deletedAt !== null } : null;
+    return row
+      ? {
+          name: row.name,
+          format: row.format,
+          deleted: row.deletedAt !== null,
+        }
+      : null;
   }
 
   private live(accountId: string, id: string): Row | null {
@@ -69,6 +79,10 @@ export class InMemoryEmailTemplatesRepository
     return row ? new EmailTemplate(row) : null;
   }
 
+  async names(accountId: string): Promise<{ id: string; name: string }[]> {
+    return (await this.list(accountId)).map(({ id, name }) => ({ id, name }));
+  }
+
   async create(
     accountId: string,
     data: EmailTemplateData,
@@ -79,7 +93,7 @@ export class InMemoryEmailTemplatesRepository
   async update(
     accountId: string,
     id: string,
-    changes: Partial<EmailTemplateData>,
+    changes: EmailTemplateChanges,
   ): Promise<EmailTemplate | null> {
     const row = this.live(accountId, id);
     if (!row) return null;

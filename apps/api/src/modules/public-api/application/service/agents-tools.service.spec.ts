@@ -67,6 +67,7 @@ describe("AGENTS_TOOLS", () => {
     expect(AGENTS_TOOLS.map(({ name, readOnly }) => [name, readOnly])).toEqual([
       ["agents_list", true],
       ["agents_get", true],
+      ["my_instructions", true],
       ["actions_get", true],
       ["actions_list", true],
       ["actions_cancel", false],
@@ -150,6 +151,19 @@ describe("AGENTS_TOOLS", () => {
         name: "ZodError",
       });
       expect(describeAgents.one).not.toHaveBeenCalled();
+    });
+  });
+
+  it("my_instructions gives the agent its own, and needs one", async () => {
+    const instructions = "Never quote a price.";
+    expect(
+      jsonOf(await call("my_instructions", {}, makeAgent({ instructions }))),
+    ).toEqual({ instructions });
+    expect(jsonOf(await call("my_instructions", {}, makeAgent()))).toEqual({
+      instructions: null,
+    });
+    await expect(call("my_instructions", {})).rejects.toMatchObject({
+      code: ErrorCodes.AGENT_REQUIRED,
     });
   });
 

@@ -143,7 +143,14 @@ function PageHeaderComponent({
       borderColor="border.subtle"
       data-cy="page-header"
     >
-      <Flex data-enter="" align="center" gap="2.5" minW={0} flex="1">
+      <Flex
+        data-enter=""
+        align="center"
+        gap="2.5"
+        // On a phone, actions that would leave the title no room go below it.
+        minW={{ base: "40", md: 0 }}
+        flex="1"
+      >
         {parent ? (
           <ParentCrumb parent={parent} />
         ) : PageIcon ? (
@@ -185,7 +192,14 @@ function PageHeaderComponent({
       </Flex>
 
       {(primaryAction || actions) && (
-        <Flex data-enter="" align="center" gap={2} flexShrink={0} wrap="wrap">
+        <Flex
+          data-enter=""
+          align="center"
+          gap={2}
+          flexShrink={0}
+          maxW="full"
+          wrap="wrap"
+        >
           {actions}
           {primaryAction && <PrimaryAction action={primaryAction} />}
         </Flex>
