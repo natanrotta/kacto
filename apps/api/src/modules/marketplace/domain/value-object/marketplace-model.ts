@@ -83,6 +83,37 @@ export function creatableBy(
   };
 }
 
+/** The pieces inside a model the seat cannot create, as the catalog has them:
+ *  what the account has of them is not for this seat to know. */
+export function blockedFor(
+  seat: MarketplaceSeat,
+  { fieldTemplates, lostReasons, tags }: ModelContents,
+): MarketplacePartDTO[] {
+  const state = { isNew: true, isBlocked: true } as const;
+  const parts: MarketplacePartDTO[] = [
+    ...fieldTemplates.map(({ name, ...inside }) => ({
+      key: fieldTemplatePart(name),
+      type: "fieldTemplate" as const,
+      label: name,
+      ...inside,
+      ...state,
+    })),
+    ...lostReasons.map((label) => ({
+      key: lostReasonPart(label),
+      type: "lostReason" as const,
+      label,
+      ...state,
+    })),
+    ...tags.map((tag) => ({
+      key: tagPart(tag.label),
+      type: "tag" as const,
+      ...tag,
+      ...state,
+    })),
+  ];
+  return parts.filter(({ type }) => !canCreatePart(type, seat));
+}
+
 export const isEmpty = (contents: ModelContents): boolean =>
   !contents.pipeline &&
   contents.fieldTemplates.length === 0 &&

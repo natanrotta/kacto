@@ -64,6 +64,9 @@
     "nameTaken": "Já existe um modelo de campos com esse nome.",
     "list": "Campos",
     "sensitive": "Este modelo pede dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "sensitiveInside_one": "{{names}} pede dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "sensitiveInside_other": "{{names}} pedem dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "archived": "Está arquivado: reative em Configurações para usar.",
     "kitHint": "Os campos ficam prontos para você vincular aos contatos e negócios que quiser.",
     "room_zero": "Não cabem mais modelos de campos na sua conta: o limite é {{limit}} em uso.",
     "room_one": "Cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso.",
@@ -71,6 +74,7 @@
     "over_zero": "Sua conta já tem {{limit}} modelos de campos em uso, que é o limite. Arquive ou exclua algum em Configurações para aplicar estes.",
     "over_one": "Só cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
     "over_other": "Só cabem mais {{count}} modelos de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
+    "over_kit_zero": "Sua conta já tem {{limit}} modelos de campos em uso, que é o limite. Desmarque os daqui, ou arquive algum em Configurações.",
     "autoLink": {
       "contact": "Vincular a todo contato novo",
       "deal": "Vincular a todo negócio novo",

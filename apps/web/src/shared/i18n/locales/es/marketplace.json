@@ -64,6 +64,9 @@
     "nameTaken": "Ya existe una plantilla de campos con ese nombre.",
     "list": "Campos",
     "sensitive": "Este modelo pide datos sensibles. Guarda solo lo necesario y limita quién puede verlos.",
+    "sensitiveInside_one": "{{names}} pide datos sensibles. Guarda solo lo necesario y limita quién puede verlos.",
+    "sensitiveInside_other": "{{names}} piden datos sensibles. Guarda solo lo necesario y limita quién puede verlos.",
+    "archived": "Está archivada: reactívala en Configuración para usarla.",
     "kitHint": "Los campos quedan listos para que los vincules a los contactos y negocios que quieras.",
     "room_zero": "No caben más plantillas de campos en tu cuenta: el límite es {{limit}} en uso.",
     "room_one": "Cabe {{count}} plantilla de campos más en tu cuenta: el límite es {{limit}} en uso.",
@@ -71,6 +74,7 @@
     "over_zero": "Tu cuenta ya tiene {{limit}} plantillas de campos en uso, que es el límite. Archiva o elimina alguna en Configuración para aplicar estas.",
     "over_one": "Solo cabe {{count}} plantilla de campos más en tu cuenta: el límite es {{limit}} en uso. Desmarca las otras.",
     "over_other": "Solo caben {{count}} plantillas de campos más en tu cuenta: el límite es {{limit}} en uso. Desmarca las otras.",
+    "over_kit_zero": "Tu cuenta ya tiene {{limit}} plantillas de campos en uso, que es el límite. Desmarca las de aquí, o archiva alguna en Configuración.",
     "autoLink": {
       "contact": "Vincular a cada contacto nuevo",
       "deal": "Vincular a cada negocio nuevo",
@@ -96,7 +100,9 @@
     "exists": "Ya existe",
     "created": "Creado",
     "created_pipeline": "Creada",
-    "created_tag": "Creada"
+    "created_tag": "Creada",
+    "new_fieldTemplate": "Nueva",
+    "created_fieldTemplate": "Creada"
   },
   "empty": {
     "title": "Ningún modelo encontrado",

@@ -64,6 +64,9 @@
     "nameTaken": "There is already a field template with this name.",
     "list": "Fields",
     "sensitive": "This model asks for sensitive data. Keep only what you need and limit who can see it.",
+    "sensitiveInside_one": "{{names}} asks for sensitive data. Keep only what you need and limit who can see it.",
+    "sensitiveInside_other": "{{names}} ask for sensitive data. Keep only what you need and limit who can see it.",
+    "archived": "It is archived: bring it back in Settings to use it.",
     "kitHint": "The fields are ready for you to link to the contacts and deals you want.",
     "room_zero": "No more field templates fit in your account: the limit is {{limit}} in use.",
     "room_one": "{{count}} more field template fits in your account: the limit is {{limit}} in use.",
@@ -71,6 +74,7 @@
     "over_zero": "Your account already has {{limit}} field templates in use, which is the limit. Archive or delete one in Settings to apply these.",
     "over_one": "Only {{count}} more field template fits in your account: the limit is {{limit}} in use. Clear the others.",
     "over_other": "Only {{count}} more field templates fit in your account: the limit is {{limit}} in use. Clear the others.",
+    "over_kit_zero": "Your account already has {{limit}} field templates in use, which is the limit. Clear the ones here, or archive one in Settings.",
     "autoLink": {
       "contact": "Link to every new contact",
       "deal": "Link to every new deal",

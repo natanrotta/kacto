@@ -86,20 +86,25 @@ export interface MarketplaceModelDTO {
 }
 
 /** A piece of a model. `isNew` is false when the account already has it: the
- *  existing one is used as it is, color included. What the model itself is (a
+ *  existing one is used as it is, color included, archived or not. What the model itself is (a
  *  pipeline, a model of custom fields) is always new: its label is a name the
  *  account does not have yet. */
 export type MarketplacePartDTO = {
   key: string;
   label: string;
   isNew: boolean;
-  /** The seat cannot create this kind of thing: it stays out. */
+  /** The seat cannot create this kind of thing: it stays out, and whether the
+   *  account has it is not told. */
   isBlocked?: true;
 } &
   /** Every stage it is born with, Base first and Concluído last. */
   (
     | { type: "pipeline"; stages: MarketplaceStageDTO[] }
-    | ({ type: "fieldTemplate" } & Omit<MarketplaceFieldTemplateDTO, "name">)
+    | ({
+        type: "fieldTemplate";
+        /** The one the account has is out of use. */
+        isArchived?: true;
+      } & Omit<MarketplaceFieldTemplateDTO, "name">)
     | { type: "lostReason" }
     | { type: "tag"; color: TagColor }
   );

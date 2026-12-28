@@ -1,6 +1,6 @@
 import type { MarketplaceArea, TagColor } from "@pingo/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { fieldTemplatesOf, tagsOf } from "./kit";
+import { fieldTemplatesOf, tagsOf } from "@modules/marketplace/util/kit";
 
 /** The color of each stage by its place, between the gray of Base and the
  *  green of Concluído. */

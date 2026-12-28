@@ -3,8 +3,8 @@ import type {
   MarketplaceTagDTO,
 } from "@pingo/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { FIELD_MODELS } from "./field-models";
-import { TAG_PACKS } from "./tag-packs";
+import { FIELD_MODELS } from "@modules/marketplace/constant/field-models";
+import { TAG_PACKS } from "@modules/marketplace/constant/tag-packs";
 
 const find = (models: MarketplaceModel[], key: string): MarketplaceModel => {
   const model = models.find((each) => each.key === key);

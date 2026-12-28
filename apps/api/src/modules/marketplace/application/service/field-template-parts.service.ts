@@ -49,7 +49,8 @@ const roomOver = (existing: CustomFieldTemplateSummary[]) => {
 
 /** The custom fields of a model. When they are the model itself, always new
  *  ones under a free name; inside a kit, the ones the account has under the
- *  same name are reused as they are. */
+ *  same name are reused as they are, an archived one too: its name is taken,
+ *  and only the user brings it back to use. */
 @injectable()
 export class FieldTemplatePartsService {
   constructor(
@@ -122,6 +123,7 @@ export class FieldTemplatePartsService {
           : (found?.name ?? name),
         ...inside,
         isNew: !found,
+        ...(found?.isArchived && { isArchived: true as const }),
       };
       return { part, template, id: found?.id };
     });

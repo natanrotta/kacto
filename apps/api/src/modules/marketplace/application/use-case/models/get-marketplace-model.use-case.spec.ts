@@ -130,6 +130,24 @@ describe("GetMarketplaceModelUseCase", () => {
       expect(inside.length).toBeGreaterThan(1);
     });
 
+    it("says when the one it reuses is archived, and leaves it so", async () => {
+      const { id } = world.fieldTemplates.seed({
+        accountId: "a-1",
+        name: "Reunião",
+        isArchived: true,
+      });
+      const { parts } = await get.execute(
+        "a-1",
+        sales,
+        "pipeline-inside-sales",
+      );
+      const inside = parts.filter((part) => part.type === "fieldTemplate");
+      expect(inside.filter(({ isArchived }) => isArchived)).toEqual([
+        expect.objectContaining({ label: "Reunião", isNew: false }),
+      ]);
+      expect(world.fieldTemplates.rows.get(id)?.template.isArchived).toBe(true);
+    });
+
     it("marks what the seat cannot create, and only that", async () => {
       const kit = "pipeline-inside-sales";
       const { parts } = await get.execute("a-1", sales, kit);
@@ -138,6 +156,14 @@ describe("GetMarketplaceModelUseCase", () => {
       expect(new Set(blocked.map(({ type }) => type))).toEqual(
         new Set(["tag"]),
       );
+      const [tag] = blocked;
+      // Whether the account has it is not for this seat to know.
+      await world.tags.create("a-1", {
+        label: tag?.label.toUpperCase() ?? "",
+        color: "gray",
+      });
+      const again = await get.execute("a-1", sales, kit);
+      expect(again.parts.find(({ key }) => key === tag?.key)).toEqual(tag);
       const all = { features: ["PIPELINE" as const, "TAGS" as const] };
       const free = await get.execute("a-1", all, kit);
       expect(free.parts.some(({ isBlocked }) => isBlocked)).toBe(false);

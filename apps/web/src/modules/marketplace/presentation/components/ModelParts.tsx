@@ -46,6 +46,13 @@ export function ModelParts({
 }: ModelPartsProps) {
   const { t } = useTranslation("marketplace");
   const inside = parts.filter((part) => part !== own);
+  const sensitive = inside.filter(
+    (part) =>
+      part.type === "fieldTemplate" &&
+      part.isSensitive &&
+      part.isNew &&
+      (isApplied || choices.isIn(part)),
+  );
   const nameField = { nameRef, name: choices.name, onNameChange };
   return (
     <Stack gap="5" inert={isPending}>
@@ -85,7 +92,7 @@ export function ModelParts({
               {...nameField}
               nameError={hasTakenName ? t("fields.nameTaken") : undefined}
               record={own.record}
-              room={fieldRoom?.[own.record] ?? 0}
+              room={choices.linkRoom}
               isAutoLinked={choices.isAutoLinked}
               onAutoLinkChange={choices.setAutoLinked}
             />
@@ -97,7 +104,19 @@ export function ModelParts({
         </Stack>
       ) : null}
       {!isApplied && fieldRoom ? (
-        <FieldRoomNotice room={fieldRoom.account} isOver={choices.isOverRoom} />
+        <FieldRoomNotice
+          room={fieldRoom.account}
+          isOver={choices.isOverRoom}
+          isKit={own?.type !== "fieldTemplate"}
+        />
+      ) : null}
+      {sensitive.length > 0 ? (
+        <Notice tone="info">
+          {t("fields.sensitiveInside", {
+            count: sensitive.length,
+            names: sensitive.map(({ label }) => label).join(", "),
+          })}
+        </Notice>
       ) : null}
       <PartList
         parts={inside}
@@ -105,7 +124,9 @@ export function ModelParts({
         onToggle={choices.toggle}
         isApplied={isApplied}
       />
-      {inside.some(({ type }) => type === "fieldTemplate") ? (
+      {inside.some(
+        (part) => part.type === "fieldTemplate" && !part.isBlocked,
+      ) ? (
         <Text fontSize="xs" color="text.muted">
           {t("fields.kitHint")}
         </Text>

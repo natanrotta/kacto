@@ -34,10 +34,14 @@ export function useModelChoices({ kind, parts, fieldRoom }: Plan) {
   /** None until the user types: the name the preview suggests. */
   const [typedName, setTypedName] = useState<string>();
   const [groupId, setGroupId] = useState<string>();
-  const [isAutoLinked, setAutoLinked] = useState(false);
+  const [wantsAutoLink, setAutoLinked] = useState(false);
 
   const own = ownPartOf(kind, parts);
   const name = typedName ?? own?.label ?? "";
+  const linkRoom =
+    own?.type === "fieldTemplate" ? (fieldRoom?.[own.record] ?? 0) : 0;
+  // The last place may be gone since it was asked for.
+  const isAutoLinked = wantsAutoLink && linkRoom > 0;
   const isIn = ({ key, isBlocked }: MarketplacePart) =>
     !isBlocked && !skipped.has(key);
   const newFields = parts.filter(
@@ -70,6 +74,7 @@ export function useModelChoices({ kind, parts, fieldRoom }: Plan) {
     setName: setTypedName,
     groupId,
     setGroupId,
+    linkRoom,
     isAutoLinked,
     setAutoLinked,
     isIn,

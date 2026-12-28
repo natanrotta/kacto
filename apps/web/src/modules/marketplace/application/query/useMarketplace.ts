@@ -43,7 +43,12 @@ export function useApplyMarketplaceModel(key: string) {
     mutationFn: (input: ApplyModelInput) =>
       repositories.marketplace.apply(key, input),
     onError: (error) => {
-      if (!isNameTaken(error)) handleError(error);
+      if (isNameTaken(error)) return;
+      handleError(error);
+      // What was refused may be what the preview did not know (a limit).
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.marketplace.detail(key),
+      });
     },
     // Also after a failure: the answer may be lost after it was applied.
     onSettled: () => {

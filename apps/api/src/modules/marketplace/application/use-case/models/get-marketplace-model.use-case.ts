@@ -3,8 +3,9 @@ import type { MarketplaceModelDetailDTO } from "@pingo/shared-types";
 import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
 import { usableModel } from "@modules/marketplace/application/service/usable-model";
 import {
-  canCreatePart,
+  blockedFor,
   contentsOf,
+  creatableBy,
   type MarketplaceSeat,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
 
@@ -22,15 +23,14 @@ export class GetMarketplaceModelUseCase {
     key: string,
   ): Promise<MarketplaceModelDetailDTO> {
     const model = usableModel(key, seat);
+    const contents = contentsOf(model);
     const { parts, fieldRoom } = await this.contents.plan(
       accountId,
-      contentsOf(model),
+      creatableBy(seat, contents),
     );
     return {
       model,
-      parts: parts.map((part) =>
-        canCreatePart(part.type, seat) ? part : { ...part, isBlocked: true },
-      ),
+      parts: [...parts, ...blockedFor(seat, contents)],
       fieldRoom,
     };
   }

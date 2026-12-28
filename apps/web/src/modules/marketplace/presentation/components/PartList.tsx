@@ -24,6 +24,14 @@ interface PartListProps {
 export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
   const { t } = useTranslation("marketplace");
   const canSeeContacts = useFeature("CONTACTS");
+  /** One the account already has may be another thing by now: its fields are
+   *  not told. */
+  const fieldsNote = (part: Extract<MarketplacePart, { fields: unknown }>) => {
+    if (part.isArchived) return t("fields.archived");
+    if (!part.isNew) return null;
+    const labels = part.fields.map(({ label }) => label).join(", ");
+    return `${t(`records.${part.record}`)}: ${labels}`;
+  };
   return SECTIONS.map((type) => {
     const inside = parts.filter((part) => part.type === type);
     if (inside.length === 0) return null;
@@ -56,16 +64,28 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
               justify="space-between"
               gap="3"
             >
-              {isApplied ? (
-                <PartLabel part={part} />
-              ) : (
-                <CheckboxField
-                  label={<PartLabel part={part} />}
-                  checked={isIn(part)}
-                  onChange={(isChosen) => onToggle(part.key, isChosen)}
-                  disabled={part.isBlocked}
-                />
-              )}
+              <Stack gap="0.5" minW={0}>
+                {isApplied ? (
+                  <PartLabel part={part} />
+                ) : (
+                  <CheckboxField
+                    label={<PartLabel part={part} />}
+                    checked={isIn(part)}
+                    onChange={(isChosen) => onToggle(part.key, isChosen)}
+                    disabled={part.isBlocked}
+                  />
+                )}
+                {part.type === "fieldTemplate" ? (
+                  <Text
+                    textStyle="caption"
+                    color="text.muted"
+                    // Under the name, past the tick and its gap.
+                    ps={isApplied ? undefined : "30px"}
+                  >
+                    {fieldsNote(part)}
+                  </Text>
+                ) : null}
+              </Stack>
               {part.isBlocked ? null : (
                 <PartState part={part} isApplied={isApplied} />
               )}
@@ -78,7 +98,6 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
 }
 
 function PartLabel({ part }: { part: MarketplacePart }) {
-  const { t } = useTranslation("marketplace");
   if (part.type === "tag")
     return <TagChip label={part.label} color={part.color} />;
   const path = partPath(part);
@@ -87,18 +106,5 @@ function PartLabel({ part }: { part: MarketplacePart }) {
       {part.label}
     </Text>
   );
-  if (part.type !== "fieldTemplate") return name;
-  return (
-    <Stack as="span" gap="0.5" minW={0}>
-      {path ? <RouterLink to={path}>{name}</RouterLink> : name}
-      {/* One the account already has may be another thing by now. */}
-      {part.isNew ? (
-        <Text as="span" textStyle="caption" color="text.muted">
-          {t(`records.${part.record}`)}
-          {": "}
-          {part.fields.map(({ label }) => label).join(", ")}
-        </Text>
-      ) : null}
-    </Stack>
-  );
+  return path ? <RouterLink to={path}>{name}</RouterLink> : name;
 }

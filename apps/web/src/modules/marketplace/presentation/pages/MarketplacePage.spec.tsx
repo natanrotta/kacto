@@ -478,6 +478,27 @@ describe("MarketplacePage", () => {
       expect(dialog.getByRole("button", { name: "Aplicar" })).toBeDisabled();
     });
 
+    it("send no link to every record once the last place is gone", async () => {
+      marketplace.apply.mockRejectedValueOnce(
+        new AppError("full", "CUSTOM_FIELD_TEMPLATE_LIMIT", 409),
+      );
+      const dialog = await openMeeting({ fieldRoom: { ...room, deal: 1 } });
+      await userEvent.click(dialog.getByRole("checkbox", autoLink));
+      marketplace.get.mockResolvedValue({
+        model: meeting,
+        parts: [meetingPart],
+        fieldRoom: { ...room, deal: 0 },
+      });
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      expect(await dialog.findByText(/já estão em uso/)).toBeInTheDocument();
+      expect(dialog.getByRole("checkbox", autoLink)).not.toBeChecked();
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      await waitFor(() => expect(marketplace.apply).toHaveBeenCalledTimes(2));
+      expect(marketplace.apply.mock.calls[1]?.[1]).toMatchObject({
+        autoLink: false,
+      });
+    });
+
     describe("in the kit of a pipeline", () => {
       const other: MarketplacePart = {
         ...meetingPart,
@@ -523,6 +544,38 @@ describe("MarketplacePage", () => {
             names: { pipeline: "Suporte 2" },
           }),
         );
+      });
+
+      it("warn about the new ones with sensitive data while they are ticked", async () => {
+        const dialog = await openMeeting({
+          ...kit,
+          parts: [
+            ...saleParts,
+            { ...meetingPart, isSensitive: true },
+            { ...other, isSensitive: true, isNew: false },
+          ],
+          fieldRoom: room,
+        });
+        expect(
+          dialog.getByText(/^Reunião 2 pede dados sensíveis/),
+        ).toBeInTheDocument();
+        await userEvent.click(
+          dialog.getByRole("checkbox", { name: "Reunião 2" }),
+        );
+        expect(dialog.queryByText(/dados sensíveis/)).toBeNull();
+      });
+
+      it("say when the one the account has is archived", async () => {
+        const dialog = await openMeeting({
+          ...kit,
+          parts: [
+            ...saleParts,
+            meetingPart,
+            { ...other, isNew: false, isArchived: true },
+          ],
+          fieldRoom: room,
+        });
+        expect(dialog.getByText(/Está arquivado/)).toBeInTheDocument();
       });
 
       it("have a link each once applied", async () => {
