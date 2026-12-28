@@ -136,7 +136,7 @@ test.describe("Shell Navigation", () => {
 
     test("shows every item, inside the bar", async () => {
       const links = shell.mainNav.getByRole("link");
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(9);
       for (const link of await links.all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
       }
