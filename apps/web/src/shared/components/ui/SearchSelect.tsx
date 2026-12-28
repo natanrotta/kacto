@@ -1,6 +1,13 @@
+import { moveOptionFocus } from "@/shared/utils/optionFocus";
 import { LoadingIndicator } from "@/shared/components/ui/LoadingIndicator";
 import { LoadMoreFooter } from "./LoadMoreFooter";
-import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+  useState,
+} from "react";
 import { Box, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
 import { useTranslation } from "react-i18next";
@@ -29,6 +36,9 @@ export interface SearchSelectProps<T> {
   onSearchChange: (search: string) => void;
   /** The options read so far, page after page. */
   items: T[];
+  /** Heading for consecutive options in the same group. */
+  groupBy?: (item: T) => string;
+  listHeader?: ReactNode;
   getKey: (item: T) => string;
   /** The option's content: a name and, under it, a line that says more. */
   renderItem: (item: T) => ReactNode;
@@ -73,6 +83,8 @@ export function SearchSelect<T>({
   search,
   onSearchChange,
   items,
+  groupBy,
+  listHeader,
   getKey,
   renderItem,
   isSelected,
@@ -135,8 +147,8 @@ export function SearchSelect<T>({
     <Stack gap="1.5" minW={0}>
       <Text
         id={labelId}
-        fontSize="sm"
-        fontWeight="medium"
+        textStyle="label"
+        truncate={groupBy ? true : undefined}
         color="text.secondary"
       >
         {label}
@@ -199,11 +211,20 @@ export function SearchSelect<T>({
         </PopoverTrigger>
         <PopoverContent
           portalled={false}
+          onKeyDown={
+            groupBy
+              ? (event) => {
+                  if (!event.defaultPrevented) moveOptionFocus(event);
+                }
+              : undefined
+          }
+          minW={listHeader ? "min(280px, var(--available-width))" : undefined}
           w="var(--reference-width)"
           p="0"
           overflow="hidden"
           borderRadius="xl"
         >
+          {listHeader}
           <Flex
             as="label"
             align="center"
@@ -218,6 +239,7 @@ export function SearchSelect<T>({
               <FiSearch />
             </Icon>
             <chakra.input
+              data-search-input=""
               data-search-of={labelId}
               aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
@@ -240,7 +262,11 @@ export function SearchSelect<T>({
             gap="0.5"
             p="1.5"
             minH="20"
-            maxH="264px"
+            maxH={
+              listHeader
+                ? "min(320px, var(--available-height) - 92px)"
+                : "264px"
+            }
             overflowY="auto"
           >
             {isLoading ? (
@@ -254,45 +280,62 @@ export function SearchSelect<T>({
                 </Text>
               </Flex>
             ) : (
-              items.map((item) => {
+              items.map((item, index) => {
                 const selected = isSelected(item);
                 return (
-                  <chakra.button
-                    key={getKey(item)}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    display="flex"
-                    alignItems="center"
-                    gap="3"
-                    w="full"
-                    px="3"
-                    py="2"
-                    borderRadius="lg"
-                    textAlign="start"
-                    _hover={{ bg: "bg.muted" }}
-                    _focusVisible={{
-                      outline: "2px solid",
-                      outlineColor: "border.focus",
-                      outlineOffset: "-2px",
-                    }}
-                    onClick={() => {
-                      onSelect(item);
-                      if (!isMultiple) changeOpen(false);
-                    }}
-                  >
-                    <Flex flex="1" minW={0} align="center" gap="2.5">
-                      {renderItem(item)}
-                    </Flex>
-                    <Icon
-                      boxSize="4"
-                      color="text.primary"
-                      visibility={selected ? "visible" : "hidden"}
-                      aria-hidden
+                  <Fragment key={getKey(item)}>
+                    {groupBy &&
+                      (index === 0 ||
+                        groupBy(items[index - 1]) !== groupBy(item)) && (
+                        <Text
+                          flexShrink={0}
+                          textStyle="label"
+                          color="text.muted"
+                          px="2.5"
+                          pt="2"
+                          pb="1"
+                          truncate
+                        >
+                          {groupBy(item)}
+                        </Text>
+                      )}
+                    <chakra.button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      display="flex"
+                      alignItems="center"
+                      gap="3"
+                      w="full"
+                      px="3"
+                      py="2"
+                      borderRadius="lg"
+                      textAlign="start"
+                      bg={groupBy && selected ? "bg.brand.subtle" : undefined}
+                      _hover={{ bg: "bg.muted" }}
+                      _focusVisible={{
+                        outline: "2px solid",
+                        outlineColor: "border.focus",
+                        outlineOffset: "-2px",
+                      }}
+                      onClick={() => {
+                        onSelect(item);
+                        if (!isMultiple) changeOpen(false);
+                      }}
                     >
-                      <FiCheck />
-                    </Icon>
-                  </chakra.button>
+                      <Flex flex="1" minW={0} align="center" gap="2.5">
+                        {renderItem(item)}
+                      </Flex>
+                      <Icon
+                        boxSize="4"
+                        color="text.primary"
+                        visibility={selected ? "visible" : "hidden"}
+                        aria-hidden
+                      >
+                        <FiCheck />
+                      </Icon>
+                    </chakra.button>
+                  </Fragment>
                 );
               })
             )}

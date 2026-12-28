@@ -14,6 +14,8 @@ const render = (
 ) =>
   renderWithProviders(
     <BoardToolbar
+      stages={[]}
+      onFieldsChange={vi.fn()}
       search=""
       onSearchChange={vi.fn()}
       tags={[]}

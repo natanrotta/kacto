@@ -1,6 +1,6 @@
 import type { CustomFieldTemplate } from "../../domain/entities/CustomField";
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 export function searchTemplates(

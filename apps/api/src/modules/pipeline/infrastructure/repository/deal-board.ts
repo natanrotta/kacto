@@ -1,3 +1,4 @@
+import { fieldFilterSql } from "@core/database/field-filter";
 import { bounded } from "@core/database/bounded-read";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
@@ -58,7 +59,8 @@ export function filterSql(
     ? Prisma.sql`AND d.stage_entered_at <= ${filter.enteredBefore}`
     : Prisma.empty;
   return Prisma.sql`d.account_id = ${accountId} AND d.pipeline_id = ${pipelineId}
-      ${status} ${owner} ${contact} ${stopped} ${tags} ${search}`;
+      ${status} ${owner} ${contact} ${stopped} ${tags} ${search}
+      ${fieldFilterSql("deal", filter.fields)}`;
 }
 
 export async function board(

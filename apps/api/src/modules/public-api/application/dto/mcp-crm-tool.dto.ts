@@ -94,16 +94,18 @@ const MAX_STOPPED_DAYS = 3650;
 /** One stage or, without `stageId`, the whole pipeline. `me` is the agent of
  *  the connection. With no `sort`, a stage comes in the board's order and
  *  the whole pipeline by the time in the stage, the longest first. */
-export const DealsListArgsSchema = ListDealsDTOSchema.extend({
-  pipelineId: id,
-  stageId: id.optional(),
-  contactId: id.optional(),
-  stoppedDays: z.number().int().min(0).max(MAX_STOPPED_DAYS).optional(),
-  sort: ListDealsDTOSchema.shape.sort.removeDefault().optional(),
-  assignee: z
-    .union([z.literal("me"), DealFilterDTOSchema.shape.assignee.unwrap()])
-    .optional(),
-}).strict();
+export const DealsListArgsSchema = ListDealsDTOSchema.omit({ fields: true })
+  .extend({
+    pipelineId: id,
+    stageId: id.optional(),
+    contactId: id.optional(),
+    stoppedDays: z.number().int().min(0).max(MAX_STOPPED_DAYS).optional(),
+    sort: ListDealsDTOSchema.shape.sort.removeDefault().optional(),
+    assignee: z
+      .union([z.literal("me"), DealFilterDTOSchema.shape.assignee.unwrap()])
+      .optional(),
+  })
+  .strict();
 
 export const DealsGetArgsSchema = z.object({ dealId: id }).strict();
 

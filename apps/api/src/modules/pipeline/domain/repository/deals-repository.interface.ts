@@ -1,3 +1,4 @@
+import type { FieldFilterDTO } from "@pingo/shared-types";
 import type { ContactDealDTO } from "@pingo/shared-types";
 import type {
   AssigneeDTO,
@@ -48,6 +49,7 @@ export interface DealPlace {
 
 /** The same for every column and for the counts. */
 export interface DealFilter {
+  fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
   /** Empty or absent: every status. */

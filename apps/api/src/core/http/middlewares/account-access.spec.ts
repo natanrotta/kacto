@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
 import type { PlatformFeature } from "@pingo/shared-types";
 import { ForbiddenError } from "@shared/error";
-import { requireAccountAdmin, requireFeature } from "./account-access";
+import {
+  requireAccountAdmin,
+  requireFeature,
+  requireFieldAccess,
+} from "./account-access";
 
 describe("requireFeature", () => {
   const refused = (
@@ -40,4 +44,30 @@ describe("requireFeature", () => {
     expect(refused(guard, { role: "ADMIN", features })).toBe(false);
     expect(refused(guard, { role: "ADMIN", features: [] })).toBe(true);
   });
+});
+
+describe("field filter permissions", () => {
+  it.each([
+    [["CONTACTS"], ["contact"], false],
+    [["PIPELINE"], ["deal"], false],
+    [["CONTACTS"], ["contact", "deal"], true],
+    [["PIPELINE"], ["contact", "deal"], true],
+    [["CONTACTS", "PIPELINE"], ["contact", "deal"], false],
+  ] as const)(
+    "checks %j against fields from %j",
+    (features, sources, denied) => {
+      const next = vi.fn();
+      const fields = { conditions: sources.map((kind) => ({ kind })) };
+      void requireFieldAccess(
+        {
+          auth: { active: { features } },
+          body: { fields },
+        } as unknown as Request,
+        {} as Response,
+        next,
+      );
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next.mock.calls[0]![0] instanceof ForbiddenError).toBe(denied);
+    },
+  );
 });

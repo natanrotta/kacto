@@ -68,6 +68,19 @@ describe("ListContactsUseCase", () => {
     for (const changed of [
       { accountId: "b" },
       { search: "other" },
+      {
+        fields: {
+          match: "all" as const,
+          conditions: [
+            {
+              kind: "contact" as const,
+              field: "name" as const,
+              operator: "eq" as const,
+              value: "Ana",
+            },
+          ],
+        },
+      },
       { email: "with" as const },
     ]) {
       await expect(

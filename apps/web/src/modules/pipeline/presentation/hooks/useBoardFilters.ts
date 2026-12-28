@@ -1,3 +1,4 @@
+import type { FieldFilterDTO } from "@pingo/shared-types";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { DealSort } from "@/modules/pipeline/domain/entities/Pipeline";
@@ -44,6 +45,8 @@ export function useBoardFilters(
     !knownAgentIds.has(read.assignee)
       ? "all"
       : read.assignee;
+  // Typed values may be personal data. Like search, they stay out of the URL.
+  const [fields, setFields] = useState<FieldFilterDTO>();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
@@ -102,14 +105,18 @@ export function useBoardFilters(
   );
 
   const filter = useMemo(
-    () =>
-      dealFilterOf(debouncedSearch, { tagIds, status: read.status, assignee }),
-    [debouncedSearch, tagIds, read.status, assignee],
+    () => ({
+      ...dealFilterOf(debouncedSearch, { tagIds, status: read.status, assignee }),
+      ...(fields ? { fields } : {}),
+    }),
+    [debouncedSearch, tagIds, read.status, assignee, fields],
   );
 
   return {
     search,
     setSearch,
+    fields,
+    setFields,
     tagIds,
     toggleTag,
     clearTags,

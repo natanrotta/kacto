@@ -3,6 +3,7 @@
 // that put a contact in one of them.
 // ------------------------------------------------------------------
 
+import type { FieldFilterDTO } from "./field-filters.js";
 import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { AssigneeDTO, AssigneeFilter } from "./assignee.js";
 import type { AvatarRef } from "./avatars.js";
@@ -209,6 +210,7 @@ export interface DealDTO {
  *  deal with any of them, on the contact or on the deal; no `statuses` (or
  *  an empty list) is every status. */
 export interface DealFilterDTO {
+  fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
   statuses?: DealStatus[];

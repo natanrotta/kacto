@@ -1,3 +1,4 @@
+import type { FieldConditionDTO, FieldFilterDTO } from "@pingo/shared-types";
 import {
   SYSTEM_ORIGIN,
   userOrigin,
@@ -101,6 +102,189 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
         select: { value: true },
       }),
     ).toEqual([{ value: "123" }]);
+  });
+
+  it("filters fields before counting and paging, with literal text and local day boundaries", async () => {
+    const ana = await create("Ána_10%", "ana@x.com", "(48) 99102-3381");
+    const bia = await create("Bia", null);
+    await create("AnaX100", "else@x.com");
+    await create("Ána_10%", null, null, [], otherId);
+    const fieldNames = (...conditions: FieldConditionDTO[]) =>
+      names({ fields: { match: "all", conditions } });
+    expect(
+      await fieldNames(
+        {
+          kind: "contact",
+          field: "name",
+          operator: "contains",
+          value: "ana_10%",
+        },
+        {
+          kind: "contact",
+          field: "phone",
+          operator: "eq",
+          value: "+55 (48) 99102-3381",
+        },
+        {
+          kind: "contact",
+          field: "email",
+          operator: "notContains",
+          value: "else",
+        },
+      ),
+    ).toEqual([ana.name]);
+    expect(
+      await fieldNames({
+        kind: "contact",
+        field: "email",
+        operator: "neq",
+        value: "ANA@X.COM",
+      }),
+    ).toEqual(["AnaX100"]);
+    for (const [id, at] of [
+      [ana.id, "2026-03-09T03:59:59.999Z"],
+      [bia.id, "2026-03-09T04:00:00.000Z"],
+    ] as const) {
+      await prisma.contact.update({
+        where: { id, account_id: accountId },
+        data: { created_at: new Date(at) },
+      });
+    }
+    const fields: FieldFilterDTO = {
+      match: "any",
+      timeZone: "America/New_York",
+      conditions: [
+        {
+          kind: "contact",
+          field: "createdAt",
+          operator: "between",
+          value: "2026-03-07",
+          to: "2026-03-08",
+        },
+      ],
+    };
+    expect(await names({ fields })).toEqual([ana.name]);
+    fields.conditions.push({
+      kind: "contact",
+      field: "name",
+      operator: "eq",
+      value: "bia",
+    });
+    const page = await contacts.list(accountId, { ...all, fields, limit: 1 });
+    expect(page.total).toBe(2);
+    expect(page.contacts.map(({ id }) => id)).toEqual([bia.id]);
+    expect(await names({ fields, after: page.next! })).toEqual([ana.name]);
+    expect(await names({ fields, email: "without" })).toEqual([bia.name]);
+  });
+
+  it("matches only visible answers of the right type, even for negative tests", async () => {
+    const { id: contact_id } = await create("Bia", null);
+    await create("No answers", null);
+    const account_id = accountId;
+    const option = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    const examples = [
+      { type: "NUMBER", value: 12.25, operator: "gt", query: 9 },
+      { type: "MONETARY", value: 1000, operator: "lt", query: 2000 },
+      { type: "OPTION", value: option, operator: "eq", query: option },
+      {
+        type: "MULTI_OPTION",
+        value: [option],
+        operator: "contains",
+        query: option,
+      },
+      { type: "HOUR", value: "09:30", operator: "lt", query: "10:00" },
+      {
+        type: "RICH_TEXT",
+        value: "<p>Le<strong>ão</strong> &amp; Cia</p>",
+        operator: "eq",
+        query: "leao & cia",
+      },
+      {
+        type: "PHONE",
+        value: "+5548991023381",
+        operator: "contains",
+        query: "99102-3381",
+      },
+      {
+        type: "TEXT",
+        value: "Litoral",
+        operator: "notContains",
+        query: "serra",
+      },
+    ] as const;
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id,
+        name: "Dados",
+        fields: {
+          create: examples.map(({ type }, position) => ({
+            label: type,
+            type,
+            position,
+          })),
+        },
+      },
+      include: { fields: { orderBy: { position: "asc" } } },
+    });
+    const template_id = template.id;
+    await prisma.custom_field_template_version.create({
+      data: {
+        template_id,
+        account_id,
+        name: template.name,
+        number: 1,
+        fields: template.fields.map(({ id }) => ({ id })),
+      },
+    });
+    await prisma.contact_custom_template.create({
+      data: { account_id, contact_id, template_id, version: 1 },
+    });
+    await prisma.contact_custom_value.createMany({
+      data: examples.map(({ value }, index) => ({
+        account_id,
+        contact_id,
+        field_id: template.fields[index]!.id,
+        value,
+      })),
+    });
+    const conditions = examples.map(({ type, operator, query }, index) => ({
+      kind: "contact" as const,
+      field: { id: template.fields[index]!.id, type },
+      operator,
+      value: query,
+    }));
+    const fields: FieldFilterDTO = { match: "all", conditions };
+    expect(await names({ fields })).toEqual(["Bia"]);
+    const first = conditions[0]!;
+    const field = { ...first.field, type: "TEXT" as const };
+    expect(
+      await names({
+        fields: {
+          match: "all",
+          conditions: [{ kind: "contact", field, operator: "neq", value: "x" }],
+        },
+      }),
+    ).toEqual([]);
+    const where = { account_id, contact_id, template_id };
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { hidden_field_ids: [first.field.id] },
+    });
+    expect(await names({ fields })).toEqual([]);
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { hidden_field_ids: [], deleted_at: new Date() },
+    });
+    expect(await names({ fields })).toEqual([]);
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { deleted_at: null },
+    });
+    await prisma.custom_field_template.updateMany({
+      where: { account_id, id: template_id },
+      data: { archived_at: new Date() },
+    });
+    expect(await names({ fields })).toEqual([]);
   });
 
   it("walks 10,000 equal timestamps without gaps, duplicate IDs or repeated totals", async () => {

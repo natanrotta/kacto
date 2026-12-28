@@ -17,3 +17,5 @@ export type {
   RecordKind,
 } from "@/modules/custom-fields/domain/entities/CustomField";
 export { BulkTemplateModal } from "./presentation/components/BulkTemplateModal";
+export { FieldFilterButton } from "./presentation/components/FieldFilterButton";
+export { ActiveFieldFilters } from "./presentation/components/ActiveFieldFilters";

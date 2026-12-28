@@ -1,3 +1,4 @@
+import { FieldFilterButton } from "@/modules/custom-fields";
 import { memo, useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -5,23 +6,32 @@ import {
   DEAL_SORTS,
   DEAL_STATUSES,
   type AgentRefDTO,
+  type FieldFilterDTO,
 } from "@pingo/shared-types";
 import { TagsFilterMenu, type TagWithCount } from "@/modules/contacts";
 import type {
   DealSort,
   PipelineBoard,
+  PipelineStage,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 import type {
   AssigneeChoice,
   StatusFilter,
 } from "@/modules/pipeline/presentation/utils/boardFilters";
-import { FiArrowUpDown, FiCircleDot, FiUserRound } from "@/shared/components/icons";
+import {
+  FiArrowUpDown,
+  FiCircleDot,
+  FiUserRound,
+} from "@/shared/components/icons";
 import { AssigneeAvatar } from "@/shared/components/ui/AssigneeAvatar";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
 import { PipelineSettingsMenu } from "./PipelineSettingsMenu";
 
 interface BoardToolbarProps {
+  stages: PipelineStage[];
+  fields?: FieldFilterDTO;
+  onFieldsChange: (fields?: FieldFilterDTO) => void;
   search: string;
   onSearchChange: (value: string) => void;
   tags: TagWithCount[];
@@ -51,6 +61,9 @@ const STATUS_TONES = { OPEN: "info", WON: "success", LOST: "error" } as const;
  *  order and, at the end, how many deals match, open, won and lost, and the
  *  gear of the origin's settings. */
 export const BoardToolbar = memo(function BoardToolbar({
+  stages,
+  fields,
+  onFieldsChange,
   search,
   onSearchChange,
   tags,
@@ -151,6 +164,12 @@ export const BoardToolbar = memo(function BoardToolbar({
         options={assigneeOptions}
         onChange={onAssigneeChange}
         dataCy="pipeline-assignee-filter"
+      />
+      <FieldFilterButton
+        kind="deal"
+        stages={stages}
+        value={fields}
+        onChange={onFieldsChange}
       />
       <FilterMenu<DealSort>
         label={t("deals.sort.idle")}
