@@ -1,5 +1,6 @@
 import type { MarketplaceArea, TagColor } from "@pingo/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
+import { fieldTemplatesOf, tagsOf } from "./kit";
 
 /** The color of each stage by its place, between the gray of Base and the
  *  green of Concluído. */
@@ -21,18 +22,29 @@ interface ReadyPipeline {
   description: string;
   stages: string[];
   lostReasons: string[];
+  /** The rest of the kit, by the keys of the models. */
+  fieldModels: string[];
+  tagPacks: string[];
 }
 
-const toModel = ({ stages, ...rest }: ReadyPipeline): MarketplaceModel => ({
+const toModel = ({
+  stages,
+  fieldModels,
+  tagPacks,
+  ...rest
+}: ReadyPipeline): MarketplaceModel => ({
   ...rest,
   kind: "pipeline",
   stages: stages.map((name, index) => ({
     name,
     color: STAGE_COLORS[index % STAGE_COLORS.length] ?? "blue",
   })),
+  fieldTemplates: fieldTemplatesOf(fieldModels),
+  tags: tagsOf(tagPacks),
 });
 
-/** Ready-made pipelines. The stages are the ones between Base and Concluído,
+/** Ready-made pipelines, each a kit: with the custom fields and tags that
+ *  help in it. The stages are the ones between Base and Concluído,
  *  which every pipeline has. */
 export const PIPELINES: MarketplaceModel[] = (
   [
@@ -55,6 +67,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem perfil",
         "Adiou a decisão",
       ],
+      fieldModels: [
+        "customFields-qualificacao-rapida",
+        "customFields-proposta",
+      ],
+      tagPacks: ["tags-temperatura", "tags-vendas"],
     },
     {
       key: "pipeline-inside-sales",
@@ -79,6 +96,12 @@ export const PIPELINES: MarketplaceModel[] = (
         "Escolheu concorrente",
         "Sem resposta",
       ],
+      fieldModels: [
+        "customFields-qualificacao-bant",
+        "customFields-reuniao",
+        "customFields-proposta",
+      ],
+      tagPacks: ["tags-temperatura", "tags-vendas"],
     },
     {
       key: "pipeline-inbound",
@@ -100,6 +123,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Preço",
       ],
+      fieldModels: [
+        "customFields-origem-do-lead",
+        "customFields-qualificacao-bant",
+      ],
+      tagPacks: ["tags-origem", "tags-temperatura"],
     },
     {
       key: "pipeline-outbound",
@@ -122,6 +150,12 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Sem orçamento",
       ],
+      fieldModels: [
+        "customFields-perfil-da-empresa",
+        "customFields-prospeccao",
+        "customFields-diagnostico-spin",
+      ],
+      tagPacks: ["tags-vendas", "tags-porte-da-empresa"],
     },
     {
       key: "pipeline-prospeccao",
@@ -141,6 +175,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Contato errado",
         "Pediu para não contatar",
       ],
+      fieldModels: [
+        "customFields-perfil-da-empresa",
+        "customFields-prospeccao",
+      ],
+      tagPacks: ["tags-vendas", "tags-consentimento"],
     },
     {
       key: "pipeline-venda-consultiva",
@@ -164,6 +203,13 @@ export const PIPELINES: MarketplaceModel[] = (
         "Escolheu concorrente",
         "Decidiu fazer sozinho",
       ],
+      fieldModels: [
+        "customFields-qualificacao-meddic",
+        "customFields-papel-na-decisao",
+        "customFields-concorrencia",
+        "customFields-proposta",
+      ],
+      tagPacks: ["tags-perfil-de-compra", "tags-porte-da-empresa"],
     },
     {
       key: "pipeline-venda-pelo-whatsapp",
@@ -184,6 +230,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Frete caro",
         "Só pesquisando",
       ],
+      fieldModels: ["customFields-pedido", "customFields-endereco"],
+      tagPacks: ["tags-temperatura", "tags-loja"],
     },
     {
       key: "pipeline-orcamentos",
@@ -204,6 +252,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Desistiu",
       ],
+      fieldModels: ["customFields-orcamento-de-servico"],
+      tagPacks: ["tags-vendas", "tags-prioridade"],
     },
     {
       key: "pipeline-carrinho-e-pagamento",
@@ -223,6 +273,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Problema no pagamento",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-carrinho-ou-pagamento"],
+      tagPacks: ["tags-loja"],
     },
     {
       key: "pipeline-retomada-de-perdidos",
@@ -242,6 +294,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Já tem fornecedor",
         "Momento errado",
       ],
+      fieldModels: [
+        "customFields-analise-da-perda",
+        "customFields-concorrencia",
+      ],
+      tagPacks: ["tags-temperatura", "tags-vendas"],
     },
     {
       key: "pipeline-parcerias-e-revendas",
@@ -262,6 +319,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Conflito com concorrente",
         "Sem resposta",
       ],
+      fieldModels: [
+        "customFields-parceiro-ou-revenda",
+        "customFields-parceria",
+      ],
+      tagPacks: ["tags-relacionamento"],
     },
     {
       key: "pipeline-licitacoes",
@@ -283,6 +345,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Fora do edital",
         "Edital cancelado",
       ],
+      fieldModels: ["customFields-licitacao"],
+      tagPacks: ["tags-prioridade"],
     },
     {
       key: "pipeline-indicacoes",
@@ -297,6 +361,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Agradecer quem indicou",
       ],
       lostReasons: ["Sem interesse", "Contato errado", "Sem resposta", "Preço"],
+      fieldModels: ["customFields-indicacao"],
+      tagPacks: ["tags-origem", "tags-relacionamento"],
     },
     {
       key: "pipeline-franquias",
@@ -319,6 +385,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Desistiu",
         "Escolheu outra rede",
       ],
+      fieldModels: ["customFields-franquia"],
+      tagPacks: ["tags-regiao"],
     },
     {
       key: "pipeline-implantacao",
@@ -334,6 +402,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Validação",
       ],
       lostReasons: ["Cancelou antes de usar", "Sem retorno", "Fora do escopo"],
+      fieldModels: ["customFields-implantacao", "customFields-reuniao"],
+      tagPacks: ["tags-pos-venda"],
     },
     {
       key: "pipeline-sucesso-do-cliente",
@@ -342,6 +412,8 @@ export const PIPELINES: MarketplaceModel[] = (
       description: "Acompanhar a carteira ativa.",
       stages: ["Conta nova", "Adotando", "Saudável", "Atenção", "Em risco"],
       lostReasons: ["Cancelou", "Empresa fechou", "Migrou para concorrente"],
+      fieldModels: ["customFields-saude-do-cliente", "customFields-satisfacao"],
+      tagPacks: ["tags-pos-venda", "tags-sentimento"],
     },
     {
       key: "pipeline-renovacao",
@@ -361,6 +433,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Escolheu concorrente",
         "Corte de gastos",
       ],
+      fieldModels: ["customFields-renovacao", "customFields-contrato"],
+      tagPacks: ["tags-pos-venda", "tags-financeiro"],
     },
     {
       key: "pipeline-venda-adicional",
@@ -374,6 +448,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Proposta enviada",
       ],
       lostReasons: ["Sem necessidade", "Sem orçamento", "Momento errado"],
+      fieldModels: ["customFields-venda-adicional", "customFields-proposta"],
+      tagPacks: ["tags-pos-venda", "tags-vendas"],
     },
     {
       key: "pipeline-cobranca",
@@ -392,6 +468,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Contesta a dívida",
         "Enviado ao jurídico",
       ],
+      fieldModels: ["customFields-cobranca"],
+      tagPacks: ["tags-financeiro"],
     },
     {
       key: "pipeline-retencao",
@@ -411,6 +489,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Insatisfeito",
         "Empresa fechou",
       ],
+      fieldModels: ["customFields-cancelamento"],
+      tagPacks: ["tags-sentimento", "tags-pos-venda"],
     },
     {
       key: "pipeline-atendimento",
@@ -424,6 +504,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Encaminhado",
       ],
       lostReasons: ["Contato errado", "Sem retorno", "Fora do que fazemos"],
+      fieldModels: ["customFields-triagem"],
+      tagPacks: ["tags-atendimento", "tags-motivo-do-contato"],
     },
     {
       key: "pipeline-atendimento-ao-cliente",
@@ -438,6 +520,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Em validação",
       ],
       lostReasons: ["Sem retorno", "Fora do contrato", "Duplicado"],
+      fieldModels: ["customFields-chamado", "customFields-relacionamento"],
+      tagPacks: ["tags-atendimento", "tags-prioridade"],
     },
     {
       key: "pipeline-suporte-tecnico",
@@ -457,6 +541,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Duplicado",
         "Fora do contrato",
       ],
+      fieldModels: ["customFields-chamado"],
+      tagPacks: ["tags-prioridade", "tags-atendimento"],
     },
     {
       key: "pipeline-trocas-e-devolucoes",
@@ -476,6 +562,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Desistiu",
         "Sem retorno",
       ],
+      fieldModels: ["customFields-troca-ou-devolucao", "customFields-endereco"],
+      tagPacks: ["tags-loja"],
     },
     {
       key: "pipeline-reclamacoes",
@@ -490,6 +578,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Acompanhamento",
       ],
       lostReasons: ["Sem retorno", "Não procede", "Enviado ao jurídico"],
+      fieldModels: ["customFields-reclamacao"],
+      tagPacks: ["tags-sentimento", "tags-prioridade"],
     },
     {
       key: "pipeline-agendamentos",
@@ -509,6 +599,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem horário",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-agendamento"],
+      tagPacks: ["tags-agenda"],
     },
     {
       key: "pipeline-pesquisa-de-satisfacao",
@@ -522,6 +614,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Em tratativa",
       ],
       lostReasons: ["Sem resposta", "Não quis responder"],
+      fieldModels: ["customFields-satisfacao"],
+      tagPacks: ["tags-sentimento"],
     },
     {
       key: "pipeline-clinica-e-consultorio",
@@ -544,6 +638,12 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Escolheu outro profissional",
       ],
+      fieldModels: [
+        "customFields-cadastro-de-paciente",
+        "customFields-procedimento",
+        "customFields-agendamento",
+      ],
+      tagPacks: ["tags-clinica", "tags-agenda"],
     },
     {
       key: "pipeline-estetica-e-beleza",
@@ -563,6 +663,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Contraindicado",
       ],
+      fieldModels: ["customFields-procedimento", "customFields-agendamento"],
+      tagPacks: ["tags-agenda", "tags-temperatura"],
     },
     {
       key: "pipeline-venda-de-imoveis",
@@ -586,6 +688,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Comprou em outro lugar",
         "Desistiu",
       ],
+      fieldModels: [
+        "customFields-busca-de-imovel",
+        "customFields-negociacao-de-imovel",
+      ],
+      tagPacks: ["tags-imobiliaria", "tags-temperatura"],
     },
     {
       key: "pipeline-locacao-de-imoveis",
@@ -608,6 +715,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem garantia",
         "Desistiu",
       ],
+      fieldModels: ["customFields-busca-de-imovel", "customFields-locacao"],
+      tagPacks: ["tags-imobiliaria"],
     },
     {
       key: "pipeline-matriculas",
@@ -628,6 +737,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Adiou para outra turma",
       ],
+      fieldModels: ["customFields-cadastro-de-aluno", "customFields-matricula"],
+      tagPacks: ["tags-educacao"],
     },
     {
       key: "pipeline-advocacia",
@@ -648,6 +759,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Conflito de interesses",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-caso-juridico", "customFields-agendamento"],
+      tagPacks: ["tags-prioridade"],
     },
     {
       key: "pipeline-contabilidade",
@@ -667,6 +780,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Sem resposta",
         "Fora do perfil",
       ],
+      fieldModels: [
+        "customFields-dados-de-faturamento",
+        "customFields-servico-contabil",
+      ],
+      tagPacks: ["tags-porte-da-empresa"],
     },
     {
       key: "pipeline-agencia-de-marketing",
@@ -687,6 +805,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Decidiu fazer sozinho",
         "Sem resposta",
       ],
+      fieldModels: [
+        "customFields-projeto-de-marketing",
+        "customFields-proposta",
+      ],
+      tagPacks: ["tags-porte-da-empresa", "tags-vendas"],
     },
     {
       key: "pipeline-energia-solar",
@@ -709,6 +832,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Retorno longo",
         "Escolheu concorrente",
       ],
+      fieldModels: ["customFields-projeto-solar", "customFields-endereco"],
+      tagPacks: ["tags-temperatura", "tags-regiao"],
     },
     {
       key: "pipeline-venda-de-veiculos",
@@ -731,6 +856,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Comprou em outro lugar",
         "Sem resposta",
       ],
+      fieldModels: [
+        "customFields-veiculo-do-cliente",
+        "customFields-compra-de-veiculo",
+      ],
+      tagPacks: ["tags-temperatura", "tags-origem"],
     },
     {
       key: "pipeline-seguros",
@@ -750,6 +880,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Renovou com o atual",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-seguro"],
+      tagPacks: ["tags-prioridade", "tags-relacionamento"],
     },
     {
       key: "pipeline-credito-e-consorcio",
@@ -770,6 +902,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Documentação incompleta",
         "Desistiu",
       ],
+      fieldModels: ["customFields-credito-ou-consorcio"],
+      tagPacks: ["tags-financeiro", "tags-prioridade"],
     },
     {
       key: "pipeline-academia",
@@ -784,6 +918,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Primeiro mês",
       ],
       lostReasons: ["Preço", "Distância", "Horário não serve", "Sem resposta"],
+      fieldModels: [
+        "customFields-plano-de-academia",
+        "customFields-agendamento",
+      ],
+      tagPacks: ["tags-temperatura", "tags-agenda"],
     },
     {
       key: "pipeline-turismo",
@@ -806,6 +945,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Desistiu",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-viagem"],
+      tagPacks: ["tags-temperatura"],
     },
     {
       key: "pipeline-festas-e-eventos",
@@ -827,6 +968,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Evento cancelado",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-festa-ou-evento"],
+      tagPacks: ["tags-agenda", "tags-vendas"],
     },
     {
       key: "pipeline-obras-e-reformas",
@@ -849,6 +992,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Escolheu concorrente",
         "Sem resposta",
       ],
+      fieldModels: ["customFields-obra-ou-reforma", "customFields-endereco"],
+      tagPacks: ["tags-prioridade"],
     },
     {
       key: "pipeline-assistencia-tecnica",
@@ -869,6 +1014,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Peça indisponível",
         "Sem retorno",
       ],
+      fieldModels: ["customFields-ordem-de-servico"],
+      tagPacks: ["tags-prioridade", "tags-atendimento"],
     },
     {
       key: "pipeline-software-com-teste-gratis",
@@ -889,6 +1036,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Só testando",
         "Escolheu concorrente",
       ],
+      fieldModels: [
+        "customFields-teste-gratis",
+        "customFields-perfil-da-empresa",
+      ],
+      tagPacks: ["tags-ciclo-de-vida"],
     },
     {
       key: "pipeline-pet-shop-e-veterinaria",
@@ -903,6 +1055,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Retorno",
       ],
       lostReasons: ["Preço", "Não compareceu", "Sem resposta", "Distância"],
+      fieldModels: ["customFields-cadastro-de-pet", "customFields-agendamento"],
+      tagPacks: ["tags-agenda"],
     },
     {
       key: "pipeline-encomendas-e-delivery",
@@ -922,6 +1076,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Fora da área de entrega",
         "Desistiu",
       ],
+      fieldModels: ["customFields-encomenda", "customFields-endereco"],
+      tagPacks: ["tags-loja", "tags-prioridade"],
     },
     {
       key: "pipeline-recrutamento",
@@ -943,6 +1099,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Aceitou outra vaga",
         "Não compareceu",
       ],
+      fieldModels: ["customFields-candidato", "customFields-vaga"],
+      tagPacks: ["tags-recrutamento"],
     },
     {
       key: "pipeline-inscritos-em-evento",
@@ -957,6 +1115,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Contato pós-evento",
       ],
       lostReasons: ["Não se inscreveu", "Não compareceu", "Sem interesse"],
+      fieldModels: ["customFields-inscricao-em-evento"],
+      tagPacks: ["tags-eventos"],
     },
     {
       key: "pipeline-compras-e-fornecedores",
@@ -972,6 +1132,8 @@ export const PIPELINES: MarketplaceModel[] = (
         "Pedido feito",
       ],
       lostReasons: ["Preço", "Prazo", "Não aprovado", "Fornecedor sem perfil"],
+      fieldModels: ["customFields-fornecedor", "customFields-compra-interna"],
+      tagPacks: ["tags-prioridade"],
     },
     {
       key: "pipeline-influenciadores",
@@ -987,6 +1149,11 @@ export const PIPELINES: MarketplaceModel[] = (
         "Publicado",
       ],
       lostReasons: ["Cachê", "Sem resposta", "Sem perfil", "Agenda"],
+      fieldModels: [
+        "customFields-influenciador",
+        "customFields-campanha-com-influenciador",
+      ],
+      tagPacks: ["tags-relacionamento"],
     },
   ] satisfies ReadyPipeline[]
 ).map(toModel);

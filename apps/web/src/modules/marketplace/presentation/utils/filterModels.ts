@@ -21,6 +21,12 @@ export function filterModels(
           model.name,
           model.description,
           ...(model.stages ?? []).map(({ name }) => name),
+          ...(model.fieldTemplates ?? []).flatMap(({ name, fields }) =>
+            // A kit is found by the models inside, not by each field.
+            model.kind === "customFields"
+              ? fields.map(({ label }) => label)
+              : [name],
+          ),
           ...(model.lostReasons ?? []),
           ...(model.tags ?? []).map(({ label }) => label),
         ].some((text) => normalize(text).includes(term))),

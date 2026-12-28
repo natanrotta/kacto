@@ -8,6 +8,7 @@
   },
   "kinds": {
     "pipeline": "Pipelines",
+    "customFields": "Campos personalizados",
     "lostReasons": "Motivos de pérdida",
     "tags": "Etiquetas"
   },
@@ -20,13 +21,23 @@
     "operations": "Operación",
     "segment": "Por sector"
   },
+  "records": {
+    "contact": "Para contactos",
+    "deal": "Para negocios"
+  },
   "card": {
     "open": "Abrir {{name}}",
     "applied": "Aplicado el {{date}}",
     "appliedBy": "Aplicado el {{date}} por {{name}}",
     "lostReasons_zero": "Ningún motivo de pérdida",
     "lostReasons_one": "{{count}} motivo de pérdida",
-    "lostReasons_other": "{{count}} motivos de pérdida"
+    "lostReasons_other": "{{count}} motivos de pérdida",
+    "fieldTemplates_zero": "Ninguna plantilla de campos",
+    "fieldTemplates_one": "{{count}} plantilla de campos",
+    "fieldTemplates_other": "{{count}} plantillas de campos",
+    "tags_zero": "Ninguna etiqueta",
+    "tags_one": "{{count}} etiqueta",
+    "tags_other": "{{count}} etiquetas"
   },
   "modal": {
     "title": "Modelo",
@@ -38,6 +49,7 @@
     "done": "Modelo aplicado en tu cuenta",
     "nothingNew": "Todo ya existía en tu cuenta",
     "seePipeline": "Abrir pipeline",
+    "seeFields": "Abrir plantilla de campos",
     "seeTags": "Ver etiquetas"
   },
   "pipeline": {
@@ -47,9 +59,35 @@
     "nameTaken": "Ya existe una pipeline con ese nombre.",
     "serviceHint": "En atención, ganado quiere decir resuelto, y perdido quiere decir cerrado sin solución."
   },
+  "fields": {
+    "name": "Nombre de la plantilla",
+    "nameTaken": "Ya existe una plantilla de campos con ese nombre.",
+    "list": "Campos",
+    "sensitive": "Este modelo pide datos sensibles. Guarda solo lo necesario y limita quién puede verlos.",
+    "kitHint": "Los campos quedan listos para que los vincules a los contactos y negocios que quieras.",
+    "room_zero": "No caben más plantillas de campos en tu cuenta: el límite es {{limit}} en uso.",
+    "room_one": "Cabe {{count}} plantilla de campos más en tu cuenta: el límite es {{limit}} en uso.",
+    "room_other": "Caben {{count}} plantillas de campos más en tu cuenta: el límite es {{limit}} en uso.",
+    "over_zero": "Tu cuenta ya tiene {{limit}} plantillas de campos en uso, que es el límite. Archiva o elimina alguna en Configuración para aplicar estas.",
+    "over_one": "Solo cabe {{count}} plantilla de campos más en tu cuenta: el límite es {{limit}} en uso. Desmarca las otras.",
+    "over_other": "Solo caben {{count}} plantillas de campos más en tu cuenta: el límite es {{limit}} en uso. Desmarca las otras.",
+    "autoLink": {
+      "contact": "Vincular a cada contacto nuevo",
+      "deal": "Vincular a cada negocio nuevo",
+      "hint_zero": "Los {{limit}} lugares de la cuenta ya están en uso. Libera uno en Configuración.",
+      "hint_one": "Vale para toda la cuenta, y lo que ya existe queda como está. Queda {{count}} de {{limit}} lugares.",
+      "hint_other": "Vale para toda la cuenta, y lo que ya existe queda como está. Quedan {{count}} de {{limit}} lugares."
+    }
+  },
   "sections": {
+    "fieldTemplate": "Campos personalizados",
     "lostReason": "Motivos de pérdida",
     "tag": "Etiquetas"
+  },
+  "blocked": {
+    "fieldTemplate": "Tu acceso no permite crear campos personalizados. Quedan fuera.",
+    "lostReason": "Tu acceso no permite crear motivos de pérdida. Quedan fuera.",
+    "tag": "Tu acceso no permite crear etiquetas. Quedan fuera."
   },
   "part": {
     "new": "Nuevo",

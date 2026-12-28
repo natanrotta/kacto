@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ApplyMarketplaceModelRequestDTO } from "@pingo/shared-types";
+import { templateNameField } from "@modules/custom-fields/application/dto/custom-field.dto";
 import { pipelineNameField } from "@modules/pipeline/application/dto/pipeline-group.dto";
 
 export const MarketplaceModelParamSchema = z.object({
@@ -12,9 +13,13 @@ export const ApplyMarketplaceModelDTOSchema = z
     requestId: z.string().trim().min(8).max(100),
     skip: z.array(z.string().min(1).max(200)).max(200).optional(),
     names: z
-      .object({ pipeline: pipelineNameField.optional() })
+      .object({
+        pipeline: pipelineNameField.optional(),
+        fieldTemplate: templateNameField.optional(),
+      })
       .strict()
       .optional(),
     groupId: z.string().uuid().optional(),
+    autoLink: z.boolean().optional(),
   })
   .strict() satisfies z.ZodType<ApplyMarketplaceModelRequestDTO>;

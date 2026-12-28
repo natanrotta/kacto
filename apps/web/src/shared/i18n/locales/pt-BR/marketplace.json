@@ -8,6 +8,7 @@
   },
   "kinds": {
     "pipeline": "Pipelines",
+    "customFields": "Campos personalizados",
     "lostReasons": "Motivos de perda",
     "tags": "Etiquetas"
   },
@@ -20,13 +21,23 @@
     "operations": "Operação",
     "segment": "Por segmento"
   },
+  "records": {
+    "contact": "Para contatos",
+    "deal": "Para negócios"
+  },
   "card": {
     "open": "Abrir {{name}}",
     "applied": "Aplicado em {{date}}",
     "appliedBy": "Aplicado em {{date}} por {{name}}",
     "lostReasons_zero": "Nenhum motivo de perda",
     "lostReasons_one": "{{count}} motivo de perda",
-    "lostReasons_other": "{{count}} motivos de perda"
+    "lostReasons_other": "{{count}} motivos de perda",
+    "fieldTemplates_zero": "Nenhum modelo de campos",
+    "fieldTemplates_one": "{{count}} modelo de campos",
+    "fieldTemplates_other": "{{count}} modelos de campos",
+    "tags_zero": "Nenhuma etiqueta",
+    "tags_one": "{{count}} etiqueta",
+    "tags_other": "{{count}} etiquetas"
   },
   "modal": {
     "title": "Modelo",
@@ -38,6 +49,7 @@
     "done": "Modelo aplicado na sua conta",
     "nothingNew": "Tudo já existia na sua conta",
     "seePipeline": "Abrir pipeline",
+    "seeFields": "Abrir modelo de campos",
     "seeTags": "Ver etiquetas"
   },
   "pipeline": {
@@ -47,9 +59,35 @@
     "nameTaken": "Já existe uma pipeline com esse nome.",
     "serviceHint": "No atendimento, ganho quer dizer resolvido, e perdido quer dizer encerrado sem solução."
   },
+  "fields": {
+    "name": "Nome do modelo",
+    "nameTaken": "Já existe um modelo de campos com esse nome.",
+    "list": "Campos",
+    "sensitive": "Este modelo pede dados sensíveis. Guarde só o necessário e limite quem tem acesso a eles.",
+    "kitHint": "Os campos ficam prontos para você vincular aos contatos e negócios que quiser.",
+    "room_zero": "Não cabem mais modelos de campos na sua conta: o limite é {{limit}} em uso.",
+    "room_one": "Cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso.",
+    "room_other": "Cabem mais {{count}} modelos de campos na sua conta: o limite é {{limit}} em uso.",
+    "over_zero": "Sua conta já tem {{limit}} modelos de campos em uso, que é o limite. Arquive ou exclua algum em Configurações para aplicar estes.",
+    "over_one": "Só cabe mais {{count}} modelo de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
+    "over_other": "Só cabem mais {{count}} modelos de campos na sua conta: o limite é {{limit}} em uso. Desmarque os outros.",
+    "autoLink": {
+      "contact": "Vincular a todo contato novo",
+      "deal": "Vincular a todo negócio novo",
+      "hint_zero": "As {{limit}} vagas da conta já estão em uso. Libere uma em Configurações.",
+      "hint_one": "Vale para a conta inteira, e o que já existe fica como está. Resta {{count}} de {{limit}} vagas.",
+      "hint_other": "Vale para a conta inteira, e o que já existe fica como está. Restam {{count}} de {{limit}} vagas."
+    }
+  },
   "sections": {
+    "fieldTemplate": "Campos personalizados",
     "lostReason": "Motivos de perda",
     "tag": "Etiquetas"
+  },
+  "blocked": {
+    "fieldTemplate": "Seu acesso não permite criar campos personalizados. Eles ficam de fora.",
+    "lostReason": "Seu acesso não permite criar motivos de perda. Eles ficam de fora.",
+    "tag": "Seu acesso não permite criar etiquetas. Elas ficam de fora."
   },
   "part": {
     "new": "Novo",

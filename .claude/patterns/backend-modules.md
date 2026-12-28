@@ -272,7 +272,7 @@ the module graph has no cycle
 ```
 
 `activity` is a leaf: any module may use its author and event types, and it imports none. Besides it,
-today's graph is `ai-actions → account, devices` (who a token lets connect; the webhook URL rule of its DTO), `auth → user`, `contacts → custom-fields`, `email-marketing → contacts, user`, `marketplace → contacts, pipeline` (its catalog is code; it creates through the module that owns each thing), `pipeline → ai-actions, contacts, custom-fields`, `conversations → ai-actions, devices` (an assignee may be an agent; `ai-actions` never imports it), `events → conversations,
+today's graph is `ai-actions → account, devices` (who a token lets connect; the webhook URL rule of its DTO), `auth → user`, `contacts → custom-fields`, `email-marketing → contacts, user`, `marketplace → contacts, custom-fields, pipeline` (its catalog is code; it creates through the module that owns each thing), `pipeline → ai-actions, contacts, custom-fields`, `conversations → ai-actions, devices` (an assignee may be an agent; `ai-actions` never imports it), `events → conversations,
 devices`, `messaging → conversations, devices`, `webhooks → activity, ai-actions, conversations, devices, events, pipeline`, `replies → ai-actions, conversations, devices`, `whatsapp-official → conversations, devices`,
 `instagram → conversations, devices`, `oauth → ai-actions` (an authorization is of one agent: it reads `IAgentsRepository` and the key rule; `ai-actions` never imports it), and
 `public-api → account, activity, ai-actions, contacts, conversations, devices, email-marketing, events, instagram, messaging, oauth, pipeline, replies, user, webhooks, whatsapp-official`:

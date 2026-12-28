@@ -1,11 +1,12 @@
 import { inject, injectable } from "tsyringe";
 import type { MarketplaceModelDetailDTO } from "@pingo/shared-types";
 import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
+import { usableModel } from "@modules/marketplace/application/service/usable-model";
 import {
+  canCreatePart,
+  contentsOf,
   type MarketplaceSeat,
-  usableModel,
-} from "@modules/marketplace/application/service/usable-model";
-import { contentsOf } from "@modules/marketplace/domain/value-object/marketplace-model";
+} from "@modules/marketplace/domain/value-object/marketplace-model";
 
 /** A model, and what applying it to this account would do now. */
 @injectable()
@@ -21,9 +22,16 @@ export class GetMarketplaceModelUseCase {
     key: string,
   ): Promise<MarketplaceModelDetailDTO> {
     const model = usableModel(key, seat);
+    const { parts, fieldRoom } = await this.contents.plan(
+      accountId,
+      contentsOf(model),
+    );
     return {
       model,
-      parts: await this.contents.plan(accountId, contentsOf(model)),
+      parts: parts.map((part) =>
+        canCreatePart(part.type, seat) ? part : { ...part, isBlocked: true },
+      ),
+      fieldRoom,
     };
   }
 }

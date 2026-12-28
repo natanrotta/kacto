@@ -1,11 +1,11 @@
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { MarketplaceSeat } from "@modules/marketplace/application/service/usable-model";
 import {
   ApplyMarketplaceModelUseCase,
   GetMarketplaceModelUseCase,
   ListMarketplaceModelsUseCase,
 } from "@modules/marketplace/application/use-case/models";
+import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { ForbiddenError } from "@shared/error";
 
 function seatOf(req: Request): MarketplaceSeat {

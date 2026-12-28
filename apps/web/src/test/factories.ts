@@ -255,7 +255,7 @@ export const makeHistorySync = (
 });
 
 /** A key of the tag palette, not a color of the interface. */
-const TAG_COLOR: TagWithCountDTO["color"] = "pink";
+export const TAG_COLOR: TagWithCountDTO["color"] = "pink";
 
 export const makeTag = (
   overrides: Partial<TagWithCountDTO> = {},

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
+import { Skeleton, Stack } from "@chakra-ui/react";
 import { ErrorCodes } from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { useFeature } from "@/core/access/FeatureContext";
 import { AppError } from "@/core/errors/AppError";
 import {
@@ -11,17 +10,18 @@ import {
   useApplyMarketplaceModel,
   useMarketplaceModel,
 } from "@/modules/marketplace/application/query/useMarketplace";
-import { pipelinePath } from "@/modules/pipeline";
+import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";
+import {
+  ownPartOf,
+  useModelChoices,
+} from "@/modules/marketplace/presentation/hooks/useModelChoices";
+import { partPath } from "@/modules/marketplace/presentation/utils/partPath";
 import { FiSearch } from "@/shared/components/icons";
 import { AppModal } from "@/shared/components/ui/AppModal";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
 import { useNotify } from "@/shared/hooks/useNotify";
-import { newIdempotencyKey } from "@/shared/utils/idempotencyKey";
-import { PartList } from "./PartList";
-import { PartState } from "./PartState";
-import { PipelineFields } from "./PipelineFields";
-import { StageStrip } from "./StageStrip";
+import { ModelParts } from "./ModelParts";
 
 /** Out of the catalog, or of a kind the user cannot create. */
 const isGone = (error: unknown) =>
@@ -30,6 +30,13 @@ const isGone = (error: unknown) =>
 const isGroupGone = (error: unknown) =>
   error instanceof AppError &&
   error.code === ErrorCodes.PIPELINE_GROUP_NOT_FOUND;
+
+/** Where the button goes once it is applied, by the first piece it has. */
+const SEE_LABELS = [
+  ["pipeline", "modal.seePipeline"],
+  ["fieldTemplate", "modal.seeFields"],
+  ["tag", "modal.seeTags"],
+] as const satisfies [MarketplacePart["type"], string][];
 
 interface ModelModalProps {
   modelKey: string;
@@ -48,13 +55,7 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   const canSeeContacts = useFeature("CONTACTS");
   const query = useMarketplaceModel(modelKey);
   const apply = useApplyMarketplaceModel(modelKey);
-  // A retry after a failure is the same intent: it never applies twice.
-  const [requestId] = useState(newIdempotencyKey);
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
-  /** None until the user types: the name the preview suggests. */
-  const [typedName, setTypedName] = useState<string>();
   const [hasTakenName, setTakenName] = useState(false);
-  const [groupId, setGroupId] = useState<string>();
   const nameRef = useRef<HTMLInputElement>(null);
   // The field may be out of sight, above the button that was pressed.
   const isNameRefused = hasTakenName && !apply.isPending;
@@ -62,66 +63,54 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
     if (isNameRefused) nameRef.current?.focus();
   }, [isNameRefused]);
 
-  const applied = apply.data;
-  const parts = applied?.parts ?? query.data?.parts ?? [];
-  const pipeline = parts.find((part) => part.type === "pipeline");
-  const pipelineName = typedName ?? pipeline?.label ?? "";
-  const hasNothing =
-    parts.every(({ key }) => skipped.has(key)) ||
-    (pipeline !== undefined && !pipelineName.trim());
   const model = query.data?.model;
+  const fieldRoom = query.data?.fieldRoom;
+  const choices = useModelChoices({
+    kind: model?.kind,
+    parts: query.data?.parts ?? [],
+    fieldRoom,
+  });
+  const applied = apply.data;
+  const parts: MarketplacePart[] = applied?.parts ?? query.data?.parts ?? [];
+  const own = ownPartOf(model?.kind, parts);
 
-  const toggle = (key: string, isChosen: boolean) =>
-    setSkipped((current) => {
-      const next = new Set(current);
-      if (isChosen) next.delete(key);
-      else next.add(key);
-      return next;
-    });
   const submit = () =>
-    apply.mutate(
-      {
-        requestId,
-        skip: [...skipped],
-        ...(pipeline ? { names: { pipeline: pipelineName.trim() } } : {}),
-        ...(groupId ? { groupId } : {}),
-      },
-      {
-        onSuccess: (done) =>
-          showSuccess(
-            t(
-              done.parts.some(({ isNew }) => isNew)
-                ? "modal.done"
-                : "modal.nothingNew",
-            ),
+    apply.mutate(choices.input, {
+      onSuccess: (done) =>
+        showSuccess(
+          t(
+            done.parts.some(({ isNew }) => isNew)
+              ? "modal.done"
+              : "modal.nothingNew",
           ),
-        onError: (error) => {
-          setTakenName(isNameTaken(error));
-          // The field shows the default group again: the retry goes there.
-          if (isGroupGone(error)) setGroupId(undefined);
-        },
+        ),
+      onError: (error) => {
+        setTakenName(isNameTaken(error));
+        // The field shows the default group again: the retry goes there.
+        if (isGroupGone(error)) choices.setGroupId(undefined);
       },
-    );
+    });
 
-  const madePipeline = applied?.parts.find(({ type }) => type === "pipeline");
-  const seeAction = madePipeline
-    ? { label: t("modal.seePipeline"), to: pipelinePath(madePipeline.id) }
-    : canSeeContacts && applied?.parts.some(({ type }) => type === "tag")
-      ? { label: t("modal.seeTags"), to: ROUTE_PATHS.contactTags }
-      : null;
-  const action = !applied
-    ? {
+  const seeActions = SEE_LABELS.flatMap(([type, label]) => {
+    const part = applied?.parts.find((each) => each.type === type);
+    const path = part && partPath(part);
+    return path && (type !== "tag" || canSeeContacts)
+      ? [
+          {
+            primaryActionLabel: t(label),
+            onPrimaryAction: () => navigate(path),
+          },
+        ]
+      : [];
+  });
+  const action = applied
+    ? seeActions[0]
+    : {
         primaryActionLabel: t("modal.apply"),
         onPrimaryAction: submit,
-        isPrimaryDisabled: hasNothing,
+        isPrimaryDisabled: !choices.canApply,
         isPrimaryLoading: apply.isPending,
-      }
-    : seeAction
-      ? {
-          primaryActionLabel: seeAction.label,
-          onPrimaryAction: () => navigate(seeAction.to),
-        }
-      : {};
+      };
 
   return (
     <AppModal
@@ -130,9 +119,9 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
       isLocked={apply.isPending}
       title={model?.name ?? t("modal.title")}
       description={model?.description}
-      size={pipeline ? "lg" : "md"}
+      size={own ? "lg" : "md"}
       scrollBehavior="inside"
-      submitOnEnter={pipeline !== undefined && !applied}
+      submitOnEnter={own !== undefined && !applied}
       cancelActionLabel={applied ? t("modal.close") : undefined}
       {...action}
     >
@@ -157,52 +146,21 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
           <Skeleton h="6" />
         </Stack>
       ) : (
-        <Stack gap="5" inert={apply.isPending}>
-          <Text fontSize="sm" color="text.secondary">
-            {t(applied ? "modal.applied" : "modal.choose")}
-          </Text>
-          {pipeline ? (
-            <Stack as="section" gap="4">
-              {applied ? (
-                <Flex align="center" justify="space-between" gap="3">
-                  <Text textStyle="label" color="text.primary">
-                    {pipeline.label}
-                  </Text>
-                  <PartState part={pipeline} isApplied />
-                </Flex>
-              ) : (
-                <PipelineFields
-                  nameRef={nameRef}
-                  name={pipelineName}
-                  onNameChange={(name) => {
-                    setTypedName(name);
-                    setTakenName(false);
-                  }}
-                  nameError={hasTakenName ? t("pipeline.nameTaken") : undefined}
-                  groupId={groupId}
-                  onGroupChange={setGroupId}
-                />
-              )}
-              <StageStrip stages={pipeline.stages} />
-              {model?.area === "service" ? (
-                <Text fontSize="xs" color="text.muted">
-                  {t("pipeline.serviceHint")}
-                </Text>
-              ) : null}
-            </Stack>
-          ) : null}
-          <PartList
-            parts={parts}
-            skipped={skipped}
-            onToggle={toggle}
-            isApplied={applied !== undefined}
-          />
-          {!applied && parts.some(({ isNew }) => !isNew) ? (
-            <Text fontSize="xs" color="text.muted">
-              {t("modal.reuseHint")}
-            </Text>
-          ) : null}
-        </Stack>
+        <ModelParts
+          model={model}
+          parts={parts}
+          own={own}
+          fieldRoom={fieldRoom}
+          isApplied={applied !== undefined}
+          isPending={apply.isPending}
+          choices={choices}
+          nameRef={nameRef}
+          hasTakenName={hasTakenName}
+          onNameChange={(name) => {
+            choices.setName(name);
+            setTakenName(false);
+          }}
+        />
       )}
     </AppModal>
   );

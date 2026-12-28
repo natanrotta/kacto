@@ -1,9 +1,15 @@
 import type { AccountSeatDTO } from "./auth.js";
 import type { TagColor } from "./contacts.js";
+import type { CustomFieldType } from "./custom-fields.js";
 import type { PlatformFeature } from "./features.js";
 
 /** What a model of the marketplace creates in the account. */
-export const MARKETPLACE_KINDS = ["pipeline", "lostReasons", "tags"] as const;
+export const MARKETPLACE_KINDS = [
+  "pipeline",
+  "customFields",
+  "lostReasons",
+  "tags",
+] as const;
 
 export type MarketplaceKind = (typeof MARKETPLACE_KINDS)[number];
 
@@ -23,6 +29,7 @@ export type MarketplaceArea = (typeof MARKETPLACE_AREAS)[number];
  *  thing: any of the features. */
 export const MARKETPLACE_ACCESS = {
   pipeline: ["PIPELINE"],
+  customFields: ["CONTACTS", "PIPELINE"],
   lostReasons: ["PIPELINE"],
   tags: ["TAGS"],
 } as const satisfies Record<MarketplaceKind, readonly PlatformFeature[]>;
@@ -44,6 +51,23 @@ export interface MarketplaceTagDTO {
   color: TagColor;
 }
 
+export interface MarketplaceFieldDTO {
+  label: string;
+  type: CustomFieldType;
+  /** Only of the two option types. */
+  options?: string[];
+}
+
+/** A model of custom fields, for contacts or for deals. */
+export interface MarketplaceFieldTemplateDTO {
+  name: string;
+  description: string;
+  record: "contact" | "deal";
+  /** Asks for a document, health, income or a minor's data. */
+  isSensitive?: true;
+  fields: MarketplaceFieldDTO[];
+}
+
 /** Only what the model has inside is there. */
 export interface MarketplaceModelDTO {
   /** Stable: the applications of the account refer to it. */
@@ -54,6 +78,7 @@ export interface MarketplaceModelDTO {
   description: string;
   /** The stages between Base and Concluído. */
   stages?: MarketplaceStageDTO[];
+  fieldTemplates?: MarketplaceFieldTemplateDTO[];
   lostReasons?: string[];
   tags?: MarketplaceTagDTO[];
   /** The last time someone of the account applied it. */
@@ -61,23 +86,46 @@ export interface MarketplaceModelDTO {
 }
 
 /** A piece of a model. `isNew` is false when the account already has it: the
- *  existing one is used as it is, color included. A pipeline is always new:
- *  its label is a name the account does not have yet. */
+ *  existing one is used as it is, color included. What the model itself is (a
+ *  pipeline, a model of custom fields) is always new: its label is a name the
+ *  account does not have yet. */
 export type MarketplacePartDTO = {
   key: string;
   label: string;
   isNew: boolean;
-} & (
+  /** The seat cannot create this kind of thing: it stays out. */
+  isBlocked?: true;
+} &
   /** Every stage it is born with, Base first and Concluído last. */
-  | { type: "pipeline"; stages: MarketplaceStageDTO[] }
-  | { type: "lostReason" }
-  | { type: "tag"; color: TagColor }
-);
+  (
+    | { type: "pipeline"; stages: MarketplaceStageDTO[] }
+    | ({ type: "fieldTemplate" } & Omit<MarketplaceFieldTemplateDTO, "name">)
+    | { type: "lostReason" }
+    | { type: "tag"; color: TagColor }
+  );
+
+/** A piece is created by who can apply a model of this kind. */
+export const MARKETPLACE_PART_KINDS = {
+  pipeline: "pipeline",
+  fieldTemplate: "customFields",
+  lostReason: "lostReasons",
+  tag: "tags",
+} as const satisfies Record<MarketplacePartDTO["type"], MarketplaceKind>;
+
+/** How many more models of custom fields fit: in the account, and linked by
+ *  themselves to every new contact or deal. */
+export interface MarketplaceFieldRoomDTO {
+  account: number;
+  contact: number;
+  deal: number;
+}
 
 /** `GET /marketplace/models/:key`: what applying it would do now. */
 export interface MarketplaceModelDetailDTO {
   model: Omit<MarketplaceModelDTO, "lastApplied">;
   parts: MarketplacePartDTO[];
+  /** When it has custom fields inside. */
+  fieldRoom?: MarketplaceFieldRoomDTO;
 }
 
 /** `POST /marketplace/models/:key/apply`. */
@@ -86,10 +134,14 @@ export interface ApplyMarketplaceModelRequestDTO {
   requestId: string;
   /** The keys of the pieces left out. */
   skip?: string[];
-  /** By the key of the piece; without one, the name the preview suggests. */
-  names?: { pipeline?: string };
+  /** Of what the model itself is; without one, the name the preview
+   *  suggests. */
+  names?: { pipeline?: string; fieldTemplate?: string };
   /** Where the pipeline goes; without one, the default group. */
   groupId?: string;
+  /** Links the model of custom fields by itself to every new contact, or
+   *  deal, of the account. Only when the model is one. */
+  autoLink?: boolean;
 }
 
 export interface MarketplaceApplicationDTO {

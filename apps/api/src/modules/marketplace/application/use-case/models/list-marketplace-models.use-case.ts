@@ -1,10 +1,8 @@
 import { inject, injectable } from "tsyringe";
 import type { MarketplaceModelDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import {
-  type MarketplaceSeat,
-  usableModels,
-} from "@modules/marketplace/application/service/usable-model";
+import { usableModels } from "@modules/marketplace/application/service/usable-model";
+import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
 import type { IMarketplaceApplicationsRepository } from "@modules/marketplace/domain/repository/marketplace-applications-repository.interface";
 
 @injectable()

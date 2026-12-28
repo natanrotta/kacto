@@ -1,7 +1,13 @@
-import type {
-  MarketplaceModelDTO,
-  MarketplaceStageDTO,
-  MarketplaceTagDTO,
+import {
+  type AccountSeatDTO,
+  canUseMarketplaceKind,
+  MARKETPLACE_PART_KINDS,
+  type MarketplaceFieldTemplateDTO,
+  type MarketplaceKind,
+  type MarketplaceModelDTO,
+  type MarketplacePartDTO,
+  type MarketplaceStageDTO,
+  type MarketplaceTagDTO,
 } from "@pingo/shared-types";
 
 /** A model of the catalog: the same for every account, and kept in code. A
@@ -11,31 +17,74 @@ export type MarketplaceModel = Omit<MarketplaceModelDTO, "lastApplied">;
 /** The key of each piece of a model: what the preview and the request name it
  *  by. A label is the same piece whatever its case. */
 export const PIPELINE_PART = "pipeline";
+export const fieldTemplatePart = (name: string): string =>
+  `fields:${name.toLowerCase()}`;
 export const lostReasonPart = (label: string): string =>
   `reason:${label.toLowerCase()}`;
 export const tagPart = (label: string): string => `tag:${label.toLowerCase()}`;
 
-/** What is in a model, by kind of piece. */
+/** Who asks. */
+export type MarketplaceSeat = Pick<AccountSeatDTO, "features">;
+
+/** What is in a model, by kind of piece. What the model itself is (`kind`) is
+ *  always made anew; what it only has inside is reused when the account has
+ *  it. */
 export interface ModelContents {
+  kind: MarketplaceKind;
   pipeline: { name: string; stages: MarketplaceStageDTO[] } | null;
+  fieldTemplates: MarketplaceFieldTemplateDTO[];
   lostReasons: string[];
   tags: MarketplaceTagDTO[];
 }
 
 /** The pieces of a model but the ones left out. */
 export function contentsOf(
-  { name, stages, lostReasons = [], tags = [] }: MarketplaceModel,
+  {
+    kind,
+    name,
+    stages,
+    fieldTemplates = [],
+    lostReasons = [],
+    tags = [],
+  }: MarketplaceModel,
   skip: readonly string[] = [],
 ): ModelContents {
   const isLeft = (key: string) => skip.includes(key);
   return {
+    kind,
     pipeline: stages && !isLeft(PIPELINE_PART) ? { name, stages } : null,
+    fieldTemplates: fieldTemplates.filter(
+      (template) => !isLeft(fieldTemplatePart(template.name)),
+    ),
     lostReasons: lostReasons.filter((label) => !isLeft(lostReasonPart(label))),
     tags: tags.filter(({ label }) => !isLeft(tagPart(label))),
   };
 }
 
+/** A piece asks for what its own screen asks to create the same thing. */
+export const canCreatePart = (
+  type: MarketplacePartDTO["type"],
+  seat: MarketplaceSeat,
+): boolean => canUseMarketplaceKind(MARKETPLACE_PART_KINDS[type], seat);
+
+/** Without the pieces the seat cannot create. */
+export function creatableBy(
+  seat: MarketplaceSeat,
+  contents: ModelContents,
+): ModelContents {
+  const only = <T>(type: MarketplacePartDTO["type"], pieces: T[]): T[] =>
+    canCreatePart(type, seat) ? pieces : [];
+  return {
+    kind: contents.kind,
+    pipeline: canCreatePart("pipeline", seat) ? contents.pipeline : null,
+    fieldTemplates: only("fieldTemplate", contents.fieldTemplates),
+    lostReasons: only("lostReason", contents.lostReasons),
+    tags: only("tag", contents.tags),
+  };
+}
+
 export const isEmpty = (contents: ModelContents): boolean =>
   !contents.pipeline &&
+  contents.fieldTemplates.length === 0 &&
   contents.lostReasons.length === 0 &&
   contents.tags.length === 0;

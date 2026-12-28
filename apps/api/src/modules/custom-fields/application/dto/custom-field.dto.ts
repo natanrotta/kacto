@@ -65,8 +65,14 @@ const fieldSchema = z
     { message: "A field of options needs one", path: ["options"] },
   );
 
+export const templateNameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_CUSTOM_TEMPLATE_NAME_LENGTH);
+
 const templateFields = {
-  name: z.string().trim().min(1).max(MAX_CUSTOM_TEMPLATE_NAME_LENGTH),
+  name: templateNameField,
   description: z
     .string()
     .trim()

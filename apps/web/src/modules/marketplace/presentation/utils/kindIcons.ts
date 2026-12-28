@@ -1,6 +1,7 @@
 import type { MarketplaceKind } from "@pingo/shared-types";
 import {
   FiKanban,
+  FiListOrdered,
   FiTag,
   FiXCircle,
   type IconType,
@@ -8,6 +9,7 @@ import {
 
 export const KIND_ICONS: Record<MarketplaceKind, IconType> = {
   pipeline: FiKanban,
+  customFields: FiListOrdered,
   lostReasons: FiXCircle,
   tags: FiTag,
 };

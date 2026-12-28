@@ -19,7 +19,22 @@ const sale = makeMarketplaceModel({
   stages: [{ name: "Negociação", color: "blue" }],
   lostReasons: ["Preço alto"],
 });
-const models = [heat, clinic, sale];
+const template = {
+  name: "Reunião",
+  description: "",
+  record: "deal" as const,
+  fields: [{ label: "Participantes", type: "TEXT" as const }],
+};
+const meeting = makeMarketplaceModel({
+  key: "customFields-reuniao",
+  kind: "customFields",
+  area: "postSale",
+  name: "Encontro",
+  tags: undefined,
+  fieldTemplates: [template],
+});
+const kit = { ...sale, key: "pipeline-kit", fieldTemplates: [template] };
+const models = [heat, clinic, sale, meeting, kit];
 
 describe("filterModels", () => {
   it.each([
@@ -27,8 +42,10 @@ describe("filterModels", () => {
     ["clinica", "all", [clinic]],
     ["CONSULTA", "all", [clinic]],
     ["convenio", "all", [clinic]],
-    ["negociacao", "all", [sale]],
-    ["preco", "all", [sale]],
+    ["negociacao", "all", [sale, kit]],
+    ["preco", "all", [sale, kit]],
+    ["participantes", "all", [meeting]],
+    ["reuniao", "all", [kit]],
     ["", "sales", [heat]],
     ["clinica", "sales", []],
   ] as const)("search %j in %s", (search, area, expected) => {

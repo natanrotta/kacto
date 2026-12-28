@@ -66,8 +66,10 @@ describe("GetMarketplaceModelUseCase", () => {
       ],
       isNew: true,
     });
-    expect(parts[1]).toMatchObject({ type: "lostReason", isNew: true });
-    expect(again.parts[1]).toEqual({
+    const reasonOf = (all: typeof parts) =>
+      all.find(({ type }) => type === "lostReason");
+    expect(reasonOf(parts)).toMatchObject({ isNew: true });
+    expect(reasonOf(again.parts)).toEqual({
       key: `reason:${reason?.toLowerCase()}`,
       type: "lostReason",
       label: reason?.toUpperCase(),
@@ -76,6 +78,70 @@ describe("GetMarketplaceModelUseCase", () => {
     // A read: nothing was created.
     expect(world.pipelines.rows.size).toBe(2);
     expect(world.reasons.rows.size).toBe(1);
+  });
+
+  describe("custom fields", () => {
+    const sales = { features: ["PIPELINE" as const] };
+    const key = "customFields-reuniao";
+
+    it("suggests a free name for a model of them, and says how many more fit", async () => {
+      const { fieldTemplates } = world;
+      fieldTemplates.seed({ accountId: "a-1", name: "reunião" });
+      for (let n = 0; n < 4; n += 1)
+        fieldTemplates.seed({
+          accountId: "a-1",
+          name: `Do contato ${n}`,
+          appliesToContacts: true,
+        });
+      fieldTemplates.seed({
+        accountId: "a-1",
+        name: "Fora de uso",
+        appliesToDeals: true,
+        isArchived: true,
+      });
+      fieldTemplates.seed({ accountId: "a-2", name: "Reunião 2" });
+      const { model, parts, fieldRoom } = await get.execute("a-1", sales, key);
+      expect(parts).toEqual([
+        {
+          key: "fields:reunião",
+          type: "fieldTemplate",
+          label: "Reunião 2",
+          description: model.description,
+          record: "deal",
+          fields: model.fieldTemplates?.[0]?.fields,
+          isNew: true,
+        },
+      ]);
+      expect(fieldRoom).toEqual({ account: 95, contact: 1, deal: 5 });
+    });
+
+    it("reuses in a kit the one the account has under the same name", async () => {
+      world.fieldTemplates.seed({ accountId: "a-1", name: "REUNIÃO" });
+      const { parts } = await get.execute(
+        "a-1",
+        sales,
+        "pipeline-inside-sales",
+      );
+      const inside = parts.filter(({ type }) => type === "fieldTemplate");
+      expect(inside.map(({ label, isNew }) => [label, isNew])).toContainEqual([
+        "REUNIÃO",
+        false,
+      ]);
+      expect(inside.length).toBeGreaterThan(1);
+    });
+
+    it("marks what the seat cannot create, and only that", async () => {
+      const kit = "pipeline-inside-sales";
+      const { parts } = await get.execute("a-1", sales, kit);
+      const blocked = parts.filter(({ isBlocked }) => isBlocked);
+      expect(blocked.length).toBeGreaterThan(0);
+      expect(new Set(blocked.map(({ type }) => type))).toEqual(
+        new Set(["tag"]),
+      );
+      const all = { features: ["PIPELINE" as const, "TAGS" as const] };
+      const free = await get.execute("a-1", all, kit);
+      expect(free.parts.some(({ isBlocked }) => isBlocked)).toBe(false);
+    });
   });
 
   it("refuses a model that does not exist, and a kind the seat cannot create", async () => {

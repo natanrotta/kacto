@@ -109,7 +109,8 @@ describe("ApplyMarketplaceModelUseCase", () => {
 
     it("is made in the default group with its stages in order and its lost reasons", async () => {
       const { parts } = await apply.execute(sale);
-      const [pipeline, ...reasons] = parts;
+      const [pipeline] = parts;
+      const reasons = parts.filter(({ type }) => type === "lostReason");
       expect(pipeline).toMatchObject({
         key: "pipeline",
         type: "pipeline",
@@ -171,16 +172,126 @@ describe("ApplyMarketplaceModelUseCase", () => {
 
     it("reuses a lost reason the account has, and leaves out the skipped ones", async () => {
       const { parts } = await apply.execute(sale);
-      const [first, second] = parts.slice(1);
+      const reasons = parts.filter(({ type }) => type === "lostReason");
+      const [first, second] = reasons;
       const again = await apply.execute({
         ...sale,
         requestId: "r-2",
         skip: ["pipeline", second?.key ?? ""],
       });
-      expect(again.parts[0]).toEqual({ ...first, isNew: false });
+      expect(again.parts).toContainEqual({ ...first, isNew: false });
       expect(again.parts.map(({ key }) => key)).not.toContain(second?.key);
       expect(world.pipelines.rows.size).toBe(1);
-      expect(world.reasons.rows.size).toBe(parts.length - 1);
+      expect(world.reasons.rows.size).toBe(reasons.length);
+    });
+  });
+
+  describe("custom fields", () => {
+    const meeting = {
+      ...input,
+      seat: { features: ["PIPELINE" as const] },
+      key: "customFields-reuniao",
+    };
+    const made = () =>
+      [...world.fieldTemplates.rows.values()].map(({ template }) => template);
+
+    it("are made in order, with their options, linked to nothing by themselves", async () => {
+      const { parts } = await apply.execute(meeting);
+      const [template] = made();
+      expect(parts).toMatchObject([
+        {
+          key: "fields:reunião",
+          type: "fieldTemplate",
+          label: "Reunião",
+          record: "deal",
+          isNew: true,
+          id: template?.id,
+        },
+      ]);
+      const [part] = parts;
+      const wanted = part?.type === "fieldTemplate" ? part.fields : [];
+      const saved = template?.toJSON();
+      expect(saved).toMatchObject({
+        appliesToContacts: false,
+        appliesToDeals: false,
+      });
+      expect(
+        saved?.fields.map(({ label, type, options }) => ({
+          label,
+          type,
+          ...(options.length > 0 && {
+            options: options.map((option) => option.label),
+          }),
+        })),
+      ).toEqual(wanted);
+    });
+
+    it("take the name chosen and link themselves to every new record of their kind", async () => {
+      await apply.execute({
+        ...meeting,
+        names: { fieldTemplate: "Reunião comercial" },
+        autoLink: true,
+      });
+      expect(made()[0]?.toJSON()).toMatchObject({
+        name: "Reunião comercial",
+        appliesToContacts: false,
+        appliesToDeals: true,
+      });
+      await apply.execute({
+        ...meeting,
+        key: "customFields-endereco",
+        requestId: "r-2",
+        autoLink: true,
+      });
+      expect(made()[1]?.toJSON()).toMatchObject({
+        appliesToContacts: true,
+        appliesToDeals: false,
+      });
+      await expect(
+        apply.execute({
+          ...meeting,
+          requestId: "r-3",
+          names: { fieldTemplate: "REUNIÃO COMERCIAL" },
+        }),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.CUSTOM_FIELD_TEMPLATE_NAME_TAKEN,
+      });
+    });
+
+    it("come in a kit without the pieces the seat cannot create", async () => {
+      const mine = world.fieldTemplates.seed({
+        accountId: "a-1",
+        name: "Reunião",
+      });
+      const { parts } = await apply.execute({
+        ...meeting,
+        key: "pipeline-inside-sales",
+        autoLink: true,
+      });
+      const inside = parts.filter(({ type }) => type === "fieldTemplate");
+      expect(inside).toContainEqual(
+        expect.objectContaining({ id: mine.id, isNew: false }),
+      );
+      expect(made()).toHaveLength(inside.length);
+      // Every record of the account is not for a kit to change.
+      expect(
+        made()
+          .map((template) => template.toJSON())
+          .filter((each) => each.appliesToContacts || each.appliesToDeals),
+      ).toEqual([]);
+      expect(parts.some(({ type }) => type === "tag")).toBe(false);
+      expect(tags.rows.size).toBe(0);
+    });
+
+    it("bring the tags to who can create them", async () => {
+      const { parts } = await apply.execute({
+        ...meeting,
+        seat: { features: ["PIPELINE", "TAGS"] },
+        key: "pipeline-inside-sales",
+      });
+      const brought = parts.filter(({ type }) => type === "tag");
+      expect(brought.length).toBeGreaterThan(0);
+      expect(tags.rows.size).toBe(brought.length);
     });
   });
 });

@@ -9,43 +9,63 @@ interface ModelContentsProps {
 
 /** What is inside a model, at a glance. */
 export function ModelContents({
-  model: { stages = [], lostReasons = [], tags = [] },
+  model: {
+    kind,
+    stages = [],
+    fieldTemplates = [],
+    lostReasons = [],
+    tags = [],
+  },
 }: ModelContentsProps) {
   const { t } = useTranslation("marketplace");
+  if (kind === "tags")
+    return (
+      <Flex gap="1.5" wrap="wrap">
+        {tags.map(({ label, color }) => (
+          <TagChip key={label} label={label} color={color} />
+        ))}
+      </Flex>
+    );
+  if (kind !== "pipeline")
+    return (
+      <Text textStyle="caption" color="text.muted" lineClamp={2}>
+        {[
+          ...fieldTemplates.flatMap(({ fields }) =>
+            fields.map(({ label }) => label),
+          ),
+          ...lostReasons,
+        ].join(", ")}
+      </Text>
+    );
+  const inside = [
+    ["card.fieldTemplates", fieldTemplates.length],
+    ["card.lostReasons", lostReasons.length],
+    ["card.tags", tags.length],
+  ] as const;
   return (
     <>
-      {stages.length > 0 ? (
-        <Flex direction="column" gap="1.5" w="full">
-          <Flex gap="0.5" aria-hidden>
-            {stages.map(({ name, color }) => (
-              <Box
-                key={name}
-                flex="1"
-                h="1.5"
-                borderRadius="full"
-                bg={tagColorToken(color)}
-              />
-            ))}
-          </Flex>
-          <Text textStyle="caption" color="text.secondary" lineClamp={2}>
-            {stages.map(({ name }) => name).join(" › ")}
-          </Text>
-        </Flex>
-      ) : null}
-      {lostReasons.length > 0 ? (
-        <Text textStyle="caption" color="text.muted" lineClamp={2}>
-          {stages.length > 0
-            ? t("card.lostReasons", { count: lostReasons.length })
-            : lostReasons.join(", ")}
-        </Text>
-      ) : null}
-      {tags.length > 0 ? (
-        <Flex gap="1.5" wrap="wrap">
-          {tags.map(({ label, color }) => (
-            <TagChip key={label} label={label} color={color} />
+      <Flex direction="column" gap="1.5" w="full">
+        <Flex gap="0.5" aria-hidden>
+          {stages.map(({ name, color }) => (
+            <Box
+              key={name}
+              flex="1"
+              h="1.5"
+              borderRadius="full"
+              bg={tagColorToken(color)}
+            />
           ))}
         </Flex>
-      ) : null}
+        <Text textStyle="caption" color="text.secondary" lineClamp={2}>
+          {stages.map(({ name }) => name).join(" › ")}
+        </Text>
+      </Flex>
+      <Text textStyle="caption" color="text.muted">
+        {inside
+          .filter(([, count]) => count > 0)
+          .map(([label, count]) => t(label, { count }))
+          .join(" · ")}
+      </Text>
     </>
   );
 }

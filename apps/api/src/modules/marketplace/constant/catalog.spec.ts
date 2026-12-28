@@ -3,7 +3,10 @@ import {
   MARKETPLACE_KINDS,
   type MarketplaceKind,
 } from "@pingo/shared-types";
+import { randomUUID } from "node:crypto";
 import { CreateTagDTOSchema } from "@modules/contacts/application/dto/tag.dto";
+import { CreateCustomFieldTemplateDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
+import { hasOptions } from "@modules/custom-fields/domain/value-object/custom-field-value";
 import { CreateLostReasonDTOSchema } from "@modules/pipeline/application/dto/lost-reason.dto";
 import { CreatePipelineDTOSchema } from "@modules/pipeline/application/dto/pipeline.dto";
 import { SavePipelineStagesDTOSchema } from "@modules/pipeline/application/dto/pipeline-stages.dto";
@@ -11,6 +14,7 @@ import { MARKETPLACE_MODELS } from "./catalog";
 
 const KEY_PREFIX: Record<MarketplaceKind, string> = {
   pipeline: "pipeline",
+  customFields: "customFields",
   lostReasons: "reasons",
   tags: "tags",
 };
@@ -65,13 +69,24 @@ describe("marketplace catalog", () => {
   it("has the whole set of each kind, and what each kind is made of", () => {
     const count = (wanted: MarketplaceKind) =>
       MARKETPLACE_MODELS.filter(({ kind }) => kind === wanted).length;
-    expect([count("pipeline"), count("lostReasons"), count("tags")]).toEqual([
-      51, 8, 26,
-    ]);
-    for (const { key, kind, stages, lostReasons, tags } of MARKETPLACE_MODELS) {
-      expect(stages !== undefined, key).toBe(kind === "pipeline");
-      expect((lostReasons?.length ?? 0) > 0, key).toBe(kind !== "tags");
-      expect((tags?.length ?? 0) > 0, key).toBe(kind === "tags");
+    expect(MARKETPLACE_KINDS.map(count)).toEqual([51, 70, 8, 26]);
+    const has = (pieces: unknown[] | undefined) => (pieces?.length ?? 0) > 0;
+    for (const model of MARKETPLACE_MODELS) {
+      const { key, kind } = model;
+      expect(
+        {
+          stages: has(model.stages),
+          fieldTemplates: has(model.fieldTemplates),
+          lostReasons: has(model.lostReasons),
+          tags: has(model.tags),
+        },
+        key,
+      ).toEqual({
+        stages: kind === "pipeline",
+        fieldTemplates: kind === "pipeline" || kind === "customFields",
+        lostReasons: kind === "pipeline" || kind === "lostReasons",
+        tags: kind === "pipeline" || kind === "tags",
+      });
     }
   });
 
@@ -89,6 +104,52 @@ describe("marketplace catalog", () => {
       expect(stages.length, key).toBeGreaterThan(0);
       expect(distinct(names), key).toBe(names.length);
     }
+  });
+
+  it("has only custom fields the screens would create", () => {
+    for (const { key, kind, name, fieldTemplates = [] } of MARKETPLACE_MODELS) {
+      expect(distinct(fieldTemplates.map((each) => each.name)), key).toBe(
+        fieldTemplates.length,
+      );
+      if (kind === "customFields")
+        expect(fieldTemplates.map((each) => each.name)).toEqual([name]);
+      for (const { record, fields, ...data } of fieldTemplates) {
+        expect(["contact", "deal"], key).toContain(record);
+        expect(
+          CreateCustomFieldTemplateDTOSchema.safeParse({
+            name: data.name,
+            description: data.description,
+            fields: fields.map(({ options, ...field }) => ({
+              ...field,
+              options: options?.map((label) => ({ id: randomUUID(), label })),
+            })),
+          }),
+          `${key}: ${data.name}`,
+        ).toMatchObject({ success: true, data: { name: data.name } });
+        expect(distinct(fields.map(({ label }) => label)), key).toBe(
+          fields.length,
+        );
+        for (const { label, type, options } of fields)
+          expect(options !== undefined, `${key}: ${label}`).toBe(
+            hasOptions(type),
+          );
+      }
+    }
+  });
+
+  it("warns about each model that asks for a document, health or income", () => {
+    const sensitive = MARKETPLACE_MODELS.filter(
+      ({ kind, fieldTemplates = [] }) =>
+        kind === "customFields" && fieldTemplates.some((t) => t.isSensitive),
+    );
+    expect(sensitive.map(({ name }) => name).sort()).toEqual([
+      "Cadastro de aluno",
+      "Cadastro de paciente",
+      "Candidato",
+      "Crédito ou consórcio",
+      "Dados de faturamento",
+      "Procedimento",
+    ]);
   });
 
   it("has only lost reasons the screens would create, written one way", () => {

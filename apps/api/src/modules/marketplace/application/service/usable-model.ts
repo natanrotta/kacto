@@ -1,12 +1,10 @@
-import {
-  type AccountSeatDTO,
-  canUseMarketplaceKind,
-} from "@pingo/shared-types";
+import { canUseMarketplaceKind } from "@pingo/shared-types";
 import { MARKETPLACE_MODELS } from "@modules/marketplace/constant/catalog";
-import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
+import type {
+  MarketplaceModel,
+  MarketplaceSeat,
+} from "@modules/marketplace/domain/value-object/marketplace-model";
 import { ErrorCodes, ForbiddenError, NotFoundError } from "@shared/error";
-
-export type MarketplaceSeat = Pick<AccountSeatDTO, "features">;
 
 /** The models of the kinds the seat can create on their own screens. */
 export const usableModels = (seat: MarketplaceSeat): MarketplaceModel[] =>

@@ -1,10 +1,12 @@
 import { inject, injectable } from "tsyringe";
 import type {
   ApplyMarketplaceModelRequestDTO,
+  MarketplaceFieldRoomDTO,
   MarketplacePartDTO,
 } from "@pingo/shared-types";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import type { ModelContents } from "@modules/marketplace/domain/value-object/marketplace-model";
+import { FieldTemplatePartsService } from "./field-template-parts.service";
 import { LostReasonPartsService } from "./lost-reason-parts.service";
 import { PipelinePartService } from "./pipeline-part.service";
 import { TagPackService } from "./tag-pack.service";
@@ -15,6 +17,8 @@ export class ModelContentsService {
   constructor(
     @inject(PipelinePartService)
     private readonly pipelines: PipelinePartService,
+    @inject(FieldTemplatePartsService)
+    private readonly fieldTemplates: FieldTemplatePartsService,
     @inject(LostReasonPartsService)
     private readonly lostReasons: LostReasonPartsService,
     @inject(TagPackService) private readonly tags: TagPackService,
@@ -23,25 +27,35 @@ export class ModelContentsService {
   /** What `apply` would do now. */
   async plan(
     accountId: string,
-    { pipeline, lostReasons, tags }: ModelContents,
-  ): Promise<MarketplacePartDTO[]> {
-    const parts = await Promise.all([
+    contents: ModelContents,
+  ): Promise<{
+    parts: MarketplacePartDTO[];
+    fieldRoom?: MarketplaceFieldRoomDTO;
+  }> {
+    const { pipeline, lostReasons, tags } = contents;
+    const [main, fields, ...others] = await Promise.all([
       pipeline ? this.pipelines.plan(accountId, pipeline) : [],
+      this.fieldTemplates.plan(accountId, contents),
       this.lostReasons.plan(accountId, lostReasons),
       this.tags.plan(accountId, tags),
     ]);
-    return parts.flat();
+    return {
+      parts: [main, fields.parts, ...others].flat(),
+      fieldRoom: fields.room,
+    };
   }
 
   /** One after the other: they share the transaction of the application. */
   async apply(
     accountId: string,
-    { pipeline, lostReasons, tags }: ModelContents,
+    contents: ModelContents,
     {
       names,
       groupId,
-    }: Pick<ApplyMarketplaceModelRequestDTO, "names" | "groupId">,
+      autoLink,
+    }: Pick<ApplyMarketplaceModelRequestDTO, "names" | "groupId" | "autoLink">,
   ): Promise<AppliedPart[]> {
+    const { pipeline, lostReasons, tags } = contents;
     const parts: AppliedPart[] = [];
     if (pipeline)
       parts.push(
@@ -50,6 +64,12 @@ export class ModelContentsService {
           groupId,
         }),
       );
+    parts.push(
+      ...(await this.fieldTemplates.apply(accountId, contents, {
+        name: names?.fieldTemplate,
+        autoLink,
+      })),
+    );
     parts.push(...(await this.lostReasons.apply(accountId, lostReasons)));
     parts.push(...(await this.tags.apply(accountId, tags)));
     return parts;

@@ -1,5 +1,5 @@
 import { useCallback, useContext, useMemo, useState } from "react";
-import { Box, Flex, Grid } from "@chakra-ui/react";
+import { Box, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import {
   canUseMarketplaceKind,
   MARKETPLACE_AREAS,
@@ -60,6 +60,16 @@ export function MarketplacePage() {
     [query.data, search, area],
   );
   const visible = matching.filter((model) => model.kind === kind);
+  // Custom fields are for contacts or for deals: each has its own heading.
+  const groups =
+    kind === "customFields"
+      ? (["contact", "deal"] as const).map((record) => ({
+          title: t(`records.${record}`),
+          models: visible.filter(({ fieldTemplates }) =>
+            fieldTemplates?.some((template) => template.record === record),
+          ),
+        }))
+      : [{ title: null, models: visible }];
   const hasModels = query.data !== undefined;
   const tabs = useMemo(
     () =>
@@ -172,18 +182,31 @@ export function MarketplacePage() {
                 onAction={clearFilters}
               />
             ) : (
-              <Grid
-                as="ul"
-                listStyleType="none"
-                templateColumns={COLUMNS}
-                gap="4"
-              >
-                {visible.map((model) => (
-                  <Box as="li" key={model.key} minW={0}>
-                    <ModelCard model={model} onOpen={setOpened} />
-                  </Box>
-                ))}
-              </Grid>
+              <Stack gap="8">
+                {groups
+                  .filter(({ models }) => models.length > 0)
+                  .map(({ title, models }) => (
+                    <Stack key={title} as="section" gap="4">
+                      {title ? (
+                        <Text as="h2" textStyle="label" color="text.primary">
+                          {title}
+                        </Text>
+                      ) : null}
+                      <Grid
+                        as="ul"
+                        listStyleType="none"
+                        templateColumns={COLUMNS}
+                        gap="4"
+                      >
+                        {models.map((model) => (
+                          <Box as="li" key={model.key} minW={0}>
+                            <ModelCard model={model} onOpen={setOpened} />
+                          </Box>
+                        ))}
+                      </Grid>
+                    </Stack>
+                  ))}
+              </Stack>
             )}
           </Box>
         </PageTabs>

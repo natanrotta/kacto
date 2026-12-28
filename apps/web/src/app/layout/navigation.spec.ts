@@ -18,11 +18,13 @@ describe("navigationFor", () => {
     expect(idsFor(["INBOX"])).toEqual(["inbox"]);
   });
 
+  // The marketplace has custom fields for contacts.
   it("shows each area by its own feature", () => {
     expect(idsFor(["INBOX", "CONTACTS", "DEVICES"])).toEqual([
       "inbox",
       "contacts",
       "devices",
+      "marketplace",
     ]);
   });
 });

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { repositories } from "@/core/di/repositories";
 import { ErrorCodes } from "@pingo/shared-types";
+import { repositories } from "@/core/di/repositories";
 import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
@@ -27,9 +27,14 @@ export function useMarketplaceModel(key: string) {
   });
 }
 
+const NAME_TAKEN: string[] = [
+  ErrorCodes.PIPELINE_NAME_TAKEN,
+  ErrorCodes.CUSTOM_FIELD_TEMPLATE_NAME_TAKEN,
+];
+
 /** The modal says it beside the field, not in a toast. */
 export const isNameTaken = (error: unknown) =>
-  error instanceof AppError && error.code === ErrorCodes.PIPELINE_NAME_TAKEN;
+  error instanceof AppError && NAME_TAKEN.includes(error.code);
 
 export function useApplyMarketplaceModel(key: string) {
   const queryClient = useQueryClient();
@@ -44,6 +49,7 @@ export function useApplyMarketplaceModel(key: string) {
     onSettled: () => {
       for (const queryKey of [
         queryKeys.tags.all,
+        queryKeys.customFields.templates(),
         queryKeys.pipeline.groups(),
         queryKeys.pipeline.lostReasons(),
         queryKeys.marketplace.list(),

@@ -3,8 +3,11 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppError } from "@/core/errors/AppError";
 import { FeatureContext } from "@/core/access/FeatureContext";
-import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";
-import { makeMarketplaceModel } from "@/test/factories";
+import type {
+  MarketplaceModelDetail,
+  MarketplacePart,
+} from "@/modules/marketplace/domain/entities/MarketplaceModel";
+import { makeMarketplaceModel, TAG_COLOR } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
 const marketplace = vi.hoisted(() => ({
@@ -210,7 +213,7 @@ describe("MarketplacePage", () => {
     expect(await screen.findByText("Suporte")).toBeInTheDocument();
     expect(
       screen.getAllByRole("tab").map(({ textContent }) => textContent),
-    ).toEqual(["Pipelines1", "Motivos de perda0"]);
+    ).toEqual(["Pipelines1", "Campos personalizados0", "Motivos de perda0"]);
     await userEvent.type(
       screen.getByRole("textbox", { name: "Buscar modelo" }),
       "convenio",
@@ -333,6 +336,222 @@ describe("MarketplacePage", () => {
           groupId: "g-2",
         }),
       );
+    });
+  });
+
+  describe("custom fields", () => {
+    const template = {
+      name: "Reunião",
+      description: "Quando foi.",
+      record: "deal" as const,
+      fields: [
+        { label: "Data", type: "DATE" as const },
+        {
+          label: "Formato",
+          type: "OPTION" as const,
+          options: ["Vídeo", "Presencial"],
+        },
+      ],
+    };
+    const meeting = makeMarketplaceModel({
+      key: "customFields-reuniao",
+      kind: "customFields",
+      name: "Reunião",
+      tags: undefined,
+      fieldTemplates: [template],
+    });
+    const patient = makeMarketplaceModel({
+      key: "customFields-paciente",
+      kind: "customFields",
+      name: "Paciente",
+      tags: undefined,
+      fieldTemplates: [{ ...template, name: "Paciente", record: "contact" }],
+    });
+    const { name: _name, ...inside } = template;
+    const meetingPart: MarketplacePart = {
+      key: "fields:reunião",
+      type: "fieldTemplate",
+      label: "Reunião 2",
+      ...inside,
+      isNew: true,
+    };
+    const room = { account: 60, contact: 0, deal: 3 };
+    const openMeeting = async (
+      detail: Partial<MarketplaceModelDetail> = {},
+    ) => {
+      marketplace.list.mockResolvedValue({ models: [meeting, patient] });
+      marketplace.get.mockResolvedValue({
+        model: meeting,
+        parts: [meetingPart],
+        fieldRoom: room,
+        ...detail,
+      });
+      renderWithProviders(<MarketplacePage />, {
+        initialEntries: ["/marketplace?tab=customFields"],
+      });
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Abrir Reunião" }),
+      );
+      const dialog = within(await screen.findByRole("dialog"));
+      await dialog.findByRole("button", { name: "Aplicar" });
+      await dialog.findAllByText(/Formato/);
+      return dialog;
+    };
+    const autoLink = { name: "Vincular a todo negócio novo" };
+
+    it("are under what they are for", async () => {
+      await openMeeting();
+      const headings = screen
+        .getAllByRole("heading", { level: 2, hidden: true })
+        .map(({ textContent }) => textContent);
+      expect(headings).toEqual(
+        expect.arrayContaining(["Para contatos", "Para negócios"]),
+      );
+    });
+
+    it("show each field, and go with the name and without linking to every record", async () => {
+      const dialog = await openMeeting();
+      const fields = within(dialog.getByRole("list", { name: "Campos" }));
+      expect(
+        fields.getAllByRole("listitem").map(({ textContent }) => textContent),
+      ).toEqual(["DataData", "FormatoVídeo, PresencialSeleção"]);
+      expect(dialog.getByText(/Restam 3 de 5 vagas/)).toBeInTheDocument();
+      expect(dialog.getByRole("checkbox", autoLink)).not.toBeChecked();
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      await waitFor(() =>
+        expect(marketplace.apply).toHaveBeenCalledWith(meeting.key, {
+          requestId: expect.any(String),
+          skip: [],
+          names: { fieldTemplate: "Reunião 2" },
+          autoLink: false,
+        }),
+      );
+    });
+
+    it("link to every new record when asked, and lead to the model made", async () => {
+      marketplace.apply.mockResolvedValue({
+        id: "ap-1",
+        modelKey: meeting.key,
+        appliedAt: "2026-12-27T12:00:00Z",
+        parts: [{ ...meetingPart, id: "t-1" }],
+      });
+      const dialog = await openMeeting();
+      await userEvent.click(dialog.getByRole("checkbox", autoLink));
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      expect(
+        await dialog.findByRole("button", { name: "Abrir modelo de campos" }),
+      ).toBeInTheDocument();
+      expect(marketplace.apply.mock.calls[0]?.[1]).toMatchObject({
+        autoLink: true,
+      });
+    });
+
+    it("do not link to every record when the account has no place left", async () => {
+      const dialog = await openMeeting({ fieldRoom: { ...room, deal: 0 } });
+      expect(dialog.getByRole("checkbox", autoLink)).toBeDisabled();
+      expect(dialog.getByText(/já estão em uso/)).toBeInTheDocument();
+    });
+
+    it("say a taken name beside the field", async () => {
+      marketplace.apply.mockRejectedValueOnce(
+        new AppError("taken", "CUSTOM_FIELD_TEMPLATE_NAME_TAKEN", 409),
+      );
+      const dialog = await openMeeting();
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      expect(
+        await dialog.findByText("Já existe um modelo de campos com esse nome."),
+      ).toBeInTheDocument();
+    });
+
+    it("warn about sensitive data, only when there is any", async () => {
+      const dialog = await openMeeting({
+        parts: [{ ...meetingPart, isSensitive: true }],
+      });
+      expect(dialog.getByText(/dados sensíveis/)).toBeInTheDocument();
+    });
+
+    it("do not go over the limit of the account", async () => {
+      const dialog = await openMeeting({ fieldRoom: { ...room, account: 0 } });
+      expect(
+        dialog.getByText(/já tem 100 modelos de campos em uso/),
+      ).toBeInTheDocument();
+      expect(dialog.getByRole("button", { name: "Aplicar" })).toBeDisabled();
+    });
+
+    describe("in the kit of a pipeline", () => {
+      const other: MarketplacePart = {
+        ...meetingPart,
+        key: "fields:proposta",
+        label: "Proposta",
+      };
+      const blocked: MarketplacePart = {
+        key: "tag:quente",
+        type: "tag",
+        label: "Quente",
+        color: TAG_COLOR,
+        isNew: true,
+        isBlocked: true,
+      };
+      const kit = {
+        model: sale,
+        parts: [...saleParts, meetingPart, other, blocked],
+        fieldRoom: { ...room, account: 1 },
+      };
+
+      it("apply only as many as fit, and without what the seat cannot create", async () => {
+        const dialog = await openMeeting(kit);
+        const button = dialog.getByRole("button", { name: "Aplicar" });
+        expect(button).toBeDisabled();
+        expect(
+          dialog.getByText(/Só cabe mais 1 modelo de campos/),
+        ).toBeInTheDocument();
+        const tag = dialog.getByRole("checkbox", { name: "Quente" });
+        expect(tag).not.toBeChecked();
+        expect(tag).toBeDisabled();
+        expect(
+          dialog.getByText(/não permite criar etiquetas/),
+        ).toBeInTheDocument();
+        await userEvent.click(
+          dialog.getByRole("checkbox", { name: /Proposta/ }),
+        );
+        expect(button).toBeEnabled();
+        await userEvent.click(button);
+        await waitFor(() =>
+          expect(marketplace.apply).toHaveBeenCalledWith(meeting.key, {
+            requestId: expect.any(String),
+            skip: ["fields:proposta"],
+            names: { pipeline: "Suporte 2" },
+          }),
+        );
+      });
+
+      it("have a link each once applied", async () => {
+        marketplace.apply.mockResolvedValue({
+          id: "ap-1",
+          modelKey: sale.key,
+          appliedAt: "2026-12-27T12:00:00Z",
+          parts: [
+            ...saleParts.map((part) => ({ ...part, id: "p-1" })),
+            { ...meetingPart, id: "t-1" },
+            { ...blocked, isBlocked: undefined, id: "tag-1" },
+          ],
+        });
+        const dialog = await openMeeting({
+          ...kit,
+          fieldRoom: room,
+        });
+        await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+        expect(
+          await dialog.findByRole("button", { name: "Abrir pipeline" }),
+        ).toBeInTheDocument();
+        expect(dialog.getByRole("link", { name: "Reunião 2" })).toHaveAttribute(
+          "href",
+          "/settings/custom-fields/t-1",
+        );
+        expect(
+          dialog.getByRole("link", { name: "Ver etiquetas" }),
+        ).toHaveAttribute("href", "/contacts?manage=tags");
+      });
     });
   });
 });

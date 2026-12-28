@@ -5,6 +5,7 @@ import {
 } from "@modules/custom-fields/domain/entity/custom-field-template.entity";
 import type {
   CustomFieldTemplateData,
+  CustomFieldTemplateSummary,
   ErasureTurn,
   ICustomFieldTemplatesRepository,
   RolloutTurn,
@@ -46,6 +47,10 @@ export class InMemoryCustomFieldTemplatesRepository implements ICustomFieldTempl
 
   async list(accountId: string): Promise<CustomFieldTemplate[]> {
     return this.of(accountId).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async summaries(accountId: string): Promise<CustomFieldTemplateSummary[]> {
+    return this.of(accountId).map((template) => template.toJSON());
   }
 
   async findByIds(

@@ -5,13 +5,12 @@ import type {
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
-import {
-  type MarketplaceSeat,
-  usableModel,
-} from "@modules/marketplace/application/service/usable-model";
+import { usableModel } from "@modules/marketplace/application/service/usable-model";
 import {
   contentsOf,
+  creatableBy,
   isEmpty,
+  type MarketplaceSeat,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
 import type { IMarketplaceApplicationsRepository } from "@modules/marketplace/domain/repository/marketplace-applications-repository.interface";
 import { BadRequestError, ErrorCodes } from "@shared/error";
@@ -43,9 +42,10 @@ export class ApplyMarketplaceModelUseCase {
     skip,
     names,
     groupId,
+    autoLink,
   }: ApplyMarketplaceModelInput): Promise<MarketplaceApplicationDTO> {
     const model = usableModel(key, seat);
-    const contents = contentsOf(model, skip);
+    const contents = creatableBy(seat, contentsOf(model, skip));
     if (isEmpty(contents))
       throw new BadRequestError(
         "Nothing to apply",
@@ -54,7 +54,8 @@ export class ApplyMarketplaceModelUseCase {
       );
     const application = await this.applications.applyOnce(
       { accountId, userId, modelKey: key, requestId },
-      () => this.contents.apply(accountId, contents, { names, groupId }),
+      () =>
+        this.contents.apply(accountId, contents, { names, groupId, autoLink }),
     );
     this.logger.info({ accountId, modelKey: key }, "Marketplace model applied");
     return application.toJSON();
