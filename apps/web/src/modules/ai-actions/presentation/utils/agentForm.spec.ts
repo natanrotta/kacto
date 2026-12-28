@@ -164,6 +164,7 @@ describe("agentForm", () => {
       "deals",
       "email",
       "channels",
+      "marketplace",
     ]);
     expect(all.flatMap(({ rows }) => rows)).toHaveLength(
       AI_ACTION_KINDS.length,

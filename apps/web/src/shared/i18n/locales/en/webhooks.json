@@ -1,10 +1,12 @@
 {
   "panel": {
     "title": "Destinations",
-    "description": "A signed POST for each event.",
     "full": "You already use the account's {{max}} webhooks. Delete one to create another.",
     "new": "New webhook",
-    "catalogue": "See events"
+    "catalogue": "See events",
+    "view": "Webhook view",
+    "search": "Search by URL",
+    "noResults": "No destinations found"
   },
   "empty": {
     "title": "No webhooks yet",
@@ -190,10 +192,7 @@
     }
   },
   "ops": {
-    "title": "Event operations",
-    "description": "Track queues, attempts and confirmations for this account.",
-    "open": "Show operations",
-    "hide": "Hide operations",
+    "title": "Monitoring",
     "queue": "Queue",
     "history": "Attempts",
     "events": "Events",
@@ -204,7 +203,7 @@
     "clear": "Clear",
     "error": "Unable to load events",
     "loading": "Loading events…",
-    "snapshot": "Account totals at {{date}}. Filters apply to the list.",
+    "snapshot": "Account totals at {{date}}",
     "oldest": "Oldest pending since {{date}}.",
     "empty": "No records found.",
     "previous": "Previous",
@@ -301,6 +300,9 @@
     "eventType": "Event type",
     "httpCode": "HTTP",
     "changes": "Changes",
-    "revision": "Revision {{id}} · Operator {{operator}}"
+    "revision": "Revision {{id}} · Operator {{operator}}",
+    "filters": "Filters",
+    "showMetrics": "More metrics",
+    "hideMetrics": "Fewer metrics"
   }
 }

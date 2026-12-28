@@ -1,3 +1,4 @@
+import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { useGuideGroup } from "../../hooks/useGuideGroup";
 import { memo, useCallback, useRef, useState, type RefObject } from "react";
 import { Box, Flex, Icon, Image, Kbd, Text, chakra } from "@chakra-ui/react";
@@ -6,6 +7,7 @@ import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   FiMessageCircle,
+  FiSearch,
   FiInfo,
   FiChevronDown,
   FiChevronRight,
@@ -231,19 +233,17 @@ export function CatalogNav({ active, inputRef, onSelect }: SidebarProps) {
           />
         ))}
         {!results.length && (
-          <Box role="status" textAlign="center" py={6}>
-            <Text color="text.muted" mb={2}>
-              {t("empty")}
-            </Text>
-            <chakra.button
-              color="text.brand"
-              onClick={() => {
+          <Box role="status">
+            <EmptyState
+              size="xs"
+              icon={FiSearch}
+              title={t("empty")}
+              actionLabel={t("clear")}
+              onAction={() => {
                 setSearch("");
                 inputRef.current?.focus();
               }}
-            >
-              {t("clear")}
-            </chakra.button>
+            />
           </Box>
         )}
       </Box>

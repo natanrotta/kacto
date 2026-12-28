@@ -1,3 +1,4 @@
+import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { ForbiddenError } from "@shared/error";
 import { Request, Response } from "express";
@@ -5,6 +6,7 @@ import { container } from "tsyringe";
 import {
   ACCOUNT_EVENT_TYPES,
   type AccountHistoryDTO,
+  type ContactDTO,
   type ApiSuccessResponse,
   channelsFor,
   DEVICE_TYPES,
@@ -37,12 +39,23 @@ function contactInput(req: Request) {
   // Preserve existing associations when the editor cannot read them.
   return { ...req.body, tagIds: undefined };
 }
-function visibleContact<T extends { tags: unknown[] }>(
-  req: Request,
-  contact: T,
-) {
+async function visibleContacts(req: Request, contacts: ContactDTO[]) {
   const seat = req.auth.active;
-  return !seat || readsTags(seat) ? contact : { ...contact, tags: [] };
+  const visible =
+    !seat || readsTags(seat)
+      ? contacts
+      : contacts.map((contact) => ({ ...contact, tags: [] }));
+  return seat?.features.includes("INBOX")
+    ? container
+        .resolve(ContactAvatarsUseCase)
+        .execute(req.auth.accountId, visible, channelsFor(seat.features))
+    : visible;
+}
+
+/** Use the same access rules on the list and individual records. */
+async function visibleContact(req: Request, contact: ContactDTO) {
+  const [visible] = await visibleContacts(req, [contact]);
+  return visible;
 }
 
 /** The account's contacts, in the dashboard. */
@@ -55,7 +68,7 @@ export class ContactsController {
       ok: true,
       data: {
         ...data,
-        contacts: data.contacts.map((contact) => visibleContact(req, contact)),
+        contacts: await visibleContacts(req, data.contacts),
       },
     });
   }
@@ -65,7 +78,9 @@ export class ContactsController {
     const data = await container
       .resolve(GetContactUseCase)
       .execute(req.auth.accountId, id);
-    return res.status(200).json({ ok: true, data: visibleContact(req, data) });
+    return res
+      .status(200)
+      .json({ ok: true, data: await visibleContact(req, data) });
   }
 
   async history(req: Request, res: Response): Promise<Response> {
@@ -92,7 +107,9 @@ export class ContactsController {
       accountId: req.auth.accountId,
       origin: userOrigin(req.auth.userId),
     });
-    return res.status(201).json({ ok: true, data: visibleContact(req, data) });
+    return res
+      .status(201)
+      .json({ ok: true, data: await visibleContact(req, data) });
   }
 
   async update(req: Request, res: Response): Promise<Response> {
@@ -103,7 +120,9 @@ export class ContactsController {
       id,
       origin: userOrigin(req.auth.userId),
     });
-    return res.status(200).json({ ok: true, data: visibleContact(req, data) });
+    return res
+      .status(200)
+      .json({ ok: true, data: await visibleContact(req, data) });
   }
 
   async delete(req: Request, res: Response): Promise<Response> {

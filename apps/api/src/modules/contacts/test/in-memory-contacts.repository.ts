@@ -213,6 +213,10 @@ export class InMemoryContactsRepository implements IContactsRepository {
     };
   }
 
+  async findAvatarSources(): Promise<[]> {
+    return [];
+  }
+
   async findById(accountId: string, id: string): Promise<Contact | null> {
     const row = this.live(accountId).find((other) => other.id === id);
     return row ? this.toEntity(row) : null;

@@ -67,10 +67,16 @@ describe.skipIf(noTestDatabase)(
         { modelKey: "tags-temperatura", at: expect.any(Date), by: "Ana" },
       ]);
       expect(await applications.lastByModel(otherId)).toEqual([]);
+      expect(await applications.latest(otherId, "tags-temperatura")).toBeNull();
+      expect(await applications.latest(accountId, "tags-origem")).toBeNull();
+      expect(
+        (await applications.latest(accountId, "tags-temperatura"))?.toJSON(),
+      ).toEqual(done.toJSON());
     });
 
     it("keeps the last application of each model, and outlives its user", async () => {
       const first = await applications.applyOnce(request(), async () => []);
+      await applications.uninstall(accountId, "tags-temperatura");
       const second = await applications.applyOnce(request(), async () => []);
       await prisma.marketplace_application.update({
         where: { id: first.toJSON().id },
@@ -81,6 +87,9 @@ describe.skipIf(noTestDatabase)(
         data: { deleted_at: new Date() },
       });
       expect((await applications.lastByModel(accountId))[0]?.by).toBeNull();
+      expect(
+        (await applications.latest(accountId, "tags-temperatura"))?.toJSON(),
+      ).toEqual(second.toJSON());
       await prisma.user.delete({ where: { id: userId } });
       expect(await applications.lastByModel(accountId)).toEqual([
         {
@@ -89,6 +98,23 @@ describe.skipIf(noTestDatabase)(
           by: null,
         },
       ]);
+    });
+
+    it("removes the account installation only and ignores a delayed retry", async () => {
+      const first = request();
+      const write = () => packs.apply(accountId, wanted);
+      const original = await applications.applyOnce(first, write);
+      await applications.applyOnce({ ...first, accountId: otherId }, () =>
+        packs.apply(otherId, wanted),
+      );
+      await applications.uninstall(accountId, first.modelKey);
+      expect((await applications.applyOnce(first, write)).toJSON()).toEqual(
+        original.toJSON(),
+      );
+      expect(await applications.lastByModel(accountId)).toEqual([]);
+      expect(await applications.latest(accountId, first.modelKey)).toBeNull();
+      expect(await applications.lastByModel(otherId)).toHaveLength(1);
+      expect(await labels()).toEqual(["Frio", "Quente"]);
     });
 
     it("applies once when the same request comes twice at the same time", async () => {

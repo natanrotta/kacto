@@ -1,10 +1,12 @@
 {
   "panel": {
     "title": "Destinos",
-    "description": "Un POST firmado por cada evento.",
     "full": "Ya usas los {{max}} webhooks de la cuenta. Elimina uno para crear otro.",
     "new": "Nuevo webhook",
-    "catalogue": "Ver eventos"
+    "catalogue": "Ver eventos",
+    "view": "Vista de webhooks",
+    "search": "Buscar por URL",
+    "noResults": "No se encontraron destinos"
   },
   "empty": {
     "title": "Aún no hay webhooks",
@@ -190,10 +192,7 @@
     }
   },
   "ops": {
-    "title": "Operación de eventos",
-    "description": "Consulta las colas, los intentos y las confirmaciones de esta cuenta.",
-    "open": "Ver operación",
-    "hide": "Ocultar operación",
+    "title": "Monitoreo",
     "queue": "Cola",
     "history": "Intentos",
     "events": "Eventos",
@@ -204,7 +203,7 @@
     "clear": "Limpiar",
     "error": "Error al consultar los eventos",
     "loading": "Consultando eventos…",
-    "snapshot": "Totales de la cuenta a las {{date}}. El filtro se aplica a la lista.",
+    "snapshot": "Totales de la cuenta a las {{date}}",
     "oldest": "Pendiente más antiguo desde {{date}}.",
     "empty": "No se encontraron registros.",
     "previous": "Anterior",
@@ -301,6 +300,9 @@
     "eventType": "Tipo de evento",
     "httpCode": "HTTP",
     "changes": "Cambios",
-    "revision": "Versión {{id}} · Operador {{operator}}"
+    "revision": "Versión {{id}} · Operador {{operator}}",
+    "filters": "Filtros",
+    "showMetrics": "Más métricas",
+    "hideMetrics": "Menos métricas"
   }
 }

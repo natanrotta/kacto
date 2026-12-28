@@ -6,7 +6,10 @@ import { emailTemplatePath } from "@/modules/email-marketing";
 import { pipelinePath } from "@/modules/pipeline";
 
 /** Where a piece is in the app once it is in the account. */
-export function partPath({ type, id }: MarketplacePart): string | null {
+export function partPath({
+  type,
+  id,
+}: Pick<MarketplacePart, "id" | "type">): string | null {
   if (id === undefined) return null;
   switch (type) {
     case "pipeline":

@@ -11,7 +11,10 @@ import {
   FiUsers,
   FiBriefcase,
 } from "@/shared/components/icons";
-import { EmptyState } from "@/shared/components/ui/EmptyState";
+import {
+  EmptyState,
+  SearchEmptyState,
+} from "@/shared/components/ui/EmptyState";
 import { AppModal } from "@/shared/components/ui/AppModal";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { ToneTile } from "@/shared/components/ui/ToneTile";
@@ -76,6 +79,7 @@ export function LinkTemplateModal({
       size="md"
       maxW="560px"
       scrollBehavior="inside"
+      isBodyFill
       isLocked={isLoading}
       primaryActionLabel={
         empty
@@ -95,9 +99,9 @@ export function LinkTemplateModal({
       isPrimaryLoading={isLoading}
       onPrimaryAction={() => (createFirst ? openEditor() : onLink(picked))}
     >
-      <Stack gap="3" inert={isLoading}>
+      <Stack gap="3" minH="0" inert={isLoading}>
         {!empty ? (
-          <>
+          <Stack flexShrink={0} gap="3">
             {available.length > 0 || search ? (
               <FilterBar
                 searchValue={search}
@@ -123,50 +127,62 @@ export function LinkTemplateModal({
                 {t("record.create")}
               </Button>
             </Flex>
-          </>
+          </Stack>
         ) : null}
-        {query.isPending ? (
-          <Stack gap="2" aria-hidden>
-            <Skeleton h="14" />
-            <Skeleton h="14" />
-          </Stack>
-        ) : query.isError ? (
-          <Stack align="center" py="5">
-            <Text fontSize="sm" color="text.secondary">
-              {t("loadError.title")}
-            </Text>
-            <Button
+        <Stack
+          minH={0}
+          overflowY="auto"
+          overscrollBehavior="contain"
+          p="1"
+          m="-1"
+          data-cy="template-choice-scroll"
+        >
+          {query.isPending ? (
+            <Stack gap="2" aria-hidden>
+              <Skeleton h="14" />
+              <Skeleton h="14" />
+            </Stack>
+          ) : query.isError ? (
+            <Stack align="center" py="5">
+              <Text fontSize="sm" color="text.secondary">
+                {t("loadError.title")}
+              </Text>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void query.refetch()}
+              >
+                {t("loadError.retry")}
+              </Button>
+            </Stack>
+          ) : empty ? (
+            <EmptyState
               size="sm"
-              variant="outline"
-              onClick={() => void query.refetch()}
-            >
-              {t("loadError.retry")}
-            </Button>
-          </Stack>
-        ) : empty ? (
-          <EmptyState
-            size="sm"
-            icon={FiLink}
-            title={t(usable.length ? "record.noneToLink" : "panel.empty.title")}
-            description={t("record.createHint")}
-          />
-        ) : !offered.length ? (
-          <Text py="6" fontSize="sm" color="text.muted" textAlign="center">
-            {t("panel.noResults")}
-          </Text>
-        ) : (
-          <Stack gap="2" role="group" aria-label={t("record.templates")}>
-            {offered.map((template) => (
-              <TemplateChoice
-                key={template.id}
-                template={template}
-                selected={picked.includes(template.id)}
-                full={isFull}
-                onToggle={() => toggle(template.id)}
-              />
-            ))}
-          </Stack>
-        )}
+              icon={FiLink}
+              title={t(
+                usable.length ? "record.noneToLink" : "panel.empty.title",
+              )}
+              description={t("record.createHint")}
+            />
+          ) : !offered.length ? (
+            <SearchEmptyState
+              title={t("panel.noResults")}
+              onClear={() => setSearch("")}
+            />
+          ) : (
+            <Stack gap="2" role="group" aria-label={t("record.templates")}>
+              {offered.map((template) => (
+                <TemplateChoice
+                  key={template.id}
+                  template={template}
+                  selected={picked.includes(template.id)}
+                  full={isFull}
+                  onToggle={() => toggle(template.id)}
+                />
+              ))}
+            </Stack>
+          )}
+        </Stack>
       </Stack>
     </AppModal>
   );

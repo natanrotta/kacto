@@ -1,5 +1,6 @@
 import type {
   AvatarRef,
+  DeviceType,
   ContactEmailFilter,
   ContactSource,
   TagMatch,
@@ -96,6 +97,11 @@ export interface ContactAudienceMember {
  */
 export interface IContactsRepository {
   list(accountId: string, filter: ContactFilter): Promise<ContactPage>;
+  findAvatarSources(
+    accountId: string,
+    ids: string[],
+    channels: DeviceType[],
+  ): Promise<{ contactId: string; chatId: string; key: string }[]>;
   findById(accountId: string, id: string): Promise<Contact | null>;
   /** The live contact an import line is about: the one with the e-mail, else
    *  the one with the phone. A deleted one is nobody's: the line creates a new

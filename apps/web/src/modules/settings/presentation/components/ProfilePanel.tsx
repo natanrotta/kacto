@@ -36,6 +36,9 @@ export function ProfilePanel({ user }: ProfilePanelProps) {
   const link = usePasswordLink();
   const [isGalleryOpen, setGalleryOpen] = useState(false);
   const isAvatarBusy = saveAvatar.isPending;
+  const editAvatar = () => {
+    if (!isAvatarBusy) setGalleryOpen(true);
+  };
   // `null` while untouched: then the field follows the saved name.
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? user.name;
@@ -70,7 +73,12 @@ export function ProfilePanel({ user }: ProfilePanelProps) {
           pb="4"
           mt="-58px"
         >
-          <ProfileAvatar user={user} />
+          <ProfileAvatar
+            user={user}
+            onClick={editAvatar}
+            label={t("profile.avatar.choose")}
+            busy={isAvatarBusy}
+          />
           <Flex direction="column" flex="1" minW={0} pb={{ md: 2 }}>
             <Text
               fontSize="xl"
@@ -94,9 +102,7 @@ export function ProfilePanel({ user }: ProfilePanelProps) {
             aria-busy={isAvatarBusy}
             aria-disabled={isAvatarBusy || undefined}
             cursor={isAvatarBusy ? "progress" : undefined}
-            onClick={() => {
-              if (!isAvatarBusy) setGalleryOpen(true);
-            }}
+            onClick={editAvatar}
             data-cy="profile-avatar-change"
           >
             {isAvatarBusy ? (

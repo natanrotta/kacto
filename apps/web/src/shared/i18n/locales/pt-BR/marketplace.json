@@ -1,10 +1,16 @@
 {
   "page": {
     "title": "Marketplace",
-    "description": "Modelos prontos para aplicar na sua conta com um clique.",
     "search": "Buscar modelo",
-    "area": "Área",
-    "kinds": "Tipos de modelo"
+    "kinds": "Módulos",
+    "all": "Todos",
+    "catalog": "Todos os modelos",
+    "library": "Modelos instalados",
+    "explore": "Explorar",
+    "installed": "Instalados",
+    "modelCount_one": "{{count}} modelo",
+    "modelCount_other": "{{count}} modelos",
+    "modelCount_zero": "{{count}} modelos"
   },
   "kinds": {
     "kits": "Kits por processo",
@@ -16,7 +22,7 @@
     "agents": "Agentes"
   },
   "areas": {
-    "all": "Todas as áreas",
+    "all": "Todas as categorias",
     "sales": "Vendas",
     "service": "Atendimento",
     "postSale": "Pós-venda",
@@ -32,31 +38,20 @@
     "open": "Abrir {{name}}",
     "applied": "Aplicado em {{date}}",
     "appliedBy": "Aplicado em {{date}} por {{name}}",
-    "lostReasons_zero": "Nenhum motivo de perda",
-    "lostReasons_one": "{{count}} motivo de perda",
-    "lostReasons_other": "{{count}} motivos de perda",
-    "fieldTemplates_zero": "Nenhum modelo de campos",
-    "fieldTemplates_one": "{{count}} modelo de campos",
-    "fieldTemplates_other": "{{count}} modelos de campos",
-    "tags_zero": "Nenhuma etiqueta",
-    "tags_one": "{{count}} etiqueta",
-    "tags_other": "{{count}} etiquetas",
-    "emails_zero": "Nenhum e-mail",
-    "emails_one": "{{count}} e-mail",
-    "emails_other": "{{count}} e-mails",
-    "agents_zero": "Nenhum agente",
-    "agents_one": "{{count}} agente",
-    "agents_other": "{{count}} agentes"
+    "preview": "Ver prévia",
+    "install": "Instalar",
+    "installModel": "Instalar {{name}}",
+    "installed": "Instalado",
+    "details": "Ver detalhes"
   },
   "modal": {
     "title": "Modelo",
-    "choose": "Escolha o que entra na sua conta:",
-    "applied": "Pronto. Isto já está na sua conta:",
+    "choose": "Escolha o que entra na sua conta",
+    "applied": "Instalação concluída",
     "reuseHint": "O que já existe é usado como está, sem mudar nada.",
     "apply": "Aplicar",
     "close": "Fechar",
-    "done": "Modelo aplicado na sua conta",
-    "nothingNew": "Tudo já existia na sua conta",
+    "nothingNew": "Modelo instalado com os itens que já existiam na conta",
     "seePipeline": "Abrir pipeline",
     "seeFields": "Abrir modelo de campos",
     "seeTags": "Ver etiquetas",
@@ -67,14 +62,22 @@
     "all": "Marcar tudo",
     "none": "Desmarcar tudo",
     "allOf": "Marcar tudo: {{section}}",
-    "noneOf": "Desmarcar tudo: {{section}}"
+    "noneOf": "Desmarcar tudo: {{section}}",
+    "preview": "Prévia",
+    "setup": "Configurar instalação",
+    "backToSetup": "Voltar aos ajustes",
+    "included": "Conteúdo do modelo",
+    "selected_one": "{{count}} item selecionado",
+    "selected_other": "{{count}} itens selecionados"
   },
   "pipeline": {
     "name": "Nome da pipeline",
     "group": "Grupo",
     "stages": "Etapas",
     "nameTaken": "Já existe uma pipeline com esse nome.",
-    "serviceHint": "No atendimento, ganho quer dizer resolvido, e perdido quer dizer encerrado sem solução."
+    "serviceHint": "No atendimento, ganho quer dizer resolvido, e perdido quer dizer encerrado sem solução.",
+    "defaultGroup": "Grupo padrão",
+    "groupError": "Não foi possível carregar os grupos."
   },
   "fields": {
     "name": "Nome do modelo",
@@ -140,7 +143,8 @@
     "hide": "Fechar",
     "hideOne": "Fechar {{name}}",
     "hint": "Troque os textos entre colchetes e os links antes de enviar.",
-    "seriesHint": "Os dias são uma sugestão: a sequência não é enviada sozinha. Crie uma campanha para cada e-mail."
+    "seriesHint": "Os dias são uma sugestão: a sequência não é enviada sozinha. Crie uma campanha para cada e-mail.",
+    "nameTaken": "Já existe um template de e-mail com esse nome."
   },
   "agents": {
     "name": "Nome do agente",
@@ -204,7 +208,8 @@
       "give_other": "Estes agentes não pegam sozinhos o que está sem responsável: {{names}}. Escolha cada um como responsável no negócio, na conversa ou no webhook de entrada.",
       "schedule_one": "Agende no seu programa de IA o horário de {{names}}.",
       "schedule_other": "Agende no seu programa de IA os horários de: {{names}}."
-    }
+    },
+    "nameTaken": "Já existe um agente com esse nome."
   },
   "sections": {
     "pipeline": "Pipelines",
@@ -244,5 +249,30 @@
   "notFound": {
     "title": "Modelo não encontrado",
     "description": "Ele pode ter saído do catálogo. Feche e escolha outro."
+  },
+  "featured": {
+    "title": "Kit em destaque",
+    "open": "Conhecer kit",
+    "next": "Próximo destaque",
+    "previous": "Destaque anterior"
+  },
+  "library": {
+    "empty": "Nenhum modelo instalado",
+    "hint": "Os modelos que sua equipe instalar pelo marketplace vão aparecer aqui."
+  },
+  "types": {
+    "kits": "Kit",
+    "pipeline": "Pipeline",
+    "agents": "Agente de IA",
+    "customFields": "Campos personalizados",
+    "tags": "Etiquetas",
+    "emails": "E-mail",
+    "lostReasons": "Motivos de perda"
+  },
+  "uninstall": {
+    "action": "Desinstalar",
+    "title": "Desinstalar {{name}}?",
+    "description": "O modelo sairá de Instalados para toda a conta. Todos os itens e dados continuarão disponíveis nos seus módulos.",
+    "done": "Modelo desinstalado. Seus dados foram mantidos."
   }
 }

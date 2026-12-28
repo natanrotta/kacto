@@ -1,3 +1,4 @@
+import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import {
   SYSTEM_ORIGIN,
   userOrigin,
@@ -476,6 +477,44 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     ).toBe(1);
     expect(await contacts.bulkDelete(accountId, ids, SYSTEM_ORIGIN)).toBe(2);
     expect(await contacts.findById(otherId, theirs.id)).toBeTruthy();
+  });
+
+  it("uses a live chat of this seat for the matching contact, never another person with the same name", async () => {
+    const first = await create("Ana", "ana@x.com");
+    const second = await create("Ana", "other@x.com");
+    const device = await prisma.device.create({
+      data: { account_id: accountId, name: "d", signing_secret: "s" },
+    });
+    const chat = await prisma.chat.create({
+      data: {
+        account_id: accountId,
+        device_id: device.id,
+        jid: "1@lid",
+        contact_id: first.id,
+      },
+    });
+    await prisma.contact.update({
+      where: { id: first.id },
+      data: {
+        avatar_key: "avatars/hidden/version",
+        avatar_checked_at: new Date(),
+      },
+    });
+    const service = new ContactAvatarsUseCase(contacts);
+    const page = [second.toJSON(), first.toJSON()];
+    const result = await service.execute(accountId, page, ["WHATSAPP"]);
+    expect(result[0]).toEqual(page[0]);
+    expect(result[1]).toEqual({
+      ...page[1],
+      avatarUrl: `/media/avatars/${chat.id}?v=version`,
+    });
+    expect(await service.execute(otherId, page, ["WHATSAPP"])).toEqual(page);
+    expect(await service.execute(accountId, page, ["INSTAGRAM"])).toEqual(page);
+    await prisma.chat.update({
+      where: { id: chat.id },
+      data: { deleted_at: new Date() },
+    });
+    expect(await service.execute(accountId, page, ["WHATSAPP"])).toEqual(page);
   });
 
   it("deletes a contact's chats with it, and only those", async () => {

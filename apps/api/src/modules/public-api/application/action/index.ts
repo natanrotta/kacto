@@ -4,6 +4,7 @@ import { CONTACTS_ACTIONS } from "./contacts.action";
 import { CONVERSATIONS_ACTIONS } from "./conversations.action";
 import { DEALS_ACTIONS } from "./deals.action";
 import { EMAIL_ACTIONS } from "./email.action";
+import { MARKETPLACE_ACTIONS } from "./marketplace.action";
 import { SCHEDULED_MESSAGES_ACTIONS } from "./scheduled-messages.action";
 
 /** Every write an agent can ask for, in the order of the policy screen. */
@@ -14,4 +15,5 @@ export const AGENT_ACTIONS: readonly AgentAction[] = [
   ...DEALS_ACTIONS,
   ...EMAIL_ACTIONS,
   ...CHANNELS_ACTIONS,
+  ...MARKETPLACE_ACTIONS,
 ];

@@ -35,4 +35,10 @@ marketplaceRoutes.post(
   asyncHandler(controller.apply.bind(controller)),
 );
 
+marketplaceRoutes.delete(
+  "/models/:key/installation",
+  validateRequest({ params: MarketplaceModelParamSchema }),
+  asyncHandler(controller.uninstall.bind(controller)),
+);
+
 export { marketplaceRoutes };

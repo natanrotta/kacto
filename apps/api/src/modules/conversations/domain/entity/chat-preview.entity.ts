@@ -1,3 +1,4 @@
+import { chatAvatarUrl } from "@shared/util/chat-avatar-url";
 import type {
   AvatarRef,
   ChatPreviewDTO,
@@ -76,20 +77,14 @@ export class ChatPreview {
     return this.chat.assignee;
   }
 
-  /** The path of the photo. It changes with the photo, whose key ends in a
-   *  new id, so a browser never shows an old one from its cache. */
-  private get avatarUrl(): string | null {
-    if (!this.avatarKey) return null;
-    const version = this.avatarKey.split("/").at(-1) ?? "";
-    return `/media/avatars/${this.chat.id}?v=${encodeURIComponent(version)}`;
-  }
-
   public toJSON(): ChatPreviewDTO {
     const last = this.lastMessage;
     return {
       ...this.chat.toJSON(),
       deviceId: this.chat.deviceId,
-      avatarUrl: this.avatarUrl,
+      avatarUrl: this.avatarKey
+        ? chatAvatarUrl(this.chat.id, this.avatarKey)
+        : null,
       avatarRef: this.avatarRef,
       waitingSince: this.inbox.waitingSince?.toISOString() ?? null,
       hasPostMessages: this.inbox.hasPostMessages,

@@ -1,10 +1,16 @@
 {
   "page": {
     "title": "Marketplace",
-    "description": "Ready-made models to apply to your account in one click.",
     "search": "Search models",
-    "area": "Area",
-    "kinds": "Kinds of model"
+    "kinds": "Modules",
+    "all": "All",
+    "catalog": "All models",
+    "library": "Installed models",
+    "explore": "Explore",
+    "installed": "Installed",
+    "modelCount_one": "{{count}} model",
+    "modelCount_other": "{{count}} models",
+    "modelCount_zero": "{{count}} models"
   },
   "kinds": {
     "kits": "Kits by process",
@@ -16,7 +22,7 @@
     "agents": "Agents"
   },
   "areas": {
-    "all": "All areas",
+    "all": "All categories",
     "sales": "Sales",
     "service": "Support",
     "postSale": "Post-sale",
@@ -32,31 +38,20 @@
     "open": "Open {{name}}",
     "applied": "Applied on {{date}}",
     "appliedBy": "Applied on {{date}} by {{name}}",
-    "lostReasons_zero": "No lost reasons",
-    "lostReasons_one": "{{count}} lost reason",
-    "lostReasons_other": "{{count}} lost reasons",
-    "fieldTemplates_zero": "No field templates",
-    "fieldTemplates_one": "{{count}} field template",
-    "fieldTemplates_other": "{{count}} field templates",
-    "tags_zero": "No tags",
-    "tags_one": "{{count}} tag",
-    "tags_other": "{{count}} tags",
-    "emails_zero": "No e-mails",
-    "emails_one": "{{count}} e-mail",
-    "emails_other": "{{count}} e-mails",
-    "agents_zero": "No agents",
-    "agents_one": "{{count}} agent",
-    "agents_other": "{{count}} agents"
+    "preview": "Preview",
+    "install": "Install",
+    "installModel": "Install {{name}}",
+    "installed": "Installed",
+    "details": "View details"
   },
   "modal": {
     "title": "Model",
-    "choose": "Choose what goes into your account:",
-    "applied": "Done. This is now in your account:",
+    "choose": "Choose what to add to your account",
+    "applied": "Installation complete",
     "reuseHint": "What you already have is used as it is, unchanged.",
     "apply": "Apply",
     "close": "Close",
-    "done": "Model applied to your account",
-    "nothingNew": "Your account already had everything",
+    "nothingNew": "Model installed using existing items in your account",
     "seePipeline": "Open pipeline",
     "seeFields": "Open field template",
     "seeTags": "See tags",
@@ -67,14 +62,22 @@
     "all": "Select all",
     "none": "Clear all",
     "allOf": "Select all: {{section}}",
-    "noneOf": "Clear all: {{section}}"
+    "noneOf": "Clear all: {{section}}",
+    "preview": "Preview",
+    "setup": "Configure installation",
+    "backToSetup": "Back to setup",
+    "included": "Model contents",
+    "selected_one": "{{count}} item selected",
+    "selected_other": "{{count}} items selected"
   },
   "pipeline": {
     "name": "Pipeline name",
     "group": "Group",
     "stages": "Stages",
     "nameTaken": "There is already a pipeline with this name.",
-    "serviceHint": "In support, won means solved, and lost means closed without a solution."
+    "serviceHint": "In support, won means solved, and lost means closed without a solution.",
+    "defaultGroup": "Default group",
+    "groupError": "Could not load groups."
   },
   "fields": {
     "name": "Template name",
@@ -140,7 +143,8 @@
     "hide": "Close",
     "hideOne": "Close {{name}}",
     "hint": "Replace the texts between square brackets and the links before you send it.",
-    "seriesHint": "The days are a suggestion: the sequence is not sent by itself. Create a campaign for each e-mail."
+    "seriesHint": "The days are a suggestion: the sequence is not sent by itself. Create a campaign for each e-mail.",
+    "nameTaken": "An email template with this name already exists."
   },
   "agents": {
     "name": "Agent name",
@@ -204,7 +208,8 @@
       "give_other": "These agents do not pick up by themselves what is not assigned to anyone: {{names}}. Set each one as the assignee of the deal, of the chat or of the inbound webhook.",
       "schedule_one": "Schedule the time of {{names}} in your AI app.",
       "schedule_other": "Schedule the times of these in your AI app: {{names}}."
-    }
+    },
+    "nameTaken": "An agent with this name already exists."
   },
   "sections": {
     "pipeline": "Pipelines",
@@ -244,5 +249,30 @@
   "notFound": {
     "title": "Model not found",
     "description": "It may have left the catalog. Close this and choose another."
+  },
+  "featured": {
+    "title": "Featured kit",
+    "open": "Explore kit",
+    "next": "Next featured kit",
+    "previous": "Previous featured kit"
+  },
+  "library": {
+    "empty": "No models installed",
+    "hint": "Models your team installs from the marketplace will appear here."
+  },
+  "types": {
+    "kits": "Kit",
+    "pipeline": "Pipeline",
+    "agents": "AI agent",
+    "customFields": "Custom fields",
+    "tags": "Tags",
+    "emails": "Email",
+    "lostReasons": "Lost reasons"
+  },
+  "uninstall": {
+    "action": "Uninstall",
+    "title": "Uninstall {{name}}?",
+    "description": "This model will leave Installed for the whole account. All items and data will remain available in their modules.",
+    "done": "Model uninstalled. Your data was kept."
   }
 }

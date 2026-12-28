@@ -83,6 +83,7 @@ const STRUCTURE: AiActionKind[] = [
   "remove_deal",
   "edit_stages",
   "create_pipe",
+  "apply_model",
   "disconnect_device",
   "webhooks",
 ];

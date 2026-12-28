@@ -9,6 +9,15 @@ import {
 } from "./pipeline-group.dto";
 
 describe("CreatePipelineGroupDTOSchema", () => {
+  it.each(["🦄", "👩🏽‍💻", "🇧🇷", "🧑‍🧑‍🧒‍🧒", "🏳️‍🌈", "1️⃣"])(
+    "accepts %s outside the preset grid",
+    (emoji) => {
+      const input = { name: "Vendas", color: "blue", emoji };
+      expect(CreatePipelineGroupDTOSchema.parse(input)).toEqual(input);
+      expect(UpdatePipelineGroupDTOSchema.parse({ emoji })).toEqual({ emoji });
+    },
+  );
+
   it("trims the name", () => {
     expect(
       CreatePipelineGroupDTOSchema.parse({
@@ -23,7 +32,9 @@ describe("CreatePipelineGroupDTOSchema", () => {
     { name: " ", color: "blue", emoji: "🚀" },
     { name: "x".repeat(61), color: "blue", emoji: "🚀" },
     { name: "Vendas", color: "orange", emoji: "🚀" },
-    { name: "Vendas", color: "blue", emoji: "🦄" },
+    { name: "Vendas", color: "blue", emoji: "🦄🚀" },
+    { name: "Vendas", color: "blue", emoji: "oi" },
+    { name: "Vendas", color: "blue", emoji: "1" },
     { name: "Vendas", color: "blue" },
     { name: "Vendas", color: "blue", emoji: "🚀", isDefault: true },
   ])("refuses %j", (body) => {

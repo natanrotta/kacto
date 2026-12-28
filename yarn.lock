@@ -4911,6 +4911,13 @@ electron-to-chromium@^1.5.263:
   resolved "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.302.tgz"
   integrity sha512-sM6HAN2LyK82IyPBpznDRqlTQAtuSaO+ShzFiWTvoMJLHyZ+Y39r8VMfHzwbU8MVBzQ4Wdn85+wlZl2TLGIlwg==
 
+emoji-picker-react@^5.8.0:
+  version "5.8.0"
+  resolved "https://registry.npmjs.org/emoji-picker-react/-/emoji-picker-react-5.8.0.tgz#bc760857f9702ebc928e498b731d310777d2ef00"
+  integrity sha512-YTpTC30Du+cyLhEmrlG5Maj86FtuaB+PEgdFJEezGh+LEacQ+NXH4Lxg4V6GqT4w22b1FpUvygqnBmEm4E8cQw==
+  dependencies:
+    shipstyles "^1.1.0"
+
 emoji-regex@^10.3.0:
   version "10.6.0"
   resolved "https://registry.npmjs.org/emoji-regex/-/emoji-regex-10.6.0.tgz"
@@ -8652,6 +8659,11 @@ shell-quote@1.8.3:
   version "1.8.3"
   resolved "https://registry.yarnpkg.com/shell-quote/-/shell-quote-1.8.3.tgz#55e40ef33cf5c689902353a3d8cd1a6725f08b4b"
   integrity sha512-ObmnIF4hXNg1BqhnHmgbDETF8dLPCggZWBjkQfhZpbszZnYur5DUljTcCHii5LC3J5E0yeO/1LIMyH+UvHQgyw==
+
+shipstyles@^1.1.0:
+  version "1.1.0"
+  resolved "https://registry.npmjs.org/shipstyles/-/shipstyles-1.1.0.tgz#888d8686fedbbb9bf161961a6fe2f7699c448667"
+  integrity sha512-q28L583rftUvR99w7c9hDY1MsYMz0M8EYXSOS6C/S7sdjcqF5AbCGPqrVJ6yISEpBdHMOxAjvx3WNVMWUWaiTA==
 
 side-channel-list@^1.0.0:
   version "1.0.0"

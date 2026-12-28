@@ -44,10 +44,10 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
     return Math.max(-1, ...inGroup.map((row) => row.position)) + 1;
   }
 
-  async listNames(accountId: string): Promise<string[]> {
+  async listNames(accountId: string): Promise<{ id: string; name: string }[]> {
     return [...this.rows.values()]
       .filter((row) => row.accountId === accountId)
-      .map(({ name }) => name);
+      .map(({ id, name }) => ({ id, name }));
   }
 
   async listSummaries(accountId: string): Promise<PipelineSummary[]> {

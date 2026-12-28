@@ -11,4 +11,5 @@ export interface MarketplaceRepository {
   /** One model, and what applying it would do now. */
   get(key: string, signal?: AbortSignal): Promise<MarketplaceModelDetail>;
   apply(key: string, input: ApplyModelInput): Promise<MarketplaceApplication>;
+  uninstall(key: string): Promise<void>;
 }

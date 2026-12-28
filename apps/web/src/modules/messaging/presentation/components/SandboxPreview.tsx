@@ -1,3 +1,4 @@
+import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { Box, Button, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -158,9 +159,11 @@ export const SandboxPreview = memo(function SandboxPreview({
       >
         <ChatDaySeparator label={t("preview.today")} />
         {items.length === 0 ? (
-          <Text alignSelf="center" mt="60px" fontSize="sm" color="chat.meta">
-            {t("preview.empty")}
-          </Text>
+          <EmptyState
+            size="sm"
+            icon={FiSmartphone}
+            title={t("preview.empty")}
+          />
         ) : (
           items.map((item, index) => (
             <PreviewBubble

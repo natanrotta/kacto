@@ -118,6 +118,8 @@ export interface ContactDTO {
   /** The person's Instagram username, without the `@`, when a conversation
    *  on Instagram made it known. Read only. */
   instagramUsername: string | null;
+  /** Dashboard only. A versioned photo from a conversation visible to this seat. */
+  avatarUrl?: string;
   /** The illustration shown when there is no photo. Drawn at random when the
    *  contact is created; the user may pick another one. */
   avatarRef: AvatarRef;

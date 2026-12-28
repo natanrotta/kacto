@@ -19,7 +19,7 @@ function mockReqRes(overrides: Partial<Request> = {}) {
     ...overrides,
   } as unknown as Request;
   const json = vi.fn();
-  const status = vi.fn().mockReturnValue({ json });
+  const status = vi.fn().mockReturnValue({ json, send: vi.fn() });
   return { req, res: { status } as unknown as Response, status, json };
 }
 
@@ -37,6 +37,7 @@ describe("MarketplaceController", () => {
       "acc-1",
       active,
       "tags-origem",
+      { includeInstallation: true },
     );
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({ ok: true, data: { models: [] } });
@@ -56,6 +57,13 @@ describe("MarketplaceController", () => {
       userId: "u-1",
     });
     expect(status).toHaveBeenCalledWith(201);
+  });
+
+  it("uninstalls for the current account without accepting an account id from the caller", async () => {
+    const { req, res, status } = mockReqRes({ body: { accountId: "other" } });
+    await controller.uninstall(req, res);
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", active, "tags-origem");
+    expect(status).toHaveBeenCalledWith(204);
   });
 
   it("refuses a session with no active seat", async () => {

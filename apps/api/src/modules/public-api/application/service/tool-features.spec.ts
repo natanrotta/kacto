@@ -45,6 +45,29 @@ describe("MCP feature coverage", () => {
       ),
     ).toBe(false);
   });
+  it("offers the marketplace to who may apply some kind of model", () => {
+    const offered = (...keys: string[]) =>
+      [
+        allowsTool(
+          ["PUBLIC_API", "MCP", ...keys],
+          "marketplace_models_get",
+          true,
+        ),
+        allowsTool(
+          ["PUBLIC_API", "MCP", ...keys],
+          "marketplace_models_apply",
+          false,
+        ),
+      ].join();
+    for (const key of ["PIPELINE", "CONTACTS", "TAGS", "EMAIL_MARKETING"]) {
+      expect(offered(key)).toBe("true,false");
+      expect(offered(key, "AI_ACTIONS")).toBe("true,true");
+    }
+    // The agents of the catalog are only for an ADMIN, on the dashboard.
+    expect(offered("AI_ACTIONS")).toBe("false,false");
+    expect(offered("INBOX", "AI_ACTIONS")).toBe("false,false");
+  });
+
   it("offers the log to who reads any module it tells about", () => {
     const base = ["PUBLIC_API", "MCP"];
     for (const key of ["CONTACTS", "PIPELINE", "INBOX", "AI_ACTIONS"])

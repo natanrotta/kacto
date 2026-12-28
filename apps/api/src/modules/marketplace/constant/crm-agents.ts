@@ -70,7 +70,7 @@ export const CRM_AGENTS: ReadyAgent[] = [
     goal: "Chegar à estrutura mais simples que funcione, não à mais completa.",
     steps: [
       "Pergunte como o trabalho acontece hoje, do primeiro contato até o fim, com um exemplo real.",
-      "Veja o que a conta já tem. Prefira ajustar a criar.",
+      "Veja o que a conta já tem e se um modelo pronto do marketplace já resolve. Prefira ajustar a criar.",
       "Proponha a pipeline com no máximo sete etapas. Cada etapa deve ser um fato, não uma intenção.",
       "Proponha só os campos que alguém vai usar para decidir algo.",
       "Mostre a proposta inteira em uma lista e espere o sim antes de pedir a criação.",

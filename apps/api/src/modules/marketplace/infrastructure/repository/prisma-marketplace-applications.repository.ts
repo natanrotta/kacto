@@ -1,7 +1,12 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { retryDeadlock, withBulkItem } from "@core/database/transaction";
+import {
+  bulkClient,
+  retryDeadlock,
+  withBulkItem,
+} from "@core/database/transaction";
+import { ConflictError, ErrorCodes } from "@shared/error";
 import {
   Prisma,
   type marketplace_application as ApplicationRow,
@@ -16,6 +21,11 @@ import type {
   LastApplication,
 } from "@modules/marketplace/domain/repository/marketplace-applications-repository.interface";
 
+// Two different kits may share pieces. Resolve and write their names in order
+// within an account, without blocking installations on other accounts.
+const lockCatalog = (tx: Prisma.TransactionClient, accountId: string) =>
+  tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`marketplace:${accountId}`}, 0))`;
+
 @injectable()
 export class PrismaMarketplaceApplicationsRepository implements IMarketplaceApplicationsRepository {
   private toEntity(row: ApplicationRow): MarketplaceApplication {
@@ -23,6 +33,7 @@ export class PrismaMarketplaceApplicationsRepository implements IMarketplaceAppl
       id: row.id,
       modelKey: row.model_key,
       createdAt: row.created_at,
+      uninstalledAt: row.uninstalled_at,
       parts: row.parts as unknown as AppliedPart[],
     });
   }
@@ -35,8 +46,8 @@ export class PrismaMarketplaceApplicationsRepository implements IMarketplaceAppl
         SELECT DISTINCT ON (a.model_key) a.model_key, a.created_at, u.name
         FROM marketplace_application a
         LEFT JOIN "user" u ON u.id = a.user_id AND u.deleted_at IS NULL
-        WHERE a.account_id = ${accountId}
-        ORDER BY a.model_key, a.created_at DESC`;
+        WHERE a.account_id = ${accountId} AND a.uninstalled_at IS NULL
+        ORDER BY a.model_key, a.created_at DESC, a.id DESC`;
       return rows.map((row) => ({
         modelKey: row.model_key,
         at: row.created_at,
@@ -47,17 +58,66 @@ export class PrismaMarketplaceApplicationsRepository implements IMarketplaceAppl
     }
   }
 
+  async latest(
+    accountId: string,
+    modelKey: string,
+    includeInactive = false,
+  ): Promise<MarketplaceApplication | null> {
+    try {
+      const row = await bulkClient().marketplace_application.findFirst({
+        where: {
+          account_id: accountId,
+          model_key: modelKey,
+          ...(!includeInactive && { uninstalled_at: null }),
+        },
+        orderBy: [{ created_at: "desc" }, { id: "desc" }],
+      });
+      return row && this.toEntity(row);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async uninstall(accountId: string, modelKey: string): Promise<void> {
+    try {
+      await prisma.$transaction(async (tx) => {
+        await lockCatalog(tx, accountId);
+        // Older accounts may have applied the same model more than once.
+        await tx.marketplace_application.updateMany({
+          where: {
+            account_id: accountId,
+            model_key: modelKey,
+            uninstalled_at: null,
+          },
+          data: { uninstalled_at: new Date() },
+        });
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async applyOnce(
     request: ApplyRequest,
-    write: () => Promise<AppliedPart[]>,
+    write: (previous: AppliedPart[]) => Promise<AppliedPart[]>,
   ): Promise<MarketplaceApplication> {
     try {
-      const done = await this.find(request);
-      if (done) return done;
       return await retryDeadlock(() =>
         withBulkItem(async (tx) => {
-          // First the request: the same one at the same time waits here, on
-          // the unique, until this transaction ends.
+          await lockCatalog(tx, request.accountId);
+          const done = await this.find(request);
+          if (done) return done;
+          const previous = await this.latest(
+            request.accountId,
+            request.modelKey,
+            true,
+          );
+          if (previous?.active)
+            throw new ConflictError(
+              "Model already installed",
+              undefined,
+              ErrorCodes.MARKETPLACE_ALREADY_INSTALLED,
+            );
           const { id } = await tx.marketplace_application.create({
             data: {
               account_id: request.accountId,
@@ -68,7 +128,7 @@ export class PrismaMarketplaceApplicationsRepository implements IMarketplaceAppl
             },
             select: { id: true },
           });
-          const parts = await write();
+          const parts = await write(previous?.toJSON().parts ?? []);
           const row = await tx.marketplace_application.update({
             where: { id },
             data: { parts: parts as unknown as Prisma.InputJsonValue },
@@ -89,7 +149,7 @@ export class PrismaMarketplaceApplicationsRepository implements IMarketplaceAppl
   private async find(
     request: ApplyRequest,
   ): Promise<MarketplaceApplication | null> {
-    const row = await prisma.marketplace_application.findUnique({
+    const row = await bulkClient().marketplace_application.findUnique({
       where: {
         account_id_model_key_request_id: {
           account_id: request.accountId,

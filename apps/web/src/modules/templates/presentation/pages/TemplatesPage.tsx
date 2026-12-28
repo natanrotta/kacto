@@ -1,8 +1,10 @@
+import { RetryNotice } from "@/shared/components/ui/RetryNotice";
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useAuth } from "@/modules/auth";
 import { useCallback, useMemo, useState } from "react";
-import { Box, Button, Icon, useDisclosure } from "@chakra-ui/react";
+import { Box, Button, Flex, Icon, Text, useDisclosure } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ACCOUNT_TEMPLATES_LIMIT } from "@pingo/shared-types";
@@ -22,10 +24,9 @@ import {
 import { TableSkeleton } from "@/shared/components/skeletons/TableSkeleton";
 import { DeviceTypeIcon } from "@/shared/components/ui/DeviceTypeIcon";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
-import { FilterBar } from "@/shared/components/ui/FilterBar";
+import { PanelToolbar } from "@/shared/components/ui/PanelToolbar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
 import { Notice } from "@/shared/components/ui/Notice";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { Panel } from "@/shared/components/ui/Panel";
 import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
 import { useDebounce } from "@/shared/hooks/useDebounce";
@@ -234,15 +235,16 @@ export function TemplatesPage() {
   const renderBody = () => {
     if (catalogQuery.isLoading || !catalog) {
       return catalogQuery.isError ? (
-        <EmptyState
-          icon={FiFileText}
-          title={t("error.title")}
-          description={t("error.description")}
-          actionLabel={tc("actions.retry")}
-          actionDisabled={catalogWait || catalogQuery.isFetching}
-          onAction={() => void catalogQuery.refetch()}
-          size="sm"
-        />
+        <Box p="4">
+          {" "}
+          <RetryNotice
+            title={t("error.title")}
+            description={t("error.description")}
+            retryLabel={tc("actions.retry")}
+            disabled={catalogWait || catalogQuery.isFetching}
+            onRetry={() => void catalogQuery.refetch()}
+          />
+        </Box>
       ) : (
         <TableSkeleton rows={6} columns={5} />
       );
@@ -255,7 +257,6 @@ export function TemplatesPage() {
           description={t(isSyncing ? "empty.syncing" : "empty.description")}
           actionLabel={!admin || isSyncing ? undefined : t("sync.action")}
           onAction={startSync}
-          size="sm"
         />
       );
     }
@@ -283,14 +284,16 @@ export function TemplatesPage() {
     if (devices.length === 0) {
       // Not "you have no official device": only the list failed.
       return devicesQuery.isError ? (
-        <EmptyState
-          icon={FiFileText}
-          title={t("error.title")}
-          description={t("error.description")}
-          actionLabel={tc("actions.retry")}
-          actionDisabled={deviceWait || devicesQuery.isFetching}
-          onAction={() => void devicesQuery.refetch()}
-        />
+        <Box p="4">
+          {" "}
+          <RetryNotice
+            title={t("error.title")}
+            description={t("error.description")}
+            retryLabel={tc("actions.retry")}
+            disabled={deviceWait || devicesQuery.isFetching}
+            onRetry={() => void devicesQuery.refetch()}
+          />
+        </Box>
       ) : (
         <EmptyState
           icon={FiFileText}
@@ -303,69 +306,79 @@ export function TemplatesPage() {
     }
     const failedSync = catalog?.sync?.status === "FAILED" && !isSyncing;
     return (
-      <Panel
-        title={device?.name ?? t("filter.allDevices")}
-        icon={<DeviceTypeIcon type="WHATSAPP_OFFICIAL" boxSize={6} />}
-        description={
+      <>
+        <PanelToolbar
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={t("searchPlaceholder")}
+          searchLabel={t("searchLabel")}
+          layout={
+            <SegmentedControl
+              ariaLabel={t("layout.label")}
+              value={layout}
+              onChange={setLayout}
+              options={layoutOptions}
+            />
+          }
+        >
+          <FilterMenu
+            label={t("filter.device")}
+            icon={FiSmartphone}
+            value={deviceId ?? ALL}
+            allValue={ALL}
+            options={deviceOptions}
+            onChange={setDevice}
+            dataCy="templates-device-filter"
+          />
+          <FilterMenu
+            label={t("filter.statusLabel")}
+            icon={FiCircleDot}
+            value={status}
+            allValue={ALL}
+            options={statusOptions}
+            onChange={setStatus}
+            dataCy="templates-status-filter"
+          />
+          <FilterMenu
+            label={t("filter.category")}
+            icon={FiShapes}
+            value={category}
+            allValue={ALL}
+            options={categoryOptions}
+            onChange={setCategory}
+            dataCy="templates-category-filter"
+          />
+          <FilterMenu
+            label={t("filter.language")}
+            icon={FiLanguages}
+            value={language}
+            allValue={ALL}
+            options={languageOptions}
+            onChange={setLanguage}
+            dataCy="templates-language-filter"
+          />
+        </PanelToolbar>
+        <Flex
+          align="center"
+          gap="2"
+          wrap="wrap"
+          px="4"
+          py="2"
+          borderBottomWidth="1px"
+          borderColor="border.subtle"
+          fontSize="xs"
+          color="text.muted"
+        >
+          <DeviceTypeIcon type="WHATSAPP_OFFICIAL" boxSize={5} />
+          <Text as="h3" textStyle="label" color="text.primary" truncate>
+            {device?.name ?? t("filter.allDevices")}
+          </Text>
           <TemplateSyncLine
             sync={catalog?.sync ?? null}
             isSyncing={isSyncing}
-            onSync={admin ? startSync : undefined}
+            onSync={admin && all.length ? startSync : undefined}
           />
-        }
-        actions={
-          <>
-            <FilterMenu
-              label={t("filter.device")}
-              icon={FiSmartphone}
-              value={deviceId ?? ALL}
-              allValue={ALL}
-              options={deviceOptions}
-              onChange={setDevice}
-              dataCy="templates-device-filter"
-            />
-            <FilterMenu
-              label={t("filter.statusLabel")}
-              icon={FiCircleDot}
-              value={status}
-              allValue={ALL}
-              options={statusOptions}
-              onChange={setStatus}
-              dataCy="templates-status-filter"
-            />
-            <FilterMenu
-              label={t("filter.category")}
-              icon={FiShapes}
-              value={category}
-              allValue={ALL}
-              options={categoryOptions}
-              onChange={setCategory}
-              dataCy="templates-category-filter"
-            />
-            <FilterMenu
-              label={t("filter.language")}
-              icon={FiLanguages}
-              value={language}
-              allValue={ALL}
-              options={languageOptions}
-              onChange={setLanguage}
-              dataCy="templates-language-filter"
-            />
-            <Box ms="2.5">
-              <SegmentedControl
-                ariaLabel={t("layout.label")}
-                value={layout}
-                onChange={setLayout}
-                options={layoutOptions}
-              />
-            </Box>
-          </>
-        }
-        // Fills what the header leaves of the page; the table scrolls inside.
-        flexGrow={1}
-        flexBasis="0px"
-        minH="360px"
-      >
+        </Flex>
         {failedSync && (
           <Box px="4" pt="3">
             <Notice tone="error" title={t("sync.failed")}>
@@ -389,50 +402,33 @@ export function TemplatesPage() {
           </Box>
         )}
         {renderBody()}
-      </Panel>
+      </>
     );
   };
 
   return (
     <>
-      <PageHeader
-        icon={FiFileText}
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <>
-            <Box w={{ base: "full", md: "240px" }} role="search">
-              <FilterBar
-                size="sm"
-                searchValue={search}
-                onSearchChange={setSearch}
-                searchPlaceholder={t("searchPlaceholder")}
-                searchLabel={t("searchLabel")}
-              />
-            </Box>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={rules.onOpen}
-              aria-label={t("rules.title")}
-              aria-expanded={rules.open}
-            >
-              <Icon boxSize={3.5} aria-hidden>
-                <FiHelpCircle />
-              </Icon>
-              {t("rules.open")}
-            </Button>
-            <Button size="sm" onClick={handleNewTemplate}>
-              <Icon boxSize={3.5} aria-hidden>
-                <FiPlus />
-              </Icon>
-              {t("newTemplate")}
-            </Button>
-          </>
-        }
-      />
-
-      {renderContent()}
+      <SettingsHeader section="templates">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={rules.onOpen}
+          aria-label={t("rules.title")}
+          aria-expanded={rules.open}
+        >
+          <Icon boxSize={3.5} aria-hidden>
+            <FiHelpCircle />
+          </Icon>
+          {t("rules.open")}
+        </Button>
+        <Button size="sm" onClick={handleNewTemplate}>
+          <Icon boxSize={3.5} aria-hidden>
+            <FiPlus />
+          </Icon>
+          {t("newTemplate")}
+        </Button>
+      </SettingsHeader>
+      <Panel>{renderContent()}</Panel>
 
       <TemplateRulesDrawer isOpen={rules.open} onClose={rules.onClose} />
       {shown ? (

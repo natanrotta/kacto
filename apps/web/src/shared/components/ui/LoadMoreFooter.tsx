@@ -9,6 +9,8 @@ interface LoadMoreFooterProps {
   failed: boolean;
   retryAt?: number;
   onLoadMore: () => void;
+  /** For local batches, hide the button when automatic loading is available. */
+  hideButton?: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ export const LoadMoreFooter = memo(function LoadMoreFooter({
   isLoading,
   failed,
   retryAt = 0,
+  hideButton = false,
   onLoadMore,
 }: LoadMoreFooterProps) {
   const blocked = useRetryBlocked(failed ? retryAt : 0);
@@ -62,6 +65,15 @@ export const LoadMoreFooter = memo(function LoadMoreFooter({
       observer.disconnect();
     };
   }, [isLoading, failed]);
+
+  if (
+    hideButton &&
+    !failed &&
+    !isLoading &&
+    typeof IntersectionObserver !== "undefined"
+  ) {
+    return <Flex ref={ref} aria-hidden h="1px" />;
+  }
 
   return (
     <Flex ref={ref} justify="center" py="3" data-cy="contacts-load-more">

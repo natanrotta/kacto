@@ -4,7 +4,6 @@ import {
   type MarketplaceFieldRoomDTO,
   type MarketplaceFieldTemplateDTO,
   type MarketplacePartDTO,
-  MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
   MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
 } from "@pingo/shared-types";
@@ -19,7 +18,7 @@ import {
   fieldTemplatePart,
   type ModelContents,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { freeName } from "@modules/marketplace/util/free-name";
+import { matchPart } from "@modules/marketplace/util/match-part";
 
 const fieldsOf = ({ fields }: MarketplaceFieldTemplateDTO) =>
   fields.map(({ label, type, options = [] }) => ({
@@ -47,10 +46,6 @@ const roomOver = (existing: CustomFieldTemplateSummary[]) => {
   };
 };
 
-/** The custom fields of a model. When they are the model itself, always new
- *  ones under a free name; inside a kit, the ones the account has under the
- *  same name are reused as they are, an archived one too: its name is taken,
- *  and only the user brings it back to use. */
 @injectable()
 export class FieldTemplatePartsService {
   constructor(
@@ -83,7 +78,11 @@ export class FieldTemplatePartsService {
     });
     const isModel = contents.kind === "customFields";
     const parts: AppliedPart[] = [];
-    for (const { part, template, id } of this.match(contents, existing)) {
+    for (const { part, template, id } of this.match(
+      contents,
+      existing,
+      isModel ? chosen.name : undefined,
+    )) {
       if (id !== undefined) {
         parts.push({ ...part, id });
         continue;
@@ -104,23 +103,25 @@ export class FieldTemplatePartsService {
 
   /** Each template wanted with the one of the account it is, if any. */
   private match(
-    { kind, fieldTemplates }: ModelContents,
+    { previous, fieldTemplates }: ModelContents,
     existing: CustomFieldTemplateSummary[],
+    chosen?: string,
   ) {
-    const isModel = kind === "customFields";
-    const names = existing.map(({ name }) => name);
     return fieldTemplates.map((template) => {
       const { name, ...inside } = template;
       const key = fieldTemplatePart(name);
-      const found = isModel
-        ? undefined
-        : existing.find((each) => fieldTemplatePart(each.name) === key);
+      const found = matchPart(
+        existing,
+        previous,
+        "fieldTemplate",
+        key,
+        name,
+        chosen,
+      );
       const part: MarketplacePartDTO = {
         key,
         type: "fieldTemplate",
-        label: isModel
-          ? freeName(name, names, MAX_CUSTOM_TEMPLATE_NAME_LENGTH)
-          : (found?.name ?? name),
+        label: found?.name ?? name,
         ...inside,
         isNew: !found,
         ...(found?.isArchived && { isArchived: true as const }),

@@ -192,5 +192,8 @@
   "OAUTH_AGENT_UNAVAILABLE": "This agent cannot be used in this authorization",
   "OAUTH_GRANT_NOT_FOUND": "Authorization not found",
   "MARKETPLACE_MODEL_NOT_FOUND": "This model is no longer in the marketplace",
+  "MARKETPLACE_ALREADY_INSTALLED": "This model is already installed.",
+  "EMAIL_TEMPLATE_NAME_TAKEN": "An email template with this name already exists.",
+  "AGENT_NAME_TAKEN": "An agent with this name already exists.",
   "MARKETPLACE_NOTHING_TO_APPLY": "Choose at least one item to apply"
 }

@@ -1,4 +1,4 @@
-import { type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
 
@@ -36,7 +36,7 @@ export class KnowledgeBasePage {
   }
 
   rowByName(name: string) {
-    return this.page.getByRole("listitem").filter({ hasText: name });
+    return this.page.getByRole("row").filter({ hasText: name });
   }
 
   retryButton(name: string) {
@@ -51,11 +51,15 @@ export class KnowledgeBasePage {
   }
 
   private async chooseFile(button: Locator, file: Upload) {
+    await button.click();
+    const modal = this.page.getByRole("dialog");
     const [chooser] = await Promise.all([
       this.page.waitForEvent("filechooser"),
-      button.click(),
+      modal.getByTestId("knowledge-dropzone").click(),
     ]);
     await chooser.setFiles(file);
+    await modal.getByTestId("app-modal-primary").click();
+    await expect(modal).toBeHidden();
   }
 
   async upload(file: Upload) {

@@ -161,7 +161,7 @@ export function DealCreateModal({
             value={
               originGroup ? (
                 <>
-                  <GroupTile group={originGroup} size="lg" />
+                  <GroupTile group={originGroup} size="sm" />
                   <Flex minW={0} align="center" gap="2">
                     <Text fontSize="sm" fontWeight="semibold" color="text.primary" truncate>
                       {originName}

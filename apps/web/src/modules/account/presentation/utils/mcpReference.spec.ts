@@ -23,6 +23,7 @@ const tool: McpToolReferenceDTO = {
 describe("mcpReference", () => {
   it("groups a tool by its prefix", () => {
     expect(mcpGroupOf("pipeline_groups_create")).toBe("deals");
+    expect(mcpGroupOf("marketplace_models_apply")).toBe("account");
     expect(mcpGroupOf("pipelines_list")).toBe("deals");
     expect(mcpGroupOf("my_work")).toBe("account");
     expect(mcpGroupOf("work_next")).toBe("account");

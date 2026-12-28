@@ -15,6 +15,7 @@ const marketplace = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   apply: vi.fn(),
+  uninstall: vi.fn(),
 }));
 const pipeline = vi.hoisted(() => ({ listGroups: vi.fn() }));
 const active = vi.hoisted(() => ({ role: "ADMIN", features: ["CONTACTS"] }));
@@ -84,7 +85,7 @@ function Location() {
 const TAGS = { initialEntries: ["/marketplace?tab=tags"] };
 const openHeat = async () => {
   await userEvent.click(
-    await screen.findByRole("button", { name: "Abrir Temperatura" }),
+    await screen.findByRole("button", { name: "Instalar Temperatura" }),
   );
   const dialog = within(await screen.findByRole("dialog"));
   await dialog.findByText("Já existe");
@@ -108,25 +109,86 @@ beforeEach(() => {
 });
 
 describe("MarketplacePage", () => {
-  it("lists the models with what is inside and when each was applied", async () => {
-    renderWithProviders(<MarketplacePage />, TAGS);
-    expect(await screen.findByText("Temperatura")).toBeInTheDocument();
-    expect(screen.getByText("Convênio")).toBeInTheDocument();
+  it("shows the installation and asks for confirmation before uninstalling", async () => {
+    marketplace.get.mockResolvedValue({
+      model: clinic,
+      parts,
+      lastInstallation: {
+        appliedAt: clinic.lastApplied?.at,
+        items: [{ type: "tag", label: "Convênio", id: "t-1", isNew: true }],
+      },
+    });
+    renderWithProviders(<MarketplacePage />);
+    await userEvent.click(
+      await screen.findByRole("tab", { name: /Instalados.*1/ }),
+    );
+    expect(screen.queryByText("Temperatura")).toBeNull();
+    expect(screen.getByText("Instalado")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Abrir Clínica" }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
     expect(
-      screen.getByText("Aplicado em 20/12/2026 por Ana"),
-    ).toBeInTheDocument();
+      await dialog.findByRole("link", { name: "Convênio" }),
+    ).toHaveAttribute("href", "/contacts?manage=tags");
+    expect(dialog.queryByText("Frio")).toBeNull();
+    expect(
+      dialog.queryByRole("button", { name: /^Instalar|Aplicar/ }),
+    ).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Desinstalar" }));
+    const confirm = within(await screen.findByRole("alertdialog"));
+    expect(marketplace.uninstall).not.toHaveBeenCalled();
+    marketplace.list.mockResolvedValue({ models: [sale] });
+    marketplace.uninstall.mockResolvedValue(undefined);
+    await userEvent.click(confirm.getByRole("button", { name: "Desinstalar" }));
+    expect(await screen.findByText("Nenhum modelo instalado")).toBeVisible();
+    expect(marketplace.uninstall).toHaveBeenCalledWith(clinic.key);
+    expect(marketplace.apply).not.toHaveBeenCalled();
   });
 
-  it("finds a model by a tag inside it, and clears a search with no result", async () => {
+  it("brings an empty library back to discovery", async () => {
+    marketplace.list.mockResolvedValue({ models: [sale] });
+    renderWithProviders(<MarketplacePage />, {
+      initialEntries: ["/marketplace?view=installed"],
+    });
+    expect(await screen.findByText("Nenhum modelo instalado")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Explorar" }));
+    expect(await screen.findByText("Suporte")).toBeInTheDocument();
+  });
+
+  it("filters the whole catalogue by category, including across modules", async () => {
+    renderWithProviders(<MarketplacePage />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Todas as categorias/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Atendimento" }),
+    );
+    expect(screen.getByText("Suporte")).toBeInTheDocument();
+    expect(screen.queryByText("Clínica")).toBeNull();
+    expect(screen.queryByText("Temperatura")).toBeNull();
+  });
+
+  it("keeps the contents and application history in details", async () => {
+    renderWithProviders(<MarketplacePage />, TAGS);
+    expect(await screen.findByText("Temperatura")).toBeInTheDocument();
+    expect(screen.queryByText("Convênio")).toBeNull();
+    expect(screen.queryByText(/Aplicado em/)).toBeNull();
+    expect(screen.getByText("Instalado")).toBeVisible();
+  });
+
+  it("debounces results, searches tags and resets filters immediately", async () => {
     renderWithProviders(<MarketplacePage />, TAGS);
     await screen.findByText("Temperatura");
     const search = screen.getByRole("textbox", { name: "Buscar modelo" });
     await userEvent.type(search, "convenio");
-    expect(screen.queryByText("Temperatura")).toBeNull();
+    expect(search).toHaveValue("convenio");
+    expect(screen.getByText("Temperatura")).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Temperatura")).toBeNull());
     expect(screen.getByText("Clínica")).toBeInTheDocument();
     await userEvent.type(search, "xyz");
     await userEvent.click(
-      screen.getByRole("button", { name: "Limpar filtros" }),
+      await screen.findByRole("button", { name: "Limpar filtros" }),
     );
     expect(screen.getByText("Temperatura")).toBeInTheDocument();
   });
@@ -241,18 +303,23 @@ describe("MarketplacePage", () => {
     );
     expect(await screen.findByText("Suporte")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("tab").map(({ textContent }) => textContent),
+      within(screen.getByRole("tablist", { name: "Módulos" }))
+        .getAllByRole("tab")
+        .map(({ textContent }) => textContent),
     ).toEqual([
-      "Kits por processo0",
-      "Pipelines1",
-      "Campos personalizados0",
-      "Motivos de perda0",
+      "Todos1 modelo",
+      "Kits por processo0 modelos",
+      "Pipelines1 modelo",
+      "Campos personalizados0 modelos",
+      "Motivos de perda0 modelos",
     ]);
     await userEvent.type(
       screen.getByRole("textbox", { name: "Buscar modelo" }),
       "convenio",
     );
-    expect(screen.getByText("Nenhum modelo encontrado")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nenhum modelo encontrado"),
+    ).toBeInTheDocument();
   });
 
   it("shows only the tags to who can create only tags", async () => {
@@ -263,8 +330,10 @@ describe("MarketplacePage", () => {
     );
     expect(await screen.findByText("Temperatura")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("tab").map(({ textContent }) => textContent),
-    ).toEqual(["Etiquetas2"]);
+      within(screen.getByRole("tablist", { name: "Módulos" }))
+        .getAllByRole("tab")
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Todos2 modelos", "Etiquetas2 modelos"]);
   });
 
   it("changes the tab without losing the search", async () => {
@@ -279,7 +348,7 @@ describe("MarketplacePage", () => {
     );
     await userEvent.click(screen.getByRole("tab", { name: /Etiquetas/ }));
     expect(await screen.findByText("Clínica")).toBeInTheDocument();
-    expect(screen.queryByText("Temperatura")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Temperatura")).toBeNull());
   });
 
   describe("a pipeline", () => {
@@ -289,12 +358,58 @@ describe("MarketplacePage", () => {
         initialEntries: ["/marketplace?tab=pipeline"],
       });
       await userEvent.click(
-        await screen.findByRole("button", { name: "Abrir Suporte" }),
+        await screen.findByRole("button", { name: "Instalar Suporte" }),
       );
       const dialog = within(await screen.findByRole("dialog"));
       await dialog.findByRole("textbox", { name: "Nome da pipeline" });
       return dialog;
     };
+
+    it("previews only the chosen items with the selected group and name before applying", async () => {
+      const dialog = await openSale();
+      const name = dialog.getByRole("textbox", { name: "Nome da pipeline" });
+      await userEvent.clear(name);
+      await userEvent.type(name, "Equipe SP");
+      await userEvent.selectOptions(
+        await dialog.findByRole("combobox", { name: "Grupo" }),
+        "g-2",
+      );
+      await userEvent.click(
+        dialog.getByRole("checkbox", { name: "Sem retorno" }),
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "Ver prévia" }));
+      expect(dialog.getByText("Equipe SP")).toBeVisible();
+      expect(dialog.getByText(/💼 Vendas/)).toBeVisible();
+      expect(dialog.getByText("1 item selecionado")).toBeVisible();
+      expect(
+        dialog.queryByRole("tab", { name: /Motivos de perda/ }),
+      ).toBeNull();
+      expect(dialog.queryByRole("button", { name: "Aplicar" })).toBeNull();
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Voltar aos ajustes" }),
+      );
+      expect(dialog.getByRole("combobox", { name: "Grupo" })).toHaveValue(
+        "g-2",
+      );
+      expect(
+        dialog.getByRole("checkbox", { name: "Sem retorno" }),
+      ).not.toBeChecked();
+      expect(marketplace.apply).not.toHaveBeenCalled();
+    });
+
+    it("does not install in an unintended group when group loading fails", async () => {
+      pipeline.listGroups.mockRejectedValueOnce(new Error("offline"));
+      const dialog = await openSale();
+      await dialog.findByText("Não foi possível carregar os grupos.");
+      const apply = dialog.getByRole("button", { name: "Aplicar" });
+      expect(apply).toBeDisabled();
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Tentar novamente" }),
+      );
+      await dialog.findByRole("combobox", { name: "Grupo" });
+      expect(apply).toBeEnabled();
+      expect(marketplace.apply).not.toHaveBeenCalled();
+    });
 
     it("shows its stages as on the board, and is applied with the suggested name", async () => {
       marketplace.apply.mockResolvedValue({
@@ -460,7 +575,7 @@ describe("MarketplacePage", () => {
         EMAILS,
       );
       await userEvent.click(
-        await screen.findByRole("button", { name: `Abrir ${model.name}` }),
+        await screen.findByRole("button", { name: `Instalar ${model.name}` }),
       );
       const dialog = within(await screen.findByRole("dialog"));
       await dialog.findByText(/Troque os textos entre colchetes/);
@@ -474,15 +589,16 @@ describe("MarketplacePage", () => {
       });
     });
 
-    it("are grouped by format, with the subject as the user would get it", async () => {
+    it("are grouped by format and keep subjects and timing for the preview", async () => {
       renderWithProviders(<MarketplacePage />, EMAILS);
-      expect(await screen.findByText("Bia, uma pergunta")).toBeInTheDocument();
-      expect(screen.getByText("2 e-mails em 3 dias")).toBeInTheDocument();
+      await screen.findByText("Newsletter");
+      expect(screen.queryByText("Bia, uma pergunta")).toBeNull();
+      expect(screen.queryByText("2 e-mails em 3 dias")).toBeNull();
       expect(
         screen
           .getAllByRole("heading", { level: 2 })
           .map(({ textContent }) => textContent),
-      ).toEqual(["Séries", "Texto puro", "HTML"]);
+      ).toEqual(["E-mails", "Séries", "Texto puro", "HTML"]);
     });
 
     it("are filtered by format and by intent, only on their tab", async () => {
@@ -635,7 +751,7 @@ describe("MarketplacePage", () => {
         initialEntries: ["/marketplace?tab=customFields"],
       });
       await userEvent.click(
-        await screen.findByRole("button", { name: "Abrir Reunião" }),
+        await screen.findByRole("button", { name: "Instalar Reunião" }),
       );
       const dialog = within(await screen.findByRole("dialog"));
       await dialog.findByRole("button", { name: "Aplicar" });

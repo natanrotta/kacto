@@ -20,7 +20,11 @@ export class KnowledgeController {
   async list(req: Request, res: Response) {
     const data = await container
       .resolve(KnowledgeFilesUseCase)
-      .list(req.auth.accountId, Number(req.query["page"] ?? 1));
+      .list(
+        req.auth.accountId,
+        Number(req.query["page"] ?? 1),
+        req.query["search"] as string | undefined,
+      );
     res.json({ ok: true, data });
   }
 

@@ -18,7 +18,8 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 
 export interface ApplyMarketplaceModelInput extends ApplyMarketplaceModelRequestDTO {
   accountId: string;
-  userId: string;
+  /** Null when an agent asked for it. */
+  userId: string | null;
   seat: MarketplaceSeat;
   key: string;
 }
@@ -55,13 +56,17 @@ export class ApplyMarketplaceModelUseCase {
       );
     const application = await this.applications.applyOnce(
       { accountId, userId, modelKey: key, requestId },
-      () =>
-        this.contents.apply({ accountId, userId }, contents, {
-          names,
-          groupId,
-          autoLink,
-          reach,
-        }),
+      (previous) =>
+        this.contents.apply(
+          { accountId, userId },
+          { ...contents, previous },
+          {
+            names,
+            groupId,
+            autoLink,
+            reach,
+          },
+        ),
     );
     this.logger.info({ accountId, modelKey: key }, "Marketplace model applied");
     return application.toJSON();

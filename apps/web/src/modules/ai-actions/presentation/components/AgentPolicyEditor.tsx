@@ -1,3 +1,4 @@
+import { SearchEmptyState } from "@/shared/components/ui/EmptyState";
 import { memo, useMemo, useRef, useState } from "react";
 import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -74,9 +75,10 @@ export const AgentPolicyEditor = memo(function AgentPolicyEditor({
         ref={list}
       >
         {groups.length === 0 ? (
-          <Text fontSize="sm" color="text.muted" py="6" textAlign="center">
-            {t("policy.empty")}
-          </Text>
+          <SearchEmptyState
+            title={t("policy.empty")}
+            onClear={() => setSearch("")}
+          />
         ) : (
           groups.map(({ group, rows }) => (
             <Box key={group} role="group" aria-label={t(`groups.${group}`)}>

@@ -26,6 +26,29 @@ describe("UpdateAgentUseCase", () => {
     expect(saved.active).toBe(false);
   });
 
+  it("keeps an action following the one it follows, until it is chosen", async () => {
+    const { agents, update } = setupAgents();
+    const { id: agentId } = agents.seed({ accountId: "a" });
+    const change = async (policy: object) =>
+      (await update.execute({ ...who, agentId, policy })).agent.policy;
+
+    expect(await change({ lose_deal: "direct" })).toMatchObject({
+      schedule_message: "direct",
+      apply_model: "approval",
+    });
+    const strict = { send_message: "approval", create_pipe: "blocked" };
+    expect(await change(strict)).toMatchObject({
+      schedule_message: "approval",
+      apply_model: "blocked",
+    });
+    expect(await change({ create_pipe: "approval" })).toMatchObject({
+      apply_model: "approval",
+    });
+    expect(await change({ apply_model: "approval", ...strict })).toMatchObject({
+      apply_model: "approval",
+    });
+  });
+
   it("writes, keeps and clears how it should work, never in the log", async () => {
     const { agents, update, logger } = setupAgents();
     const { id: agentId } = agents.seed({ accountId: "a" });

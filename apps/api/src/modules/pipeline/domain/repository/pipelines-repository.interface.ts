@@ -25,7 +25,7 @@ export interface IPipelinesRepository {
   findById(accountId: string, id: string): Promise<Pipeline | null>;
   /** The name of every pipeline of the account. Joins an ambient
    *  transaction. */
-  listNames(accountId: string): Promise<string[]>;
+  listNames(accountId: string): Promise<{ id: string; name: string }[]>;
   /** Every pipeline of the account by position, with its counts. */
   listSummaries(accountId: string): Promise<PipelineSummary[]>;
   /** After the group's last pipeline, born with `Pipeline.initialStages()`,

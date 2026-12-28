@@ -60,7 +60,12 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
   const apply = (model: MarketplaceModel, requestId: string = randomUUID()) =>
     applications.applyOnce(
       { accountId, userId, modelKey: model.key, requestId },
-      () => contents.apply({ accountId, userId }, contentsOf(model), {}),
+      (previous) =>
+        contents.apply(
+          { accountId, userId },
+          { ...contentsOf(model), previous },
+          {},
+        ),
     );
   const count = async () => ({
     groups: await prisma.pipeline_group.count({
@@ -178,8 +183,8 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     );
     const wanted = models.flatMap(({ emails: all = [] }) => all);
     expect(made.size).toBe(wanted.length);
-    for (const { day: _day, ...email } of wanted)
-      expect(made.get(email.name)).toEqual(email);
+    for (const { name, subject, format, html, text } of wanted)
+      expect(made.get(name)).toEqual({ name, subject, format, html, text });
   }, 60_000);
 
   it("leaves no e-mail of a series when one of them fails", async () => {
@@ -197,14 +202,13 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     });
     expect(await count()).toMatchObject({ emails: 0, applications: 0 });
     await apply(series, requestId);
-    await apply(series);
-    expect(await emails.names(accountId)).toHaveLength(8);
-    expect(await emails.names(accountId)).toContain(
-      "Prospecção fria · 1. Primeiro contato 2",
-    );
+    await applications.uninstall(accountId, series.key);
+    const again = await apply(series);
+    expect(again.toJSON().parts.every(({ isNew }) => !isNew)).toBe(true);
+    expect(await emails.names(accountId)).toHaveLength(4);
   });
 
-  it("numbers an e-mail only against the live ones of its own account", async () => {
+  it("matches an e-mail only against the live ones of its own account", async () => {
     const first = MARKETPLACE_MODELS.find(
       ({ key }) => key === "emails-primeiro-contato",
     )!;
@@ -224,8 +228,11 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       where: { id: part!.id },
       data: { deleted_at: new Date() },
     });
+    await applications.uninstall(accountId, first.key);
     await apply(first);
-    expect(await emails.names(accountId)).toEqual(["Primeiro contato"]);
+    expect((await emails.names(accountId)).map(({ name }) => name)).toEqual([
+      "Primeiro contato",
+    ]);
   });
 
   it("makes every agent of the catalog, with its queue paused", async () => {
@@ -251,8 +258,8 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     const kits = MARKETPLACE_MODELS.filter(({ kind }) => kind === "kits");
     for (const kit of kits) {
       const { parts } = (await apply(kit)).toJSON();
-      const { kind: _kind, ...pieces } = contentsOf(kit);
-      expect(parts, kit.key).toHaveLength(Object.values(pieces).flat().length);
+      const pieces = Object.values(contentsOf(kit)).filter(Array.isArray);
+      expect(parts, kit.key).toHaveLength(pieces.flat().length);
       const idOf = new Map(parts.map(({ key, id }) => [key, id]));
       for (const part of parts) {
         if (part.type !== "agent" || !part.follows) continue;
@@ -265,6 +272,22 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       await prisma.agent.deleteMany({ where: { account_id: accountId } });
     }
   }, 120_000);
+
+  it("uninstalls a kit without changing any of the six kinds of data and reuses all their ids", async () => {
+    const kit = MARKETPLACE_MODELS.find(
+      ({ key }) => key === "kits-time-comercial-b2b",
+    )!;
+    const original = (await apply(kit)).toJSON().parts;
+    expect(new Set(original.map(({ type }) => type)).size).toBe(6);
+    const before = await count();
+    await applications.uninstall(accountId, kit.key);
+    expect(await count()).toEqual(before);
+    expect(await applications.lastByModel(accountId)).toEqual([]);
+    const reused = (await apply(kit)).toJSON().parts;
+    expect(reused.map(({ id }) => id)).toEqual(original.map(({ id }) => id));
+    expect(reused.every((part) => !part.isNew)).toBe(true);
+    expect(await count()).toEqual({ ...before, applications: 2 });
+  });
 
   it("leaves nothing of a kit when its last agent fails", async () => {
     const kit = MARKETPLACE_MODELS.find(
@@ -287,20 +310,20 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     expect(await count()).toMatchObject({ agents: 3, applications: 1 });
   });
 
-  it("gives an agent applied twice two keys, and stops at the limit", async () => {
+  it("reuses one agent and stops at the limit for a different agent", async () => {
     const reception = MARKETPLACE_MODELS.find(
       ({ key }) => key === "agents-recepcao",
     )!;
-    await apply(reception);
-    await apply(reception);
-    const made = await agents.list(accountId);
-    expect(made.map(({ name }) => name).sort()).toEqual([
-      "Recepção",
-      "Recepção 2",
-    ]);
-    expect(new Set(made.map(({ key }) => key)).size).toBe(2);
+    const original = await apply(reception);
+    await applications.uninstall(accountId, reception.key);
+    const again = await apply(reception);
+    expect(again.toJSON().parts[0]).toMatchObject({
+      id: original.toJSON().parts[0]?.id,
+      isNew: false,
+    });
+    expect(await agents.list(accountId)).toHaveLength(1);
     await prisma.agent.createMany({
-      data: Array.from({ length: 48 }, (_, index) => ({
+      data: Array.from({ length: 49 }, (_, index) => ({
         account_id: accountId,
         key: `outro-${index}`,
         name: `Outro ${index}`,
@@ -309,7 +332,10 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
         policy: {},
       })),
     });
-    await expect(apply(reception)).rejects.toMatchObject({
+    const another = MARKETPLACE_MODELS.find(
+      ({ kind, key }) => kind === "agents" && key !== reception.key,
+    )!;
+    await expect(apply(another)).rejects.toMatchObject({
       code: "AGENT_LIMIT_REACHED",
     });
     expect(await count()).toMatchObject({ agents: 50, applications: 2 });
@@ -376,10 +402,10 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     expect(await count()).toMatchObject({ pipelines: 1, applications: 1 });
   });
 
-  it("numbers the name when two people apply it at the same time, or refuses one whole", async () => {
+  it("allows only one installation when two people apply the same model concurrently", async () => {
     const done = await Promise.allSettled([apply(sale), apply(sale)]);
     const applied = done.filter(({ status }) => status === "fulfilled").length;
-    expect(applied).toBeGreaterThan(0);
+    expect(applied).toBe(1);
     expect(await count()).toMatchObject({
       groups: 1,
       pipelines: applied,

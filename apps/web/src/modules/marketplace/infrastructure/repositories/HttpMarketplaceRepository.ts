@@ -30,4 +30,10 @@ export class HttpMarketplaceRepository implements MarketplaceRepository {
       input,
     );
   }
+
+  uninstall(key: string): Promise<void> {
+    return httpClient.delete<never, void>(
+      `/marketplace/models/${encodeURIComponent(key)}/installation`,
+    );
+  }
 }

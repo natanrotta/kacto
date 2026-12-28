@@ -37,7 +37,6 @@ function StateSection() {
           description="Crie o primeiro para começar a enviar mensagens."
           actionLabel="Adicionar"
           onAction={() => {}}
-          size="sm"
         />
         <Stack gap={4}>
           <FilterBarSkeleton />
@@ -54,12 +53,6 @@ const Alert = editable(Notice, {
   children: "text",
   tone: ["info", "warning", "error"],
 });
-const Empty = editable(EmptyState, {
-  title: "text",
-  description: "text",
-  size: ["sm", "md", "lg"],
-});
-
 export default {
   preview: "block",
   example: sample("Notice · props", () => (
@@ -72,13 +65,6 @@ export default {
       <Alert tone="warning" title="Limite próximo">
         Restam 10 envios.
       </Alert>
-    )),
-    sample("Sem resultados", () => (
-      <Empty
-        title="Nenhum contato"
-        description="Ajuste os filtros de busca."
-        size="sm"
-      />
     )),
   ],
   states: [
@@ -93,12 +79,11 @@ export default {
   group: "feedback",
   components: [
     "Notice",
-    "EmptyState",
     "FilterBarSkeleton",
     "EntityCardSkeleton",
     "SectionCardSkeleton",
   ],
-  description: "Avisos, ausência de resultados e carregamento.",
+  description: "Avisos, erros e carregamento.",
   rule: "Separe falta de dados de falha na consulta. Ofereça a próxima ação possível.",
   order: 70,
   Preview: StateSection,
