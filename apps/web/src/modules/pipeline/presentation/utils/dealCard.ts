@@ -1,4 +1,4 @@
-import type { TagColor } from "@pingo/shared-types";
+import { STAGE_AGE_DAYS, type TagColor } from "@pingo/shared-types";
 import type { DealCard, DealTag } from "@/modules/pipeline/domain/entities/Pipeline";
 import { formatPhoneDisplay } from "@/shared/utils/phone";
 
@@ -27,7 +27,7 @@ export const stageAge = (enteredAt: string, now: number): StageAge => {
 export type StageAgeTone = "neutral" | "accent" | "danger";
 
 export const stageAgeTone = (days: number): StageAgeTone =>
-  days >= 7 ? "danger" : days >= 3 ? "accent" : "neutral";
+  days >= STAGE_AGE_DAYS.critical ? "danger" : days >= STAGE_AGE_DAYS.warning ? "accent" : "neutral";
 
 export const STAGE_AGE_COLORS: Record<StageAgeTone, string> = {
   neutral: "text.muted",

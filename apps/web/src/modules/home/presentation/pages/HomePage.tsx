@@ -1,7 +1,9 @@
 import { useState } from "react";
 import {
   Box,
+  Button,
   chakra,
+  Flex,
   Grid,
   Icon,
   IconButton,
@@ -13,34 +15,33 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
-  FiChevronRight,
   FiFileText,
+  FiFilter,
   FiHome,
-  FiKanban,
-  FiMail,
   FiMessageCircle,
   FiRefreshCw,
   FiSmartphone,
-  FiSparkles,
-  FiUsers,
 } from "@/shared/components/icons";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
 import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
 import { Panel } from "@/shared/components/ui/Panel";
-import { formatCents } from "@/shared/utils/money";
 import { useHome } from "../hooks/useHome";
+import { useHomeFilters } from "../hooks/useHomeFilters";
+import { ActiveFilters, HomeFiltersDrawer } from "../components/HomeFilters";
 import { MessageChart } from "../components/MessageChart";
-import { MetricCard } from "../components/MetricCard";
+import { PeriodMetrics } from "../components/PeriodMetrics";
+import { Operations, CampaignList } from "../components/Operations";
+import { PipelinePanel } from "../components/PipelinePanel";
 
 const RowLink = chakra(Link);
-const sum = (values: number[]) => values.reduce((total, n) => total + n, 0);
 
 export function HomePage() {
   const { t, i18n } = useTranslation("home");
   const navigate = useNavigate();
-  const [range, setRange] = useState("7");
+  const [editing, edit] = useState(false);
+  const { range, setRange, filters, reset, apply } = useHomeFilters();
   const {
     account,
     overview,
@@ -49,40 +50,25 @@ export function HomePage() {
     error,
     refresh,
     waitingForCounts,
-  } = useHome();
+  } = useHome(filters);
   const { data, isFetching } = overview;
-  const { contacts, email, pipeline, devices, approvedTemplates, messages } =
-    data ?? {};
-  const days = Number(range);
-  const won = pipeline?.won.slice(-days) ?? [];
-  const emails = email?.slice(-days) ?? [];
-  const sent = sum(emails.map((d) => d.sent));
-  const delivered = sum(emails.map((d) => d.delivered));
-  const opened = sum(emails.map((d) => d.opened));
-  const count = new Intl.NumberFormat(i18n.language);
-  const rate = new Intl.NumberFormat(i18n.language, {
-    style: "percent",
-    maximumFractionDigits: 1,
-  });
-  const metrics = [contacts, pipeline, email].filter(Boolean).length;
+  const {
+    contacts,
+    email,
+    campaigns,
+    pipeline,
+    devices,
+    approvedTemplates,
+    messages,
+    ai,
+  } = data ?? {};
+  const days = filters.from ? (data?.days.length ?? 0) : Number(range);
   const rows = [
     {
       icon: FiMessageCircle,
       label: t("unread"),
       value: unread,
       to: ROUTE_PATHS.inbox,
-    },
-    {
-      icon: FiSparkles,
-      label: t("pending"),
-      value: pending,
-      to: ROUTE_PATHS.aiActions,
-    },
-    {
-      icon: FiKanban,
-      label: t("open"),
-      value: pipeline?.open,
-      to: ROUTE_PATHS.pipelineBoard,
     },
     {
       icon: FiSmartphone,
@@ -99,7 +85,15 @@ export function HomePage() {
       to: ROUTE_PATHS.templates,
     },
   ].filter((row) => row.value !== undefined);
-  const hasPeriod = metrics > 0 || !!messages;
+  const hasPeriod = !!(
+    contacts ||
+    pipeline ||
+    email ||
+    messages ||
+    ai?.agents.length
+  );
+  const hasContent = hasPeriod || !!(rows.length || ai || campaigns);
+  const hasFilters = Object.keys(filters).length > 0;
 
   return (
     <>
@@ -110,15 +104,37 @@ export function HomePage() {
         actions={
           <>
             {hasPeriod && (
-              <SegmentedControl
-                ariaLabel={t("period")}
-                value={range}
-                onChange={setRange}
-                options={["7", "30"].map((value) => ({
-                  value,
-                  label: t("days", { count: Number(value) }),
-                }))}
-              />
+              <>
+                <SegmentedControl
+                  ariaLabel={t("period")}
+                  value={filters.from ? "custom" : range}
+                  onChange={(value) =>
+                    value === "custom" ? edit(true) : setRange(value)
+                  }
+                  options={[
+                    { value: "1", label: t("today") },
+                    ...["7", "30"].map((value) => ({
+                      value,
+                      label: t("days", { count: Number(value) }),
+                    })),
+                    ...(filters.from
+                      ? [{ value: "custom", label: t("customShort") }]
+                      : []),
+                  ]}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => edit(true)}
+                  aria-label={t("filters")}
+                  color={hasFilters ? "text.brand" : undefined}
+                >
+                  <FiFilter />
+                  <Box as="span" hideBelow="sm">
+                    {t("filters")}
+                  </Box>
+                </Button>
+              </>
             )}
             <IconButton
               size="sm"
@@ -135,12 +151,13 @@ export function HomePage() {
       />
       <Stack
         w="full"
-        maxW="1200px"
-        mx="auto"
-        py={{ base: 0, md: 4, xl: 7 }}
-        gap={{ base: 3, md: 5 }}
+        pb="6"
+        px={{ xl: 2 }}
+        pt={{ xl: 2 }}
+        gap={{ base: 4, md: 5, xl: 6 }}
         data-cy="home"
         aria-busy={isFetching}
+        opacity={overview.isPlaceholderData ? 0.6 : 1}
       >
         {error && (
           <RetryNotice
@@ -151,8 +168,12 @@ export function HomePage() {
             disabled={isFetching}
           />
         )}
-        {(overview.isPending ||
-          (data && !hasPeriod && !rows.length && waitingForCounts)) && (
+        {hasFilters && !data && error && (
+          <Button alignSelf="start" onClick={reset}>
+            {t("clearFilters")}
+          </Button>
+        )}
+        {(overview.isPending || (data && !hasContent && waitingForCounts)) && (
           <>
             <Skeleton h="150px" borderRadius="2xl" />
             <Skeleton h="368px" borderRadius="2xl" />
@@ -160,66 +181,51 @@ export function HomePage() {
         )}
         {data && (
           <>
-            {metrics > 0 && (
-              <Grid
-                templateColumns={{
-                  base: "1fr",
-                  md: `repeat(${metrics}, minmax(0,1fr))`,
-                }}
-                gap={{ base: 3, md: 5 }}
-              >
-                {contacts && (
-                  <MetricCard
-                    to={ROUTE_PATHS.contacts}
-                    label={t("newContacts")}
-                    icon={FiUsers}
-                    color="text.brand"
-                    series={contacts.created.slice(-days)}
-                    detail={t("base", { total: count.format(contacts.total) })}
-                  />
-                )}
-                {pipeline && (
-                  <MetricCard
-                    to={ROUTE_PATHS.pipelineBoard}
-                    label={t("won")}
-                    icon={FiKanban}
-                    color="status.success.fg"
-                    series={won.map((d) => d.count)}
-                    detail={
-                      won.some((d) => d.valueCents !== null)
-                        ? formatCents(sum(won.map((d) => d.valueCents ?? 0)))
-                        : t("noValue")
-                    }
-                  />
-                )}
-                {email && (
-                  <MetricCard
-                    to={ROUTE_PATHS.emailMarketing}
-                    label={t("sentEmail")}
-                    icon={FiMail}
-                    color="status.warning.fg"
-                    series={emails.map((d) => d.sent)}
-                    detail={
-                      delivered
-                        ? t("opens", { rate: rate.format(opened / delivered) })
-                        : sent
-                          ? t("noDeliveries")
-                          : t("noEmail")
-                    }
-                  />
-                )}
-              </Grid>
+            {editing && (
+              <HomeFiltersDrawer
+                filters={filters}
+                data={data}
+                apply={apply}
+                onClose={() => edit(false)}
+              />
             )}
-            {(messages || rows.length > 0) && (
+            <ActiveFilters
+              filters={filters}
+              data={data}
+              apply={apply}
+              reset={reset}
+            />
+            <PeriodMetrics
+              data={data}
+              days={days}
+              pipelineId={filters.pipelineId}
+            />
+            {pipeline && (
+              <PipelinePanel
+                pipeline={pipeline}
+                filters={filters}
+                apply={apply}
+              />
+            )}
+            {ai && (
+              <Operations
+                ai={ai}
+                pending={pending}
+                agentId={filters.agentId}
+                days={days}
+                admin={account?.role === "ADMIN"}
+              />
+            )}
+            {(messages || email || campaigns) && (
               <Grid
+                gap={{ base: 4, md: 5, xl: 6 }}
                 templateColumns={{
                   base: "minmax(0,1fr)",
                   lg:
-                    messages && rows.length
-                      ? "minmax(0, 1.95fr) minmax(320px, 1fr)"
+                    messages && (campaigns || email)
+                      ? "repeat(2,minmax(0,1fr))"
                       : "minmax(0,1fr)",
                 }}
-                gap={{ base: 3, md: 5 }}
               >
                 {messages && (
                   <MessageChart
@@ -228,60 +234,54 @@ export function HomePage() {
                     messages={messages.slice(-days)}
                   />
                 )}
-                {rows.length > 0 && (
-                  <Panel
-                    px={{ base: 4, md: 6 }}
-                    py={{ base: 4, md: 5 }}
-                    alignSelf={rows.length < 4 ? "start" : "stretch"}
-                  >
-                    <Text
-                      as="h2"
-                      fontSize="md"
-                      fontWeight="semibold"
-                      color="text.primary"
-                      mb="3"
-                    >
-                      {t("now")}
-                    </Text>
-                    {rows.map(({ icon: Glyph, label, value, to }) => (
-                      <RowLink
-                        key={to}
-                        to={to}
-                        display="flex"
-                        alignItems="center"
-                        gap="3"
-                        flex={1}
-                        minH="60px"
-                        color="text.secondary"
-                        fontSize="sm"
-                        borderTopWidth="1px"
-                        borderColor="border.subtle"
-                        _hover={{ color: "text.brand" }}
-                        focusRing="inside"
-                      >
-                        <Icon boxSize="4" color="text.muted">
-                          <Glyph />
-                        </Icon>
-                        <Box flex={1}>{label}</Box>
-                        <Text
-                          color="text.primary"
-                          fontSize="md"
-                          fontWeight="semibold"
-                        >
-                          {typeof value === "number"
-                            ? count.format(value)
-                            : value}
-                        </Text>
-                        <Icon boxSize="4" color="text.muted">
-                          <FiChevronRight />
-                        </Icon>
-                      </RowLink>
-                    ))}
-                  </Panel>
+                {(campaigns || email) && (
+                  <CampaignList
+                    campaigns={campaigns}
+                    email={email?.slice(-days)}
+                  />
                 )}
               </Grid>
             )}
-            {!hasPeriod && rows.length === 0 && !waitingForCounts && !error && (
+            {rows.length > 0 && (
+              <Panel>
+                <Flex wrap="wrap" align="center" px="5" py="2" columnGap="6">
+                  <Text
+                    as="h2"
+                    textStyle="sectionTitle"
+                    color="text.primary"
+                    hideBelow="lg"
+                  >
+                    {t("now")}
+                  </Text>
+                  {rows.map(({ icon: Glyph, label, value, to }) => (
+                    <RowLink
+                      key={to}
+                      to={to}
+                      display="flex"
+                      alignItems="center"
+                      gap="3"
+                      flex="1 1 225px"
+                      minH="44px"
+                      color="text.secondary"
+                      fontSize="sm"
+                      _hover={{ color: "text.brand" }}
+                      focusRing="inside"
+                    >
+                      <Icon boxSize="4" color="text.muted">
+                        <Glyph />
+                      </Icon>
+                      <Box flex={1}>{label}</Box>
+                      <Text color="text.primary" fontWeight="semibold">
+                        {typeof value === "number"
+                          ? value.toLocaleString(i18n.language)
+                          : value}
+                      </Text>
+                    </RowLink>
+                  ))}
+                </Flex>
+              </Panel>
+            )}
+            {!hasContent && !waitingForCounts && !error && (
               <EmptyState
                 icon={FiHome}
                 title={t("empty")}

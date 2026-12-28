@@ -60,9 +60,24 @@ for (const scheme of SCHEMES) {
       page,
     }) => {
       await mockHome(page);
+      await page.setViewportSize({ ...DESKTOP, height: 1480 });
       await page.goto("/");
       const chart = page.getByRole("group", { name: "Mensagens por dia" });
       await expect(chart).toBeVisible();
+      const home = page.getByTestId("home");
+      await expect(home.getByText("7+ dias · 2")).toBeVisible();
+      await expect(
+        home.getByRole("link", { name: /Beatriz Lima/ }),
+      ).toHaveAttribute("href", "/pipeline/renewal?deal=d1");
+      await expect(
+        home.getByRole("link", { name: /Ana 87 ações/ }),
+      ).toHaveAttribute("href", "/ai-actions?tab=agents&agent=ana");
+      await expect(
+        home.getByRole("link", { name: /Enviar proposta/ }),
+      ).toHaveAttribute("href", "/ai-actions?action=a1");
+      await expect(
+        home.getByRole("link", { name: /Ofertas de março/ }),
+      ).toHaveAttribute("href", "/email-marketing?campanha=c1");
       await waitForSettledUi(page);
       await expect(page).toHaveScreenshot(`home-${scheme}.png`);
       const bars = chart.getByRole("img");
@@ -153,6 +168,69 @@ for (const scheme of SCHEMES) {
 
     test.describe("mobile", () => {
       test.use({ viewport: MOBILE });
+
+      test("Home keeps pipeline filters and queues usable on mobile", async ({
+        page,
+      }) => {
+        await mockHome(page);
+        await page.goto("/");
+        const home = page.getByTestId("home");
+        await page.getByRole("button", { name: /Todas as origens/ }).click();
+        await page.getByRole("menuitemradio", { name: "Renovação" }).click();
+        await expect(home.getByText("7+ dias · 1")).toBeVisible();
+        await expect(home.getByText("Bruno Alves")).toHaveCount(0);
+        await page.getByRole("radio", { name: "30 dias" }).click();
+        await expect(
+          home.getByText("234 ações no período · 2 pendentes"),
+        ).toBeVisible();
+        await expect(home.getByText("12 dias")).toBeVisible();
+        await expect(home.getByText("Ofertas de março")).toBeVisible();
+
+        await page
+          .getByRole("button", { name: "Filtros", exact: true })
+          .click();
+        const drawer = page.getByRole("dialog", { name: "Filtros" });
+        const apply = drawer.getByRole("button", { name: "Aplicar filtros" });
+        await drawer.getByLabel("De", { exact: true }).fill("2026-03-02");
+        await drawer.getByLabel("Até", { exact: true }).fill("2026-03-01");
+        await expect(apply).toBeDisabled();
+        await drawer.getByLabel("Até", { exact: true }).fill("2026-03-07");
+        await drawer
+          .getByRole("combobox", { name: "Responsável" })
+          .selectOption("ana");
+        await drawer
+          .getByRole("combobox", { name: "Etapa", exact: true })
+          .selectOption("follow");
+        await drawer
+          .getByRole("combobox", { name: "Tempo na etapa" })
+          .selectOption("7");
+        await drawer
+          .getByRole("combobox", { name: "Agente", exact: true })
+          .selectOption("ana");
+        const filtered = page.waitForRequest(
+          (request) =>
+            request.url().includes("/account/home?") &&
+            request.url().includes("minDays="),
+        );
+        await apply.click();
+        const params = new URL((await filtered).url()).searchParams;
+        expect(Object.fromEntries(params)).toMatchObject({
+          from: "2026-03-02",
+          to: "2026-03-07",
+          pipelineId: "renewal",
+          stageId: "follow",
+          assignee: "ana",
+          minDays: "7",
+          agentId: "ana",
+        });
+        await expect(home.getByText("7 dias ou mais")).toBeVisible();
+        await home.getByRole("button", { name: "Limpar filtros" }).click();
+        await expect(home.getByText("7+ dias · 2")).toBeVisible();
+        await expect(page.getByRole("radio", { name: "7 dias" })).toBeChecked();
+        expect(
+          await home.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBe(0);
+      });
 
       test("the bottom-nav shell matches its baseline", async ({ page }) => {
         const list = new DevicesListPage(page);

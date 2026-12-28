@@ -1,15 +1,38 @@
 import { useState } from "react";
-import { Box, Flex, Text, IconButton } from "@chakra-ui/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { HomeOverviewDTO } from "@pingo/shared-types";
-import { FiArrowUpRight, FiMessageCircle } from "@/shared/components/icons";
+import { FiMessageCircle } from "@/shared/components/icons";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { useArrowKeyFocus } from "@/shared/hooks/useArrowKeyFocus";
 import { Panel } from "@/shared/components/ui/Panel";
+import { PanelLink } from "./PanelLink";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 
 type Messages = NonNullable<HomeOverviewDTO["messages"]>;
+
+// Keep every day in the totals, but avoid hundreds of one-pixel bars.
+function messageSeries(days: string[], messages: Messages) {
+  const unit =
+    days.length > 112 ? "monthly" : days.length > 31 ? "weekly" : "daily";
+  const bars: (Messages[number] & { start: string; end: string })[] = [];
+  days.forEach((date, i) => {
+    const last = bars[bars.length - 1];
+    const next =
+      unit === "monthly"
+        ? date.endsWith("-01")
+        : unit === "daily" || i % 7 === 0;
+    if (!last || next) {
+      bars.push({ start: date, end: date, ...messages[i] });
+    } else {
+      last.end = date;
+      last.received += messages[i].received;
+      last.sent += messages[i].sent;
+    }
+  });
+  return { unit, bars };
+}
 
 function axisStep(max: number) {
   const scale = 10 ** Math.floor(Math.log10(max / 4));
@@ -17,13 +40,15 @@ function axisStep(max: number) {
 }
 
 export function MessageChart({
-  days,
-  messages,
+  days: dates,
+  messages: daily,
 }: {
   days: string[];
   messages: Messages;
 }) {
   const { t, i18n } = useTranslation("home");
+  const { unit, bars: messages } = messageSeries(dates, daily);
+  const days = messages.map((bar) => bar.start);
   const navigate = useNavigate();
   const [selected, select] = useState<number | null>(null);
   const focusDay = useArrowKeyFocus("horizontal", '[role="img"]');
@@ -33,7 +58,7 @@ export function MessageChart({
   });
   const number = new Intl.NumberFormat(i18n.language);
   const date = new Intl.DateTimeFormat(i18n.language, {
-    day: "2-digit",
+    day: unit === "monthly" ? undefined : "2-digit",
     month: "short",
     timeZone: "UTC",
   });
@@ -43,6 +68,11 @@ export function MessageChart({
     month: "2-digit",
     timeZone: "UTC",
   });
+  const intervals = messages.map(({ start, end }, i) =>
+    start === end && unit === "daily"
+      ? labels[i]
+      : `${shortDate.format(new Date(start))} – ${shortDate.format(new Date(end))}`,
+  );
   const received = messages.reduce((sum, d) => sum + d.received, 0);
   const sent = messages.reduce((sum, d) => sum + d.sent, 0);
   const step = axisStep(
@@ -51,21 +81,15 @@ export function MessageChart({
   const total = received + sent;
   const day = selected === null ? undefined : messages[selected];
   const sparse = days.length > 7;
+  const labelStep = Math.ceil(days.length / 6);
   return (
-    <Panel p={{ base: 4, md: 6 }} gap="4">
-      <Flex align="center" justify="space-between">
-        <Text as="h2" fontSize="md" fontWeight="semibold" color="text.primary">
-          {t("messages")}
-        </Text>
-        <IconButton variant="ghost" size="xs" aria-label={t("inbox")} asChild>
-          <Link to={ROUTE_PATHS.inbox}>
-            <FiArrowUpRight />
-          </Link>
-        </IconButton>
-      </Flex>
+    <Panel
+      title={unit === "daily" ? t("messages") : t(unit)}
+      actions={<PanelLink to={ROUTE_PATHS.inbox} label={t("inbox")} />}
+    >
       {!total ? (
         <EmptyState
-          size="sm"
+          size="xs"
           icon={FiMessageCircle}
           title={t("noMessages")}
           description={t("noMessagesHint")}
@@ -75,6 +99,8 @@ export function MessageChart({
       ) : (
         <>
           <Flex
+            px="5"
+            pt="5"
             align="baseline"
             columnGap="5"
             rowGap="2"
@@ -82,7 +108,7 @@ export function MessageChart({
             fontVariantNumeric="tabular-nums"
           >
             <Text
-              fontSize="4xl"
+              fontSize="2xl"
               lineHeight="1.1"
               fontWeight="semibold"
               letterSpacing="tight"
@@ -109,10 +135,11 @@ export function MessageChart({
           </Flex>
           <Box
             position="relative"
-            mt="5"
-            ml="10"
-            mb="7"
-            minH="180px"
+            mt="6"
+            ml="12"
+            mr="4"
+            mb="12"
+            minH="140px"
             flex={1}
             fontSize="xs"
             color="text.muted"
@@ -143,7 +170,7 @@ export function MessageChart({
               inset={0}
               onMouseLeave={() => select(null)}
               role="group"
-              aria-label={t("daily")}
+              aria-label={t(unit)}
               onKeyDown={focusDay}
             >
               {messages.map(({ received, sent }, i) => (
@@ -158,7 +185,7 @@ export function MessageChart({
                   align="center"
                   role="img"
                   tabIndex={i === 0 ? 0 : -1}
-                  aria-label={t("day", { date: labels[i], received, sent })}
+                  aria-label={t("day", { date: intervals[i], received, sent })}
                   onMouseEnter={() => select(i)}
                   onFocus={() => select(i)}
                   onBlur={() => select(null)}
@@ -186,24 +213,28 @@ export function MessageChart({
                     />
                     <Box flex={received} bg="bg.brand.solid" />
                   </Flex>
-                  {(!sparse || i % 5 === 2) && (
+                  {(!sparse ||
+                    (i % labelStep === Math.floor(labelStep / 2) &&
+                      i < days.length - Math.floor(labelStep / 3))) && (
                     <Text
                       position="absolute"
                       top="100%"
                       pt="2"
                       whiteSpace="nowrap"
                     >
-                      <Box as="span" hideBelow="xl">
+                      <Box as="span" hideBelow="2xl">
                         {labels[i]}
                       </Box>
                       <Box
                         as="span"
-                        display={{ base: "none", sm: "inline", xl: "none" }}
+                        display={{ base: "none", sm: "inline", "2xl": "none" }}
                       >
-                        {shortDate.format(new Date(days[i]))}
+                        {unit === "monthly"
+                          ? labels[i]
+                          : shortDate.format(new Date(days[i]))}
                       </Box>
                       <Box as="span" hideFrom="sm">
-                        {days[i].slice(-2)}
+                        {unit === "monthly" ? labels[i] : days[i].slice(-2)}
                       </Box>
                     </Text>
                   )}
@@ -228,7 +259,7 @@ export function MessageChart({
                 aria-hidden
               >
                 <Text fontWeight="semibold" mb="1">
-                  {labels[selected]}
+                  {intervals[selected]}
                 </Text>
                 <Flex justify="space-between" gap="2">
                   {t("received")}

@@ -3,6 +3,7 @@ import {
   channelsFor,
   isFeatureActive,
   type HomeOverviewDTO,
+  type HomeFilters,
   type PlatformFeature,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -26,31 +27,46 @@ export class GetHomeUseCase {
     accountId: string,
     features: PlatformFeature[],
     timeZone: string,
+    filters: HomeFilters = {},
   ): Promise<HomeOverviewDTO> {
     return this.capacity.run(accountId, "reports", async () => {
-      const period = await this.home.period(timeZone, new Date());
+      const period = await this.home.period(timeZone, new Date(), filters);
       const types = channelsFor(features);
-      const [activity, contacts, pipeline, email, devices, approvedTemplates] =
-        await Promise.all([
-          features.includes("INBOX")
-            ? this.conversations.dailyActivity(accountId, { ...period, types })
-            : undefined,
-          features.includes("CONTACTS")
-            ? this.home.contacts(accountId, period)
-            : undefined,
-          features.includes("PIPELINE")
-            ? this.home.pipeline(accountId, period)
-            : undefined,
-          features.includes("EMAIL_MARKETING")
-            ? this.home.email(accountId, period)
-            : undefined,
-          features.includes("DEVICES")
-            ? this.home.devices(accountId, types)
-            : undefined,
-          isFeatureActive(features, "TEMPLATES")
-            ? this.home.approvedTemplates(accountId)
-            : undefined,
-        ]);
+      const [
+        activity,
+        contacts,
+        pipeline,
+        email,
+        campaigns,
+        ai,
+        devices,
+        approvedTemplates,
+      ] = await Promise.all([
+        features.includes("INBOX")
+          ? this.conversations.dailyActivity(accountId, { ...period, types })
+          : undefined,
+        features.includes("CONTACTS")
+          ? this.home.contacts(accountId, period)
+          : undefined,
+        features.includes("PIPELINE")
+          ? this.home.pipeline(accountId, period, filters)
+          : undefined,
+        features.includes("EMAIL_MARKETING")
+          ? this.home.email(accountId, period)
+          : undefined,
+        features.includes("EMAIL_MARKETING")
+          ? this.home.campaigns(accountId, period.now)
+          : undefined,
+        features.includes("AI_ACTIONS")
+          ? this.home.ai(accountId, period, filters.agentId)
+          : undefined,
+        features.includes("DEVICES")
+          ? this.home.devices(accountId, types)
+          : undefined,
+        isFeatureActive(features, "TEMPLATES")
+          ? this.home.approvedTemplates(accountId)
+          : undefined,
+      ]);
 
       const { days } = period;
       const result: HomeOverviewDTO = { days };
@@ -70,6 +86,8 @@ export class GetHomeUseCase {
       if (contacts) result.contacts = contacts;
       if (pipeline) result.pipeline = pipeline;
       if (email) result.email = email;
+      if (campaigns) result.campaigns = campaigns;
+      if (ai) result.ai = ai;
       if (devices) result.devices = devices;
       if (approvedTemplates !== undefined)
         result.approvedTemplates = approvedTemplates;
