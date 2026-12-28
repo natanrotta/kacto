@@ -40,6 +40,7 @@ teamRoutes.use(activeAccount);
 const cursor = z.union([z.string().uuid(), z.literal("end")]).optional();
 const teamPage = z
   .object({
+    limit: z.coerce.number().int().min(1).max(100).optional(),
     member: cursor,
     invitation: cursor,
     search: PickerPageQuerySchema.shape.search,

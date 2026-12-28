@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { system } from "@/app/theme";
+import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the type system: Inter for the interface and Geist Mono for what a

@@ -1,3 +1,4 @@
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
 import { apiUrl } from "@/core/http/apiUrl";
 import { httpClient } from "@/core/http/httpClient";
 import type { ContactRepository } from "@/modules/contacts/domain/repositories/ContactRepository";
@@ -26,7 +27,7 @@ export class HttpContactRepository implements ContactRepository {
     // A POST: the filter carries lists of ids, too long for a query string.
     const page = await httpClient.post<ContactListQuery, ContactPage>(
       "/contacts/list",
-      query,
+      { ...query, limit: query.limit ?? INFINITE_PAGE_SIZE },
       { signal },
     );
     return { ...page, contacts: page.contacts.map(withAvatar) };

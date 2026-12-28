@@ -2,7 +2,7 @@ import { type Page, type Locator } from "@playwright/test";
 
 /**
  * Page Object for `/reset-password` (mirrors
- * `apps/web/src/modules/auth/presentation/pages/ResetPasswordPage.tsx`).
+ * `apps/web/src/modules/auth/pages/ResetPasswordPage.tsx`).
  *
  * The route literal is hardcoded (not imported from `@/app/router/RoutePaths`)
  * — POMs never import concrete code from `apps/web/src/**` (E-H6).

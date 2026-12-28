@@ -2,7 +2,7 @@ import { type Page, type Locator, expect } from "@playwright/test";
 
 /**
  * Page Object for `/forgot-password` (mirrors
- * `apps/web/src/modules/auth/presentation/pages/ForgotPasswordPage.tsx`).
+ * `apps/web/src/modules/auth/pages/ForgotPasswordPage.tsx`).
  *
  * The route literal is hardcoded (not imported from `@/app/router/RoutePaths`)
  * — POMs never import concrete code from `apps/web/src/**` (E-H6).

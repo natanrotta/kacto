@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { repositories } from "@/core/di/repositories";
-import { dismissInvitation } from "./invitation";
+import { dismissInvitation } from "@/core/security/invitation";
 export function useInvitation(
   token: string,
   userId: string | undefined,

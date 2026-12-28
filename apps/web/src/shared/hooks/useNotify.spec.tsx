@@ -9,7 +9,7 @@ const isVisibleMock = vi.fn((_id: string) => false);
 
 // Stub the toaster store, not the hook: the contract under test is exactly what
 // `useNotify` hands to it (type, title, description, duration, dedupe id).
-vi.mock("@/components/ui/toaster", () => ({
+vi.mock("@/design-system/primitives/toaster", () => ({
   toaster: {
     create: (options: unknown) => createMock(options),
     isVisible: (id: string) => isVisibleMock(id),

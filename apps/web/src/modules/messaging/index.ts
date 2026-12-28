@@ -5,23 +5,23 @@ export type {
   SentMessage,
   UploadedMedia,
 } from "@/modules/messaging/domain/entities/Message";
-export { MessageStatusIcon } from "@/modules/messaging/presentation/components/MessageStatusIcon";
-export { DeviceSandbox } from "@/modules/messaging/presentation/components/DeviceSandbox";
+export { MessageStatusIcon } from "@/modules/messaging/components/MessageStatusIcon";
+export { DeviceSandbox } from "@/modules/messaging/components/DeviceSandbox";
 export {
-  useChannelSend,
+  useChannelSendMutation,
   useSentMessages,
   type ChannelSendArgs,
   type FollowedSend,
-} from "@/modules/messaging/presentation/hooks/useChannelSend";
+} from "@/modules/messaging/application/mutations/useChannelSend";
 export {
   useChannelFile,
   type ChannelFile,
-} from "@/modules/messaging/presentation/hooks/useChannelFile";
-export { acceptOfChannel } from "@/modules/messaging/presentation/utils/channelFile";
+} from "@/modules/messaging/application/mutations/useChannelFile";
+export { acceptOfChannel } from "@/modules/messaging/utils/channelFile";
 export {
   previewOf,
   templatePreviewOf,
   type PreviewContent,
-} from "@/modules/messaging/presentation/utils/sandboxPreview";
-export { RecipientNumberField } from "@/modules/messaging/presentation/components/RecipientNumberField";
-export { useRecentRecipients } from "@/modules/messaging/presentation/hooks/useRecentRecipients";
+} from "@/modules/messaging/utils/sandboxPreview";
+export { RecipientNumberField } from "@/modules/messaging/components/RecipientNumberField";
+export { useRecentRecipients } from "@/modules/messaging/hooks/useRecentRecipients";

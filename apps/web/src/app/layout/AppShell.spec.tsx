@@ -5,7 +5,7 @@ import { renderWithProviders } from "@/test/render";
 import { WIDE_SHELL_QUERY } from "@/shared/constants/layout";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
-vi.mock("@/modules/auth/presentation/context/useAuth", () => ({
+vi.mock("@/modules/auth/context/useAuth", () => ({
   useAuth: () => ({
     user: { name: "Ana Teste", email: "ana@teste.com" },
     signOut: vi.fn(),

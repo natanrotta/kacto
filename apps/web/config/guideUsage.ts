@@ -1,3 +1,4 @@
+import { guideContracts } from "./guideContracts";
 import { readdir, readFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,7 @@ export function guideUsage() {
     },
     async load(this: { addWatchFile: (file: string) => void }, source: string) {
       if (source !== "\0" + id) return;
+      const sources = new Map<string, string>();
       const index = new Map<string, Set<string>>();
       for (const folder of ["app", "modules"]) {
         const root = join(src, folder);
@@ -30,9 +32,10 @@ export function guideUsage() {
               const file = join(root, path);
               this.addWatchFile(file);
               const code = await readFile(file, "utf8");
+              sources.set(file, code);
               const moduleName = folder === "app" ? "app" : path.split(sep)[0];
               for (const match of code.matchAll(
-                /^\s*import\s*\{([^}]*)\}\s*from\s*["']((?:@\/|(?:\.\.\/)+)shared\/components\/[^"']+|@chakra-ui\/react)["']/gm,
+                /^\s*import\s*\{([^}]*)\}\s*from\s*["']((?:@\/|(?:\.\.\/)+)(?:design-system|entities|modules|app)\/[^"']+|@chakra-ui\/react)["']/gm,
               )) {
                 const names = match[2].endsWith("/icons")
                   ? ["icons"]
@@ -52,7 +55,17 @@ export function guideUsage() {
       const usage = Object.fromEntries(
         [...index].map(([name, modules]) => [name, [...modules].sort()]),
       );
-      return "export default " + JSON.stringify(usage);
+      const contracts = await guideContracts(
+        src,
+        (file) => this.addWatchFile(file),
+        sources,
+      );
+      return (
+        "export const contracts = " +
+        JSON.stringify(contracts) +
+        "; export default " +
+        JSON.stringify(usage)
+      );
     },
   };
 }

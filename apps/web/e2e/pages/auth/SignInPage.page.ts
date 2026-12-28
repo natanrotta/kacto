@@ -2,7 +2,7 @@ import { type Page, type Locator } from "@playwright/test";
 
 /**
  * Page Object for `/sign-in` (mirrors
- * `apps/web/src/modules/auth/presentation/pages/SignInPage.tsx`).
+ * `apps/web/src/modules/auth/pages/SignInPage.tsx`).
  *
  * The route literal is hardcoded (not imported from
  * `@/app/router/RoutePaths`) — POMs never import concrete code from

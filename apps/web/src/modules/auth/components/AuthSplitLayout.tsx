@@ -1,0 +1,152 @@
+import type { PropsWithChildren } from "react";
+import { Box, Flex, Heading, SimpleGrid, Stack, Text } from "@chakra-ui/react";
+import { useTranslation } from "react-i18next";
+import { AuthControls } from "@/modules/auth/components/AuthControls";
+import { BrandMark } from "@/design-system/media/BrandMark";
+
+/**
+ * Two-column frame for sign-in and register: the brand hero on the left
+ * (`lg`+), the card on the right, a compact brand above the card on mobile.
+ */
+export function AuthSplitLayout({ children }: PropsWithChildren) {
+  return (
+    <Box position="relative" minH="100vh" bg="bg.canvas" overflow="hidden">
+      <Box
+        position="absolute"
+        top={{ base: 4, md: 6 }}
+        right={{ base: 4, md: 6 }}
+        zIndex={2}
+      >
+        <AuthControls />
+      </Box>
+
+      <SimpleGrid
+        columns={{ base: 1, lg: 2 }}
+        minH="100vh"
+        maxW="7xl"
+        mx="auto"
+        position="relative"
+        zIndex={1}
+      >
+        <AuthHero />
+
+        <Flex
+          direction="column"
+          align={{ base: "center", lg: "flex-start" }}
+          justify="center"
+          px={{ base: 4, md: 8, lg: 16 }}
+          py={{ base: 8, md: 12 }}
+        >
+          <Box w="full" maxW="440px">
+            <AuthMobileBrand />
+            {children}
+          </Box>
+        </Flex>
+      </SimpleGrid>
+    </Box>
+  );
+}
+
+function AuthHero() {
+  const { t } = useTranslation("auth");
+
+  return (
+    <Flex
+      direction="column"
+      justify="center"
+      align={{ lg: "flex-end" }}
+      position="relative"
+      px={{ base: 6, md: 12, lg: 16 }}
+      py={{ base: 10, lg: 0 }}
+      minH={{ lg: "100vh" }}
+      display={{ base: "none", lg: "flex" }}
+    >
+      <Stack gap={3} position="relative" maxW="520px" w="full">
+        <BrandEyebrow />
+
+        <Heading
+          as="h1"
+          fontWeight="600"
+          fontSize={{ lg: "5xl", xl: "6xl" }}
+          lineHeight="1.04"
+          letterSpacing="-0.04em"
+          maxW="13ch"
+          color="text.primary"
+          mt={2}
+        >
+          {t("hero.titleLead")}{" "}
+          <Box as="span" color="text.brand">
+            {t("hero.titleHighlight")}
+          </Box>
+        </Heading>
+
+        <Text fontSize="lg" lineHeight="1.5" color="text.primary" maxW="36ch">
+          {t("common:platform.tagline")}
+        </Text>
+
+        <Flex gap={2} wrap="wrap" mt={2.5}>
+          <HeroPill label={t("hero.pills.inbox")} />
+          <HeroPill label={t("hero.pills.pipeline")} />
+          <HeroPill label={t("hero.pills.automation")} />
+        </Flex>
+      </Stack>
+    </Flex>
+  );
+}
+
+function HeroPill({ label }: { label: string }) {
+  return (
+    <Flex
+      align="center"
+      gap={2}
+      bg="bg.surface"
+      borderWidth="1px"
+      borderColor="border.subtle"
+      borderRadius="full"
+      px={3.5}
+      py={2}
+      textStyle="numeric"
+      fontSize="sm"
+      color="text.secondary"
+    >
+      {label}
+    </Flex>
+  );
+}
+
+function AuthMobileBrand() {
+  const { t } = useTranslation("auth");
+  return (
+    <Stack
+      gap={3}
+      align="center"
+      mt={10}
+      mb={6}
+      display={{ base: "flex", lg: "none" }}
+      position="relative"
+    >
+      <BrandEyebrow />
+      <Text textAlign="center" fontWeight="medium" color="text.brand">
+        {t("hero.titleLead")} {t("hero.titleHighlight")}
+      </Text>
+    </Stack>
+  );
+}
+
+function BrandEyebrow() {
+  const { t } = useTranslation("common");
+
+  return (
+    <Flex align="center" gap={2}>
+      <BrandMark decorative />
+      <Text
+        fontSize="2xl"
+        fontWeight="700"
+        letterSpacing="-0.04em"
+        color="text.primary"
+      >
+        {t("platform.name")}
+      </Text>
+    </Flex>
+  );
+}

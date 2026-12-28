@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
  * `tsconfig.json` `paths` mirrors it (`@/*`, `@assets/*`) — TypeScript can't
  * import a module, so that copy stays hand-written.
  *
- * `@` resolves every `@/app`, `@/core`, `@/shared`, `@/modules` import because
+ * `@` resolves every `@/app`, `@/core`, `@/design-system`, `@/entities`, `@/shared`, `@/modules` import because
  * Vite matches a string alias as a path prefix (`@/x` → `src/x`).
  *
  * `@pingo/shared-types` points at the package's TypeScript SOURCE, not its

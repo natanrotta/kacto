@@ -1,6 +1,6 @@
 import { z } from "zod";
 import i18n from "@/shared/i18n";
-import { isPasswordStrong } from "@/shared/utils/passwordValidation";
+import { isPasswordStrong } from "@/modules/auth/domain/passwordValidation";
 
 const tAuth = (key: string): string => i18n.t(key, { ns: "auth" });
 

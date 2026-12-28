@@ -5,6 +5,7 @@ import {
   requireAccountAdmin,
   requireFeature,
   requireFieldAccess,
+  requireTagAccess,
 } from "./account-access";
 
 describe("requireFeature", () => {
@@ -62,6 +63,34 @@ describe("field filter permissions", () => {
         {
           auth: { active: { features } },
           body: { fields },
+        } as unknown as Request,
+        {} as Response,
+        next,
+      );
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next.mock.calls[0]![0] instanceof ForbiddenError).toBe(denied);
+    },
+  );
+});
+
+describe("tag pickers", () => {
+  it.each([
+    ["GET", "/selected", true, false],
+    ["GET", "/page", true, false],
+    ["GET", "/selected", false, true],
+    ["GET", "/page", false, true],
+    ["POST", "/", true, true],
+    ["PATCH", "/id", true, true],
+    ["DELETE", "/id", true, true],
+  ] as const)(
+    "checks %s %s with option access %s",
+    (method, url, tagOptions, denied) => {
+      const next = vi.fn();
+      void requireTagAccess(
+        {
+          method,
+          url,
+          auth: { active: { features: [], tagOptions } },
         } as unknown as Request,
         {} as Response,
         next,

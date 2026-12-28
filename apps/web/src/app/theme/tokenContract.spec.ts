@@ -5,7 +5,7 @@ import { defaultConfig } from "@chakra-ui/react";
 import { ACCOUNT_THEMES, TAG_COLORS } from "@pingo/shared-types";
 import * as pingoTheme from "@pingo/theme";
 import { colors, semanticTokens } from "@pingo/theme";
-import { system } from "@/app/theme";
+import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the design system at the seam where a new design gets applied: the

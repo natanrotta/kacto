@@ -1,5 +1,5 @@
 import { useAccountBrand } from "./useAccountBrand";
-import { BrandHeader } from "@/shared/components/layout/BrandHeader";
+import { BrandHeader } from "@/entities/branding/BrandHeader";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -14,16 +14,16 @@ import {
   MenuRoot,
   MenuSeparator,
   MenuTrigger,
-} from "@/components/ui/menu";
-import { useColorMode } from "@/components/ui/color-mode";
-import { Tooltip } from "@/components/ui/tooltip";
-import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/shared/components/icons";
-import { AppVersion } from "@/shared/components/layout/AppVersion";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+} from "@/design-system/primitives/menu";
+import { useColorMode } from "@/design-system/primitives/color-mode";
+import { Tooltip } from "@/design-system/primitives/tooltip";
+import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/design-system/foundations/icons";
+import { AppVersion } from "@/app/layout/AppVersion";
+import { UserAvatar } from "@/design-system/media/UserAvatar";
 import { useAuth, useChangeLanguage, useSelectAccount } from "@/modules/auth";
 import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
-import { originOf, playScreenTransition } from "@/shared/lib/motion";
-import { LanguageFlag } from "@/shared/components/ui/LanguageFlag";
+import { originOf, playScreenTransition } from "@/design-system/motion";
+import { LanguageFlag } from "@/app/layout/LanguageFlag";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 interface AccountMenuProps {

@@ -1,0 +1,36 @@
+import { nextPage } from "@/core/query/pagination";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import type { Team } from "@/modules/team/domain/team";
+import { repositories } from "@/core/di/repositories";
+
+import type { AccountSeatDTO } from "@pingo/shared-types";
+import { useTeamMutation } from "../mutations/useTeamMutation";
+export function useTeamInfiniteQuery(account: AccountSeatDTO, search: string) {
+  const { team } = repositories;
+
+  const queryKey = ["team", account.id];
+
+  const list = useInfiniteQuery({
+    queryKey: [...queryKey, search],
+    initialPageParam: null as Team["next"],
+    queryFn: ({ pageParam, signal }) => team.list(pageParam, signal, search),
+    getNextPageParam: (page, _pages, _previous, seen) =>
+      nextPage(
+        {
+          items: [...page.members, ...page.invitations],
+          nextCursor: page.next,
+        },
+        seen,
+      ),
+  });
+  const data = list.data && {
+    invitations: list.data.pages.flatMap((page) => page.invitations),
+    members: list.data.pages.flatMap((page) => page.members),
+  };
+  const action = useTeamMutation(account);
+  return {
+    data,
+    list,
+    action,
+  };
+}

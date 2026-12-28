@@ -1,10 +1,6 @@
 import type { UserAvatarRef } from "@pingo/shared-types";
 
-/**
- * Single-user auth model for the boilerplate. There are no accounts,
- * memberships, onboarding, or subscription concepts here — just the
- * authenticated user and the inputs the auth flows need.
- */
+/** Authenticated identity with optional active account and authorized seats. */
 export interface AuthUser {
   accounts?: import("@pingo/shared-types").AccountSeatDTO[];
   active?: import("@pingo/shared-types").AccountSeatDTO;

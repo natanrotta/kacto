@@ -1,11 +1,11 @@
 // Isolated layout check using real native date/time inputs and the dashboard theme.
 import { createRoot } from "react-dom/client";
 import { ChakraProvider, Stack } from "@chakra-ui/react";
-import { system } from "@/app/theme";
-import { FormField } from "@/shared/components/forms/FormField";
-import { ScheduleFields } from "@/shared/components/forms/ScheduleFields";
-import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
-import { EmailTemplateSelect } from "@/modules/email-marketing/presentation/components/EmailTemplateSelect";
+import { system } from "@/design-system/foundations/theme";
+import { FormField } from "@/design-system/forms/FormField";
+import { ScheduleFields } from "@/design-system/forms/ScheduleFields";
+import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
+import { EmailTemplateSelect } from "@/modules/email-marketing/components/EmailTemplateSelect";
 const noop = () => {};
 const template = {
   id: "one",

@@ -1,11 +1,11 @@
 import { Suspense, type PropsWithChildren } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import { AuthProvider } from "@/modules/auth/presentation/context/AuthContext";
+import { AuthProvider } from "@/modules/auth/context/AuthContext";
 import { queryClient } from "@/core/query/queryClient";
-import { COLOR_MODE_STORAGE_KEY } from "@/app/theme";
-import { Provider as ChakraUIProvider } from "@/components/ui/provider";
-import { Toaster } from "@/components/ui/toaster";
+import { COLOR_MODE_STORAGE_KEY } from "@/design-system/foundations/theme";
+import { Provider as ChakraUIProvider } from "@/design-system/primitives/provider";
+import { Toaster } from "@/design-system/primitives/toaster";
 import { lazyWithRetry } from "@/app/router/lazyWithRetry";
 
 // `lazyWithRetry` (not raw `lazy`): this renders above the router, so a stale

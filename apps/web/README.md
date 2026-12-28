@@ -1,6 +1,6 @@
 # @pingo/web
 
-The Pingo dashboard — a React + Vite single-page app where an account manages its WhatsApp devices, tries sends in the Sandbox tab of each device, and manages its public API token.
+Pingo is the React and Vite client for messaging, customer records, sales pipelines, automation and account administration.
 
 **Design system:** `@pingo/theme` (`packages/theme`) — tokens, semantic tokens, text styles and recipes. The app only composes it.
 
@@ -8,62 +8,17 @@ The Pingo dashboard — a React + Vite single-page app where an account manages 
 
 **Stack:** React 19 · Vite 5 · TypeScript (strict) · Chakra UI v3 (+ `next-themes`) · TanStack Query 5 · axios · react-hook-form + Zod · react-i18next (pt-BR / en / es) · lucide-react · Bugsnag · Vitest (unit) · Playwright (e2e).
 
-The rebuild plan for this app lives in [`docs/web-rebuild/roadmap.md`](../../docs/web-rebuild/roadmap.md).
-
----
-
 ## Structure
 
-```
-apps/web
-├── aliases.ts                  # the one path-alias map (vite + vitest)
-├── public/                     # static files served as-is — pingo-icon.svg is also
-│                               #   linked by the API's transactional e-mails
-├── e2e/                        # Playwright: global.setup, fixtures, page objects (pages/), specs + visual baselines (tests/)
-└── src
-    ├── main.tsx                # error reporter + stale-chunk listener + i18n → <App/>
-    ├── app/
-    │   ├── App.tsx             # GlobalErrorBoundary → AppProviders → AppRouter
-    │   ├── providers/          # Chakra (next-themes) · Toaster · QueryClient · Google OAuth · Auth
-    │   ├── router/             # AppRouter, RoutePaths, guards, lazyWithRetry, NotFoundPage
-    │   └── theme/              # createSystem(defaultConfig, pingoThemeConfig, globalCss) + token contract spec
-    ├── components/ui/          # Chakra v3 snippets — the only place compound components are assembled
-    ├── core/
-    │   ├── di/                 # repository singletons (page → hook → repository → httpClient)
-    │   ├── errors/             # AppError + the error codes the UI branches on
-    │   ├── http/               # axios client: cookies, CSRF, envelope unwrap, silent refresh
-    │   └── query/              # queryClient, queryKeys, stale-time tiers
-    ├── modules/                # domain/ · infrastructure/ · presentation/ per module
-    │   ├── auth/               # sign-in, register, verify e-mail, forgot/reset password, AuthContext
-    │   ├── devices/            # list, detail, create, QR pairing, webhooks (canonical module)
-    │   ├── messaging/          # the Sandbox tab of a device: every type its channel sends, a phone-style preview, live status
-    │   ├── account/            # public API token + Postman collection
-    │   ├── development/        # dev only, never in a production build: style guide, quick login
-    │   └── settings/           # profile (name, avatar, language, color mode)
-    ├── shared/
-    │   ├── components/         # layout (shell, sidebar, bottom nav) · ui · forms · skeletons · icons · animations
-    │   ├── hooks/              # useFormState, useUnsavedChangesGuard, useNotify, useConfirm, ...
-    │   ├── i18n/               # react-i18next + locales/{pt-BR,en,es}/{common,auth,settings,devices,sandbox}.json
-    │   └── constants/ contexts/ lib/ utils/
-    └── test/                   # Vitest setup + renderWithProviders
-```
-
-Path aliases: `@/*` → `src/*`, `@assets/*` → `assets/*`.
+- `src/app` owns providers, layout, routing and theme contract tests.
+- [Modules](src/modules/README.md) own routes, controllers, UI, domain rules and repositories. Create features here first.
+- `src/design-system` contains foundations, actions, data, feedback, forms, layout, media, navigation, overlays, motion and internal Chakra primitives. Import a specific public control to keep optional editors lazy. Start with the Styleguide, add a working example in `modules/development/catalog` and a colocated test with each new visual contract.
+- `src/entities` contains shared product vocabulary and views such as chat bubbles. `src/shared` holds hooks, utilities, constants and locales. `src/core` owns dependency wiring, transport, session boundaries, query policies and security.
+- The `@/` alias covers the full source tree in TypeScript, Vitest and Vite. Tests live beside their sources, with browser journeys under `e2e`.
 
 ## Routing
 
-| Path | Page | Guard |
-|---|---|---|
-| `/sign-in`, `/register`, `/forgot-password` | auth pages | `PublicOnlyRoute` |
-| `/verify-email` | e-mail PIN (scoped token, no session yet) | none |
-| `/reset-password?token=` | new password — **the API's reset e-mail links here** | none |
-| `/devices`, `/devices/:id` | device list / detail (`?tab=sandbox` opens its Sandbox) | `ProtectedRoute` + `AppShell` |
-| `/perfil` | profile (`/settings` redirects here) | `ProtectedRoute` + `AppShell` |
-| `/api` | API token | `ProtectedRoute` + `AppShell` |
-| `/404`, `*` | not found | `ProtectedRoute` + `AppShell` |
-| `/dev/styleguide` | design-system gallery — **dev server only**, never in a production build | `ProtectedRoute` + `AppShell` |
-
-Paths live only in `src/app/router/RoutePaths.ts`.
+The app combines lazy module entries with guards and shared layouts. The route registry is [AppRouter](src/app/router/AppRouter.tsx). Authentication, email confirmation, password recovery and OAuth consent render outside the protected shell. The account gates Home, Contacts, Inbox, Pipeline, campaigns, agents, Marketplace, settings and device pages. Older device, template and API links still open their settings panels. The local Styleguide at `/dev/styleguide` requires a session. Its code and sample sources are excluded from production.
 
 ## Data flow & auth
 
@@ -71,7 +26,8 @@ Paths live only in `src/app/router/RoutePaths.ts`.
 - The session JWT rides the httpOnly `pingo_at` cookie and is never read by JS. The client echoes the `pingo_csrf` cookie as `X-CSRF-Token`, unwraps `{ ok, data }`, and refreshes silently on `AUTH_TOKEN_EXPIRED | INVALID | REVOKED | AUTH_NO_TOKEN` only.
 - During sign-up the API issues a scoped `email:verify` token; it lives in `sessionStorage` and is sent only to `/auth/email-verification/*`.
 - Every session end (sign-out or expiry) clears the query cache and every `@pingo-web:*` storage key except the device preferences (language, device list layout).
-- There is no realtime transport: QR pairing polls every 3 s; the Sandbox polls the status of each send every 2 s, slowing to 5 s after 30 s and 10 s after 2 minutes, and pauses while a rate limit counts down.
+- One authenticated event stream per session delivers updates. The menu shares summary queries with Home. QR pairing and nonterminal sends can poll while active. Stop observers on close. Connection recovery reconciles affected data.
+- Each infinite list asks for 20 items. The numbered Knowledge view has a separate contract. Follow the [feature examples](src/modules/README.md) and [performance checks](scripts/foundation/README.md).
 
 ## Environment
 
@@ -85,6 +41,8 @@ All variables are optional locally (copy `.env.example` to `.env`). They are pub
 | `VITE_APP_VERSION` | Build-time version stamp (falls back to the Pages commit SHA, then `git`, then `dev`). |
 
 ## Commands
+
+Run `yarn architecture` from this package to check import boundaries and cycles. See the [module guide](src/modules/README.md) for the contribution checklist.
 
 From the repo root:
 

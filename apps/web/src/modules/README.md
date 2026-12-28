@@ -1,61 +1,40 @@
-# Frontend Modules
+# Module-first Web development
 
-Each product capability lives under `apps/web/src/modules/<name>/` and follows this shape:
+Start with a feature under `src/modules/<feature>`. Create only directories the feature uses. Keep JSX and its callbacks in the view. Put decisions, validation and transformations in pure TypeScript next to their domain tests.
 
-```
-modules/<name>/
-  domain/
-    entities/        # Types, labels, selectors, color mappings
-    repositories/    # Abstract repository interfaces (DI contracts)
-  infrastructure/
-    repositories/    # HTTP implementations registered in core/di
-  presentation/
-    pages/           # Routable React components (1 file = 1 route)
-    components/      # Non-routable UI used by pages
-    hooks/           # TanStack Query hooks + UI state
-    constants/       # Module-scoped constants (feature flags, limits)
-    utils/           # Module-scoped helpers (avoid promoting prematurely)
-  index.ts           # Public barrel — exported hooks, types, components
-```
+| Location | Responsibility |
+| --- | --- |
+| `index.ts` | Explicit public values and types consumed by other features. No side effects or wildcard exports. |
+| `routes.tsx` | Lazy page entry points via `lazyWithRetry`. The app composes shared guards, old URLs and layouts. |
+| `pages`, `components` | Route composition and visual units named in PascalCase. Group related files by feature such as `components/filters`. |
+| `hooks`, `context`, `store` | Controllers, keyboard, focus, draft state and subscriptions. Use a store only when several consumers need it. |
+| `application/queries`, `mutations`, `cache`, `realtime` | Server state, invalidation, reconciliation and event handling. Reuse the key and options for deliberate prefetch. |
+| `domain` | Entities, rules, schemas and repository interfaces. Keep React, Chakra, axios and storage outside. |
+| `infrastructure` | Adapters for the transport protocol and DTOs. Register implementations at the composition root in `core/di`. |
+| `utils`, `constants` | Module-local pure helpers and values. Promote only genuinely shared semantics. |
 
-## Layered rules
+### Examples
 
-- `presentation/` may import from `domain/`, but never from `infrastructure/` (ESLint forbids it): it reaches a repository through a hook and `@/core/di/repositories`.
-- `infrastructure/` implements interfaces declared in `domain/` and is wired in `@/core/di/repositories`.
-- `domain/` is framework-agnostic — no React, no Chakra, no Axios.
-- Cross-module usage goes through the target module's `index.ts` barrel, never deep into `presentation/` or `infrastructure/`.
+The small [bulk operations module](bulk-operations/index.ts) exposes one component. Its [hook](bulk-operations/application/queries/useBulkProgress.ts) observes completion and the [repository](bulk-operations/infrastructure/repository.ts) handles HTTP.
 
-## Presentation-only modules
+The [Contacts module](contacts/index.ts) owns its [route](contacts/routes.tsx), [page](contacts/pages/ContactsPage.tsx), filters, table, import UI, typed repository contracts and HTTP adapters. Follow the sequence page → controller → query or mutation → repository → HTTP client. A module imports another module only through its root or lazy routes. The composition root can construct repositories. Generic controls belong in `design-system` and shared product views in `entities`. Both stay independent of product modules.
 
-A few modules (dashboard, development, help) have only `presentation/`. That is allowed when the module:
+### Changes
 
-- Owns no persistent domain state of its own (it composes other modules' hooks).
-- Has no dedicated repository / HTTP surface.
-- Is explicitly UI-only (dev tools, content pages, composition dashboards).
+1. Pick a name like `useContactQuery`, `useTagsInfiniteQuery` or `useCreateContactMutation`. Use explicit type imports and a local `*.types.ts` when more than one file needs the contract. Keep new callbacks narrow and test pure domain rules separately.
+2. For remote data include the stable filter, account scope and response shape in the query policy. Pass the signal through the repository. Enable optional data on user intent and respect permission and visibility. Use one session subscription. Keep editor input out of shared state.
+3. Use a cursor and `INFINITE_PAGE_SIZE` for infinite lists. Keep the original next token, direction and total policy. Stop on an absent or repeated cursor. Display a manual retry. Numbered lists keep the existing page size and reset on a new search.
+4. Colocate `*.spec.ts` or `*.spec.tsx` with the behavior. Exercise empty, loading, failure, retry, keyboard, motion preference, translation, account switch and permission boundaries as applicable. Review a file at 300 lines and require a decomposition rationale above 500. Split by behavior and ownership.
+5. Run `yarn architecture`, `yarn type-check`, `yarn lint` and the relevant Vitest and Playwright suites. The graph check follows relative paths, `@/` imports, re-exports, literal dynamic imports and cross-module cycles.
 
-If any of those turns false, add `domain/` (with at least a types file) before adding presentation logic that depends on it.
+The old `presentation` folders map directly to their feature root. The old `application/query` directory is divided by responsibilities above. Do not add compatibility shims or copies under the old paths.
 
-## Barrel `index.ts`
+### Add a paginated control
 
-Every module should export its public surface via `index.ts`:
+Follow [ContactsPage](contacts/pages/ContactsPage.tsx) and its [controller](contacts/hooks/useContactsPageController.ts). Compose independent header, list, selection and dialog views. In the controller, normalize the search, wait for the control to open, check permissions and bind a feature query. Give single-record, finite and infinite results distinct keys. The [query scope](../core/query/sessionScope.ts) distinguishes account, user and grants.
 
-```ts
-export * from "./domain/entities/...";
-export * from "./presentation/hooks/...";
-// Components consumed by other modules only.
-// Do NOT export every page — those are wired in the router directly.
-```
+For a string cursor, use [usePickerPages](../core/query/usePickerPages.ts) with a transport adapter that accepts the abort signal. For a structured cursor, use [campaign options](contacts/application/queries/useCampaignOptions.ts). Set the first parameter to null, pass `INFINITE_PAGE_SIZE`, and use [nextPage](../core/query/pagination.ts) to stop on empty responses or repeated cursors. Keep visible labels by resolving requested IDs separately. Change the key on search or sort. Preserve rows and focus on partial errors and provide an explicit retry. Test a 41-item dataset, closing before the response, changing scope and revisiting. Use [Knowledge](knowledge/components/KnowledgePanel.tsx) for a numbered contract.
 
-Avoid `export *` from a whole layer — pick the names you intend to be public so moves inside the module don't leak types.
+### Add a reusable component
 
-## Shared vs module-local
-
-- **Shared** (`@/shared/...`) — reusable across 2+ modules, framework-aware is fine (Chakra components, query hooks).
-- **Core** (`@/core/...`) — cross-cutting infra (DI registry, HTTP client, query keys, error types). Grows slowly.
-- **Module-local** — anything that would need 2 edits to rename. Keep it inside the module until a second call site appears.
-
-## Testing
-
-- Unit tests colocated as `*.spec.tsx` alongside the source.
-- End-to-end tests live in `apps/web/e2e/`.
-- Do not create a `__tests__/` folder inside a module — colocation is the convention.
+Choose a design-system category, type the props and expose events without wiring a feature. Put shared domain views in entities. For each visual export, add its name once in [the catalog](development/catalog) and specify when to use or avoid it, accessible behavior and an editable example. Include long translations and error, empty, busy and disabled states where applicable. Check keyboard focus on open and return, reduced motion, desktop and narrow viewports. Run `yarn test useCatalog StyleguidePage` and `yarn architecture` from apps/web.

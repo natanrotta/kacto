@@ -1,3 +1,4 @@
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
 import type { OperationInput } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
@@ -41,7 +42,7 @@ export class HttpAgentRepository implements AgentRepository {
     signal?: AbortSignal,
   ): Promise<AgentWorksPage> {
     return httpClient.get<never, AgentWorksPage>(`/ai/agents/${id}/works`, {
-      params: { cursor },
+      params: { cursor, limit: INFINITE_PAGE_SIZE },
       signal,
     });
   }
@@ -49,7 +50,7 @@ export class HttpAgentRepository implements AgentRepository {
   workEvents(id: string, workId: string, after: number, signal?: AbortSignal) {
     return httpClient.get<never, AgentWorkEventsDTO>(
       `/ai/agents/${id}/works/${workId}/events`,
-      { params: { after }, signal },
+      { params: { after, limit: INFINITE_PAGE_SIZE }, signal },
     );
   }
   workExecutions(
@@ -60,7 +61,7 @@ export class HttpAgentRepository implements AgentRepository {
   ) {
     return httpClient.get<never, AgentExecutionsDTO>(
       `/ai/agents/${id}/works/${workId}/executions`,
-      { params: { cursor }, signal },
+      { params: { cursor, limit: INFINITE_PAGE_SIZE }, signal },
     );
   }
 
@@ -72,7 +73,7 @@ export class HttpAgentRepository implements AgentRepository {
   ) {
     return httpClient.get<never, AgentAttemptsDTO>(
       `/ai/agents/${id}/works/${workId}/attempts`,
-      { params: { cursor }, signal },
+      { params: { cursor, limit: INFINITE_PAGE_SIZE }, signal },
     );
   }
 

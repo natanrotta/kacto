@@ -8,7 +8,7 @@ export interface RegisterFormData {
 
 /**
  * Page Object for `/register` (mirrors
- * `apps/web/src/modules/auth/presentation/pages/RegisterPage.tsx`).
+ * `apps/web/src/modules/auth/pages/RegisterPage.tsx`).
  *
  * The route literal is hardcoded (not imported from `@/app/router/RoutePaths`)
  * — POMs never import concrete code from `apps/web/src/**` (E-H6).

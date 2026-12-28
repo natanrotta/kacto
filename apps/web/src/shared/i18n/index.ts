@@ -1,7 +1,10 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { resolveLazyLanguageBase, type LazyLanguageBase } from "./lazyLanguageBase";
+import {
+  resolveLazyLanguageBase,
+  type LazyLanguageBase,
+} from "./lazyLanguageBase";
 
 import homePtBR from "./locales/pt-BR/home.json";
 import commonPtBR from "./locales/pt-BR/common.json";
@@ -107,7 +110,9 @@ const LAZY_BUNDLES: Record<
 };
 const loadedLanguages = new Set<string>();
 
-async function ensureLanguageResources(language: string | undefined): Promise<void> {
+async function ensureLanguageResources(
+  language: string | undefined,
+): Promise<void> {
   const base = resolveLazyLanguageBase(language);
   if (!base || loadedLanguages.has(base)) return;
   loadedLanguages.add(base); // set first so concurrent calls dedupe
@@ -132,10 +137,14 @@ async function ensureLanguageResources(language: string | undefined): Promise<vo
 // fire and their bundle would never load (they'd be stuck on Portuguese).
 // The initial `languageChanged` already fired synchronously inside init(),
 // before the listener below was attached, so this explicit call is required.
-void ensureLanguageResources(i18n.language);
-i18n.on("languageChanged", (language) => {
+function applyLanguage(language: string) {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = resolveLazyLanguageBase(language) ?? "pt-BR";
+  }
   void ensureLanguageResources(language);
-});
+}
+applyLanguage(i18n.language);
+i18n.on("languageChanged", applyLanguage);
 
 /** Only translated copy uses this variable. Never replace text typed by a user. */
 export function setBrandName(name: string | null) {

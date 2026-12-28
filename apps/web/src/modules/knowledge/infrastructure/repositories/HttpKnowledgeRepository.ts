@@ -18,12 +18,18 @@ export const knowledge = {
         query,
       },
     ),
-  save(file: File, id?: string) {
+  save(file: File, id?: string, signal?: AbortSignal) {
     const form = new FormData();
     form.append("file", file);
     return id
-      ? httpClient.put<FormData, KnowledgeFile>(`/knowledge-files/${id}`, form)
-      : httpClient.post<FormData, KnowledgeFile>("/knowledge-files", form);
+      ? httpClient.put<FormData, KnowledgeFile>(
+          `/knowledge-files/${id}`,
+          form,
+          { signal },
+        )
+      : httpClient.post<FormData, KnowledgeFile>("/knowledge-files", form, {
+          signal,
+        });
   },
   remove: (id: string) =>
     httpClient.delete<never, void>(`/knowledge-files/${id}`),

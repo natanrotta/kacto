@@ -21,6 +21,19 @@ interface ImportMeta {
 declare const __APP_VERSION__: string;
 
 declare module "virtual:pingo-guide-usage" {
+  export const contracts: Record<
+    string,
+    {
+      file: string;
+      layer: "global" | "entity" | "product";
+      props: {
+        name: string;
+        required: boolean;
+        initial?: string;
+        type: string;
+      }[];
+    }
+  >;
   const usage: Record<string, string[]>;
   export default usage;
 }

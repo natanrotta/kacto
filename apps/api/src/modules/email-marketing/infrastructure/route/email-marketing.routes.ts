@@ -1,3 +1,7 @@
+import {
+  campaignOptions,
+  campaignOptionsQuery,
+} from "../repository/campaign-options";
 import express, { Router } from "express";
 import { container } from "tsyringe";
 import {
@@ -127,6 +131,14 @@ emailMarketingRoutes.post(
 emailMarketingRoutes.get(
   "/quota",
   asyncHandler(campaigns.quota.bind(campaigns)),
+);
+emailMarketingRoutes.post(
+  "/campaigns/options",
+  validateRequest({ body: campaignOptionsQuery }),
+  asyncHandler(async (req, res) => {
+    const data = await campaignOptions(req.auth.accountId, req.body);
+    res.json({ ok: true, data });
+  }),
 );
 emailMarketingRoutes.get(
   "/campaigns",

@@ -1,3 +1,4 @@
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AiActionRepository } from "@/modules/ai-actions/domain/repositories/AiActionRepository";
 import type {
@@ -10,9 +11,13 @@ import type {
 
 export class HttpAiActionRepository implements AiActionRepository {
   list(input: ListAiActionsInput, signal?: AbortSignal): Promise<AiActionPage> {
-    return httpClient.post<never, AiActionPage>("/ai/actions/list", input, {
-      signal,
-    });
+    return httpClient.post<never, AiActionPage>(
+      "/ai/actions/list",
+      { ...input, limit: input.limit ?? INFINITE_PAGE_SIZE },
+      {
+        signal,
+      },
+    );
   }
 
   getById(id: string, signal?: AbortSignal): Promise<AiActionDetail> {

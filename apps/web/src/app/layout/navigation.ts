@@ -14,8 +14,8 @@ import {
   FiSparkles,
   FiStore,
   FiUsers,
-} from "@/shared/components/icons";
-import type { IconType } from "@/shared/components/icons";
+} from "@/design-system/foundations/icons";
+import type { IconType } from "@/design-system/foundations/icons";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 export interface NavigationItem {

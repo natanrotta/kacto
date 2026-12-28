@@ -1,1 +1,1 @@
-export { KnowledgePanel } from "./presentation/KnowledgePanel";
+export { KnowledgePanel } from "./components/KnowledgePanel";

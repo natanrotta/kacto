@@ -1,0 +1,133 @@
+import { Suspense, type ReactNode } from "react";
+import { Box, Flex, Skeleton } from "@chakra-ui/react";
+
+import { FiSettings } from "@/design-system/foundations/icons";
+import { PageHeader } from "@/design-system/layout/PageHeader";
+import {
+  PAGE_GUTTER_TOP,
+  PAGE_GUTTER_TOP_BLEED,
+  PAGE_GUTTER_X,
+  PAGE_GUTTER_X_BLEED,
+} from "@/shared/constants/layout";
+import { ApiPage } from "@/modules/account/routes";
+
+import { CustomFieldTemplatePage } from "@/modules/custom-fields/routes";
+import { TemplatesPanel } from "@/modules/custom-fields";
+import { AccountPanel } from "@/modules/settings/components/AccountPanel";
+import { ApprovalsPanel } from "@/modules/settings/components/ApprovalsPanel";
+import { PreferencesPanel } from "@/modules/settings/components/PreferencesPanel";
+import { ProfilePanel } from "@/modules/settings/components/ProfilePanel";
+import { SectionSidebar } from "@/design-system/navigation/SectionSidebar";
+import { KnowledgePanel } from "@/modules/knowledge";
+import { TeamPanel } from "@/modules/team";
+import { AccountWebhooksPanel } from "@/modules/webhooks";
+
+import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
+import { useSettingsPageController } from "@/modules/settings/hooks/useSettingsPageController";
+
+/**
+ * The section is in the URL (`?tab=`), so a link can open one of them; an
+ * old link to Segurança opens Perfil, where the password now is.
+ */
+export function SettingsPage(props: {
+  devices?: ReactNode;
+  templates?: ReactNode;
+}) {
+  const {
+    devices,
+    templates,
+    templateId,
+    t,
+    user,
+    canManage,
+    items,
+    section,
+    handleSection,
+  } = useSettingsPageController(props);
+
+  // The shell renders a page only with a session.
+  if (!user) return null;
+  const modulePanel = section === "devices" || section === "templates";
+  return (
+    <>
+      <PageHeader
+        icon={FiSettings}
+        title={t("page.title")}
+        description={t("page.description", { name: user.name })}
+      />
+      <Flex
+        direction={{ base: "column", lg: "row" }}
+        flexGrow={1}
+        mx={PAGE_GUTTER_X_BLEED}
+        mt={PAGE_GUTTER_TOP_BLEED}
+        mb={PAGE_GUTTER_TOP_BLEED}
+        minH={0}
+      >
+        <SectionSidebar
+          label={t("page.nav.label")}
+          heading={t("page.nav.group")}
+          dataCy="settings"
+          items={items}
+          value={section}
+          onChange={handleSection}
+        />
+        <Box
+          as="section"
+          aria-labelledby="settings-section-title"
+          flex="1"
+          minW={0}
+          px={PAGE_GUTTER_X}
+          py={PAGE_GUTTER_TOP}
+        >
+          {(section === "profile" || section === "preferences") && (
+            <SettingsHeader section={section} />
+          )}
+          {templateId ? (
+            <Suspense fallback={<Skeleton h="360px" />}>
+              <CustomFieldTemplatePage />
+            </Suspense>
+          ) : modulePanel ? (
+            <Suspense
+              key={section + user.active?.id}
+              fallback={
+                <>
+                  <SettingsHeader section={section} />
+                  <Skeleton h="360px" />
+                </>
+              }
+            >
+              {section === "devices" ? devices : templates}
+            </Suspense>
+          ) : section === "api" ? (
+            <Suspense fallback={<Skeleton h="360px" />}>
+              <ApiPage key={user.active?.id} />
+            </Suspense>
+          ) : section === "account" && user.active ? (
+            <AccountPanel key={user.active.id} account={user.active.id} />
+          ) : section === "knowledge" && user.active ? (
+            <KnowledgePanel
+              key={user.active.id}
+              account={user.active.id}
+              canManage={canManage}
+            />
+          ) : section === "webhooks" ? (
+            <AccountWebhooksPanel
+              key={user.active?.id}
+              account={user.active?.id ?? ""}
+            />
+          ) : section === "team" && user.active ? (
+            <TeamPanel key={user.active.id} account={user.active} />
+          ) : section === "profile" ? (
+            <ProfilePanel user={user} />
+          ) : section === "preferences" ? (
+            <PreferencesPanel />
+          ) : section === "custom-fields" ? (
+            <TemplatesPanel />
+          ) : (
+            <ApprovalsPanel />
+          )}
+        </Box>
+      </Flex>
+    </>
+  );
+}

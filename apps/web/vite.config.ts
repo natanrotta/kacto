@@ -87,8 +87,6 @@ const devOnlyModulesExcluded = () => ({
       const leaked = Object.keys(output.modules ?? {}).find((id) =>
         id.includes(DEV_ONLY_MODULE_DIR) ||
         id.includes(".catalog.tsx") ||
-        id.includes("/shared/components/catalog/") ||
-        id.includes("/shared/components/chat/bubbleSamples.ts") ||
         id.includes("virtual:pingo-guide-usage"),
       );
       if (leaked) {
@@ -153,7 +151,6 @@ export default defineConfig(({ command }) => ({
         // paths so subpaths and hoisted workspace dependencies share a chunk.
         manualChunks(id) {
           const name = id.split("/node_modules/").pop();
-          if (id.includes("/src/shared/components/") && !/\/(RichTextField|CodeView)\./.test(id)) return "shared-ui";
           if (id.includes("/packages/theme/src/")) return "theme";
           if (!name || name === id) return;
           const groups: [string, RegExp][] = [

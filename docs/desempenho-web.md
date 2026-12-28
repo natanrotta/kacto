@@ -2,7 +2,7 @@
 
 ## Onde alterar
 
-- **Dados da API** ficam no TanStack Query. As chaves incluem os filtros. Em cada módulo, `application/query` reúne as consultas, a atualização do cache e a sincronização por eventos. As funções puras de cache podem ser testadas sem montar a página.
+- **Dados da API** ficam no TanStack Query. As chaves incluem os filtros. Em cada módulo, `application/queries` e `application/mutations` fazem leituras e gravações. `application/cache` e `application/realtime` concentram reconciliação e eventos. As funções puras de cache podem ser testadas sem montar a página.
 - **Navegação** fica no React Router. Pesquisa em edição, rascunho e seleção ficam perto de quem os usa. A seleção do quadro pertence à combinação de filtros e ordenação.
 - **Context** compartilha a assinatura de eventos na aplicação, os envios pendentes no atendimento e o arraste no quadro. Mantenha esses escopos separados. Um teste com React Profiler verifica se a lista lateral continua sem renderizar a cada tecla no compositor.
 - **Memoização** vale nas linhas, nos cards e nas propriedades que atravessam esses limites. Antes de ampliar o uso de `memo` ou `useCallback`, confira as renderizações com o Profiler. Os tempos globais do Query Client permanecem em 60 segundos de frescor e 15 minutos de retenção após o último observador sair.
@@ -27,7 +27,13 @@ E2E_PRODUCTION=1 E2E_RETRIES=0 yarn workspace @pingo/web test:e2e --reporter=lis
 
 O último comando gera uma build de produção e imprime amostras JSON com os prefixos `pipeline-volume` e `inbox-volume`. Compare no mesmo dispositivo e tamanho de janela. O teste com dois operadores usa sessões independentes e eventos reais da API local. Os ensaios de volume usam respostas sintéticas para isolar o navegador.
 
-## Medições locais
+## Medições da migração por módulo
+
+O [roteiro de verificação](../apps/web/scripts/foundation/README.md) mede três rodadas por cenário com massa fixa. As leituras na abertura caíram de 13 para 9 em Contatos, de 14 para 10 no Atendimento e de 19 para 16 no Pipeline com 20 etapas. Abrir pela primeira vez um filtro remoto, uma ficha ou uma conversa passa a ter o custo da consulta adiada. Avalie também o percurso completo.
+
+Os lotes infinitos têm 20 itens. A retenção de até 50 conversas para reconciliação, a consulta pontual de um registro e a busca por IDs têm outra finalidade. O quadro usa uma janela horizontal com margem, âncora de rolagem e preservação do foco, origem e destino de arraste. A coluna distante pode desmontar. O retorno monta novamente as linhas com dados em cache e exige renderizações. Em 1.280 px, o ensaio com 20 etapas terminou com 30 cards montados após ida e volta, ante 120 na referência. Em Atendimento a massa de volume manteve 17 conversas e 32 mensagens no DOM.
+
+## Medições históricas anteriores à janela horizontal
 
 Três execuções em Chromium com janela de 1.280 px de largura e 30 cards por etapa. As contagens anteriores vêm de uma execução por tamanho no Vite de desenvolvimento, no commit `64853e68`. Os tempos da tabela são da nova build de produção. Cada lista tinha uma página. A tabela exclui a gravação, os totais e os detalhes.
 

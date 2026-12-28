@@ -1,10 +1,10 @@
-// GSAP has one entry point, `src/shared/lib/motion` (see .claude/patterns/frontend.md § Animations).
+// GSAP has one entry point, `src/design-system/motion` (see .claude/patterns/frontend.md § Animations).
 // Repeated in every override that sets `no-restricted-imports`, since an override replaces the rule.
 const GSAP_PATHS = [
   {
     name: 'gsap',
     message:
-      'Import gsap from @/shared/lib/motion/gsapRuntime: the one runtime with the app config and useGsapScope.',
+      'Import gsap from @/design-system/motion/runtime/gsapRuntime: the one runtime with the app config and useGsapScope.',
   },
 ];
 
@@ -42,14 +42,7 @@ module.exports = {
     ],
     'no-restricted-imports': ['error', { paths: GSAP_PATHS }],
   },
-  // ── Module-First import boundaries (Clean Architecture: domain ← infrastructure ← presentation).
-  // Warn mode: surfaces layer violations without breaking the build, so existing
-  // drift is visible and new regressions are caught in review. See
-  // .claude/patterns/frontend-modules.md.
-  // NOTE: the cross-module "only reach other modules through their barrel" rule is
-  // NOT expressible with no-restricted-imports (it can't tell same-module from
-  // cross-module). It is enforced by convention today; adopting eslint-plugin-boundaries
-  // is a possible follow-up.
+  // The graph check in scripts/architecture.mjs also resolves relative and lazy imports.
   overrides: [
     {
       // A dev-only catalog exports a descriptor with live examples, not a refresh boundary.
@@ -57,7 +50,7 @@ module.exports = {
       rules: { 'react-refresh/only-export-components': 'off' },
     },
     {
-      files: ['src/shared/lib/motion/**/*.{ts,tsx}'],
+      files: ['src/design-system/motion/runtime/gsapRuntime.ts'],
       rules: { 'no-restricted-imports': 'off' },
     },
     {
@@ -65,7 +58,7 @@ module.exports = {
       // co-locate hook + component + type exports (the upstream shape). Exempt
       // from the HMR-oriented react-refresh rule; they are vendored building
       // blocks, not feature components.
-      files: ['src/components/ui/**/*.{ts,tsx}'],
+      files: ['src/design-system/primitives/**/*.{ts,tsx}'],
       rules: {
         'react-refresh/only-export-components': 'off',
       },
@@ -75,7 +68,7 @@ module.exports = {
       files: ['src/modules/*/domain/**/*.{ts,tsx}'],
       rules: {
         'no-restricted-imports': [
-          'warn',
+          'error',
           {
             paths: GSAP_PATHS,
             patterns: [
@@ -89,8 +82,8 @@ module.exports = {
               },
               {
                 group: [
-                  '@/modules/*/presentation/**',
-                  '**/presentation/**',
+                  '@/modules/*/{pages,components,hooks}/**',
+                  '**/{pages,components,hooks}/**',
                 ],
                 message: 'domain must not import presentation.',
               },
@@ -101,10 +94,10 @@ module.exports = {
     },
     {
       // presentation reaches repositories through core/di + a hook, never infrastructure directly.
-      files: ['src/modules/*/presentation/**/*.{ts,tsx}'],
+      files: ['src/modules/*/{pages,components,hooks}/**/*.{ts,tsx}'],
       rules: {
         'no-restricted-imports': [
-          'warn',
+          'error',
           {
             paths: GSAP_PATHS,
             patterns: [

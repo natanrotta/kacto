@@ -1,8 +1,8 @@
 import { useLayoutEffect, type PropsWithChildren } from "react";
 import { DEFAULT_BRANDING } from "@pingo/shared-types";
 import { accountThemeVariables } from "@pingo/theme";
-import { useColorMode } from "@/components/ui/color-mode";
-import { useBranding } from "@/modules/account";
+import { useColorMode } from "@/design-system/primitives/color-mode";
+import { useBrandingQuery } from "@/modules/account";
 import { setBrandName } from "@/shared/i18n";
 
 import { BrandContext } from "./useAccountBrand";
@@ -12,7 +12,7 @@ export function AccountBrand({
   account,
   children,
 }: PropsWithChildren<{ account: string }>) {
-  const { data = DEFAULT_BRANDING } = useBranding(account);
+  const { data = DEFAULT_BRANDING } = useBrandingQuery(account);
   const { colorMode } = useColorMode();
   const { displayName, logo, theme } = data;
 
