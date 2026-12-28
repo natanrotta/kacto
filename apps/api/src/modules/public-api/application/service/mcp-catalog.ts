@@ -1,3 +1,7 @@
+import { writeOutput } from "./output-schema";
+import { efficiencyTools } from "./work-efficiency-tools";
+import { agentManagementTools } from "./agent-management-tools";
+import { writeAnswer } from "./tool-answer";
 import { KNOWLEDGE_TOOLS } from "./knowledge-tools.service";
 import { operationTools } from "./operation-tools";
 import { CUSTOM_FIELDS_TOOLS } from "./custom-fields-tools.service";
@@ -32,12 +36,17 @@ export function instructionsFor(
 ): string {
   const has = (...tools: string[]) => tools.every((name) => names.has(name));
   return [
+    agent &&
+      has("actions_get") &&
+      "Read outcome, code and retryable for writes and errors. On CONTEXT_STALE refresh only refreshBlocks and reassess. Never blindly retry a write. Check pending or unconfirmed actions via actions_get.",
     "Pingo connects the account's channels, CRM, campaigns and agents. Use only tools listed for this connection.",
     agent
       ? "You act as the connected agent. Check ownership and your policy before acting."
       : "Read-only connection. You cannot send, reserve, claim or approve anything. Do not use the me filter.",
     has("operation_get", "operation_simulate") &&
-      "Only the designated management token may configure routing. Read operation_get and preview with operation_simulate before applying. A work never grants permission to change routing.",
+      "Only the designated management token may configure routing or agents. Prefer operation_get with includeTraces=false, operation_preview then operation_patch for targeted edits. Consult operation_history by eventId or workId. Read operation_get and preview with operation_simulate before applying. A work never grants permission to change routing.",
+    has("work_evaluation") &&
+      "Use work_evaluation only to investigate outcomes or cost. Only an executor with actual model usage should call work_record_usage. Never estimate provider totals.",
     has("account_overview") &&
       "Start with account_overview for ids and available sections.",
     has("devices_list", "devices_capabilities") &&
@@ -72,7 +81,7 @@ export function instructionsFor(
     has("work_next", "work_done", "work_list", "work_events") &&
       "A webhook or work_next gives you a work. Read all available work_events when moreEvents is positive. Check current state. Pass workId to every action that accepts it. A retry with identical data and workId is deduplicated. Finish with work_done and a short summary before the reservation expires. Inspect work_list without taking work.",
     has("context_get", "work_done") &&
-      "On agent.work read work_events if moreEvents is positive. For chats pass data.chatId to context_get, include contact.deals only if needed. Pass workId to supported actions. Check results before work_done and give a short factual summary.",
+      "On agent.work read work_events if moreEvents is positive. Use context_get with workId for a deal, chat or contact. Pass actions=true only to discover allowed next steps. For batch, device and action work use work_events or actions_get. Include contact.deals only if needed. Pass workId to supported actions. Check results before work_done and give a short factual summary.",
     has("reports_agent_work", "work_attempts", "work_executions") &&
       "Use reports_agent_work for queue outcomes, work_attempts for delivery and work_executions for linked actions. Delivery is not proof of completion.",
     has("my_work") &&
@@ -94,7 +103,7 @@ export function instructionsFor(
     .join(" ");
 }
 
-export const MCP_TOOLS: WhatsAppTool[] = [
+const catalog: WhatsAppTool[] = [
   ...CHANNELS_TOOLS,
   ...WHATSAPP_TOOLS,
   ...SCHEDULED_MESSAGES_TOOLS,
@@ -108,9 +117,21 @@ export const MCP_TOOLS: WhatsAppTool[] = [
   ...EVENTS_TOOLS,
   ...AGENTS_TOOLS,
   ...operationTools,
+  ...agentManagementTools,
+  ...efficiencyTools,
   // Every write goes through the agent's policy.
   ...AGENT_ACTIONS.map(toTool),
 ];
+
+export const MCP_TOOLS: WhatsAppTool[] = catalog.map((tool) =>
+  tool.readOnly
+    ? tool
+    : {
+        ...tool,
+        output: writeOutput,
+        run: async (args, ctx) => writeAnswer(await tool.run(args, ctx)),
+      },
+);
 
 export const MCP_INSTRUCTIONS = instructionsFor(
   new Set(MCP_TOOLS.map((t) => t.name)),

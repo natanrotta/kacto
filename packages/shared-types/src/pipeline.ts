@@ -331,6 +331,8 @@ export interface CreateDealRequestDTO {
 
 /** `PATCH /pipeline/deals/:id` sets the value or clears it with `null`. */
 export interface UpdateDealRequestDTO {
+  /** When supplied, replace labels in the same transaction as the value. */
+  tagIds?: string[];
   valueCents: number | null;
 }
 

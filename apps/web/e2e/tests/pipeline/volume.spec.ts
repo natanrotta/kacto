@@ -1,4 +1,4 @@
-import { reportSample } from "../../fixtures/metrics";
+import { checkRouteBudget, reportSample } from "../../fixtures/metrics";
 import { test, expect } from "../../fixtures/auth.fixture";
 import {
   ACCESS_TOKEN_COOKIE,
@@ -114,6 +114,7 @@ for (const size of [3, 10, 20]) {
       lists.filter({ has: page.getByTestId("pipeline-deal-drag") }),
     ).toHaveCount(Math.min(size, 5));
     const initialReads = reads.length;
+    await checkRouteBudget(page, "pipeline");
     expect(initialReads).toBeLessThanOrEqual(5);
     const mounted = await page.getByTestId("pipeline-deal-drag").count();
     expect(mounted).toBeLessThan(cards.length / 2);

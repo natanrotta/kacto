@@ -1,4 +1,8 @@
-import { reportSample, sampleHeap } from "../../fixtures/metrics";
+import {
+  checkRouteBudget,
+  reportSample,
+  sampleHeap,
+} from "../../fixtures/metrics";
 import { type Page } from "@playwright/test";
 import { test, expect } from "../../fixtures/auth.fixture";
 import {
@@ -84,6 +88,7 @@ test.describe("Inbox Reply", () => {
     await inboxPage.goto();
     const rows = page.getByTestId("chat-list-row");
     await expect(rows.first()).toBeVisible();
+    await checkRouteBudget(page, "chat");
     const start = Date.now();
     await inboxPage.openChat(CHAT.name);
     await expect(inboxPage.replyInput).toBeFocused();

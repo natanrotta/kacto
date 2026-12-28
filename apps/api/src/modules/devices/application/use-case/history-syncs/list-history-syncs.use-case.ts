@@ -28,7 +28,7 @@ export class ListHistorySyncsUseCase {
       new Date(Date.now() - PAIRING_IDLE_MS),
       filter,
     );
-    return [...this.tracker.list(accountId, filter), ...pairing]
+    return [...(await this.tracker.list(accountId, filter)), ...pairing]
       .map((sync) => sync.toJSON())
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }

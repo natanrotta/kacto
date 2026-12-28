@@ -149,6 +149,7 @@ enum webhook_delivery_status {
 /// creates one account per user (1:1), but the model already supports many
 /// users per account — team management is a future evolution.
 model account {
+  manual_syncs manual_history_sync[]
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
   bulk_operations bulk_operation[]
@@ -425,6 +426,7 @@ model device_avatar {
 /// composite foreign keys on `(id, type)`, with a CHECK in each of those tables,
 /// make the wrong one impossible.
 model device {
+  manual_sync manual_history_sync?
   id         String      @id @default(uuid())
   account_id String
   type       device_type @default(WHATSAPP)
@@ -1282,6 +1284,7 @@ model contact {
 /// (`contact_import_counts_chk`), and the file at most 5 MB
 /// (`contact_import_file_size_chk`).
 model contact_import {
+  receipts contact_import_receipt[]
   id             String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id     String
   status         contact_import_status @default(PENDING)
@@ -2102,6 +2105,7 @@ model crm_event {
 /// `account_event_stage_moved_idx` (hand-written, partial): the stage moves of
 /// an account by date, for the pipeline report.
 model account_event {
+  correlation_id String?
   operation_decision operation_decision?
   batch_event_id    String?
   published_at      DateTime?
@@ -2144,6 +2148,7 @@ model account_event {
   @@index([account_id, deal_id, occurred_at(sort: Desc), id])
   @@index([account_id, contact_id, occurred_at(sort: Desc), id])
   @@index([account_id, created_at(sort: Desc), id(sort: Desc)], map: "account_event_timeline_idx")
+  @@index([account_id, chat_id, type, ordinal])
   @@map("account_event")
 }
 
@@ -2191,6 +2196,7 @@ model agent_work {
   agent   agent              @relation(fields: [agent_id, account_id], references: [id, account_id], onDelete: Cascade)
   events  agent_work_event[]
   actions ai_action[]
+  usage   agent_work_usage[]
 
   // Not modeled, partial: `agent_work_gathering_key` and `agent_work_out_key`
   // (one work of a subject in each state), `agent_work_action_key`,
@@ -2199,6 +2205,19 @@ model agent_work {
   @@index([agent_id, sent_at])
   @@index([account_id])
   @@map("agent_work")
+}
+
+model agent_work_usage {
+  work_id       String
+  source        String
+  key           String
+  input_tokens  BigInt
+  output_tokens BigInt
+  calls         BigInt @default(1)
+  errors        BigInt @default(0)
+  work agent_work @relation(fields:[work_id],references:[id],onDelete:Cascade)
+
+  @@id([work_id, source, key])
 }
 
 model agent_work_event {
@@ -2881,4 +2900,27 @@ model operation_decision {
   created_at DateTime @default(now())
   event account_event @relation(fields:[event_id], references:[id],onDelete:Cascade)
   @@index([account_id,created_at,event_id])
+}
+
+model contact_import_receipt {
+  import_id String
+  line Int
+  result Json
+  import contact_import @relation(fields:[import_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([import_id,line])
+}
+model manual_history_sync {
+  device_id String @id
+  account_id String
+  id String @unique
+  owner_id String
+  state Json
+  expires_at DateTime @db.Timestamptz(6)
+  device device @relation(fields:[device_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  account account @relation(fields:[account_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@index([account_id],map:"manual_history_sync_account")
+}
+model maintenance_checkpoint {
+  name String @id
+  completed_on DateTime @db.Date
 }

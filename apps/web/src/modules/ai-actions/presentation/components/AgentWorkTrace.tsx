@@ -119,6 +119,35 @@ function Events({ agentId, work }: TraceProps) {
           <Text fontSize="xs" color="text.secondary">
             #{event.seq} · {formatDateTime(event.timestamp)} · {event.source}
           </Text>
+          {event.routing ? (
+            <Stack gap="1" fontSize="sm" mt="2">
+              <Text fontWeight="medium">
+                {t("op." + event.routing.mode)} ·{" "}
+                {t("op.version", { v: event.routing.revision })} ·{" "}
+                {t(
+                  event.routing.reason === "priority"
+                    ? "op.chosen"
+                    : "op." + event.routing.reason,
+                )}
+              </Text>
+              <Text>
+                {event.routing.role
+                  ? t("op.receivedAs", { role: t("op." + event.routing.role) })
+                  : t("op.noRole")}
+                {event.routing.selected
+                  ? " · " +
+                    t(
+                      event.routing.mode === "active"
+                        ? "op.chosenOwner"
+                        : "op.prediction",
+                    )
+                  : ""}
+              </Text>
+              <Text color="text.muted">
+                {t("op." + event.routing.mode + "Hint")}
+              </Text>
+            </Stack>
+          ) : null}
           {event.data.aiActionId ? (
             <ActionLink
               id={event.data.aiActionId}

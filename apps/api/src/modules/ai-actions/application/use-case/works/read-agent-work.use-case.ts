@@ -43,7 +43,11 @@ export class ReadAgentWorkUseCase {
     if (!page) throw agentWorkNotFound();
     const rows = await this.feed.findByIds(input.accountId, page.ids);
     return {
-      events: rows.map((e) => toEventMessage(e, e.seq)),
+      events: rows.map((e) => {
+        const message = toEventMessage(e, e.seq);
+        const routing = page.routing?.[message.eventId];
+        return routing ? { ...message, routing } : message;
+      }),
       nextAfter: page.nextAfter,
       incomplete: page.incomplete || rows.length !== page.ids.length,
     };

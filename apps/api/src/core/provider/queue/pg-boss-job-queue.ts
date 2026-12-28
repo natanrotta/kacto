@@ -1,4 +1,4 @@
-import { enqueueFields } from "../../operation-context";
+import { enqueueFields, correlationId } from "../../operation-context";
 import { observeJob } from "./job-observation";
 import type { PgBoss } from "pg-boss" with { "resolution-mode": "import" };
 import { inject, injectable } from "tsyringe";
@@ -71,15 +71,20 @@ export class PgBossJobQueue implements IJobQueue {
       data.accountId
         ? { id: data.accountId }
         : undefined;
-    const id = await boss.send(queue, data, {
-      ...(group && { group }),
-      singletonKey: key,
-      startAfter,
-      retryLimit: RETRY_LIMIT,
-      retryDelay: RETRY_DELAY_SECONDS,
-      retryBackoff: true,
-      retryDelayMax: 300,
-    });
+    const traceId = correlationId();
+    const id = await boss.send(
+      queue,
+      traceId ? { ...data, __pingoTrace: traceId } : data,
+      {
+        ...(group && { group }),
+        singletonKey: key,
+        startAfter,
+        retryLimit: RETRY_LIMIT,
+        retryDelay: RETRY_DELAY_SECONDS,
+        retryBackoff: true,
+        retryDelayMax: 300,
+      },
+    );
     // With no time, the one waiting stays as it is, even when it is due later:
     // who needs it sooner says so (`runAt`).
     if (id) this.logger.info(enqueueFields(queue, id), "job enqueued");
@@ -121,12 +126,21 @@ export class PgBossJobQueue implements IJobQueue {
         options,
         async ([job]) => {
           if (!job) return;
+          const { __pingoTrace, ...payload } = job.data as T & {
+            __pingoTrace?: string;
+          };
           active++;
           try {
-            await observeJob(queue, job, this.logger, () => handler(job.data), {
-              activeAtStart: active,
-              capacity: concurrency,
-            });
+            await observeJob(
+              queue,
+              { ...job, traceId: __pingoTrace },
+              this.logger,
+              () => handler(payload as T),
+              {
+                activeAtStart: active,
+                capacity: concurrency,
+              },
+            );
           } finally {
             active--;
             if (!this.stopped) boss.notifyWorker(workerId);
@@ -159,7 +173,8 @@ export class PgBossJobQueue implements IJobQueue {
     let created = this.queues.get(name);
     if (!created) {
       const options = {
-        expireInSeconds: EXPIRE_SECONDS,
+        expireInSeconds:
+          name === "maintenance-daily" ? 35 * 60 : EXPIRE_SECONDS,
         deleteAfterSeconds: DELETE_AFTER_SECONDS,
       };
       // create_queue keeps a queue that exists as it was: the update brings

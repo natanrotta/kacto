@@ -1,3 +1,4 @@
+import { UnconfirmedActionError } from "@modules/ai-actions/application/use-case/actions/run-agent-action.use-case";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { mockAgentWorksRepository } from "@modules/ai-actions/test/mock-agent-works.repository";
@@ -134,6 +135,44 @@ describe("runTool", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it("points stale decisions at their requested blocks without echoing values", async () => {
+    run.mockRejectedValueOnce(
+      new BadRequestError("Reload", undefined, ErrorCodes.CONTEXT_STALE),
+    );
+    const stale = await runTool(
+      tool,
+      { ifContext: { versions: { "deal.state": "private" } } },
+      { access, agent },
+      signal,
+      logger,
+    );
+    expect(stale).toMatchObject({
+      isError: true,
+      structuredContent: {
+        code: "CONTEXT_STALE",
+        retryable: true,
+        nextAction: "context_get",
+        refreshBlocks: ["deal.state"],
+      },
+    });
+    expect(JSON.stringify(stale)).not.toContain("private");
+  });
+  it("retains a receipt after a timeout without exposing provider details", async () => {
+    run.mockRejectedValueOnce(
+      new UnconfirmedActionError("action1", new Error("private")),
+    );
+    const result = await write({ access, agent });
+    expect(result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        actionId: "action1",
+        outcome: "unconfirmed",
+        retryable: false,
+        nextAction: "actions_get",
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain("private");
+  });
   it("never shows an unexpected error to the model", async () => {
     run.mockRejectedValue(new Error("SELECT * FROM secret"));
     const result = await execute();

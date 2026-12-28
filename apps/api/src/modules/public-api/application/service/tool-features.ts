@@ -16,7 +16,7 @@ const inbox: PlatformFeature[] = ["INBOX", ...channels];
 const rules: Record<string, PlatformFeature[]> = {};
 allow(
   ["AI_ACTIONS"],
-  "operation_get operation_resolve operation_simulate operation_apply operation_rollback",
+  "operation_get operation_resolve operation_simulate operation_apply operation_rollback operation_preview operation_patch operation_history agents_create agents_update",
 );
 function allow(features: PlatformFeature[], names: string) {
   for (const name of names.split(" ")) rules[name] = features;
@@ -34,7 +34,7 @@ allow(["CONTACTS", "TAGS"], "contacts_tag contacts_untag");
 allow(["TAGS"], "tags_create tags_delete tags_update tags_list");
 allow(
   ["AI_ACTIONS"],
-  "agents_list agents_get actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
+  "work_evaluation work_record_usage reports_efficiency agents_list agents_get actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
 );
 allow(
   ["PIPELINE"],

@@ -1,6 +1,14 @@
 import { z } from "zod";
+import { optionalEnv } from "./primitives";
 
 export const redisSchema = z.object({
+  CONTEXT_REDIS_HOST: optionalEnv(z.string().trim().min(1)),
+  CONTEXT_REDIS_PORT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(65535)
+    .default(6379),
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.coerce.number().default(6379),
   REDIS_PASSWORD: z.string().optional(),

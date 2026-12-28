@@ -58,6 +58,8 @@ export const operationCommand = z.discriminatedUnion("action", [
       action: z.literal("get"),
       cursor: id.optional(),
       includeTraces: z.boolean().optional(),
+      eventId: id.optional(),
+      workId: id.optional(),
     })
     .strict(),
   z.object({ action: z.literal("simulate"), config: operationConfig }).strict(),
@@ -76,4 +78,7 @@ export const operationCommand = z.discriminatedUnion("action", [
     })
     .strict(),
 ]);
-export type OperationCommand = z.infer<typeof operationCommand>;
+// Internal read projections keep targeted MCP requests out of unrelated queries.
+export type OperationCommand = z.infer<typeof operationCommand> & {
+  projection?: "history" | "config" | "options";
+};

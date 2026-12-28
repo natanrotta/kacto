@@ -19,6 +19,9 @@ import { startBackgroundJobs } from "./background-jobs";
 
 const calls = vi.hoisted(() => [] as string[]);
 const queue = vi.hoisted(() => ({
+  work: vi.fn(),
+  schedule: vi.fn(),
+  enqueue: vi.fn(),
   stop: vi.fn(async () => {
     calls.push("queue.stop");
   }),
@@ -28,11 +31,6 @@ const tracker = vi.hoisted(() => ({
     calls.push("tracker.stopAll");
   }),
 }));
-const stopDaily = vi.hoisted(() =>
-  vi.fn(async () => {
-    calls.push("daily.stop");
-  }),
-);
 const unsubscribe = vi.hoisted(() => ({
   webhooks: vi.fn(() => calls.push("webhooks.unsubscribe")),
   events: vi.fn(() => calls.push("events.unsubscribe")),
@@ -50,7 +48,7 @@ vi.mock("@core/provider/queue", () => ({ PgBossJobQueue: Queue }));
 vi.mock("./event-inbox-jobs", () => ({
   startInboxJobs: vi.fn(async () => undefined),
 }));
-vi.mock("./daily", () => ({ startDaily: vi.fn(() => stopDaily) }));
+vi.mock("./daily", () => ({ runDailyTasks: vi.fn() }));
 vi.mock("@core/http/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@modules/email-marketing/infrastructure/job/email-sends.job", () => ({
   startEmailSendJobs: vi.fn(async () => undefined),
@@ -111,7 +109,13 @@ describe("startBackgroundJobs", () => {
   });
 
   it("starts the jobs of every module on the one queue", async () => {
-    await startBackgroundJobs()();
+    const ready = vi.fn();
+    await startBackgroundJobs(ready)();
+    expect(ready).toHaveBeenCalledOnce();
+    expect(queue.schedule).toHaveBeenCalledWith(
+      "maintenance-daily",
+      "0 * * * *",
+    );
     expect(startKnowledgeJobs).toHaveBeenCalledExactlyOnceWith(queue);
     for (const start of [
       startEmailSendJobs,
@@ -151,7 +155,7 @@ describe("startBackgroundJobs", () => {
       "events.unsubscribe",
       "media.unsubscribe",
       "notices.unsubscribe",
-      "daily.stop",
+
       "queue.stop",
     ]);
     expect(tracker.stopAll).toHaveBeenCalledExactlyOnceWith(

@@ -205,6 +205,13 @@ function Editor({ agent, view }: { agent?: Agent; view: OperationView }) {
     setTarget("");
     showSuccess(t("op.saved"));
   };
+  const { t: eventName } = useTranslation("webhooks");
+  const activeEvents = agent
+    ? Object.entries(agent.hears)
+        .filter(([, enabled]) => enabled)
+        .map(([event]) => event)
+    : [];
+  const routed = new Set<string>(ROUTING_EVENTS);
   const stale = config.revision !== view.config.revision;
   const items = config.rules
     .map((rule, index) => ({ rule, index }))
@@ -213,6 +220,29 @@ function Editor({ agent, view }: { agent?: Agent; view: OperationView }) {
     view.options.agentId?.find((a) => a.id === id)?.name ?? t("op.none");
   return (
     <Stack gap="4">
+      <Stack gap="1" bg="bg.subtle" rounded="lg" p="3">
+        <Text fontWeight="medium">
+          {t("op.effective")} · {t("op." + view.config.mode)} ·{" "}
+          {t("op.version", { v: view.config.revision })}
+        </Text>
+        <Text fontSize="sm">{t("op." + view.config.mode + "Hint")}</Text>
+        {agent &&
+          [true, false].map((acts) => {
+            const events = activeEvents.filter((e) => routed.has(e) === acts);
+            return (
+              <Box as="details" key={String(acts)} fontSize="sm">
+                <summary>
+                  {t(acts ? "op.acts" : "op.informs")} ({events.length})
+                </summary>
+                <Text color="text.muted">
+                  {events
+                    .map((e) => eventName("events." + e, { defaultValue: e }))
+                    .join(" · ") || t("op.none")}
+                </Text>
+              </Box>
+            );
+          })}
+      </Stack>
       <Text fontSize="sm" color="text.muted">
         {t(agent ? "op.help" : "op.modeHelp")}
       </Text>
@@ -298,6 +328,32 @@ function Editor({ agent, view }: { agent?: Agent; view: OperationView }) {
                   changed: preview.sample.filter((x) => x.changed).length,
                 })}
           </Text>
+          {preview.overlaps
+            ?.filter((o) => !agent || o.a === agent.id || o.b === agent.id)
+            .map((o, index) => (
+              <Box key={index} py="2" borderBottomWidth="1px" fontSize="sm">
+                <Text fontWeight="medium">
+                  {eventName("events." + o.event)} · {byId(o.a)} / {byId(o.b)}
+                </Text>
+                <Text>
+                  {Object.entries(o.filters)
+                    .map(
+                      ([key, id]) =>
+                        t("op." + key) +
+                        " · " +
+                        (view.options[key]?.find((item) => item.id === id)
+                          ?.name ??
+                          t("op." + id, { defaultValue: String(id) })),
+                    )
+                    .join(" · ") || t("op.any")}
+                </Text>
+                <Text>
+                  {o.winner
+                    ? t("op.between") + " · " + byId(o.winner)
+                    : t("op.tie")}
+                </Text>
+              </Box>
+            ))}
           {preview.warnings.map((x) => (
             <Text key={x.index} fontSize="sm">
               {byId(config.rules[x.index]?.agentId ?? null)} ·{" "}

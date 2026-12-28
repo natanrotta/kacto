@@ -124,7 +124,9 @@ describe("AccountWebhooksPanel", () => {
       await within(dialog).findByLabelText("Vendas · Outbound"),
     );
     await userEvent.click(save);
-    await waitFor(() => expect(accountWebhooks.create).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(accountWebhooks.create).toHaveBeenCalledTimes(1),
+    );
     expect(accountWebhooks.create).toHaveBeenCalledWith({
       url: "https://crm.example.com/hook",
       eventTypes: ["deal.won"],
@@ -375,11 +377,36 @@ describe("AccountWebhooksPanel", () => {
     expect(accountWebhooks.operations).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
     expect(await screen.findByText("Aguarda a entrega holding")).toBeVisible();
+    accountWebhooks.operations.mockResolvedValueOnce({
+      ...page,
+      items: [],
+      trace: {
+        hasMore: false,
+        entries: [
+          {
+            eventId: "evt_1",
+            eventType: "deal.won",
+            createdAt: page.observedAt,
+            decision: {
+              mode: "active",
+              reason: "tie",
+              ownerName: null,
+              elapsedMs: 73,
+              revision: 2,
+            },
+            work: null,
+          },
+        ],
+      },
+    });
     await userEvent.click(
-      screen.getByRole("button", { name: "Ver tentativas" }),
+      screen.getByRole("button", { name: "Ver histórico" }),
     );
+    expect(await screen.findByText("Empate em revisão")).toBeVisible();
+    expect(screen.getByText(/Tempo até a decisão · 73 ms/)).toBeVisible();
+    expect(screen.getByText("Nenhum trabalho vinculado.")).toBeVisible();
     expect(
-      await screen.findByText("Nenhum registro encontrado."),
+      screen.getByText("Nenhuma tentativa de entrega para estes filtros."),
     ).toBeVisible();
     expect(accountWebhooks.operations).toHaveBeenLastCalledWith(
       { view: "history", eventId: "evt_1" },
@@ -390,5 +417,136 @@ describe("AccountWebhooksPanel", () => {
       { view: "history" },
       expect.anything(),
     );
+    expect(
+      await screen.findByText("Nenhum registro encontrado."),
+    ).toBeVisible();
+    expect(screen.queryByText("Empate em revisão")).toBeNull();
+  });
+
+  it("distinguishes the predicted owner from the actual work and links to the action", async () => {
+    const at = new Date().toISOString();
+    const work = {
+      id: "work1",
+      agentName: "Pedro",
+      status: "done",
+      attempts: 1,
+      confirmedAt: at,
+      actions: [{ id: "a/1", kind: "edit_deal", status: "executed" }],
+      hasMoreActions: false,
+    };
+    const page = { observedAt: at, counts: {}, hasMore: false };
+    accountWebhooks.operations
+      .mockResolvedValueOnce({ ...page, items: [] })
+      .mockResolvedValueOnce({
+        ...page,
+        items: [
+          {
+            id: "fact1",
+            eventId: "batch",
+            destination: "account_event",
+            eventType: "deal.won",
+            state: "batch",
+            at,
+            attempt: null,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ...page,
+        items: [],
+        trace: {
+          hasMore: false,
+          entries: [
+            {
+              eventId: "fact1",
+              eventType: "deal.won",
+              createdAt: at,
+              decision: {
+                mode: "compare",
+                reason: "priority",
+                ownerName: "Lia",
+                elapsedMs: 14,
+                revision: 3,
+              },
+              work,
+            },
+          ],
+        },
+      });
+    open();
+    await row();
+    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Eventos" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ver histórico" }),
+    );
+    expect(await screen.findByText("Seleção prevista · Lia")).toBeVisible();
+    expect(screen.getByText("Trabalho de Pedro")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Editar negócio · Executada" }),
+    ).toHaveAttribute("href", "/ai-actions?tab=history&action=a%2F1");
+    expect(accountWebhooks.operations).toHaveBeenLastCalledWith(
+      { view: "history", eventId: "fact1" },
+      expect.anything(),
+    );
+  });
+
+  it("shows an action only once when a work groups multiple events", async () => {
+    const at = new Date().toISOString();
+    const page = { observedAt: at, counts: {}, hasMore: false };
+    const work = {
+      id: "w1",
+      agentName: "Lia",
+      status: "done",
+      attempts: 1,
+      confirmedAt: at,
+      actions: [{ id: "a1", kind: "edit_deal", status: "executed" }],
+      hasMoreActions: false,
+    };
+    accountWebhooks.operations
+      .mockResolvedValueOnce({ ...page, items: [] })
+      .mockResolvedValueOnce({
+        ...page,
+        items: [
+          {
+            id: "a1",
+            eventId: work.id,
+            destination: "agent",
+            state: "accepted",
+            at,
+            attempt: 1,
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ...page,
+        items: [],
+        trace: {
+          hasMore: false,
+          entries: ["fact1", "fact2"].map((eventId) => ({
+            eventId,
+            eventType: "deal.won",
+            createdAt: at,
+            decision: null,
+            work,
+          })),
+        },
+      });
+    open();
+    await row();
+    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Histórico" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Ver histórico" }),
+    );
+    expect(await screen.findByText(/· fact1/)).toBeVisible();
+    expect(screen.getByText(/· fact2/)).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Editar negócio · Executada" }),
+    ).toBeVisible();
   });
 });

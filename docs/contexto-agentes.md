@@ -1,5 +1,7 @@
 # Contexto dos agentes no Pingo
 
+Para resolver o assunto pelo `workId`, descobrir as ações disponíveis e medir consumo, consulte [Operar o Pingo pelo MCP](mcp-operacao.md).
+
 ## Roadmap e critérios de aceite
 
 1. **Seleção por assunto.** Um trabalho de chat lê a conversa atual. Um negócio lê sua própria etapa. O consumidor pode pedir blocos adicionais. Clientes antigos mantêm a resposta anterior.
@@ -64,7 +66,7 @@ As integrações com acesso à visão anterior conservam a resposta usual se omi
 }
 ```
 
-O retorno inclui `blocks` e `versions`. Cada bloco de campos traz até 30 itens e o sinalizador `more`. Use `fields` com IDs estáveis para selecionar só os valores relevantes. Ao pedir um campo ou modelo específico, um campo visível sem resposta vem com valor `null`. Sem filtros, a lista omite campos sem resposta. Se um vínculo for removido, o campo sai da lista.
+O retorno inclui `blocks` e `versions`. Cada página de campos traz até 30 itens e até 24 KiB de itens serializados. Com `more: true`, envie o `nextFieldId` recebido como `afterFieldId`, mantendo os filtros. O `remainingVersion` incorpora mudanças depois da página à versão do bloco. Se mudar, avance pelas páginas ou peça os IDs exatos. Recomece se o cursor deixar de existir. Use `fields` com IDs estáveis para selecionar só os valores relevantes. Ao pedir um campo ou modelo específico, um campo visível sem resposta vem com valor `null`. Sem filtros, a lista omite campos sem resposta. Se um vínculo for removido, o campo sai da lista.
 
 3. Para atualizar a mesma consulta, mantenha identificador, seleção e filtros e acrescente `since` com as versões anteriores. Substitua cada bloco recebido por inteiro, inclusive listas vazias. Conserve os blocos omitidos. `unchanged: true` indica que todos conferem. Use essa opção somente enquanto os dados anteriores estiverem disponíveis na sessão.
 4. Para alterar a proposta, envie o `workId` e, nas ações que oferecem `ifContext`, copie apenas as versões que fundamentam a ação. O fragmento abaixo ilustra uma decisão baseada na etapa e no tamanho da equipe. Os valores hexadecimais são exemplos.
@@ -84,7 +86,7 @@ O retorno inclui `blocks` e `versions`. Cada bloco de campos traz até 30 itens 
 
 Se alguém editar a equipe antes da ação, a conferência falha com `CONTEXT_STALE`. Releia e recalcule. Uma alteração isolada nas etiquetas não afeta essa decisão. Quando for necessária aprovação, a condição é guardada com a solicitação e verificada de novo na execução aprovada. Uma repetição já executada com o mesmo trabalho e argumentos recupera o resultado anterior.
 
-A conferência é opcional e ocorre antes da execução. Ainda pode haver uma alteração concorrente entre a conferência e a gravação ou envio externo. Mantenha as regras de atribuição e idempotência. Confirme a conclusão com `work_done` apenas depois de verificar os resultados.
+A condição `ifContext` é opcional. Em uma edição, mudança de etapa ou status, nota ou exclusão de negócio, o Pingo também compara a revisão observada antes do planejamento com a revisão sob bloqueio na transação. Uma troca de responsável ou revisão de distribuição exige reavaliar a autoridade. Mudanças de valor, vínculo e dados selecionados exigem rever os fatos. Na aprovação, valem as dependências congeladas quando a ação foi proposta. Outros módulos e envios externos ainda têm uma janela entre a conferência e o efeito. Mantenha as regras de atribuição e idempotência. Confirme a conclusão com `work_done` apenas depois de verificar os resultados.
 
 ## Custo, validade e operação
 

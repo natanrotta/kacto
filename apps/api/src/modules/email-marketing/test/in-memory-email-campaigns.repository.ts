@@ -1,3 +1,7 @@
+import type {
+  AudienceContact,
+  IEmailAudience,
+} from "@modules/email-marketing/domain/provider/email-audience.interface";
 import { randomUUID } from "node:crypto";
 import type {
   ContactEmailDTO,
@@ -538,6 +542,32 @@ export class InMemoryEmailCampaignsRepository
   private recipientOf(accountId: string, id: string): RecipientRow | null {
     const row = this.recipients.get(id);
     return row && row.accountId === accountId ? row : null;
+  }
+
+  async admitInternal(
+    accountId: string,
+    recipient: SendCandidate,
+    audience: IEmailAudience,
+  ): Promise<(AudienceContact & { email: string }) | null> {
+    const [contact] = await audience.find(
+      accountId,
+      { contactIds: [recipient.contactId] },
+      1,
+    );
+    if (!contact?.email || contact.emailUnsubscribed) {
+      await this.settleInternal(accountId, recipient.id, {
+        status: "SKIPPED",
+        error: !contact
+          ? "contact_deleted"
+          : !contact.email
+            ? "no_email"
+            : "unsubscribed",
+      });
+      return null;
+    }
+    return (await this.markSendingInternal(accountId, recipient.id))
+      ? { ...contact, email: contact.email }
+      : null;
   }
 
   async markSendingInternal(

@@ -1,3 +1,4 @@
+import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import {
   BulkOperations,
   describe as operationDetails,
@@ -252,6 +253,15 @@ export async function crmWorld(instances: Map<unknown, unknown>) {
     .set(
       DeleteDealUseCase,
       new DeleteDealUseCase(deals, pipelines, stages, history),
+    )
+    .set(
+      DealCommand,
+      new DealCommand(
+        history,
+        new UpdateDealUseCase(deals, history),
+        new SetDealTagsUseCase(deals, tags, history),
+        new MoveDealUseCase(deals, stages, history),
+      ),
     )
     .set(UpdateDealUseCase, new UpdateDealUseCase(deals, history))
     .set(SetDealTagsUseCase, new SetDealTagsUseCase(deals, tags, history))

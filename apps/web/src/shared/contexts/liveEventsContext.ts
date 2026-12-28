@@ -16,6 +16,7 @@ export interface LiveEventsListener {
   /** Events may have been missed (the stream came back, the server said so,
    *  or it has been down a while — then every 30 s until it is back): read
    *  again what is on screen. */
+  onReady?: () => void;
   onResync?: (reason?: "fallback") => void;
   /** The stream dropped (or went silent) and waits to open again: once per
    *  outage. */

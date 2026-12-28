@@ -49,7 +49,6 @@ export default {
     "PageHeader",
     "AppVersion",
     "BrandMark",
-    "UnreadDot",
     "ShellFrame",
     "CornerStack",
     "BulkProgress",

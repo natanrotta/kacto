@@ -149,6 +149,7 @@ interface Logger {
 export async function runDailyTasks(
   logger: Logger,
   now = new Date(),
+  checkpoint = false,
 ): Promise<boolean> {
   const resolve: Resolve = (token) => container.resolve(token);
   return prisma.$transaction(
@@ -156,20 +157,37 @@ export async function runDailyTasks(
       const [{ locked }] = await tx.$queryRaw<[{ locked: boolean }]>`
         SELECT pg_try_advisory_xact_lock(${DAILY_LOCK}) AS locked`;
       if (!locked) return false;
+      const date = new Date(now.getTime() - DAILY_HOUR_UTC * HOUR_MS)
+        .toISOString()
+        .slice(0, 10);
+      if (checkpoint) {
+        const [prior] = await tx.$queryRaw<
+          { done: boolean }[]
+        >`SELECT completed_on>=${date}::date AS done FROM maintenance_checkpoint WHERE name='daily'`;
+        if (prior?.done) return true;
+      }
+      let failed = false;
       for (const [name, task] of Object.entries(dailyTasks(resolve, now))) {
         try {
           const count = await task();
           if (count > 0) logger.info({ task: name, count }, "daily task done");
         } catch (error) {
+          failed = true;
           logger.error(
             {
               task: name,
               error: error instanceof Error ? error.name : "unknown",
             },
-            "daily task failed; it runs again tomorrow",
+            checkpoint
+              ? "daily task failed, checkpoint retained"
+              : "daily task failed; it runs again tomorrow",
           );
         }
       }
+      if (checkpoint && !failed)
+        await tx.$executeRaw`INSERT INTO maintenance_checkpoint(name,completed_on)
+        VALUES ('daily',${date}::date) ON CONFLICT(name) DO UPDATE SET completed_on=excluded.completed_on`;
+      if (checkpoint && failed) throw new Error("Incomplete daily maintenance");
       return true;
     },
     { maxWait: MINUTE_MS, timeout: DAILY_TIMEOUT_MS },

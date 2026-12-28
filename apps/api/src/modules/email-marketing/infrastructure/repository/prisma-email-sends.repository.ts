@@ -1,3 +1,4 @@
+import type { AudienceContact } from "@modules/email-marketing/domain/provider/email-audience.interface";
 import { hasModules } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -206,6 +207,70 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
         FROM offered
         ORDER BY (status = 'SENDING') DESC, turn, started_at, campaign_id
         LIMIT ${limit}`;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async admitInternal(
+    accountId: string,
+    recipient: SendCandidate,
+  ): Promise<(AudienceContact & { email: string }) | null> {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const [r] = await tx.$queryRaw<{ email: string; status: string }[]>`
+          SELECT r.email,r.status FROM email_campaign_recipient r
+          JOIN email_campaign c ON c.id=r.campaign_id AND c.account_id=r.account_id
+          WHERE r.account_id=${accountId} AND r.id=${recipient.id}
+            AND r.contact_id=${recipient.contactId} AND c.id=${recipient.campaignId}
+            AND c.status='SENDING' AND r.status IN ('QUEUED','SENDING')
+          FOR UPDATE OF r FOR SHARE OF c`;
+        if (!r) return null;
+        // Obtain the current address before checking suppression. A lock wait
+        // above must not hide an opt-out committed while this job waited.
+        const [contact] = await tx.$queryRaw<
+          {
+            id: string;
+            name: string;
+            email: string | null;
+            phone: string | null;
+          }[]
+        >`
+          SELECT c.id,c.name,c.email,p.e164 AS phone FROM contact c
+          LEFT JOIN phone p ON p.id=c.phone_id AND p.account_id=c.account_id AND p.owner_type='CONTACT'
+          WHERE c.account_id=${accountId} AND c.id=${recipient.contactId} AND c.deleted_at IS NULL FOR SHARE OF c`;
+        const email = contact?.email;
+        const blocked =
+          email &&
+          (await tx.email_suppression.findUnique({
+            where: { account_id_email: { account_id: accountId, email } },
+            select: { id: true },
+          }));
+        const error = !contact
+          ? "contact_deleted"
+          : !email
+            ? "no_email"
+            : blocked
+              ? "unsubscribed"
+              : null;
+        const uncertain =
+          r.status === "SENDING" && (error !== null || email !== r.email);
+        await tx.email_campaign_recipient.update({
+          where: { id: recipient.id, account_id: accountId },
+          data: uncertain
+            ? { status: "FAILED", error: "unconfirmed_address_changed" }
+            : error
+              ? { status: "SKIPPED", error }
+              : {
+                  status: "SENDING",
+                  email: email!,
+                  attempts: { increment: 1 },
+                },
+        });
+        return !uncertain && !error && contact && email
+          ? { ...contact, email, emailUnsubscribed: false }
+          : null;
+      });
     } catch (error) {
       throw mapPrismaError(error);
     }

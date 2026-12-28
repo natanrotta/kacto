@@ -7,7 +7,11 @@ import type {
   IAiActionsRepository,
   WorkCall,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
-import { workCallOf } from "./run-agent-action.use-case";
+import {
+  directCallOf,
+  verifyIntent,
+  workCallOf,
+} from "./run-agent-action.use-case";
 
 export interface FindWorkCallInput {
   accountId: string;
@@ -37,6 +41,19 @@ export class FindWorkCallUseCase {
     @inject(DI_TOKENS.AiActionsRepository)
     private readonly actions: IAiActionsRepository,
   ) {}
+
+  async findIntent(
+    accountId: string,
+    agentId: string,
+    intentId: string,
+    intentFingerprint: string,
+  ) {
+    const found = await this.actions.findByWorkCall(accountId, {
+      workId: null,
+      call: directCallOf(agentId, intentId),
+    });
+    return found && verifyIntent(found, { intentFingerprint });
+  }
 
   async execute({
     accountId,

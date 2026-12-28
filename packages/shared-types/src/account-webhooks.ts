@@ -404,7 +404,34 @@ export interface EventOperationRow {
   confirmedAt: string | null;
 }
 
+/** Only fetched when inspecting an event or a work in the attempt history. */
+export interface EventDecisionTrace {
+  eventId: string;
+  eventType: string;
+  createdAt: string;
+  decision: {
+    mode: import("./operation.js").OperationConfig["mode"];
+    revision: number;
+    reason: import("./operation.js").DecisionReason;
+    ownerName: string | null;
+    elapsedMs: number;
+  } | null;
+  work: {
+    id: string;
+    agentName: string;
+    status: import("./agent-queue.js").AgentWorkStatus;
+    confirmedAt: string | null;
+    attempts: number;
+    actions: {
+      id: string;
+      kind: import("./ai-actions.js").AiActionKind;
+      status: import("./ai-actions.js").AiActionStatus;
+    }[];
+    hasMoreActions: boolean;
+  } | null;
+}
 export interface EventOperations {
+  trace?: { entries: EventDecisionTrace[]; hasMore: boolean };
   observedAt: string;
   counts: {
     unpublished: number;

@@ -36,6 +36,16 @@ describe("a call about a work", () => {
     world.ai.works.findById.mockResolvedValue(givenWork(workId));
   });
 
+  it("rehydrates the direct intent before planning again and rejects different inputs", async () => {
+    const args = { workId: undefined, intentId: "contact-a" };
+    await create(args);
+    expect(noteOf(await create(args))).toMatchObject({ repeated: true });
+    await expect(create({ ...args, name: "Different" })).rejects.toMatchObject({
+      code: "INTENT_CONFLICT",
+    });
+    expect(world.ai.actions.rows).toHaveLength(1);
+  });
+
   it("rejects the version of a different contact before requesting approval", async () => {
     const { id: contactId } = await world.seedContact("Ana");
     const tool = toTool(

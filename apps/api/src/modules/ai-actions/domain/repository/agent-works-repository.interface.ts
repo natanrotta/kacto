@@ -118,6 +118,7 @@ export interface IAgentWorksRepository {
     modules?: readonly PlatformFeature[],
   ): Promise<{
     ids: string[];
+    routing?: Record<string, import("@pingo/shared-types").WorkRouting>;
     nextAfter: number | null;
     incomplete: boolean;
     /** Number of visible rows after the cursor plus links no longer available. */

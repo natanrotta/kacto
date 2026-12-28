@@ -312,9 +312,10 @@ describe.skipIf(noTestDatabase)("modular context (Postgres)", () => {
       const request = { ...subject, include: [block] };
       await service.read({ ...request, fields: [fieldId] }, reader);
       expect(find).toHaveBeenCalledTimes(1);
-      expect(find).toHaveBeenCalledWith(record, a.id);
+      expect(find).toHaveBeenCalledWith(record, [a.id]);
       const first = await service.read(request, reader);
       expect(find).toHaveBeenCalledTimes(2);
+      expect(find).toHaveBeenLastCalledWith(record, [b.id]);
       expect(first.blocks[block]).toMatchObject({
         items: [{ value: "cinco", fieldId }],
       });

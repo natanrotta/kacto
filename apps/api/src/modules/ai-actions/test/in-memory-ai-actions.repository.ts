@@ -18,7 +18,6 @@ import type {
   CreateAiActionData,
   IAiActionsRepository,
   StalledAiActions,
-  WorkCall,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import { actionLogFact } from "@modules/ai-actions/domain/value-object/action-log-fact";
@@ -70,10 +69,9 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
       return null;
     }
     if (
-      data.workId &&
       data.workCall &&
       this.doneFor(data.accountId, {
-        workId: data.workId,
+        workId: data.workId ?? null,
         call: data.workCall,
       })
     ) {
@@ -160,7 +158,7 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
 
   async findByWorkCall(
     accountId: string,
-    work: WorkCall,
+    work: { workId: string | null; call: string },
   ): Promise<AiAction | null> {
     const row = this.doneFor(accountId, work);
     return row ? new AiAction(row) : null;
@@ -170,7 +168,7 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
    *  time see each other as they do in the database. */
   private doneFor(
     accountId: string,
-    { workId, call }: WorkCall,
+    { workId, call }: { workId: string | null; call: string },
   ): Row | undefined {
     return this.of(accountId).find(
       (item) =>

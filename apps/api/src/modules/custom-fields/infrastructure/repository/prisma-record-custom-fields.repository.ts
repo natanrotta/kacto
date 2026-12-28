@@ -17,7 +17,7 @@ import {
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { inTransaction } from "@core/database/transaction";
-import type { Prisma } from "@generated/prisma/client";
+import { Prisma } from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type {
   IRecordCustomFieldsRepository,
@@ -73,8 +73,10 @@ const toRecordTemplate = ({
 export class PrismaRecordCustomFieldsRepository implements IRecordCustomFieldsRepository {
   async find(
     record: RecordRef,
-    templateId?: string,
+    templateId?: string | string[],
   ): Promise<RecordCustomFields | null> {
+    if (Array.isArray(templateId))
+      return this.findTemplates(record, templateId);
     const tables = customFieldTables(prisma, record);
     try {
       const [exists, links, values] = await Promise.all([
@@ -88,6 +90,45 @@ export class PrismaRecordCustomFieldsRepository implements IRecordCustomFieldsRe
         values: new Map(
           values.map((row) => [row.field_id, row.value as CustomFieldValue]),
         ),
+      };
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  // Read all selected links, their pinned versions, archived answers and
+  // current definitions in a single statement snapshot.
+  private async findTemplates(
+    record: RecordRef,
+    ids: string[],
+  ): Promise<RecordCustomFields | null> {
+    if (!ids.length) return { templates: [], values: new Map() };
+    const { id, accountId, kind } = record;
+    const sql = Prisma.sql;
+    const contact = kind === "contact";
+    const owner = contact ? sql`contact_id` : sql`deal_id`;
+    try {
+      const rows = await prisma.$queryRaw<
+        (LinkRow & { answers: Record<string, CustomFieldValue> })[]
+      >(sql`
+        SELECT l.hidden_field_ids, jsonb_build_object('id',t.id,'version',t.version,
+          'fields',COALESCE(jsonb_agg(to_jsonb(f) ORDER BY f.position) FILTER(WHERE f.id IS NOT NULL),'[]')) AS template,
+          to_jsonb(s) AS linked_version,
+          COALESCE(jsonb_object_agg(v.field_id,v.value) FILTER(WHERE v.field_id IS NOT NULL),'{}') AS answers
+        FROM ${contact ? sql`contact_custom_template` : sql`deal_custom_template`} l
+        JOIN ${contact ? sql`contact` : sql`deal`} r ON r.id=l.${owner} AND r.account_id=l.account_id
+        JOIN custom_field_template t ON t.id=l.template_id AND t.account_id=l.account_id
+        JOIN custom_field_template_version s ON s.template_id=t.id AND s.number=l.version AND s.account_id=t.account_id
+        LEFT JOIN custom_field f ON f.template_id=t.id AND f.account_id=t.account_id
+        LEFT JOIN ${contact ? sql`contact_custom_value` : sql`deal_custom_value`} v
+          ON v.field_id=f.id AND v.account_id=f.account_id AND v.${owner}=r.id
+        WHERE r.id=${id} AND r.account_id=${accountId} AND t.id IN (${Prisma.join(ids)})
+          AND l.deleted_at IS NULL AND t.deleted_at IS NULL AND t.archived_at IS NULL
+          ${contact ? sql`AND r.deleted_at IS NULL` : Prisma.empty}
+        GROUP BY l.created_at,l.hidden_field_ids,t.id,s.template_id,s.number ORDER BY l.created_at,t.id`);
+      return {
+        templates: rows.map(toRecordTemplate),
+        values: new Map(rows.flatMap((r) => Object.entries(r.answers))),
       };
     } catch (error) {
       throw mapPrismaError(error);

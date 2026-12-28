@@ -135,6 +135,12 @@ describe("useAiActionsLive", () => {
     expect(invalidate).not.toHaveBeenCalled();
     for (const pendingChange of ["entered", "none", "left"] as const) {
       live.emit({ type: "ai_action.updated", actionId: "a", pendingChange });
+      await act(
+        async () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          ),
+      );
       await waitFor(() => expect(client.isFetching()).toBe(0));
     }
     expect(play).toHaveBeenCalledTimes(1);
@@ -145,6 +151,33 @@ describe("useAiActionsLive", () => {
     expect(play).toHaveBeenCalledTimes(1);
     for (const q of client.getQueryCache().getAll())
       expect(q.observers[0]?.options.refetchInterval).toBeFalsy();
+  });
+  it("reconciles a first GET in flight and groups bursts without replaying sound", async () => {
+    const { wrapper, live } = setup();
+    aiActions.summary
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValue({ pending: 1 });
+    const { result } = renderHook(
+      () => {
+        useAiActionsLive(true);
+        return useAiSummary();
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(aiActions.summary).toHaveBeenCalledTimes(1));
+    live.ready();
+    await waitFor(() => expect(result.current.data?.pending).toBe(1));
+    expect(play).not.toHaveBeenCalled();
+    for (let i = 0; i < 20; i++)
+      live.emit({
+        type: "ai_action.updated",
+        actionId: "a",
+        pendingChange: "entered",
+      });
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+    expect(aiActions.summary).toHaveBeenCalledTimes(3);
+    live.resync();
+    expect(play).toHaveBeenCalledTimes(1);
   });
   it("does not listen when the module is unavailable", () => {
     const { wrapper, live } = setup();

@@ -1,3 +1,4 @@
+import { checkRouteBudget } from "../../fixtures/metrics";
 import { test, expect } from "../../fixtures/auth.fixture";
 import { apiClient } from "../../fixtures/api-client";
 import { uniqueName } from "../../fixtures/test-data";
@@ -16,6 +17,8 @@ test("configures and simulates distribution directly from Agents", async ({
   try {
     await page.goto("/ai-actions?tab=agents");
     const agents = page.getByTestId("agents-tab");
+    await expect(agents).toBeVisible();
+    await checkRouteBudget(page, "agents");
     const dialog = page.getByRole("dialog");
     await agents.getByRole("button", { name: "Distribuição" }).click();
     await expect(dialog.getByText("Modo da conta")).toBeVisible();
@@ -23,6 +26,7 @@ test("configures and simulates distribution directly from Agents", async ({
     const row = agents.getByText(name, { exact: true });
     await row.click();
     await dialog.getByRole("tab", { name: "Distribuição" }).click();
+    await expect(dialog.getByText(/Modo em vigor/)).toBeVisible();
     await dialog.getByText("Adicionar regra", { exact: true }).click();
     const apply = dialog.getByText("Aplicar alteração", { exact: true });
     await expect(apply).toBeDisabled();

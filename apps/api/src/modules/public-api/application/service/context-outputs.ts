@@ -88,6 +88,15 @@ const overview = record({
 });
 
 const modular = record({
+  work: optional(record({ id: text, status: text, expiresAt: nullable(text) })),
+  subject: optional(
+    record({
+      chatId: optional(text),
+      contactId: optional(text),
+      dealId: optional(text),
+    }),
+  ),
+  availableActions: optional(list(anything)),
   blocks: anything,
   versions: anything,
   unchanged: optional(flag),

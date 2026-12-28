@@ -114,9 +114,8 @@ What changes for whoever runs or uses Pingo:
 - **New `.env.prod` keys:** compare with `infra/.env.prod.example` (the env spec fails the build when they drift).
 - **S3:** one lifecycle rule, `uploads/` after 7 days (`infra/README.md` › "Media in S3"). The old `instagram/`
   prefix and its rule go.
-- **No worker:** the API runs every background job, on a pg-boss queue in Postgres (schema `pgboss`, created at boot;
-  `infra/README.md` › "Background work"). The operator problem e-mails (`ALERT_*`) are gone: remove those keys.
-  An old `pingo-worker` container is removed by the deploy. The second Redis (the queues) is no longer read: remove its container and volume.
+- **Process roles** use a single API image and pg-boss in Postgres. Default to combined for a single replica.
+  Use the deployment procedure under [Process roles](#process-roles) for a split deployment.
   The templates are imported when a customer presses "Sincronizar" and when Meta's template webhook arrives.
 - **The live stream** (`GET /api/events/live`) needs the proxy as in `infra/README.md` › "Live stream (SSE)": no
   buffering, HTTP/2 to the browser, CORS with credentials, and an eye on `pg_notification_queue_usage()`.
@@ -281,8 +280,9 @@ Do it in a quiet hour. No number works from step 3 to step 8.
    `btree_gin`, and the schema `whatsmeow` belongs to the connector, which creates and migrates it at start (Prisma never
    touches it).
 
-   Empty Redis too: the cache still has the old sessions and tokens:
-   `docker exec pingo-redis sh -c 'redis-cli -a "$REDIS_PASSWORD" FLUSHALL'`.
+   During a full environment restore, invalidate stale sessions and tokens before serving traffic.
+   Preserve or rebuild usage controls before reopening admission. Recreate the disposable redis-context
+   instance to discard cached projections from the previous timeline.
 6. **S3:** delete the old objects (the bucket is not in the dump) and set the lifecycle rule of `infra/README.md` ›
    "Media in S3". Remove the old rule on `instagram/`.
 7. Add the new variables to `.env.prod` on the server (`infra/.env.prod.example` has all of them). Deploy **with the
@@ -394,10 +394,9 @@ a device or a chat of that type. Delete them in the dashboard first, or roll for
 
 ## F) Background jobs and webhook deliveries
 
-There is no worker and no broker: the API runs every job on a pg-boss queue in Postgres (schema `pgboss`;
-`infra/README.md` › "Background work"), and the state of the work is in the tables. A restart, or a second replica,
-loses nothing: pg-boss gives the job of a process that died to another (3 times, 30 s apart), and what was taken is
-taken again when its lease ends. Redis holds no work, so an empty Redis only costs the cache.
+Jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
+Use the persisted effect identity and reconcile ambiguous results before permitting more sends.
+Preserve the primary Redis because it stores usage controls. Only the separate context cache is disposable.
 
 **A customer's webhook** has at most three reservations per cycle, including the initial one. `WEBHOOK_MAX_ATTEMPTS`
 can reduce that limit. HTTP and pull share the agent's budget. An expired final lease closes as `outcome_unknown`.
@@ -410,8 +409,12 @@ on request (`GET /devices/:id/webhook-deliveries`, `POST …/:deliveryId/resend`
 **A job that fails** logs it (`job` in the log) and settles its own rows (a file FAILED, a profile left as it was); the
 next event asks for it again, and a daily task runs the next day. `make logs` shows both.
 
-**Slow?** Every process uses up to `DATABASE_POOL_MAX` connections (20) plus 4 of the queue, and Postgres accepts 100 for all
-of them, the connector included. A second API replica (`RUN_MIGRATIONS=false`) shares the jobs and the webhooks.
+**Slow?** Production compose sets `max_connections=200`. Confirm with `SHOW max_connections` before scaling.
+Budget each process for Prisma (`DATABASE_POOL_MAX=20`), work admission (`WORK_CAPACITY_POOL_MAX=8`),
+pg-boss (4) and one dedicated connection per active LISTEN client. Count HTTP and worker replicas separately.
+Include connector pools and leave at least 20 slots for administration, migrations and recovery.
+Use `SELECT application_name,state,count(*) FROM pg_stat_activity GROUP BY 1,2` under load before adding replicas.
+Only one instance should run migrations. Check pg_index.indisvalid after interrupted concurrent index builds.
 
 **Load test**, only on your computer: `scripts/load-official-webhooks.mjs` explains how to run it.
 
@@ -442,3 +445,42 @@ A `raw` that starts with `pb:` has the exact bytes of a message that JSON could 
 ### Event monitor
 
 After migrating the database and replacing the workers, follow the [event monitor procedure](../docs/eventos-p0.md#alertas-de-operação). The systemd timer runs independently of pg-boss. Check the service journal and verify delivery to the configured HTTPS receiver. Use [event-baseline.sql](event-baseline.sql) on a read replica to measure retained volume and latency before setting capacity targets.
+
+## Process roles
+
+Use one image and a shared migrated database. Deploy the three migrations in order with Prisma.
+Run the concurrent index outside an enclosing transaction. Confirm the new index is valid in
+`pg_index` before increasing load. Apply migrations before switching application versions.
+
+* `PROCESS_ROLE=combined` serves requests and consumes jobs. Keep this default in local development.
+* Start a private `PROCESS_ROLE=worker` replica first. Probe `/readyz` on its own API_PORT until HTTP 200.
+  Only probes are served on this port. Readiness requires consumer registration and a live database.
+  Check worker throughput separately. A stalled consumer after registration can still pass the probe.
+* Change the public replica to `PROCESS_ROLE=http` only when a worker is ready. Check `/readyz` on every rollout.
+  Use `/healthz` for liveness. Drain load balancers before SIGTERM, allow more than SHUTDOWN_TIMEOUT_MS
+  before SIGKILL and supervise the process with restart on failure. Restore a combined replica before
+  retiring the last worker. Daily maintenance checks the last completed São Paulo business day on
+  startup and on the hour. The PostgreSQL advisory lock and maintenance_checkpoint cover replicas.
+* Start redis-context on the private pingo network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
+  in all roles. It uses the same Redis credential and a separate memory budget. Without a host the
+  development fallback uses the primary server. Inspect evicted_keys and context.active,
+  context.wait_ms and context.requests with an OpenTelemetry metrics provider.
+  Capacity is six builds per process, two per account, including writes checking their preconditions.
+  Limits are per assembly and per replica. Size the pool for additional concurrent block reads.
+
+## Triage by account
+
+Run `psql -X -v account_id="$ACCOUNT" -v event_id="$EVENT" -f infra/operation-health.sql` against a replica
+with read access. Omit event_id for just the counts. Follow correlation_id as traceId in the job logs,
+then the event, decision revision, work and action IDs. Old records may have no correlation. A direct
+action outside work has no work link. Look it up by the action ID returned by MCP.
+The latency measures row creation, not the exact commit instant. Check intentional gathering time separately.
+
+| State | Owner and action |
+|---|---|
+| Overdue waiting, leased, queued or expired delivery | On-call checks the worker, pool and queue delay, then verifies lease recovery and current ownership. |
+| Quarantined, unreadable or exhausted | Integration owner checks schema and provider. Verify receipt identity before controlled replay. |
+| Held, conflict, changed assignment or no owner | Account administrator checks the effective routing mode and simulates scope in Agents. Review manually and make a new decision from current facts. |
+| No answer, failed or discarded | Operator checks work attempts and the receiver before resuming or reassigning. |
+| Executing too long or unconfirmed | Operator compares the provider receipt and action ID in History. Resolve the interrupted action only with evidence. Never automatically issue a fresh intent. |
+| Interrupted import or manual sync | On-call checks the import cursor and per-line receipts. A sync has a five-minute renewable lease. Verify cancellation or expiry before manual restart. |

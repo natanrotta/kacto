@@ -61,3 +61,55 @@ export async function cachedBlock<T>(
   }
   return entry.data;
 }
+
+// Read revisioned entries together before loading misses. Revisions are
+// immutable keys. One confirmation covers the whole database snapshot.
+export async function cachedFieldSets<T extends { templateId: string }>(
+  cache: ICacheProvider,
+  scope: unknown,
+  templates: { id: string }[],
+  load: (ids: string[]) => Promise<T[]>,
+  validate: () => Promise<void>,
+) {
+  const { idle, maximum } = limits.fields;
+  const now = Math.floor(Date.now() / 1000);
+  const slots = await Promise.all(
+    templates.map(async (template) => {
+      const key = "ctx:v2:fields:" + fingerprint([scope, template]);
+      const hit = await cache.get<Entry<T[]>>(key).catch(() => null);
+      if (
+        hit &&
+        Number.isSafeInteger(hit.born) &&
+        hit.born <= now &&
+        now < hit.born + maximum &&
+        Array.isArray(hit.data) &&
+        hit.data.every((v) => v?.templateId === template.id)
+      ) {
+        if (cache.renewIfUnchanged && now > hit.born)
+          await cache
+            .renewIfUnchanged(
+              key,
+              JSON.stringify(hit),
+              Math.min(idle, hit.born + maximum - now),
+            )
+            .catch(() => {});
+        return { key, id: template.id, data: hit.data };
+      }
+      return { key, id: template.id, data: null as T[] | null };
+    }),
+  );
+  const missing = slots.filter((s) => !s.data);
+  if (missing.length) {
+    const all = await load(missing.map((s) => s.id));
+    await validate();
+    await Promise.all(
+      missing.map(async (slot) => {
+        slot.data = all.filter((v) => v.templateId === slot.id);
+        const value = JSON.stringify({ born: now, data: slot.data });
+        if (Buffer.byteLength(value) <= 256 * 1024)
+          await cache.set(slot.key, value, idle).catch(() => {});
+      }),
+    );
+  }
+  return slots.flatMap((slot) => slot.data ?? []);
+}

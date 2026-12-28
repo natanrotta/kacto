@@ -448,10 +448,22 @@ export class PrismaAgentWorksRepository implements IAgentWorksRepository {
       // Apply scope BEFORE LIMIT. Otherwise an inaccessible page can hide
       // accessible rows that come after it.
       const rows = await prisma.$queryRaw<
-        { id: string; seq: number; visible: number }[]
+        {
+          id: string;
+          seq: number;
+          visible: number;
+          routing: import("@pingo/shared-types").WorkRouting | null;
+        }[]
       >`
-        SELECT e.id, e.seq, (count(*) OVER ())::int AS visible FROM agent_work_event we
+        SELECT e.id, e.seq, (count(*) OVER ())::int AS visible,
+          CASE WHEN d.event_id IS NOT NULL THEN jsonb_build_object(
+            'reason',d.reason,'mode',d.mode,'revision',d.revision,'selected',coalesce(d.owner=${agentId},false),
+            'role',(SELECT candidate->>'role' FROM jsonb_array_elements(d.detail->'candidates') candidate
+                     WHERE candidate->>'agentId'=${agentId} LIMIT 1)
+          ) END AS routing
+        FROM agent_work_event we
         JOIN account_event e ON e.id=we.event_id
+        LEFT JOIN operation_decision d ON d.event_id=e.id AND d.account_id=e.account_id
         WHERE we.work_id=${workId} AND e.account_id=${accountId}
           AND e.seq > ${after} AND e.type = ANY(${[...reader.types]}::text[])
           AND e.disposition IS DISTINCT FROM 'quarantined' AND ${ofChannels(reader.channels)}
@@ -461,6 +473,13 @@ export class PrismaAgentWorksRepository implements IAgentWorksRepository {
           ? 0
           : Math.max(0, work.event_count - work._count.events);
       return {
+        ...(rows.slice(0, limit).some((row) => row.routing) && {
+          routing: Object.fromEntries(
+            rows
+              .slice(0, limit)
+              .flatMap((row) => (row.routing ? [[row.id, row.routing]] : [])),
+          ),
+        }),
         ids: rows.slice(0, limit).map((row) => row.id),
         nextAfter: rows.length > limit ? rows[limit - 1]!.seq : null,
         incomplete: missing > 0,

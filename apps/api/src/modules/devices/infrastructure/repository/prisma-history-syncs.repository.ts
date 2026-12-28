@@ -3,7 +3,10 @@ import { injectable } from "tsyringe";
 import type { HistorySyncProgressDTO } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { HistorySync } from "@modules/devices/domain/entity/history-sync.entity";
+import {
+  HistorySync,
+  type HistorySyncProps,
+} from "@modules/devices/domain/entity/history-sync.entity";
 import type {
   HistoryChat,
   IHistorySyncsRepository,
@@ -62,8 +65,71 @@ const run = async <T>(work: () => Promise<T>): Promise<T> => {
   }
 };
 
+type ManualRow = { state: HistorySyncProps; expired: boolean };
+function manual({ state, expired }: ManualRow) {
+  for (const key of [
+    "createdAt",
+    "updatedAt",
+    "startedAt",
+    "finishedAt",
+  ] as const) {
+    const date = state[key];
+    if (date) state[key] = new Date(date);
+  }
+  if (expired && ["RUNNING", "QUEUED"].includes(state.status)) {
+    state.status = "FAILED";
+    state.errorCode = "HISTORY_SYNC_UNAVAILABLE";
+    state.finishedAt = state.updatedAt;
+  }
+  return state;
+}
 @injectable()
 export class PrismaHistorySyncsRepository implements IHistorySyncsRepository {
+  async reserveManual(props: HistorySyncProps, owner: string) {
+    return run(async () => {
+      const [row] = await prisma.$queryRaw<ManualRow[]>`
+        INSERT INTO manual_history_sync AS old (device_id,account_id,id,owner_id,state,expires_at)
+        SELECT id,account_id,${props.id},${owner},${JSON.stringify(props)}::jsonb,now()+interval '5 minutes'
+        FROM device WHERE id=${props.deviceId} AND account_id=${props.accountId}
+        ON CONFLICT(device_id) DO UPDATE SET id=excluded.id,owner_id=excluded.owner_id,state=excluded.state,expires_at=excluded.expires_at
+        WHERE old.account_id=excluded.account_id AND
+          (old.expires_at<=now() OR old.state->>'status' NOT IN ('QUEUED','RUNNING'))
+        RETURNING state,false AS expired`;
+      if (row) return manual(row);
+      const existing = (await this.listManual(props.accountId)).find(
+        (item) => item.deviceId === props.deviceId,
+      );
+      if (!existing) throw new Error("Device unavailable");
+      return existing;
+    });
+  }
+
+  async listManual(accountId: string) {
+    return run(async () =>
+      (
+        await prisma.$queryRaw<ManualRow[]>`
+      SELECT state,expires_at<=now() AS expired FROM manual_history_sync WHERE account_id=${accountId}
+      ORDER BY state->>'createdAt' DESC`
+      ).map(manual),
+    );
+  }
+
+  async updateManual(
+    accountId: string,
+    id: string,
+    owner: string | null,
+    patch: Partial<HistorySyncProps>,
+  ) {
+    return run(async () => {
+      const [row] = await prisma.$queryRaw<ManualRow[]>`
+        UPDATE manual_history_sync SET state=state || ${JSON.stringify(patch)}::jsonb,expires_at=now()+interval '5 minutes'
+        WHERE id=${id} AND account_id=${accountId} AND expires_at>now()
+        AND state->>'status' IN ('QUEUED','RUNNING')
+        AND ${owner === null ? Prisma.sql`${patch.status === "CANCELED"}` : Prisma.sql`owner_id=${owner}`}
+        RETURNING state,false AS expired`;
+      return row ? manual(row) : null;
+    });
+  }
   listPairing(
     accountId: string,
     idleSince: Date,

@@ -1,0 +1,146 @@
+import {setTimeout as wait} from "node:timers/promises";
+import {existsSync,writeFileSync} from "node:fs";
+import { randomUUID } from "node:crypto";
+import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
+import { planFields } from "@modules/custom-fields/domain/value-object/custom-field-plan";
+import { PrismaCustomFieldTemplatesRepository } from "@modules/custom-fields/infrastructure/repository/prisma-custom-field-templates.repository";
+import { PrismaRecordCustomFieldsRepository } from "@modules/custom-fields/infrastructure/repository/prisma-record-custom-fields.repository";
+import {
+  ContextService,
+  type Reader,
+} from "@modules/public-api/application/service/context.service";
+import { noTestDatabase, seedDevice, type SeededDevice } from "@test/database";
+import { addWhatsAppChat } from "@test/chats";
+import { mockLoggerProvider } from "@test/mocks/providers.mock";
+import { RedisCacheProvider } from "@core/provider/cache/redis-cache-provider";
+import pg from "pg";
+import { PrismaContextSource } from "@modules/public-api/infrastructure/provider/prisma-context-source";
+
+describe.skipIf(noTestDatabase)("modular context (Postgres)", () => {
+  let device: SeededDevice;
+  let contactId: string;
+
+  let reader: Reader;
+  let service: ContextService;
+  let cache: RedisCacheProvider;
+  let records: PrismaRecordCustomFieldsRepository;
+  const messages = vi.fn();
+  beforeEach(async () => {
+    expect(new URL(process.env["API_TEST_DATABASE_URL"]!).port).toBe("55496");
+    expect(new URL(process.env["API_TEST_DATABASE_URL"]!).hostname).toBe(
+      "127.0.0.1",
+    );
+    expect(new URL(process.env["API_TEST_DATABASE_URL"]!).pathname).toBe(
+      "/audit_2889",
+    );
+    expect(process.env["REDIS_PORT"]).toBe("6398");
+    expect(process.env["REDIS_HOST"]).toBe("127.0.0.1");
+    device = await seedDevice();
+    const chat = await addWhatsAppChat(device, "900012345@lid", {
+      name: "Ana",
+    });
+
+    contactId = chat.contact_id!;
+    reader = {
+      access: {
+        accountId: device.accountId,
+        agentAccess: "all",
+        agentIds: [],
+        tokenId: "token",
+      },
+      agent: { id: randomUUID() },
+    };
+    cache = new RedisCacheProvider(mockLoggerProvider());
+    records = new PrismaRecordCustomFieldsRepository();
+    messages.mockReset().mockResolvedValue({ messages: [] });
+    service = new ContextService(new PrismaContextSource(), cache, records, {
+      execute: messages,
+    });
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await cache?.disconnect();
+    await device?.remove();
+  });
+
+  it("two-process Redis fault injection", async () => {
+    const { accountId } = device;
+    const record = { accountId, id: contactId, kind: "contact" as const };
+    const templates = new PrismaCustomFieldTemplatesRepository();
+    const ids: string[] = [];
+    for (let m = 1; m <= 5; m++) {
+      const t = await templates.create(
+        accountId,
+        {
+          name: "Equipe " + m,
+          description: null,
+          appliesToContacts: false,
+          appliesToDeals: false,
+        },
+        planFields(
+          [],
+          Array.from({ length: 8 }, (_, n) => ({
+            label: "Campo " + n,
+            type: "TEXT" as const,
+            options: [],
+            isRequired: false,
+            defaultValue: null,
+          })),
+        ),
+      );
+      await records.link(record, t.id, SYSTEM_ORIGIN);
+      ids.push(...t.fields.map((f) => f.id));
+      await records.saveValues(
+        record,
+        t.fields.map((f) => ({ fieldId: f.id, value: "A" })),
+        SYSTEM_ORIGIN,
+      );
+    }
+
+    const dir=process.env["PINGO_PROBE_DIR"]!;
+    const proc=process.env["PINGO_PROBE_ID"]!;
+    const key="ctx:probe:"+proc;
+    const ready=async()=>{
+      await vi.waitFor(async()=>{
+        await cache.set(key,"true",10);
+        expect(await cache.get(key)).toBe(true);
+      },{timeout:20000,interval:100});
+    };
+    await ready();
+    const counter="critical:"+randomUUID();
+    expect(await cache.increment(counter,90)).toBe(1);
+    const proto=PrismaContextSource.prototype;
+    const original=proto.head;
+    const head=vi.spyOn(proto,"head").mockImplementation(async function(this:PrismaContextSource,...params:Parameters<typeof original>){
+      await wait(35);
+      return original.apply(this,params);
+    });
+    const query=vi.spyOn(pg.Client.prototype,"query");
+    const req={contactId,include:["contact.fields" as const]};
+    const burst=async(phase:string,max:number)=>{
+      head.mockClear();
+      query.mockClear();
+      const batch=await Promise.all(Array.from({length:20},()=>service.read(req,reader)));
+      expect(batch.every((v)=>v.versions["contact.fields"]===batch[0]!.versions["contact.fields"])).toBe(true);
+      expect(query.mock.calls.length).toBeLessThanOrEqual(max);
+      process.stdout.write("probe "+phase+" queries "+query.mock.calls.length+"\n");
+    };
+    const signal=async(name:string)=>{
+      writeFileSync(dir+"/"+name+proc,"");
+      await vi.waitFor(()=>expect(existsSync(dir+"/"+name)).toBe(true),{timeout:30000});
+    };
+    await burst("cold",5);
+    await burst("warm",1);
+    await signal("offline");
+    await burst("offline",5);
+    expect(await cache.increment(counter,90)).toBe(2);
+    await signal("restart");
+    await ready();
+    await burst("recovered",5);
+    await burst("warmAgain",1);
+    const other=await seedDevice();
+    try{
+      await expect(service.read(req,{...reader,access:{...reader.access,accountId:other.accountId}})).rejects.toThrow();
+    }finally{await other.remove()}
+  },90000);
+});

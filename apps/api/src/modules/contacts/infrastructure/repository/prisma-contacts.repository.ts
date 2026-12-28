@@ -8,7 +8,7 @@ import {
 import { appendDealsRemoved } from "@core/database/append-deals-removed";
 import { replaceCustomFields } from "@core/database/custom-field-tables";
 import { prisma } from "@core/database/prisma/prisma-client";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
@@ -280,7 +280,7 @@ export class PrismaContactsRepository implements IContactsRepository {
     ];
     try {
       for (const key of keys) {
-        const row = await prisma.contact.findFirst({
+        const row = await bulkClient().contact.findFirst({
           where: { ...key, account_id: accountId, deleted_at: null },
           include,
         });

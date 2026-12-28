@@ -1,6 +1,7 @@
 import { operationContext } from "../../operation-context";
 import type { ILoggerProvider } from "@shared/provider";
 interface Attempt {
+  traceId?: string;
   id: string;
   createdOn: Date;
   startAfter: Date;
@@ -19,15 +20,21 @@ export async function observeJob(
     queue,
     ...pool,
     jobId: attempt.id,
+    traceId: attempt.traceId ?? attempt.id,
     attempt: attempt.retryCount + 1,
     ageMs: Math.max(0, start - attempt.createdOn.getTime()),
     delayMs: Math.max(0, start - attempt.startAfter.getTime()),
   };
   const context: {
+    traceId: string;
     parentJobId: string;
     parentAttempt: number;
     rescheduled?: boolean;
-  } = { parentJobId: attempt.id, parentAttempt: metrics.attempt };
+  } = {
+    traceId: metrics.traceId,
+    parentJobId: attempt.id,
+    parentAttempt: metrics.attempt,
+  };
   try {
     await operationContext.run(context, run);
     logger.info(

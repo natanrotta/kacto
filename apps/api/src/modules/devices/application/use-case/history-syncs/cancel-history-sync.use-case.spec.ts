@@ -16,10 +16,16 @@ describe("CancelHistorySyncUseCase", () => {
   const setup = () => {
     const repository = mockHistorySyncsRepository();
     const tracker = new HistorySyncTracker(repository, mockLoggerProvider());
-    const start = (accountId: string) =>
-      tracker.start(
-        { accountId, deviceId: `device-of-${accountId}`, deviceName: "Phone" },
-        now,
+    const start = async (accountId: string) =>
+      (
+        await tracker.start(
+          {
+            accountId,
+            deviceId: `device-of-${accountId}`,
+            deviceName: "Phone",
+          },
+          now,
+        )
       ).sync;
     return {
       repository,
@@ -31,7 +37,7 @@ describe("CancelHistorySyncUseCase", () => {
 
   it("cancels an active sync now", async () => {
     const { start, repository, sut } = setup();
-    const sync = start("acc-1");
+    const sync = await start("acc-1");
     const out = await sut.execute("acc-1", sync.id);
     expect(out).toMatchObject({
       status: "CANCELED",
@@ -42,8 +48,8 @@ describe("CancelHistorySyncUseCase", () => {
 
   it("leaves one that already ended as it is", async () => {
     const { start, tracker, sut } = setup();
-    const sync = start("acc-1");
-    tracker.finish(sync.id, "DONE", null, now);
+    const sync = await start("acc-1");
+    await tracker.finish(sync.id, "DONE", null, now);
     expect((await sut.execute("acc-1", sync.id)).status).toBe("DONE");
   });
 
@@ -63,7 +69,7 @@ describe("CancelHistorySyncUseCase", () => {
 
   it("does not find another account's import (R3)", async () => {
     const { start, tracker, sut } = setup();
-    const sync = start("acc-2");
+    const sync = await start("acc-2");
     await expect(sut.execute("acc-1", sync.id)).rejects.toMatchObject({
       code: ErrorCodes.HISTORY_SYNC_NOT_FOUND,
     });

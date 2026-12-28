@@ -53,6 +53,29 @@ describe.skipIf(noTestDatabase)("PrismaAiActionsRepository", () => {
     await prisma.account.delete({ where: { id: accountId } });
   });
 
+  it("persists a single standalone intention before the effect even on two connections", async () => {
+    const call = "direct:" + randomUUID();
+    const start = () =>
+      repo.create({
+        accountId,
+        agentId,
+        tokenId: null,
+        kind: "create_contact",
+        mode: "direct",
+        status: "executing",
+        title: "Intent",
+        args: { name: "A" },
+        code: "AB23",
+        workCall: call,
+        runAt: new Date(),
+      });
+    const results = await Promise.all([start(), start()]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const row = await repo.findByWorkCall(accountId, { workId: null, call });
+    expect(row?.id).toBe(results.find(Boolean)?.id);
+    expect(row?.status).toBe("executing");
+  });
+
   const request = async (): Promise<string> => {
     const created = await repo.create({
       accountId,

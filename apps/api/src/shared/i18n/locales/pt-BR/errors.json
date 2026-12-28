@@ -74,6 +74,8 @@
   "AGENT_LIMIT_REACHED": "A conta atingiu o limite de agentes",
   "AGENT_REQUIRED": "Conecte pela URL do agente para executar esta ação",
   "AGENT_POLICY_DIRECT_NOT_ALLOWED": "Esta ação não pode ser executada sem aprovação",
+  "CONTEXT_STALE": "O contexto mudou. Atualize os dados e revise a decisão.",
+  "INTENT_CONFLICT": "Esta intenção já foi usada com outros dados.",
   "AGENT_NOT_ASSIGNEE": "Este chat ou negócio está com outra pessoa ou outro agente.",
   "AGENT_ACTION_BLOCKED": "A política do agente não permite esta ação.",
   "AGENT_WORK_NOT_FOUND": "Item da fila não encontrado.",

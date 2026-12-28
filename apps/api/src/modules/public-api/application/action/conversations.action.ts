@@ -868,6 +868,7 @@ const chatsHandoff = defineAction({
     return [
       {
         type: "text",
+        receipt: { status: "handoff_open", actionId: opened.actionId },
         text: JSON.stringify({
           status: "handoff_open",
           actionId: opened.actionId,

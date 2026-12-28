@@ -1,3 +1,5 @@
+import { withBulkItem, retryDeadlock } from "@core/database/transaction";
+import type { ImportContactKeptField } from "@pingo/shared-types";
 import { injectable } from "tsyringe";
 import type {
   ContactImportMappingDTO,
@@ -69,6 +71,31 @@ const toEntity = (row: Row): ContactImport =>
 
 @injectable()
 export class PrismaContactImportsRepository implements IContactImportsRepository {
+  withReceipt(
+    accountId: string,
+    id: string,
+    from: number,
+    line: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ): Promise<ImportContactKeptField[] | null> {
+    return retryDeadlock(() =>
+      withBulkItem(async (tx) => {
+        const [job] = await tx.$queryRaw<
+          { processed_rows: number }[]
+        >`SELECT processed_rows FROM contact_import
+        WHERE id=${id} AND account_id=${accountId} AND status='PROCESSING' AND deleted_at IS NULL FOR UPDATE`;
+        if (!job || job.processed_rows !== from) return [];
+        const [prior] = await tx.$queryRaw<
+          { result: ImportContactKeptField[] | null }[]
+        >`SELECT result FROM contact_import_receipt WHERE import_id=${id} AND line=${line}`;
+        if (prior) return prior.result;
+        const result = await write();
+        await tx.$executeRaw`INSERT INTO contact_import_receipt(import_id,line,result) VALUES (${id},${line},${JSON.stringify(result)}::jsonb)`;
+        return result;
+      }),
+    );
+  }
+
   async create(data: {
     accountId: string;
     fileName: string;

@@ -85,11 +85,13 @@ export function openEventStream(
     };
     watch();
     current.onmessage = (event: MessageEvent) => {
+      if (isClosed || source !== current) return;
       alive();
       handlers.onMessage(parse(event.data));
     };
     for (const name of names) {
       current.addEventListener(name, (event) => {
+        if (isClosed || source !== current) return;
         alive();
         handlers.onNamed(name, parse((event as MessageEvent).data));
       });

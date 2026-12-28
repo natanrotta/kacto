@@ -136,7 +136,10 @@ export interface IAiActionsRepository {
     dedupeHash: string,
   ): Promise<AiAction | null>;
   /** The same call of the same work, when it was done or still may be. */
-  findByWorkCall(accountId: string, work: WorkCall): Promise<AiAction | null>;
+  findByWorkCall(
+    accountId: string,
+    work: { workId: string | null; call: string },
+  ): Promise<AiAction | null>;
   findEvents(accountId: string, actionId: string): Promise<AiActionEvent[]>;
   /** The newest first; one more than `limit` is never returned. */
   list(

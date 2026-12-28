@@ -585,6 +585,163 @@ describe.skipIf(noTestDatabase)("the queue of an agent (Postgres)", () => {
     ]);
   });
 
+  it("follows a fact to the agent receipt and action without showing private inputs or revoked modules", async () => {
+    const agent = await addAgent("Lia");
+    await happen(change(randomUUID(), agent, { type: "deal.won" }));
+    await goOut(agent);
+    const work = (await rows(agent))[0]!;
+    const { event_id: eventId } =
+      await prisma.agent_work_event.findFirstOrThrow({
+        where: { work_id: work.id },
+      });
+    const routing = {
+      revision: 4,
+      mode: "active",
+      owner: agent.id,
+      reason: "priority",
+      detail: { private: "private marker" },
+    };
+    await prisma.operation_decision.upsert({
+      where: { event_id: eventId },
+      create: { event_id: eventId, account_id: accountId, ...routing },
+      update: routing,
+    });
+    await prisma.ai_action.create({
+      data: {
+        account_id: accountId,
+        agent_id: agent.id,
+        work_id: work.id,
+        kind: "edit_deal",
+        title: "private marker",
+        code: "AB23",
+        mode: "DIRECT",
+        status: "EXECUTED",
+        args: { note: "private marker" },
+      },
+    });
+    const history = (key: string, account = accountId) =>
+      deliveries.operations(account, { view: "history", eventId: key });
+    const linked = await history(eventId);
+    expect(linked.trace?.entries).toMatchObject([
+      {
+        eventId,
+        decision: {
+          ownerName: "Lia",
+          mode: "active",
+          reason: "priority",
+          revision: 4,
+        },
+        work: {
+          id: work.id,
+          agentName: "Lia",
+          actions: [{ kind: "edit_deal", status: "executed" }],
+        },
+      },
+    ]);
+    expect(linked.items).toMatchObject([
+      { eventId: work.id, state: "accepted" },
+    ]);
+    expect(JSON.stringify(linked)).not.toContain("private marker");
+    expect((await history(work.id)).trace).toEqual(linked.trace);
+    expect(
+      (await deliveries.operations(accountId, { view: "history" })).trace,
+    ).toBeUndefined();
+    expect((await history(eventId, randomUUID())).trace).toBeUndefined();
+    await prisma.account_feature.deleteMany({
+      where: { account_id: accountId, key: "PIPELINE" },
+    });
+    expect((await history(eventId)).trace).toBeUndefined();
+    expect((await history(work.id)).trace).toBeUndefined();
+  });
+
+  it("bounds the trace of a grouped work and shows only its latest actions", async () => {
+    const agent = await addAgent("Pedro");
+    await happen(change(randomUUID(), agent, { type: "deal.won" }));
+    await goOut(agent);
+    const work = (await rows(agent))[0]!;
+    const events = Array.from({ length: 11 }, (_, i) => ({
+      account_id: accountId,
+      id: randomUUID(),
+      type: "deal.won",
+      source: "system",
+      occurred_at: new Date(),
+      created_at: new Date(Date.now() + 1000 * (i + 1)),
+    }));
+    await prisma.account_event.createMany({ data: events });
+    await prisma.agent_work_event.createMany({
+      data: events.map((e) => ({ work_id: work.id, event_id: e.id })),
+    });
+    const actions = Array.from({ length: 4 }, (_, i) => ({
+      account_id: accountId,
+      id: randomUUID(),
+      agent_id: agent.id,
+      work_id: work.id,
+      kind: "edit_deal",
+      created_at: new Date(Date.now() + 1000 * i),
+      title: "private",
+      code: "AB2" + i,
+      mode: "DIRECT" as const,
+      status: "EXECUTED" as const,
+    }));
+    await prisma.ai_action.createMany({ data: actions });
+    const result = await deliveries.operations(accountId, {
+      view: "history",
+      eventId: work.id,
+    });
+    expect(result.trace?.hasMore).toBe(true);
+    expect(result.trace?.entries.map((e) => e.eventId)).toEqual(
+      events
+        .slice(1)
+        .reverse()
+        .map((e) => e.id),
+    );
+    const latest = result.trace?.entries[0]?.work;
+    expect(latest?.hasMoreActions).toBe(true);
+    expect(latest?.actions.map((a) => a.id)).toEqual(
+      actions
+        .slice(1)
+        .reverse()
+        .map((a) => a.id),
+    );
+  });
+
+  it("shows unresolved routing even when no work was created", async () => {
+    const eventId = randomUUID();
+    await prisma.account_event.create({
+      data: {
+        id: eventId,
+        type: "deal.won",
+        account_id: accountId,
+        source: "system",
+        occurred_at: new Date(),
+      },
+    });
+    await prisma.operation_decision.create({
+      data: {
+        event_id: eventId,
+        account_id: accountId,
+        revision: 1,
+        mode: "active",
+        owner: null,
+        reason: "tie",
+        detail: {},
+      },
+    });
+    const filter = { view: "history" as const, eventId };
+    expect(await deliveries.operations(accountId, filter)).toMatchObject({
+      items: [],
+      trace: {
+        entries: [{ decision: { ownerName: null, reason: "tie" }, work: null }],
+      },
+    });
+    await prisma.account_feature.deleteMany({
+      where: { account_id: accountId, key: "AI_ACTIONS" },
+    });
+    expect(
+      (await deliveries.operations(accountId, filter)).trace,
+    ).toBeUndefined();
+  });
+
   it("shares one budget when delivery switches from pull to push", async () => {
     const agent = await addAgent("mixed");
     const queue = { accountId, agentId: agent.id };

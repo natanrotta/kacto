@@ -65,6 +65,7 @@ export function LiveEventsProvider({ children }: PropsWithChildren) {
           up();
           if (name === "ready") {
             if (hasBeenReady || hasMissed) resync();
+            else each((listener) => listener.onReady?.());
             hasBeenReady = true;
             hasMissed = false;
           } else if (name === "resync") {

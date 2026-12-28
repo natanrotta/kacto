@@ -1,3 +1,4 @@
+import type { ImportContactKeptField } from "@pingo/shared-types";
 import type {
   ContactImportCountersDTO,
   ContactImportMappingDTO,
@@ -27,6 +28,14 @@ export interface ContactImportBatch {
  * PENDING one left behind) is not found.
  */
 export interface IContactImportsRepository {
+  withReceipt(
+    accountId: string,
+    id: string,
+    from: number,
+    line: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ): Promise<ImportContactKeptField[] | null>;
+
   create(data: {
     accountId: string;
     fileName: string;

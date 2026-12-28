@@ -79,6 +79,19 @@ import { type ToolContent, untrusted } from "./tool-answer";
 
 export interface ToolContext {
   compactContext?: boolean;
+  usage?: (
+    command: import("./work-efficiency-tools").UsageCommand,
+  ) => Promise<unknown>;
+  createAgent?: import("@modules/ai-actions/application/use-case/agents").CreateAgentUseCase["execute"];
+  updateAgent?: import("@modules/ai-actions/application/use-case/agents").UpdateAgentUseCase["execute"];
+  workContext?: (
+    id: string,
+    actions: boolean,
+  ) => Promise<{
+    subject: { chatId?: string; contactId?: string; dealId?: string };
+    work: { id: string; status: string; expiresAt: string | null };
+    availableActions?: unknown[];
+  }>;
   contextService?: () => Pick<
     import("./context.service").ContextService,
     "read" | "check"

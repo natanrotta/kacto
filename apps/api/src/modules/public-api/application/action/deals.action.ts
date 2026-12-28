@@ -1,3 +1,4 @@
+import { dealCommand } from "./deal-command";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import {
   ADDS,
@@ -41,10 +42,7 @@ import {
   DeleteDealUseCase,
   GetDealUseCase,
   isDealOf,
-  MoveDealUseCase,
-  SetDealTagsUseCase,
   UpdateDealStatusUseCase,
-  UpdateDealUseCase,
 } from "@modules/pipeline/application/use-case/deals";
 import { CreatePipelineGroupUseCase } from "@modules/pipeline/application/use-case/groups";
 import {
@@ -443,10 +441,8 @@ export const DEALS_ACTIONS: readonly AgentAction[] = [
         ),
       };
     },
-    execute: ({ dealId, stageId }, { accountId, origin }) =>
-      container
-        .resolve(MoveDealUseCase)
-        .execute({ accountId, id: dealId, origin, stageId }),
+    execute: ({ dealId, stageId, fromStageId }, { accountId, origin }) =>
+      dealCommand().move(accountId, dealId, origin, stageId, fromStageId),
   }),
 
   defineAction({
@@ -591,6 +587,7 @@ export const DEALS_ACTIONS: readonly AgentAction[] = [
       return [
         {
           type: "text",
+          receipt: { status: "handoff_open", actionId: opened.actionId },
           text: JSON.stringify({
             status: "handoff_open",
             actionId: opened.actionId,
@@ -654,19 +651,8 @@ export const DEALS_ACTIONS: readonly AgentAction[] = [
         ),
       };
     },
-    execute: async ({ dealId, valueCents, tagIds }, { accountId, origin }) => {
-      if (valueCents !== undefined) {
-        await container
-          .resolve(UpdateDealUseCase)
-          .execute({ accountId, id: dealId, origin, valueCents });
-      }
-      if (tagIds !== undefined) {
-        await container
-          .resolve(SetDealTagsUseCase)
-          .execute({ accountId, id: dealId, origin, tagIds });
-      }
-      return dealOf(accountId, dealId);
-    },
+    execute: ({ dealId, valueCents, tagIds }, { accountId, origin }) =>
+      dealCommand().edit(accountId, dealId, origin, valueCents, tagIds),
   }),
 
   defineAction({

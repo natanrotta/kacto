@@ -53,6 +53,17 @@ export const record = <F extends Fields>(fields: F): Output<RecordOf<F>> => ({
   },
 });
 
+// The data of a write is tool-specific. Its receipt is stable across the catalog.
+export const writeOutput: Output<unknown> = { schema: {} };
+const receipt = {
+  outcome: { type: "string" },
+  code: { type: "string" },
+  retryable: { type: "boolean" },
+  actionId: { type: "string" },
+  repeated: { type: "boolean" },
+  nextAction: { type: "string" },
+  refreshBlocks: { type: "array", items: { type: "string" } },
+};
 const answers = new WeakMap<Output<unknown>, Record<string, unknown>>();
 
 /**
@@ -68,8 +79,15 @@ export const answerSchema = (
   if (known) return known;
   const schema = {
     type: "object",
-    properties: { notice: { type: "string" }, data: output.schema },
-    required: ["data"],
+    properties: {
+      notice: { type: "string" },
+      data: output.schema,
+      ...(output === writeOutput && receipt),
+    },
+    required:
+      output === writeOutput
+        ? ["data", "outcome", "code", "retryable"]
+        : ["data"],
   };
   answers.set(output, schema);
   return schema;

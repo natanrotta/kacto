@@ -1,3 +1,5 @@
+import { writeAnswer } from "../../application/service/tool-answer";
+import { writeOutput } from "../../application/service/output-schema";
 import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -131,6 +133,7 @@ export function localSimulatorTools(): WhatsAppTool[] {
   return [
     {
       name: "work_simulate_reply",
+      output: writeOutput,
       title: "Simulate a local chat reply",
       readOnly: false,
       hints: SETS,
@@ -146,12 +149,14 @@ export function localSimulatorTools(): WhatsAppTool[] {
         additionalProperties: false,
       },
       run: async (raw, { access, agent }) =>
-        plain(
-          await simulateChat({
-            ...replyArgs.parse(raw),
-            accountId: access.accountId,
-            agentId: agentOf(agent).id,
-          }),
+        writeAnswer(
+          plain(
+            await simulateChat({
+              ...replyArgs.parse(raw),
+              accountId: access.accountId,
+              agentId: agentOf(agent).id,
+            }),
+          ),
         ),
     },
   ];

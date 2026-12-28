@@ -15,6 +15,7 @@ import { BadRequestError, ConflictError, ForbiddenError } from "@shared/error";
 import type { OperationCommand } from "../../application/dto/operation.dto";
 import {
   decideOperation,
+  ruleOverlaps,
   recipients,
 } from "../../domain/value-object/operation";
 import { currentOperation } from "./operation-revision";
@@ -46,7 +47,7 @@ async function optionsFor({ accountId, features, userId }: OperationAccess) {
     features.includes("INBOX")
       ? prisma.device.findMany({
           where: { ...where, type: { in: channelsFor(features) } },
-          select: pick,
+          select: { ...pick, type: true },
         })
       : [],
     pipeline ? prisma.pipeline.findMany({ where, select: pick }) : [],
@@ -88,11 +89,18 @@ async function tracesFor(
   events: readonly string[],
   channels: string[],
   cursor?: string,
+  filter?: { eventId?: string; workId?: string },
 ): Promise<OperationTrace[]> {
   const rows = await prisma.operation_decision.findMany({
     where: {
       account_id: accountId,
+      ...(filter?.eventId && { event_id: filter.eventId }),
       event: {
+        ...(filter?.workId && {
+          works: {
+            some: { work_id: filter.workId, work: { account_id: accountId } },
+          },
+        }),
         account_id: accountId,
         type: { in: [...events] },
         OR: [
@@ -110,7 +118,9 @@ async function tracesFor(
       event: {
         select: {
           ai_action_id: true,
+          created_at: true,
           works: {
+            where: { work: { account_id: accountId } },
             select: {
               work: {
                 select: {
@@ -122,7 +132,10 @@ async function tracesFor(
                   delivered_at: true,
                   attempts: true,
                   via: true,
-                  actions: { select: { id: true, kind: true, status: true } },
+                  actions: {
+                    where: { account_id: accountId },
+                    select: { id: true, kind: true, status: true },
+                  },
                 },
               },
             },
@@ -155,6 +168,10 @@ async function tracesFor(
       revision: row.revision,
       mode: row.mode as OperationConfig["mode"],
       at: row.created_at.toISOString(),
+      elapsedMs: Math.max(
+        0,
+        row.created_at.getTime() - row.event.created_at.getTime(),
+      ),
       works: row.event.works.map(({ work: w }) => ({
         id: w.id,
         agentId: w.agent_id,
@@ -171,7 +188,7 @@ async function tracesFor(
   });
 }
 
-async function authorize(
+async function authorizeOperation(
   db: Prisma.TransactionClient,
   access: OperationAccess,
 ) {
@@ -199,7 +216,7 @@ export async function operationRequest(
   command: OperationCommand,
 ) {
   const { accountId } = access;
-  const { config, managerTokenId } = await authorize(prisma, access);
+  const { config, managerTokenId } = await authorizeOperation(prisma, access);
   const features = normalizeSeatFeatures(access.features);
   const readable = readableEventTypes(features);
   const channels = channelsFor(features);
@@ -209,7 +226,7 @@ export async function operationRequest(
       return resolveTie(
         tx,
         accountId,
-        (await authorize(tx, access)).config,
+        (await authorizeOperation(tx, access)).config,
         command.eventId,
         command.agentId,
         readable,
@@ -217,7 +234,8 @@ export async function operationRequest(
         access.userId ?? access.tokenId!,
       );
     });
-  const options = await optionsFor(access);
+  if (command.action === "get" && command.projection === "config")
+    return { config };
   const traces =
     command.action === "simulate" ||
     (command.action === "get" && command.includeTraces !== false)
@@ -226,9 +244,17 @@ export async function operationRequest(
           readable,
           channels,
           command.action === "get" ? command.cursor : undefined,
+          command.action === "get" ? command : undefined,
         )
       : [];
+  if (command.action === "get" && command.projection === "history")
+    return {
+      traces,
+      ...(traces.length === 50 && { next: traces[49]!.eventId }),
+    };
+  const options = await optionsFor(access);
   if (command.action === "get") {
+    if (command.projection === "options") return { options };
     const versions = await prisma.operation_revision.findMany({
       where: { account_id: accountId },
       orderBy: { version: "desc" },
@@ -286,29 +312,28 @@ export async function operationRequest(
       throw new BadRequestError("Stage outside pipeline");
   }
   if (command.action === "simulate") {
-    const warnings = next.rules.flatMap((rule, index) => {
+    const enabled = (rule: (typeof next.rules)[number]) => {
       const agent = agents.find((a) => a.id === rule.agentId);
-      return !agent?.takesWork || !agent.hears[rule.event]
+      if (!agent?.takesWork || !agent.hears[rule.event]) return false;
+      return true;
+    };
+    const overlaps = ruleOverlaps(
+      { ...next, rules: next.rules.filter(enabled) },
+      options.deviceId,
+      options.stageId,
+    );
+    const warnings = next.rules.flatMap((rule, index) =>
+      !enabled(rule)
         ? [{ index, reason: "inactive" }]
-        : next.rules.some(
-              (b, j) =>
-                j < index &&
-                b.agentId !== rule.agentId &&
-                rule.role === "owner" &&
-                b.role === "owner" &&
-                rule.event === b.event &&
-                b.priority === rule.priority &&
-                Object.keys(rule).every(
-                  (k) =>
-                    ["agentId", "transferChat"].includes(k) ||
-                    !(k in b) ||
-                    b[k as keyof typeof b] === rule[k as keyof typeof rule],
-                ),
+        : overlaps.some(
+              (o) =>
+                !o.winner && o.a === rule.agentId && o.event === rule.event,
             )
           ? [{ index, reason: "overlap" }]
-          : [];
-    });
+          : [],
+    );
     return {
+      overlaps: overlaps.slice(0, 50),
       warnings,
       sample: traces.map((trace) => {
         const available = agents
@@ -348,7 +373,7 @@ export async function operationRequest(
   }
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM account WHERE id=${accountId} FOR UPDATE`;
-    if ((await authorize(tx, access)).config.revision !== revision)
+    if ((await authorizeOperation(tx, access)).config.revision !== revision)
       throw new ConflictError("Concurrent update");
     await tx.operation_revision.create({
       data: {

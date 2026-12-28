@@ -118,6 +118,13 @@ export interface OperationView {
 }
 export interface OperationPreview {
   warnings: { index: number; reason: string }[];
+  overlaps?: {
+    event: RoutingEvent;
+    a: string;
+    b: string;
+    winner: string | null;
+    filters: Partial<RoutingRule>;
+  }[];
   sample: {
     eventId: string;
     event: AccountEventType;

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { isAiActionRunning } from "@pingo/shared-types";
 import {
   keepPreviousData,
@@ -25,31 +25,77 @@ export function useAiActionsLive(enabled: boolean) {
   const client = useQueryClient();
   const play = useNotificationSound();
   const keys = queryKeys.aiActions;
+  const batch = useRef<{
+    ids: Set<string>;
+    summary: boolean;
+    announce: boolean;
+    cancel: () => void;
+  } | null>(null);
+  const clear = useCallback(() => {
+    if (batch.current) batch.current.cancel();
+    batch.current = null;
+  }, []);
+  useEffect(() => clear, [clear, client, enabled]);
+  const reconcile = () => {
+    clear();
+    // An initial query without data would otherwise share its original
+    // (pre-ready) promise and miss the event in the subscription gap.
+    void client.cancelQueries({
+      queryKey: keys.all,
+      predicate: (q) =>
+        q.state.data === undefined &&
+        q.state.fetchStatus === "fetching" &&
+        q.getObserversCount() > 0 &&
+        ["summary", "actions", "agents", "action"].includes(
+          String(q.queryKey[1]),
+        ),
+    });
+    void invalidateLists(client);
+    void client.invalidateQueries({ queryKey: [...keys.all, "action"] });
+  };
   useLiveEvents(
     {
+      onReady: reconcile,
       onEvent(event) {
         if (event.type !== "ai_action.updated" || !event.actionId) return;
-        if (event.pendingChange === "entered") play();
-        if (event.pendingChange !== "none") {
-          void client.invalidateQueries({ queryKey: keys.summary() });
+        if (!batch.current) {
+          const flush = () => {
+            const pending = batch.current;
+            batch.current = null;
+            if (!pending) return;
+            if (pending.announce) play();
+            if (pending.summary)
+              void client.invalidateQueries({ queryKey: keys.summary() });
+            void client.invalidateQueries({ queryKey: keys.actionLists() });
+            void client.invalidateQueries({ queryKey: keys.agents() });
+            for (const id of pending.ids)
+              void client.invalidateQueries({ queryKey: keys.action(id) });
+          };
+          // A background tab can suspend animation frames indefinitely.
+          const hidden = document.visibilityState === "hidden";
+          const handle = hidden
+            ? window.setTimeout(flush, 0)
+            : requestAnimationFrame(flush);
+          const cancel = () =>
+            hidden ? window.clearTimeout(handle) : cancelAnimationFrame(handle);
+          batch.current = {
+            cancel,
+            ids: new Set(),
+            summary: false,
+            announce: false,
+          };
         }
-        void client.invalidateQueries({ queryKey: keys.actionLists() });
-        void client.invalidateQueries({ queryKey: keys.agents() });
-        void client.invalidateQueries({
-          queryKey: keys.action(event.actionId),
-        });
+        batch.current.ids.add(event.actionId);
+        batch.current.summary ||= event.pendingChange !== "none";
+        batch.current.announce ||= event.pendingChange === "entered";
       },
       onResync(reason) {
-        if (reason === "fallback") return;
-        // Reconcile on reconnect without announcing requests already on screen.
-        void invalidateLists(client);
-        void client.invalidateQueries({ queryKey: [...keys.all, "action"] });
+        if (reason !== "fallback") reconcile();
       },
     },
     enabled,
   );
 }
-
 /** How many approvals and handoffs wait for the user: the badge of the menu
  *  and of the Pendentes tab. */
 export function useAiSummary(enabled = true) {

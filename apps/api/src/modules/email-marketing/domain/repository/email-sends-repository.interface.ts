@@ -1,4 +1,8 @@
 import type {
+  AudienceContact,
+  IEmailAudience,
+} from "@modules/email-marketing/domain/provider/email-audience.interface";
+import type {
   EmailCampaignPauseReason,
   EmailSkipReason,
 } from "@pingo/shared-types";
@@ -79,6 +83,12 @@ export interface IEmailSendsRepository {
    *  interrupted turn left SENDING first, then the queue in turns, one of
    *  each campaign (the oldest started first). */
   claimableInternal(accountId: string, limit: number): Promise<SendCandidate[]>;
+  /** Admit exactly one address at the last database boundary before dispatch. */
+  admitInternal(
+    accountId: string,
+    recipient: SendCandidate,
+    audience: IEmailAudience,
+  ): Promise<(AudienceContact & { email: string }) | null>;
   /** QUEUED (or left SENDING) → SENDING while its campaign is SENDING, one
    *  more attempt; false otherwise. */
   markSendingInternal(accountId: string, recipientId: string): Promise<boolean>;

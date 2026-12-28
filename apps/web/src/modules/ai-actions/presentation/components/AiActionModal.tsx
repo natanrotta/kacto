@@ -167,6 +167,11 @@ export function AiActionModal({ action: line, onClose }: AiActionModalProps) {
           </Text>
         ) : null}
 
+        {action.status === "blocked" ? (
+          <Notice tone="warning">
+            {t(action.error ? "op.blockedOwner" : "op.blockedPolicy")}
+          </Notice>
+        ) : null}
         {action.status === "failed" && action.error ? (
           <Notice tone="error" title={t("action.error")}>
             {action.error}

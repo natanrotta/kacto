@@ -196,7 +196,7 @@
     "open": "Ver operación",
     "hide": "Ocultar operación",
     "queue": "Cola",
-    "history": "Intentos",
+    "history": "Historial",
     "events": "Eventos",
     "works": "Agentes",
     "refresh": "Actualizar",
@@ -210,7 +210,7 @@
     "empty": "No se encontraron registros.",
     "previous": "Anterior",
     "next": "Siguiente",
-    "trace": "Ver intentos",
+    "trace": "Ver historial",
     "event": "Evento",
     "delivery": "· Entrega {{id}}",
     "blocker": "Espera la entrega {{id}}",
@@ -220,7 +220,7 @@
     "confirmed": "Confirmación {{date}}",
     "about": {
       "queue": "Entregas pendientes, las más antiguas primero",
-      "history": "Historial de hasta 30 días. La aceptación HTTP puede requerir confirmación del agente.",
+      "history": "Intentos de entrega en los últimos 30 días. La aceptación HTTP puede requerir confirmación del agente.",
       "events": "Eventos de cuenta y dispositivos. La cuarentena indica un formato incompatible.",
       "works": "Trabajos y confirmaciones de agentes",
       "inbox": "Eventos pendientes del proveedor y resultados de recuperación",
@@ -302,6 +302,15 @@
     "eventType": "Tipo de evento",
     "httpCode": "HTTP",
     "changes": "Cambios",
-    "revision": "Versión {{id}} · Operador {{operator}}"
+    "revision": "Versión {{id}} · Operador {{operator}}",
+    "observed": "Consultado el {{date}}",
+    "decisionTime": "Tiempo hasta la decisión · {{ms}} ms",
+    "workAgent": "Trabajo de {{name}}",
+    "workId": "ID del trabajo · {{id}}",
+    "attempts": "Intentos · {{n}}",
+    "noWork": "No hay trabajo vinculado.",
+    "noAttempts": "No hay intentos de entrega para estos filtros.",
+    "moreActions": "Las 3 acciones más recientes de este trabajo",
+    "moreEntries": "Se muestran los 10 registros más recientes."
   }
 }

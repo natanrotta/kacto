@@ -118,3 +118,57 @@ export function recipients(d: OperationDecision) {
     .filter((c) => c.agentId === d.owner || c.role !== "owner")
     .map((c) => c.agentId);
 }
+
+// Static overlap of two rule scopes. Different priorities still intersect,
+// but can be resolved for a free subject. The trace replay is authoritative
+// for assignments, human ownership and the complete set of candidates.
+export function ruleOverlaps(
+  config: OperationConfig,
+  devices: { id: string; type: string }[],
+  stages: { id: string; pipelineId: string }[],
+) {
+  const overlaps: NonNullable<
+    import("@pingo/shared-types").OperationPreview["overlaps"]
+  > = [];
+  const owners = config.rules.filter((r) => r.role === "owner");
+  for (const [i, a] of owners.entries())
+    for (const b of owners.slice(0, i)) {
+      if (a.agentId === b.agentId || a.event !== b.event) continue;
+      const keys = [...filters, "transferFrom"] as const;
+      if (keys.some((k) => a[k] && b[k] && a[k] !== b[k])) continue;
+      const scope = Object.fromEntries(
+        keys.flatMap((k) => (a[k] || b[k] ? [[k, a[k] ?? b[k]]] : [])),
+      ) as Partial<RoutingRule>;
+      const device = devices.find((d) => d.id === scope.deviceId);
+      if (device && scope.channel && scope.channel !== device.type) continue;
+      const pipelines = new Set(
+        [
+          scope.pipelineId,
+          ...stages
+            .filter((s) => s.id === scope.stageId || s.id === scope.fromStageId)
+            .map((s) => s.pipelineId),
+        ].filter(Boolean),
+      );
+      if (pipelines.size > 1) continue;
+      if (scope.authorAgentId && scope.author && scope.author !== "agent")
+        continue;
+      const winner =
+        !!a.transferFrom !== !!b.transferFrom
+          ? a.transferFrom
+            ? a.agentId
+            : b.agentId
+          : a.priority === b.priority
+            ? null
+            : a.priority > b.priority
+              ? a.agentId
+              : b.agentId;
+      overlaps.push({
+        event: a.event,
+        a: a.agentId,
+        b: b.agentId,
+        winner,
+        filters: scope,
+      });
+    }
+  return overlaps;
+}

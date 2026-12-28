@@ -137,7 +137,10 @@ export function useEventOperations(
     queryFn: ({ signal }) =>
       repositories.accountWebhooks.operations(filter, signal),
     staleTime: STALE_TIMES.volatile,
-    refetchInterval: filter.before ? false : 15000,
+    refetchInterval:
+      filter.before || (filter.view === "history" && filter.eventId)
+        ? false
+        : 15000,
     refetchOnReconnect: "always",
     gcTime: 0,
   });

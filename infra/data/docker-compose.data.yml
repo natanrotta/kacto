@@ -59,9 +59,7 @@ services:
       # HOST e não vira env do container; sem este bloco o healthcheck autentica
       # vazio e o container aparece "unhealthy" mesmo com o Redis 100% OK.
       REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
-    # Cache e limites de requisições: o único Redis. Pode descartar chaves com
-    # prazo quando encher; nenhum trabalho fica aqui (está todo no Postgres). O
-    # limite fica abaixo do limite do container: sem ele, o container é morto.
+    # Contadores não podem desaparecer sob pressão de memória.
     command:
       - "redis-server"
       - "--appendonly"
@@ -69,7 +67,7 @@ services:
       - "--maxmemory"
       - "700mb"
       - "--maxmemory-policy"
-      - "volatile-lru"
+      - "noeviction"
       - "--requirepass"
       - "${REDIS_PASSWORD:?defina REDIS_PASSWORD}"
     volumes:
@@ -83,6 +81,22 @@ services:
       resources:
         limits:
           memory: 1g
+
+  redis-context:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD}
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--requirepass", "${REDIS_PASSWORD:?defina REDIS_PASSWORD}"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 384m
 
   # Métricas do servidor (CPU, RAM, disco). `pid: host` e os mounts leem o host
   # real; a API acessa pela rede interna, em METRICS_APP_URL.

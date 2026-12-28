@@ -74,6 +74,8 @@
   "AGENT_LIMIT_REACHED": "The account reached its limit of agents",
   "AGENT_REQUIRED": "Connect through the agent's URL to perform this action",
   "AGENT_POLICY_DIRECT_NOT_ALLOWED": "This action cannot run without an approval",
+  "CONTEXT_STALE": "The context changed. Refresh it and review the decision.",
+  "INTENT_CONFLICT": "This intent was already used with different arguments.",
   "AGENT_NOT_ASSIGNEE": "This chat or deal is with someone else or another agent.",
   "AGENT_ACTION_BLOCKED": "The agent's policy does not allow this action.",
   "AGENT_WORK_NOT_FOUND": "Work not found.",

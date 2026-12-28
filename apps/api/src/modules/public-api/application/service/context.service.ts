@@ -1,3 +1,6 @@
+import { ErrorCodes } from "@shared/error/error-codes";
+import { randomUUID } from "node:crypto";
+import { contextCapacity } from "./context-capacity";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
@@ -10,14 +13,14 @@ import type { IRecordCustomFieldsRepository } from "@modules/custom-fields/domai
 import { recordCustomFieldsDTO } from "@modules/custom-fields/application/service/record-fields";
 import { ListMessagesUseCase } from "@modules/conversations/application/use-case/conversations";
 import type { ICacheProvider } from "@shared/provider/cache-provider.interface";
-import { BadRequestError, ForbiddenError } from "@shared/error";
+import { BadRequestError, ForbiddenError, ConflictError } from "@shared/error";
 import {
   blocks,
   type Block,
   type ContextCondition,
   type ContextGetArgs,
 } from "../dto/mcp-context-tool.dto";
-import { cachedBlock, fingerprint } from "./context-cache";
+import { cachedBlock, cachedFieldSets, fingerprint } from "./context-cache";
 import type { ContextSource, TemplateHead } from "./context-source";
 import {
   dealsOf,
@@ -75,7 +78,7 @@ function select(args: ContextGetArgs, available: Block[]) {
     : args.dealId
       ? ["deal.state", "deal.notes"]
       : ["contact.profile", "contact.tags"];
-  if (args.fields || args.templates)
+  if (args.fields || args.templates || args.afterFieldId)
     defaults.push(args.dealId ? "deal.fields" : "contact.fields");
   const selected = new Set(
     args.include ?? defaults.filter((block) => available.includes(block)),
@@ -86,7 +89,7 @@ function select(args: ContextGetArgs, available: Block[]) {
         "Block unavailable for this subject or connection: " + block,
       );
   if (
-    (args.fields || args.templates) &&
+    (args.fields || args.templates || args.afterFieldId) &&
     !selected.has("contact.fields") &&
     !selected.has("deal.fields")
   )
@@ -95,8 +98,10 @@ function select(args: ContextGetArgs, available: Block[]) {
 }
 
 function stale(): never {
-  throw new BadRequestError(
+  throw new ConflictError(
     "CONTEXT_STALE: refresh context_get and reassess before acting.",
+    undefined,
+    ErrorCodes.CONTEXT_STALE,
   );
 }
 
@@ -112,6 +117,17 @@ export class ContextService {
   ) {}
 
   async read(args: ContextGetArgs, reader: Reader): Promise<Snapshot> {
+    // Never join a stale in-flight read while checking a write.
+    return contextCapacity.run(
+      reader.access.accountId,
+      fingerprint([args, reader.access, reader.agent?.id]),
+      () => this.assemble(args, reader),
+    );
+  }
+  private async assemble(
+    args: ContextGetArgs,
+    reader: Reader,
+  ): Promise<Snapshot> {
     const { access, agent } = reader;
     const { accountId } = access;
     if (access.features && !allowsTool(access.features, "context_get", true))
@@ -169,32 +185,27 @@ export class ContextService {
       links: TemplateHead[] = [],
     ) => {
       if (!id) return { items: [], more: false };
-      const sets = await Promise.all(
-        links.map((t) =>
-          cachedBlock(
-            this.cache,
-            "fields",
-            [accountId, kind, id, t],
-            async () => {
-              const found = await this.records.find(
-                { accountId, kind, id },
-                t.id,
-              );
-              if (!found) stale();
-              return recordCustomFieldsDTO(found)
-                .templates.filter((item) => item.id === t.id)
-                .flatMap((template) =>
-                  template.fields.map((field) => ({
-                    templateId: template.id,
-                    fieldId: field.id,
-                    label: field.label,
-                    value: readableAnswer(field, field.value),
-                  })),
-                );
-            },
-            check,
-          ),
-        ),
+      const sets = await cachedFieldSets(
+        this.cache,
+        [accountId, kind, id],
+        links,
+        async (ids) => {
+          const found = await this.records.find({ accountId, kind, id }, ids);
+          if (
+            !found ||
+            ids.some((k) => !found.templates.some((t) => t.id === k))
+          )
+            stale();
+          return recordCustomFieldsDTO(found).templates.flatMap((template) =>
+            template.fields.map((field) => ({
+              templateId: template.id,
+              fieldId: field.id,
+              label: field.label,
+              value: readableAnswer(field, field.value),
+            })),
+          );
+        },
+        check,
       );
       const selectedFields = sets
         .flat()
@@ -203,9 +214,30 @@ export class ContextService {
             ? args.fields.includes(f.fieldId)
             : !!args.templates || f.value !== null,
         );
+      const start = args.afterFieldId
+        ? selectedFields.findIndex((f) => f.fieldId === args.afterFieldId) + 1
+        : 0;
+      if (args.afterFieldId && !start) stale();
+      const items = [];
+      let bytes = 0;
+      for (const field of selectedFields.slice(start, start + 30)) {
+        const size = Buffer.byteLength(JSON.stringify(field));
+        if (bytes + size > 24 * 1024 && items.length) break;
+        if (size > 24 * 1024)
+          throw new BadRequestError("Field exceeds the compact response limit");
+        bytes += size;
+        items.push(field);
+      }
+      const more = selectedFields.length > start + items.length;
       return {
-        items: selectedFields.slice(0, 30),
-        more: selectedFields.length > 30,
+        items,
+        more,
+        ...(more && {
+          nextFieldId: items.at(-1)!.fieldId,
+          remainingVersion: fingerprint(
+            selectedFields.slice(start + items.length),
+          ),
+        }),
       };
     };
     add("contact.fields", () =>
@@ -279,7 +311,11 @@ export class ContextService {
   async check(condition: ContextCondition, reader: Reader) {
     const { versions, ...refs } = condition;
     const include = Object.keys(versions) as Block[];
-    const now = await this.read({ ...refs, include }, reader);
+    const now = await contextCapacity.run(
+      reader.access.accountId,
+      randomUUID(),
+      () => this.assemble({ ...refs, include }, reader),
+    );
     if (include.some((b) => versions[b] !== now.versions[b])) stale();
   }
 }

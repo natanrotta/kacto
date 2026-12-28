@@ -31,6 +31,7 @@ export const blocks = [
 export type Block = (typeof blocks)[number];
 const selected = z.array(id).min(1).max(30);
 const selectors = {
+  afterFieldId: id.optional(),
   templates: selected.optional(),
   fields: selected.optional(),
 };
@@ -46,6 +47,8 @@ const message = "Pass one of dealId, contactId or chatId";
 export const ContextGetArgsSchema = z
   .object({
     ...refs,
+    workId: z.string().uuid().optional(),
+    actions: z.boolean().optional(),
     ...selectors,
     view: z.enum(["compact", "full", "available"]).optional(),
     include: z.array(z.enum(blocks)).min(1).max(blocks.length).optional(),
@@ -53,16 +56,33 @@ export const ContextGetArgsSchema = z
     knowledgeQuery: knowledgeQuerySchema.optional(),
   })
   .strict()
-  .refine(oneSubject, { message })
   .refine(
     (a) =>
-      a.view !== "full" || !(a.include || a.fields || a.templates || a.since),
+      a.workId
+        ? !a.chatId && !a.dealId && !a.contactId && a.view !== "full"
+        : oneSubject(a) && !a.actions,
+    {
+      message:
+        "Pass exactly one of workId, dealId, contactId or chatId. actions requires workId. Work reads support compact or available.",
+    },
+  )
+  .refine(
+    (a) =>
+      a.view !== "full" ||
+      !(a.include || a.afterFieldId || a.fields || a.templates || a.since),
     { message: "Use compact for selective or incremental reads." },
   )
   .refine(
     (a) =>
       a.view !== "available" ||
-      !(a.include || a.fields || a.templates || a.since || a.knowledgeQuery),
+      !(
+        a.include ||
+        a.afterFieldId ||
+        a.fields ||
+        a.templates ||
+        a.since ||
+        a.knowledgeQuery
+      ),
     { message: "Discovery only accepts a subject." },
   );
 export type ContextGetArgs = z.infer<typeof ContextGetArgsSchema>;
@@ -80,6 +100,11 @@ const idList = {
 };
 const versionMap = { type: "object", additionalProperties: { type: "string" } };
 const filters = {
+  afterFieldId: {
+    type: "string",
+    description:
+      "Continue a fields block after the returned nextFieldId. Keep the same filters.",
+  },
   templates: { ...idList, description: "Template IDs from discovery." },
   fields: {
     ...idList,
@@ -87,6 +112,17 @@ const filters = {
   },
 };
 export const contextProperties = {
+  workId: {
+    type: "string",
+    format: "uuid",
+    description:
+      "Read your assigned chat, deal or contact directly. Use instead of a subject ID.",
+  },
+  actions: {
+    type: "boolean",
+    description:
+      "With workId only. Return current permitted actions on this subject, policy modes and valid stage choices. Revalidated on write.",
+  },
   ...filters,
   view: {
     type: "string",

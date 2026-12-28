@@ -159,10 +159,13 @@ export function DealEditor({
         valueChanged
           ? updateDeal.mutateAsync({
               id: deal.id,
-              input: { valueCents: form.valueCents },
+              input: {
+                valueCents: form.valueCents,
+                ...(tagsChanged && { tagIds: form.tagIds }),
+              },
             })
           : null,
-        tagsChanged
+        tagsChanged && !valueChanged
           ? setDealTags.mutateAsync({ id: deal.id, tagIds: form.tagIds })
           : null,
         reasonChanged

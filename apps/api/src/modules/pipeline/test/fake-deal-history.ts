@@ -5,6 +5,7 @@ import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-histor
 export function fakeDealHistory() {
   const events: NewAccountEvent[] = [];
   const history: IDealHistory = {
+    revision: async () => null,
     atomic: (run) => run(),
     record: async (recorded) => {
       events.push(...[recorded].flat());

@@ -11,6 +11,7 @@ import { env } from "../../config";
 
 @injectable()
 export class RedisCacheProvider implements ICacheProvider {
+  private context: Redis | null = null;
   private client: Redis | null = null;
   private readonly DEFAULT_TTL = 60 * 60 * 12; // 12 hours
 
@@ -47,6 +48,21 @@ export class RedisCacheProvider implements ICacheProvider {
         },
       });
 
+      if (env.CONTEXT_REDIS_HOST) {
+        this.context = this.client.duplicate({
+          host: env.CONTEXT_REDIS_HOST,
+          port: env.CONTEXT_REDIS_PORT,
+        });
+        this.context.on("ready", () =>
+          this.logger.info({ service: "context-cache" }, "Context cache ready"),
+        );
+        this.context.on("error", () =>
+          this.logger.warn(
+            { service: "context-cache" },
+            "Context cache unavailable",
+          ),
+        );
+      }
       this.client.on("connect", () => {
         this.logger.info({ service: "redis" }, "Redis connected");
       });
@@ -76,11 +92,16 @@ export class RedisCacheProvider implements ICacheProvider {
   // degrades to DB reads instead of 500s. `increment` stays fail-CLOSED —
   // security gates must not interpret an unreachable store as "no attempts".
 
+  private store(key: string) {
+    return key.startsWith("ctx:") && env.CONTEXT_REDIS_HOST
+      ? this.context
+      : this.client;
+  }
   async get<T = string>(key: string): Promise<T | null> {
-    if (!this.isAvailable()) return null;
+    if (this.store(key)?.status !== "ready") return null;
 
     try {
-      const value = await this.client!.get(key);
+      const value = await this.store(key)!.get(key);
       if (!value) return null;
 
       try {
@@ -99,20 +120,20 @@ export class RedisCacheProvider implements ICacheProvider {
   }
 
   async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
-    if (!this.isAvailable()) return;
+    if (this.store(key)?.status !== "ready") return;
 
     try {
       const ttl = ttlSeconds ?? this.DEFAULT_TTL;
-      await this.client!.set(key, value, "EX", ttl);
+      await this.store(key)!.set(key, value, "EX", ttl);
     } catch (error) {
       this.logCommandFailure("set", key, error);
     }
   }
 
   async renewIfUnchanged(key: string, value: string, ttlSeconds: number) {
-    if (!this.isAvailable()) return;
+    if (this.store(key)?.status !== "ready") return;
     try {
-      await this.client!.eval(
+      await this.store(key)!.eval(
         "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('EXPIRE',KEYS[1],ARGV[2]) end return 0",
         1,
         key,
@@ -125,8 +146,8 @@ export class RedisCacheProvider implements ICacheProvider {
   }
 
   async reserveFill(key: string) {
-    if (!this.isAvailable()) return null;
-    const client = this.client!;
+    if (this.store(key)?.status !== "ready") return null;
+    const client = this.store(key)!;
     const token = randomUUID();
     const reservation = "fill:" + key;
     // Contenders still read the database. Only the first loader may publish.
@@ -149,20 +170,20 @@ export class RedisCacheProvider implements ICacheProvider {
   }
 
   async delete(key: string): Promise<void> {
-    if (!this.isAvailable()) return;
+    if (this.store(key)?.status !== "ready") return;
 
     try {
-      await this.client!.del(key, "fill:" + key);
+      await this.store(key)!.del(key, "fill:" + key);
     } catch (error) {
       this.logCommandFailure("delete", key, error);
     }
   }
 
   async exists(key: string): Promise<boolean> {
-    if (!this.isAvailable()) return false;
+    if (this.store(key)?.status !== "ready") return false;
 
     try {
-      const result = await this.client!.exists(key);
+      const result = await this.store(key)!.exists(key);
       return result === 1;
     } catch (error) {
       this.logCommandFailure("exists", key, error);
@@ -185,6 +206,17 @@ export class RedisCacheProvider implements ICacheProvider {
       // `INFO` returns a CRLF-delimited `key:value` block. We only surface two
       // operational numbers — used memory and uptime — never any secret.
       const info = await this.client.info();
+      if (this.context) {
+        const stats = await this.context.info("stats").catch(() => "");
+        this.logger.info(
+          {
+            service: "context-cache",
+            available: this.context.status === "ready",
+            evictedKeys: parseInfoNumber(stats, "evicted_keys"),
+          },
+          "Context cache stats",
+        );
+      }
       const usedMemoryBytes = parseInfoNumber(info, "used_memory");
       const uptimeSeconds = parseInfoNumber(info, "uptime_in_seconds");
       return {
@@ -240,6 +272,8 @@ export class RedisCacheProvider implements ICacheProvider {
   }
 
   async disconnect(): Promise<void> {
+    this.context?.disconnect();
+    this.context = null;
     if (!this.client) return;
     await this.client.quit().catch(() => undefined);
     this.client = null;

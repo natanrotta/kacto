@@ -1,3 +1,5 @@
+import { dealCommand } from "./deal-command";
+import type { DealRevision } from "@modules/pipeline/domain/provider/deal-history.interface";
 import { container } from "tsyringe";
 import { z } from "zod";
 import {
@@ -8,6 +10,7 @@ import {
 import type { AiActionKind } from "@pingo/shared-types";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import {
+  workCallOf,
   FindWorkCallUseCase,
   RunAgentActionUseCase,
 } from "@modules/ai-actions/application/use-case/actions";
@@ -129,6 +132,9 @@ const WorkIdSchema = z.string().uuid();
 
 /** What an approval freezes: enough to run the same call again. */
 interface FrozenCall {
+  schemaVersion?: 1;
+  intentFingerprint?: string;
+  revision?: DealRevision;
   ifContext?: ContextCondition;
   tool: string;
   args: unknown;
@@ -149,6 +155,7 @@ function splitCommon(raw: unknown): {
   reason: string | null;
   workId: string | null;
   rest: unknown;
+  intentId?: string;
   ifContext?: ContextCondition;
 } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -157,16 +164,24 @@ function splitCommon(raw: unknown): {
   const {
     reason,
     workId: sent,
+    intentId: supplied,
     ifContext: rawCondition,
     ...rest
   } = raw as Record<string, unknown>;
+  const intentId = z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .optional()
+    .parse(supplied ?? (rest["idempotencyKey"] as unknown));
   const ifContext = ContextConditionSchema.optional().parse(rawCondition);
   const workId =
     sent === undefined || sent === null
       ? null
       : WorkIdSchema.parse(sent, { path: ["workId"] });
   if (reason === undefined || reason === null) {
-    return { reason: null, workId, rest, ifContext };
+    return { reason: null, workId, rest, ifContext, intentId };
   }
   if (typeof reason !== "string" || reason.length > MAX_REASON) {
     throw new BadRequestError(
@@ -175,7 +190,7 @@ function splitCommon(raw: unknown): {
       ErrorCodes.BAD_REQUEST,
     );
   }
-  return { reason, workId, rest, ifContext };
+  return { reason, workId, rest, ifContext, intentId };
 }
 
 const say = (value: unknown): ToolContent => ({
@@ -185,6 +200,20 @@ const say = (value: unknown): ToolContent => ({
 
 const answerOf = (action: AgentAction, result: unknown): ToolContent[] =>
   action.answer ? action.answer(result) : untrusted(result);
+
+function withReceipt(
+  parts: ToolContent[],
+  status: string,
+  actionId: string,
+  repeated = false,
+): ToolContent[] {
+  const first = parts[0];
+  if (first?.type !== "text") return parts;
+  return [
+    { ...first, receipt: { status, actionId, ...(repeated && { repeated }) } },
+    ...parts.slice(1),
+  ];
+}
 
 const waiting = (actionId: string, t: Translate): ToolContent[] => [
   say({
@@ -202,12 +231,18 @@ const repeated = (
   t: Translate,
 ): ToolContent[] => {
   const { id: actionId, status } = earlier;
-  if (status === "pending") return waiting(actionId, t);
+  if (status === "pending")
+    return withReceipt(waiting(actionId, t), status, actionId, true);
   if (status === "executed") {
-    return [
-      ...answerOf(action, earlier.result),
-      say({ repeated: true, actionId, message: t("work.repeated") }),
-    ];
+    return withReceipt(
+      [
+        ...answerOf(action, earlier.result),
+        say({ repeated: true, actionId, message: t("work.repeated") }),
+      ],
+      status,
+      actionId,
+      true,
+    );
   }
   const message =
     status === "unconfirmed"
@@ -215,7 +250,12 @@ const repeated = (
       : earlier.toJSON().mode === "handoff"
         ? "handoff"
         : "running";
-  return [say({ status, actionId, message: t(`work.${message}`) })];
+  return withReceipt(
+    [say({ status, actionId, message: t(`work.${message}`) })],
+    status,
+    actionId,
+    true,
+  );
 };
 
 /** A key made for each try says nothing about what is asked: an agent woken
@@ -225,6 +265,17 @@ const withoutKey = (args: unknown): unknown => {
   delete asked["idempotencyKey"];
   return asked;
 };
+
+function guarded<T>(
+  accountId: string,
+  revision: DealRevision | undefined,
+  raw: unknown,
+  run: () => Promise<T>,
+) {
+  if (!revision) return run();
+  const { dealId } = raw as { dealId: string };
+  return dealCommand().run(accountId, dealId, revision, undefined, run);
+}
 
 /** The MCP tool of an action: every call goes through the agent's policy. */
 export function toTool(action: AgentAction): WhatsAppTool {
@@ -244,6 +295,13 @@ export function toTool(action: AgentAction): WhatsAppTool {
         ...action.properties,
         reason: REASON,
         workId: WORK_ID,
+        intentId: {
+          type: "string",
+          minLength: 1,
+          maxLength: 160,
+          description:
+            "Unique per standalone intent. Reuse on retries with exactly the same inputs. An unconfirmed result requires human reconciliation in action history. Never retry it with a new ID.",
+        },
         ...(supportsContext && { ifContext: conditionProperty }),
       },
       ...(action.required ? { required: action.required } : {}),
@@ -257,12 +315,28 @@ export function toTool(action: AgentAction): WhatsAppTool {
           ErrorCodes.AGENT_REQUIRED,
         );
       }
-      const { reason, workId, rest, ifContext } = splitCommon(raw);
+      const { reason, workId, rest, ifContext, intentId } = splitCommon(raw);
       const context = await contextOf(access.accountId, agent.id);
+      const intentFingerprint =
+        !workId && intentId
+          ? workCallOf(action.name, [rest, ifContext])
+          : undefined;
+      const calls = () => container.resolve(FindWorkCallUseCase);
+      const findIntent = async () =>
+        intentId && intentFingerprint
+          ? calls().findIntent(
+              access.accountId,
+              agent.id,
+              intentId,
+              intentFingerprint,
+            )
+          : null;
+      const prior = await findIntent();
+      if (prior) return repeated(action, prior, context.t);
       const findWork = async () =>
         workId === null
           ? null
-          : container.resolve(FindWorkCallUseCase).execute({
+          : calls().execute({
               accountId: access.accountId,
               agentId: agent.id,
               workId,
@@ -272,6 +346,31 @@ export function toTool(action: AgentAction): WhatsAppTool {
       const asked = await findWork();
       const work = asked?.work ?? null;
       if (asked?.earlier) return repeated(action, asked.earlier, context.t);
+      const dealId = (rest as { dealId?: unknown } | null)?.dealId;
+      const blocks = ifContext?.versions;
+      // Freeze before checking the supplied context, never after it.
+      const revision =
+        typeof dealId === "string" &&
+        [
+          "deals_move",
+          "deals_set_status",
+          "deals_update",
+          "deals_notes_add",
+          "deals_delete",
+        ].includes(action.name)
+          ? await dealCommand().observe(access.accountId, dealId, {
+              agentId: agent.id,
+              tags:
+                !!blocks?.["deal.tags"] ||
+                Array.isArray((rest as { tagIds?: unknown }).tagIds),
+              contactTags: !!blocks?.["contact.tags"],
+              fields: !!blocks?.["deal.fields"],
+              profile: !!blocks?.["contact.profile"],
+              contactFields: !!blocks?.["contact.fields"],
+              fieldIds: ifContext?.fields,
+              templates: ifContext?.templates,
+            })
+          : null;
       // Replays return the original result even when that very write changed
       // the context. A fresh decision must pass its precondition before any
       // unruled handoff, claim or request for approval.
@@ -305,14 +404,17 @@ export function toTool(action: AgentAction): WhatsAppTool {
       } catch (error) {
         // The same call may have run meanwhile, and what it did is why this
         // one makes no sense any more (the deal is gone).
-        const twin = (await findWork())?.earlier;
+        const twin = (await findWork())?.earlier ?? (await findIntent());
         if (twin) return repeated(action, twin, context.t);
         throw error;
       }
       const { kind, frozenArgs, ...description } = plan;
       const frozen: FrozenCall = {
+        schemaVersion: 1,
+        ...(intentFingerprint && { intentFingerprint }),
         tool: action.name,
         args: frozenArgs ?? rest,
+        ...(revision && { revision }),
         ...(ifContext && { ifContext }),
       };
       const outcome = await container.resolve(RunAgentActionUseCase).execute({
@@ -321,17 +423,25 @@ export function toTool(action: AgentAction): WhatsAppTool {
         tokenId: access.tokenId,
         kind,
         args: frozen,
+        ...(intentId && { intentId }),
         reason,
         work,
         describe: async () => description,
-        execute: (origin) => action.execute(args, { ...context, origin }),
+        execute: (origin) =>
+          guarded(access.accountId, revision ?? undefined, args, () =>
+            action.execute(args, { ...context, origin }),
+          ),
       });
       if (outcome.status === "repeated") {
         return repeated(action, outcome.action, context.t);
       }
-      return outcome.status === "pending"
-        ? waiting(outcome.actionId, context.t)
-        : answerOf(action, outcome.result);
+      return withReceipt(
+        outcome.status === "pending"
+          ? waiting(outcome.actionId, context.t)
+          : answerOf(action, outcome.result),
+        outcome.status,
+        outcome.actionId,
+      );
     },
   };
 }
@@ -346,6 +456,8 @@ export async function runApprovedAction(
   verify?: (condition: ContextCondition) => Promise<void>,
 ): Promise<unknown> {
   const frozen = call.args as Partial<FrozenCall> | null;
+  if (frozen?.schemaVersion !== undefined && frozen.schemaVersion !== 1)
+    throw new BadRequestError("Unsupported action schema version");
   const action = actions.find(({ name }) => name === frozen?.tool);
   if (!action) {
     throw new BadRequestError(
@@ -370,9 +482,11 @@ export async function runApprovedAction(
     if (!verify) throw new ServiceUnavailableError();
     await verify(ContextConditionSchema.parse(frozen.ifContext));
   }
-  return action.execute(args, {
-    ...context,
-    origin: call.origin,
-    requestedAt: call.requestedAt,
-  });
+  return guarded(call.accountId, frozen?.revision, args, () =>
+    action.execute(args, {
+      ...context,
+      origin: call.origin,
+      requestedAt: call.requestedAt,
+    }),
+  );
 }

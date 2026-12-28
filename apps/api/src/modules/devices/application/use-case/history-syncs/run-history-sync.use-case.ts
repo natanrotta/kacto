@@ -55,41 +55,45 @@ export class RunHistorySyncUseCase {
 
     const device = await this.devicesRepository.findByIdInternal(sync.deviceId);
     if (!device || device.type !== "WHATSAPP" || !device.isConnected) {
-      this.unavailable(syncId);
+      await this.unavailable(syncId);
       return;
     }
     const now = new Date();
-    if (!this.tracker.begin(syncId, now)) return;
+    if (!(await this.tracker.begin(syncId, now))) return;
 
     const chats = await this.historySyncs.listChatsInternal(device.id);
     const total = chats.length;
     let done = 0;
-    if (!this.tracker.progress(syncId, { done, total })) return;
+    if (!(await this.tracker.progress(syncId, { done, total }))) return;
     const cutoff = now.getTime() - HISTORY_SYNC_DAYS * DAY_MS;
     for (const chat of chats.slice(done)) {
       try {
-        await this.importChat(device.id, chat.jid, cutoff);
+        await this.importChat(device.id, chat.jid, cutoff, async () =>
+          this.tracker.progress(syncId, { done, total }),
+        );
       } catch (error) {
         if (error instanceof AppError && UNREACHABLE.includes(error.code)) {
-          this.unavailable(syncId);
+          await this.unavailable(syncId);
           return;
         }
         throw error; // the import ends as FAILED (`StartHistorySyncUseCase`)
       }
       done += 1;
       // False once it was canceled.
-      if (!this.tracker.progress(syncId, { done, total })) return;
+      if (!(await this.tracker.progress(syncId, { done, total }))) return;
     }
-    this.tracker.finish(syncId, "DONE", null, new Date());
+    await this.tracker.finish(syncId, "DONE", null, new Date());
   }
 
   private async importChat(
     deviceId: string,
     chatJid: string,
     cutoff: number,
+    heartbeat: () => Promise<boolean>,
   ): Promise<void> {
     let previous: number | null = null;
     for (let round = 0; round < HISTORY_ROUNDS_PER_CHAT; round += 1) {
+      if (!(await heartbeat())) return;
       const { requested, oldestAt } = await this.gateway.requestHistory(
         deviceId,
         chatJid,
@@ -104,8 +108,8 @@ export class RunHistorySyncUseCase {
     }
   }
 
-  private unavailable(syncId: string): void {
-    this.tracker.finish(
+  private async unavailable(syncId: string) {
+    await this.tracker.finish(
       syncId,
       "FAILED",
       ErrorCodes.HISTORY_SYNC_UNAVAILABLE,

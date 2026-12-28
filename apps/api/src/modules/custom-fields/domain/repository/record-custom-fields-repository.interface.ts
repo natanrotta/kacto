@@ -41,7 +41,7 @@ export interface RecordCustomFields {
 export interface IRecordCustomFieldsRepository {
   find(
     record: RecordRef,
-    templateId?: string,
+    templateId?: string | string[],
   ): Promise<RecordCustomFields | null>;
   /** In the template's last version. The first time, with its default values
    *  where there is no answer; again, with the answers it had and every field

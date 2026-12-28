@@ -18,6 +18,14 @@ export async function checkOperation(
   input: OperationCheck,
   db: Prisma.TransactionClient = prisma,
 ) {
+  await authorizedContext(input, db);
+}
+
+// Scope at this instant only. A write always validates again inside its own flow.
+export async function authorizedContext(
+  input: OperationCheck,
+  db: Prisma.TransactionClient = prisma,
+) {
   const { accountId, agentId, workId, chatId, dealId, kind } = input;
   const { config } = await currentOperation(accountId, db);
   const customerAction = AI_ACTION_KINDS.some(
@@ -174,4 +182,5 @@ export async function checkOperation(
   if (customerAction) {
     if (!chatId || !target.chatId) deny();
   }
+  return d.context;
 }

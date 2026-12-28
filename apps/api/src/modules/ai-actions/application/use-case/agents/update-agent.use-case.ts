@@ -25,6 +25,7 @@ export interface UpdateAgentInput extends UpdateAgentDTO {
   accountId: string;
   userId: string;
   agentId: string;
+  mcpActorId?: string;
 }
 
 /**
@@ -56,6 +57,7 @@ export class UpdateAgentUseCase {
   async execute({
     accountId,
     userId,
+    mcpActorId,
     agentId,
     policy,
     hears,
@@ -94,7 +96,12 @@ export class UpdateAgentUseCase {
     // After the change: from here on nothing is added to the queue.
     if (current.takesWork && !updated.takesWork) await this.putAway(updated);
     if (current.active && !updated.active) {
-      await this.requests.execute({ accountId, userId, agentId });
+      await this.requests.execute({
+        accountId,
+        userId,
+        agentId,
+        ...(mcpActorId && { mcpActorId }),
+      });
     }
     this.logger.info(
       {
