@@ -156,12 +156,13 @@ export class PrismaTagsRepository implements ITagsRepository {
 
   async findByLabels(accountId: string, labels: string[]): Promise<Tag[]> {
     if (labels.length === 0) return [];
-    const keys = labels.map((label) => label.toLowerCase());
     try {
-      // The same expression as `tag_label_key`.
+      // The same expression as `tag_label_key`, on both sides: JavaScript
+      // lowercases some alphabets another way.
       const rows = await bulkClient().$queryRaw<PrismaTag[]>`
         SELECT * FROM tag
-        WHERE account_id = ${accountId} AND lower(label) = ANY(${keys}::text[])`;
+        WHERE account_id = ${accountId} AND lower(label) IN (
+          SELECT lower(wanted) FROM unnest(${labels}::text[]) AS wanted)`;
       return rows.map((row) => this.toEntity(row));
     } catch (error) {
       throw mapPrismaError(error);

@@ -1,8 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import { Box, Flex, Grid } from "@chakra-ui/react";
-import { MARKETPLACE_AREAS } from "@pingo/shared-types";
+import {
+  canUseMarketplaceKind,
+  MARKETPLACE_AREAS,
+  MARKETPLACE_KINDS,
+} from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import { FeatureContext } from "@/core/access/FeatureContext";
 import { useMarketplaceModels } from "@/modules/marketplace/application/query/useMarketplace";
 import { ModelCard } from "@/modules/marketplace/presentation/components/ModelCard";
 import { ModelModal } from "@/modules/marketplace/presentation/components/ModelModal";
@@ -16,15 +21,23 @@ import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { PageTabs } from "@/shared/components/ui/PageTabs";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
+import {
+  PAGE_GUTTER_TOP,
+  PAGE_GUTTER_TOP_BLEED,
+  PAGE_GUTTER_X,
+  PAGE_GUTTER_X_BLEED,
+} from "@/shared/constants/layout";
 
 const MODEL_PARAM = "model";
+const TAB_PARAM = "tab";
 const COLUMNS = "repeat(auto-fill, minmax(min(100%, 280px), 1fr))";
 
 /**
  * Marketplace: ready-made models of the whole app, applied to the account in
- * one click. The model open in the modal is in the URL (`?model=<key>`), so a
- * link opens it.
+ * one click. Each kind of model is a tab (`?tab=`), and the model open in the
+ * modal is in the URL too (`?model=<key>`), so a link opens it.
  */
 export function MarketplacePage() {
   const { t } = useTranslation("marketplace");
@@ -33,9 +46,31 @@ export function MarketplacePage() {
   const query = useMarketplaceModels();
   const [search, setSearch] = useState("");
   const [area, setArea] = useState<AreaFilter>("all");
-  const visible = useMemo(
+  const features = useContext(FeatureContext);
+  const kinds = useMemo(
+    () =>
+      MARKETPLACE_KINDS.filter((kind) =>
+        canUseMarketplaceKind(kind, { features: [...features] }),
+      ),
+    [features],
+  );
+  const kind = kinds.find((each) => each === params.get(TAB_PARAM)) ?? kinds[0];
+  const matching = useMemo(
     () => filterModels(query.data ?? [], search, area),
     [query.data, search, area],
+  );
+  const visible = matching.filter((model) => model.kind === kind);
+  const hasModels = query.data !== undefined;
+  const tabs = useMemo(
+    () =>
+      kinds.map((value) => ({
+        value,
+        label: t(`kinds.${value}`),
+        count: hasModels
+          ? matching.filter((model) => model.kind === value).length
+          : undefined,
+      })),
+    [kinds, matching, hasModels, t],
   );
   const areaOptions = useMemo(
     () =>
@@ -46,18 +81,26 @@ export function MarketplacePage() {
     [t],
   );
 
-  const setOpened = useCallback(
-    (key: string | null) =>
+  const setParam = useCallback(
+    (name: string, value: string | null) =>
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
-          if (key === null) next.delete(MODEL_PARAM);
-          else next.set(MODEL_PARAM, key);
+          if (value === null) next.delete(name);
+          else next.set(name, value);
           return next;
         },
         { replace: true },
       ),
     [setParams],
+  );
+  const setOpened = useCallback(
+    (key: string | null) => setParam(MODEL_PARAM, key),
+    [setParam],
+  );
+  const setTab = useCallback(
+    (value: string) => setParam(TAB_PARAM, value),
+    [setParam],
   );
   const clearFilters = () => {
     setSearch("");
@@ -70,7 +113,6 @@ export function MarketplacePage() {
         icon={FiStore}
         title={t("page.title")}
         description={t("page.description")}
-        count={query.data ? visible.length : undefined}
         actions={
           <Flex gap="2" align="center" wrap="wrap">
             <Box w={{ base: "full", sm: "240px" }}>
@@ -93,43 +135,58 @@ export function MarketplacePage() {
           </Flex>
         }
       />
-      <Box pb="10">
-        {query.isError ? (
-          <RetryNotice
-            title={t("loadError.title")}
-            description={t("loadError.description")}
-            retryLabel={t("loadError.retry")}
-            onRetry={() => void query.refetch()}
-          />
-        ) : query.isPending ? (
-          <Grid
-            templateColumns={COLUMNS}
-            gap="4"
-            aria-hidden
-            data-cy="marketplace-skeleton"
-          >
-            {Array.from({ length: 6 }, (_, index) => (
-              <EntityCardSkeleton key={index} />
-            ))}
-          </Grid>
-        ) : visible.length === 0 ? (
-          <EmptyState
-            icon={FiSearch}
-            size="sm"
-            title={t("empty.title")}
-            description={t("empty.description")}
-            actionLabel={t("empty.clear")}
-            onAction={clearFilters}
-          />
-        ) : (
-          <Grid as="ul" listStyleType="none" templateColumns={COLUMNS} gap="4">
-            {visible.map((model) => (
-              <Box as="li" key={model.key} minW={0}>
-                <ModelCard model={model} onOpen={setOpened} />
-              </Box>
-            ))}
-          </Grid>
-        )}
+      <Box mx={PAGE_GUTTER_X_BLEED} mt={PAGE_GUTTER_TOP_BLEED} pb="10">
+        <PageTabs
+          items={tabs}
+          value={kind ?? ""}
+          onChange={setTab}
+          ariaLabel={t("page.kinds")}
+          px={PAGE_GUTTER_X}
+        >
+          <Box px={PAGE_GUTTER_X} pt={PAGE_GUTTER_TOP}>
+            {query.isError ? (
+              <RetryNotice
+                title={t("loadError.title")}
+                description={t("loadError.description")}
+                retryLabel={t("loadError.retry")}
+                onRetry={() => void query.refetch()}
+              />
+            ) : query.isPending ? (
+              <Grid
+                templateColumns={COLUMNS}
+                gap="4"
+                aria-hidden
+                data-cy="marketplace-skeleton"
+              >
+                {Array.from({ length: 6 }, (_, index) => (
+                  <EntityCardSkeleton key={index} />
+                ))}
+              </Grid>
+            ) : visible.length === 0 ? (
+              <EmptyState
+                icon={FiSearch}
+                size="sm"
+                title={t("empty.title")}
+                description={t("empty.description")}
+                actionLabel={t("empty.clear")}
+                onAction={clearFilters}
+              />
+            ) : (
+              <Grid
+                as="ul"
+                listStyleType="none"
+                templateColumns={COLUMNS}
+                gap="4"
+              >
+                {visible.map((model) => (
+                  <Box as="li" key={model.key} minW={0}>
+                    <ModelCard model={model} onOpen={setOpened} />
+                  </Box>
+                ))}
+              </Grid>
+            )}
+          </Box>
+        </PageTabs>
       </Box>
       {opened ? (
         <ModelModal

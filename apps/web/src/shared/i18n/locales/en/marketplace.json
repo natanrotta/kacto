@@ -3,7 +3,13 @@
     "title": "Marketplace",
     "description": "Ready-made models to apply to your account in one click.",
     "search": "Search models",
-    "area": "Area"
+    "area": "Area",
+    "kinds": "Kinds of model"
+  },
+  "kinds": {
+    "pipeline": "Pipelines",
+    "lostReasons": "Lost reasons",
+    "tags": "Tags"
   },
   "areas": {
     "all": "All areas",
@@ -17,24 +23,42 @@
   "card": {
     "open": "Open {{name}}",
     "applied": "Applied on {{date}}",
-    "appliedBy": "Applied on {{date}} by {{name}}"
+    "appliedBy": "Applied on {{date}} by {{name}}",
+    "lostReasons_zero": "No lost reasons",
+    "lostReasons_one": "{{count}} lost reason",
+    "lostReasons_other": "{{count}} lost reasons"
   },
   "modal": {
     "title": "Model",
     "choose": "Choose what goes into your account:",
     "applied": "Done. This is now in your account:",
-    "reuseHint": "What already exists is used as it is: its name and color do not change.",
+    "reuseHint": "What you already have is used as it is, unchanged.",
     "apply": "Apply",
     "close": "Close",
-    "done_zero": "Everything was already in your account",
-    "done_one": "{{count}} tag created",
-    "done_other": "{{count}} tags created",
+    "done": "Model applied to your account",
+    "nothingNew": "Your account already had everything",
+    "seePipeline": "Open pipeline",
     "seeTags": "See tags"
+  },
+  "pipeline": {
+    "name": "Pipeline name",
+    "group": "Group",
+    "stages": "Stages",
+    "nameTaken": "There is already a pipeline with this name.",
+    "serviceHint": "In support, won means solved, and lost means closed without a solution."
+  },
+  "sections": {
+    "lostReason": "Lost reasons",
+    "tag": "Tags"
   },
   "part": {
     "new": "New",
+    "new_pipeline": "New",
+    "new_tag": "New",
     "exists": "Already exists",
-    "created": "Created"
+    "created": "Created",
+    "created_pipeline": "Created",
+    "created_tag": "Created"
   },
   "empty": {
     "title": "No models found",

@@ -4,8 +4,12 @@ import { ApplyMarketplaceModelDTOSchema } from "./marketplace.dto";
 describe("ApplyMarketplaceModelDTOSchema", () => {
   const requestId = randomUUID();
 
-  it("takes the intent alone, or with the pieces left out", () => {
-    for (const body of [{ requestId }, { requestId, skip: ["tag:frio"] }])
+  it("takes the intent alone, or with the choices of the preview", () => {
+    for (const body of [
+      { requestId },
+      { requestId, skip: ["tag:frio"] },
+      { requestId, names: { pipeline: "Venda 2" }, groupId: randomUUID() },
+    ])
       expect(ApplyMarketplaceModelDTOSchema.parse(body)).toEqual(body);
   });
 
@@ -15,6 +19,10 @@ describe("ApplyMarketplaceModelDTOSchema", () => {
     [{ requestId: "x".repeat(101) }],
     [{ requestId, skip: "tag:frio" }],
     [{ requestId, accountId: "another" }],
+    [{ requestId, names: { pipeline: " " } }],
+    [{ requestId, names: { pipeline: "x".repeat(61) } }],
+    [{ requestId, names: { tag: "Frio" } }],
+    [{ requestId, groupId: "sales" }],
   ])("refuses %j", (body) => {
     expect(ApplyMarketplaceModelDTOSchema.safeParse(body).success).toBe(false);
   });

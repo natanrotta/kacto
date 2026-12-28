@@ -1,11 +1,12 @@
 import { memo, useId } from "react";
 import { chakra, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { TagChip } from "@/modules/contacts";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
-import { FiCheck, FiTag } from "@/shared/components/icons";
+import { KIND_ICONS } from "@/modules/marketplace/presentation/utils/kindIcons";
+import { FiCheck } from "@/shared/components/icons";
 import { ToneTile } from "@/shared/components/ui/ToneTile";
 import { formatShortDate } from "@/shared/utils/date";
+import { ModelContents } from "./ModelContents";
 
 interface ModelCardProps {
   model: MarketplaceModel;
@@ -20,13 +21,13 @@ export const ModelCard = memo(function ModelCard({
 }: ModelCardProps) {
   const { t } = useTranslation("marketplace");
   const id = useId();
-  const { key, name, area, description, tags, lastApplied } = model;
+  const { key, kind, name, area, description, lastApplied } = model;
   return (
     <chakra.button
       type="button"
       data-cy="marketplace-model"
       aria-label={t("card.open", { name })}
-      aria-describedby={`${id}-about ${id}-tags ${id}-applied`}
+      aria-describedby={`${id}-about ${id}-inside ${id}-applied`}
       onClick={() => onOpen(key)}
       display="flex"
       flexDirection="column"
@@ -50,7 +51,7 @@ export const ModelCard = memo(function ModelCard({
       }}
     >
       <Flex align="center" gap="3" minW={0} w="full">
-        <ToneTile icon={FiTag} tone="info" />
+        <ToneTile icon={KIND_ICONS[kind]} tone="info" />
         <Flex direction="column" minW={0}>
           <Text textStyle="label" color="text.primary" truncate>
             {name}
@@ -68,10 +69,8 @@ export const ModelCard = memo(function ModelCard({
       >
         {description}
       </Text>
-      <Flex id={`${id}-tags`} gap="1.5" wrap="wrap">
-        {tags.map(({ label, color }) => (
-          <TagChip key={label} label={label} color={color} />
-        ))}
+      <Flex id={`${id}-inside`} direction="column" gap="2" w="full">
+        <ModelContents model={model} />
       </Flex>
       {lastApplied ? (
         <Flex

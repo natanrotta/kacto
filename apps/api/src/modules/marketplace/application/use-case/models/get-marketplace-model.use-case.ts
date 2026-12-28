@@ -1,16 +1,18 @@
 import { inject, injectable } from "tsyringe";
 import type { MarketplaceModelDetailDTO } from "@pingo/shared-types";
-import { TagPackService } from "@modules/marketplace/application/service/tag-pack.service";
+import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
 import {
   type MarketplaceSeat,
   usableModel,
 } from "@modules/marketplace/application/service/usable-model";
+import { contentsOf } from "@modules/marketplace/domain/value-object/marketplace-model";
 
 /** A model, and what applying it to this account would do now. */
 @injectable()
 export class GetMarketplaceModelUseCase {
   constructor(
-    @inject(TagPackService) private readonly tagPacks: TagPackService,
+    @inject(ModelContentsService)
+    private readonly contents: ModelContentsService,
   ) {}
 
   async execute(
@@ -19,6 +21,9 @@ export class GetMarketplaceModelUseCase {
     key: string,
   ): Promise<MarketplaceModelDetailDTO> {
     const model = usableModel(key, seat);
-    return { model, parts: await this.tagPacks.plan(accountId, model.tags) };
+    return {
+      model,
+      parts: await this.contents.plan(accountId, contentsOf(model)),
+    };
   }
 }

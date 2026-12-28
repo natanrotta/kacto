@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
+import { ErrorCodes } from "@pingo/shared-types";
+import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 import type { ApplyModelInput } from "@/modules/marketplace/domain/entities/MarketplaceModel";
@@ -25,19 +27,28 @@ export function useMarketplaceModel(key: string) {
   });
 }
 
+/** The modal says it beside the field, not in a toast. */
+export const isNameTaken = (error: unknown) =>
+  error instanceof AppError && error.code === ErrorCodes.PIPELINE_NAME_TAKEN;
+
 export function useApplyMarketplaceModel(key: string) {
   const queryClient = useQueryClient();
   const { handleError } = useErrorHandler();
   return useMutation({
     mutationFn: (input: ApplyModelInput) =>
       repositories.marketplace.apply(key, input),
+    onError: (error) => {
+      if (!isNameTaken(error)) handleError(error);
+    },
     // Also after a failure: the answer may be lost after it was applied.
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tags.all });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.marketplace.list(),
-      });
+      for (const queryKey of [
+        queryKeys.tags.all,
+        queryKeys.pipeline.groups(),
+        queryKeys.pipeline.lostReasons(),
+        queryKeys.marketplace.list(),
+      ])
+        void queryClient.invalidateQueries({ queryKey });
     },
-    onError: (error) => handleError(error),
   });
 }

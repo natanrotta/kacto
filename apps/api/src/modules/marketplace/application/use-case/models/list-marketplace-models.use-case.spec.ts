@@ -20,6 +20,11 @@ describe("ListMarketplaceModelsUseCase", () => {
         lastApplied: null,
       }),
     );
+    expect(new Set(models.map(({ kind }) => kind))).toEqual(new Set(["tags"]));
+    const sales = await list.execute("a-1", { features: ["PIPELINE"] });
+    expect(new Set(sales.models.map(({ kind }) => kind))).toEqual(
+      new Set(["pipeline", "lostReasons"]),
+    );
     expect(await list.execute("a-1", { features: ["CONTACTS"] })).toEqual({
       models: [],
     });

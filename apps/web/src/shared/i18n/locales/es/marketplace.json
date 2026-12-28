@@ -3,7 +3,13 @@
     "title": "Marketplace",
     "description": "Modelos listos para aplicar en tu cuenta con un clic.",
     "search": "Buscar modelo",
-    "area": "Área"
+    "area": "Área",
+    "kinds": "Tipos de modelo"
+  },
+  "kinds": {
+    "pipeline": "Pipelines",
+    "lostReasons": "Motivos de pérdida",
+    "tags": "Etiquetas"
   },
   "areas": {
     "all": "Todas las áreas",
@@ -17,24 +23,42 @@
   "card": {
     "open": "Abrir {{name}}",
     "applied": "Aplicado el {{date}}",
-    "appliedBy": "Aplicado el {{date}} por {{name}}"
+    "appliedBy": "Aplicado el {{date}} por {{name}}",
+    "lostReasons_zero": "Ningún motivo de pérdida",
+    "lostReasons_one": "{{count}} motivo de pérdida",
+    "lostReasons_other": "{{count}} motivos de pérdida"
   },
   "modal": {
     "title": "Modelo",
     "choose": "Elige qué entra en tu cuenta:",
     "applied": "Listo. Esto ya está en tu cuenta:",
-    "reuseHint": "Lo que ya existe se usa tal como está: su nombre y su color no cambian.",
+    "reuseHint": "Lo que ya existe se usa tal como está, sin cambiar nada.",
     "apply": "Aplicar",
     "close": "Cerrar",
-    "done_zero": "Todo ya existía en tu cuenta",
-    "done_one": "{{count}} etiqueta creada",
-    "done_other": "{{count}} etiquetas creadas",
+    "done": "Modelo aplicado en tu cuenta",
+    "nothingNew": "Todo ya existía en tu cuenta",
+    "seePipeline": "Abrir pipeline",
     "seeTags": "Ver etiquetas"
   },
+  "pipeline": {
+    "name": "Nombre de la pipeline",
+    "group": "Grupo",
+    "stages": "Etapas",
+    "nameTaken": "Ya existe una pipeline con ese nombre.",
+    "serviceHint": "En atención, ganado quiere decir resuelto, y perdido quiere decir cerrado sin solución."
+  },
+  "sections": {
+    "lostReason": "Motivos de pérdida",
+    "tag": "Etiquetas"
+  },
   "part": {
-    "new": "Nueva",
+    "new": "Nuevo",
+    "new_pipeline": "Nueva",
+    "new_tag": "Nueva",
     "exists": "Ya existe",
-    "created": "Creada"
+    "created": "Creado",
+    "created_pipeline": "Creada",
+    "created_tag": "Creada"
   },
   "empty": {
     "title": "Ningún modelo encontrado",

@@ -20,7 +20,9 @@ export function filterModels(
         [
           model.name,
           model.description,
-          ...model.tags.map(({ label }) => label),
+          ...(model.stages ?? []).map(({ name }) => name),
+          ...(model.lostReasons ?? []),
+          ...(model.tags ?? []).map(({ label }) => label),
         ].some((text) => normalize(text).includes(term))),
   );
 }

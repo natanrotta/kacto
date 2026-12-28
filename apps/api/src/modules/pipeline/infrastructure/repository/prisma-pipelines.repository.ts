@@ -2,7 +2,7 @@ import { injectable } from "tsyringe";
 import { appendDealsRemoved } from "@core/database/append-deals-removed";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import {
   Prisma,
   type pipeline as PrismaPipeline,
@@ -16,6 +16,7 @@ import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-sta
 import type {
   CreatePipelineData,
   IPipelinesRepository,
+  MiddleStages,
   PipelineSummary,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import {
@@ -52,6 +53,18 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
+  async listNames(accountId: string): Promise<string[]> {
+    try {
+      const rows = await bulkClient().pipeline.findMany({
+        where: { account_id: accountId },
+        select: { name: true },
+      });
+      return rows.map(({ name }) => name);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async listSummaries(accountId: string): Promise<PipelineSummary[]> {
     try {
       const rows = await prisma.pipeline.findMany({
@@ -72,6 +85,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
   async create(
     accountId: string,
     data: CreatePipelineData,
+    middle: MiddleStages = [],
   ): Promise<{ pipeline: Pipeline; stages: PipelineStage[] }> {
     try {
       return await inTransaction(async (tx) => {
@@ -88,7 +102,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
           },
         });
         const stages = await tx.pipeline_stage.createManyAndReturn({
-          data: Pipeline.initialStages().map((stage) => ({
+          data: Pipeline.initialStages(middle).map((stage) => ({
             ...stage,
             account_id: accountId,
             pipeline_id: row.id,

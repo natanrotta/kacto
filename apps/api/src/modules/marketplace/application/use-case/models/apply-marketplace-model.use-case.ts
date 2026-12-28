@@ -4,14 +4,15 @@ import type {
   MarketplaceApplicationDTO,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import {
-  TagPackService,
-  tagPartKey,
-} from "@modules/marketplace/application/service/tag-pack.service";
+import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
 import {
   type MarketplaceSeat,
   usableModel,
 } from "@modules/marketplace/application/service/usable-model";
+import {
+  contentsOf,
+  isEmpty,
+} from "@modules/marketplace/domain/value-object/marketplace-model";
 import type { IMarketplaceApplicationsRepository } from "@modules/marketplace/domain/repository/marketplace-applications-repository.interface";
 import { BadRequestError, ErrorCodes } from "@shared/error";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
@@ -28,7 +29,8 @@ export class ApplyMarketplaceModelUseCase {
   constructor(
     @inject(DI_TOKENS.MarketplaceApplicationsRepository)
     private readonly applications: IMarketplaceApplicationsRepository,
-    @inject(TagPackService) private readonly tagPacks: TagPackService,
+    @inject(ModelContentsService)
+    private readonly contents: ModelContentsService,
     @inject(DI_TOKENS.LoggerProvider) private readonly logger: ILoggerProvider,
   ) {}
 
@@ -38,12 +40,13 @@ export class ApplyMarketplaceModelUseCase {
     seat,
     key,
     requestId,
-    skip = [],
+    skip,
+    names,
+    groupId,
   }: ApplyMarketplaceModelInput): Promise<MarketplaceApplicationDTO> {
     const model = usableModel(key, seat);
-    const left = new Set(skip);
-    const tags = model.tags.filter(({ label }) => !left.has(tagPartKey(label)));
-    if (tags.length === 0)
+    const contents = contentsOf(model, skip);
+    if (isEmpty(contents))
       throw new BadRequestError(
         "Nothing to apply",
         undefined,
@@ -51,7 +54,7 @@ export class ApplyMarketplaceModelUseCase {
       );
     const application = await this.applications.applyOnce(
       { accountId, userId, modelKey: key, requestId },
-      () => this.tagPacks.apply(accountId, tags),
+      () => this.contents.apply(accountId, contents, { names, groupId }),
     );
     this.logger.info({ accountId, modelKey: key }, "Marketplace model applied");
     return application.toJSON();

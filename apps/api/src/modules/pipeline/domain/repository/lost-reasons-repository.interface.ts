@@ -15,6 +15,12 @@ export interface LostReasonPage {
   next: LabelPosition | null;
 }
 
+/** `created` is false when the account already had it. */
+export interface FoundOrCreatedReason {
+  reason: LostReason;
+  created: boolean;
+}
+
 /** Live reasons only (soft delete). A label is one live reason's per
  *  account, whatever its case (`deal_lost_reason_label_key`). */
 export interface ILostReasonsRepository {
@@ -24,8 +30,13 @@ export interface ILostReasonsRepository {
   findById(accountId: string, id: string): Promise<LostReason | null>;
   /** The live reason with this label, any case, or a new one; safe to call
    *  at the same time (the loser of a race reads the winner's). */
-  findOrCreate(
+  findOrCreate(accountId: string, label: string): Promise<FoundOrCreatedReason>;
+  /** The reasons with these labels, any case. */
+  findByLabels(accountId: string, labels: string[]): Promise<LostReason[]>;
+  /** `findOrCreate` for many at once, in no order. Joins an ambient
+   *  transaction. */
+  findOrCreateByLabels(
     accountId: string,
-    label: string,
-  ): Promise<{ reason: LostReason; created: boolean }>;
+    labels: string[],
+  ): Promise<FoundOrCreatedReason[]>;
 }

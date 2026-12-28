@@ -21,7 +21,8 @@ export interface IPipelineGroupsRepository {
   list(accountId: string): Promise<PipelineGroup[]>;
   findById(accountId: string, id: string): Promise<PipelineGroup | null>;
   /** The account's default group, made (`DEFAULT_PIPELINE_GROUP`) when it has
-   *  none yet; safe to call at the same time. */
+   *  none yet; safe to call at the same time. Joins an ambient
+   *  transaction. */
   ensureDefault(accountId: string): Promise<PipelineGroup>;
   /** After the account's last group. */
   create(

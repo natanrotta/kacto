@@ -4,6 +4,7 @@ import {
   type LostReasonProps,
 } from "@modules/pipeline/domain/entity/lost-reason.entity";
 import type {
+  FoundOrCreatedReason,
   ILostReasonsRepository,
   LostReasonPage,
   LostReasonPageQuery,
@@ -75,14 +76,31 @@ export class InMemoryLostReasonsRepository implements ILostReasonsRepository {
     return row ? new LostReason(row) : null;
   }
 
+  async findByLabels(
+    accountId: string,
+    labels: string[],
+  ): Promise<LostReason[]> {
+    const wanted = new Set(labels.map((label) => label.toLowerCase()));
+    return this.live(accountId)
+      .filter((row) => wanted.has(row.label.toLowerCase()))
+      .map((row) => new LostReason(row));
+  }
+
+  async findOrCreateByLabels(
+    accountId: string,
+    labels: string[],
+  ): Promise<FoundOrCreatedReason[]> {
+    return Promise.all(
+      labels.map((label) => this.findOrCreate(accountId, label)),
+    );
+  }
+
   async findOrCreate(
     accountId: string,
     label: string,
-  ): Promise<{ reason: LostReason; created: boolean }> {
-    const found = this.live(accountId).find(
-      (row) => row.label.toLowerCase() === label.toLowerCase(),
-    );
-    if (found) return { reason: new LostReason(found), created: false };
+  ): Promise<FoundOrCreatedReason> {
+    const [found] = await this.findByLabels(accountId, [label]);
+    if (found) return { reason: found, created: false };
     return { reason: this.seed({ accountId, label }), created: true };
   }
 }

@@ -3,7 +3,13 @@
     "title": "Marketplace",
     "description": "Modelos prontos para aplicar na sua conta com um clique.",
     "search": "Buscar modelo",
-    "area": "Área"
+    "area": "Área",
+    "kinds": "Tipos de modelo"
+  },
+  "kinds": {
+    "pipeline": "Pipelines",
+    "lostReasons": "Motivos de perda",
+    "tags": "Etiquetas"
   },
   "areas": {
     "all": "Todas as áreas",
@@ -17,24 +23,42 @@
   "card": {
     "open": "Abrir {{name}}",
     "applied": "Aplicado em {{date}}",
-    "appliedBy": "Aplicado em {{date}} por {{name}}"
+    "appliedBy": "Aplicado em {{date}} por {{name}}",
+    "lostReasons_zero": "Nenhum motivo de perda",
+    "lostReasons_one": "{{count}} motivo de perda",
+    "lostReasons_other": "{{count}} motivos de perda"
   },
   "modal": {
     "title": "Modelo",
     "choose": "Escolha o que entra na sua conta:",
     "applied": "Pronto. Isto já está na sua conta:",
-    "reuseHint": "O que já existe é usado como está: nome e cor não mudam.",
+    "reuseHint": "O que já existe é usado como está, sem mudar nada.",
     "apply": "Aplicar",
     "close": "Fechar",
-    "done_zero": "Tudo já existia na sua conta",
-    "done_one": "{{count}} etiqueta criada",
-    "done_other": "{{count}} etiquetas criadas",
+    "done": "Modelo aplicado na sua conta",
+    "nothingNew": "Tudo já existia na sua conta",
+    "seePipeline": "Abrir pipeline",
     "seeTags": "Ver etiquetas"
   },
+  "pipeline": {
+    "name": "Nome da pipeline",
+    "group": "Grupo",
+    "stages": "Etapas",
+    "nameTaken": "Já existe uma pipeline com esse nome.",
+    "serviceHint": "No atendimento, ganho quer dizer resolvido, e perdido quer dizer encerrado sem solução."
+  },
+  "sections": {
+    "lostReason": "Motivos de perda",
+    "tag": "Etiquetas"
+  },
   "part": {
-    "new": "Nova",
+    "new": "Novo",
+    "new_pipeline": "Nova",
+    "new_tag": "Nova",
     "exists": "Já existe",
-    "created": "Criada"
+    "created": "Criado",
+    "created_pipeline": "Criada",
+    "created_tag": "Criada"
   },
   "empty": {
     "title": "Nenhum modelo encontrado",
