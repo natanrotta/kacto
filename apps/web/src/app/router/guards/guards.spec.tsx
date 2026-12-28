@@ -15,8 +15,8 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/modules/auth", async () => {
   const utils = await vi.importActual<
-    typeof import("@/modules/auth/presentation/utils/postAuthDestination")
-  >("@/modules/auth/presentation/utils/postAuthDestination");
+    typeof import("@/modules/auth/utils/postAuthDestination")
+  >("@/modules/auth/utils/postAuthDestination");
   return { ...utils, useAuth: () => auth.state };
 });
 

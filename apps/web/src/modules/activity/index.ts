@@ -1,2 +1,2 @@
-export { ActivityKindFilter } from "@/modules/activity/presentation/components/ActivityKindFilter";
-export { ActivityTimeline } from "@/modules/activity/presentation/components/ActivityTimeline";
+export { ActivityKindFilter } from "@/modules/activity/components/ActivityKindFilter";
+export { ActivityTimeline } from "@/modules/activity/components/ActivityTimeline";

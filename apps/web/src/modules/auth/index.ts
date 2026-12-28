@@ -7,14 +7,15 @@ export type {
   UpdateProfileInput,
 } from "@/modules/auth/domain/entities/AuthUser";
 
-export { useAuth } from "@/modules/auth/presentation/context/useAuth";
-export { useUserAvatarRef } from "@/modules/auth/presentation/hooks/useUserAvatarRef";
+export { useAuth } from "@/modules/auth/context/useAuth";
+export { useUserAvatarRef } from "@/modules/auth/hooks/useUserAvatarRef";
 export {
   useChangeLanguage,
   type LanguageOption,
-} from "@/modules/auth/presentation/hooks/useChangeLanguage";
+} from "@/modules/auth/hooks/useChangeLanguage";
 export {
   getPostAuthDestination,
   resolveSignInRedirect,
-} from "@/modules/auth/presentation/utils/postAuthDestination";
-export { useSelectAccount } from "./presentation/context/useSelectAccount";
+} from "@/modules/auth/utils/postAuthDestination";
+export { useSelectAccount } from "./context/useSelectAccount";
+export { PasswordStrengthIndicator } from "./components/PasswordStrengthIndicator";

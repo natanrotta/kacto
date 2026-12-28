@@ -1,9 +1,10 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { API_BASE, verificationPath, retrySeconds } from "./apiUrl";
 import { ErrorCodes, type ApiErrorResponse } from "@pingo/shared-types";
 import i18n from "@/shared/i18n";
 import { AppError } from "@/core/errors/AppError";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
-import { clearSessionScopedStorage } from "@/shared/utils/sessionStorageCleanup";
+import { clearSessionScopedStorage } from "@/core/security/sessionStorageCleanup";
 
 // Per-request opt-out from the global session-expired redirect. The silent
 // `/auth/me` session probe (AuthContext boot + refreshUser) sets this flag: a
@@ -15,6 +16,7 @@ declare module "axios" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
   interface AxiosRequestConfig<D = any> {
     skipSessionExpiredRedirect?: boolean;
+    sessionGeneration?: number;
   }
 }
 
@@ -25,21 +27,44 @@ function getCsrfToken(): string | null {
   const match = document.cookie.match(
     new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`),
   );
-  return match ? decodeURIComponent(match[1]) : null;
+  try {
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch {
+    return null;
+  }
 }
 
 export const httpClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: API_BASE,
   timeout: 30_000,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
 });
 
 let accountId: string | undefined;
+let generation = 0;
+function assertCurrent(config?: InternalAxiosRequestConfig) {
+  if (
+    config?.sessionGeneration !== undefined &&
+    config.sessionGeneration !== generation
+  ) {
+    throw new axios.CanceledError("Session changed");
+  }
+}
 export function setRequestAccount(id?: string) {
+  if (id !== accountId || id === undefined) {
+    generation++;
+    refresh = null;
+  }
   accountId = id;
 }
 httpClient.interceptors.request.use((config) => {
+  assertCurrent(config);
+  config.sessionGeneration = generation;
+  // Only API-relative paths can receive cookies and session headers.
+  if (config.baseURL !== API_BASE || !/^\/(?![\\/])/.test(config.url ?? "")) {
+    throw new axios.CanceledError("Expected an API-relative path");
+  }
   if (accountId && !config.headers["X-Account-Id"])
     config.headers["X-Account-Id"] = accountId;
   // The session JWT rides the httpOnly `pingo_at` cookie (sent automatically
@@ -47,7 +72,7 @@ httpClient.interceptors.request.use((config) => {
   // Bearer we still attach is the scoped `email:verify` token during signup,
   // and ONLY on its own routes, so it can't shadow the session cookie elsewhere
   // (the API reads the Bearer header before the cookie).
-  if (config.url?.includes("/auth/email-verification/")) {
+  if (verificationPath(config.url)) {
     const emailVerifyToken = sessionStorage.getItem(
       STORAGE_KEYS.emailVerifyToken,
     );
@@ -76,7 +101,7 @@ httpClient.interceptors.request.use((config) => {
 
 let refresh: Promise<void> | null = null;
 
-async function renewSession(): Promise<void> {
+async function renewSession(start: number): Promise<void> {
   const csrf = getCsrfToken();
   try {
     await axios.post(
@@ -92,6 +117,7 @@ async function renewSession(): Promise<void> {
       },
     );
   } catch (error) {
+    if (start !== generation) throw new axios.CanceledError("Session changed");
     const response = axios.isAxiosError(error) ? error.response : undefined;
     if (response?.status === 401) {
       clearAuthAndRedirect();
@@ -105,7 +131,7 @@ async function renewSession(): Promise<void> {
       i18n.t("errors.networkError", { ns: "common" }),
       response?.status === 429 ? ErrorCodes.RATE_LIMIT : "NETWORK_ERROR",
       response?.status ?? 0,
-      { retryAfter: Number(response?.headers["retry-after"]) || undefined },
+      { retryAfter: retrySeconds(response?.headers["retry-after"]) },
     );
   }
 }
@@ -176,6 +202,7 @@ function clearAuthAndRedirect() {
 
 httpClient.interceptors.response.use(
   (response) => {
+    assertCurrent(response.config);
     const body = response.data;
     if (
       body &&
@@ -206,10 +233,12 @@ httpClient.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & {
       _retry?: boolean;
     };
+    assertCurrent(originalRequest);
     const { status } = error.response;
     // Every API error body is the shared envelope; a proxy/CDN error page may
     // not be, hence the optional chaining on `apiError` below.
     const errorBody = await readErrorBody(error.response.data);
+    assertCurrent(originalRequest);
     const apiError = (errorBody as Partial<ApiErrorResponse> | undefined)
       ?.error;
 
@@ -248,9 +277,7 @@ httpClient.interceptors.response.use(
       // `/auth/` branch below and wipe auth + redirect to /sign-in. Instead,
       // let the /verify-email page surface the error (and offer "back to sign
       // up") — don't clear auth, don't attempt a refresh.
-      const isEmailVerification = originalRequest.url?.includes(
-        "/auth/email-verification/",
-      );
+      const isEmailVerification = verificationPath(originalRequest.url);
       if (isEmailVerification) {
         return Promise.reject(
           new AppError(
@@ -263,7 +290,7 @@ httpClient.interceptors.response.use(
       }
 
       // Auth routes should not attempt refresh
-      if (originalRequest.url?.includes("/auth/")) {
+      if (originalRequest.url?.startsWith("/auth/")) {
         clearAuthAndRedirect();
         return Promise.reject(
           new AppError(
@@ -276,10 +303,14 @@ httpClient.interceptors.response.use(
       }
 
       originalRequest._retry = true;
-      refresh ??= renewSession().finally(() => {
-        refresh = null;
-      });
+      if (!refresh) {
+        const started = generation;
+        refresh = renewSession(started).finally(() => {
+          if (generation === started) refresh = null;
+        });
+      }
       await waitForRefresh(refresh, originalRequest.signal);
+      assertCurrent(originalRequest);
       if (originalRequest.headers["X-Account-Id"] !== accountId) {
         throw new axios.CanceledError("Account changed during refresh");
       }
@@ -293,7 +324,7 @@ httpClient.interceptors.response.use(
       const code = apiError?.code || ErrorCodes.RATE_LIMIT;
       return Promise.reject(
         new AppError(message, code, 429, {
-          retryAfter: retryAfter ? Number(retryAfter) : undefined,
+          retryAfter: retrySeconds(retryAfter),
         }),
       );
     }

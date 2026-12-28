@@ -48,7 +48,13 @@ it.each([
 
 it("separates audience access from stopping a campaign", async () => {
   const path = "/email-marketing/campaigns";
-  for (const suffix of ["/audience", "/a/start", "/a/resume", "/a/schedule"]) {
+  for (const suffix of [
+    "/options",
+    "/audience",
+    "/a/start",
+    "/a/resume",
+    "/a/schedule",
+  ]) {
     expect(
       await check("POST", path + suffix, ["EMAIL_MARKETING"], "ADMIN"),
     ).toBeInstanceOf(ForbiddenError);

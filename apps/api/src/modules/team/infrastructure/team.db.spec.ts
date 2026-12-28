@@ -90,6 +90,19 @@ describe.skipIf(noTestDatabase)("team isolation", () => {
         expires_at: new Date(Date.now() + 90000),
       })),
     });
+    const a = await team.list(actor, { limit: 20 });
+    const b = await team.list(actor, { ...a.next, limit: 20 });
+    const c = await team.list(actor, { ...b.next, limit: 20 });
+    const pages = [a, b, c].map((p) => [...p.members, ...p.invitations]);
+    expect(pages.map((p) => p.length)).toEqual([20, 20, 12]);
+    expect(new Set(pages.flat().map((row) => row.id)).size).toBe(52);
+    expect(c.next).toBeNull();
+    const single = await team.list(actor, { limit: 1 });
+    expect(single.members).toHaveLength(1);
+    expect(single.invitations).toHaveLength(0);
+    expect(
+      (await team.list(actor, { ...single.next, limit: 1 })).invitations,
+    ).toHaveLength(1);
     const first = await team.list(actor);
     expect(first.members).toHaveLength(1);
     expect(first.invitations).toHaveLength(25);

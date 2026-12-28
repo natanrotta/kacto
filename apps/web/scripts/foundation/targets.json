@@ -1,0 +1,136 @@
+{
+  "app/router": [
+    "PageTransition",
+    "FilterBarSkeleton",
+    "RouteContentSkeleton",
+    "RouteErrorBoundary"
+  ],
+  "entities/chat": [
+    "BubbleActions",
+    "BubbleAudio",
+    "BubbleBody",
+    "BubbleContacts",
+    "BubbleDocument",
+    "BubbleFailure",
+    "BubbleLocation",
+    "BubbleMedia",
+    "BubbleMeta",
+    "BubbleQuote",
+    "BubbleReactions",
+    "BubbleSticker",
+    "ChatBubble",
+    "ChatDaySeparator",
+    "InstagramContextCard",
+    "ReplyLabel",
+    "ChatAvatar"
+  ],
+  "design-system/media": [
+    "BubbleMediaState",
+    "MediaViewer",
+    "BrandMark",
+    "EmojiPicker",
+    "EmojiPickerDialog",
+    "UserAvatar"
+  ],
+  "modules/conversations": [
+    "MessageActionBar",
+    "ReactionPicker",
+    "ReplyChip",
+    "ChatListSkeleton"
+  ],
+  "design-system/forms": [
+    "CheckboxField",
+    "FieldError",
+    "FormField",
+    "MoneyField",
+    "NumberField",
+    "OptionGroupHeader",
+    "PasswordField",
+    "PhoneInput",
+    "RichTextField",
+    "ScheduleFields",
+    "SecretField",
+    "SelectField",
+    "SwitchRow",
+    "TextAreaField",
+    "AvatarPicker",
+    "CopyField",
+    "InlineSelect",
+    "RoundCheck",
+    "SearchSelect",
+    "SegmentedControl"
+  ],
+  "entities/events": ["EventTypesField", "ScopeField", "FailedDeliveryRow"],
+  "modules/auth": ["PasswordStrengthIndicator"],
+  "app/layout": [
+    "AppVersion",
+    "CornerStack",
+    "NavCount",
+    "ShellFrame",
+    "UnreadDot",
+    "LanguageFlag"
+  ],
+  "entities/branding": ["BrandHeader"],
+  "modules/bulk-operations": ["BulkProgress"],
+  "design-system/feedback": [
+    "DelayedSkeleton",
+    "DetailPageSkeleton",
+    "SectionCardSkeleton",
+    "TableSkeleton",
+    "DetailPageGuard",
+    "EmptyState",
+    "LoadMoreButton",
+    "LoadMoreFooter",
+    "LoadingIndicator",
+    "Notice",
+    "ProgressBar",
+    "RetryNotice",
+    "RingProgress"
+  ],
+  "modules/pipeline": ["EntityCardSkeleton"],
+  "design-system/actions": [
+    "ActionMenu",
+    "ColorModeToggle",
+    "CopyButton",
+    "SaveButton"
+  ],
+  "entities/assignees": [
+    "AgentAvatar",
+    "AgentBanner",
+    "AssigneeAvatar",
+    "AssigneeMenu"
+  ],
+  "design-system/overlays": ["AppDrawer", "AppModal", "ConfirmDialog"],
+  "modules/contacts": ["AvatarGalleryModal"],
+  "modules/email-marketing": ["CodeView"],
+  "design-system/data": [
+    "CountBadge",
+    "DataTable",
+    "InfoRow",
+    "StatusBadge",
+    "Tag",
+    "Timeline"
+  ],
+  "design-system/navigation": [
+    "DayRangeCalendar",
+    "DayRangeFilterMenu",
+    "FilterBar",
+    "FilterMenu",
+    "LanguageSelector",
+    "PageTabs",
+    "SectionSidebar",
+    "Stepper"
+  ],
+  "entities/channels": ["DeviceTypeIcon"],
+  "app": ["GlobalErrorBoundary"],
+  "design-system/layout": [
+    "PageHeader",
+    "PageIconTile",
+    "Panel",
+    "PanelToolbar",
+    "SectionCard",
+    "SettingsHeader",
+    "ToneTile"
+  ],
+  "modules/settings": ["UserAvatarGalleryModal"]
+}

@@ -1,4 +1,4 @@
-import { invitation } from "@/modules/team/application/invitation";
+import { invitation } from "@/core/security/invitation";
 import type { LoginChallengeDTO } from "@pingo/shared-types";
 import type { SignInInput } from "@/modules/auth/domain/entities/AuthUser";
 import type { VerifyLoginDTO } from "@pingo/shared-types";
@@ -24,7 +24,7 @@ import type {
   ResetPasswordInput,
 } from "@/modules/auth/domain/entities/AuthUser";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
-import { clearSessionScopedStorage } from "@/shared/utils/sessionStorageCleanup";
+import { clearSessionScopedStorage } from "@/core/security/sessionStorageCleanup";
 
 /** The API profile → the UI's user. */
 function mapToAuthUser(data: MeResponseDTO): AuthUser {

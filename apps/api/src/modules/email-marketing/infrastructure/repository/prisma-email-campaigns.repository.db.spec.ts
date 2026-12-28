@@ -1,3 +1,5 @@
+import { campaignOptions, campaignOptionsQuery } from "./campaign-options";
+import { selectedTags } from "@modules/contacts/infrastructure/repository/selected-tags";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
@@ -76,6 +78,54 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     await prisma.account.deleteMany({
       where: { id: { in: [accountId, otherId] } },
     });
+  });
+
+  it("pages tied campaigns, skips drafts and resolves selected IDs only inside this account", async () => {
+    const at = new Date();
+    await prisma.email_campaign.createMany({
+      data: Array.from({ length: 41 }, (_, i) => ({
+        account_id: accountId,
+        name: "Pessoa " + i,
+        template_id: templateId,
+        created_at: at,
+        status: "SENDING" as const,
+        subject: copy.subject,
+        html: copy.html,
+        started_at: at,
+      })),
+    });
+    const draft = await campaigns.create(accountId, base({ name: "Pessoa" }));
+    const first = await campaignOptions(accountId, { search: "pessoa" });
+    expect(first.items).toHaveLength(20);
+    const id = first.items[19]!.id;
+    await prisma.email_campaign.delete({ where: { id } });
+    const second = await campaignOptions(accountId, {
+      cursor: first.nextCursor!,
+    });
+    const last = await campaignOptions(accountId, {
+      cursor: second.nextCursor!,
+    });
+    expect(second.items).toHaveLength(20);
+    expect(last.items).toHaveLength(1);
+    expect(last.nextCursor).toBeNull();
+    expect(
+      new Set([...first.items, ...second.items, ...last.items].map((r) => r.id))
+        .size,
+    ).toBe(41);
+    const ids = [draft.id, last.items[0]!.id];
+    expect((await campaignOptions(accountId, { ids })).items).toEqual(
+      last.items,
+    );
+    expect((await campaignOptions(otherId, { ids })).items).toEqual([]);
+    const tag = await prisma.tag.create({
+      data: { account_id: accountId, label: "A", color: "blue" },
+    });
+    expect(await selectedTags(accountId, [tag.id])).toEqual([{ id: tag.id }]);
+    expect(await selectedTags(otherId, [tag.id])).toEqual([]);
+    expect(
+      campaignOptionsQuery.safeParse({ cursor: { at: "no", id } }).success,
+    ).toBe(false);
+    expect(campaignOptionsQuery.safeParse({ limit: 21 }).success).toBe(false);
   });
 
   it("enforces the copy and schedule CHECKs", async () => {

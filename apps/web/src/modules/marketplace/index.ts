@@ -1,1 +1,1 @@
-export { MarketplacePage } from "@/modules/marketplace/presentation/pages/MarketplacePage";
+export { MarketplacePage } from "@/modules/marketplace/pages/MarketplacePage";

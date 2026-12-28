@@ -1,1 +1,1 @@
-export { StyleguidePage } from "@/modules/development/presentation/pages/StyleguidePage";
+export { DevQuickLogin } from "./components/DevQuickLogin";

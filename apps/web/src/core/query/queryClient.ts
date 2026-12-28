@@ -1,3 +1,4 @@
+import { scopedHash } from "./sessionScope";
 import { QueryClient } from "@tanstack/react-query";
 import { AppError } from "@/core/errors/AppError";
 import { STALE_TIMES } from "@/core/query/staleTimes";
@@ -5,6 +6,7 @@ import { STALE_TIMES } from "@/core/query/staleTimes";
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      queryKeyHashFn: scopedHash,
       // Keep results fresh for a minute so returning to a page within the
       // same session is instant instead of re-triggering a loading state.
       staleTime: STALE_TIMES.default,

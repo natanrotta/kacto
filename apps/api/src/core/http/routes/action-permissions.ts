@@ -11,7 +11,10 @@ const contacts = requireFeature("CONTACTS");
 const campaigns = "/email-marketing/campaigns";
 
 routes.use("/email-marketing/connection", emailAdmin);
-routes.post([campaigns, campaigns + "/audience"], contacts);
+routes.post(
+  [campaigns, campaigns + "/audience", campaigns + "/options"],
+  contacts,
+);
 routes.patch(campaigns + "/:id", contacts);
 routes.get("/email-marketing/contacts/:id/emails", contacts);
 for (const action of ["schedule", "start", "resume"]) {

@@ -1,3 +1,4 @@
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { Role, Invite, Team } from "../domain/team";
 import type { PlatformFeature } from "@pingo/shared-types";
@@ -10,7 +11,11 @@ export const team = {
   }) => httpClient.post("/team/members/" + input.id, input),
   list: (params: Team["next"], signal: AbortSignal, search: string) =>
     httpClient.get<never, Team>("/team", {
-      params: { ...params, search: search || undefined },
+      params: {
+        ...params,
+        limit: INFINITE_PAGE_SIZE,
+        search: search || undefined,
+      },
       signal,
     }),
   invite: (input: Invite) => httpClient.post("/team/invitations", input),

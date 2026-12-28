@@ -4,8 +4,8 @@ import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/app/layout/AccountMenu";
-import { UnreadDot } from "@/shared/components/layout/UnreadDot";
-import { NavCount } from "@/shared/components/layout/NavCount";
+import { UnreadDot } from "@/app/layout/UnreadDot";
+import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
   navigationFor,
@@ -13,7 +13,7 @@ import {
   type NavigationItem,
 } from "@/app/layout/navigation";
 import { useArrowKeyFocus } from "@/shared/hooks/useArrowKeyFocus";
-import { useSlidingIndicator } from "@/shared/lib/motion";
+import { useSlidingIndicator } from "@/design-system/motion";
 
 const NavItemLink = chakra(Link);
 

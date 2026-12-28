@@ -42,3 +42,9 @@ export const requireFieldAccess: RequestHandler = (req, _res, next) => {
     return next(new ForbiddenError("Module unavailable"));
   next();
 };
+
+const manageTags = requireFeature("TAGS");
+export const requireTagAccess: RequestHandler = (req, res, next) => {
+  if (req.method === "GET" && req.auth.active?.tagOptions) return next();
+  return manageTags(req, res, next);
+};

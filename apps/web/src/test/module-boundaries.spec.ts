@@ -33,7 +33,7 @@ it("keeps shared UI independent of application and module imports", () => {
 it("keeps pilot repositories and query policies out of presentation", () => {
   const sources = import.meta.glob<string>(
     [
-      "../modules/{contacts,pipeline}/presentation/**/*.{ts,tsx}",
+      "../modules/{contacts,pipeline}/{pages,components,hooks,utils}/**/*.{ts,tsx}",
       "!**/*.spec.*",
     ],
     { query: "?raw", import: "default", eager: true },

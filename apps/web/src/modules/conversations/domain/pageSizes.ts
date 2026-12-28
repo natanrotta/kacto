@@ -1,3 +1,5 @@
-/** Shared by HTTP pagination and the in-memory cache. */
-export const MESSAGES_PAGE_SIZE = 20;
-export const INBOX_PAGE_SIZE = 50;
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+export const MESSAGES_PAGE_SIZE = INFINITE_PAGE_SIZE;
+export const INBOX_PAGE_SIZE = INFINITE_PAGE_SIZE;
+/** Head kept after reconciliation, independent from transport batches. */
+export const INBOX_HEAD_SIZE = 50;

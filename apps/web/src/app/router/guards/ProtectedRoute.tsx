@@ -9,9 +9,9 @@ import {
 } from "@/app/layout/navigation";
 import type { PropsWithChildren } from "react";
 import { matchPath, Navigate, useLocation } from "react-router-dom";
-import { Invitation } from "@/modules/team/presentation/Invitation";
-import { invitation } from "@/modules/team/application/invitation";
-import { AccountPicker } from "@/modules/auth/presentation/components/AccountPicker";
+import { Invitation } from "@/modules/team";
+import { invitation } from "@/core/security/invitation";
+import { AccountPicker } from "@/modules/auth/components/AccountPicker";
 import { useAuth } from "@/modules/auth";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { AppShellSkeleton } from "@/app/layout/AppShellSkeleton";

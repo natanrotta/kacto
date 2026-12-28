@@ -6,7 +6,7 @@ import {
   retryAfterSeconds,
 } from "@/core/errors/AppError";
 import { ErrorCodes, type ValidationErrorDetails } from "@pingo/shared-types";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/design-system/primitives/toaster";
 
 export function useNotify() {
   const { t } = useTranslation("common");

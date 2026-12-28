@@ -4,7 +4,11 @@ import { channelPermissions } from "./channel-permissions";
 import { platformRoutes } from "@modules/platform/infrastructure/platform.routes";
 import { channelAccess } from "../middlewares/channel-access";
 import { teamRoutes } from "@modules/team/infrastructure/team.routes";
-import { activeAccount, requireFeature } from "../middlewares/account-access";
+import {
+  activeAccount,
+  requireFeature,
+  requireTagAccess,
+} from "../middlewares/account-access";
 import { Router } from "express";
 import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
 import { env } from "@core/config";
@@ -138,14 +142,7 @@ router.use(
   requireFeature(["CONTACTS", "PIPELINE"]),
   customFieldTemplateRoutes,
 );
-router.use(
-  "/tags",
-  (req, res, next) => {
-    if (req.method === "GET" && req.auth.active?.tagOptions) return next();
-    return requireFeature("TAGS")(req, res, next);
-  },
-  tagRoutes,
-);
+router.use("/tags", requireTagAccess, tagRoutes);
 router.use(
   "/email-marketing",
   requireFeature("EMAIL_MARKETING"),

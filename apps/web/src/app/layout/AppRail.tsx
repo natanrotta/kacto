@@ -4,11 +4,11 @@ import { memo } from "react";
 import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Tooltip } from "@/components/ui/tooltip";
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import { AccountMenu } from "@/app/layout/AccountMenu";
-import { BrandMark } from "@/shared/components/layout/BrandMark";
-import { UnreadDot } from "@/shared/components/layout/UnreadDot";
-import { NavCount } from "@/shared/components/layout/NavCount";
+import { BrandMark } from "@/design-system/media/BrandMark";
+import { UnreadDot } from "@/app/layout/UnreadDot";
+import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
   navigationFor,

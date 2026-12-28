@@ -1,0 +1,15 @@
+import {useChangeLanguage} from "@/modules/auth/hooks/useChangeLanguage"
+import { Flex } from "@chakra-ui/react";
+import { ColorModeToggle } from "@/design-system/actions/ColorModeToggle";
+import { LanguageSelector } from "@/design-system/navigation/LanguageSelector";
+
+/** Theme and language switches, identical on every auth screen. */
+export function AuthControls() {
+ const languageOptions=useChangeLanguage()
+  return (
+    <Flex align="center" gap={2}>
+      <ColorModeToggle shape="pill" />
+      <LanguageSelector {...languageOptions}/>
+    </Flex>
+  );
+}

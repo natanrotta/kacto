@@ -7,11 +7,11 @@ export {
   commentBudget,
   messageBudget,
   type TextBudget,
-} from "@/modules/instagram/presentation/utils/instagramText";
+} from "@/modules/instagram/utils/instagramText";
 export {
-  useInstagramInteractions,
-  usePostPreview,
-  useReplyInteraction,
+  useInstagramInteractionsQuery,
+  usePostPreviewQuery,
   type PreviewSource,
-} from "@/modules/instagram/presentation/hooks/useInstagramInteractions";
-export { replyPhase } from "@/modules/instagram/presentation/utils/replyPhase";
+} from "@/modules/instagram/application/queries/useInstagramInteractions";
+export { useReplyInteractionMutation } from "@/modules/instagram/application/mutations/useInstagramInteractionsMutations";
+export { replyPhase } from "@/modules/instagram/utils/replyPhase";

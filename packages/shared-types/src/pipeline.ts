@@ -1,3 +1,4 @@
+import { INFINITE_PAGE_SIZE } from "./pagination";
 // ------------------------------------------------------------------
 // Pipeline — groups of origins (pipelines), their stages and the deals
 // that put a contact in one of them.
@@ -286,7 +287,7 @@ export interface DealCardDTO {
 /** A deal of a contact, with the names of where it is.
  *  `GET /pipeline/contacts/:id/deals` 200 is a list of them, the newest
  *  first. */
-export const CONTACT_DEAL_PAGE_SIZE = 20;
+export const CONTACT_DEAL_PAGE_SIZE = INFINITE_PAGE_SIZE;
 
 export interface ContactDealPageDTO {
   deals: ContactDealDTO[];
@@ -380,7 +381,7 @@ export interface SetDealTagsRequestDTO {
 
 /** Items of a page of a picker's list (`GET` with `search`, `cursor`,
  *  `limit`): lost reasons, tags. */
-export const PICKER_PAGE_SIZE = 20;
+export const PICKER_PAGE_SIZE = INFINITE_PAGE_SIZE;
 
 /** A reason a deal was lost: an option of the account, picked from a list. */
 export interface LostReasonDTO {

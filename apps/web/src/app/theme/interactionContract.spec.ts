@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { system } from "@/app/theme";
+import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the cursor contract: every clickable control shows the hand and a

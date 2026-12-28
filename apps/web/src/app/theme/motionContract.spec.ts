@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { durations, easings } from "@pingo/theme";
-import { EASE, MOTION } from "@/shared/lib/motion/tokens";
-import { system } from "@/app/theme";
+import { EASE, MOTION } from "@/design-system/motion/presets/tokens";
+import { system } from "@/design-system/foundations/theme";
 
 it("publishes the JavaScript curves and durations in the composed Chakra theme", () => {
   expect(Object.keys(easings).sort()).toEqual(Object.keys(EASE).sort());

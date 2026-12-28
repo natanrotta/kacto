@@ -1,3 +1,4 @@
+import { selectedTags, selectedTagsQuery } from "../repository/selected-tags";
 import { Router } from "express";
 import { container } from "tsyringe";
 import {
@@ -18,6 +19,16 @@ const controller = container.resolve(TagsController);
 tagRoutes.use(authMiddleware());
 
 tagRoutes.get("/", asyncHandler(controller.list.bind(controller)));
+
+tagRoutes.get(
+  "/selected",
+  validateRequest({ query: selectedTagsQuery }),
+  asyncHandler(async (req, res) => {
+    const { ids } = req.query as { ids: string };
+    const data = await selectedTags(req.auth.accountId, ids.split(","));
+    res.json({ ok: true, data });
+  }),
+);
 
 // Before any `/:id` route.
 tagRoutes.get(

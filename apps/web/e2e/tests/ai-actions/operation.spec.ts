@@ -22,7 +22,9 @@ test("configures and simulates distribution directly from Agents", async ({
     await checkRouteBudget(page, "agents");
     const dialog = page.getByRole("dialog");
     await agents.getByRole("button", { name: "Distribuição" }).click();
-    await expect(dialog.getByText("Modo da conta")).toBeVisible();
+    await expect(
+      dialog.getByText("Modo da conta", { exact: true }),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     const row = agents.getByText(name, { exact: true });
     await row.click();

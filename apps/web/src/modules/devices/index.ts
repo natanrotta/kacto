@@ -10,19 +10,19 @@ export type {
   WhatsAppDevice,
 } from "@/modules/devices/domain/entities/Device";
 export {
-  useDevicesList,
-  useDeviceGroups,
-} from "@/modules/devices/presentation/hooks/useDevices";
+  useDevicesListQuery,
+  useDeviceGroupsQuery,
+} from "@/modules/devices/application/queries/useDevices";
 export {
   canSendNow,
   DEVICE_CAPABILITIES,
-} from "@/modules/devices/presentation/utils/deviceCapabilities";
+} from "@/modules/devices/utils/deviceCapabilities";
 export {
   useQrPairingSession,
   type QrPairingSource,
   type QrPairingState,
-} from "@/modules/devices/presentation/hooks/useQrPairing";
-export { QrPairingStep } from "@/modules/devices/presentation/components/QrPairingStep";
-export { HistorySyncWidget } from "@/modules/devices/presentation/components/HistorySyncWidget";
-export { DevicesListPage } from "@/modules/devices/presentation/pages/DevicesListPage";
-export { DeviceDetailPage } from "@/modules/devices/presentation/pages/DeviceDetailPage";
+} from "@/modules/devices/application/cache/useQrPairing";
+export { QrPairingStep } from "@/modules/devices/components/QrPairingStep";
+export { HistorySyncWidget } from "@/modules/devices/components/HistorySyncWidget";
+export { DevicesListPage } from "@/modules/devices/pages/DevicesListPage";
+export { DeviceDetailPage } from "@/modules/devices/pages/DeviceDetailPage";

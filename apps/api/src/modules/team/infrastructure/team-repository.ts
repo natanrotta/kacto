@@ -71,9 +71,14 @@ async function pending(
 export class TeamRepository {
   async list(
     actor: Actor,
-    after: { member?: string; invitation?: string; search?: string } = {},
+    after: {
+      member?: string;
+      invitation?: string;
+      search?: string;
+      limit?: number;
+    } = {},
   ) {
-    const size = 25;
+    const size = Number(after.limit ?? 25);
     const term = after.search
       ? { contains: likeLiteral(after.search), mode: "insensitive" as const }
       : undefined;
@@ -104,11 +109,14 @@ export class TeamRepository {
               },
               orderBy: { id: "asc" },
             });
+      // Older clients request 25 of each. A bounded request shares its budget.
+      const slots =
+        after.limit == null ? size : Math.max(0, size - members.length);
       const invitations =
         after.invitation === "end"
           ? []
           : await tx.account_invite.findMany({
-              take: size + 1,
+              take: slots + 1,
               where: {
                 ...where,
                 id: { gt: after.invitation },
@@ -127,10 +135,18 @@ export class TeamRepository {
             });
       const cursor = (items: { id: string }[]) =>
         items.length > size ? items[size - 1]!.id : "end";
-      const next = { member: cursor(members), invitation: cursor(invitations) };
+      const next = {
+        member: cursor(members),
+        invitation:
+          invitations.length <= slots
+            ? "end"
+            : slots
+              ? invitations[slots - 1]!.id
+              : after.invitation,
+      };
       return {
         members: members.slice(0, size),
-        invitations: invitations.slice(0, size),
+        invitations: invitations.slice(0, slots),
         next: next.member === "end" && next.invitation === "end" ? null : next,
       };
     });

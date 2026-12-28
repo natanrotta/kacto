@@ -10,6 +10,8 @@ test("finds an example, edits it, compares themes and reads actual module usage 
   await guide.click();
   await expect(page).toHaveURL(/\/dev\/styleguide\/acoes\/buttons$/);
   const search = page.getByRole("textbox", { name: "Buscar na biblioteca" });
+  // The URL changes before the lazy route installs its keyboard listener.
+  await expect(search).toBeVisible();
   await page.keyboard.press("/");
   await expect(search).toBeFocused();
   await search.fill("naoexiste");

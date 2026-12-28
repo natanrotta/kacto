@@ -1,0 +1,34 @@
+import { Flex, Link, Stack, Text } from "@chakra-ui/react";
+
+import { Link as RouterLink } from "react-router-dom";
+
+import { modelPath } from "@/modules/marketplace/utils/modelPath";
+import { useAgentPairsController } from "@/modules/marketplace/hooks/useAgentPairsController";
+
+/** The models an agent goes with, but the ones the user cannot create. */
+export function AgentPairs(props: { pairs: string[] }) {
+  const { t, models } = useAgentPairsController(props);
+
+  if (models.length === 0) return null;
+  return (
+    <Stack gap="1">
+      <Text textStyle="caption" fontWeight="600" color="text.primary">
+        {t("agents.pairs")}
+      </Text>
+      <Flex as="ul" listStyleType="none" gap="1" columnGap="4" wrap="wrap">
+        {models.map((model) => (
+          <li key={model.key}>
+            <Link asChild fontSize="sm" color="text.link">
+              <RouterLink to={modelPath(model)}>
+                {t("agents.pair", {
+                  kind: t(`kinds.${model.kind}`),
+                  name: model.name,
+                })}
+              </RouterLink>
+            </Link>
+          </li>
+        ))}
+      </Flex>
+    </Stack>
+  );
+}

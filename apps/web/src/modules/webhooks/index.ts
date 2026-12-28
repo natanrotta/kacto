@@ -1,1 +1,1 @@
-export { AccountWebhooksPanel } from "@/modules/webhooks/presentation/components/AccountWebhooksPanel";
+export { AccountWebhooksPanel } from "@/modules/webhooks/components/AccountWebhooksPanel";

@@ -1,0 +1,277 @@
+import { useCallback } from "react";
+import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
+
+import { FiInbox } from "@/design-system/foundations/icons";
+import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
+import { EmptyState } from "@/design-system/feedback/EmptyState";
+
+import { ChatAgentBanner } from "@/modules/conversations/components/ChatAgentBanner";
+import { ChatContact } from "@/modules/contacts";
+import { ChatDetailsPanel } from "@/modules/conversations/components/ChatDetailsPanel";
+import { ChatGone } from "@/modules/conversations/components/ChatGone";
+import { ConversationComposer } from "@/modules/conversations/components/ConversationComposer";
+import { InteractionReplyDialog } from "@/modules/conversations/components/InteractionReplyDialog";
+import { ConversationHeader } from "@/modules/conversations/components/ConversationHeader";
+import { MessageRow } from "@/modules/conversations/components/MessageRow";
+import { MessageTimeline } from "@/modules/conversations/components/MessageTimeline";
+import { interactionIdOf } from "@/modules/conversations/hooks/useChatInteractions";
+
+import { chatTitle } from "@/modules/conversations/utils/chatTitle";
+
+import { type TimelineEntry } from "@/modules/conversations/utils/timeline";
+
+import { useChatConversationController } from "@/modules/conversations/hooks/useChatConversationController";
+import type { ChatConversationProps } from "@/modules/conversations/hooks/useChatConversationController";
+
+/** The first page loading: a few bubbles on the wall. */
+function TimelineSkeleton() {
+  return (
+    <Stack gap="2.5" px="6" py="6" flex="1" bg="chat.bg" aria-hidden>
+      {["45%", "30%", "55%", "25%", "40%"].map((width, index) => (
+        <Skeleton
+          key={width}
+          h="10"
+          w={width}
+          borderRadius="14px"
+          alignSelf={index % 2 ? "flex-end" : "flex-start"}
+        />
+      ))}
+    </Stack>
+  );
+}
+
+/**
+ * One open conversation, of any channel: its header, its messages and its
+ * composer. Mount it with the chat as `key`: what is being sent, the draft
+ * and the answer's target belong to that chat only.
+ *
+ * What is written shows at once and becomes the stored message in place.
+ * While it is open and on screen, what comes in is marked as read.
+ */
+export function ChatConversation(props: ChatConversationProps) {
+  const {
+    device,
+    chat,
+    now,
+    onBack,
+    t,
+    tc,
+    thread,
+    retry,
+    discard,
+    isDetailsOpen,
+    setIsDetailsOpen,
+    detailsOpening,
+    setDetailsOpening,
+    chatDelete,
+    confirmChatDelete,
+    sentCount,
+    today,
+    setIsAtBottom,
+    messagingWindow,
+    shownWindow,
+    interactions,
+    replyAsk,
+    setReplyAsk,
+    canWrite,
+    deleteAsk,
+    setDeleteAsk,
+    returnFocus,
+    returnLine,
+    focusRequest,
+    setFocusRequest,
+    quote,
+    clearQuote,
+    chosenOf,
+    messageActions,
+    isDeleting,
+    resend,
+    canResend,
+    confirmDelete,
+    timeline,
+    highlight,
+    handleOpenQuote,
+    handleReached,
+    entries,
+    seen,
+    seenLabel,
+    peerName,
+    handleSend,
+  } = useChatConversationController(props);
+
+  const renderEntry = useCallback(
+    (entry: TimelineEntry) => {
+      const id = interactionIdOf(entry.message);
+      const interaction = id ? interactions.byId.get(id) : undefined;
+      return (
+        <MessageRow
+          entry={entry}
+          deviceId={device.id}
+          channel={device.type}
+          now={today}
+          onRetry={retry}
+          onDiscard={discard}
+          onResend={
+            !entry.send && canWrite && canResend(entry.message.id)
+              ? resend
+              : undefined
+          }
+          onOpenQuote={handleOpenQuote}
+          highlight={entry.key === highlight?.key ? highlight : undefined}
+          onReached={handleReached}
+          messageActions={messageActions}
+          chosenReaction={entry.send ? undefined : chosenOf(entry.message.id)}
+          isDeleting={!entry.send && isDeleting(entry.message.id)}
+          interaction={interaction}
+          peerName={peerName}
+          footnote={entry.key === seen?.key ? seenLabel : undefined}
+        />
+      );
+    },
+    [
+      interactions.byId,
+      device.id,
+      device.type,
+      today,
+      retry,
+      discard,
+      resend,
+      canResend,
+      canWrite,
+      handleOpenQuote,
+      handleReached,
+      highlight,
+      messageActions,
+      chosenOf,
+      isDeleting,
+      peerName,
+      seen?.key,
+      seenLabel,
+    ],
+  );
+
+  if (thread.isGone) return <ChatGone onClose={onBack} />;
+
+  const renderMessages = () => {
+    if (thread.isLoading) return <TimelineSkeleton />;
+    if (thread.isError && entries.length === 0) {
+      return (
+        <Flex flex="1" bg="chat.bg" align="center" justify="center">
+          <EmptyState
+            size="sm"
+            icon={FiInbox}
+            title={t("error.title")}
+            description={t("error.description")}
+            actionLabel={tc("actions.retry")}
+            actionDisabled={thread.retryBlocked}
+            onAction={() => void thread.refetch()}
+          />
+        </Flex>
+      );
+    }
+    if (entries.length === 0) {
+      return (
+        <Flex flex="1" bg="chat.bg" align="center" justify="center">
+          <EmptyState
+            size="sm"
+            icon={FiInbox}
+            title={t("emptyThread.title")}
+            description={t("emptyThread.description")}
+          />
+        </Flex>
+      );
+    }
+    return (
+      <MessageTimeline
+        ref={timeline}
+        entries={entries}
+        label={t("thread", { name: chatTitle(chat, t) })}
+        hasOlder={thread.hasOlder}
+        isLoadingOlder={thread.isLoadingOlder}
+        retryBlocked={thread.retryBlocked}
+        isOlderError={thread.isOlderError}
+        onLoadOlder={thread.loadOlder}
+        renderEntry={renderEntry}
+        sentCount={sentCount}
+        onAtBottomChange={setIsAtBottom}
+      />
+    );
+  };
+
+  return (
+    <Flex direction="column" h="full" minH={0} data-cy="chat-conversation">
+      <ConversationHeader
+        chat={chat}
+        device={device}
+        messagingWindow={shownWindow}
+        isDetailsOpen={isDetailsOpen}
+        onToggleDetails={() => {
+          if (!isDetailsOpen) setDetailsOpening((count) => count + 1);
+          setIsDetailsOpen((open) => !open);
+        }}
+        onBack={onBack}
+      />
+      <Box display="flex" flexDirection="column" flex="1" minH={0}>
+        {renderMessages()}
+      </Box>
+      <ChatAgentBanner chat={chat} />
+      <ConversationComposer
+        chat={chat}
+        device={device}
+        messagingWindow={messagingWindow}
+        quote={quote}
+        onQuoteClear={clearQuote}
+        focusRequest={focusRequest}
+        onSend={handleSend}
+      />
+      <InteractionReplyDialog
+        ask={replyAsk}
+        onClose={() => setReplyAsk(null)}
+      />
+      <ConfirmDialog
+        isOpen={deleteAsk !== null}
+        onClose={() => setDeleteAsk(null)}
+        onConfirm={confirmDelete}
+        title={t("actions.delete.title")}
+        description={
+          deleteAsk?.scope === "everyone"
+            ? t("actions.delete.everyone", { name: chatTitle(chat, t) })
+            : t("actions.delete.me")
+        }
+        confirmLabel={t("actions.delete.confirm")}
+        finalFocusEl={() => {
+          const [button, line] = [returnFocus.current, returnLine.current];
+          if (button?.isConnected) return button;
+          if (line?.isConnected) return line;
+          // Neither is drawn any more: the field takes it, never the page.
+          setFocusRequest((count) => count + 1);
+          return null;
+        }}
+      />
+      <ChatContact
+        key={detailsOpening}
+        contactId={chat.contactId}
+        isOpen={isDetailsOpen}
+        onClose={() => setIsDetailsOpen(false)}
+        conversationLabel={t("details.tab")}
+        conversation={
+          <ChatDetailsPanel
+            chat={chat}
+            device={device}
+            messagingWindow={shownWindow}
+            now={now}
+            onDeleteChat={() => chatDelete.requestConfirm(chat.id)}
+          />
+        }
+      />
+      <ConfirmDialog
+        isOpen={chatDelete.isOpen}
+        onClose={chatDelete.cancel}
+        onConfirm={confirmChatDelete}
+        title={t("deleteChat.title")}
+        description={t("deleteChat.description")}
+        confirmLabel={t("deleteChat.confirm")}
+      />
+    </Flex>
+  );
+}
