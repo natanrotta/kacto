@@ -93,7 +93,7 @@ export function StyleguideTopbar({
         aria-label={t("back")}
         size="sm"
       >
-        <Link to={ROUTE_PATHS.devices}>
+        <Link to={ROUTE_PATHS.home}>
           <FiArrowUpRight />
         </Link>
       </IconButton>

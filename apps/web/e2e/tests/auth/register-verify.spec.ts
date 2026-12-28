@@ -3,7 +3,6 @@ import { test, expect } from "../../fixtures/auth.fixture";
 import { readLoginCode } from "../../fixtures/api-client";
 import { RegisterPage } from "../../pages/auth/RegisterPage.page";
 import { VerifyEmailPage } from "../../pages/auth/VerifyEmailPage.page";
-import { DevicesListPage } from "../../pages/devices/DevicesList.page";
 
 function uniqueEmail(prefix: string): string {
   return `e2e+${prefix}-${Date.now()}@example.com`;
@@ -63,8 +62,8 @@ test.describe("Register + Verify Email", () => {
 
     test("the delivered PIN opens the app after a wrong attempt", async () => {
       await verifyEmailPage.verifyPin(pin);
-      await expect(page).toHaveURL(/\/devices$/, { timeout: 15000 });
-      await expect(new DevicesListPage(page).pageTitle).toBeVisible();
+      await expect(page).toHaveURL("/", { timeout: 15000 });
+      await expect(page.getByRole("heading", { level: 1, name: /visão geral|overview/i })).toBeVisible();
     });
   });
 

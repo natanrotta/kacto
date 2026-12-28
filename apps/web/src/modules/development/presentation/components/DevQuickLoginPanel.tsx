@@ -29,7 +29,7 @@ export function DevQuickLoginPanel() {
       // A sign-up left half-way would make AuthContext skip `/auth/me`.
       sessionStorage.removeItem(STORAGE_KEYS.emailVerifyToken);
       // Full reload, so AuthContext starts again from the new session cookie.
-      window.location.assign(ROUTE_PATHS.devices);
+      window.location.assign(ROUTE_PATHS.home);
     } catch {
       showError(undefined, t("signIn.devLogin.signInError"));
     }

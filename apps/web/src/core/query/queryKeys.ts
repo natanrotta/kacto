@@ -1,6 +1,11 @@
 import type { FieldFilterDTO, InboxQueryDTO } from "@pingo/shared-types";
 
 export const queryKeys = {
+  home: {
+    all: ["home"] as const,
+    overview: (account: string, features: readonly string[] | undefined, zone: string) =>
+      [...queryKeys.home.all, account, features, zone] as const,
+  },
   knowledge: {
     all: ["knowledge"] as const,
     list: (account: string) => [...queryKeys.knowledge.all, "list", account] as const,

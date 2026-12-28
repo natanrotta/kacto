@@ -130,7 +130,7 @@ apps/web/
       __screenshots__/                    # versioned baselines, `<name>-<platform>.png`
 ```
 
-**Reference today:** one Page Object per screen under `e2e/pages/{auth,shell,devices,conversations,templates,messaging,account,settings,instagram}/`, and specs under `e2e/tests/{auth,shell,devices,conversations,templates,messaging,account,settings,instagram}/` plus the older flat `auth.spec.ts` (UI sign-in). `devices/` is the canonical reference (API-seeded data, best-effort cleanup, a negative path per flow). The index route redirects to `/devices` (there is no `/dashboard`).
+**Reference today:** one Page Object per screen under `e2e/pages/{auth,shell,devices,conversations,templates,messaging,account,settings,instagram}/`, and specs under `e2e/tests/{auth,shell,devices,conversations,templates,messaging,account,settings,instagram}/` plus the older flat `auth.spec.ts` (UI sign-in). `devices/` is the canonical reference (API-seeded data, best-effort cleanup, a negative path per flow). The authenticated index route `/` opens Home. Direct links still return to the requested page after sign-in.
 
 **Hard rules:**
 - Never create a parallel `e2e/__tests__/`, `apps/web/__e2e__/`, or `cypress/` folder.

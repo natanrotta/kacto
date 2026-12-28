@@ -13,6 +13,7 @@ import { developerRoutes } from "@modules/public-api/infrastructure/route/develo
 import {
   accountRoutes,
   brandingRoutes,
+  homeRoutes,
 } from "@modules/account/infrastructure/route/account.routes";
 import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
 import { aiActionsRoutes } from "@modules/ai-actions/infrastructure/route/ai-actions.routes";
@@ -101,6 +102,8 @@ router.use(
 );
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
+// Home returns only the modules enabled for the active seat.
+router.use("/account/home", homeRoutes);
 // Every active seat sees its account's brand, independently of API access.
 router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);

@@ -27,6 +27,32 @@ describe("AccountController", () => {
 
   beforeEach(() => vi.clearAllMocks());
 
+  it("reads Home with the account and features of the session only", async () => {
+    const { req, res, json } = mockReqRes({
+      query: {
+        accountId: "another",
+        features: "PIPELINE",
+        timeZone: "America/Sao_Paulo",
+      },
+    });
+    req.auth.active = {
+      id: "acc-1",
+      name: "Demo",
+      role: "USER",
+      owner: false,
+      features: ["INBOX"],
+    };
+    const data = { days: [], messages: [] };
+    mockExecute.mockResolvedValue(data);
+    await controller.getHome(req, res);
+    expect(mockExecute).toHaveBeenCalledWith(
+      "acc-1",
+      ["INBOX"],
+      "America/Sao_Paulo",
+    );
+    expect(json).toHaveBeenCalledWith({ ok: true, data });
+  });
+
   it("reads and writes branding in the authenticated account", async () => {
     const body = { theme: "forest", logo: null, displayName: "Acme" };
     mockExecute.mockResolvedValue(body);
