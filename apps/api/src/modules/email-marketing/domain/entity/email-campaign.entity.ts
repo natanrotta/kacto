@@ -3,7 +3,9 @@ import {
   type EmailCampaignCountsDTO,
   type EmailCampaignDTO,
   type EmailCampaignPauseReason,
+  type EmailBodyDTO,
   type EmailCampaignStatus,
+  type EmailFormat,
 } from "@pingo/shared-types";
 import {
   campaignMetrics,
@@ -12,10 +14,7 @@ import {
 
 /** What the campaign sends: the template's, copied when it was scheduled or
  *  started. */
-export interface EmailCampaignCopy {
-  subject: string;
-  html: string;
-}
+export type EmailCampaignCopy = EmailBodyDTO & { subject: string };
 
 export interface EmailCampaignProps {
   id: string;
@@ -24,6 +23,11 @@ export interface EmailCampaignProps {
   templateId: string;
   templateName: string;
   templateDeleted: boolean;
+  /** The template's, which never changes. */
+  format: EmailFormat;
+  /** `null`: the connection's. */
+  fromName: string | null;
+  replyTo: string | null;
   /** `null` while it is a draft. */
   copy: EmailCampaignCopy | null;
   status: EmailCampaignStatus;
@@ -98,6 +102,9 @@ export class EmailCampaign {
       templateId: this.props.templateId,
       templateName: this.props.templateName,
       templateDeleted: this.props.templateDeleted,
+      format: this.props.format,
+      fromName: this.props.fromName,
+      replyTo: this.props.replyTo,
       subject: copy?.subject ?? null,
       status: this.props.status,
       pausedReason: this.props.pausedReason,
@@ -107,7 +114,11 @@ export class EmailCampaign {
       createdAt: this.props.createdAt.toISOString(),
       updatedAt: this.props.updatedAt.toISOString(),
       counts: this.props.counts,
-      metrics: campaignMetrics(this.props.counts, this.props.tally),
+      metrics: campaignMetrics(
+        this.props.counts,
+        this.props.tally,
+        this.props.format,
+      ),
     };
   }
 }

@@ -786,6 +786,11 @@ describe("AiActionsPage: the action's modal", () => {
     await userEvent.click(rowOf(line.title));
     const dialog = await screen.findByRole("dialog", { name: line.title });
     await within(dialog).findByText("Andamento");
+    // The dialog hides the rest of the page a frame after it opens. Until
+    // then, it would also hide a dialog that opens over it.
+    await waitFor(() =>
+      expect(screen.queryByRole("table")).not.toBeInTheDocument(),
+    );
     return dialog;
   };
 

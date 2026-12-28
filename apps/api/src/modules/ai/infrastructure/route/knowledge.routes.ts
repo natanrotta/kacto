@@ -3,7 +3,7 @@ import { z } from "zod";
 import multer from "multer";
 import { KNOWLEDGE_MAX_BYTES } from "@pingo/shared-types";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
-import { UuidParamSchema } from "@shared/dto/common.dto";
+import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
 import { BadRequestError, ErrorCodes, ForbiddenError } from "@shared/error";
 import { KnowledgeController } from "../controller/knowledge.controller";
 
@@ -55,7 +55,10 @@ knowledgeRoutes.get(
   "/",
   validateRequest({
     query: z
-      .object({ page: z.coerce.number().int().min(1).max(1000000).default(1) })
+      .object({
+        page: z.coerce.number().int().min(1).max(1000000).default(1),
+        search: PickerPageQuerySchema.shape.search,
+      })
       .strict(),
   }),
   asyncHandler(controller.list),

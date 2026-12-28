@@ -14,7 +14,8 @@
     "contacts": "Contactos",
     "deals": "Negocios",
     "email": "Correo",
-    "channels": "Canales e integraciones"
+    "channels": "Canales e integraciones",
+    "marketplace": "Marketplace"
   },
   "modes": {
     "direct": "Directo",
@@ -66,6 +67,7 @@
       "description": "Crea un agente y conecta tu sistema por su URL. Un agente nuevo también aparece aquí solo en la primera conexión."
     },
     "noMatch": "Ningún agente encontrado",
+    "notFound": "Este agente ya no existe en esta cuenta.",
     "autoCreated": "Si el MCP usa un agente que no existe, aparece aquí solo.",
     "error": {
       "title": "No se pudieron cargar los agentes",
@@ -91,6 +93,7 @@
     "tabs": {
       "label": "Secciones del agente",
       "data": "Datos",
+      "instructions": "Instrucciones",
       "policy": "Aprobación",
       "hears": "Qué escucha",
       "queue": "Cola"
@@ -122,9 +125,15 @@
     "active": "Agente encendido",
     "activeOn": "Puede actuar y abrir solicitudes.",
     "activeOff": "Todo lo que intente se rechaza. Las aprobaciones que pidió se cancelan y lo que esperaba en la cola se descarta.",
+    "instructions": {
+      "label": "Instrucciones del agente",
+      "placeholder": "Ej.: Eres la recepción de la clínica. Pregunta el nombre y qué necesita la persona antes de ofrecer un horario. Nunca informes precios: llama a alguien del equipo.",
+      "help": "El cliente de IA conectado a la URL de este agente recibe este texto. La pestaña Aprobación sigue valiendo, aunque el texto diga lo contrario. Quien ve los agentes también lee este texto: no escribas contraseñas ni claves aquí."
+    },
     "errors": {
       "name": "Escribe un nombre.",
-      "webhook": "Usa HTTPS en el puerto 443 o en un puerto a partir de 1024."
+      "webhook": "Usa HTTPS en el puerto 443 o en un puerto a partir de 1024.",
+      "instructions": "Usa hasta {{max}} caracteres."
     },
     "delete": "Eliminar",
     "deleteConfirm": {
@@ -438,6 +447,10 @@
     "webhooks": {
       "label": "Cambiar webhooks",
       "description": "URLs que reciben los eventos de {{brandName}}."
+    },
+    "apply_model": {
+      "label": "Aplicar modelo del marketplace",
+      "description": "Crea de una vez las pipelines, los campos, los motivos de pérdida, las etiquetas y los correos de un modelo listo."
     }
   },
   "filters": {

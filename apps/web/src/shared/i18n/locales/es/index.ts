@@ -17,6 +17,7 @@ import pipeline from "./pipeline.json";
 import aiActions from "./aiActions.json";
 import activity from "./activity.json";
 import webhooks from "./webhooks.json";
+import marketplace from "./marketplace.json";
 
 export default {
   home,
@@ -36,4 +37,5 @@ export default {
   aiActions: aiActions,
   activity: activity,
   webhooks: webhooks,
+  marketplace: marketplace,
 } as const;

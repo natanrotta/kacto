@@ -12,8 +12,9 @@ import type {
 } from "@/modules/pipeline/domain/entities/Pipeline";
 
 /** Every group, the default first, with its origins and their counts. */
-export function usePipelineGroups() {
+export function usePipelineGroups(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.pipeline.groups(),
     queryFn: ({ signal }) => repositories.pipeline.listGroups(signal),
   });

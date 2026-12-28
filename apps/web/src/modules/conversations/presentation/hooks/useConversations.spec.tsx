@@ -38,9 +38,9 @@ describe("useInboxSummary", () => {
     serverTime: "2026-01-01T12:00:00.000Z",
   });
 
-  // Retargeted on purpose (E22): the dot was polled every 10 s; the live
+  // Retargeted on purpose (E22): the count was polled every 10 s; the live
   // stream now says when to ask again.
-  it("says whether any chat is unread, and asks again when the stream says so", async () => {
+  it("says how many chats are unread, and asks again when the stream says so", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const live = fakeLiveEvents();
@@ -50,7 +50,7 @@ describe("useInboxSummary", () => {
       const { result } = renderHook(() => useInboxSummary(), {
         wrapper: wrapper(live),
       });
-      await waitFor(() => expect(result.current.data).toBe(false));
+      await waitFor(() => expect(result.current.data).toBe(0));
       await act(() => vi.advanceTimersByTimeAsync(30_000));
       expect(conversations.getSummary).toHaveBeenCalledTimes(1);
 
@@ -59,7 +59,7 @@ describe("useInboxSummary", () => {
       live.emit({ type: "message.updated", chatId: "c1" });
       live.emit({ type: "chat.updated", chatId: "c1" });
       await act(() => vi.advanceTimersByTimeAsync(1_000));
-      await waitFor(() => expect(result.current.data).toBe(true));
+      await waitFor(() => expect(result.current.data).toBe(3));
       expect(conversations.getSummary).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
@@ -88,7 +88,7 @@ describe("useInboxSummary", () => {
     }
   });
 
-  it("ignores what does not change the dot", async () => {
+  it("ignores what does not change the count", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const live = fakeLiveEvents();
@@ -115,7 +115,7 @@ describe("useInboxSummary", () => {
       () => ({ summary: useInboxSummary(), markRead: useMarkChatRead() }),
       { wrapper: wrapper() },
     );
-    await waitFor(() => expect(result.current.summary.data).toBe(true));
+    await waitFor(() => expect(result.current.summary.data).toBe(1));
     await act(() =>
       result.current.markRead.mutateAsync({
         id: "c1",
@@ -124,7 +124,7 @@ describe("useInboxSummary", () => {
         jid: "c1",
       }),
     );
-    await waitFor(() => expect(result.current.summary.data).toBe(false));
+    await waitFor(() => expect(result.current.summary.data).toBe(0));
   });
 });
 

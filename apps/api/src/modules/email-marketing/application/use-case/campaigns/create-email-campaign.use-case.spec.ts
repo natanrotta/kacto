@@ -18,6 +18,14 @@ describe("CreateEmailCampaignUseCase", () => {
     });
   });
 
+  it("keeps the sender the campaign has of its own, or none", async () => {
+    const { campaign, audience } = emailCampaignWorld();
+    audience.add(1);
+    const own = { fromName: "Bia", replyTo: "bia@cuidda.digital" };
+    expect(await campaign(own)).toMatchObject(own);
+    expect(await campaign()).toMatchObject({ fromName: null, replyTo: null });
+  });
+
   it("refuses a campaign past the account's open ones (409), counting only open ones", async () => {
     const world = emailCampaignWorld();
     const max = EMAIL_CAMPAIGN_LIMITS.maxOpenCampaigns;

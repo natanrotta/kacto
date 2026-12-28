@@ -1,17 +1,27 @@
+import { PanelToolbar } from "@/shared/components/ui/PanelToolbar";
+import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 import { EventOperationsPanel } from "./EventOperationsPanel";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
 import { useCallback, useState } from "react";
-import { Box, Button, Flex, Icon, Skeleton, Stack } from "@chakra-ui/react";
+import { Box, Button, Icon, Skeleton, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
-import { FiBookOpen, FiPlus, FiWebhook } from "@/shared/components/icons";
+import {
+  FiActivity,
+  FiBookOpen,
+  FiPlus,
+  FiWebhook,
+} from "@/shared/components/icons";
 import { DelayedSkeleton } from "@/shared/components/skeletons/DelayedSkeleton";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
-import { EmptyState } from "@/shared/components/ui/EmptyState";
+import {
+  EmptyState,
+  SearchEmptyState,
+} from "@/shared/components/ui/EmptyState";
 import { Panel } from "@/shared/components/ui/Panel";
-import { ToneTile } from "@/shared/components/ui/ToneTile";
 import { useNotify } from "@/shared/hooks/useNotify";
 import {
   useAccountWebhooks,
@@ -37,7 +47,24 @@ export function AccountWebhooksPanel({ account = "" }: { account?: string }) {
     [],
   );
 
+  const [view, setView] = useState<"destinations" | "monitor">("destinations");
+  const [search, setSearch] = useState("");
   const webhooks = query.data ?? [];
+  const term = search.trim().toLowerCase();
+  const results = webhooks.filter(({ url }) =>
+    url.toLowerCase().includes(term),
+  );
+  const switcher = (
+    <SegmentedControl
+      ariaLabel={t("panel.view")}
+      options={[
+        { value: "destinations", label: t("panel.title"), icon: <FiWebhook /> },
+        { value: "monitor", label: t("ops.title"), icon: <FiActivity /> },
+      ]}
+      value={view}
+      onChange={setView}
+    />
+  );
   // From the list, so what a resend changes shows in the open modal.
   const withFailed = webhooks.find(({ id }) => id === failedId);
   const isFull = webhooks.length >= MAX_ACCOUNT_WEBHOOKS;
@@ -52,85 +79,89 @@ export function AccountWebhooksPanel({ account = "" }: { account?: string }) {
 
   return (
     <>
-      <Panel
-        title={t("panel.title")}
-        description={t(isFull ? "panel.full" : "panel.description", {
-          max: MAX_ACCOUNT_WEBHOOKS,
-        })}
-        icon={<ToneTile icon={FiWebhook} tone="info" />}
-        data-cy="account-webhooks"
-        actions={
-          <Flex gap="2">
-            <Button asChild size="sm" variant="outline">
-              <RouterLink to={`${ROUTE_PATHS.apiReference}?surface=events`}>
-                <Icon boxSize="3.5" aria-hidden>
-                  <FiBookOpen />
-                </Icon>
-                {t("panel.catalogue")}
-              </RouterLink>
-            </Button>
-            {webhooks.length > 0 ? (
-              <Button
-                size="sm"
-                disabled={isFull}
-                onClick={() => setEditing("new")}
-              >
-                <Icon boxSize="3.5" aria-hidden>
-                  <FiPlus />
-                </Icon>
-                {t("panel.new")}
-              </Button>
-            ) : null}
-          </Flex>
-        }
-      >
-        {query.isPending ? (
-          <DelayedSkeleton>
-            <Stack
-              gap="3"
-              p="4"
-              aria-hidden
-              data-cy="account-webhooks-skeleton"
-            >
-              <Skeleton h="12" />
-              <Skeleton h="12" />
-              <Skeleton h="12" />
-              <Skeleton h="12" />
-            </Stack>
-          </DelayedSkeleton>
-        ) : query.isError ? (
-          <Box p="4">
-            <RetryNotice
-              title={t("loadError.title")}
-              description={t("loadError.description")}
-              retryLabel={t("loadError.retry")}
-              onRetry={() => void query.refetch()}
-            />
-          </Box>
-        ) : webhooks.length === 0 ? (
-          <EmptyState
-            size="sm"
-            icon={FiWebhook}
-            title={t("empty.title")}
-            description={t("empty.description")}
-            actionLabel={t("panel.new")}
-            onAction={() => setEditing("new")}
-          />
+      <SettingsHeader section="webhooks">
+        <Button asChild size="sm" variant="outline">
+          <RouterLink to={`${ROUTE_PATHS.apiReference}?surface=events`}>
+            <Icon boxSize="3.5" aria-hidden>
+              <FiBookOpen />
+            </Icon>
+            {t("panel.catalogue")}
+          </RouterLink>
+        </Button>
+
+        <Button size="sm" disabled={isFull} onClick={() => setEditing("new")}>
+          <Icon boxSize="3.5" aria-hidden>
+            <FiPlus />
+          </Icon>
+          {t("panel.new")}
+        </Button>
+      </SettingsHeader>
+      <Panel data-cy="account-webhooks">
+        {view === "monitor" ? (
+          <EventOperationsPanel account={account} switcher={switcher} />
         ) : (
-          <Box as="ul" listStyleType="none">
-            {webhooks.map((webhook) => (
-              <AccountWebhookRow
-                key={webhook.id}
-                webhook={webhook}
-                onEdit={setEditing}
-                onDelete={setDeleting}
-                onShowFailed={showFailed}
+          <>
+            <PanelToolbar
+              layout={switcher}
+              searchPlaceholder={t("panel.search")}
+              searchValue={search}
+              onSearchChange={setSearch}
+            />
+            {isFull && (
+              <Box px="4" py="3" fontSize="sm" color="text.muted">
+                {t("panel.full", { max: MAX_ACCOUNT_WEBHOOKS })}
+              </Box>
+            )}
+            {query.isPending ? (
+              <DelayedSkeleton>
+                <Stack
+                  gap="3"
+                  p="4"
+                  aria-hidden
+                  data-cy="account-webhooks-skeleton"
+                >
+                  <Skeleton h="12" />
+                  <Skeleton h="12" />
+                  <Skeleton h="12" />
+                  <Skeleton h="12" />
+                </Stack>
+              </DelayedSkeleton>
+            ) : query.isError ? (
+              <Box p="4">
+                <RetryNotice
+                  title={t("loadError.title")}
+                  description={t("loadError.description")}
+                  retryLabel={t("loadError.retry")}
+                  onRetry={() => void query.refetch()}
+                />
+              </Box>
+            ) : !results.length && term ? (
+              <SearchEmptyState
+                title={t("panel.noResults")}
+                onClear={() => setSearch("")}
               />
-            ))}
-          </Box>
+            ) : webhooks.length === 0 ? (
+              <EmptyState
+                icon={FiWebhook}
+                title={t("empty.title")}
+                description={t("empty.description")}
+              />
+            ) : (
+              <Box as="ul" listStyleType="none">
+                {results.map((webhook) => (
+                  <AccountWebhookRow
+                    key={webhook.id}
+                    webhook={webhook}
+                    onEdit={setEditing}
+                    onDelete={setDeleting}
+                    onShowFailed={showFailed}
+                  />
+                ))}
+              </Box>
+            )}
+          </>
         )}
       </Panel>
-      <EventOperationsPanel account={account} />
       {editing ? (
         <AccountWebhookModal
           webhook={editing === "new" ? null : editing}

@@ -26,6 +26,51 @@ describe("UpdateAgentUseCase", () => {
     expect(saved.active).toBe(false);
   });
 
+  it("keeps an action following the one it follows, until it is chosen", async () => {
+    const { agents, update } = setupAgents();
+    const { id: agentId } = agents.seed({ accountId: "a" });
+    const change = async (policy: object) =>
+      (await update.execute({ ...who, agentId, policy })).agent.policy;
+
+    expect(await change({ lose_deal: "direct" })).toMatchObject({
+      schedule_message: "direct",
+      apply_model: "approval",
+    });
+    const strict = { send_message: "approval", create_pipe: "blocked" };
+    expect(await change(strict)).toMatchObject({
+      schedule_message: "approval",
+      apply_model: "blocked",
+    });
+    expect(await change({ create_pipe: "approval" })).toMatchObject({
+      apply_model: "approval",
+    });
+    expect(await change({ apply_model: "approval", ...strict })).toMatchObject({
+      apply_model: "approval",
+    });
+  });
+
+  it("writes, keeps and clears how it should work, never in the log", async () => {
+    const { agents, update, logger } = setupAgents();
+    const { id: agentId } = agents.seed({ accountId: "a" });
+    const instructions = "Never quote a price.";
+    const change = async (input: object) =>
+      (await update.execute({ ...who, agentId, ...input })).agent.instructions;
+
+    expect(await change({ instructions })).toBe(instructions);
+    expect(logger.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ instructionsChanged: true }),
+      "agent updated",
+    );
+    expect(await change({ name: "SDR 2", instructions })).toBe(instructions);
+    expect(await change({ name: "SDR 3" })).toBe(instructions);
+    expect(logger.info).toHaveBeenLastCalledWith(
+      expect.objectContaining({ instructionsChanged: false }),
+      "agent updated",
+    );
+    expect(await change({ instructions: null })).toBeNull();
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain(instructions);
+  });
+
   it("gives a new secret for a new URL, keeps it for the same, clears both", async () => {
     const { agents, update } = setupAgents();
     const agent = agents.seed({ accountId: "a" });

@@ -20,6 +20,7 @@ export const AI_ACTION_GROUPS = [
   "deals",
   "email",
   "channels",
+  "marketplace",
 ] as const;
 
 export type AiActionGroup = (typeof AI_ACTION_GROUPS)[number];
@@ -130,6 +131,15 @@ export const AI_ACTION_KINDS = [
     false,
   ),
   kind("webhooks", "channels", "approval", ["devices_update_webhooks"], false),
+
+  // Many things at once, and nothing undoes them all.
+  kind(
+    "apply_model",
+    "marketplace",
+    "approval",
+    ["marketplace_models_apply"],
+    false,
+  ),
 ] as const satisfies readonly AiActionKindDefinition[];
 
 export type AiActionKind = (typeof AI_ACTION_KINDS)[number]["key"];
@@ -157,6 +167,11 @@ export const AGENT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 export const MAX_AGENTS_PER_ACCOUNT = 50;
 
+export const MAX_AGENT_NAME_LENGTH = 60;
+
+/** The characters an agent's own instructions may have. */
+export const MAX_AGENT_INSTRUCTIONS = 8_000;
+
 export const AGENT_SOURCES = ["mcp", "dashboard"] as const;
 
 export type AgentSource = (typeof AGENT_SOURCES)[number];
@@ -183,6 +198,9 @@ export interface AgentDTO {
   /** A work ends when the agent says so (`work_done`), not when it is
    *  accepted. */
   confirmsDone: boolean;
+  /** How it should work, in the words of an ADMIN: the AI client connected as
+   *  the agent receives it. It grants nothing: the policy does. */
+  instructions: string | null;
   createdAt: string;
   /** What it did and what it holds now. */
   stats: AgentStatsDTO;
@@ -207,6 +225,7 @@ export interface CreateAgentRequestDTO {
   hears?: Partial<AgentHears>;
   reach?: AgentReachDTO;
   confirmsDone?: boolean;
+  instructions?: string | null;
 }
 
 /** `PATCH /ai/agents/:id` body. `queuePaused: true`, like turning the agent
@@ -221,6 +240,7 @@ export interface UpdateAgentRequestDTO {
   reach?: AgentReachDTO;
   queuePaused?: boolean;
   confirmsDone?: boolean;
+  instructions?: string | null;
 }
 
 /** The answer of a create or an update. `responseWebhookSecret` is present
@@ -318,10 +338,17 @@ export const AI_ACTION_TARGET_TYPES = [
 
 export type AiActionTargetType = (typeof AI_ACTION_TARGET_TYPES)[number];
 
+export interface AiActionField {
+  label: string;
+  value: string;
+  /** For who approves it: the agent that asked never reads it back. */
+  isUserOnly?: true;
+}
+
 /** The blocks of an action's body: what the modal draws under the title. */
 export type AiActionBlock =
   | { type: "text"; text: string }
-  | { type: "fields"; items: { label: string; value: string }[] }
+  | { type: "fields"; items: AiActionField[] }
   | { type: "message"; text: string }
   | { type: "list"; items: string[] };
 

@@ -12,7 +12,6 @@ import {
   MAX_CONTACTS_PER_BATCH,
   MAX_CUSTOM_STAGES,
   MAX_DEAL_NOTE_LENGTH,
-  PIPELINE_EMOJIS,
   TAG_COLORS,
   TAG_MATCHES,
   type AiActionKind,
@@ -846,7 +845,7 @@ export const DEALS_ACTIONS: readonly AgentAction[] = [
     properties: {
       name: { type: "string" },
       color: { type: "string", enum: [...TAG_COLORS] },
-      emoji: { type: "string", enum: [...PIPELINE_EMOJIS] },
+      emoji: { type: "string", description: "A single Unicode emoji." },
     },
     required: ["name", "color", "emoji"],
     args: PipelineGroupsCreateArgsSchema,

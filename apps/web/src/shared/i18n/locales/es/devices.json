@@ -17,11 +17,9 @@
   },
   "list": {
     "title": "Dispositivos",
-    "description": "Números de WhatsApp y cuentas de Instagram conectados a {{brandName}}.",
     "add": "Nuevo dispositivo",
     "searchLabel": "Buscar dispositivo",
     "searchPlaceholder": "Buscar nombre o número",
-    "panelTitle": "Canales conectados",
     "neverConnected": "Nunca conectado",
     "notPaired": "Sin vincular",
     "layout": {

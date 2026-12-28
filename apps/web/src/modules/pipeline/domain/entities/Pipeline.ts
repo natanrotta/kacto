@@ -45,7 +45,6 @@ export type {
   PipelineWebhookMode,
   DealSort,
   DealStatus,
-  PipelineEmoji,
   PipelineStageKind,
   TagColor,
   TagDTO as DealTag,

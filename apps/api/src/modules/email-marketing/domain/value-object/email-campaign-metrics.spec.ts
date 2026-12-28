@@ -10,6 +10,7 @@ describe("campaignMetrics", () => {
     const metrics = campaignMetrics(
       emptyCampaignCounts(),
       emptyCampaignTally(),
+      "HTML",
     );
     expect(metrics.rates).toEqual({
       delivered: null,
@@ -31,14 +32,18 @@ describe("campaignMetrics", () => {
       SKIPPED: 10,
       total: 100,
     };
-    const metrics = campaignMetrics(counts, {
-      sent: 90,
-      delivered: 82,
-      opened: 41,
-      clicked: 10,
-      unsubscribed: 3,
-      lastActivityAt: new Date("2026-12-01T10:00:00Z"),
-    });
+    const metrics = campaignMetrics(
+      counts,
+      {
+        sent: 90,
+        delivered: 82,
+        opened: 41,
+        clicked: 10,
+        unsubscribed: 3,
+        lastActivityAt: new Date("2026-12-01T10:00:00Z"),
+      },
+      "HTML",
+    );
     expect(metrics).toMatchObject({
       audience: 100,
       sent: 90,
@@ -59,8 +64,33 @@ describe("campaignMetrics", () => {
     expect(metrics.rates.clickedOfOpened).toBeCloseTo(10 / 41);
   });
 
-  it("rateOf is null over zero", () => {
+  it("never measures the opens of raw text, and its clicks once one is told", () => {
+    const tally = { ...emptyCampaignTally(), sent: 4, delivered: 4 };
+    const quiet = campaignMetrics(emptyCampaignCounts(), tally, "TEXT");
+    expect(quiet).toMatchObject({ delivered: 4, opened: null, clicked: null });
+    expect(quiet.rates).toEqual({
+      delivered: 1,
+      opened: null,
+      clicked: null,
+      clickedOfOpened: null,
+    });
+    const clicked = campaignMetrics(
+      emptyCampaignCounts(),
+      { ...tally, clicked: 1 },
+      "TEXT",
+    );
+    expect(clicked).toMatchObject({ opened: null, clicked: 1 });
+    expect(clicked.rates).toMatchObject({
+      opened: null,
+      clicked: 0.25,
+      clickedOfOpened: null,
+    });
+  });
+
+  it("rateOf is null over zero, and over what is not measured", () => {
     expect(rateOf(0, 0)).toBeNull();
     expect(rateOf(0, 4)).toBe(0);
+    expect(rateOf(null, 4)).toBeNull();
+    expect(rateOf(4, null)).toBeNull();
   });
 });

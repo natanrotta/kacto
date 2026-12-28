@@ -1,6 +1,14 @@
 export type { Agent } from "@/modules/ai-actions/domain/entities/Agent";
 export { AiActionsPage } from "@/modules/ai-actions/presentation/pages/AiActionsPage";
 export { useAgentsList } from "@/modules/ai-actions/presentation/hooks/useAgents";
+export { AgentReachFields } from "@/modules/ai-actions/presentation/components/AgentReachFields";
+export {
+  type AgentReachForm,
+  INITIAL_REACH_FORM,
+  reachErrorsOf,
+  reachOf,
+} from "@/modules/ai-actions/presentation/utils/agentForm";
+export { agentPath } from "@/modules/ai-actions/presentation/utils/agentPath";
 export { useAiSummary } from "@/modules/ai-actions/presentation/hooks/useAiActions";
 export { AiActionModal } from "@/modules/ai-actions/presentation/components/AiActionModal";
 export {

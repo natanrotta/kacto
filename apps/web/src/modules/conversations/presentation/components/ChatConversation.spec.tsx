@@ -797,6 +797,11 @@ describe("ChatConversation", () => {
         screen.getByRole("button", { name: "Ver contato e conversa" }),
       );
       const details = await screen.findByRole("dialog");
+      // It hides the rest of the page a moment after it shows: an ask opened
+      // before that would be hidden with it.
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: "Voltar" })).toBeNull(),
+      );
       await userEvent.click(
         within(details).getByRole("button", { name: "Apagar conversa" }),
       );

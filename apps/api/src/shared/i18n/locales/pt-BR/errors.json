@@ -141,6 +141,7 @@
   "EMAIL_TEMPLATE_NOT_FOUND": "Template não encontrado",
   "EMAIL_TEMPLATE_HTML_REFUSED": "O HTML do template não pode ser salvo.",
   "EMAIL_TEMPLATE_VARIABLE_REFUSED": "O template usa uma variável que o Pingo não conhece.",
+  "EMAIL_TEMPLATE_FORMAT_FIXED": "O formato de um template não muda. Crie outro no formato que você quer.",
   "EMAIL_CONNECTION_KEY_UNREADABLE": "Não foi possível ler a chave salva da MillionSend. Tente de novo em instantes.",
   "EMAIL_DAILY_LIMIT_ABOVE_PLAN": "O limite por dia não pode passar da cota diária do seu plano da MillionSend",
   "EMAIL_CAMPAIGN_NOT_FOUND": "Campanha não encontrada",
@@ -189,5 +190,10 @@
   "OAUTH_REDIRECT_URI_INVALID": "O endereço de retorno não pertence a este aplicativo",
   "OAUTH_REQUEST_INVALID": "O pedido de acesso é inválido ou está incompleto",
   "OAUTH_AGENT_UNAVAILABLE": "Este agente não pode ser usado nesta autorização",
-  "OAUTH_GRANT_NOT_FOUND": "Autorização não encontrada"
+  "OAUTH_GRANT_NOT_FOUND": "Autorização não encontrada",
+  "MARKETPLACE_MODEL_NOT_FOUND": "Este modelo não existe mais no marketplace",
+  "MARKETPLACE_ALREADY_INSTALLED": "Este modelo já está instalado na conta.",
+  "EMAIL_TEMPLATE_NAME_TAKEN": "Já existe um template de e-mail com esse nome.",
+  "AGENT_NAME_TAKEN": "Já existe um agente com esse nome.",
+  "MARKETPLACE_NOTHING_TO_APPLY": "Escolha pelo menos um item para aplicar"
 }

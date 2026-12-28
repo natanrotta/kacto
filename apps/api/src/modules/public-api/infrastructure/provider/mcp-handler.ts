@@ -161,7 +161,11 @@ export function createWhatsAppMcpHandler(
             identity?.agent &&
               !offered.some((tool) => !tool.readOnly) &&
               "Read-only tools. Do not take work or change records.",
-            instructionsFor(names, !!identity?.agent),
+            instructionsFor(
+              names,
+              !!identity?.agent,
+              identity?.agent?.instructions,
+            ),
           ]
             .filter(Boolean)
             .join(" "),

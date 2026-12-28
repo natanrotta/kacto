@@ -10,7 +10,12 @@ import { PrismaEmailCampaignsRepository } from "./prisma-email-campaigns.reposit
 import { PrismaEmailSendsRepository } from "./prisma-email-sends.repository";
 import { PrismaEmailTemplatesRepository } from "./prisma-email-templates.repository";
 
-const copy = { subject: "Oi", html: "<p>Oi</p>" };
+const copy = {
+  subject: "Oi",
+  format: "HTML" as const,
+  html: "<p>Oi</p>",
+  text: null,
+};
 const NOW = new Date("2026-12-01T12:00:00Z");
 
 describe.skipIf(noTestDatabase)("what a campaign tells the account", () => {
@@ -27,6 +32,8 @@ describe.skipIf(noTestDatabase)("what a campaign tells the account", () => {
     campaigns.create(accountId, {
       name: "Dezembro",
       templateId,
+      fromName: null,
+      replyTo: null,
       status: "DRAFT",
       copy,
       scheduledAt: null,

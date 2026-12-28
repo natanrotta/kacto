@@ -1,6 +1,11 @@
 import type { McpProfile } from "@pingo/shared-types";
 
-const common = ["account_overview", "agents_get", "agents_list"];
+const common = [
+  "account_overview",
+  "agents_get",
+  "agents_list",
+  "my_instructions",
+];
 const decisions = [
   "actions_get",
   "actions_list",
@@ -13,6 +18,11 @@ const operational = [
   "context_get",
   "events_list",
   "knowledge_search",
+];
+const marketplace = [
+  "marketplace_models_list",
+  "marketplace_models_get",
+  "marketplace_models_apply",
 ];
 const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
   analytics: new Set([
@@ -75,6 +85,7 @@ const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
   ]),
   crm: new Set([
     ...operational,
+    ...marketplace,
     "contacts_list",
     "contacts_get",
     "contacts_history",
@@ -120,6 +131,7 @@ const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
   ]),
   campaigns: new Set([
     ...operational,
+    ...marketplace,
     "contacts_list",
     "tags_list",
     "reports_email_campaigns",

@@ -19,6 +19,7 @@ export const makeAgent = (overrides: Partial<AgentProps> = {}): Agent =>
     hearsSince: new Date("2026-12-01T10:00:00.000Z"),
     queuePaused: null,
     confirmsDone: false,
+    instructions: null,
     createdAt: new Date("2026-12-01T10:00:00.000Z"),
     deletedAt: null,
     ...overrides,

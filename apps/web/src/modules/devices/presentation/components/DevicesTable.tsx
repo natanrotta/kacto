@@ -124,6 +124,10 @@ export const DevicesTable = memo(function DevicesTable({
     return byId;
   }, [devices, groups]);
 
+  // Reserve extra space only when the list actually contains a long status.
+  const longStatus = devices.some(
+    ({ status }) => t(`status.${status}`).length > 17,
+  );
   const columns = useMemo<DataTableColumn<Device>[]>(
     () => [
       {
@@ -142,9 +146,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "status",
         header: t("list.columns.status"),
-        // Fits the longest status ("Aguardando o primeiro webhook"); each
-        // row is a grid of its own, so the column cannot grow to its content.
-        width: "240px",
+        width: longStatus ? "240px" : "150px",
         render: (device) => (
           <Flex minW={0} overflow="hidden">
             <DeviceStatusBadge status={device.status} />
@@ -161,7 +163,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "handle",
         header: t("list.columns.handle"),
-        width: "minmax(180px, 1fr)",
+        width: "minmax(144px, 1fr)",
         render: (device) => {
           const handle = deviceHandle(device);
           return (
@@ -179,7 +181,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "since",
         header: t("list.columns.since"),
-        width: "160px",
+        width: "140px",
         align: "end",
         render: (device) => {
           const since = connectedSince(device);
@@ -198,7 +200,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "tokenExpiry",
         header: t("list.columns.tokenExpiry"),
-        width: "150px",
+        width: "140px",
         align: "end",
         render: (device) => {
           // The list is polled, so each render has a recent clock.
@@ -222,7 +224,7 @@ export const DevicesTable = memo(function DevicesTable({
         },
       },
     ],
-    [t],
+    [t, longStatus],
   );
 
   const renderRowActions = useCallback(
@@ -294,7 +296,7 @@ export const DevicesTable = memo(function DevicesTable({
       onRowHover={onHover}
       renderRowActions={renderRowActions}
       rowHeight="64px"
-      minWidth="1010px"
+      minWidth={longStatus ? "1104px" : "1014px"}
       empty={empty}
     />
   );

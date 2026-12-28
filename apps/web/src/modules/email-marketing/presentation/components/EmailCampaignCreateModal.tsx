@@ -1,7 +1,7 @@
 import { FieldError } from "@/shared/components/forms/FieldError";
 import { FIELD_HEIGHT } from "@pingo/theme";
 import { useMemo, useState } from "react";
-import { Button, Flex, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, SimpleGrid, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { EMAIL_CAMPAIGN_LIMITS } from "@pingo/shared-types";
 import type {
@@ -14,6 +14,7 @@ import { CampaignAudiencePicker } from "@/modules/email-marketing/presentation/c
 import { EmailTemplateSelect } from "@/modules/email-marketing/presentation/components/EmailTemplateSelect";
 import { ScheduleFields } from "@/shared/components/forms/ScheduleFields";
 import { useCreateEmailCampaign } from "@/modules/email-marketing/presentation/hooks/useEmailCampaigns";
+import { useEmailConnection } from "@/modules/email-marketing/presentation/hooks/useEmailConnection";
 import { useEmailTemplates } from "@/modules/email-marketing/presentation/hooks/useEmailTemplates";
 import {
   emptyCampaign,
@@ -35,6 +36,8 @@ import { useNotify } from "@/shared/hooks/useNotify";
 
 interface EmailCampaignCreateModalProps {
   isOpen: boolean;
+  /** The template already chosen when it opens. */
+  templateId?: string;
   onClose: () => void;
   onCreated: (campaign: EmailCampaign) => void;
 }
@@ -47,25 +50,35 @@ interface EmailCampaignCreateModalProps {
  */
 export function EmailCampaignCreateModal({
   isOpen,
+  templateId = "",
   onClose,
   onCreated,
 }: EmailCampaignCreateModalProps) {
   const { t } = useTranslation("emailMarketing");
   const { showSuccess } = useNotify();
-  const [state, setState] = useState<NewCampaignState>(() =>
-    emptyCampaign(defaultSchedule()),
-  );
+  const [state, setState] = useState<NewCampaignState>(() => ({
+    ...emptyCampaign(defaultSchedule()),
+    templateId,
+  }));
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState<Set<NewCampaignStep>>(new Set());
-  const { data: templates = [], isPending: templatesPending } = useEmailTemplates();
+  const {
+    data: templates = [],
+    isPending: templatesPending,
+    isFetching: templatesFetching,
+  } = useEmailTemplates();
   const create = useCreateEmailCampaign();
   const step = NEW_CAMPAIGN_STEPS[index] ?? "config";
   const template = templates.find((item) => item.id === state.templateId) ?? null;
+  // A template that is gone is as none chosen. One just created may not be in
+  // the list until it is read again.
+  const checked =
+    template || templatesFetching ? state : { ...state, templateId: "" };
   const patch = (next: Partial<NewCampaignState>) =>
     setState((current) => ({ ...current, ...next }));
 
   const errorsOf = (of: NewCampaignStep) =>
-    shown.has(of) ? stepErrors(state, of) : {};
+    shown.has(of) ? stepErrors(checked, of) : {};
   const errorText = (code: string | undefined) =>
     code
       ? t(`newCampaign.errors.${code}`, { max: EMAIL_CAMPAIGN_LIMITS.maxContactIds })
@@ -73,7 +86,7 @@ export function EmailCampaignCreateModal({
 
   /** Shows the step's problems; `true` when there are none. */
   const check = (of: NewCampaignStep) => {
-    const errors = stepErrors(state, of);
+    const errors = stepErrors(checked, of);
     if (Object.keys(errors).length === 0) return true;
     setShown((current) => new Set(current).add(of));
     return false;
@@ -90,10 +103,12 @@ export function EmailCampaignCreateModal({
   };
 
   const submit = (action: EmailCampaignAction) => {
-    const config = stepErrors(state, "config");
+    const config = stepErrors(checked, "config");
     // A draft needs no schedule yet.
     const isConfigDone =
-      action === "draft" ? !config.name && !config.template : check("config");
+      action === "draft"
+        ? Object.keys(config).every((field) => field === "schedule")
+        : check("config");
     if (!isConfigDone) {
       setShown((current) => new Set(current).add("config"));
       setIndex(0);
@@ -164,6 +179,8 @@ export function EmailCampaignCreateModal({
             errors={{
               name: errorText(errorsOf("config").name),
               template: errorText(errorsOf("config").template),
+              fromName: errorText(errorsOf("config").fromName),
+              replyTo: errorText(errorsOf("config").replyTo),
               schedule: errorText(errorsOf("config").schedule),
             }}
           />
@@ -195,9 +212,16 @@ function ConfigStep({
   templates: EmailTemplate[];
   templatesPending: boolean;
   onChange: (next: Partial<NewCampaignState>) => void;
-  errors: { name?: string; template?: string; schedule?: string };
+  errors: {
+    name?: string;
+    template?: string;
+    fromName?: string;
+    replyTo?: string;
+    schedule?: string;
+  };
 }) {
   const { t } = useTranslation("emailMarketing");
+  const { data: connection } = useEmailConnection();
   const picks = useMemo(() => quickSchedules(), []);
   return (
     <Stack gap="4">
@@ -227,6 +251,32 @@ function ConfigStep({
             {errors.template}
           </FieldError>
         ) : null}
+      </Stack>
+      <Stack gap="1.5">
+        <SimpleGrid columns={{ base: 1, md: 2 }} gap="3.5">
+          <FormField
+            label={t("connection.fromName")}
+            placeholder={connection?.fromName}
+            value={state.fromName}
+            onChange={(fromName) => onChange({ fromName })}
+            error={errors.fromName}
+            maxLength={120}
+            data-cy="email-campaign-from-name"
+          />
+          <FormField
+            label={t("connection.replyTo")}
+            type="email"
+            placeholder={connection?.replyTo ?? connection?.fromEmail}
+            value={state.replyTo}
+            onChange={(replyTo) => onChange({ replyTo })}
+            error={errors.replyTo}
+            maxLength={254}
+            data-cy="email-campaign-reply-to"
+          />
+        </SimpleGrid>
+        <Text fontSize="xs" color="text.muted">
+          {t("newCampaign.senderHelper")}
+        </Text>
       </Stack>
       <Stack gap="2">
         <Text fontSize="xs" color="text.secondary" fontWeight="500">

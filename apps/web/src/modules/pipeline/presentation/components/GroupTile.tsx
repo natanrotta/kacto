@@ -4,7 +4,7 @@ import type { PipelineGroup } from "../../domain/entities/Pipeline";
 
 interface GroupTileProps {
   group: Pick<PipelineGroup, "emoji" | "color">;
-  size: "sm" | "md" | "lg";
+  size: "sm" | "md";
 }
 
 export function GroupTile({ group, size }: GroupTileProps) {
@@ -15,11 +15,9 @@ export function GroupTile({ group, size }: GroupTileProps) {
       align="center"
       justify="center"
       flexShrink={0}
-      boxSize={{ sm: "6", md: "7", lg: "8" }[size]}
-      borderRadius={size === "lg" ? "lg" : "md"}
+      boxSize={size === "sm" ? "6" : "7"}
+      borderRadius="md"
       bg={tagTint(group.color)}
-      borderWidth={size === "lg" ? "1px" : undefined}
-      borderColor="border.subtle"
       fontSize={size === "sm" ? "xs" : "sm"}
       lineHeight="1"
     >

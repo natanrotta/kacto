@@ -72,6 +72,29 @@
     "fillDeal": "Fill in deal fields",
     "empty": "Empty"
   },
+  "marketplace": {
+    "title": "Apply a marketplace model",
+    "reused": "Already in the account",
+    "archived": "Already there, but archived",
+    "left": "Left out",
+    "sensitive": "Asks for sensitive data",
+    "kinds": {
+      "kits": "Kit",
+      "pipeline": "Pipeline",
+      "customFields": "Custom fields",
+      "lostReasons": "Lost reasons",
+      "tags": "Tags",
+      "emails": "E-mail"
+    },
+    "part": {
+      "pipeline": "Pipeline",
+      "contactFields": "Contact fields",
+      "dealFields": "Deal fields",
+      "lostReason": "Lost reasons",
+      "tag": "Tags",
+      "email": "E-mail template"
+    }
+  },
   "contacts": {
     "count_one": "{{count}} contact",
     "count_other": "{{count}} contacts",
@@ -220,6 +243,8 @@
       "campaign": "Campaign",
       "template": "Template",
       "subject": "Subject",
+      "fromName": "Sender name",
+      "replyTo": "Reply to",
       "status": "Status",
       "recipients": "Recipients",
       "audience": "Audience",
@@ -394,7 +419,8 @@
       "delete_template": "The e-mail template is deleted.",
       "sync_wa_templates": "The WhatsApp templates are synced with Meta.",
       "disconnect_device": "The device is disconnected and stops sending and receiving.",
-      "webhooks": "The device's webhooks are changed."
+      "webhooks": "The device's webhooks are changed.",
+      "apply_model": "The pieces of the model are created at once, for the whole account."
     }
   }
 }

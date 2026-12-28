@@ -5,16 +5,32 @@ import { UserAvatar } from "@/shared/components/ui/UserAvatar";
 
 interface ProfileAvatarProps {
   user: AuthUser;
-  size?: number;
+  label: string;
+  busy: boolean;
+  onClick: () => void;
 }
 
-/**
- * The user's avatar on the profile, on a white ring, with a small blue pencil
- * on its edge: the "Trocar avatar" beside it opens the gallery.
- */
-export function ProfileAvatar({ user, size = 104 }: ProfileAvatarProps) {
+export function ProfileAvatar({
+  user,
+  label,
+  busy,
+  onClick,
+}: ProfileAvatarProps) {
   return (
-    <chakra.span
+    <chakra.button
+      type="button"
+      data-cy="profile-avatar-edit"
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-disabled={busy || undefined}
+      aria-busy={busy}
+      cursor={busy ? "progress" : "pointer"}
+      _focusVisible={{
+        outline: "2px solid",
+        outlineColor: "border.focus",
+        outlineOffset: "3px",
+      }}
+      onClick={onClick}
       position="relative"
       display="inline-flex"
       flexShrink={0}
@@ -23,7 +39,7 @@ export function ProfileAvatar({ user, size = 104 }: ProfileAvatarProps) {
       p="1.5"
       boxShadow="md"
     >
-      <UserAvatar avatarRef={user.avatarRef} size={size} />
+      <UserAvatar avatarRef={user.avatarRef} size={104} />
       <chakra.span
         aria-hidden
         position="absolute"
@@ -41,6 +57,6 @@ export function ProfileAvatar({ user, size = 104 }: ProfileAvatarProps) {
           <FiEdit2 />
         </Icon>
       </chakra.span>
-    </chakra.span>
+    </chakra.button>
   );
 }

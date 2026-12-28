@@ -64,7 +64,12 @@ describe("KnowledgeController", () => {
     await controller.download(req, res);
     await controller.remove(req, res);
     await controller.retry(req, res);
-    expect(files.list).toHaveBeenCalledWith("own", 1);
+    expect(files.list).toHaveBeenCalledWith("own", 1, undefined);
+    await controller.list(
+      Object.assign({}, req, { query: { page: "2", search: "Guia" } }),
+      res,
+    );
+    expect(files.list).toHaveBeenCalledWith("own", 2, "Guia");
     for (const call of [files.download, files.remove, files.retry])
       expect(call).toHaveBeenCalledWith({ accountId: "own", id: "file" });
     expect(res.set).toHaveBeenCalledWith("Cache-Control", "private, no-store");

@@ -5,7 +5,8 @@ test("finds an example, edits it, compares themes and reads actual module usage 
 }) => {
   await page.goto("/devices");
   const guide = page.getByRole("link", { name: "Style guide" });
-  await expect(guide).toHaveText("DEV");
+  await guide.hover();
+  await expect(page.getByRole("tooltip",{name:/Style guide · DEV/})).toBeVisible();
   await guide.click();
   await expect(page).toHaveURL(/\/dev\/styleguide\/acoes\/buttons$/);
   const search = page.getByRole("textbox", { name: "Buscar na biblioteca" });
@@ -92,8 +93,10 @@ test("keeps the last rail link reachable by keyboard on short screens", async ({
 }) => {
   await page.setViewportSize({ width: 1100, height: 480 });
   await page.goto("/devices");
-  await page.getByTestId("nav-devices").focus();
+  await page.getByTestId("nav-settings").focus();
   await page.keyboard.press("End");
+  await expect(page.getByTestId("nav-marketplace")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   const guide = page.getByRole("link", { name: "Style guide" });
   await expect(guide).toBeFocused();
   await expect(guide).toBeInViewport({ ratio: 1 });

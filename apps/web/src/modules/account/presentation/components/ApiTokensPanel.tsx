@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
-import { Button, Flex, Icon, Text } from "@chakra-ui/react";
+import { Button, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FiKey, FiPlus } from "@/shared/components/icons";
+import { FiKey } from "@/shared/components/icons";
 import { DelayedSkeleton } from "@/shared/components/skeletons/DelayedSkeleton";
 import { TableSkeleton } from "@/shared/components/skeletons/TableSkeleton";
 import { AgentAvatar } from "@/shared/components/ui/AgentAvatar";
@@ -31,7 +31,6 @@ interface AgentRef {
 
 interface ApiTokensPanelProps {
   agents: AgentRef[];
-  onCreate: () => void;
   /** After a token is revoked, so nothing keeps showing its value. */
   onRevoked: (id: string) => void;
 }
@@ -40,11 +39,7 @@ interface ApiTokensPanelProps {
  * "Tokens de acesso": each token with the agents it connects as and whether
  * it is used, and a revoke that asks first and works at once.
  */
-export function ApiTokensPanel({
-  agents,
-  onCreate,
-  onRevoked,
-}: ApiTokensPanelProps) {
+export function ApiTokensPanel({ agents, onRevoked }: ApiTokensPanelProps) {
   const { t } = useTranslation("settings");
   const { showSuccess } = useNotify();
   const tokensQuery = useApiTokens();
@@ -175,16 +170,6 @@ export function ApiTokensPanel({
       title={t("apiToken.title")}
       description={t("apiToken.description")}
       icon={<ToneTile icon={FiKey} tone="info" />}
-      actions={
-        tokens.length > 0 ? (
-          <Button size="xs" variant="outline" onClick={onCreate}>
-            <Icon>
-              <FiPlus />
-            </Icon>
-            {t("apiToken.new")}
-          </Button>
-        ) : null
-      }
     >
       {tokensQuery.isPending ? (
         <DelayedSkeleton>
@@ -202,8 +187,6 @@ export function ApiTokensPanel({
           icon={FiKey}
           title={t("apiToken.empty.title")}
           description={t("apiToken.empty.description")}
-          actionLabel={t("apiToken.empty.action")}
-          onAction={onCreate}
         />
       ) : (
         <DataTable

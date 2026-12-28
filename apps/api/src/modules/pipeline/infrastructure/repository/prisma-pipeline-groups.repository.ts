@@ -1,7 +1,7 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import {
   Prisma,
   type pipeline_group as PrismaPipelineGroup,
@@ -55,7 +55,7 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
 
   async findById(accountId: string, id: string): Promise<PipelineGroup | null> {
     try {
-      const row = await prisma.pipeline_group.findFirst({
+      const row = await bulkClient().pipeline_group.findFirst({
         where: { id, account_id: accountId },
       });
       return row ? this.toEntity(row) : null;
@@ -65,8 +65,9 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
   }
 
   async ensureDefault(accountId: string): Promise<PipelineGroup> {
+    const db = bulkClient();
     try {
-      const found = await prisma.pipeline_group.findFirst({
+      const found = await db.pipeline_group.findFirst({
         where: { account_id: accountId, is_default: true },
       });
       if (found) return this.toEntity(found);
@@ -74,17 +75,17 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
       // Two first visits at once: one insert wins, `pipeline_group_default_key`
       // turns the other into nothing. A group already named like the default
       // one (`pipeline_group_name_key`) becomes it.
-      await prisma.$executeRaw`
+      await db.$executeRaw`
         INSERT INTO pipeline_group (account_id, name, color, emoji, is_default, position)
         VALUES (${accountId}, ${name}, ${color}::tag_color, ${emoji}, true, 0)
         ON CONFLICT DO NOTHING`;
-      await prisma.$executeRaw`
+      await db.$executeRaw`
         UPDATE pipeline_group SET is_default = true, updated_at = now()
         WHERE account_id = ${accountId} AND lower(name) = lower(${name})
           AND NOT EXISTS (
             SELECT 1 FROM pipeline_group
             WHERE account_id = ${accountId} AND is_default)`;
-      const row = await prisma.pipeline_group.findFirstOrThrow({
+      const row = await db.pipeline_group.findFirstOrThrow({
         where: { account_id: accountId, is_default: true },
       });
       return this.toEntity(row);

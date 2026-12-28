@@ -1,4 +1,4 @@
-import type { PipelineDTO } from "@pingo/shared-types";
+import type { PipelineDTO, TagColor } from "@pingo/shared-types";
 import type { NewPipelineStage } from "./pipeline-stage.entity";
 
 export interface PipelineProps {
@@ -15,13 +15,20 @@ export interface PipelineProps {
 export class Pipeline {
   constructor(private readonly props: PipelineProps) {}
 
-  /** What every pipeline is born with: Base and Concluído, the stages the
-   *  user cannot change. The others are added later. */
-  static initialStages(): NewPipelineStage[] {
+  /** What a pipeline is born with: Base and Concluído, the stages the user
+   *  cannot change, and between them the ones of a ready-made model. */
+  static initialStages(
+    middle: { name: string; color: TagColor }[] = [],
+  ): NewPipelineStage[] {
     return [
-      { name: "Base", color: "gray", kind: "ENTRY", position: 0 },
-      { name: "Concluído", color: "green", kind: "EXIT", position: 1 },
-    ];
+      { name: "Base", color: "gray" as const, kind: "ENTRY" as const },
+      ...middle.map(({ name, color }) => ({
+        name,
+        color,
+        kind: "CUSTOM" as const,
+      })),
+      { name: "Concluído", color: "green" as const, kind: "EXIT" as const },
+    ].map((stage, position) => ({ ...stage, position }));
   }
 
   get id(): string {

@@ -7,7 +7,7 @@ import {
 } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import { Prisma } from "@generated/prisma/client";
 import {
   CustomFieldTemplate,
@@ -16,6 +16,7 @@ import {
 } from "@modules/custom-fields/domain/entity/custom-field-template.entity";
 import type {
   CustomFieldTemplateData,
+  CustomFieldTemplateSummary,
   ErasureTurn,
   ICustomFieldTemplatesRepository,
   RolloutTurn,
@@ -102,6 +103,9 @@ const keepVersion = (
     },
   });
 
+const holdAccount = (tx: Prisma.TransactionClient, accountId: string) =>
+  tx.$queryRaw`SELECT 1 FROM account WHERE id = ${accountId} FOR NO KEY UPDATE`;
+
 /** `custom_field_template_name_key` is the only unique a write can break. */
 const mapWriteError = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -119,6 +123,35 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         include,
       });
       return rows.map(toTemplate);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async summaries(
+    accountId: string,
+    { forWrite = false }: { forWrite?: boolean } = {},
+  ): Promise<CustomFieldTemplateSummary[]> {
+    const db = bulkClient();
+    try {
+      if (forWrite) await holdAccount(db, accountId);
+      const rows = await db.custom_field_template.findMany({
+        where: { account_id: accountId, deleted_at: null },
+        select: {
+          id: true,
+          name: true,
+          applies_to_contacts: true,
+          applies_to_deals: true,
+          archived_at: true,
+        },
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        appliesToContacts: row.applies_to_contacts,
+        appliesToDeals: row.applies_to_deals,
+        isArchived: row.archived_at !== null,
+      }));
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -514,8 +547,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     accountId: string,
     id?: string,
   ) {
-    await tx.$queryRaw`
-      SELECT 1 FROM account WHERE id = ${accountId} FOR NO KEY UPDATE`;
+    await holdAccount(tx, accountId);
     return tx.custom_field_template.findMany({
       where: {
         account_id: accountId,

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
 import { retryDeadline } from "@/core/errors/AppError";
 import { LoadMoreFooter } from "@/shared/components/ui/LoadMoreFooter";
@@ -33,7 +34,7 @@ import type {
   PipelineStage,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 import { useDealColumn } from "@/modules/pipeline/application/query/usePipelineDeals";
-import { FiFlag, FiLock, FiPlus } from "@/shared/components/icons";
+import { FiFlag, FiLock, FiPlus, FiSearch } from "@/shared/components/icons";
 import type { DealActions } from "./DealCardView";
 import { useDragFeedback } from "./dragFeedback";
 import { type DragData, SortableDealCard } from "./SortableDealCard";
@@ -322,19 +323,11 @@ export const StageColumn = memo(function StageColumn({
           ) : deals.length === 0 && isTarget ? (
             <DropShadow height={dragHeight} />
           ) : deals.length === 0 ? (
-            <Text
-              fontSize="xs"
-              color="text.muted"
-              textAlign="center"
-              py="6"
-              px="2"
-              borderWidth="1px"
-              borderStyle="dashed"
-              borderColor="border.subtle"
-              borderRadius="xl"
-            >
-              {isFiltered ? t("deals.emptyFiltered") : t("board.emptyStage")}
-            </Text>
+            <EmptyState
+              size="xs"
+              icon={isFiltered ? FiSearch : undefined}
+              title={isFiltered ? t("deals.emptyFiltered") : t("board.emptyStage")}
+            />
           ) : (
             <>
               {virtual

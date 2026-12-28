@@ -19,6 +19,7 @@ import { AgentsTab } from "@/modules/ai-actions/presentation/components/AgentsTa
 import { AiActionModal } from "@/modules/ai-actions/presentation/components/AiActionModal";
 import { HistoryActionsTab } from "@/modules/ai-actions/presentation/components/HistoryActionsTab";
 import { PendingActionsTab } from "@/modules/ai-actions/presentation/components/PendingActionsTab";
+import { AGENT_PARAM } from "@/modules/ai-actions/presentation/utils/agentPath";
 import { useAiActionFilters } from "@/modules/ai-actions/presentation/hooks/useAiActionFilters";
 import {
   useAiAction,
@@ -39,7 +40,8 @@ const isTab = (value: string | null): value is AiActionsTab =>
  * agents. The tab is in the URL (`?tab=`), so a link opens one; the filters
  * of the two lists stay while the tab changes. The action open in the modal
  * is in the URL too (`?action=<id>`), so a link opens it over any tab; an id
- * that cannot be read says so and leaves the URL.
+ * that cannot be read says so and leaves the URL. `?tab=agents&agent=<id>`
+ * opens an agent.
  */
 export function AiActionsPage() {
   const { t } = useTranslation("aiActions");
@@ -87,6 +89,18 @@ export function AiActionsPage() {
           const next = new URLSearchParams(current);
           if (id === null) next.delete(ACTION_PARAM);
           else next.set(ACTION_PARAM, id);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  const dropAgent = useCallback(
+    () =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete(AGENT_PARAM);
           return next;
         },
         { replace: true },
@@ -158,7 +172,11 @@ export function AiActionsPage() {
                 onOpen={openAction}
               />
             ) : (
-              <AgentsTab onViewHistory={viewHistoryOf} />
+              <AgentsTab
+                onViewHistory={viewHistoryOf}
+                linkedId={params.get(AGENT_PARAM)}
+                onLinkUsed={dropAgent}
+              />
             )}
           </Box>
         </PageTabs>

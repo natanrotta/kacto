@@ -19,6 +19,8 @@ const canRepeat = (event: EmailRecipientEventType) =>
  *  what they did or, filtered by one event, when it happened and how often. */
 export function useRecipientColumns(
   event: EmailRecipientEventType | null,
+  /** What the campaign measures: raw text does not tell opens. */
+  { hasOpens, hasClicks }: { hasOpens: boolean; hasClicks: boolean },
 ): DataTableColumn<EmailRecipient>[] {
   const { t } = useTranslation("emailMarketing");
   return useMemo(() => {
@@ -105,9 +107,9 @@ export function useRecipientColumns(
         },
       ];
     }
-    return [
-      ...who,
+    const did: (DataTableColumn<EmailRecipient> & { isMeasured: boolean })[] = [
       {
+        isMeasured: hasOpens,
         key: "opened",
         header: t("recipients.opened"),
         width: "80px",
@@ -122,6 +124,7 @@ export function useRecipientColumns(
         ),
       },
       {
+        isMeasured: hasClicks,
         key: "clicked",
         header: t("recipients.clicked"),
         width: "80px",
@@ -135,6 +138,10 @@ export function useRecipientColumns(
           </Text>
         ),
       },
+    ];
+    return [
+      ...who,
+      ...did.flatMap(({ isMeasured, ...column }) => (isMeasured ? [column] : [])),
       {
         key: "sentAt",
         header: t("recipients.sentAt"),
@@ -151,5 +158,5 @@ export function useRecipientColumns(
         ),
       },
     ];
-  }, [t, event]);
+  }, [t, event, hasOpens, hasClicks]);
 }

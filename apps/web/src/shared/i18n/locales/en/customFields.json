@@ -157,7 +157,6 @@
     }
   },
   "panel": {
-    "title": "Templates",
     "new": "New template",
     "edit": "Edit",
     "delete": "Delete",

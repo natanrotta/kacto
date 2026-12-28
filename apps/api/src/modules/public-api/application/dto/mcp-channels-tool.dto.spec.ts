@@ -28,7 +28,13 @@ describe("MCP e-mail and channels tool arguments", () => {
       templateId: id,
       audience: { kind: "contacts", contactIds: [id] },
     });
-    for (const extra of [{ action: "start" }, { scheduledAt: "2027-01-01" }]) {
+    for (const extra of [
+      { action: "start" },
+      { scheduledAt: "2027-01-01" },
+      // Who the replies go to is the user's to choose.
+      { fromName: "Bia" },
+      { replyTo: "x@x.com" },
+    ]) {
       expect(
         EmailCampaignsCreateArgsSchema.safeParse({ ...draft, ...extra })
           .success,
@@ -104,7 +110,14 @@ describe("MCP e-mail and channels tool arguments", () => {
 
   it("a template takes a one-line subject, and an update needs a change", () => {
     const template = { name: "Convite", subject: "Oi", html: "<p>Oi</p>" };
-    expect(EmailTemplatesCreateArgsSchema.parse(template)).toEqual(template);
+    expect(EmailTemplatesCreateArgsSchema.parse(template)).toEqual({
+      ...template,
+      format: "HTML",
+      text: null,
+    });
+    expect(
+      EmailTemplatesUpdateArgsSchema.parse({ templateId: id, text: "Oi" }),
+    ).toEqual({ templateId: id, text: "Oi" });
     expect(
       EmailTemplatesCreateArgsSchema.safeParse({
         ...template,

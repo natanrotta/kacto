@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { Router } from "express";
 import { z } from "zod";
 import { container } from "tsyringe";
@@ -37,7 +38,13 @@ teamRoutes.post(
 );
 teamRoutes.use(activeAccount);
 const cursor = z.union([z.string().uuid(), z.literal("end")]).optional();
-const teamPage = z.object({ member: cursor, invitation: cursor }).strict();
+const teamPage = z
+  .object({
+    member: cursor,
+    invitation: cursor,
+    search: PickerPageQuerySchema.shape.search,
+  })
+  .strict();
 teamRoutes.get(
   "/",
   validateRequest({ query: teamPage }),

@@ -113,6 +113,13 @@ export const queryKeys = {
     /** A picker's pages, by its search. */
     page: (search: string) => [...queryKeys.tags.all, "page", search] as const,
   },
+  marketplace: {
+    all: ["marketplace"] as const,
+    list: () => [...queryKeys.marketplace.all, "list"] as const,
+    /** A model and what applying it would do now. */
+    detail: (key: string) =>
+      [...queryKeys.marketplace.all, "detail", key] as const,
+  },
   customFields: {
     all: ["custom-fields"] as const,
     /** Every template of the account, by name. */

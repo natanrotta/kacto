@@ -25,6 +25,21 @@ describe.skipIf(noTestDatabase)("account knowledge in pgvector", () => {
   const count = () =>
     prisma.document_chunk.count({ where: { account_id: accountId } });
 
+  it("filters the account's original names before counting and paging, treating wildcards literally", async () => {
+    const guide = await files.save(accountId, {
+      ...file,
+      name: "Guia_50%.txt",
+    });
+    await files.save(accountId, { ...file, name: "GuiaX500.txt" });
+    expect(await files.list(accountId, 1, "GUIA_50%")).toMatchObject({
+      data: [{ id: guide!.id }],
+      meta: { total: 1, totalPages: 1 },
+    });
+    expect((await files.list(randomUUID(), 1, "Guia")).meta.total).toBe(0);
+    await files.remove({ accountId, id: guide!.id });
+    expect((await files.list(accountId, 1, "Guia_")).meta.total).toBe(0);
+  });
+
   it("stores actual vectors and usage, scopes every action and purges replaced and deleted data", async () => {
     const saved = await files.save(accountId, file);
     if (!saved) throw new Error("missing file");

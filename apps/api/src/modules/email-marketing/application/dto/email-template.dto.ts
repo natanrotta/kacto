@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { toRawText } from "@shared/util/raw-text";
 
 /** The subject is a header sent as it is: one line, no control character
  *  and no mark that reorders text (bidi). */
@@ -16,33 +17,69 @@ const htmlField = z
     { message: "The HTML is larger than 512 KB" },
   );
 
+/** Raw text as it goes out. */
+const textField = z
+  .string()
+  .transform(toRawText)
+  .pipe(z.string().min(1).max(EMAIL_TEMPLATE_LIMITS.text).regex(/\S/));
+
+export const emailTemplateNameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(EMAIL_TEMPLATE_LIMITS.name);
+
 const fields = {
-  name: z.string().trim().min(1).max(EMAIL_TEMPLATE_LIMITS.name),
+  name: emailTemplateNameField,
   subject: z
     .string()
     .trim()
     .min(1)
     .max(EMAIL_TEMPLATE_LIMITS.subject)
     .regex(plainLine),
-  html: htmlField,
 };
 
-export const CreateEmailTemplateDTOSchema = z.object(fields).strict();
+/** The body asked for is the format: `html` or `text`, never both. */
+export const CreateEmailTemplateDTOSchema = z
+  .object({
+    ...fields,
+    html: htmlField.optional(),
+    text: textField.optional(),
+  })
+  .strict()
+  .transform(({ html, text, ...rest }, context) => {
+    if (html !== undefined && text === undefined) {
+      return { ...rest, format: "HTML" as const, html, text: null };
+    }
+    if (text !== undefined && html === undefined) {
+      return { ...rest, format: "TEXT" as const, html: null, text };
+    }
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["html"],
+      message: "Send the body as html or as text, one of them",
+    });
+    return z.NEVER;
+  });
 
 export type CreateEmailTemplateDTO = z.infer<
   typeof CreateEmailTemplateDTOSchema
 >;
 
-export const UpdateEmailTemplateDTOSchema = z
+/** What an edit may change, before its own checks (the MCP adds the id). */
+export const EmailTemplateChangesSchema = z
   .object({
     name: fields.name.optional(),
     subject: fields.subject.optional(),
-    html: fields.html.optional(),
+    html: htmlField.optional(),
+    text: textField.optional(),
   })
-  .strict()
-  .refine((body) => Object.values(body).some((value) => value !== undefined), {
-    message: "Nothing to change",
-  });
+  .strict();
+
+export const UpdateEmailTemplateDTOSchema = EmailTemplateChangesSchema.refine(
+  (body) => Object.values(body).some((value) => value !== undefined),
+  { message: "Nothing to change" },
+);
 
 export type UpdateEmailTemplateDTO = z.infer<
   typeof UpdateEmailTemplateDTOSchema

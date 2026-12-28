@@ -157,7 +157,6 @@
     }
   },
   "panel": {
-    "title": "Modelos",
     "new": "Novo modelo",
     "edit": "Editar",
     "delete": "Excluir",

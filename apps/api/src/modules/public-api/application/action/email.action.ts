@@ -23,6 +23,7 @@ import {
   emailCampaignInvalidState,
   emailScheduleInvalid,
 } from "@modules/email-marketing/application/service/email-errors";
+import { assertTemplateFormat } from "@modules/email-marketing/application/service/template-format.service";
 import {
   CancelEmailCampaignUseCase,
   CreateEmailCampaignUseCase,
@@ -50,6 +51,7 @@ import {
   EmailTemplatesUpdateArgsSchema,
 } from "@modules/public-api/application/dto/mcp-channels-tool.dto";
 import type { Translate } from "@modules/public-api/application/service/account-language.service";
+import { excerptOf } from "@modules/public-api/application/service/email-excerpt";
 import {
   campaignSummary,
   templateSummary,
@@ -84,26 +86,15 @@ const TEMPLATE_FIELDS = {
   },
   html: {
     type: "string",
-    description: `The whole e-mail, up to 512 KB. It is sanitized when saved (scripts and the like are removed) and sent with the contact's data. The unsubscribe footer is added at send time. ${VARIABLES}`,
+    description: `The whole e-mail in HTML, up to 512 KB. It is sanitized when saved (scripts and the like are removed) and sent with the contact's data. The unsubscribe footer is added at send time. ${VARIABLES}`,
+  },
+  text: {
+    type: "string",
+    maxLength: EMAIL_TEMPLATE_LIMITS.text,
+    description: `The whole e-mail in raw text, instead of html: it goes out as typed, with no styling, and opens are not measured. Best for a short, personal message. Put a blank line between paragraphs and write each link in full. The unsubscribe line is added at send time. ${VARIABLES}`,
   },
 };
 const IDS = { type: "array", items: { type: "string" } };
-
-/** How much of a template's text an approval shows. */
-const EXCERPT_LENGTH = 600;
-
-/** The words of an e-mail, for a person to recognize it: no markup. */
-function excerptOf(html: string): string {
-  const words = html
-    .replace(/<(style|script|head)\b[\s\S]*?<\/\1\s*>/giu, " ")
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&nbsp;/giu, " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-  return words.length > EXCERPT_LENGTH
-    ? `${words.slice(0, EXCERPT_LENGTH)}…`
-    : words;
-}
 
 /** "contato.nome (3), contato.telefone (12, sem reserva)": who approves sees
  *  what some recipients get without. */
@@ -186,6 +177,8 @@ async function campaignFields(
     [t("email.field.campaign"), campaign.name],
     [t("email.field.template"), campaign.templateName],
     [t("email.field.subject"), subject],
+    [t("email.field.fromName"), campaign.fromName, "user_only"],
+    [t("email.field.replyTo"), campaign.replyTo, "user_only"],
     [t("email.field.status"), t(`email.status.${campaign.status}`)],
     [
       t("email.field.recipients"),
@@ -502,11 +495,11 @@ export const EMAIL_ACTIONS: readonly AgentAction[] = [
     hints: ADDS,
     title: "Create an e-mail template",
     description:
-      "Creates an e-mail template: a name, a one-line subject and the HTML. A campaign sends it to each contact with its own data where the variables are.",
+      "Creates an e-mail template: a name, a one-line subject and the body, in html or in text (exactly one of them, and the template keeps that format). A campaign sends it to each contact with its own data where the variables are.",
     properties: TEMPLATE_FIELDS,
-    required: ["name", "subject", "html"],
+    required: ["name", "subject"],
     args: EmailTemplatesCreateArgsSchema,
-    plan: async ({ name, subject, html }, { t }) => ({
+    plan: async ({ name, subject, ...body }, { t }) => ({
       kind: "create_template",
       title: t("email.title.createTemplate"),
       summary: name,
@@ -516,7 +509,7 @@ export const EMAIL_ACTIONS: readonly AgentAction[] = [
           [t("email.field.template"), name],
           [t("email.field.subject"), subject],
         ),
-        text(excerptOf(html)),
+        text(excerptOf(body)),
       ),
     }),
     execute: async (args, { accountId }) =>
@@ -532,12 +525,14 @@ export const EMAIL_ACTIONS: readonly AgentAction[] = [
     hints: SETS,
     title: "Edit an e-mail template",
     description:
-      "Changes a template's name, subject or HTML; what is not sent stays, and html replaces the whole e-mail. Drafts made with it send the new version; a campaign already scheduled or started keeps the copy it took.",
+      "Changes a template's name, subject or body; what is not sent stays. The body is html or text, as the template's format (it never changes), and replaces the whole e-mail. Drafts made with it send the new version; a campaign already scheduled or started keeps the copy it took.",
     properties: { templateId: TEMPLATE_ID, ...TEMPLATE_FIELDS },
     required: ["templateId"],
     args: EmailTemplatesUpdateArgsSchema,
-    plan: async ({ templateId, name, subject, html }, { accountId, t }) => {
+    plan: async ({ templateId, name, subject, ...body }, { accountId, t }) => {
       const template = await templateOf(accountId, templateId);
+      assertTemplateFormat(template.format, body);
+      const excerpt = excerptOf(body);
       const change = (
         before: string,
         after: string | undefined,
@@ -554,14 +549,14 @@ export const EMAIL_ACTIONS: readonly AgentAction[] = [
             [t("email.field.subject"), change(template.subject, subject)],
             [
               t("email.field.content"),
-              html === undefined ? undefined : t("email.contentReplaced"),
+              excerpt === null ? undefined : t("email.contentReplaced"),
             ],
             [
               t("email.field.usedBy"),
               t("email.campaigns", { count: template.campaignCount }),
             ],
           ),
-          text(html === undefined ? null : excerptOf(html)),
+          text(excerpt),
         ),
       };
     },

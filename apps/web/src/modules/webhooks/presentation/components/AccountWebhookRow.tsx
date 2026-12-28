@@ -1,3 +1,4 @@
+import { ToneTile } from "@/shared/components/ui/ToneTile";
 import { memo } from "react";
 import { Button, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -5,6 +6,7 @@ import { ActionMenu } from "@/shared/components/ui/ActionMenu";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import {
   FiEdit2,
+  FiWebhook,
   FiPause,
   FiPlay,
   FiSend,
@@ -38,6 +40,8 @@ export const AccountWebhookRow = memo(function AccountWebhookRow({
   const test = useTestAccountWebhook();
   const { paused, pipelineIds, eventTypes, failed } = webhook;
   const address = webhook.url.replace(/^https:\/\//, "");
+
+  const host = new URL(webhook.url).host;
 
   const setPaused = (isPaused: boolean) =>
     update.mutate(
@@ -83,6 +87,7 @@ export const AccountWebhookRow = memo(function AccountWebhookRow({
       as="li"
       align="center"
       gap="3"
+      wrap="wrap"
       px="4"
       py="3.5"
       borderTopWidth="1px"
@@ -90,95 +95,111 @@ export const AccountWebhookRow = memo(function AccountWebhookRow({
       _first={{ borderTopWidth: 0 }}
       data-cy="account-webhook"
     >
-      <Stack gap="1" flex="1" minW={0}>
-        <Flex align="center" gap="2.5" minW={0}>
-          <Text
-            textStyle="mono"
-            fontSize="sm"
-            color="text.primary"
-            truncate
-            title={webhook.url}
-          >
-            {address}
+      <Flex align="center" gap="3" flex="1 1 300px" minW={0}>
+        <ToneTile icon={FiWebhook} tone="info" />
+        <Stack gap="0.5" flex="1" minW={0}>
+          <Text fontWeight="semibold" fontSize="sm" truncate title={host}>
+            {host}
           </Text>
-          <StatusBadge
-            flexShrink={0}
-            status={
-              !paused
-                ? "success"
-                : paused.reason === "manual"
-                  ? "neutral"
-                  : "error"
-            }
-            label={t(paused ? "row.paused" : "row.active")}
-          />
-        </Flex>
-        <Text fontSize="xs" color="text.muted">
+          {address !== host && (
+            <Text
+              textStyle="mono"
+              fontSize="xs"
+              color="text.muted"
+              truncate
+              maxW="64ch"
+              title={webhook.url}
+            >
+              {address}
+            </Text>
+          )}
+          {paused && paused.reason !== "manual" ? (
+            <Text fontSize="xs" color="status.error.fg">
+              {t(`row.reason.${paused.reason}`)}
+            </Text>
+          ) : null}
+        </Stack>
+      </Flex>
+      <Flex align="center" gap="3" flex="0 1 auto" wrap="wrap">
+        <Text minW={{ lg: "150px" }} fontSize="xs" color="text.secondary">
           {t("row.events", { count: eventTypes.length })}
           {pipelineIds.length > 0
             ? ` · ${t("row.pipelines", { count: pipelineIds.length })}`
             : ""}
         </Text>
-        {paused && paused.reason !== "manual" ? (
-          <Text fontSize="xs" color="status.error.fg">
-            {t(`row.reason.${paused.reason}`)}
-          </Text>
+        <StatusBadge
+          status={
+            !paused
+              ? "success"
+              : paused.reason === "manual"
+                ? "neutral"
+                : "error"
+          }
+          label={t(paused ? "row.paused" : "row.active")}
+        />
+      </Flex>
+      <Flex
+        align="center"
+        gap="1"
+        ms="auto"
+        justify="flex-end"
+        minW={{ lg: "130px" }}
+      >
+        {failed > 0 ? (
+          <Button
+            variant="outline"
+            size="xs"
+            flexShrink={0}
+            onClick={() => onShowFailed(webhook)}
+          >
+            {t("row.failed", { count: failed })}
+          </Button>
         ) : null}
-      </Stack>
-      {failed > 0 ? (
-        <Button
-          variant="outline"
-          size="xs"
-          flexShrink={0}
-          onClick={() => onShowFailed(webhook)}
-        >
-          {t("row.failed", { count: failed })}
-        </Button>
-      ) : null}
-      {paused ? (
-        <Button
-          size="xs"
-          flexShrink={0}
-          loading={update.isPending}
-          onClick={() => setPaused(false)}
-          aria-label={t("row.resumeLabel", { address })}
-        >
-          {t("row.resume")}
-        </Button>
-      ) : null}
-      <ActionMenu
-        triggerLabel={t("row.actions", { address })}
-        items={[
-          {
-            label: t("row.edit"),
-            icon: FiEdit2,
-            onClick: () => onEdit(webhook),
-          },
-          {
-            label: t("test.action"),
-            icon: FiSend,
-            onClick: handleTest,
-            isDisabled: test.isPending,
-          },
-          paused
-            ? {
-                label: t("row.resume"),
-                icon: FiPlay,
-                onClick: () => setPaused(false),
-              }
-            : {
-                label: t("row.pause"),
-                icon: FiPause,
-                onClick: () => setPaused(true),
-              },
-          {
-            label: t("row.delete"),
-            icon: FiTrash2,
-            onClick: () => onDelete(webhook),
-            isDanger: true,
-          },
-        ]}
-      />
+        {paused ? (
+          <Button
+            size="xs"
+            flexShrink={0}
+            loading={update.isPending}
+            onClick={() => setPaused(false)}
+            aria-label={t("row.resumeLabel", { address })}
+          >
+            {t("row.resume")}
+          </Button>
+        ) : null}
+        <ActionMenu
+          triggerLabel={t("row.actions", { address })}
+          items={[
+            {
+              label: t("row.edit"),
+              icon: FiEdit2,
+              onClick: () => onEdit(webhook),
+            },
+            {
+              label: t("test.action"),
+              icon: FiSend,
+              onClick: handleTest,
+              isDisabled: test.isPending,
+            },
+            paused
+              ? {
+                  label: t("row.resume"),
+                  icon: FiPlay,
+                  onClick: () => setPaused(false),
+                }
+              : {
+                  label: t("row.pause"),
+                  icon: FiPause,
+                  onClick: () => setPaused(true),
+                },
+            {
+              label: t("row.delete"),
+              icon: FiTrash2,
+              onClick: () => onDelete(webhook),
+              isDanger: true,
+            },
+          ]}
+        />
+      </Flex>
     </Flex>
   );
 });

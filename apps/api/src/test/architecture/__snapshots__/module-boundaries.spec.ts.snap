@@ -115,6 +115,10 @@ exports[`module boundaries > tracks service location in application code and raw
     "container .resolve(UpdateEmailTemplateUseCase)",
     "container .resolve(DeleteEmailTemplateUseCase)",
   ],
+  "public-api/application/action/marketplace.action.ts": [
+    "container .resolve(GetMarketplaceModelUseCase)",
+    "container .resolve(ApplyMarketplaceModelUseCase)",
+  ],
   "public-api/application/action/scheduled-messages.action.ts": [
     "container .resolve<IAgentsRepository>(DI_TOKENS.AgentsRepository)",
     "container .resolve<IScheduledMessagesRepository>( DI_TOKENS.ScheduledMessagesRepository, )",
@@ -189,6 +193,10 @@ exports[`module boundaries > tracks service location in application code and raw
   ],
   "public-api/application/service/events-tools.service.ts": [
     "container.resolve<IAccountEventFeedRepository>( DI_TOKENS.AccountEventFeedRepository, )",
+  ],
+  "public-api/application/service/marketplace-tools.service.ts": [
+    "container .resolve(ListMarketplaceModelsUseCase)",
+    "container .resolve(GetMarketplaceModelUseCase)",
   ],
   "public-api/application/service/record-fields.service.ts": [
     "container .resolve(GetRecordCustomFieldsUseCase)",

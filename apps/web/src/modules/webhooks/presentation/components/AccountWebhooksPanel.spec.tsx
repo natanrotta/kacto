@@ -124,7 +124,9 @@ describe("AccountWebhooksPanel", () => {
       await within(dialog).findByLabelText("Vendas · Outbound"),
     );
     await userEvent.click(save);
-    await waitFor(() => expect(accountWebhooks.create).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(accountWebhooks.create).toHaveBeenCalledTimes(1),
+    );
     expect(accountWebhooks.create).toHaveBeenCalledWith({
       url: "https://crm.example.com/hook",
       eventTypes: ["deal.won"],
@@ -373,7 +375,7 @@ describe("AccountWebhooksPanel", () => {
     open();
     await row();
     expect(accountWebhooks.operations).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Ver operação" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Monitoramento" }));
     expect(await screen.findByText("Aguarda a entrega holding")).toBeVisible();
     await userEvent.click(
       screen.getByRole("button", { name: "Ver tentativas" }),

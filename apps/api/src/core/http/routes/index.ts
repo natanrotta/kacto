@@ -6,6 +6,7 @@ import { channelAccess } from "../middlewares/channel-access";
 import { teamRoutes } from "@modules/team/infrastructure/team.routes";
 import { activeAccount, requireFeature } from "../middlewares/account-access";
 import { Router } from "express";
+import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
@@ -27,6 +28,7 @@ import {
 import { contactRoutes } from "@modules/contacts/infrastructure/route/contacts.routes";
 import { tagRoutes } from "@modules/contacts/infrastructure/route/tags.routes";
 import { emailMarketingRoutes } from "@modules/email-marketing/infrastructure/route/email-marketing.routes";
+import { marketplaceRoutes } from "@modules/marketplace/infrastructure/route/marketplace.routes";
 import { deviceRoutes } from "@modules/devices/infrastructure/route/device.routes";
 import { historySyncRoutes } from "@modules/devices/infrastructure/route/history-sync.routes";
 import { conversationRoutes } from "@modules/conversations/infrastructure/route/conversation.routes";
@@ -155,6 +157,14 @@ router.use(
   dealCustomFieldRoutes,
 );
 router.use("/pipeline", requireFeature("PIPELINE"), pipelineRoutes);
+// Any kind opens it; the use cases check the kind of each model.
+router.use(
+  "/marketplace",
+  requireFeature(
+    Object.values(MARKETPLACE_ACCESS).flatMap(({ features }) => features),
+  ),
+  marketplaceRoutes,
+);
 
 // WhatsApp. Every router guards its own routes with the session. The last four
 // hold paths under both /devices/:id and elsewhere, so they mount at the root.

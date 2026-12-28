@@ -62,7 +62,7 @@ describe("SendTestEmailTemplateUseCase", () => {
       tags: { pingo_kind: "test", pingo_template: template.id },
     });
     // The footer's link leads nowhere, and no unsubscribe header is sent.
-    expect(email.html).toMatch(
+    expect("html" in email && email.html).toMatch(
       /^<p>Ana Souza<\/p><a href="https:\/\/cuidda\.digital\/a">Ir<\/a><div [^>]*>Não quer mais receber estes e-mails\? <a href="#"/,
     );
     expect(email.unsubscribeUrl).toBeUndefined();
@@ -70,6 +70,26 @@ describe("SendTestEmailTemplateUseCase", () => {
     const logged = JSON.stringify(logger.info.mock.calls);
     expect(logged).not.toContain("ms_stored_key");
     expect(logged).not.toContain("ana@x.com");
+  });
+
+  it("sends a raw text template as text only", async () => {
+    connections.seed({ accountId: "a" });
+    const template = templates.seed({
+      accountId: "a",
+      format: "TEXT",
+      html: null,
+      text: "Oi, {{contato.nome}}!",
+    });
+    await sut.execute({
+      accountId: "a",
+      userId: "u-1",
+      templateId: template.id,
+    });
+    const { email } = provider.sent[0]!;
+    expect(email).toMatchObject({
+      text: "Oi, Ana Souza!\n\nNão quer mais receber estes e-mails? Descadastre-se: (link de descadastro)\n",
+    });
+    expect(email).not.toHaveProperty("html");
   });
 
   it("is 409 without a connection", async () => {

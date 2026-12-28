@@ -72,8 +72,13 @@ export class ScheduleEmailCampaignUseCase {
       to: "SCHEDULED",
       scheduledAt,
       copy: copyOf(template),
+      templateId: template.id,
     });
-    if (!done) throw emailCampaignInvalidState("SCHEDULED");
+    if (!done) {
+      // It was moved, or its template changed, in the meantime.
+      const { status } = await loadCampaign(this.campaigns, accountId, id);
+      throw emailCampaignInvalidState(status);
+    }
     await this.sendQueue.startAt(id, scheduledAt);
     return (await loadCampaign(this.campaigns, accountId, id)).toJSON();
   }

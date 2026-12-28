@@ -4,18 +4,21 @@ import { useTranslation } from "react-i18next";
 import {
   FiCode,
   FiEye,
+  FiFileText,
   FiMonitor,
   FiSmartphone,
   FiUploadCloud,
   FiWand,
 } from "@/shared/components/icons";
 import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
+import type { EmailFormat } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import type { PreviewDevice } from "./EmailPreview";
 import { EmailVariableMenu } from "./EmailVariableMenu";
 
-export type EditorView = "preview" | "html";
+export type EditorView = "preview" | "body";
 
 interface EmailTemplateToolbarProps {
+  format: EmailFormat;
   view: EditorView;
   onViewChange: (view: EditorView) => void;
   device: PreviewDevice;
@@ -26,8 +29,9 @@ interface EmailTemplateToolbarProps {
   onUpload: (file: File) => void;
 }
 
-/** The e-mail or its HTML, and the tools of each. */
+/** The e-mail or its body (the HTML or the raw text), and the tools of each. */
 export const EmailTemplateToolbar = memo(function EmailTemplateToolbar({
+  format,
   view,
   onViewChange,
   device,
@@ -38,6 +42,7 @@ export const EmailTemplateToolbar = memo(function EmailTemplateToolbar({
   onUpload,
 }: EmailTemplateToolbarProps) {
   const { t } = useTranslation("emailMarketing");
+  const isText = format === "TEXT";
   const fileRef = useRef<HTMLInputElement>(null);
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -63,7 +68,11 @@ export const EmailTemplateToolbar = memo(function EmailTemplateToolbar({
         onChange={onViewChange}
         options={[
           { value: "preview", label: t("editor.preview"), icon: <FiEye /> },
-          { value: "html", label: t("editor.html"), icon: <FiCode /> },
+          {
+            value: "body",
+            label: t(`editor.formats.${format}`),
+            icon: isText ? <FiFileText /> : <FiCode />,
+          },
         ]}
       />
       {view === "preview" ? (
@@ -87,39 +96,45 @@ export const EmailTemplateToolbar = memo(function EmailTemplateToolbar({
       ) : (
         <Flex gap="2">
           <EmailVariableMenu
-            label={t("variables.insertHtml")}
+            label={t(isText ? "variables.insertText" : "variables.insertHtml")}
             onInsert={onInsert}
-            dataCy="email-variable-html"
+            dataCy={isText ? "email-variable-text" : "email-variable-html"}
           />
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={onFormat}
-            disabled={!canFormat}
-            data-cy="email-template-format"
-          >
-            <FiWand />
-            {t("editor.format")}
-          </Button>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => fileRef.current?.click()}
-          >
-            <FiUploadCloud />
-            {t("editor.uploadShort")}
-          </Button>
+          {isText ? null : (
+            <>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={onFormat}
+                disabled={!canFormat}
+                data-cy="email-template-format"
+              >
+                <FiWand />
+                {t("editor.format")}
+              </Button>
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => fileRef.current?.click()}
+              >
+                <FiUploadCloud />
+                {t("editor.uploadShort")}
+              </Button>
+            </>
+          )}
         </Flex>
       )}
-      <chakra.input
-        ref={fileRef}
-        type="file"
-        accept=".html,.htm,text/html"
-        display="none"
-        onChange={handleFile}
-        aria-label={t("editor.upload")}
-        data-cy="email-template-upload"
-      />
+      {isText ? null : (
+        <chakra.input
+          ref={fileRef}
+          type="file"
+          accept=".html,.htm,text/html"
+          display="none"
+          onChange={handleFile}
+          aria-label={t("editor.upload")}
+          data-cy="email-template-upload"
+        />
+      )}
     </Flex>
   );
 });

@@ -20,6 +20,8 @@ import {
 export interface CreateAgentInput extends CreateAgentDTO {
   accountId: string;
   userId: string;
+  /** Nothing wakes it until a person turns its queue on. */
+  startsPaused?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export class CreateAgentUseCase {
   async execute({
     accountId,
     userId,
+    startsPaused,
     ...input
   }: CreateAgentInput): Promise<AgentSavedResponseDTO> {
     assertPolicyAllowed(input.policy);
@@ -64,6 +67,7 @@ export class CreateAgentUseCase {
       accountId,
       key: await this.freeKey(accountId, base),
       source: "dashboard",
+      queuePaused: startsPaused,
     });
     let secret: string | undefined;
     if (input.responseWebhookUrl) {

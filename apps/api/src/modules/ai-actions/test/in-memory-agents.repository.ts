@@ -38,6 +38,7 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
       hearsSince: new Date(Date.UTC(2026, 11, 1, 10)),
       queuePaused: null,
       confirmsDone: false,
+      instructions: null,
       createdAt: new Date(Date.UTC(2026, 11, 1, 10, 0, this.rows.size)),
       deletedAt: null,
       ...overrides,
@@ -88,12 +89,17 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
     if (this.live(data.accountId).some((row) => row.key === data.key)) {
       throw new ConflictError("Unique constraint violation");
     }
-    const { hears, reach, confirmsDone, ...rest } = data;
+    const { hears, reach, confirmsDone, instructions, queuePaused, ...rest } =
+      data;
     return this.seed({
       ...rest,
       ...(hears && { hears }),
       ...(reach && { reach }),
       ...(confirmsDone !== undefined && { confirmsDone }),
+      ...(instructions !== undefined && { instructions }),
+      ...(queuePaused && {
+        queuePaused: { at: new Date(), reason: "manual" as const },
+      }),
       id: randomUUID(),
     });
   }
@@ -135,7 +141,12 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
   async softDelete(accountId: string, id: string): Promise<boolean> {
     const row = this.live(accountId).find((item) => item.id === id);
     if (!row) return false;
-    this.rows.set(id, { ...row, deletedAt: new Date(), active: false });
+    this.rows.set(id, {
+      ...row,
+      deletedAt: new Date(),
+      active: false,
+      instructions: null,
+    });
     return true;
   }
 

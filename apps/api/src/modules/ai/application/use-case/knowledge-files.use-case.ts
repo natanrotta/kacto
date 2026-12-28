@@ -20,8 +20,8 @@ export class KnowledgeFilesUseCase {
     @inject(DI_TOKENS.LoggerProvider) private readonly logger: ILoggerProvider,
   ) {}
 
-  list(accountId: string, page: number) {
-    return this.files.list(accountId, page);
+  list(accountId: string, page: number, search?: string) {
+    return this.files.list(accountId, page, search);
   }
 
   async search(accountId: string, query: string) {

@@ -18,7 +18,9 @@ import { PrismaEmailTemplatesRepository } from "./prisma-email-templates.reposit
 
 const copy = {
   subject: "Oi, tudo bem?",
+  format: "HTML" as const,
   html: '<p>Oi</p><a href="https://cuidda.digital">Ir</a>',
+  text: null,
 };
 
 describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
@@ -53,6 +55,8 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
   ): CreateEmailCampaignData => ({
     name: "Campanha",
     templateId,
+    fromName: null,
+    replyTo: null,
     status: "DRAFT",
     copy: null,
     scheduledAt: null,
@@ -96,6 +100,79 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
         },
       }),
     ).rejects.toThrow();
+    // Two bodies are refused in any status, a draft too.
+    await expect(
+      prisma.email_campaign.create({
+        data: {
+          account_id: accountId,
+          name: "x",
+          template_id: templateId,
+          html: "h",
+          text: "t",
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("keeps a raw text copy and the campaign's own sender, and hands both to the send", async () => {
+    const text = "Oi, {{contato.primeiro_nome}}";
+    const template = await templates.create(accountId, {
+      name: "Texto",
+      subject: "Oi",
+      format: "TEXT",
+      html: null,
+      text,
+    });
+    const recipients = await contacts(1);
+    const draft = await campaigns.create(
+      accountId,
+      base({ templateId: template.id, fromName: "Bia", recipients }),
+    );
+    expect(draft.toJSON()).toMatchObject({
+      format: "TEXT",
+      fromName: "Bia",
+      replyTo: null,
+      metrics: { opened: null, clicked: null },
+    });
+    const edited = await campaigns.update(accountId, draft.id, ["DRAFT"], {
+      fromName: null,
+      replyTo: "bia@cuidda.digital",
+    });
+    expect(edited?.toJSON()).toMatchObject({
+      fromName: null,
+      replyTo: "bia@cuidda.digital",
+    });
+    const rawCopy = {
+      subject: "Oi",
+      format: "TEXT" as const,
+      html: null,
+      text,
+    };
+    const start = {
+      from: ["DRAFT" as const],
+      to: "SENDING" as const,
+      copy: rawCopy,
+      startedAt: new Date(),
+    };
+    // The copy of a template it no longer has is not written.
+    expect(
+      await campaigns.transition(accountId, draft.id, { ...start, templateId }),
+    ).toBe(false);
+    expect(
+      await campaigns.transition(accountId, draft.id, {
+        ...start,
+        templateId: template.id,
+      }),
+    ).toBe(true);
+    expect(await sends.sendingCampaignsInternal(accountId)).toEqual([
+      {
+        id: draft.id,
+        name: "Campanha",
+        fromName: null,
+        replyTo: "bia@cuidda.digital",
+        copy: rawCopy,
+      },
+    ]);
   });
 
   it("cancels a draft, which never had a copy", async () => {

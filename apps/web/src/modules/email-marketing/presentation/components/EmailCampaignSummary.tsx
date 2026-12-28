@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { FiChevronRight } from "@/shared/components/icons";
 import type { EmailCampaignDetail } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailMissingVariables } from "@/modules/email-marketing/presentation/components/EmailMissingVariables";
+import { EmailPlaceholders } from "@/modules/email-marketing/presentation/components/EmailPlaceholders";
 import { useEmailQuota } from "@/modules/email-marketing/presentation/hooks/useEmailCampaigns";
+import { useEmailTemplate } from "@/modules/email-marketing/presentation/hooks/useEmailTemplates";
 import { campaignSubtitle } from "@/modules/email-marketing/presentation/utils/campaignDisplay";
 import {
   formatRate,
@@ -23,11 +25,13 @@ const DOTS = {
 interface MetricProps {
   metric: keyof typeof DOTS;
   label: string;
-  value: number;
+  /** `null`: not measured, as the opens of raw text. */
+  value: number | null;
   detail: string;
 }
 
 function Metric({ metric, label, value, detail }: MetricProps) {
+  const { t } = useTranslation("emailMarketing");
   return (
     <Flex direction="column" gap="0.5" px="5" py="4" minW={0} data-cy={`email-metric-${metric}`}>
       <Flex align="center" gap="2">
@@ -37,10 +41,10 @@ function Metric({ metric, label, value, detail }: MetricProps) {
         </Text>
       </Flex>
       <Text fontSize="2xl" fontWeight="600" fontVariantNumeric="tabular-nums">
-        {value}
+        {value ?? "—"}
       </Text>
       <Text fontSize="xs" color="text.muted" truncate>
-        {detail}
+        {value === null ? t("detail.metrics.notMeasured") : detail}
       </Text>
     </Flex>
   );
@@ -59,6 +63,12 @@ export function EmailCampaignSummary({
 }: EmailCampaignSummaryProps) {
   const { t } = useTranslation("emailMarketing");
   const { data: quota } = useEmailQuota();
+  // A draft sends its template as it is on the day; the others have a copy.
+  const { data: template } = useEmailTemplate(
+    campaign.status === "DRAFT" && !campaign.templateDeleted
+      ? campaign.templateId
+      : undefined,
+  );
   const { metrics } = campaign;
   const { rates } = metrics;
   const problems = problemsOf(metrics);
@@ -81,6 +91,7 @@ export function EmailCampaignSummary({
         </Text>
       ) : null}
 
+      <EmailPlaceholders template={template} />
       <EmailMissingVariables missing={campaign.missingVariables} />
 
       <SimpleGrid
@@ -174,6 +185,19 @@ export function EmailCampaignSummary({
               ? t("detail.templateDeleted", { name: campaign.templateName })
               : campaign.templateName}
           </ContentRow>
+          <ContentRow label={t("editor.formatLabel")}>
+            {t(`editor.formats.${campaign.format}`)}
+          </ContentRow>
+          {campaign.fromName ? (
+            <ContentRow label={t("connection.fromName")}>
+              {campaign.fromName}
+            </ContentRow>
+          ) : null}
+          {campaign.replyTo ? (
+            <ContentRow label={t("connection.replyTo")}>
+              {campaign.replyTo}
+            </ContentRow>
+          ) : null}
           <ContentRow label={t("editor.subject")} isLast>
             {campaign.subject ?? t("detail.subjectOnStart")}
           </ContentRow>

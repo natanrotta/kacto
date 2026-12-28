@@ -257,6 +257,29 @@ export class PrismaContactsRepository implements IContactsRepository {
     }
   }
 
+  async findAvatarSources(
+    accountId: string,
+    ids: string[],
+    channels: DeviceType[],
+  ) {
+    // Every private chat of a contact reads the same photo. Pick one live
+    // chat deterministically, for the entire result page in a single query.
+    try {
+      return await prisma.$queryRaw<
+        { contactId: string; chatId: string; key: string }[]
+      >`
+        SELECT DISTINCT ON (c.id) c.id AS "contactId", ch.id AS "chatId", c.avatar_key AS key
+        FROM contact c
+        JOIN chat ch ON ch.contact_id = c.id AND ch.account_id = c.account_id
+        WHERE c.account_id = ${accountId} AND c.id = ANY(${ids}::text[])
+          AND c.deleted_at IS NULL AND c.avatar_key IS NOT NULL AND c.avatar_checked_at IS NOT NULL
+          AND ch.deleted_at IS NULL AND NOT ch.is_group AND ch.type::text = ANY(${channels}::text[])
+        ORDER BY c.id, ch.id`;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async findById(accountId: string, id: string): Promise<Contact | null> {
     try {
       const row = await prisma.contact.findFirst({

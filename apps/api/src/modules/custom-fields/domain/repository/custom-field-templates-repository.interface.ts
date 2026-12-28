@@ -33,6 +33,15 @@ export interface TemplateSave {
   isRollout: boolean;
 }
 
+/** What another module needs to know of a template to fit in one more. */
+export interface CustomFieldTemplateSummary {
+  id: string;
+  name: string;
+  appliesToContacts: boolean;
+  appliesToDeals: boolean;
+  isArchived: boolean;
+}
+
 /** A name is one live template's per account, whatever its case (409
  *  `CUSTOM_FIELD_TEMPLATE_NAME_TAKEN`). Writes hold the account, so its limits
  *  (templates, and how many apply by themselves to each kind of record) hold
@@ -40,6 +49,12 @@ export interface TemplateSave {
 export interface ICustomFieldTemplatesRepository {
   /** The live ones, by name, the archived ones too. */
   list(accountId: string): Promise<CustomFieldTemplate[]>;
+  /** The same ones without their fields. Joins an ambient transaction;
+   *  `forWrite` holds the account in it, so what it says is true to its end. */
+  summaries(
+    accountId: string,
+    options?: { forWrite?: boolean },
+  ): Promise<CustomFieldTemplateSummary[]>;
   /** The live ones of the ids given. */
   findByIds(accountId: string, ids: string[]): Promise<CustomFieldTemplate[]>;
   usage(accountId: string, id: string): Promise<CustomFieldTemplateUsage>;

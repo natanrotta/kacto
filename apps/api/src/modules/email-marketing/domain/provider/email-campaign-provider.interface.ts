@@ -23,20 +23,20 @@ export interface ProviderUsage {
   resetsAt: Date | null;
 }
 
-export interface OutgoingEmail {
+/** Its body is one of the two: with `text`, it goes out as raw text only. */
+export type OutgoingEmail = ({ html: string } | { text: string }) & {
   fromName: string;
   fromEmail: string;
   to: string;
   replyTo: string | null;
   subject: string;
-  html: string;
   /** Names and values: letters, digits, `_` and `-` only. */
   tags: Record<string, string>;
   idempotencyKey: string;
   /** The person's one-click unsubscribe link: sent as `List-Unsubscribe`
    *  and `List-Unsubscribe-Post` (RFC 8058). Absent in a test send. */
   unsubscribeUrl?: string;
-}
+};
 
 /** A webhook to create: MillionSend signs its deliveries with `signingSecret`
  *  (`whsec_` + base64). */

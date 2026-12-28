@@ -9,6 +9,7 @@ export { useCanManageTemplates } from "@/modules/custom-fields/presentation/hook
 export { useNewRecordFields } from "@/modules/custom-fields/presentation/hooks/useNewRecordFields";
 export { useRecordFieldsForm } from "@/modules/custom-fields/presentation/hooks/useRecordFieldsForm";
 export { FIELD_TYPE_ICONS } from "@/modules/custom-fields/presentation/utils/fieldTypes";
+export { templatePath } from "@/modules/custom-fields/presentation/utils/templatePath";
 export { displayValue } from "@/modules/custom-fields/presentation/utils/fieldValue";
 export type {
   CustomField,

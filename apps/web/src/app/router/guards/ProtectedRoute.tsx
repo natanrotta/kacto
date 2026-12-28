@@ -2,7 +2,11 @@ import {
   FeatureContext,
   TagOptionsContext,
 } from "@/core/access/FeatureContext";
-import { activeNavigationIndex, navigationFor } from "@/app/layout/navigation";
+import {
+  accountModuleFor,
+  activeNavigationIndex,
+  navigationFor,
+} from "@/app/layout/navigation";
 import type { PropsWithChildren } from "react";
 import { matchPath, Navigate, useLocation } from "react-router-dom";
 import { Invitation } from "@/modules/team/presentation/Invitation";
@@ -39,9 +43,11 @@ export function ProtectedRoute({ children }: PropsWithChildren) {
     return <Navigate replace to={ROUTE_PATHS.settings} />;
   }
   const available = navigationFor(user?.active);
+  const module = accountModuleFor(location.pathname);
   if (
-    activeNavigationIndex(location.pathname) >= 0 &&
-    activeNavigationIndex(location.pathname, available) < 0
+    (module && user?.active && !user.active.features.includes(module)) ||
+    (activeNavigationIndex(location.pathname) >= 0 &&
+      activeNavigationIndex(location.pathname, available) < 0)
   )
     return <Navigate replace to={available[0]?.to ?? ROUTE_PATHS.settings} />;
   return (

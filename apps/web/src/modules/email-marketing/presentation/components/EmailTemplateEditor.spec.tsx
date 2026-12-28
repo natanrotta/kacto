@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@pingo/shared-types";
 import { AppError } from "@/core/errors/AppError";
-import { makeContact } from "@/test/factories";
+import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
@@ -58,15 +58,7 @@ vi.mock("@/shared/components/ui/CodeView", () => ({
 const { EmailTemplateEditor } = await import("./EmailTemplateEditor");
 const { emailTemplates } = repositories;
 
-const TEMPLATE: EmailTemplate = {
-  id: "t-1",
-  name: "Boas-vindas",
-  subject: "Oi {{contato.primeiro_nome}}",
-  html: "<p>Oi </p>",
-  campaignCount: 0,
-  createdAt: "2026-12-01T10:00:00.000Z",
-  updatedAt: "2026-12-01T10:00:00.000Z",
-};
+const TEMPLATE = makeEmailTemplate();
 
 const render = async (template: EmailTemplate | null = null) => {
   const view = renderWithProviders(
@@ -121,7 +113,7 @@ describe("EmailTemplateEditor", () => {
       nextCursor: null,
       total: 1,
     });
-    await render({ ...TEMPLATE, html: "<p>{{contato.nome}} · {{contato.cargo}}</p>" });
+    await render(makeEmailTemplate({ html: "<p>{{contato.nome}} · {{contato.cargo}}</p>" }));
     expect(screen.getByText("Oi Natan")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Dados de: Você" }));
     await userEvent.click(await screen.findByRole("option", { name: /Ana Souza/ }));
@@ -158,7 +150,7 @@ describe("EmailTemplateEditor", () => {
   });
 
   it("shows the preview with the HTML and the unsubscribe footer", async () => {
-    await render({ ...TEMPLATE, html: "<p>Oi {{contato.primeiro_nome}}</p>" });
+    await render(makeEmailTemplate({ html: "<p>Oi {{contato.primeiro_nome}}</p>" }));
     // The footer every campaign e-mail gets (its link leads nowhere here).
     const srcdoc = screen.getByTitle("Pré-visualização").getAttribute("srcdoc");
     expect(srcdoc).toMatch(/^<p>Oi Natan<\/p><div [^>]*>Não quer mais receber estes e-mails\? <a href="#"/);
@@ -172,7 +164,7 @@ describe("EmailTemplateEditor", () => {
   });
 
   it("shows the saved HTML formatted, without counting it as a change", async () => {
-    await render({ ...TEMPLATE, html: "<div><p>Oi</p></div>" });
+    await render(makeEmailTemplate({ html: "<div><p>Oi</p></div>" }));
     await showHtml();
     expect(htmlField().value).toBe("<div>\n  <p>Oi</p>\n</div>");
     expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
@@ -307,5 +299,97 @@ describe("EmailTemplateEditor", () => {
     expect(
       await screen.findByText("O HTML tem elementos aninhados demais."),
     ).toBeInTheDocument();
+  });
+
+  describe("in raw text", () => {
+    const TEXT = makeEmailTemplate({
+      format: "TEXT",
+      html: null,
+      text: "Oi, {{contato.primeiro_nome}}!\n\n<b>Tudo bem?",
+    });
+    const textField = () => screen.getByLabelText<HTMLTextAreaElement>("Texto do e-mail");
+    const showText = () => userEvent.click(screen.getByRole("radio", { name: "Texto" }));
+
+    it("creates it, with no HTML", async () => {
+      await render();
+      await userEvent.type(screen.getByLabelText("Nome"), "Papo");
+      await userEvent.type(screen.getByLabelText("Assunto"), "Uma dúvida");
+      await userEvent.click(screen.getByRole("radio", { name: "Texto" }));
+      expect(screen.queryByLabelText("Código HTML")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Formatar" })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Enviar arquivo .html")).not.toBeInTheDocument();
+      fireEvent.change(textField(), { target: { value: "Oi!\n\nTudo bem?" } });
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      await waitFor(() =>
+        expect(emailTemplates.create).toHaveBeenCalledWith({
+          name: "Papo",
+          subject: "Uma dúvida",
+          text: "Oi!\n\nTudo bem?",
+        }),
+      );
+    });
+
+    it("keeps what was written in each format while choosing", async () => {
+      await render();
+      fireEvent.change(htmlField(), { target: { value: "<p>Oi</p>" } });
+      await userEvent.click(screen.getByRole("radio", { name: "Texto" }));
+      expect(textField().value).toBe("");
+      const [format] = screen.getAllByRole("radio", { name: "HTML" });
+      await userEvent.click(format!);
+      expect(htmlField().value).toBe("<p>Oi</p>");
+    });
+
+    it("shows the format of a saved one, which does not change", async () => {
+      await render(TEXT);
+      expect(screen.queryByRole("radiogroup", { name: "Formato" })).not.toBeInTheDocument();
+      expect(screen.getByText(/As aberturas não são medidas\./)).toBeInTheDocument();
+    });
+
+    it("previews it as text: its breaks, no tag read, and how to leave", async () => {
+      await render(TEXT);
+      const preview = screen.getByRole("document", { name: "Pré-visualização" });
+      expect(preview.textContent).toMatch(
+        /^Oi, Natan!\n\n<b>Tudo bem\?\n\n[\s\S]*\(link de descadastro\)/,
+      );
+      expect(preview.querySelector("b")).toBeNull();
+      expect(screen.queryByTitle("Pré-visualização")).not.toBeInTheDocument();
+    });
+
+    it("inserts a variable where the cursor is", async () => {
+      await render(TEXT);
+      await showText();
+      textField().setSelectionRange(0, 2);
+      await userEvent.click(screen.getByRole("button", { name: "Inserir variável no texto" }));
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Telefone" }));
+      expect(textField().value).toBe(
+        "{{contato.telefone}}, {{contato.primeiro_nome}}!\n\n<b>Tudo bem?",
+      );
+    });
+
+    it("says on the text what is wrong with it, and saves nothing", async () => {
+      await render(TEXT);
+      await showText();
+      fireEvent.change(textField(), { target: { value: "Oi {{contato.cargo}}" } });
+      await userEvent.click(screen.getByRole("radio", { name: "Prévia" }));
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      // Back to where it is written.
+      expect(
+        await screen.findByText(/^Variável desconhecida: contato\.cargo\./),
+      ).toBeInTheDocument();
+      expect(textField()).toHaveAttribute("aria-invalid", "true");
+      expect(emailTemplates.update).not.toHaveBeenCalled();
+    });
+
+    it("counts the characters against the limit", async () => {
+      await render(TEXT);
+      await showText();
+      fireEvent.change(textField(), { target: { value: "x".repeat(20_001) } });
+      expect(screen.getByText("20.001 de 20.000")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      expect(
+        await screen.findByText("O texto passa de 20.000 caracteres."),
+      ).toBeInTheDocument();
+      expect(emailTemplates.update).not.toHaveBeenCalled();
+    });
   });
 });

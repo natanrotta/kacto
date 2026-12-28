@@ -36,3 +36,4 @@ export * from "./features.js";
 export * from "./bulk.js";
 export * from "./knowledge.js";
 export * from "./home.js";
+export * from "./marketplace.js";

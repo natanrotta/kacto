@@ -1,3 +1,4 @@
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
 import { useState } from "react";
 import {
@@ -28,11 +29,14 @@ import {
 import { ActionMenu } from "@/shared/components/ui/ActionMenu";
 import { DeleteTemplateDialog } from "./DeleteTemplateDialog";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
-import { EmptyState } from "@/shared/components/ui/EmptyState";
+import {
+  EmptyState,
+  SearchEmptyState,
+} from "@/shared/components/ui/EmptyState";
 import { Panel } from "@/shared/components/ui/Panel";
 import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { searchTemplates } from "../utils/templateSearch";
-import { FilterBar } from "@/shared/components/ui/FilterBar";
+import { PanelToolbar } from "@/shared/components/ui/PanelToolbar";
 import { ToneTile } from "@/shared/components/ui/ToneTile";
 import { useNotify } from "@/shared/hooks/useNotify";
 
@@ -64,20 +68,17 @@ export function TemplatesPanel() {
   const [search, setSearch] = useState("");
   const visible = searchTemplates(templates, search);
 
-  const newTemplate = (
-    <Button asChild size="sm" data-cy="custom-template-new">
-      <RouterLink to={templatePath(null)}>
-        <FiPlus aria-hidden />
-        {t("panel.new")}
-      </RouterLink>
-    </Button>
-  );
   return (
     <>
-      <Panel
-        title={templates.length ? t("panel.title") : undefined}
-        actions={newTemplate}
-      >
+      <SettingsHeader section="custom-fields">
+        <Button asChild size="sm" data-cy="custom-template-new">
+          <RouterLink to={templatePath(null)}>
+            <FiPlus aria-hidden />
+            {t("panel.new")}
+          </RouterLink>
+        </Button>
+      </SettingsHeader>
+      <Panel>
         {query.isError ? (
           <Box p="5">
             <RetryNotice
@@ -94,31 +95,23 @@ export function TemplatesPanel() {
             <Skeleton h="12" />
           </Stack>
         ) : templates.length === 0 ? (
-          <Stack gap="0" align="center" pb="8">
-            <EmptyState
-              icon={FiLayoutTemplate}
-              size="sm"
-              title={t("panel.empty.title")}
-              description={t("panel.empty.description")}
-            />
-            <Box mt="-4">{newTemplate}</Box>
-          </Stack>
+          <EmptyState
+            icon={FiLayoutTemplate}
+            title={t("panel.empty.title")}
+            description={t("panel.empty.description")}
+          />
         ) : (
           <>
-            {templates.length > 1 || search ? (
-              <Box p="3" borderBottomWidth="1px" borderColor="border.subtle">
-                <FilterBar
-                  size="sm"
-                  searchValue={search}
-                  onSearchChange={setSearch}
-                  searchPlaceholder={t("record.search")}
-                />
-              </Box>
-            ) : null}
+            <PanelToolbar
+              searchValue={search}
+              onSearchChange={setSearch}
+              searchPlaceholder={t("record.search")}
+            />
             {!visible.length ? (
-              <Text color="text.muted" fontSize="sm" textAlign="center" py="8">
-                {t("panel.noResults")}
-              </Text>
+              <SearchEmptyState
+                title={t("panel.noResults")}
+                onClear={() => setSearch("")}
+              />
             ) : null}
             <Box as="ul" listStyleType="none" data-cy="custom-templates">
               {visible.map((template, index) => (

@@ -5,7 +5,7 @@ import {
   useUpdateAiNoticeSettings,
   type AiNoticeSettings,
 } from "@/modules/ai-actions";
-import { SettingsSection } from "@/modules/settings/presentation/components/SettingsSection";
+import { ApprovalStep } from "@/modules/settings/presentation/components/ApprovalStep";
 
 const TOGGLES = ["approvalsOn", "handoffsOn"] as const;
 
@@ -21,7 +21,9 @@ export function NoticeTogglesSection({ settings }: NoticeTogglesSectionProps) {
   const hasPhone = settings.phone !== null;
 
   return (
-    <SettingsSection
+    <ApprovalStep
+      step={3}
+      state={hasPhone ? "current" : "locked"}
       title={t("approvals.toggles.title")}
       description={t(
         hasPhone
@@ -29,32 +31,24 @@ export function NoticeTogglesSection({ settings }: NoticeTogglesSectionProps) {
           : "approvals.toggles.needsPhone",
       )}
     >
-      <Box
-        borderWidth="1px"
-        borderColor="border.subtle"
-        borderRadius="xl"
-        px="4"
-        py="1"
-      >
-        {TOGGLES.map((key, index) => (
-          <Box
-            key={key}
-            py="3"
-            borderTopWidth={index === 0 ? 0 : "1px"}
-            borderColor="border.subtle"
-          >
-            <SwitchRow
-              isFlush
-              label={t(`approvals.toggles.${key}.label`)}
-              hint={t(`approvals.toggles.${key}.description`)}
-              checked={settings[key]}
-              isDisabled={!hasPhone || update.isPending}
-              onChange={(checked) => update.mutate({ [key]: checked })}
-              dataCy={`approvals-toggle-${key}`}
-            />
-          </Box>
-        ))}
-      </Box>
-    </SettingsSection>
+      {TOGGLES.map((key, index) => (
+        <Box
+          key={key}
+          py="3"
+          borderTopWidth={index === 0 ? 0 : "1px"}
+          borderColor="border.subtle"
+        >
+          <SwitchRow
+            isFlush
+            label={t(`approvals.toggles.${key}.label`)}
+            hint={t(`approvals.toggles.${key}.description`)}
+            checked={settings[key]}
+            isDisabled={update.isPending}
+            onChange={(checked) => update.mutate({ [key]: checked })}
+            dataCy={`approvals-toggle-${key}`}
+          />
+        </Box>
+      ))}
+    </ApprovalStep>
   );
 }

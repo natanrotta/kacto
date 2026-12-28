@@ -8,6 +8,10 @@ import type {
   EmailCampaignAction,
 } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import {
+  fromNameProblem,
+  replyToProblem,
+} from "@/modules/email-marketing/presentation/utils/connectionForm";
+import {
   fromScheduledAt,
   scheduleProblem,
   toScheduledAt,
@@ -35,6 +39,9 @@ export type AudienceSelection =
 export interface NewCampaignState {
   name: string;
   templateId: string;
+  /** Its own sender; blank, the connection's. */
+  fromName: string;
+  replyTo: string;
   when: "now" | "schedule";
   schedule: ScheduleInput;
   filter: AudienceFilter;
@@ -44,6 +51,8 @@ export interface NewCampaignState {
 export const emptyCampaign = (schedule: ScheduleInput): NewCampaignState => ({
   name: "",
   templateId: "",
+  fromName: "",
+  replyTo: "",
   when: "now",
   schedule,
   filter: {
@@ -56,6 +65,8 @@ export const emptyCampaign = (schedule: ScheduleInput): NewCampaignState => ({
 });
 
 export type NewCampaignError =
+  | "fromNameChars"
+  | "replyToInvalid"
   | "nameRequired"
   | "templateRequired"
   | "contactsRequired"
@@ -67,19 +78,27 @@ export type NewCampaignError =
 export const selectedCount = (selection: AudienceSelection) =>
   selection.mode === "ids" ? selection.ids.length : selection.total;
 
+export type NewCampaignField =
+  | "name"
+  | "template"
+  | "fromName"
+  | "replyTo"
+  | "schedule"
+  | "contacts";
+
 /** What keeps the step from going on, by field. A draft needs the first two
  *  steps but no schedule. */
 export function stepErrors(
   state: NewCampaignState,
   step: NewCampaignStep,
   now = new Date(),
-): Partial<Record<"name" | "template" | "schedule" | "contacts", NewCampaignError>> {
-  const errors: Partial<
-    Record<"name" | "template" | "schedule" | "contacts", NewCampaignError>
-  > = {};
+): Partial<Record<NewCampaignField, NewCampaignError>> {
+  const errors: Partial<Record<NewCampaignField, NewCampaignError>> = {};
   if (step === "config") {
     if (!state.name.trim()) errors.name = "nameRequired";
     if (!state.templateId) errors.template = "templateRequired";
+    if (fromNameProblem(state.fromName)) errors.fromName = "fromNameChars";
+    if (replyToProblem(state.replyTo)) errors.replyTo = "replyToInvalid";
     if (state.when === "schedule") {
       const problem = scheduleProblem(state.schedule, now);
       if (problem) errors.schedule = `schedule_${problem}`;
@@ -120,11 +139,15 @@ export function toCreateRequest(
   action: EmailCampaignAction,
 ): CreateEmailCampaignInput {
   const scheduledAt = action === "schedule" ? toScheduledAt(state.schedule) : null;
+  const fromName = state.fromName.trim();
+  const replyTo = state.replyTo.trim();
   return {
     name: state.name.trim(),
     templateId: state.templateId,
     audience: toAudience(state),
     action,
+    ...(fromName ? { fromName } : {}),
+    ...(replyTo ? { replyTo } : {}),
     ...(scheduledAt ? { scheduledAt } : {}),
   };
 }

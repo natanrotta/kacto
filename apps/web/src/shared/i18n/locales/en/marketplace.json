@@ -1,0 +1,278 @@
+{
+  "page": {
+    "title": "Marketplace",
+    "search": "Search models",
+    "kinds": "Modules",
+    "all": "All",
+    "catalog": "All models",
+    "library": "Installed models",
+    "explore": "Explore",
+    "installed": "Installed",
+    "modelCount_one": "{{count}} model",
+    "modelCount_other": "{{count}} models",
+    "modelCount_zero": "{{count}} models"
+  },
+  "kinds": {
+    "kits": "Kits by process",
+    "pipeline": "Pipelines",
+    "customFields": "Custom fields",
+    "lostReasons": "Lost reasons",
+    "tags": "Tags",
+    "emails": "E-mails",
+    "agents": "Agents"
+  },
+  "areas": {
+    "all": "All categories",
+    "sales": "Sales",
+    "service": "Support",
+    "postSale": "Post-sale",
+    "marketing": "Marketing",
+    "operations": "Operations",
+    "segment": "By industry"
+  },
+  "records": {
+    "contact": "For contacts",
+    "deal": "For deals"
+  },
+  "card": {
+    "open": "Open {{name}}",
+    "applied": "Applied on {{date}}",
+    "appliedBy": "Applied on {{date}} by {{name}}",
+    "preview": "Preview",
+    "install": "Install",
+    "installModel": "Install {{name}}",
+    "installed": "Installed",
+    "details": "View details"
+  },
+  "modal": {
+    "title": "Model",
+    "choose": "Choose what to add to your account",
+    "applied": "Installation complete",
+    "reuseHint": "What you already have is used as it is, unchanged.",
+    "apply": "Apply",
+    "close": "Close",
+    "nothingNew": "Model installed using existing items in your account",
+    "seePipeline": "Open pipeline",
+    "seeFields": "Open field template",
+    "seeTags": "See tags",
+    "seeEmail": "Edit e-mail",
+    "seeEmails": "See e-mails",
+    "newCampaign": "Create a campaign with this e-mail",
+    "seeAgent": "Open agent",
+    "all": "Select all",
+    "none": "Clear all",
+    "allOf": "Select all: {{section}}",
+    "noneOf": "Clear all: {{section}}",
+    "preview": "Preview",
+    "setup": "Configure installation",
+    "backToSetup": "Back to setup",
+    "included": "Model contents",
+    "selected_one": "{{count}} item selected",
+    "selected_other": "{{count}} items selected"
+  },
+  "pipeline": {
+    "name": "Pipeline name",
+    "group": "Group",
+    "stages": "Stages",
+    "nameTaken": "There is already a pipeline with this name.",
+    "serviceHint": "In support, won means solved, and lost means closed without a solution.",
+    "defaultGroup": "Default group",
+    "groupError": "Could not load groups."
+  },
+  "fields": {
+    "name": "Template name",
+    "nameTaken": "There is already a field template with this name.",
+    "list": "Fields",
+    "sensitive": "This model asks for sensitive data. Keep only what you need and limit who can see it.",
+    "sensitiveInside_one": "{{names}} asks for sensitive data. Keep only what you need and limit who can see it.",
+    "sensitiveInside_other": "{{names}} ask for sensitive data. Keep only what you need and limit who can see it.",
+    "archived": "It is archived: bring it back in Settings to use it.",
+    "kitHint": "The fields are ready for you to link to the contacts and deals you want.",
+    "room_zero": "No more field templates fit in your account: the limit is {{limit}} in use.",
+    "room_one": "{{count}} more field template fits in your account: the limit is {{limit}} in use.",
+    "room_other": "{{count}} more field templates fit in your account: the limit is {{limit}} in use.",
+    "over_zero": "Your account already has {{limit}} field templates in use, which is the limit. Archive or delete one in Settings to apply these.",
+    "over_one": "Only {{count}} more field template fits in your account: the limit is {{limit}} in use. Clear the others.",
+    "over_other": "Only {{count}} more field templates fit in your account: the limit is {{limit}} in use. Clear the others.",
+    "over_kit_zero": "Your account already has {{limit}} field templates in use, which is the limit. Clear the ones here, or archive one in Settings.",
+    "autoLink": {
+      "contact": "Link to every new contact",
+      "deal": "Link to every new deal",
+      "hint_zero": "All {{limit}} places of the account are in use. Free one in Settings.",
+      "hint_one": "It applies to the whole account, and existing records stay as they are. {{count}} of {{limit}} places left.",
+      "hint_other": "It applies to the whole account, and existing records stay as they are. {{count}} of {{limit}} places left."
+    }
+  },
+  "emails": {
+    "format": "Format",
+    "intent": "Purpose",
+    "shapes": {
+      "all": "All formats",
+      "series": "Series",
+      "TEXT": "Plain text",
+      "HTML": "HTML"
+    },
+    "series": "Series",
+    "shapeHelp": {
+      "series": "Several e-mails in order, with the suggested day of each.",
+      "TEXT": "Like an e-mail typed by hand. Opens are not measured.",
+      "HTML": "With a layout, buttons and room for images."
+    },
+    "intents": {
+      "all": "All purposes",
+      "capture": "First contact",
+      "question": "Raise a question",
+      "attract": "Attract",
+      "sell": "Sell",
+      "dates": "Dates and offers",
+      "event": "Events",
+      "resume": "Win back",
+      "care": "Relationship",
+      "feedback": "Ask for feedback",
+      "notice": "Notices"
+    },
+    "length_one": "{{count}} e-mail over {{days}} days",
+    "length_other": "{{count}} e-mails over {{days}} days",
+    "name": "Template name",
+    "subject": "Subject",
+    "start": "At the start",
+    "day": "Day {{day}}",
+    "preview": "Preview of {{name}}",
+    "see": "See e-mail",
+    "seeOne": "See {{name}}",
+    "hide": "Close",
+    "hideOne": "Close {{name}}",
+    "hint": "Replace the texts between square brackets and the links before you send it.",
+    "seriesHint": "The days are a suggestion: the sequence is not sent by itself. Create a campaign for each e-mail.",
+    "nameTaken": "An email template with this name already exists."
+  },
+  "agents": {
+    "name": "Agent name",
+    "wakes": "Woken by: {{events}}",
+    "see": "See how it works",
+    "seeOne": "See how {{name}} works",
+    "hide": "Close",
+    "hideOne": "Close {{name}}",
+    "profiles": {
+      "sales": "Sales",
+      "service": "Support",
+      "email": "E-mail and marketing",
+      "records": "Records and order",
+      "readOnly": "Read only"
+    },
+    "profileHelp": {
+      "sales": "They look after the deals and the conversations of people who want to buy.",
+      "service": "They look after the conversations of customers and of people who ask for help.",
+      "email": "They write and prepare e-mails. Sending is always up to a person.",
+      "records": "They keep contacts, tags and fields in order.",
+      "readOnly": "They read the account and tell you what they saw. They change nothing."
+    },
+    "hears": "What wakes this agent",
+    "hearsNothing": "Nothing wakes it: it works when you call it.",
+    "given": "Only what is assigned to it.",
+    "unassigned": "Also what is not assigned to anyone yet.",
+    "follows": "Also deals with no assignee, only in: {{pipelines}}.",
+    "followsAll": "Also deals with no assignee, in every pipeline of the account: the ones it would follow were left out.",
+    "andChats": "And chats with no assignee, on every device.",
+    "modes": {
+      "direct": "Does by itself",
+      "approval": "Asks a person first",
+      "blocked": "Never does"
+    },
+    "readOnly": "It only reads and answers you. It changes nothing in the account.",
+    "seeText": "See instructions",
+    "hideText": "Close instructions",
+    "timed": "This work has a set time, and the time is not set here: schedule it in your AI app (for example, every day at 8 am).",
+    "blanks": "The instructions have parts in brackets, like your hours. Replace them with your own details before you turn the queue on.",
+    "missing_one": "Your account does not have {{features}}. Without it, the agent does not do part of the work.",
+    "missing_other": "Your account does not have {{features}}. Without them, the agent does not do part of the work.",
+    "pairs": "Goes well with",
+    "pair": "{{name}} ({{kind}})",
+    "over_zero": "Your account already has {{limit}} agents, which is the limit. Delete one in AI actions to apply this one.",
+    "over_one": "Only {{count}} more agent fits in your account: the limit is {{limit}}. Clear the others.",
+    "over_other": "Only {{count}} more agents fit in your account: the limit is {{limit}}. Clear the others.",
+    "over_kit_zero": "Your account already has {{limit}} agents, which is the limit. Clear the ones here, or delete one in AI actions.",
+    "next": {
+      "title_one": "A few steps until the agent works",
+      "title_other": "A few steps until the agents work",
+      "copy_one": "Copy the address of the agent.",
+      "copy_other": "Copy the address of each agent.",
+      "copyOne": "Copy the address of {{name}}",
+      "connect": "Connect this address in your AI app. That app does the thinking and the writing.",
+      "connectHow": "See how to connect",
+      "fill": "In the instructions of {{names}}, replace what is in brackets with your own details.",
+      "resume_one": "Turn the queue on: it starts paused. Open the agent, go to Queue and click Resume. What happens before that does not reach the agent.",
+      "resume_other": "Turn the queues on: they start paused. Open each agent, go to Queue and click Resume. What happens before that does not reach the agents.",
+      "open": "Open {{name}}",
+      "give_one": "{{names}} does not pick up by itself what is not assigned to anyone. Set this agent as the assignee of the deal, of the chat or of the inbound webhook.",
+      "give_other": "These agents do not pick up by themselves what is not assigned to anyone: {{names}}. Set each one as the assignee of the deal, of the chat or of the inbound webhook.",
+      "schedule_one": "Schedule the time of {{names}} in your AI app.",
+      "schedule_other": "Schedule the times of these in your AI app: {{names}}."
+    },
+    "nameTaken": "An agent with this name already exists."
+  },
+  "sections": {
+    "pipeline": "Pipelines",
+    "fieldTemplate": "Custom fields",
+    "lostReason": "Lost reasons",
+    "tag": "Tags",
+    "email": "E-mails",
+    "agent": "Agents"
+  },
+  "blocked": {
+    "pipeline": "Your access does not allow creating pipelines. They are left out.",
+    "fieldTemplate": "Your access does not allow creating custom fields. They are left out.",
+    "lostReason": "Your access does not allow creating lost reasons. They are left out.",
+    "tag": "Your access does not allow creating tags. They are left out.",
+    "email": "Your access does not allow creating e-mails. They are left out.",
+    "agent": "Only an administrator with access to AI actions creates agents. They are left out."
+  },
+  "part": {
+    "new": "New",
+    "new_pipeline": "New",
+    "new_tag": "New",
+    "exists": "Already exists",
+    "created": "Created",
+    "created_pipeline": "Created",
+    "created_tag": "Created"
+  },
+  "empty": {
+    "title": "No models found",
+    "description": "Try another word or another filter.",
+    "clear": "Clear filters"
+  },
+  "loadError": {
+    "title": "Could not load",
+    "description": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Model not found",
+    "description": "It may have left the catalog. Close this and choose another."
+  },
+  "featured": {
+    "title": "Featured kit",
+    "open": "Explore kit",
+    "next": "Next featured kit",
+    "previous": "Previous featured kit"
+  },
+  "library": {
+    "empty": "No models installed",
+    "hint": "Models your team installs from the marketplace will appear here."
+  },
+  "types": {
+    "kits": "Kit",
+    "pipeline": "Pipeline",
+    "agents": "AI agent",
+    "customFields": "Custom fields",
+    "tags": "Tags",
+    "emails": "Email",
+    "lostReasons": "Lost reasons"
+  },
+  "uninstall": {
+    "action": "Uninstall",
+    "title": "Uninstall {{name}}?",
+    "description": "This model will leave Installed for the whole account. All items and data will remain available in their modules.",
+    "done": "Model uninstalled. Your data was kept."
+  }
+}

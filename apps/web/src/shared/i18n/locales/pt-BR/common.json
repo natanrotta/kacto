@@ -19,14 +19,14 @@
     "home": "Início",
     "styleguide": "Style guide",
     "aiActions": "Ações da IA",
-    "devices": "Dispositivos",
     "settings": "Configurações",
     "inbox": "Conversas",
     "contacts": "Contatos",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
-    "templates": "Modelos",
-    "withUnread": "{{label}}, com mensagens não lidas",
+    "marketplace": "Marketplace",
+    "withUnread_one": "{{label}}, {{count}} conversa não lida",
+    "withUnread_other": "{{label}}, {{count}} conversas não lidas",
     "withPending_one": "{{label}}, {{count}} pedido esperando você",
     "withPending_other": "{{label}}, {{count}} pedidos esperando você"
   },
@@ -57,6 +57,7 @@
     "typeToConfirm": "Digite “{{text}}” para confirmar"
   },
   "filter": {
+    "noResultsHint": "Tente outra palavra ou limpe a busca.",
     "searchPlaceholder": "Buscar...",
     "range": "{{from}} – {{to}}",
     "since": "Desde {{day}}",

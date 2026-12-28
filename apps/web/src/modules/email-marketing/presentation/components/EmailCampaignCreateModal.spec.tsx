@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { makeContact } from "@/test/factories";
+import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
-import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 const repositories = vi.hoisted(() => ({
   emailTemplates: { list: vi.fn() },
@@ -19,14 +18,15 @@ vi.mock("@/core/di/repositories", () => ({ repositories }));
 
 const { EmailCampaignCreateModal } = await import("./EmailCampaignCreateModal");
 
-const TEMPLATE: EmailTemplate = {
+const TEMPLATE = makeEmailTemplate({
   id: "t1",
-  name: "Boas-vindas",
   subject: "Oi, tudo bem?",
   html: "<p>Oi</p>",
-  campaignCount: 0,
-  createdAt: "2026-12-01T10:00:00.000Z",
-  updatedAt: "2026-12-01T10:00:00.000Z",
+});
+const CONNECTION = {
+  fromName: "Pingo",
+  fromEmail: "oi@pingo.com",
+  replyTo: null,
 };
 const ANA = makeContact({ id: "ana", name: "Ana", email: "ana@x.com" });
 const BIA = makeContact({ id: "bia", name: "Bia", email: "bia@x.com" });
@@ -40,7 +40,7 @@ const render = () => {
 };
 
 const fillConfig = async () => {
-  await userEvent.type(await screen.findByLabelText(/^Nome/), "Black Friday");
+  await userEvent.type(await screen.findByLabelText(/^Nome(?! do)/), "Black Friday");
   await userEvent.click(screen.getByRole("button", { name: "Template" }));
   await userEvent.click(await screen.findByRole("option", { name: /Boas-vindas/ }));
   await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
@@ -114,6 +114,27 @@ describe("EmailCampaignCreateModal", () => {
     );
   });
 
+  it("warns about what the template still has to replace", async () => {
+    repositories.emailTemplates.list.mockResolvedValue([
+      makeEmailTemplate({
+        id: "t1",
+        subject: "[Desconto] no [seu produto]",
+        html: '<p>Oi. [a] [b] [c]</p><a href="[link]">Ver</a>',
+      }),
+    ]);
+    render();
+    await fillConfig();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText(
+        "O template tem [Desconto], [seu produto], [a], [b], [c] e mais 1.",
+      ),
+    ).toBeInTheDocument();
+    // It warns, and does not stop who means it.
+    expect(screen.getByRole("button", { name: "Enviar agora" })).toBeEnabled();
+  });
+
   it("sends every contact of the filter on select all, as a draft", async () => {
     render();
     await fillConfig();
@@ -128,5 +149,61 @@ describe("EmailCampaignCreateModal", () => {
         action: "draft",
       }),
     );
+  });
+
+  it("sends with a name and a reply-to of its own, and reviews them", async () => {
+    repositories.emailConnection.get.mockResolvedValue(CONNECTION);
+    render();
+    await userEvent.type(
+      await screen.findByLabelText("Nome do remetente"),
+      " Ana, da Pingo ",
+    );
+    await userEvent.type(screen.getByLabelText("Responder para"), "ana@pingo.com");
+    await fillConfig();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText("De: Ana, da Pingo <oi@pingo.com>"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Responder para: ana@pingo.com")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Enviar agora" }));
+    await waitFor(() =>
+      expect(repositories.emailCampaigns.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          fromName: "Ana, da Pingo",
+          replyTo: "ana@pingo.com",
+        }),
+      ),
+    );
+  });
+
+  it("refuses a sender the header cannot take, even in a draft", async () => {
+    render();
+    await userEvent.type(await screen.findByLabelText("Nome do remetente"), "Ana <x>");
+    await userEvent.type(screen.getByLabelText("Responder para"), "ana");
+    await fillConfig();
+    expect(
+      await screen.findByText(/^O nome não pode ter < > " nem quebra de linha/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Informe um e-mail válido.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    expect(repositories.emailCampaigns.create).not.toHaveBeenCalled();
+  });
+
+  it("reviews a raw text e-mail as text", async () => {
+    repositories.emailTemplates.list.mockResolvedValue([
+      makeEmailTemplate({
+        id: "t1",
+        subject: "Uma dúvida",
+        format: "TEXT",
+        html: null,
+        text: "Oi, {{contato.primeiro_nome}}!",
+      }),
+    ]);
+    render();
+    await fillConfig();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect((await screen.findByRole("document")).textContent).toMatch(/^Oi, Natan!\n/);
   });
 });

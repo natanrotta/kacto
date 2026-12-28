@@ -38,6 +38,7 @@ export const fontSizes = defineTokens.fontSizes({
   "2xl": { value: "1.25rem" }, // 20px — section titles
   "3xl": { value: "1.4375rem" }, // 23px — KPIs
   "4xl": { value: "1.75rem" }, // 28px — the auth card title
+  display: { value: "2.25rem" }, // 36px — featured content
 });
 
 /**

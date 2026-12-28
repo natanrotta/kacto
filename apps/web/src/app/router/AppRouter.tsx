@@ -70,6 +70,11 @@ const loadAiActionsPage = () =>
 const AiActionsPage = lazyWithRetry(() =>
   loadAiActionsPage().then((m) => ({ default: m.AiActionsPage })),
 );
+const loadMarketplacePage = () =>
+  import("@/modules/marketplace/presentation/pages/MarketplacePage");
+const MarketplacePage = lazyWithRetry(() =>
+  loadMarketplacePage().then((m) => ({ default: m.MarketplacePage })),
+);
 const loadApiReferencePage = () =>
   import("@/modules/account/presentation/pages/ApiReferencePage");
 const ApiReferencePage = lazyWithRetry(() =>
@@ -117,6 +122,10 @@ const loadTemplatesPage = () =>
 const TemplatesPage = lazyWithRetry(() =>
   loadTemplatesPage().then((m) => ({ default: m.TemplatesPage })),
 );
+// Keep the original module URLs and their query parameters usable within Settings.
+const settings = (
+  <SettingsPage devices={<DevicesListPage />} templates={<TemplatesPage />} />
+);
 const loadContactsPage = () =>
   import("@/modules/contacts/presentation/pages/ContactsPage");
 const ContactsPage = lazyWithRetry(() =>
@@ -147,6 +156,7 @@ const PROTECTED_PAGES = [
   loadDeviceSandbox,
   loadTemplatesPage,
   loadAiActionsPage,
+  loadMarketplacePage,
   loadApiReferencePage,
   loadSettingsPage,
 ];
@@ -186,7 +196,7 @@ function PublicLayout() {
   );
 }
 
-// The shell shows the dot of the inbox and the count of Ações da IA: composed
+// The shell shows unread chats and the count of Ações da IA: composed
 // here, because `shared` does not read a module. Mounted only with a session, which is
 // also when the code of the other screens is worth loading ahead.
 function ShellWithInbox({ children }: PropsWithChildren) {
@@ -195,16 +205,16 @@ function ShellWithInbox({ children }: PropsWithChildren) {
   const imports = useFeature("CONTACT_IMPORTS");
   const qr = useFeature("WHATSAPP_QR");
   const devices = useFeature("DEVICES");
-  const { data: hasUnread = false } = useInboxSummary(useFeature("INBOX"));
+  const { data: unreadChats = 0 } = useInboxSummary(useFeature("INBOX"));
   const { data: aiSummary } = useAiSummary(useFeature("AI_ACTIONS"));
   const counts = useMemo(
-    () => ({ aiActions: aiSummary?.pending ?? 0 }),
-    [aiSummary?.pending],
+    () => ({ inbox: unreadChats, aiActions: aiSummary?.pending ?? 0 }),
+    [unreadChats, aiSummary?.pending],
   );
   useIncomingMessageSound();
   useEffect(() => schedulePagePreload(PROTECTED_PAGES), []);
   return (
-    <AppShell hasUnread={hasUnread} counts={counts}>
+    <AppShell counts={counts}>
       {children}
       {/* The background work over every page: the imports of WhatsApp Web
           history and of contacts. */}
@@ -220,7 +230,9 @@ function ShellWithInbox({ children }: PropsWithChildren) {
 // Settings keeps its shell while the template editor swaps a new draft's URL
 // for the saved template's.
 const pageOf = (pathname: string): string => {
-  return matchPath(ROUTE_PATHS.customFieldTemplate, pathname)
+  return pathname === ROUTE_PATHS.templates ||
+    pathname === ROUTE_PATHS.devices ||
+    matchPath(ROUTE_PATHS.customFieldTemplate, pathname)
     ? ROUTE_PATHS.settings
     : pathname;
 };
@@ -315,7 +327,7 @@ export function AppRouter() {
       <Route element={<ProtectedLayout />}>
         <Route path={ROUTE_PATHS.home} element={<HomePage />} />
 
-        <Route path={ROUTE_PATHS.devices} element={<DevicesListPage />} />
+        <Route path={ROUTE_PATHS.devices} element={settings} />
         <Route
           path={ROUTE_PATHS.deviceDetail}
           element={<DeviceDetailPage renderSandbox={renderDeviceSandbox} />}
@@ -328,15 +340,13 @@ export function AppRouter() {
           path={ROUTE_PATHS.emailMarketing}
           element={<EmailMarketingPage />}
         />
-        <Route path={ROUTE_PATHS.templates} element={<TemplatesPage />} />
+        <Route path={ROUTE_PATHS.templates} element={settings} />
 
         <Route path="/platform/modules" element={<ModulesPage />} />
-        <Route path={ROUTE_PATHS.settings} element={<SettingsPage />} />
-        <Route
-          path={ROUTE_PATHS.customFieldTemplate}
-          element={<SettingsPage />}
-        />
+        <Route path={ROUTE_PATHS.settings} element={settings} />
+        <Route path={ROUTE_PATHS.customFieldTemplate} element={settings} />
         <Route path={ROUTE_PATHS.aiActions} element={<AiActionsPage />} />
+        <Route path={ROUTE_PATHS.marketplace} element={<MarketplacePage />} />
         <Route
           path="/api"
           element={<Navigate to={ROUTE_PATHS.api} replace />}

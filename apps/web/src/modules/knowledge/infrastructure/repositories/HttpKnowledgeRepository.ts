@@ -6,10 +6,10 @@ import type {
 import { httpClient } from "@/core/http/httpClient";
 
 export const knowledge = {
-  list: (page: number, signal: AbortSignal) =>
+  list: (page: number, signal: AbortSignal, search: string) =>
     httpClient.get<never, KnowledgePage>("/knowledge-files", {
       signal,
-      params: { page },
+      params: { page, search: search || undefined },
     }),
   search: (query: string) =>
     httpClient.post<{ query: string }, KnowledgeResult>(

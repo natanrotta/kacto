@@ -12,6 +12,7 @@ import type {
   SendingCampaign,
   UnsubscribeTarget,
 } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
+import { campaignCopyOf } from "./campaign-copy";
 import { tellCampaigns } from "./campaign-events";
 import { recordRecipientEvent } from "./recipient-events";
 import { countSent } from "./prisma-email-campaigns.repository";
@@ -145,25 +146,19 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
         select: {
           id: true,
           name: true,
+          from_name: true,
+          reply_to: true,
           subject: true,
           html: true,
+          text: true,
         },
       });
-      return rows.flatMap((row) =>
-        // The CHECK `email_campaign_copy_chk` keeps them set past DRAFT.
-        row.subject !== null && row.html !== null
-          ? [
-              {
-                id: row.id,
-                name: row.name,
-                copy: {
-                  subject: row.subject,
-                  html: row.html,
-                },
-              },
-            ]
-          : [],
-      );
+      return rows.flatMap((row) => {
+        const copy = campaignCopyOf(row);
+        if (!copy) return [];
+        const { id, name, from_name: fromName, reply_to: replyTo } = row;
+        return [{ id, name, fromName, replyTo, copy }];
+      });
     } catch (error) {
       throw mapPrismaError(error);
     }

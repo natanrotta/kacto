@@ -89,22 +89,6 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             }}
           >
             <UserAvatar avatarRef={user.avatarRef} size={32} />
-            {isRail && (
-              <Icon
-                aria-hidden
-                position="absolute"
-                bottom="-5px"
-                right="-4px"
-                boxSize="18px"
-                p="2px"
-                borderRadius="full"
-                bg="bg.ink"
-                color="text.onInk"
-                strokeWidth={2.2}
-              >
-                <FiSettings />
-              </Icon>
-            )}
           </chakra.button>
         </MenuTrigger>
       </Tooltip>

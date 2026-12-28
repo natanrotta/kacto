@@ -31,6 +31,7 @@ export interface AgentProps {
   hearsSince: Date;
   queuePaused: { at: Date; reason: AgentQueuePauseDTO["reason"] } | null;
   confirmsDone: boolean;
+  instructions: string | null;
   createdAt: Date;
   deletedAt: Date | null;
 }
@@ -90,6 +91,12 @@ export class Agent {
     return this.props.confirmsDone;
   }
 
+  /** How an ADMIN wants it to work. Only for the agent itself and the
+   *  dashboard, and never in a log. */
+  get instructions(): string | null {
+    return this.props.instructions;
+  }
+
   /** Something may be put in its queue. */
   get takesWork(): boolean {
     return this.active && !this.isDeleted && this.props.queuePaused === null;
@@ -109,17 +116,26 @@ export class Agent {
       ...DEFAULT_AGENT_POLICY,
       ...this.props.policy,
       schedule_message: this.modeOf("schedule_message"),
+      apply_model: this.modeOf("apply_model"),
     };
   }
 
+  /** Only what someone chose. An edit starts from here: one that started from
+   *  `policy` would save what a kind takes from another as a choice. */
+  get chosenPolicy(): Partial<AgentPolicy> {
+    return { ...this.props.policy };
+  }
+
   /** Until it has a choice of its own, a message sent later follows the one of
-   *  a message sent now: it is no way around it. */
+   *  a message sent now, and a model of the marketplace is not for who may not
+   *  create a pipeline: neither is a way around it. */
   modeOf(kind: AiActionKind): AiActionMode {
     const chosen = this.props.policy[kind];
     if (chosen) return chosen;
-    return kind === "schedule_message"
-      ? this.modeOf("send_message")
-      : DEFAULT_AGENT_POLICY[kind];
+    if (kind === "schedule_message") return this.modeOf("send_message");
+    if (kind === "apply_model" && this.modeOf("create_pipe") === "blocked")
+      return "blocked";
+    return DEFAULT_AGENT_POLICY[kind];
   }
 
   /** A message to a group that goes later is both things of the policy:
@@ -151,6 +167,7 @@ export class Agent {
         reason: this.props.queuePaused.reason,
       },
       confirmsDone: this.confirmsDone,
+      instructions: this.instructions,
       createdAt: this.props.createdAt.toISOString(),
       stats,
     };

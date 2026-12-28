@@ -21,6 +21,9 @@ export interface RecipientData {
 export interface CreateEmailCampaignData {
   name: string;
   templateId: string;
+  /** `null`: the connection's. */
+  fromName: string | null;
+  replyTo: string | null;
   status: "DRAFT" | "SCHEDULED" | "SENDING";
   copy: EmailCampaignCopy | null;
   scheduledAt: Date | null;
@@ -34,6 +37,8 @@ export interface CreateEmailCampaignData {
 export interface EmailCampaignChanges {
   name?: string;
   templateId?: string;
+  fromName?: string | null | undefined;
+  replyTo?: string | null | undefined;
   copy?: EmailCampaignCopy;
   /** The whole audience, replaced. */
   recipients?: RecipientData[];
@@ -45,6 +50,9 @@ export interface EmailCampaignTransition {
   to: EmailCampaignStatus;
   /** `null` drops it (back to a draft). */
   copy?: EmailCampaignCopy | null;
+  /** The template `copy` was made of: a campaign that changed it in the
+   *  meantime stays as it is. */
+  templateId?: string;
   scheduledAt?: Date | null;
   startedAt?: Date;
   completedAt?: Date;
@@ -93,7 +101,8 @@ export interface IEmailCampaignsRepository {
     statuses: EmailCampaignStatus[],
     changes: EmailCampaignChanges,
   ): Promise<EmailCampaign | null>;
-  /** Compare-and-set: false when the campaign is not in `from`. */
+  /** Compare-and-set: false when the campaign is not in `from`, or no longer
+   *  has `templateId`. */
   transition(
     accountId: string,
     id: string,

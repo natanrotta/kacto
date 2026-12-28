@@ -31,6 +31,15 @@ describe("stepErrors", () => {
     expect(stepErrors(filled(), "config", NOW)).toEqual({});
   });
 
+  it("checks a sender of its own, which is optional", () => {
+    expect(
+      stepErrors(filled({ fromName: "Ana <x>", replyTo: "ana" }), "config", NOW),
+    ).toEqual({ fromName: "fromNameChars", replyTo: "replyToInvalid" });
+    expect(
+      stepErrors(filled({ fromName: " Ana ", replyTo: " a@x.com " }), "config", NOW),
+    ).toEqual({});
+  });
+
   it("checks the schedule only when the campaign is scheduled", () => {
     const past = { date: "2026-12-01", time: "09:00" };
     expect(stepErrors(filled({ schedule: past }), "config", NOW)).toEqual({});
@@ -57,6 +66,15 @@ describe("toCreateRequest", () => {
       audience: { kind: "contacts", contactIds: ["c1", "c2"] },
       action: "draft",
     });
+  });
+
+  it("sends the campaign's own sender trimmed, and nothing when blank", () => {
+    expect(
+      toCreateRequest(filled({ fromName: " Ana ", replyTo: " a@x.com " }), "draft"),
+    ).toMatchObject({ fromName: "Ana", replyTo: "a@x.com" });
+    expect(toCreateRequest(filled({ fromName: "  " }), "draft")).not.toHaveProperty(
+      "fromName",
+    );
   });
 
   it("sends the filter of a select all, and the instant of a schedule", () => {

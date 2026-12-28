@@ -50,6 +50,33 @@ describe("StartEmailCampaignUseCase", () => {
     );
   });
 
+  it("does not send one template under another it was changed to meanwhile", async () => {
+    const { sut, campaign, campaigns, audience, templates } = setup();
+    audience.add(1);
+    const draft = await campaign();
+    const other = templates.seed({ accountId: ACCOUNT, subject: "Outro" });
+    const find = templates.findById.bind(templates);
+    vi.spyOn(templates, "findById").mockImplementationOnce(async (...args) => {
+      await campaigns.update(ACCOUNT, draft.id, ["DRAFT"], {
+        templateId: other.id,
+      });
+      return find(...args);
+    });
+    await expect(
+      sut.execute(ACCOUNT, draft.id, ORIGIN, NOW),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "EMAIL_CAMPAIGN_INVALID_STATE",
+      details: { status: "DRAFT" },
+    });
+    const kept = await campaigns.findById(ACCOUNT, draft.id);
+    expect(kept?.toJSON()).toMatchObject({
+      status: "DRAFT",
+      templateId: other.id,
+      subject: null,
+    });
+  });
+
   it("refuses one already sending, and an empty one", async () => {
     const { sut, campaign, audience } = setup();
     const empty = await campaign();
