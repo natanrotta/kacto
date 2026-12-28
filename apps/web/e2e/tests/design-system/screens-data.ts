@@ -1,3 +1,4 @@
+import type { HomeOverviewDTO } from "@pingo/shared-types";
 import type { Page, Route } from "@playwright/test";
 import {
   createMockChat,
@@ -126,6 +127,10 @@ export async function mockVisualData(page: Page) {
 }
 
 export async function mockHome(page: Page) {
+  await page.route("**/api/bulk-operations", (route) => fulfillData(route, []));
+  await page.route("**/api/events/live**", (route) =>
+    route.fulfill({ status: 204 }),
+  );
   const active = {
     ...ACCOUNT,
     features: [
@@ -144,6 +149,15 @@ export async function mockHome(page: Page) {
   await page.route("**/api/ai/summary", (route) =>
     fulfillData(route, { pending: 3 }),
   );
+  const ana = { type: "agent", id: "ana", name: "Ana", color: 2 } as const;
+  const lucas = {
+    type: "agent",
+    id: "lucas",
+    name: "Lucas",
+    color: 4,
+  } as const;
+  const dayAgo = (days: number) =>
+    new Date(NOW.getTime() - days * 86400000).toISOString();
   await page.route("**/api/account/home?*", (route) =>
     fulfillData(route, {
       days: Array.from({ length: 30 }, (_, i) =>
@@ -156,11 +170,188 @@ export async function mockHome(page: Page) {
         created: Array(23).fill(0).concat([4, 9, 8, 10, 7, 16, 14]),
       },
       pipeline: {
-        open: 21,
+        open:
+          new URL(route.request().url()).searchParams.get("pipelineId") ===
+          "renewal"
+            ? 2
+            : 21,
+        asOf: NOW.toISOString(),
+        created: Array(23)
+          .fill(0)
+          .concat([7, 5, 1, 4, 2, 3, 7])
+          .map((count) => ({ count, valueCents: count * 88000 })),
+        lost: Array(23).fill(0).concat([0, 2, 1, 0, 0, 1, 0]),
+        stages: [
+          {
+            id: "base",
+            pipelineId: "sales",
+            pipelineName: "Vendas",
+            name: "Base",
+            color: "sky",
+            count: 9,
+            valueCents: 760000,
+            warning: 2,
+            critical: 0,
+          },
+          {
+            id: "qualified",
+            pipelineId: "sales",
+            pipelineName: "Vendas",
+            name: "Qualificação",
+            color: "indigo",
+            count: 6,
+            valueCents: 540000,
+            warning: 1,
+            critical: 0,
+          },
+          {
+            id: "proposal",
+            pipelineId: "sales",
+            pipelineName: "Vendas",
+            name: "Proposta enviada",
+            color: "purple",
+            count: 4,
+            valueCents: 385000,
+            warning: 0,
+            critical: 1,
+          },
+          {
+            id: "follow",
+            pipelineId: "renewal",
+            pipelineName: "Renovação",
+            name: "Em negociação",
+            color: "teal",
+            count: 2,
+            valueCents: 240000,
+            warning: 0,
+            critical: 1,
+          },
+        ],
+        owners: [ana, lucas],
+        oldest: [
+          {
+            id: "d1",
+            stageId: "follow",
+            contactName: "Beatriz Lima",
+            avatarRef: "avatar-01",
+            assignee: ana,
+            valueCents: 150000,
+            enteredAt: dayAgo(12),
+          },
+          {
+            id: "d2",
+            stageId: "proposal",
+            contactName: "Bruno Alves",
+            avatarRef: "avatar-05",
+            assignee: lucas,
+            valueCents: 98000,
+            enteredAt: dayAgo(7),
+          },
+          {
+            id: "d3",
+            stageId: "base",
+            contactName: "Yasmin Reis",
+            avatarRef: "avatar-12",
+            assignee: null,
+            valueCents: null,
+            enteredAt: dayAgo(5),
+          },
+          {
+            id: "d4",
+            stageId: "qualified",
+            contactName: "Leonardo Costa",
+            avatarRef: "avatar-16",
+            assignee: ana,
+            valueCents: 66000,
+            enteredAt: dayAgo(4),
+          },
+          {
+            id: "d5",
+            stageId: "base",
+            contactName: "Sofia Rocha",
+            avatarRef: "avatar-22",
+            assignee: lucas,
+            valueCents: 120000,
+            enteredAt: dayAgo(3),
+          },
+        ],
         won: Array(23)
           .fill(0)
           .concat([1, 4, 2, 3, 0, 2, 1])
           .map((count) => ({ count, valueCents: count * 98000 })),
+      },
+      ai: {
+        agents: [
+          {
+            ...ana,
+            active: true,
+            paused: false,
+            actions: [147, ...Array(28).fill(0), 87],
+            pending: 2,
+          },
+          {
+            ...lucas,
+            active: true,
+            paused: false,
+            actions: [66, ...Array(28).fill(0), 63],
+            pending: 1,
+          },
+          {
+            id: "rosa",
+            name: "Rosa",
+            color: 6,
+            active: true,
+            paused: true,
+            actions: [32, ...Array(28).fill(0), 12],
+            pending: 0,
+          },
+        ],
+        pending: [
+          {
+            id: "a1",
+            agent: ana,
+            title: "Enviar proposta",
+            status: "pending",
+            createdAt: dayAgo(1),
+          },
+          {
+            id: "a2",
+            agent: lucas,
+            title: "Assumir conversa",
+            status: "handoff_open",
+            createdAt: dayAgo(0.25),
+          },
+          {
+            id: "a3",
+            agent: ana,
+            title: "Atualizar negócio",
+            status: "pending",
+            createdAt: dayAgo(0.125),
+          },
+        ],
+      },
+      campaigns: {
+        total: 3,
+        upcoming: [
+          {
+            id: "c1",
+            name: "Ofertas de março",
+            scheduledAt: dayAgo(-1),
+            recipients: 823,
+          },
+          {
+            id: "c2",
+            name: "Clientes recorrentes",
+            scheduledAt: dayAgo(-2.25),
+            recipients: 365,
+          },
+          {
+            id: "c3",
+            name: "Novos produtos",
+            scheduledAt: dayAgo(-5),
+            recipients: 240,
+          },
+        ],
       },
       email: Array(23)
         .fill(0)
@@ -172,7 +363,7 @@ export async function mockHome(page: Page) {
         .map((received) => ({ received, sent: Math.round(received * 0.6) })),
       devices: { connected: 1, total: 2 },
       approvedTemplates: 12,
-    }),
+    } satisfies HomeOverviewDTO),
   );
 }
 

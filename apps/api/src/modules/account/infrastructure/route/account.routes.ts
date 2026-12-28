@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { timeZone } from "@shared/dto/time-zone";
+import { HomeQuerySchema } from "@modules/account/application/dto/home.dto";
 import { requireAccountAdmin } from "@core/http/middlewares/account-access";
 import { BrandingSchema } from "@modules/account/application/dto/branding.dto";
 import { Router } from "express";
@@ -19,7 +18,7 @@ const accountController = container.resolve(AccountController);
 export const homeRoutes = Router();
 homeRoutes.get(
   "/",
-  validateRequest({ query: z.object({ timeZone }) }),
+  validateRequest({ query: HomeQuerySchema }),
   asyncHandler(accountController.getHome),
 );
 

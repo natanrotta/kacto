@@ -32,6 +32,7 @@ describe("AccountController", () => {
       query: {
         accountId: "another",
         features: "PIPELINE",
+        minDays: "7",
         timeZone: "America/Sao_Paulo",
       },
     });
@@ -49,6 +50,7 @@ describe("AccountController", () => {
       "acc-1",
       ["INBOX"],
       "America/Sao_Paulo",
+      { minDays: "7" },
     );
     expect(json).toHaveBeenCalledWith({ ok: true, data });
   });

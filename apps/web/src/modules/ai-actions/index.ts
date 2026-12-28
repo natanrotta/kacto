@@ -32,3 +32,4 @@ export {
   useSendAiNoticeCode,
   useUpdateAiNoticeSettings,
 } from "@/modules/ai-actions/presentation/hooks/useAiNotices";
+export { AiActionWhen } from "./presentation/components/AiActionWhen";

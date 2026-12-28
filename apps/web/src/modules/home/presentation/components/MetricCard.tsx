@@ -2,7 +2,8 @@ import { memo, useId } from "react";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { FiArrowUpRight, type IconType } from "@/shared/components/icons";
+import type { IconType } from "@/shared/components/icons";
+import { RingProgress } from "@/shared/components/ui/RingProgress";
 import { Panel } from "@/shared/components/ui/Panel";
 
 const CardLink = chakra(Link);
@@ -11,7 +12,8 @@ interface Props {
   label: string;
   icon: IconType;
   to: string;
-  series: number[];
+  series?: number[];
+  rate?: number | null;
   detail: string;
   color: string;
 }
@@ -21,48 +23,71 @@ export const MetricCard = memo(function MetricCard({
   icon: Glyph,
   to,
   series,
+  rate,
   detail,
   color,
 }: Props) {
   const { i18n } = useTranslation();
-  const total = series.reduce((sum, n) => sum + n, 0);
+  const total = series?.reduce((sum, n) => sum + n, 0);
+  const value =
+    rate == null
+      ? (total?.toLocaleString(i18n.language) ?? "—")
+      : rate.toLocaleString(i18n.language, {
+          style: "percent",
+          maximumFractionDigits: 1,
+        });
   return (
-    <CardLink to={to} borderRadius="2xl" minW={0} focusRing="outside">
+    <CardLink
+      flex={{ base: "1 1 40%", md: "1 1 40%", lg: "1 1 0%" }}
+      to={to}
+      borderRadius="2xl"
+      minW={0}
+      focusRing="outside"
+    >
       <Panel
-        p={{ base: 4, md: 5 }}
+        p={{ base: 4, lg: 5, "2xl": 6 }}
         gap={{ base: 2, md: 4 }}
         h="full"
         transition="border-color 150ms"
         _hover={{ borderColor: "border.strong" }}
       >
         <Flex align="center" gap="2" color="text.secondary">
-          <Icon boxSize="4" color={color}>
+          <Icon boxSize="4" color="text.muted">
             <Glyph />
           </Icon>
           <Text fontSize="sm" fontWeight="medium">
             {label}
           </Text>
-          <Icon ml="auto" boxSize="4" color="text.muted">
-            <FiArrowUpRight />
-          </Icon>
         </Flex>
         <Flex align="center" gap="2" justify="space-between">
           <Box minW={0}>
             <Text
-              fontSize="4xl"
+              fontSize={{ base: "2xl", md: "4xl" }}
               fontWeight="semibold"
               letterSpacing="tight"
               lineHeight="1.15"
               color="text.primary"
               overflowWrap="anywhere"
             >
-              {total.toLocaleString(i18n.language)}
+              {value}
             </Text>
-            <Text fontSize="sm" color="text.muted" mt="1">
+            <Text
+              fontSize="sm"
+              color="text.muted"
+              mt="1"
+              overflowWrap="anywhere"
+            >
               {detail}
             </Text>
           </Box>
-          {total > 0 && <Sparkline values={series} color={color} />}
+          {series && series.length > 1 && !!total && (
+            <Sparkline values={series} color={color} />
+          )}
+          {rate != null && (
+            <Box hideBelow="xl" css={{ "& svg": { boxSize: "10" } }}>
+              <RingProgress ariaLabel={label} value={rate} tone="success" />
+            </Box>
+          )}
         </Flex>
       </Panel>
     </CardLink>
@@ -71,10 +96,16 @@ export const MetricCard = memo(function MetricCard({
 
 // A common zero baseline keeps a stable series flat. The path passes through
 // the actual day values, with horizontal tangents so it never overshoots.
-function Sparkline({ values, color }: { values: number[]; color: string }) {
+export function Sparkline({
+  values,
+  color,
+}: {
+  values: number[];
+  color: string;
+}) {
   const id = useId();
   const max = Math.max(...values);
-  const step = 116 / (values.length - 1);
+  const step = 116 / Math.max(1, values.length - 1);
   const y = (n: number) => 42 - (n / max) * 37;
   let path = `M2 ${y(values[0])}`;
   for (let i = 1; i < values.length; i++) {
@@ -83,7 +114,15 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
     path += ` C${mid} ${y(values[i - 1])} ${mid} ${y(values[i])} ${x} ${y(values[i])}`;
   }
   return (
-    <Box asChild color={color} w="38%" maxW="128px" aria-hidden>
+    <Box
+      asChild
+      color={color}
+      hideBelow="md"
+      w="36%"
+      maxW="112px"
+      flexShrink={0}
+      aria-hidden
+    >
       <svg viewBox="0 0 120 50" fill="none">
         <defs>
           <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">

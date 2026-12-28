@@ -1,3 +1,4 @@
+import type { HomeQuery } from "@modules/account/application/dto/home.dto";
 import { GetHomeUseCase } from "@modules/account/application/use-case/get-home.use-case";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -12,13 +13,27 @@ import { SaveBrandingUseCase } from "@modules/account/application/use-case/brand
 
 export class AccountController {
   async getHome(req: Request, res: Response): Promise<Response> {
+    const {
+      timeZone,
+      from,
+      to,
+      pipelineId,
+      stageId,
+      assignee,
+      minDays,
+      agentId,
+    } = req.query as HomeQuery;
     const data = await container
       .resolve(GetHomeUseCase)
-      .execute(
-        req.auth.accountId,
-        req.auth.active?.features ?? [],
-        req.query["timeZone"] as string,
-      );
+      .execute(req.auth.accountId, req.auth.active?.features ?? [], timeZone, {
+        from,
+        to,
+        pipelineId,
+        stageId,
+        assignee,
+        minDays,
+        agentId,
+      });
     return res.status(200).json({ ok: true, data });
   }
 

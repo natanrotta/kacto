@@ -2,6 +2,7 @@ import type { WorkCapacity } from "@shared/provider/work-capacity";
 import { GetHomeUseCase } from "./get-home.use-case";
 
 const period = {
+  now: new Date("2026-06-10T05:00:00Z"),
   from: new Date("2026-05-01T03:00Z"),
   to: new Date("2026-05-02T09:00Z"),
   timeZone: "America/Sao_Paulo",
@@ -14,6 +15,8 @@ const makeHome = () => {
     period: vi.fn().mockResolvedValue(period),
     contacts: vi.fn().mockResolvedValue({ total: 8, created: [2, 0] }),
     pipeline: vi.fn().mockResolvedValue({ open: 4, won: [] }),
+    ai: vi.fn().mockResolvedValue({ agents: [], pending: [] }),
+    campaigns: vi.fn().mockResolvedValue({ total: 0, upcoming: [] }),
     email: vi.fn().mockResolvedValue([{ sent: 4, delivered: 3, opened: 1 }]),
     devices: vi.fn().mockResolvedValue({ total: 2, connected: 1 }),
     approvedTemplates: vi.fn().mockResolvedValue(0),
@@ -43,7 +46,11 @@ describe("GetHomeUseCase", () => {
         { received: 0, sent: 0 },
       ],
     });
-    expect(home.period).toHaveBeenCalledWith(period.timeZone, expect.any(Date));
+    expect(home.period).toHaveBeenCalledWith(
+      period.timeZone,
+      expect.any(Date),
+      {},
+    );
     expect(conversations.dailyActivity).toHaveBeenCalledWith(
       "account",
       expect.objectContaining({
@@ -57,6 +64,8 @@ describe("GetHomeUseCase", () => {
     expect(home.contacts).not.toHaveBeenCalled();
     expect(home.pipeline).not.toHaveBeenCalled();
     expect(home.email).not.toHaveBeenCalled();
+    expect(home.ai).not.toHaveBeenCalled();
+    expect(home.campaigns).not.toHaveBeenCalled();
     expect(home.approvedTemplates).not.toHaveBeenCalled();
   });
 
@@ -69,6 +78,7 @@ describe("GetHomeUseCase", () => {
         "CONTACTS",
         "PIPELINE",
         "EMAIL_MARKETING",
+        "AI_ACTIONS",
         "WHATSAPP_OFFICIAL",
         "TEMPLATES",
       ],
@@ -78,13 +88,18 @@ describe("GetHomeUseCase", () => {
       days: period.days,
       contacts: { total: 8, created: [2, 0] },
       pipeline: { open: 4, won: [] },
+      campaigns: { total: 0, upcoming: [] },
+      ai: { agents: [], pending: [] },
       email: [{ sent: 4, delivered: 3, opened: 1 }],
       devices: { total: 2, connected: 1 },
       approvedTemplates: 0,
     });
     expect(home.devices).toHaveBeenCalledWith("account", ["WHATSAPP_OFFICIAL"]);
     expect(home.approvedTemplates).toHaveBeenCalledWith("account");
-    for (const method of [home.contacts, home.email, home.pipeline])
+    expect(home.campaigns).toHaveBeenCalledWith("account", period.now);
+    expect(home.pipeline).toHaveBeenCalledWith("account", period, {});
+    expect(home.ai).toHaveBeenCalledWith("account", period, undefined);
+    for (const method of [home.contacts, home.email])
       expect(method).toHaveBeenCalledWith("account", period);
     expect(conversations.dailyActivity).not.toHaveBeenCalled();
   });
