@@ -20,6 +20,8 @@ export interface CreateAgentData {
   reach?: AgentReachDTO | undefined;
   confirmsDone?: boolean | undefined;
   instructions?: string | null | undefined;
+  /** Born with its queue paused, as if a person had done it. */
+  queuePaused?: boolean | undefined;
 }
 
 /** Who is told when something of an agent stops. */

@@ -34,6 +34,20 @@ describe("CreateAgentUseCase", () => {
     expect(plain.agent.instructions).toBeNull();
   });
 
+  it("can be born with its queue paused, and takes no work until it is on", async () => {
+    const { create, agents } = setupAgents();
+    const { agent } = await create.execute({
+      ...freshAgent,
+      startsPaused: true,
+    });
+    expect(agent).toMatchObject({
+      active: true,
+      queuePaused: { at: expect.any(String), reason: "manual" },
+    });
+    expect((await agents.findById("a", agent.id))?.takesWork).toBe(false);
+    expect((await create.execute(freshAgent)).agent.queuePaused).toBeNull();
+  });
+
   it("numbers the key when another agent has it", async () => {
     const { create } = setupAgents();
     await create.execute(freshAgent);

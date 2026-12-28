@@ -43,6 +43,7 @@ const SEE_LABELS = [
   ["fieldTemplate", "modal.seeFields"],
   ["tag", "modal.seeTags"],
   ["email", "modal.seeEmail"],
+  ["agent", "modal.seeAgent"],
 ] as const satisfies [MarketplacePart["type"], string][];
 
 interface ModelModalProps {
@@ -72,17 +73,23 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   }, [isNameRefused]);
 
   const model = query.data?.model;
-  const fieldRoom = query.data?.fieldRoom;
+  const { fieldRoom, agentRoom } = query.data ?? {};
   const choices = useModelChoices({
     model,
     parts: query.data?.parts ?? [],
     fieldRoom,
+    agentRoom,
   });
+  const [showsErrors, setShowsErrors] = useState(false);
   const applied = apply.data;
   const parts: MarketplacePart[] = applied?.parts ?? query.data?.parts ?? [];
   const own = ownPartOf(model, parts);
 
-  const submit = () =>
+  const submit = () => {
+    if (Object.keys(choices.reachErrors).length > 0) {
+      setShowsErrors(true);
+      return;
+    }
     apply.mutate(choices.input, {
       onSuccess: (done) =>
         showSuccess(
@@ -98,6 +105,7 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
         if (isGroupGone(error)) choices.setGroupId(undefined);
       },
     });
+  };
 
   const seeActions = SEE_LABELS.flatMap(([type, label]) => {
     const part = applied?.parts.find((each) => each.type === type);
@@ -135,7 +143,7 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
       isLocked={apply.isPending}
       title={model?.name ?? t("modal.title")}
       description={model?.description}
-      size={own || isSeries ? "lg" : "md"}
+      size={own || isSeries || model?.kind === "kits" ? "lg" : "md"}
       scrollBehavior="inside"
       submitOnEnter={own !== undefined && !applied}
       cancelActionLabel={applied ? t("modal.close") : undefined}
@@ -179,6 +187,8 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
           parts={parts}
           own={own}
           fieldRoom={fieldRoom}
+          agentRoom={agentRoom}
+          showsErrors={showsErrors}
           isApplied={applied !== undefined}
           isPending={apply.isPending}
           choices={choices}

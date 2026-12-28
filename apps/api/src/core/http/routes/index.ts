@@ -157,7 +157,9 @@ router.use("/pipeline", requireFeature("PIPELINE"), pipelineRoutes);
 // Any kind opens it; the use cases check the kind of each model.
 router.use(
   "/marketplace",
-  requireFeature(Object.values(MARKETPLACE_ACCESS).flat()),
+  requireFeature(
+    Object.values(MARKETPLACE_ACCESS).flatMap(({ features }) => features),
+  ),
   marketplaceRoutes,
 );
 

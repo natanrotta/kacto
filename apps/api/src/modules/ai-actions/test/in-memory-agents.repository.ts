@@ -89,13 +89,17 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
     if (this.live(data.accountId).some((row) => row.key === data.key)) {
       throw new ConflictError("Unique constraint violation");
     }
-    const { hears, reach, confirmsDone, instructions, ...rest } = data;
+    const { hears, reach, confirmsDone, instructions, queuePaused, ...rest } =
+      data;
     return this.seed({
       ...rest,
       ...(hears && { hears }),
       ...(reach && { reach }),
       ...(confirmsDone !== undefined && { confirmsDone }),
       ...(instructions !== undefined && { instructions }),
+      ...(queuePaused && {
+        queuePaused: { at: new Date(), reason: "manual" as const },
+      }),
       id: randomUUID(),
     });
   }

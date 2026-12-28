@@ -5,6 +5,7 @@ import {
   type CustomFieldTemplateDTO,
 } from "@pingo/shared-types";
 import type {
+  MarketplaceAgentDTO,
   MarketplaceModelDTO,
   AgentDTO,
   AgentWorkDTO,
@@ -477,6 +478,19 @@ export const makeAiNoticeSettings = (
   noWord: "NÃO",
   defaultYesWord: "SIM",
   defaultNoWord: "NÃO",
+  ...overrides,
+});
+
+export const makeMarketplaceAgent = (
+  overrides: Partial<MarketplaceAgentDTO> = {},
+): MarketplaceAgentDTO => ({
+  name: "Recepção",
+  description: "Recebe quem chega.",
+  profile: "service",
+  hears: ["chat.started", "chats.waiting"],
+  hearsUnassigned: true,
+  needs: ["INBOX"],
+  pairs: [],
   ...overrides,
 });
 

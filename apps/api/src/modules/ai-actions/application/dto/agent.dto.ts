@@ -5,11 +5,16 @@ import {
   AI_ACTION_KIND_KEYS,
   AI_ACTION_MODES,
   MAX_AGENT_INSTRUCTIONS,
+  MAX_AGENT_NAME_LENGTH,
 } from "@pingo/shared-types";
 import { WebhookUrlSchema } from "@modules/devices/application/dto/device.dto";
 import { toRawText } from "@shared/util/raw-text";
 
-const name = z.string().trim().min(1).max(60);
+export const agentNameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_AGENT_NAME_LENGTH);
 const color = z
   .number()
   .int()
@@ -26,7 +31,7 @@ const chosen = z
   .array(z.string().uuid())
   .max(MAX_CHOSEN)
   .transform((ids) => [...new Set(ids)]);
-const reach = z
+export const agentReachField = z
   .object({
     unassigned: z.boolean(),
     pipelineIds: chosen,
@@ -50,13 +55,13 @@ const instructions = z
 
 export const CreateAgentDTOSchema = z
   .object({
-    name,
+    name: agentNameField,
     color,
     active: z.boolean().default(true),
     policy: policy.default({}),
     responseWebhookUrl: responseWebhookUrl.default(null),
     hears: hears.optional(),
-    reach: reach.optional(),
+    reach: agentReachField.optional(),
     confirmsDone: z.boolean().optional(),
     instructions: instructions.optional(),
   })
@@ -66,13 +71,13 @@ export type CreateAgentDTO = z.infer<typeof CreateAgentDTOSchema>;
 
 export const UpdateAgentDTOSchema = z
   .object({
-    name: name.optional(),
+    name: agentNameField.optional(),
     color: color.optional(),
     active: z.boolean().optional(),
     policy: policy.optional(),
     responseWebhookUrl: responseWebhookUrl.optional(),
     hears: hears.optional(),
-    reach: reach.optional(),
+    reach: agentReachField.optional(),
     queuePaused: z.boolean().optional(),
     confirmsDone: z.boolean().optional(),
     instructions: instructions.optional(),

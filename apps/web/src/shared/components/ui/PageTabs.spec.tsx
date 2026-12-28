@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
@@ -7,6 +7,7 @@ import { PageTabs } from "./PageTabs";
 
 function DeviceTabs() {
   const [tab, setTab] = useState("overview");
+  const [logs, setLogs] = useState(24);
   return (
     <PageTabs
       ariaLabel="Seções"
@@ -14,7 +15,7 @@ function DeviceTabs() {
       onChange={setTab}
       items={[
         { value: "overview", label: "Visão geral" },
-        { value: "logs", label: "Registros", count: 24 },
+        { value: "logs", label: "Registros", count: logs },
         {
           value: "webhooks",
           label: "Webhooks",
@@ -24,6 +25,9 @@ function DeviceTabs() {
       ]}
     >
       <p>Painel {tab}</p>
+      <button type="button" onClick={() => setLogs(240)}>
+        Carregar
+      </button>
     </PageTabs>
   );
 }
@@ -74,5 +78,21 @@ describe("PageTabs", () => {
       "tabindex",
       "-1",
     );
+  });
+
+  it("brings the tab of a link into the strip when it is past its edge", async () => {
+    const rect = vi
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: Element) {
+        const isTab = this.getAttribute("role") === "tab";
+        return new DOMRect(isTab ? 400 : 0, 0, isTab ? 100 : 390, 40);
+      });
+    renderWithProviders(<DeviceTabs />);
+    const strip = screen.getByRole("tablist");
+    expect(strip.scrollLeft).toBe(110);
+    // A count that comes later pushes it further.
+    await userEvent.click(screen.getByRole("button", { name: "Carregar" }));
+    expect(strip.scrollLeft).toBe(220);
+    rect.mockRestore();
   });
 });

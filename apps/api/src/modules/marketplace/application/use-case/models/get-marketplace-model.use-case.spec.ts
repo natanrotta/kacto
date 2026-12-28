@@ -1,8 +1,13 @@
+import {
+  AI_ACTION_KIND_KEYS,
+  MAX_AGENTS_PER_ACCOUNT,
+} from "@pingo/shared-types";
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";
+import { seatOf } from "@modules/marketplace/test/seat";
 import { ErrorCodes, ForbiddenError } from "@shared/error";
 import { GetMarketplaceModelUseCase } from "./get-marketplace-model.use-case";
 
-const seat = { features: ["TAGS" as const] };
+const seat = seatOf(["TAGS"]);
 
 describe("GetMarketplaceModelUseCase", () => {
   let world: ReturnType<typeof modelContents>;
@@ -50,18 +55,18 @@ describe("GetMarketplaceModelUseCase", () => {
     const group = await world.groups.ensureDefault("a-1");
     for (const name of ["venda", "Venda 2"])
       await world.pipelines.create("a-1", { groupId: group.id, name });
-    const sales = { features: ["PIPELINE" as const] };
+    const sales = seatOf(["PIPELINE"]);
     const { model, parts } = await get.execute("a-1", sales, "pipeline-venda");
     const [reason] = model.lostReasons ?? [];
     world.reasons.seed({ accountId: "a-1", label: reason?.toUpperCase() });
     const again = await get.execute("a-1", sales, "pipeline-venda");
     expect(parts[0]).toEqual({
-      key: "pipeline",
+      key: "pipeline:venda",
       type: "pipeline",
       label: "Venda 3",
       stages: [
         { name: "Base", color: "gray" },
-        ...(model.stages ?? []),
+        ...(model.pipelines?.[0]?.stages ?? []),
         { name: "Concluído", color: "green" },
       ],
       isNew: true,
@@ -81,7 +86,7 @@ describe("GetMarketplaceModelUseCase", () => {
   });
 
   describe("custom fields", () => {
-    const sales = { features: ["PIPELINE" as const] };
+    const sales = seatOf(["PIPELINE"]);
     const key = "customFields-reuniao";
 
     it("suggests a free name for a model of them, and says how many more fit", async () => {
@@ -164,7 +169,7 @@ describe("GetMarketplaceModelUseCase", () => {
       });
       const again = await get.execute("a-1", sales, kit);
       expect(again.parts.find(({ key }) => key === tag?.key)).toEqual(tag);
-      const all = { features: ["PIPELINE" as const, "TAGS" as const] };
+      const all = seatOf(["PIPELINE", "TAGS"]);
       const free = await get.execute("a-1", all, kit);
       expect(free.parts.some(({ isBlocked }) => isBlocked)).toBe(false);
     });
@@ -172,7 +177,7 @@ describe("GetMarketplaceModelUseCase", () => {
 
   it("shows each e-mail of a series with its body, under a free name", async () => {
     const key = "emails-serie-prospeccao-fria";
-    const marketing = { features: ["EMAIL_MARKETING" as const] };
+    const marketing = seatOf(["EMAIL_MARKETING"]);
     const { model, parts } = await get.execute("a-1", marketing, key);
     const [first] = parts;
     expect(parts).toHaveLength(4);
@@ -204,13 +209,81 @@ describe("GetMarketplaceModelUseCase", () => {
     expect(world.emails.rows.size).toBe(2);
   });
 
+  describe("an agent", () => {
+    const admin = seatOf(["AI_ACTIONS"], "ADMIN");
+    const key = "agents-recepcao";
+
+    it("comes with how it works, under a free name", async () => {
+      world.agents.seed({ accountId: "a-1", name: "RECEPÇÃO" });
+      world.agents.seed({ accountId: "a-2", name: "Recepção 2" });
+      const { model, parts, agentRoom } = await get.execute("a-1", admin, key);
+      expect(parts).toEqual([
+        {
+          ...model.agents?.[0],
+          name: undefined,
+          key: "agent:recepção",
+          type: "agent",
+          label: "Recepção 2",
+          setup: {
+            policy: expect.objectContaining({
+              send_message: "direct",
+              delete_contacts: "blocked",
+            }),
+            instructions: expect.stringContaining("Como trabalhar"),
+          },
+          isNew: true,
+        },
+      ]);
+      const [part] = parts;
+      const { policy } = (part?.type === "agent" && part.setup) || {};
+      expect(Object.keys(policy ?? {}).sort()).toEqual(
+        [...AI_ACTION_KIND_KEYS].sort(),
+      );
+      expect(agentRoom).toBe(MAX_AGENTS_PER_ACCOUNT - 1);
+    });
+
+    it("says when there is no room for one more", async () => {
+      for (let n = 0; n < MAX_AGENTS_PER_ACCOUNT; n += 1)
+        world.agents.seed({ accountId: "a-1", name: `Agente ${n}` });
+      expect(await get.execute("a-1", admin, key)).toMatchObject({
+        agentRoom: 0,
+      });
+    });
+
+    it("is refused to who is not an ADMIN", async () => {
+      await expect(
+        get.execute("a-1", seatOf(["AI_ACTIONS"]), key),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+    });
+  });
+
+  it("shows a kit whole, with what the seat cannot create marked", async () => {
+    const key = "kits-time-comercial-b2b";
+    const { model, parts, agentRoom } = await get.execute(
+      "a-1",
+      seatOf(["PIPELINE", "TAGS"]),
+      key,
+    );
+    const labels = (type: string) =>
+      parts.filter((part) => part.type === type).map(({ label }) => label);
+    expect(labels("pipeline")).toEqual(
+      model.pipelines?.map(({ name }) => name),
+    );
+    expect(labels("pipeline").length).toBeGreaterThan(1);
+    expect(
+      new Set(parts.filter((part) => part.isBlocked).map(({ type }) => type)),
+    ).toEqual(new Set(["email", "agent"]));
+    expect(agentRoom).toBeUndefined();
+    expect(JSON.stringify(parts)).not.toContain('"setup"');
+  });
+
   it("refuses a model that does not exist, and a kind the seat cannot create", async () => {
     await expect(get.execute("a-1", seat, "tags-nada")).rejects.toMatchObject({
       statusCode: 404,
       code: ErrorCodes.MARKETPLACE_MODEL_NOT_FOUND,
     });
     await expect(
-      get.execute("a-1", { features: ["CONTACTS"] }, "tags-temperatura"),
+      get.execute("a-1", seatOf(["CONTACTS"]), "tags-temperatura"),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

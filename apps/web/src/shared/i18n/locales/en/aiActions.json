@@ -66,6 +66,7 @@
       "description": "Create an agent and connect your system through its URL. A new agent also shows up here by itself on its first connection."
     },
     "noMatch": "No agents found",
+    "notFound": "This agent is no longer in this account.",
     "autoCreated": "If the MCP uses an agent that does not exist, it shows up here by itself.",
     "error": {
       "title": "Could not load the agents",

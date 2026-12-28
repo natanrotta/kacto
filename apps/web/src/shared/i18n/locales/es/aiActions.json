@@ -66,6 +66,7 @@
       "description": "Crea un agente y conecta tu sistema por su URL. Un agente nuevo también aparece aquí solo en la primera conexión."
     },
     "noMatch": "Ningún agente encontrado",
+    "notFound": "Este agente ya no existe en esta cuenta.",
     "autoCreated": "Si el MCP usa un agente que no existe, aparece aquí solo.",
     "error": {
       "title": "No se pudieron cargar los agentes",

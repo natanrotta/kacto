@@ -1,5 +1,11 @@
 import { useState } from "react";
 import type { MarketplaceKind } from "@pingo/shared-types";
+import {
+  type AgentReachForm,
+  INITIAL_REACH_FORM,
+  reachErrorsOf,
+  reachOf,
+} from "@/modules/ai-actions";
 import type {
   ApplyModelInput,
   MarketplaceFieldRoom,
@@ -10,11 +16,13 @@ import { emailShapeOf } from "@/modules/marketplace/presentation/utils/emailShap
 import { newIdempotencyKey } from "@/shared/utils/idempotencyKey";
 
 const OWN_TYPE = {
+  kits: null,
   pipeline: "pipeline",
   customFields: "fieldTemplate",
   lostReasons: null,
   tags: null,
   emails: "email",
+  agents: "agent",
 } as const satisfies Record<MarketplaceKind, MarketplacePart["type"] | null>;
 
 type Model = MarketplaceModelDetail["model"] | undefined;
@@ -30,10 +38,11 @@ interface Plan {
   model: Model;
   parts: MarketplacePart[];
   fieldRoom: MarketplaceFieldRoom | undefined;
+  agentRoom: number | undefined;
 }
 
 /** What the user decides about a model before it is applied. */
-export function useModelChoices({ model, parts, fieldRoom }: Plan) {
+export function useModelChoices({ model, parts, fieldRoom, agentRoom }: Plan) {
   // A retry after a failure is the same intent: it never applies twice.
   const [requestId, setRequestId] = useState(newIdempotencyKey);
   // Another choice is another one: with the same id, an application whose
@@ -49,6 +58,7 @@ export function useModelChoices({ model, parts, fieldRoom }: Plan) {
   const [typedName, setTypedName] = useState<string>();
   const [groupId, setGroupId] = useState<string>();
   const [wantsAutoLink, setAutoLinked] = useState(false);
+  const [reach, setReach] = useState(INITIAL_REACH_FORM);
 
   const own = ownPartOf(model, parts);
   const name = typedName ?? own?.label ?? "";
@@ -62,14 +72,26 @@ export function useModelChoices({ model, parts, fieldRoom }: Plan) {
     (part) => part.type === "fieldTemplate" && part.isNew && isIn(part),
   ).length;
   const isOverRoom = fieldRoom !== undefined && newFields > fieldRoom.account;
+  const newAgents = parts.filter(
+    (part) => part.type === "agent" && isIn(part),
+  ).length;
+  const isOverAgentRoom = agentRoom !== undefined && newAgents > agentRoom;
+  /** Only of an agent that hears of what is with nobody. */
+  const reachErrors =
+    own?.type === "agent" && own.hearsUnassigned ? reachErrorsOf(reach) : {};
 
-  const toggle = (key: string, isChosen: boolean) =>
+  const toggle = (keys: string[], isChosen: boolean) =>
     setSkipped((current) => {
       const next = new Set(current);
-      if (isChosen) next.delete(key);
-      else next.add(key);
+      for (const key of keys)
+        if (isChosen) next.delete(key);
+        else next.add(key);
       return next;
     });
+  const setReachField = <Field extends keyof AgentReachForm>(
+    field: Field,
+    value: AgentReachForm[Field],
+  ) => setReach((current) => ({ ...current, [field]: value }));
 
   const input: ApplyModelInput = {
     requestId,
@@ -80,6 +102,12 @@ export function useModelChoices({ model, parts, fieldRoom }: Plan) {
       autoLink: isAutoLinked,
     }),
     ...(own?.type === "email" && { names: { emailTemplate: name.trim() } }),
+    ...(own?.type === "agent" && {
+      names: { agent: name.trim() },
+      ...(own.hearsUnassigned && {
+        reach: reachOf({ ...reach, unassigned: true }),
+      }),
+    }),
     ...(groupId && { groupId }),
   };
 
@@ -95,7 +123,15 @@ export function useModelChoices({ model, parts, fieldRoom }: Plan) {
     isIn,
     toggle: deciding(toggle),
     isOverRoom,
-    canApply: parts.some(isIn) && (!own || name.trim() !== "") && !isOverRoom,
+    isOverAgentRoom,
+    reach,
+    setReachField: deciding(setReachField) as typeof setReachField,
+    reachErrors,
+    canApply:
+      parts.some(isIn) &&
+      (!own || name.trim() !== "") &&
+      !isOverRoom &&
+      !isOverAgentRoom,
     input,
   };
 }

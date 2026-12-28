@@ -1,3 +1,5 @@
+import type { AgentEventType, AgentReachDTO } from "./agent-queue.js";
+import type { AgentPolicy } from "./ai-actions.js";
 import type { AccountSeatDTO } from "./auth.js";
 import type { TagColor } from "./contacts.js";
 import type { CustomFieldType } from "./custom-fields.js";
@@ -6,11 +8,13 @@ import type { PlatformFeature } from "./features.js";
 
 /** What a model of the marketplace creates in the account. */
 export const MARKETPLACE_KINDS = [
+  "kits",
   "pipeline",
   "customFields",
   "lostReasons",
   "tags",
   "emails",
+  "agents",
 ] as const;
 
 export type MarketplaceKind = (typeof MARKETPLACE_KINDS)[number];
@@ -43,26 +47,56 @@ export const MARKETPLACE_EMAIL_INTENTS = [
 
 export type MarketplaceEmailIntent = (typeof MARKETPLACE_EMAIL_INTENTS)[number];
 
+/** What an agent is for, which gives it its policy. */
+export const MARKETPLACE_AGENT_PROFILES = [
+  "sales",
+  "service",
+  "email",
+  "records",
+  "readOnly",
+] as const;
+
+export type MarketplaceAgentProfile =
+  (typeof MARKETPLACE_AGENT_PROFILES)[number];
+
 /** Applying a model asks for what its own screen asks to create the same
- *  thing: any of the features. */
-export const MARKETPLACE_ACCESS = {
-  pipeline: ["PIPELINE"],
-  customFields: ["CONTACTS", "PIPELINE"],
-  lostReasons: ["PIPELINE"],
-  tags: ["TAGS"],
-  emails: ["EMAIL_MARKETING"],
-} as const satisfies Record<MarketplaceKind, readonly PlatformFeature[]>;
+ *  thing: any of the features and, for some, an ADMIN. Every kit has a
+ *  pipeline at its heart. */
+export const MARKETPLACE_ACCESS: Readonly<
+  Record<
+    MarketplaceKind,
+    { features: readonly PlatformFeature[]; isAdminOnly?: true }
+  >
+> = {
+  kits: { features: ["PIPELINE"] },
+  pipeline: { features: ["PIPELINE"] },
+  customFields: { features: ["CONTACTS", "PIPELINE"] },
+  lostReasons: { features: ["PIPELINE"] },
+  tags: { features: ["TAGS"] },
+  emails: { features: ["EMAIL_MARKETING"] },
+  agents: { features: ["AI_ACTIONS"], isAdminOnly: true },
+};
 
 export function canUseMarketplaceKind(
   kind: MarketplaceKind,
-  seat: Pick<AccountSeatDTO, "features">,
+  seat: Pick<AccountSeatDTO, "features" | "role">,
 ): boolean {
-  return MARKETPLACE_ACCESS[kind].some((key) => seat.features.includes(key));
+  const { features, isAdminOnly } = MARKETPLACE_ACCESS[kind];
+  return (
+    features.some((key) => seat.features.includes(key)) &&
+    (!isAdminOnly || seat.role === "ADMIN")
+  );
 }
 
 export interface MarketplaceStageDTO {
   name: string;
   color: TagColor;
+}
+
+export interface MarketplacePipelineDTO {
+  name: string;
+  /** The ones between Base and Concluído. */
+  stages: MarketplaceStageDTO[];
 }
 
 export interface MarketplaceTagDTO {
@@ -96,6 +130,28 @@ export interface MarketplaceEmailDTO {
   day?: number;
 }
 
+/** An agent without its text and its policy, which only the preview of its
+ *  model has. */
+export interface MarketplaceAgentDTO {
+  name: string;
+  description: string;
+  profile: MarketplaceAgentProfile;
+  /** Besides what became of what it asked for, which every agent hears. */
+  hears: AgentEventType[];
+  /** Also of what is with nobody. Without it, it works on what is given to
+   *  it. */
+  hearsUnassigned: boolean;
+  /** Part of its work is by the clock: the person schedules it in the system
+   *  that is connected. */
+  isTimed?: true;
+  /** Its text has parts in brackets that the account fills in. */
+  hasBlanks?: true;
+  /** The modules it works with. */
+  needs: PlatformFeature[];
+  /** The keys of the models it goes with. */
+  pairs: string[];
+}
+
 /** Only what the model has inside is there. */
 export interface MarketplaceModelDTO {
   /** Stable: the applications of the account refer to it. */
@@ -104,13 +160,14 @@ export interface MarketplaceModelDTO {
   area: MarketplaceArea;
   name: string;
   description: string;
-  /** The stages between Base and Concluído. */
-  stages?: MarketplaceStageDTO[];
+  /** More than one only in a kit. */
+  pipelines?: MarketplacePipelineDTO[];
   fieldTemplates?: MarketplaceFieldTemplateDTO[];
   lostReasons?: string[];
   tags?: MarketplaceTagDTO[];
   /** More than one is a series, in the order to send them. */
   emails?: MarketplaceEmailDTO[];
+  agents?: MarketplaceAgentDTO[];
   /** Of a model of e-mails. */
   intent?: MarketplaceEmailIntent;
   /** The last time someone of the account applied it. */
@@ -118,9 +175,9 @@ export interface MarketplaceModelDTO {
 }
 
 /** A piece of a model. `isNew` is false when the account already has it: the
- *  existing one is used as it is, color included, archived or not. What the model itself is (a
- *  pipeline, a model of custom fields) is always new, and so is every e-mail:
- *  its label is a name the account does not have yet. */
+ *  existing one is used as it is, color included, archived or not. A model of
+ *  custom fields applied by itself is always new, and so is every pipeline,
+ *  e-mail and agent: its label is a name the account does not have yet. */
 export type MarketplacePartDTO = {
   key: string;
   label: string;
@@ -144,6 +201,15 @@ export type MarketplacePartDTO = {
         /** Only in the preview: once applied, the template has it. */
         body?: EmailBodyDTO;
       } & Omit<MarketplaceEmailDTO, "name">)
+    | ({
+        type: "agent";
+        /** In a kit, the keys of its pipelines that the agent follows. */
+        follows?: string[];
+        /** Only in the preview: how it works. */
+        setup?: { policy: AgentPolicy; instructions: string };
+        /** Once applied: its address is made of it. */
+        agentKey?: string;
+      } & Omit<MarketplaceAgentDTO, "name">)
   );
 
 /** A piece is created by who can apply a model of this kind. */
@@ -153,6 +219,7 @@ export const MARKETPLACE_PART_KINDS = {
   lostReason: "lostReasons",
   tag: "tags",
   email: "emails",
+  agent: "agents",
 } as const satisfies Record<MarketplacePartDTO["type"], MarketplaceKind>;
 
 /** How many more models of custom fields fit: in the account, and linked by
@@ -169,6 +236,8 @@ export interface MarketplaceModelDetailDTO {
   parts: MarketplacePartDTO[];
   /** When it has custom fields inside. */
   fieldRoom?: MarketplaceFieldRoomDTO;
+  /** When it has agents inside: how many more fit in the account. */
+  agentRoom?: number;
 }
 
 /** `POST /marketplace/models/:key/apply`. */
@@ -178,13 +247,23 @@ export interface ApplyMarketplaceModelRequestDTO {
   /** The keys of the pieces left out. */
   skip?: string[];
   /** Of what the model itself is; without one, the name the preview
-   *  suggests. A series keeps the names of its e-mails. */
-  names?: { pipeline?: string; fieldTemplate?: string; emailTemplate?: string };
-  /** Where the pipeline goes; without one, the default group. */
+   *  suggests. A series keeps the names of its e-mails, and a kit those of
+   *  everything inside. */
+  names?: {
+    pipeline?: string;
+    fieldTemplate?: string;
+    emailTemplate?: string;
+    agent?: string;
+  };
+  /** Where every pipeline of the model goes; without one, the default
+   *  group. */
   groupId?: string;
   /** Links the model of custom fields by itself to every new contact, or
    *  deal, of the account. Only when the model is one. */
   autoLink?: boolean;
+  /** What the agent hears of; without it, what the model says. Only when the
+   *  model is one: in a kit, it follows the pipelines of the kit. */
+  reach?: AgentReachDTO;
 }
 
 export interface MarketplaceApplicationDTO {

@@ -43,6 +43,7 @@ export class ApplyMarketplaceModelUseCase {
     names,
     groupId,
     autoLink,
+    reach,
   }: ApplyMarketplaceModelInput): Promise<MarketplaceApplicationDTO> {
     const model = usableModel(key, seat);
     const contents = creatableBy(seat, contentsOf(model, skip));
@@ -55,7 +56,12 @@ export class ApplyMarketplaceModelUseCase {
     const application = await this.applications.applyOnce(
       { accountId, userId, modelKey: key, requestId },
       () =>
-        this.contents.apply(accountId, contents, { names, groupId, autoLink }),
+        this.contents.apply({ accountId, userId }, contents, {
+          names,
+          groupId,
+          autoLink,
+          reach,
+        }),
     );
     this.logger.info({ accountId, modelKey: key }, "Marketplace model applied");
     return application.toJSON();

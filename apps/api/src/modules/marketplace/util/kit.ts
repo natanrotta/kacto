@@ -11,7 +11,11 @@ import { HTML_EMAILS } from "@modules/marketplace/constant/html-emails";
 import { TAG_PACKS } from "@modules/marketplace/constant/tag-packs";
 import { TEXT_EMAILS } from "@modules/marketplace/constant/text-emails";
 
-const find = (models: MarketplaceModel[], key: string): MarketplaceModel => {
+/** A model by its key; one that does not exist breaks the start of the app. */
+export const modelOf = (
+  models: readonly MarketplaceModel[],
+  key: string,
+): MarketplaceModel => {
   const model = models.find((each) => each.key === key);
   if (!model) throw new Error(`${key} is not in the catalog`);
   return model;
@@ -21,18 +25,18 @@ const find = (models: MarketplaceModel[], key: string): MarketplaceModel => {
 export const fieldTemplatesOf = (
   keys: string[],
 ): MarketplaceFieldTemplateDTO[] =>
-  keys.flatMap((key) => find(FIELD_MODELS, key).fieldTemplates ?? []);
+  keys.flatMap((key) => modelOf(FIELD_MODELS, key).fieldTemplates ?? []);
 
 /** The e-mails a series or a kit has inside, by the keys of their models. */
 export const emailsOf = (keys: string[]): MarketplaceEmail[] =>
   keys.flatMap(
-    (key) => find([...TEXT_EMAILS, ...HTML_EMAILS], key).emails ?? [],
+    (key) => modelOf([...TEXT_EMAILS, ...HTML_EMAILS], key).emails ?? [],
   );
 
 /** The tags of the packs, each label once. */
 export function tagsOf(keys: string[]): MarketplaceTagDTO[] {
   const tags = new Map<string, MarketplaceTagDTO>();
-  for (const tag of keys.flatMap((key) => find(TAG_PACKS, key).tags ?? []))
+  for (const tag of keys.flatMap((key) => modelOf(TAG_PACKS, key).tags ?? []))
     if (!tags.has(tag.label)) tags.set(tag.label, tag);
   return [...tags.values()];
 }

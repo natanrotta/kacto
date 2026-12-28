@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
+import { CreateAgentUseCase } from "@modules/ai-actions/application/use-case/agents";
+import { PrismaAgentsRepository } from "@modules/ai-actions/infrastructure/repository/prisma-agents.repository";
 import { PrismaTagsRepository } from "@modules/contacts/infrastructure/repository/prisma-tags.repository";
 import { CreateCustomFieldTemplateUseCase } from "@modules/custom-fields/application/use-case/templates";
 import { PrismaCustomFieldTemplatesRepository } from "@modules/custom-fields/infrastructure/repository/prisma-custom-field-templates.repository";
@@ -16,11 +18,13 @@ import { PrismaLostReasonsRepository } from "@modules/pipeline/infrastructure/re
 import { PrismaPipelineGroupsRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipeline-groups.repository";
 import { PrismaPipelinesRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipelines.repository";
 import { noTestDatabase } from "@test/database";
+import { fakeContentCipher, mockLoggerProvider } from "@test/mocks";
+import { AgentPartsService } from "./agent-parts.service";
 import { EmailPartsService } from "./email-parts.service";
 import { FieldTemplatePartsService } from "./field-template-parts.service";
 import { LostReasonPartsService } from "./lost-reason-parts.service";
 import { ModelContentsService } from "./model-contents.service";
-import { PipelinePartService } from "./pipeline-part.service";
+import { PipelinePartsService } from "./pipeline-parts.service";
 import { TagPackService } from "./tag-pack.service";
 
 describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
@@ -29,8 +33,9 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
   const reasons = new PrismaLostReasonsRepository();
   const fieldTemplates = new PrismaCustomFieldTemplatesRepository();
   const emails = new PrismaEmailTemplatesRepository();
+  const agents = new PrismaAgentsRepository();
   const contents = new ModelContentsService(
-    new PipelinePartService(
+    new PipelinePartsService(
       pipelines,
       new CreatePipelineUseCase(
         new PrismaPipelineGroupsRepository(),
@@ -44,6 +49,10 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     new LostReasonPartsService(reasons),
     new TagPackService(new PrismaTagsRepository()),
     new EmailPartsService(emails, new CreateEmailTemplateUseCase(emails)),
+    new AgentPartsService(
+      agents,
+      new CreateAgentUseCase(agents, fakeContentCipher(), mockLoggerProvider()),
+    ),
   );
   let accountId: string;
   let userId: string;
@@ -51,7 +60,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
   const apply = (model: MarketplaceModel, requestId: string = randomUUID()) =>
     applications.applyOnce(
       { accountId, userId, modelKey: model.key, requestId },
-      () => contents.apply(accountId, contentsOf(model), {}),
+      () => contents.apply({ accountId, userId }, contentsOf(model), {}),
     );
   const count = async () => ({
     groups: await prisma.pipeline_group.count({
@@ -73,6 +82,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     emails: await prisma.email_template.count({
       where: { account_id: accountId },
     }),
+    agents: await prisma.agent.count({ where: { account_id: accountId } }),
     applications: await prisma.marketplace_application.count({
       where: { account_id: accountId },
     }),
@@ -106,7 +116,11 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       include: { stages: { orderBy: { position: "asc" } } },
     });
     const made = new Map(rows.map((row) => [row.name, row.stages]));
-    for (const { key, name, stages = [] } of models)
+    for (const {
+      key,
+      name,
+      pipelines: [{ stages } = { stages: [] }] = [],
+    } of models)
       expect(
         made.get(name)?.map((stage) => [stage.name, stage.kind]),
         key,
@@ -196,7 +210,11 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     )!;
     const other = await prisma.account.create({ data: { name: "db spec" } });
     try {
-      await contents.apply(other.id, contentsOf(first), {});
+      await contents.apply(
+        { accountId: other.id, userId },
+        contentsOf(first),
+        {},
+      );
       expect(await emails.names(accountId)).toEqual([]);
     } finally {
       await prisma.account.delete({ where: { id: other.id } });
@@ -208,6 +226,93 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     });
     await apply(first);
     expect(await emails.names(accountId)).toEqual(["Primeiro contato"]);
+  });
+
+  it("makes every agent of the catalog, with its queue paused", async () => {
+    const models = MARKETPLACE_MODELS.filter(({ kind }) => kind === "agents");
+    for (const model of models) await apply(model);
+    const made = new Map(
+      (await agents.list(accountId)).map((agent) => [agent.name, agent]),
+    );
+    expect(made.size).toBe(models.length);
+    for (const { name, agents: [wanted] = [] } of models) {
+      const agent = made.get(name)!;
+      expect(agent.takesWork, name).toBe(false);
+      expect(agent.toJSON(), name).toMatchObject({
+        active: true,
+        policy: wanted?.policy,
+        instructions: wanted?.instructions,
+        hears: Object.fromEntries(wanted!.hears.map((type) => [type, true])),
+      });
+    }
+  }, 60_000);
+
+  it("makes every kit, each piece of it, with its agents on its own pipelines", async () => {
+    const kits = MARKETPLACE_MODELS.filter(({ kind }) => kind === "kits");
+    for (const kit of kits) {
+      const { parts } = (await apply(kit)).toJSON();
+      const { kind: _kind, ...pieces } = contentsOf(kit);
+      expect(parts, kit.key).toHaveLength(Object.values(pieces).flat().length);
+      const idOf = new Map(parts.map(({ key, id }) => [key, id]));
+      for (const part of parts) {
+        if (part.type !== "agent" || !part.follows) continue;
+        const agent = await agents.findById(accountId, part.id);
+        expect(agent?.reach.pipelineIds, `${kit.key}: ${part.label}`).toEqual(
+          part.follows.map((key) => idOf.get(key)),
+        );
+      }
+      // Fifty is the most an account has: each kit in its turn.
+      await prisma.agent.deleteMany({ where: { account_id: accountId } });
+    }
+  }, 120_000);
+
+  it("leaves nothing of a kit when its last agent fails", async () => {
+    const kit = MARKETPLACE_MODELS.find(
+      ({ key }) => key === "kits-time-comercial-b2b",
+    )!;
+    const requestId = randomUUID();
+    const create = agents.create.bind(agents);
+    vi.spyOn(agents, "create")
+      .mockImplementationOnce(create)
+      .mockImplementationOnce(create)
+      .mockRejectedValueOnce(new Error("half way"));
+    await expect(apply(kit, requestId)).rejects.toMatchObject({
+      statusCode: 500,
+    });
+    const nothing = Object.fromEntries(
+      Object.keys(await count()).map((each) => [each, 0]),
+    );
+    expect(await count()).toEqual(nothing);
+    await apply(kit, requestId);
+    expect(await count()).toMatchObject({ agents: 3, applications: 1 });
+  });
+
+  it("gives an agent applied twice two keys, and stops at the limit", async () => {
+    const reception = MARKETPLACE_MODELS.find(
+      ({ key }) => key === "agents-recepcao",
+    )!;
+    await apply(reception);
+    await apply(reception);
+    const made = await agents.list(accountId);
+    expect(made.map(({ name }) => name).sort()).toEqual([
+      "Recepção",
+      "Recepção 2",
+    ]);
+    expect(new Set(made.map(({ key }) => key)).size).toBe(2);
+    await prisma.agent.createMany({
+      data: Array.from({ length: 48 }, (_, index) => ({
+        account_id: accountId,
+        key: `outro-${index}`,
+        name: `Outro ${index}`,
+        color: 0,
+        source: "DASHBOARD",
+        policy: {},
+      })),
+    });
+    await expect(apply(reception)).rejects.toMatchObject({
+      code: "AGENT_LIMIT_REACHED",
+    });
+    expect(await count()).toMatchObject({ agents: 50, applications: 2 });
   });
 
   it("leaves nothing of the kit when the custom fields do not fit", async () => {
@@ -264,6 +369,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       tags: 0,
       reasons: 0,
       emails: 0,
+      agents: 0,
       applications: 0,
     });
     await apply(sale, requestId);

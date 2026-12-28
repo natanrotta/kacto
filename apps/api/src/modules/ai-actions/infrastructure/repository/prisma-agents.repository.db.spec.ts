@@ -148,6 +148,18 @@ describe.skipIf(noTestDatabase)(
       expect((await read(id)).toJSON().queuePaused?.reason).toBe("manual");
     });
 
+    it("one can be born with its queue paused, by a person", async () => {
+      const { id } = await create({ queuePaused: true });
+      const born = await read(id);
+      expect(born.takesWork).toBe(false);
+      expect(born.toJSON().queuePaused).toEqual({
+        at: expect.any(String),
+        reason: "manual",
+      });
+      await agents.update(accountId, id, { queuePaused: false });
+      expect((await read(id)).takesWork).toBe(true);
+    });
+
     it("only one tells of a loop, and only the ADMINs hear", async () => {
       const { id } = await create();
       const claim = async (before: Date) =>

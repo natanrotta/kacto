@@ -1,6 +1,8 @@
+import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
 import type { InMemoryTagsRepository } from "@modules/contacts/test/in-memory-tags.repository";
 import { InMemoryMarketplaceApplicationsRepository } from "@modules/marketplace/test/in-memory-marketplace-applications.repository";
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";
+import { seatOf } from "@modules/marketplace/test/seat";
 import { ErrorCodes, ForbiddenError } from "@shared/error";
 import { mockLoggerProvider } from "@test/mocks";
 import { ApplyMarketplaceModelUseCase } from "./apply-marketplace-model.use-case";
@@ -13,7 +15,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
   const input = {
     accountId: "a-1",
     userId: "u-1",
-    seat: { features: ["TAGS" as const] },
+    seat: seatOf(["TAGS"]),
     key: "tags-temperatura",
     requestId: "r-1",
   };
@@ -90,7 +92,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       apply.execute({ ...input, key: "tags-nada" }),
     ).rejects.toMatchObject({ code: ErrorCodes.MARKETPLACE_MODEL_NOT_FOUND });
     await expect(
-      apply.execute({ ...input, seat: { features: ["CONTACTS"] } }),
+      apply.execute({ ...input, seat: seatOf(["CONTACTS"]) }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     expect(tags.rows.size).toBe(0);
   });
@@ -98,7 +100,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
   describe("a pipeline", () => {
     const sale = {
       ...input,
-      seat: { features: ["PIPELINE" as const] },
+      seat: seatOf(["PIPELINE"]),
       key: "pipeline-venda",
     };
     const stagesOf = (pipelineId: string | undefined) =>
@@ -112,7 +114,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       const [pipeline] = parts;
       const reasons = parts.filter(({ type }) => type === "lostReason");
       expect(pipeline).toMatchObject({
-        key: "pipeline",
+        key: "pipeline:venda",
         type: "pipeline",
         label: "Venda",
         isNew: true,
@@ -177,7 +179,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       const again = await apply.execute({
         ...sale,
         requestId: "r-2",
-        skip: ["pipeline", second?.key ?? ""],
+        skip: ["pipeline:venda", second?.key ?? ""],
       });
       expect(again.parts).toContainEqual({ ...first, isNew: false });
       expect(again.parts.map(({ key }) => key)).not.toContain(second?.key);
@@ -189,7 +191,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
   describe("e-mails", () => {
     const first = {
       ...input,
-      seat: { features: ["EMAIL_MARKETING" as const] },
+      seat: seatOf(["EMAIL_MARKETING"]),
       key: "emails-primeiro-contato",
     };
     const made = () =>
@@ -255,16 +257,172 @@ describe("ApplyMarketplaceModelUseCase", () => {
 
     it("are refused to who cannot create them", async () => {
       await expect(
-        apply.execute({ ...first, seat: { features: ["CONTACTS"] } }),
+        apply.execute({ ...first, seat: seatOf(["CONTACTS"]) }),
       ).rejects.toBeInstanceOf(ForbiddenError);
       expect(world.emails.rows.size).toBe(0);
+    });
+  });
+
+  describe("an agent", () => {
+    const reception = {
+      ...input,
+      seat: seatOf(["AI_ACTIONS"], "ADMIN"),
+      key: "agents-recepcao",
+    };
+    const made = async () =>
+      (await world.agents.list("a-1")).map((agent) => agent.toJSON());
+
+    it("is born on, with its queue paused, and as the catalog says", async () => {
+      const { parts } = await apply.execute(reception);
+      const [agent] = await made();
+      expect(agent).toMatchObject({
+        name: "Recepção",
+        active: true,
+        queuePaused: { reason: "manual" },
+        confirmsDone: true,
+        responseWebhookUrl: null,
+        hears: { "chat.started": true, "action.decided": true },
+        reach: { unassigned: true, pipelineIds: [], deviceIds: [] },
+        policy: { send_message: "direct", delete_contacts: "blocked" },
+        instructions: expect.stringContaining("Como trabalhar"),
+      });
+      expect(parts).toMatchObject([
+        {
+          key: "agent:recepção",
+          type: "agent",
+          id: agent?.id,
+          label: "Recepção",
+          agentKey: agent?.key,
+          isNew: true,
+        },
+      ]);
+      expect(JSON.stringify(parts)).not.toMatch(/"(setup|instructions)"/);
+    });
+
+    it("takes the name and the reach of the preview, and applied twice is two", async () => {
+      const reach = { unassigned: true, pipelineIds: ["p"], deviceIds: ["d"] };
+      await apply.execute({
+        ...reception,
+        names: { agent: "Recepção SP" },
+        reach,
+      });
+      await apply.execute({ ...reception, requestId: "r-2" });
+      await apply.execute({ ...reception, requestId: "r-3" });
+      const agents = await made();
+      expect(agents.map(({ name }) => name)).toEqual([
+        "Recepção SP",
+        "Recepção",
+        "Recepção 2",
+      ]);
+      expect(agents[0]?.reach).toEqual(reach);
+      expect(new Set(agents.map(({ key }) => key)).size).toBe(3);
+      expect(agents.map(({ color }) => color)).toEqual([0, 1, 2]);
+    });
+
+    it("works only on what is given to it when the catalog says so, whatever is asked", async () => {
+      await apply.execute({
+        ...reception,
+        key: "agents-retencao-de-clientes",
+        reach: { unassigned: true, pipelineIds: [], deviceIds: [] },
+      });
+      expect((await made())[0]?.reach.unassigned).toBe(false);
+    });
+
+    it("is refused to who is not an ADMIN, and over the limit of the account", async () => {
+      await expect(
+        apply.execute({ ...reception, seat: seatOf(["AI_ACTIONS"]) }),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      for (let n = 0; n < MAX_AGENTS_PER_ACCOUNT; n += 1)
+        world.agents.seed({ accountId: "a-1", name: `Agente ${n}` });
+      await expect(apply.execute(reception)).rejects.toMatchObject({
+        code: ErrorCodes.AGENT_LIMIT_REACHED,
+      });
+      expect(await made()).toHaveLength(MAX_AGENTS_PER_ACCOUNT);
+    });
+  });
+
+  describe("a kit", () => {
+    const team = {
+      ...input,
+      seat: seatOf(
+        ["PIPELINE", "TAGS", "EMAIL_MARKETING", "AI_ACTIONS"],
+        "ADMIN",
+      ),
+      key: "kits-time-comercial-b2b",
+    };
+
+    it("makes everything inside, and its agents follow its own pipelines", async () => {
+      const { parts } = await apply.execute(team);
+      const idOf = new Map(parts.map(({ key, id }) => [key, id]));
+      expect(new Set(parts.map(({ type }) => type))).toEqual(
+        new Set([
+          "pipeline",
+          "fieldTemplate",
+          "lostReason",
+          "tag",
+          "email",
+          "agent",
+        ]),
+      );
+      const agents = parts.filter((part) => part.type === "agent");
+      const followed = agents.filter(({ follows = [] }) => follows.length > 0);
+      expect(followed.length).toBeGreaterThan(0);
+      for (const { id, follows = [] } of agents)
+        expect((await world.agents.findById("a-1", id))?.reach).toMatchObject({
+          pipelineIds: follows.map((key) => idOf.get(key)),
+        });
+    });
+
+    it("puts every pipeline in the group chosen, and gives the names of one model to none", async () => {
+      const group = await world.groups.create("a-1", {
+        name: "Comercial",
+        color: "teal",
+        emoji: "💼",
+      });
+      const { parts } = await apply.execute({
+        ...team,
+        groupId: group.id,
+        names: { pipeline: "X", agent: "X", emailTemplate: "X" },
+        reach: { unassigned: false, pipelineIds: [], deviceIds: [] },
+      });
+      const pipelines = [...world.pipelines.rows.values()];
+      expect(pipelines.length).toBeGreaterThan(1);
+      expect(pipelines.every(({ groupId }) => groupId === group.id)).toBe(true);
+      expect(parts.map(({ label }) => label)).not.toContain("X");
+      const agents = await world.agents.list("a-1");
+      expect(agents.some(({ reach }) => reach.unassigned)).toBe(true);
+    });
+
+    it("lets an agent hear of every pipeline when the ones it follows are left out", async () => {
+      const { parts } = await apply.execute({
+        ...team,
+        skip: [
+          "pipeline:outbound",
+          "pipeline:inbound",
+          "pipeline:inside sales",
+        ],
+      });
+      expect(parts.some(({ type }) => type === "pipeline")).toBe(false);
+      for (const { reach } of await world.agents.list("a-1"))
+        expect(reach.pipelineIds).toEqual([]);
+    });
+
+    it("comes without what the seat cannot create", async () => {
+      const { parts } = await apply.execute({
+        ...team,
+        seat: seatOf(["PIPELINE", "AI_ACTIONS"]),
+      });
+      expect(new Set(parts.map(({ type }) => type))).toEqual(
+        new Set(["pipeline", "fieldTemplate", "lostReason"]),
+      );
+      expect(await world.agents.list("a-1")).toEqual([]);
     });
   });
 
   describe("custom fields", () => {
     const meeting = {
       ...input,
-      seat: { features: ["PIPELINE" as const] },
+      seat: seatOf(["PIPELINE"]),
       key: "customFields-reuniao",
     };
     const made = () =>
@@ -361,7 +519,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
     it("bring the tags to who can create them", async () => {
       const { parts } = await apply.execute({
         ...meeting,
-        seat: { features: ["PIPELINE", "TAGS"] },
+        seat: seatOf(["PIPELINE", "TAGS"]),
         key: "pipeline-inside-sales",
       });
       const brought = parts.filter(({ type }) => type === "tag");

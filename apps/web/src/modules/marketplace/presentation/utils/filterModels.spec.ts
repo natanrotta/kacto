@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeMarketplaceModel } from "@/test/factories";
+import { makeMarketplaceAgent, makeMarketplaceModel } from "@/test/factories";
 import { filterModels, NO_FILTERS } from "./filterModels";
 
 const heat = makeMarketplaceModel();
@@ -16,7 +16,9 @@ const sale = makeMarketplaceModel({
   area: "service",
   name: "Venda",
   tags: undefined,
-  stages: [{ name: "Negociação", color: "blue" }],
+  pipelines: [
+    { name: "Venda", stages: [{ name: "Negociação", color: "blue" }] },
+  ],
   lostReasons: ["Preço alto"],
 });
 const template = {
@@ -70,7 +72,26 @@ const series = makeMarketplaceModel({
     { name: "Fria · 2. Retorno", subject: "E aí?", format: "HTML", day: 3 },
   ],
 });
-const others = [heat, clinic, sale, meeting, kit];
+const guard = makeMarketplaceModel({
+  key: "agents-guardiao",
+  kind: "agents",
+  area: "operations",
+  name: "Guardião",
+  tags: undefined,
+  agents: [makeMarketplaceAgent({ name: "Guardião da caixa" })],
+});
+/** Of a whole process: found by what it is made of, not by each detail. */
+const process = makeMarketplaceModel({
+  ...sale,
+  key: "kits-loja",
+  kind: "kits",
+  area: "operations",
+  name: "Loja completa",
+  fieldTemplates: [template],
+  tags: clinic.tags,
+  agents: [makeMarketplaceAgent({ name: "Vendedor de balcão" })],
+});
+const others = [heat, clinic, sale, meeting, kit, guard, process];
 const models = [...others, first, newsletter, series];
 
 describe("filterModels", () => {
@@ -82,7 +103,10 @@ describe("filterModels", () => {
     ["negociacao", "all", [sale, kit]],
     ["preco", "all", [sale, kit]],
     ["participantes", "all", [meeting]],
-    ["reuniao", "all", [kit]],
+    ["reuniao", "all", [kit, process]],
+    ["caixa", "all", [guard]],
+    ["balcao", "all", [process]],
+    ["venda", "all", [sale, kit, process]],
     ["duvida", "all", [first]],
     ["amigo", "all", [first]],
     ["primeiro_nome", "all", []],

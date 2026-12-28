@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
@@ -36,13 +36,21 @@ import { policySummary } from "@/modules/ai-actions/presentation/utils/agentForm
 interface AgentsTabProps {
   /** "Ver histórico": Histórico narrowed to what this agent did. */
   onViewHistory: (agent: Agent) => void;
+  /** The agent of a link, to open as soon as it is read. */
+  linkedId: string | null;
+  /** It was opened, or does not exist: the link is spent. */
+  onLinkUsed: () => void;
 }
 
 /**
  * "Agentes": who acts by the MCP, whether each one is on, how much of what
  * it does waits for a person and what it did so far. A line opens the agent.
  */
-export function AgentsTab({ onViewHistory }: AgentsTabProps) {
+export function AgentsTab({
+  onViewHistory,
+  linkedId,
+  onLinkUsed,
+}: AgentsTabProps) {
   const { t } = useTranslation("aiActions");
   const { showSuccess, showError } = useNotify();
   const agentsQuery = useAgentsList();
@@ -53,6 +61,21 @@ export function AgentsTab({ onViewHistory }: AgentsTabProps) {
   const [turningOff, setTurningOff] = useState<Agent | null>(null);
 
   const agents = useMemo(() => agentsQuery.data ?? [], [agentsQuery.data]);
+  const linked = linkedId
+    ? agents.find(({ id }) => id === linkedId)
+    : undefined;
+  // One just made may not be in the list of before: it waits for the new one.
+  const isLinkBroken =
+    linkedId !== null &&
+    !linked &&
+    agentsQuery.isSuccess &&
+    !agentsQuery.isFetching;
+  useEffect(() => {
+    if (linked) setEditing(linked);
+    else if (isLinkBroken) showError(null, t("agents.notFound"));
+    else return;
+    onLinkUsed();
+  }, [linked, isLinkBroken, onLinkUsed, showError, t]);
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return agents;

@@ -2,6 +2,7 @@ import { useCallback, useContext, useMemo, useState } from "react";
 import { Box, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import {
   canUseMarketplaceKind,
+  MARKETPLACE_AGENT_PROFILES,
   MARKETPLACE_AREAS,
   MARKETPLACE_EMAIL_INTENTS,
   MARKETPLACE_KINDS,
@@ -9,6 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { FeatureContext } from "@/core/access/FeatureContext";
+import { useAuth } from "@/modules/auth";
 import { useMarketplaceModels } from "@/modules/marketplace/application/query/useMarketplace";
 import { ModelCard } from "@/modules/marketplace/presentation/components/ModelCard";
 import { ModelModal } from "@/modules/marketplace/presentation/components/ModelModal";
@@ -21,6 +23,10 @@ import {
   type ModelFilters,
   NO_FILTERS,
 } from "@/modules/marketplace/presentation/utils/filterModels";
+import {
+  MODEL_PARAM,
+  TAB_PARAM,
+} from "@/modules/marketplace/presentation/utils/modelPath";
 import {
   FiBriefcase,
   FiFilter,
@@ -42,8 +48,6 @@ import {
   PAGE_GUTTER_X_BLEED,
 } from "@/shared/constants/layout";
 
-const MODEL_PARAM = "model";
-const TAB_PARAM = "tab";
 const COLUMNS = "repeat(auto-fill, minmax(min(100%, 280px), 1fr))";
 
 /**
@@ -60,12 +64,13 @@ export function MarketplacePage() {
   const filterBy = (change: Partial<ModelFilters>) =>
     setFilters((current) => ({ ...current, ...change }));
   const features = useContext(FeatureContext);
+  const role = useAuth().user?.active?.role ?? "USER";
   const kinds = useMemo(
     () =>
       MARKETPLACE_KINDS.filter((kind) =>
-        canUseMarketplaceKind(kind, { features: [...features] }),
+        canUseMarketplaceKind(kind, { features: [...features], role }),
       ),
-    [features],
+    [features, role],
   );
   const kind = kinds.find((each) => each === params.get(TAB_PARAM)) ?? kinds[0];
   const matching = useMemo(
@@ -73,8 +78,8 @@ export function MarketplacePage() {
     [query.data, filters],
   );
   const visible = matching.filter((model) => model.kind === kind);
-  // Custom fields are for contacts or for deals, and an e-mail is of a format
-  // or a series: each has its own heading.
+  // Custom fields are for contacts or for deals, an e-mail is of a format or a
+  // series, and an agent has a profile: each has its own heading.
   const groups =
     kind === "customFields"
       ? (["contact", "deal"] as const).map((record) => ({
@@ -90,7 +95,15 @@ export function MarketplacePage() {
             help: t(`emails.shapeHelp.${shape}`),
             models: visible.filter((model) => emailShapeOf(model) === shape),
           }))
-        : [{ title: null, help: null, models: visible }];
+        : kind === "agents"
+          ? MARKETPLACE_AGENT_PROFILES.map((profile) => ({
+              title: t(`agents.profiles.${profile}`),
+              help: t(`agents.profileHelp.${profile}`),
+              models: visible.filter(
+                ({ agents: [agent] = [] }) => agent?.profile === profile,
+              ),
+            }))
+          : [{ title: null, help: null, models: visible }];
   const hasModels = query.data !== undefined;
   const tabs = useMemo(
     () =>

@@ -7,11 +7,13 @@
     "kinds": "Tipos de modelo"
   },
   "kinds": {
+    "kits": "Kits por proceso",
     "pipeline": "Pipelines",
     "customFields": "Campos personalizados",
     "lostReasons": "Motivos de pérdida",
     "tags": "Etiquetas",
-    "emails": "E-mails"
+    "emails": "E-mails",
+    "agents": "Agentes"
   },
   "areas": {
     "all": "Todas las áreas",
@@ -38,7 +40,13 @@
     "fieldTemplates_other": "{{count}} plantillas de campos",
     "tags_zero": "Ninguna etiqueta",
     "tags_one": "{{count}} etiqueta",
-    "tags_other": "{{count}} etiquetas"
+    "tags_other": "{{count}} etiquetas",
+    "emails_zero": "Ningún e-mail",
+    "emails_one": "{{count}} e-mail",
+    "emails_other": "{{count}} e-mails",
+    "agents_zero": "Ningún agente",
+    "agents_one": "{{count}} agente",
+    "agents_other": "{{count}} agentes"
   },
   "modal": {
     "title": "Modelo",
@@ -54,7 +62,12 @@
     "seeTags": "Ver etiquetas",
     "seeEmail": "Editar e-mail",
     "seeEmails": "Ver e-mails",
-    "newCampaign": "Crear campaña con este e-mail"
+    "newCampaign": "Crear campaña con este e-mail",
+    "seeAgent": "Abrir agente",
+    "all": "Marcar todo",
+    "none": "Desmarcar todo",
+    "allOf": "Marcar todo: {{section}}",
+    "noneOf": "Desmarcar todo: {{section}}"
   },
   "pipeline": {
     "name": "Nombre de la pipeline",
@@ -129,17 +142,85 @@
     "hint": "Cambia los textos entre corchetes y los enlaces antes de enviarlo.",
     "seriesHint": "Los días son una sugerencia: la secuencia no se envía sola. Crea una campaña para cada e-mail."
   },
+  "agents": {
+    "name": "Nombre del agente",
+    "wakes": "Lo despierta: {{events}}",
+    "see": "Ver cómo trabaja",
+    "seeOne": "Ver cómo trabaja {{name}}",
+    "hide": "Cerrar",
+    "hideOne": "Cerrar {{name}}",
+    "profiles": {
+      "sales": "Ventas",
+      "service": "Atención",
+      "email": "E-mail y marketing",
+      "records": "Registro y organización",
+      "readOnly": "Solo lectura"
+    },
+    "profileHelp": {
+      "sales": "Cuidan los negocios y las conversaciones de quien quiere comprar.",
+      "service": "Cuidan las conversaciones de quien ya es cliente o pide ayuda.",
+      "email": "Escriben y preparan e-mails. Enviar siempre queda en manos de una persona.",
+      "records": "Mantienen en orden contactos, etiquetas y campos.",
+      "readOnly": "Leen la cuenta y te cuentan lo que vieron. No cambian nada."
+    },
+    "hears": "Qué despierta a este agente",
+    "hearsNothing": "Nada lo despierta solo: trabaja cuando lo llamas.",
+    "given": "Solo de lo que esté con él.",
+    "unassigned": "También de lo que aún no está con nadie.",
+    "follows": "También los negocios sin responsable, solo en: {{pipelines}}.",
+    "followsAll": "También los negocios sin responsable, en todas las pipelines de la cuenta: las que seguiría quedaron fuera.",
+    "andChats": "Y las conversaciones sin responsable, en todos los dispositivos.",
+    "modes": {
+      "direct": "Hace solo",
+      "approval": "Pide antes a una persona",
+      "blocked": "Nunca hace"
+    },
+    "readOnly": "Solo lee y te responde. No cambia nada en la cuenta.",
+    "seeText": "Ver instrucciones",
+    "hideText": "Cerrar instrucciones",
+    "timed": "Este trabajo tiene hora fija, y la hora no se fija aquí: prográmala en tu programa de IA (por ejemplo, todos los días a las 8).",
+    "blanks": "Las instrucciones tienen partes entre corchetes, como tus horarios. Cámbialas por tus datos antes de activar la cola.",
+    "missing_one": "Tu cuenta no tiene {{features}}. Sin eso, el agente no hace parte del trabajo.",
+    "missing_other": "Tu cuenta no tiene {{features}}. Sin eso, el agente no hace parte del trabajo.",
+    "pairs": "Combina con",
+    "pair": "{{name}} ({{kind}})",
+    "over_zero": "Tu cuenta ya tiene {{limit}} agentes, que es el límite. Elimina alguno en Acciones de la IA para aplicar este.",
+    "over_one": "Solo cabe {{count}} agente más en tu cuenta: el límite es {{limit}}. Desmarca los otros.",
+    "over_other": "Solo caben {{count}} agentes más en tu cuenta: el límite es {{limit}}. Desmarca los otros.",
+    "over_kit_zero": "Tu cuenta ya tiene {{limit}} agentes, que es el límite. Desmarca los de aquí, o elimina alguno en Acciones de la IA.",
+    "next": {
+      "title_one": "Falta poco para que el agente trabaje",
+      "title_other": "Falta poco para que los agentes trabajen",
+      "copy_one": "Copia la dirección del agente.",
+      "copy_other": "Copia la dirección de cada agente.",
+      "copyOne": "Copiar la dirección de {{name}}",
+      "connect": "Conecta esa dirección en tu programa de IA. Es él quien piensa y escribe.",
+      "connectHow": "Ver cómo conectar",
+      "fill": "En las instrucciones de {{names}}, cambia lo que está entre corchetes por tus datos.",
+      "resume_one": "Activa la cola: empieza en pausa. Abre el agente, ve a Cola y haz clic en Reanudar. Lo que pase antes no llega al agente.",
+      "resume_other": "Activa las colas: empiezan en pausa. Abre cada agente, ve a Cola y haz clic en Reanudar. Lo que pase antes no llega a los agentes.",
+      "open": "Abrir {{name}}",
+      "give_one": "{{names}} no toma solo lo que está sin responsable. Elige a este agente como responsable en el negocio, en la conversación o en el webhook de entrada.",
+      "give_other": "Estos agentes no toman solos lo que está sin responsable: {{names}}. Elige a cada uno como responsable en el negocio, en la conversación o en el webhook de entrada.",
+      "schedule_one": "Programa en tu programa de IA la hora de {{names}}.",
+      "schedule_other": "Programa en tu programa de IA las horas de: {{names}}."
+    }
+  },
   "sections": {
+    "pipeline": "Pipelines",
     "fieldTemplate": "Campos personalizados",
     "lostReason": "Motivos de pérdida",
     "tag": "Etiquetas",
-    "email": "E-mails"
+    "email": "E-mails",
+    "agent": "Agentes"
   },
   "blocked": {
+    "pipeline": "Tu acceso no permite crear pipelines. Quedan fuera.",
     "fieldTemplate": "Tu acceso no permite crear campos personalizados. Quedan fuera.",
     "lostReason": "Tu acceso no permite crear motivos de pérdida. Quedan fuera.",
     "tag": "Tu acceso no permite crear etiquetas. Quedan fuera.",
-    "email": "Tu acceso no permite crear e-mails. Quedan fuera."
+    "email": "Tu acceso no permite crear e-mails. Quedan fuera.",
+    "agent": "Solo un administrador con acceso a las acciones de la IA crea agentes. Quedan fuera."
   },
   "part": {
     "new": "Nuevo",

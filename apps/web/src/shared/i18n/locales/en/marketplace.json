@@ -7,11 +7,13 @@
     "kinds": "Kinds of model"
   },
   "kinds": {
+    "kits": "Kits by process",
     "pipeline": "Pipelines",
     "customFields": "Custom fields",
     "lostReasons": "Lost reasons",
     "tags": "Tags",
-    "emails": "E-mails"
+    "emails": "E-mails",
+    "agents": "Agents"
   },
   "areas": {
     "all": "All areas",
@@ -38,7 +40,13 @@
     "fieldTemplates_other": "{{count}} field templates",
     "tags_zero": "No tags",
     "tags_one": "{{count}} tag",
-    "tags_other": "{{count}} tags"
+    "tags_other": "{{count}} tags",
+    "emails_zero": "No e-mails",
+    "emails_one": "{{count}} e-mail",
+    "emails_other": "{{count}} e-mails",
+    "agents_zero": "No agents",
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents"
   },
   "modal": {
     "title": "Model",
@@ -54,7 +62,12 @@
     "seeTags": "See tags",
     "seeEmail": "Edit e-mail",
     "seeEmails": "See e-mails",
-    "newCampaign": "Create a campaign with this e-mail"
+    "newCampaign": "Create a campaign with this e-mail",
+    "seeAgent": "Open agent",
+    "all": "Select all",
+    "none": "Clear all",
+    "allOf": "Select all: {{section}}",
+    "noneOf": "Clear all: {{section}}"
   },
   "pipeline": {
     "name": "Pipeline name",
@@ -129,17 +142,85 @@
     "hint": "Replace the texts between square brackets and the links before you send it.",
     "seriesHint": "The days are a suggestion: the sequence is not sent by itself. Create a campaign for each e-mail."
   },
+  "agents": {
+    "name": "Agent name",
+    "wakes": "Woken by: {{events}}",
+    "see": "See how it works",
+    "seeOne": "See how {{name}} works",
+    "hide": "Close",
+    "hideOne": "Close {{name}}",
+    "profiles": {
+      "sales": "Sales",
+      "service": "Support",
+      "email": "E-mail and marketing",
+      "records": "Records and order",
+      "readOnly": "Read only"
+    },
+    "profileHelp": {
+      "sales": "They look after the deals and the conversations of people who want to buy.",
+      "service": "They look after the conversations of customers and of people who ask for help.",
+      "email": "They write and prepare e-mails. Sending is always up to a person.",
+      "records": "They keep contacts, tags and fields in order.",
+      "readOnly": "They read the account and tell you what they saw. They change nothing."
+    },
+    "hears": "What wakes this agent",
+    "hearsNothing": "Nothing wakes it: it works when you call it.",
+    "given": "Only what is assigned to it.",
+    "unassigned": "Also what is not assigned to anyone yet.",
+    "follows": "Also deals with no assignee, only in: {{pipelines}}.",
+    "followsAll": "Also deals with no assignee, in every pipeline of the account: the ones it would follow were left out.",
+    "andChats": "And chats with no assignee, on every device.",
+    "modes": {
+      "direct": "Does by itself",
+      "approval": "Asks a person first",
+      "blocked": "Never does"
+    },
+    "readOnly": "It only reads and answers you. It changes nothing in the account.",
+    "seeText": "See instructions",
+    "hideText": "Close instructions",
+    "timed": "This work has a set time, and the time is not set here: schedule it in your AI app (for example, every day at 8 am).",
+    "blanks": "The instructions have parts in brackets, like your hours. Replace them with your own details before you turn the queue on.",
+    "missing_one": "Your account does not have {{features}}. Without it, the agent does not do part of the work.",
+    "missing_other": "Your account does not have {{features}}. Without them, the agent does not do part of the work.",
+    "pairs": "Goes well with",
+    "pair": "{{name}} ({{kind}})",
+    "over_zero": "Your account already has {{limit}} agents, which is the limit. Delete one in AI actions to apply this one.",
+    "over_one": "Only {{count}} more agent fits in your account: the limit is {{limit}}. Clear the others.",
+    "over_other": "Only {{count}} more agents fit in your account: the limit is {{limit}}. Clear the others.",
+    "over_kit_zero": "Your account already has {{limit}} agents, which is the limit. Clear the ones here, or delete one in AI actions.",
+    "next": {
+      "title_one": "A few steps until the agent works",
+      "title_other": "A few steps until the agents work",
+      "copy_one": "Copy the address of the agent.",
+      "copy_other": "Copy the address of each agent.",
+      "copyOne": "Copy the address of {{name}}",
+      "connect": "Connect this address in your AI app. That app does the thinking and the writing.",
+      "connectHow": "See how to connect",
+      "fill": "In the instructions of {{names}}, replace what is in brackets with your own details.",
+      "resume_one": "Turn the queue on: it starts paused. Open the agent, go to Queue and click Resume. What happens before that does not reach the agent.",
+      "resume_other": "Turn the queues on: they start paused. Open each agent, go to Queue and click Resume. What happens before that does not reach the agents.",
+      "open": "Open {{name}}",
+      "give_one": "{{names}} does not pick up by itself what is not assigned to anyone. Set this agent as the assignee of the deal, of the chat or of the inbound webhook.",
+      "give_other": "These agents do not pick up by themselves what is not assigned to anyone: {{names}}. Set each one as the assignee of the deal, of the chat or of the inbound webhook.",
+      "schedule_one": "Schedule the time of {{names}} in your AI app.",
+      "schedule_other": "Schedule the times of these in your AI app: {{names}}."
+    }
+  },
   "sections": {
+    "pipeline": "Pipelines",
     "fieldTemplate": "Custom fields",
     "lostReason": "Lost reasons",
     "tag": "Tags",
-    "email": "E-mails"
+    "email": "E-mails",
+    "agent": "Agents"
   },
   "blocked": {
+    "pipeline": "Your access does not allow creating pipelines. They are left out.",
     "fieldTemplate": "Your access does not allow creating custom fields. They are left out.",
     "lostReason": "Your access does not allow creating lost reasons. They are left out.",
     "tag": "Your access does not allow creating tags. They are left out.",
-    "email": "Your access does not allow creating e-mails. They are left out."
+    "email": "Your access does not allow creating e-mails. They are left out.",
+    "agent": "Only an administrator with access to AI actions creates agents. They are left out."
   },
   "part": {
     "new": "New",

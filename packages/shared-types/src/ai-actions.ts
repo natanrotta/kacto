@@ -157,6 +157,8 @@ export const AGENT_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
 export const MAX_AGENTS_PER_ACCOUNT = 50;
 
+export const MAX_AGENT_NAME_LENGTH = 60;
+
 /** The characters an agent's own instructions may have. */
 export const MAX_AGENT_INSTRUCTIONS = 8_000;
 

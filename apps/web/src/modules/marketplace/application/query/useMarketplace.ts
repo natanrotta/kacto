@@ -58,6 +58,7 @@ export function useApplyMarketplaceModel(key: string) {
         queryKeys.pipeline.groups(),
         queryKeys.pipeline.lostReasons(),
         queryKeys.emailMarketing.templates(),
+        queryKeys.aiActions.agents(),
         queryKeys.marketplace.list(),
       ])
         void queryClient.invalidateQueries({ queryKey });

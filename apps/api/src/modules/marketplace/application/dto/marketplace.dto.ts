@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { ApplyMarketplaceModelRequestDTO } from "@pingo/shared-types";
+import {
+  agentNameField,
+  agentReachField,
+} from "@modules/ai-actions/application/dto/agent.dto";
 import { templateNameField } from "@modules/custom-fields/application/dto/custom-field.dto";
 import { emailTemplateNameField } from "@modules/email-marketing/application/dto/email-template.dto";
 import { pipelineNameField } from "@modules/pipeline/application/dto/pipeline-group.dto";
@@ -18,10 +22,12 @@ export const ApplyMarketplaceModelDTOSchema = z
         pipeline: pipelineNameField.optional(),
         fieldTemplate: templateNameField.optional(),
         emailTemplate: emailTemplateNameField.optional(),
+        agent: agentNameField.optional(),
       })
       .strict()
       .optional(),
     groupId: z.string().uuid().optional(),
     autoLink: z.boolean().optional(),
+    reach: agentReachField.optional(),
   })
   .strict() satisfies z.ZodType<ApplyMarketplaceModelRequestDTO>;

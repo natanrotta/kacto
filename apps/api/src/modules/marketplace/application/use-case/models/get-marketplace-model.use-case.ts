@@ -25,7 +25,7 @@ export class GetMarketplaceModelUseCase {
   ): Promise<MarketplaceModelDetailDTO> {
     const model = usableModel(key, seat);
     const contents = contentsOf(model);
-    const { parts, fieldRoom } = await this.contents.plan(
+    const { parts, fieldRoom, agentRoom } = await this.contents.plan(
       accountId,
       creatableBy(seat, contents),
     );
@@ -33,6 +33,7 @@ export class GetMarketplaceModelUseCase {
       model: describeModel(model),
       parts: [...parts, ...blockedFor(seat, contents)],
       fieldRoom,
+      agentRoom,
     };
   }
 }

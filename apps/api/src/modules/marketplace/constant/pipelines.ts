@@ -35,10 +35,15 @@ const toModel = ({
 }: ReadyPipeline): MarketplaceModel => ({
   ...rest,
   kind: "pipeline",
-  stages: stages.map((name, index) => ({
-    name,
-    color: STAGE_COLORS[index % STAGE_COLORS.length] ?? "blue",
-  })),
+  pipelines: [
+    {
+      name: rest.name,
+      stages: stages.map((name, index) => ({
+        name,
+        color: STAGE_COLORS[index % STAGE_COLORS.length] ?? "blue",
+      })),
+    },
+  ],
   fieldTemplates: fieldTemplatesOf(fieldModels),
   tags: tagsOf(tagPacks),
 });

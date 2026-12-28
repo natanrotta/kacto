@@ -42,15 +42,23 @@ export function filterModels(
         [
           model.name,
           model.description,
-          ...(model.stages ?? []).map(({ name }) => name),
+          ...(model.pipelines ?? []).flatMap(({ name, stages }) =>
+            model.kind === "kits" ? [name] : stages.map((stage) => stage.name),
+          ),
+          ...(model.agents ?? []).map(({ name }) => name),
           ...(model.fieldTemplates ?? []).flatMap(({ name, fields }) =>
-            // A kit is found by the models inside, not by each field.
+            // With others inside, it is found by them, not by each field.
             model.kind === "customFields"
               ? fields.map(({ label }) => label)
               : [name],
           ),
-          ...(model.lostReasons ?? []),
-          ...(model.tags ?? []).map(({ label }) => label),
+          // A kit has dozens of these: a word would find almost all the kits.
+          ...(model.kind === "kits"
+            ? []
+            : [
+                ...(model.lostReasons ?? []),
+                ...(model.tags ?? []).map(({ label }) => label),
+              ]),
           ...(model.emails ?? []).flatMap(({ name, subject }) => [
             name,
             // As it is read: "contato" does not find the variable of the name.

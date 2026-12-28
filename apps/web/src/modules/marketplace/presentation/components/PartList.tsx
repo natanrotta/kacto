@@ -1,4 +1,4 @@
-import { Box, Flex, Link, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Link, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
@@ -7,16 +7,27 @@ import { TagChip } from "@/modules/contacts";
 import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import { partPath } from "@/modules/marketplace/presentation/utils/partPath";
 import { CheckboxField } from "@/shared/components/forms/CheckboxField";
-import { EmailPartDetails } from "./EmailPartDetails";
+import { PartNote } from "./PartNote";
 import { PartState } from "./PartState";
 
 /** The pieces that are only ticked, one section each. */
-const SECTIONS = ["fieldTemplate", "lostReason", "tag", "email"] as const;
+const SECTIONS = [
+  "pipeline",
+  "fieldTemplate",
+  "lostReason",
+  "tag",
+  "email",
+  "agent",
+] as const;
+/** Saying "new" on each of these tells nothing: they always are. */
+const ALWAYS_NEW: MarketplacePart["type"][] = ["pipeline", "email", "agent"];
+/** With something under the name. */
+const HAS_NOTE: MarketplacePart["type"][] = [...ALWAYS_NEW, "fieldTemplate"];
 
 interface PartListProps {
   parts: MarketplacePart[];
   isIn: (part: MarketplacePart) => boolean;
-  onToggle: (key: string, isChosen: boolean) => void;
+  onToggle: (keys: string[], isChosen: boolean) => void;
   isApplied: boolean;
 }
 
@@ -25,17 +36,15 @@ interface PartListProps {
 export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
   const { t } = useTranslation("marketplace");
   const canSeeContacts = useFeature("CONTACTS");
-  /** One the account already has may be another thing by now: its fields are
-   *  not told. */
-  const fieldsNote = (part: Extract<MarketplacePart, { fields: unknown }>) => {
-    if (part.isArchived) return t("fields.archived");
-    if (!part.isNew) return null;
-    const labels = part.fields.map(({ label }) => label).join(", ");
-    return `${t(`records.${part.record}`)}: ${labels}`;
-  };
+  /** The ones an agent of the kit may follow. */
+  const pipelines = parts.filter(
+    (part) => part.type === "pipeline" && isIn(part),
+  );
   return SECTIONS.map((type) => {
     const inside = parts.filter((part) => part.type === type);
     if (inside.length === 0) return null;
+    const open = inside.filter((part) => !part.isBlocked);
+    const isAllIn = open.every(isIn);
     const isBlocked = inside.some((part) => part.isBlocked);
     return (
       <Stack key={type} as="section" gap="2.5">
@@ -50,6 +59,23 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
               </RouterLink>
             </Link>
           ) : null}
+          {!isApplied && open.length > 1 ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              aria-label={t(isAllIn ? "modal.noneOf" : "modal.allOf", {
+                section: t(`sections.${type}`),
+              })}
+              onClick={() =>
+                onToggle(
+                  open.map(({ key }) => key),
+                  !isAllIn,
+                )
+              }
+            >
+              {t(isAllIn ? "modal.none" : "modal.all")}
+            </Button>
+          ) : null}
         </Flex>
         {isBlocked ? (
           <Text textStyle="caption" color="text.muted">
@@ -61,11 +87,7 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
             <Flex
               as="li"
               key={part.key}
-              align={
-                part.type === "fieldTemplate" || part.type === "email"
-                  ? "flex-start"
-                  : "center"
-              }
+              align={HAS_NOTE.includes(part.type) ? "flex-start" : "center"}
               justify="space-between"
               gap="3"
             >
@@ -76,29 +98,19 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
                   <CheckboxField
                     label={<PartLabel part={part} />}
                     checked={isIn(part)}
-                    onChange={(isChosen) => onToggle(part.key, isChosen)}
+                    onChange={(isChosen) => onToggle([part.key], isChosen)}
                     disabled={part.isBlocked}
                   />
                 )}
-                {part.type === "fieldTemplate" ? (
-                  <Text
-                    textStyle="caption"
-                    color="text.muted"
-                    // Under the name, past the tick and its gap.
-                    ps={isApplied ? undefined : "30px"}
-                  >
-                    {fieldsNote(part)}
-                  </Text>
-                ) : null}
-                {part.type === "email" ? (
+                {HAS_NOTE.includes(part.type) ? (
+                  // Under the name, past the tick and its gap.
                   <Box ps={isApplied ? undefined : "30px"}>
-                    <EmailPartDetails part={part} />
+                    <PartNote part={part} pipelines={pipelines} />
                   </Box>
                 ) : null}
               </Stack>
               {part.isBlocked ||
-              // An e-mail is always new: saying it on each tells nothing.
-              (part.type === "email" && !isApplied) ? null : (
+              (ALWAYS_NEW.includes(part.type) && !isApplied) ? null : (
                 <PartState part={part} isApplied={isApplied} />
               )}
             </Flex>
@@ -111,7 +123,11 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
 
 function PartLabel({ part }: { part: MarketplacePart }) {
   if (part.type === "tag")
-    return <TagChip label={part.label} color={part.color} />;
+    return (
+      <Flex minW={0}>
+        <TagChip label={part.label} color={part.color} />
+      </Flex>
+    );
   const path = partPath(part);
   const name = (
     <Text as="span" fontSize="sm" color={path ? "text.link" : "text.primary"}>

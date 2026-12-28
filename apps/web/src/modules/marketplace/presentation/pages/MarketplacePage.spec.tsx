@@ -53,12 +53,14 @@ const sale = makeMarketplaceModel({
   area: "service",
   name: "Suporte",
   tags: undefined,
-  stages: [{ name: "Triagem", color: "blue" }],
+  pipelines: [
+    { name: "Suporte", stages: [{ name: "Triagem", color: "blue" }] },
+  ],
   lostReasons: ["Sem retorno"],
 });
 const saleParts: MarketplacePart[] = [
   {
-    key: "pipeline",
+    key: "pipeline:suporte",
     type: "pipeline",
     label: "Suporte 2",
     stages: [
@@ -235,11 +237,17 @@ describe("MarketplacePage", () => {
       <FeatureContext.Provider value={["PIPELINE"]}>
         <MarketplacePage />
       </FeatureContext.Provider>,
+      { initialEntries: ["/marketplace?tab=pipeline"] },
     );
     expect(await screen.findByText("Suporte")).toBeInTheDocument();
     expect(
       screen.getAllByRole("tab").map(({ textContent }) => textContent),
-    ).toEqual(["Pipelines1", "Campos personalizados0", "Motivos de perda0"]);
+    ).toEqual([
+      "Kits por processo0",
+      "Pipelines1",
+      "Campos personalizados0",
+      "Motivos de perda0",
+    ]);
     await userEvent.type(
       screen.getByRole("textbox", { name: "Buscar modelo" }),
       "convenio",
@@ -261,6 +269,9 @@ describe("MarketplacePage", () => {
 
   it("changes the tab without losing the search", async () => {
     renderWithProviders(<MarketplacePage />);
+    await userEvent.click(
+      await screen.findByRole("tab", { name: /Pipelines/ }),
+    );
     await screen.findByText("Suporte");
     await userEvent.type(
       screen.getByRole("textbox", { name: "Buscar modelo" }),
@@ -274,7 +285,9 @@ describe("MarketplacePage", () => {
   describe("a pipeline", () => {
     const openSale = async () => {
       marketplace.get.mockResolvedValue({ model: sale, parts: saleParts });
-      renderWithProviders(<MarketplacePage />);
+      renderWithProviders(<MarketplacePage />, {
+        initialEntries: ["/marketplace?tab=pipeline"],
+      });
       await userEvent.click(
         await screen.findByRole("button", { name: "Abrir Suporte" }),
       );

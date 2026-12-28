@@ -45,6 +45,20 @@ export type SetAgentField = <Field extends keyof AgentForm>(
   value: AgentForm[Field],
 ) => void;
 
+/** Of which pipelines and devices it hears what is with nobody. */
+export type AgentReachForm = Pick<
+  AgentForm,
+  "pipelineScope" | "pipelineIds" | "deviceScope" | "deviceIds"
+>;
+export type AgentReachErrors = Partial<Record<keyof AgentReachForm, string>>;
+
+export const INITIAL_REACH_FORM: AgentReachForm = {
+  pipelineScope: "all",
+  pipelineIds: [],
+  deviceScope: "all",
+  deviceIds: [],
+};
+
 export const INITIAL_AGENT_FORM: AgentForm = {
   name: "",
   color: 0,
@@ -54,10 +68,7 @@ export const INITIAL_AGENT_FORM: AgentForm = {
   responseWebhookUrl: "",
   hears: DEFAULT_AGENT_HEARS,
   unassigned: false,
-  pipelineScope: "all",
-  pipelineIds: [],
-  deviceScope: "all",
-  deviceIds: [],
+  ...INITIAL_REACH_FORM,
   confirmsDone: true,
 };
 
@@ -82,20 +93,26 @@ export function agentToForm(agent: Agent): AgentForm {
   };
 }
 
+/** "Only the chosen ones" with none chosen. */
+export const reachErrorsOf = (form: AgentReachForm): AgentReachErrors => ({
+  ...(form.pipelineScope === "selected" &&
+    form.pipelineIds.length === 0 && { pipelineIds: "required" }),
+  ...(form.deviceScope === "selected" &&
+    form.deviceIds.length === 0 && { deviceIds: "required" }),
+});
+
 export const agentValidators: ValidationSchema<AgentForm> = {
   name: (value) => (value.trim() ? null : "required"),
   responseWebhookUrl: (value) => validateWebhookUrl(value),
   // No limit on the field itself: a long paste would lose its end unseen.
   instructions: (value) =>
     value.trim().length > MAX_AGENT_INSTRUCTIONS ? "too_long" : null,
-  pipelineIds: (value, form) =>
-    form.unassigned && form.pipelineScope === "selected" && value.length === 0
-      ? "required"
-      : null,
-  deviceIds: (value, form) =>
-    form.unassigned && form.deviceScope === "selected" && value.length === 0
-      ? "required"
-      : null,
+  pipelineIds: (pipelineIds, form) =>
+    (form.unassigned && reachErrorsOf({ ...form, pipelineIds }).pipelineIds) ||
+    null,
+  deviceIds: (deviceIds, form) =>
+    (form.unassigned && reachErrorsOf({ ...form, deviceIds }).deviceIds) ||
+    null,
 };
 
 const webhookOf = (form: AgentForm): string | null =>
@@ -104,7 +121,9 @@ const webhookOf = (form: AgentForm): string | null =>
 const instructionsOf = (form: AgentForm): string | null =>
   form.instructions.trim() || null;
 
-const reachOf = (form: AgentForm): Agent["reach"] => ({
+export const reachOf = (
+  form: AgentReachForm & Pick<AgentForm, "unassigned">,
+): Agent["reach"] => ({
   unassigned: form.unassigned,
   pipelineIds: form.pipelineScope === "selected" ? form.pipelineIds : [],
   deviceIds: form.deviceScope === "selected" ? form.deviceIds : [],
