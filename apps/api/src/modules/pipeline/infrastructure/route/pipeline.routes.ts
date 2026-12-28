@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
 import {
   asyncHandler,
@@ -104,6 +105,7 @@ pipelineRoutes.delete(
 pipelineRoutes.post(
   "/pipelines/:id/board",
   validateRequest({ params: UuidParamSchema, body: DealFilterDTOSchema }),
+  requireFieldAccess,
   asyncHandler(deals.board.bind(deals)),
 );
 pipelineRoutes.post(
@@ -114,6 +116,7 @@ pipelineRoutes.post(
 pipelineRoutes.post(
   "/pipelines/:id/deals/list",
   validateRequest({ params: UuidParamSchema, body: ListDealsDTOSchema }),
+  requireFieldAccess,
   asyncHandler(deals.list.bind(deals)),
 );
 pipelineRoutes.post(

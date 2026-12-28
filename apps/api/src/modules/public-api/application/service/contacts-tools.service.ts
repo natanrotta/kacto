@@ -16,7 +16,7 @@ import {
   PLATFORM_FEATURES,
   TAG_MATCHES,
 } from "@pingo/shared-types";
-import { ListContactsDTOSchema } from "@modules/contacts/application/dto/contact.dto";
+import { PublicListContactsDTOSchema } from "@modules/contacts/application/dto/contact.dto";
 import {
   GetContactUseCase,
   GetContactHistoryUseCase,
@@ -127,7 +127,7 @@ export const CONTACTS_TOOLS: WhatsAppTool[] = [
       cursor: { type: "string" },
       limit: { type: "integer", minimum: 1, maximum: 100 },
     },
-    args: ListContactsDTOSchema,
+    args: PublicListContactsDTOSchema,
     run: async (args, { access }) => {
       const features = access.features ?? PLATFORM_FEATURES;
       if (args.campaigns && !features.includes("EMAIL_MARKETING")) {

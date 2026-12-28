@@ -11,6 +11,7 @@ import {
   CreateContactDTOSchema,
   ImportContactsDTOSchema,
   ListContactsDTOSchema,
+  PublicListContactsDTOSchema,
   TagContactsDTOSchema,
   UpdateContactDTOSchema,
 } from "./contact.dto";
@@ -83,6 +84,19 @@ describe("ListContactsDTOSchema", () => {
     { accountId: "x" },
   ])("refuses %j", (body) => {
     expect(ListContactsDTOSchema.safeParse(body).success).toBe(false);
+  });
+
+  it("keeps cross-module filters on the dashboard", () => {
+    const body = {
+      fields: {
+        match: "all",
+        conditions: [
+          { kind: "deal", field: "valueCents", operator: "gt", value: 0 },
+        ],
+      },
+    };
+    expect(ListContactsDTOSchema.safeParse(body).success).toBe(true);
+    expect(PublicListContactsDTOSchema.safeParse(body).success).toBe(false);
   });
 
   it("accepts exactly the body the shared contract declares", () => {

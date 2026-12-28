@@ -1,3 +1,4 @@
+import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
 import type { AvatarRef, DeviceType } from "@pingo/shared-types";
 import {
@@ -175,7 +176,8 @@ export class PrismaContactsRepository implements IContactsRepository {
       ${createdTo ? Prisma.sql`AND c.created_at <= ${createdTo}` : Prisma.empty}
       ${tags}
       ${campaigns}
-      ${matches}`;
+      ${matches}
+      ${fieldFilterSql("contact", filter.fields)}`;
   }
 
   async list(accountId: string, filter: ContactFilter): Promise<ContactPage> {

@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { FieldFilterDTO, PlatformFeature } from "@pingo/shared-types";
 import { ForbiddenError } from "@shared/error";
 export const activeAccount: RequestHandler = (req, _res, next) => {
   const expected = req.get("X-Account-Id");
@@ -27,3 +27,18 @@ export function requireFeature(
     next();
   };
 }
+
+/** Runs after the list body is validated. A condition can read a related
+ * record, so the module guard on the route alone is not sufficient. */
+export const requireFieldAccess: RequestHandler = (req, _res, next) => {
+  const fields: FieldFilterDTO | undefined = req.body.fields;
+  const features = req.auth.active?.features;
+  if (
+    fields?.conditions.some(
+      ({ kind }) =>
+        !features?.includes(kind === "deal" ? "PIPELINE" : "CONTACTS"),
+    )
+  )
+    return next(new ForbiddenError("Module unavailable"));
+  next();
+};

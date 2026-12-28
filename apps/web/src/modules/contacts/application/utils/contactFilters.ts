@@ -107,6 +107,7 @@ export function toListQuery(
 ): ContactListQuery {
   const campaigns = toCampaignQuery(filter.campaigns);
   return {
+    ...(filter.fields ? { fields: filter.fields } : {}),
     ...(filter.search ? { search: filter.search } : {}),
     ...(filter.tagIds.length > 0
       ? { tagIds: [...filter.tagIds], tagMatch: filter.tagMatch }
@@ -122,6 +123,7 @@ export function toListQuery(
 /** Anything narrower than every contact. */
 export function isFiltered(filter: ContactFilter): boolean {
   return (
+    !!filter.fields ||
     filter.search !== "" ||
     filter.tagIds.length > 0 ||
     filter.email !== "any" ||

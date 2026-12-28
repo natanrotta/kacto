@@ -46,6 +46,7 @@ export type UpdateTagInput = UpdateTagRequestDTO;
 export type ContactFilter = Required<
   Pick<ContactListQuery, "search" | "tagIds" | "tagMatch" | "email">
 > & {
+  fields?: ContactListQuery["fields"];
   createdFrom: string | null;
   createdTo: string | null;
   campaigns: ContactCampaignFilter;

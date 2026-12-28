@@ -1,4 +1,4 @@
-import type { InboxQueryDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO, InboxQueryDTO } from "@pingo/shared-types";
 
 export const queryKeys = {
   knowledge: {
@@ -64,6 +64,7 @@ export const queryKeys = {
     /** One list, a page at a time. The tags are sorted by the caller, so the
      *  same choice is the same list. */
     list: (filter: {
+      fields?: FieldFilterDTO;
       search: string;
       tagIds: readonly string[];
       tagMatch: string;
@@ -85,6 +86,7 @@ export const queryKeys = {
         filter.createdTo ?? "",
         filter.campaigns.participated.join(","),
         filter.campaigns.notParticipated.join(","),
+        ...(filter.fields ? [filter.fields] : []),
       ] as const,
     /** The e-mail campaigns a contact can be filtered by (`contacts` owns
      *  this read of the campaigns: their id, name and status only). */

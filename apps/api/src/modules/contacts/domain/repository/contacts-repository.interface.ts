@@ -1,3 +1,4 @@
+import type { FieldFilterDTO } from "@pingo/shared-types";
 import type {
   AvatarRef,
   ContactEmailFilter,
@@ -21,6 +22,7 @@ export interface ContactCampaignFilter {
 }
 
 export interface ContactFilter {
+  fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
   tagMatch: TagMatch;

@@ -44,6 +44,10 @@ export function useRecordCustomFieldsMutations(
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: (record: RecordCustomFields) => {
       queryClient.setQueryData(queryKey, record);
+      // Answering or hiding a field may move a record in or out of the results.
+      void queryClient.invalidateQueries({
+        predicate: (query) => Boolean(query.meta?.fieldFilter),
+      });
     },
     onError: (error: unknown) => {
       handleError(error);

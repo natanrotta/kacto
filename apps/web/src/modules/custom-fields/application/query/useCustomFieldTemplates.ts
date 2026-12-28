@@ -98,6 +98,9 @@ export function useReadTemplateUsage() {
 /** The records show the templates too. */
 function invalidateTemplates(queryClient: QueryClient) {
   void queryClient.invalidateQueries({
+    predicate: (query) => Boolean(query.meta?.fieldFilter),
+  });
+  void queryClient.invalidateQueries({
     queryKey: queryKeys.customFields.records(),
   });
   return queryClient.invalidateQueries({

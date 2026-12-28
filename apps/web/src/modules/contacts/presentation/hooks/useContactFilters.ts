@@ -1,3 +1,4 @@
+import type { FieldFilterDTO } from "@pingo/shared-types";
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type {
@@ -45,6 +46,8 @@ export function useContactFilters(
     }),
     [read, knownTagIds, knownCampaignIds],
   );
+  // Typed values may be personal data. Like search, they stay out of the URL.
+  const [fields, setFields] = useState<FieldFilterDTO>();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
@@ -133,20 +136,23 @@ export function useContactFilters(
   );
   const clear = useCallback(() => {
     setSearch("");
+    setFields(undefined);
     update((next) => {
       for (const key of Object.values(CONTACT_PARAMS)) next.delete(key);
     });
   }, [update]);
 
   const filter = useMemo(
-    () => contactFilterOf(url, debouncedSearch),
-    [url, debouncedSearch],
+    () => ({ ...contactFilterOf(url, debouncedSearch), fields }),
+    [url, debouncedSearch, fields],
   );
 
   return {
     filter,
     search,
     setSearch,
+    fields,
+    setFields,
     tagIds: url.tagIds,
     tagMatch: url.tagMatch,
     toggleTag,

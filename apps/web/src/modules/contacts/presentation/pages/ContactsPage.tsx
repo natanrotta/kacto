@@ -1,3 +1,4 @@
+import { ActiveFieldFilters, FieldFilterButton } from "@/modules/custom-fields";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useFeature, useTagOptions } from "@/core/access/FeatureContext";
 import { useCallback, useMemo, useState } from "react";
@@ -337,6 +338,7 @@ export function ContactsPage() {
       />
 
       <Panel
+        wrapActions
         title={
           <Flex as="span" align="center" gap="2">
             {t(filters.isFiltered ? "list.filtered" : "list.all")}
@@ -384,6 +386,11 @@ export function ContactsPage() {
               onClear={filters.clearDays}
               dataCy="contacts-created-filter"
             />
+            <FieldFilterButton
+              kind="contact"
+              value={filters.fields}
+              onChange={filters.setFields}
+            />
           </>
         }
         // Fills what the header leaves of the page; the table scrolls inside.
@@ -391,6 +398,21 @@ export function ContactsPage() {
         flexBasis="0px"
         minH="360px"
       >
+        {filters.fields && (
+          <Box
+            px="4"
+            py="2.5"
+            bg="bg.subtle"
+            borderBottomWidth="1px"
+            borderColor="border.subtle"
+          >
+            <ActiveFieldFilters
+              kind="contact"
+              value={filters.fields}
+              onChange={filters.setFields}
+            />
+          </Box>
+        )}
         {renderBody()}
       </Panel>
 

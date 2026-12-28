@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
 import {
   asyncHandler,
@@ -24,6 +25,7 @@ contactRoutes.use(authMiddleware());
 contactRoutes.post(
   "/list",
   validateRequest({ body: ListContactsDTOSchema }),
+  requireFieldAccess,
   asyncHandler(controller.list.bind(controller)),
 );
 

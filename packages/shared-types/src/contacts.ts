@@ -2,6 +2,7 @@
 // Contacts — the people of the account, with e-mail, phone and tags.
 // ------------------------------------------------------------------
 
+import type { FieldFilterDTO } from "./field-filters.js";
 import type { AvatarRef } from "./avatars.js";
 import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { ErrorCode } from "./error-codes.js";
@@ -136,6 +137,7 @@ export interface ContactPhoneInputDTO {
 
 /** `POST /contacts/list` body. */
 export interface ListContactsRequestDTO {
+  fields?: FieldFilterDTO;
   /** Name, e-mail, or a piece of the phone in any format. */
   search?: string;
   tagIds?: string[];
