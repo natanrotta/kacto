@@ -10,7 +10,8 @@
     "pipeline": "Pipelines",
     "customFields": "Custom fields",
     "lostReasons": "Lost reasons",
-    "tags": "Tags"
+    "tags": "Tags",
+    "emails": "E-mails"
   },
   "areas": {
     "all": "All areas",
@@ -50,7 +51,10 @@
     "nothingNew": "Your account already had everything",
     "seePipeline": "Open pipeline",
     "seeFields": "Open field template",
-    "seeTags": "See tags"
+    "seeTags": "See tags",
+    "seeEmail": "Edit e-mail",
+    "seeEmails": "See e-mails",
+    "newCampaign": "Create a campaign with this e-mail"
   },
   "pipeline": {
     "name": "Pipeline name",
@@ -83,15 +87,59 @@
       "hint_other": "It applies to the whole account, and existing records stay as they are. {{count}} of {{limit}} places left."
     }
   },
+  "emails": {
+    "format": "Format",
+    "intent": "Purpose",
+    "shapes": {
+      "all": "All formats",
+      "series": "Series",
+      "TEXT": "Plain text",
+      "HTML": "HTML"
+    },
+    "series": "Series",
+    "shapeHelp": {
+      "series": "Several e-mails in order, with the suggested day of each.",
+      "TEXT": "Like an e-mail typed by hand. Opens are not measured.",
+      "HTML": "With a layout, buttons and room for images."
+    },
+    "intents": {
+      "all": "All purposes",
+      "capture": "First contact",
+      "question": "Raise a question",
+      "attract": "Attract",
+      "sell": "Sell",
+      "dates": "Dates and offers",
+      "event": "Events",
+      "resume": "Win back",
+      "care": "Relationship",
+      "feedback": "Ask for feedback",
+      "notice": "Notices"
+    },
+    "length_one": "{{count}} e-mail over {{days}} days",
+    "length_other": "{{count}} e-mails over {{days}} days",
+    "name": "Template name",
+    "subject": "Subject",
+    "start": "At the start",
+    "day": "Day {{day}}",
+    "preview": "Preview of {{name}}",
+    "see": "See e-mail",
+    "seeOne": "See {{name}}",
+    "hide": "Close",
+    "hideOne": "Close {{name}}",
+    "hint": "Replace the texts between square brackets and the links before you send it.",
+    "seriesHint": "The days are a suggestion: the sequence is not sent by itself. Create a campaign for each e-mail."
+  },
   "sections": {
     "fieldTemplate": "Custom fields",
     "lostReason": "Lost reasons",
-    "tag": "Tags"
+    "tag": "Tags",
+    "email": "E-mails"
   },
   "blocked": {
     "fieldTemplate": "Your access does not allow creating custom fields. They are left out.",
     "lostReason": "Your access does not allow creating lost reasons. They are left out.",
-    "tag": "Your access does not allow creating tags. They are left out."
+    "tag": "Your access does not allow creating tags. They are left out.",
+    "email": "Your access does not allow creating e-mails. They are left out."
   },
   "part": {
     "new": "New",
@@ -104,7 +152,7 @@
   },
   "empty": {
     "title": "No models found",
-    "description": "Try another word or another area.",
+    "description": "Try another word or another filter.",
     "clear": "Clear filters"
   },
   "loadError": {

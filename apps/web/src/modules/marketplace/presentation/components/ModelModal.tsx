@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Skeleton, Stack } from "@chakra-ui/react";
+import { Button, Skeleton, Stack } from "@chakra-ui/react";
 import { ErrorCodes } from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useFeature } from "@/core/access/FeatureContext";
 import { AppError } from "@/core/errors/AppError";
+import {
+  emailTemplatesPath,
+  newCampaignPath,
+  useCanCreateCampaign,
+} from "@/modules/email-marketing";
 import {
   isNameTaken,
   useApplyMarketplaceModel,
@@ -15,8 +20,9 @@ import {
   ownPartOf,
   useModelChoices,
 } from "@/modules/marketplace/presentation/hooks/useModelChoices";
+import { emailShapeOf } from "@/modules/marketplace/presentation/utils/emailShape";
 import { partPath } from "@/modules/marketplace/presentation/utils/partPath";
-import { FiSearch } from "@/shared/components/icons";
+import { FiSearch, FiSend } from "@/shared/components/icons";
 import { AppModal } from "@/shared/components/ui/AppModal";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
@@ -36,6 +42,7 @@ const SEE_LABELS = [
   ["pipeline", "modal.seePipeline"],
   ["fieldTemplate", "modal.seeFields"],
   ["tag", "modal.seeTags"],
+  ["email", "modal.seeEmail"],
 ] as const satisfies [MarketplacePart["type"], string][];
 
 interface ModelModalProps {
@@ -53,6 +60,7 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   const navigate = useNavigate();
   const { showSuccess } = useNotify();
   const canSeeContacts = useFeature("CONTACTS");
+  const canCreateCampaign = useCanCreateCampaign();
   const query = useMarketplaceModel(modelKey);
   const apply = useApplyMarketplaceModel(modelKey);
   const [hasTakenName, setTakenName] = useState(false);
@@ -66,13 +74,13 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   const model = query.data?.model;
   const fieldRoom = query.data?.fieldRoom;
   const choices = useModelChoices({
-    kind: model?.kind,
+    model,
     parts: query.data?.parts ?? [],
     fieldRoom,
   });
   const applied = apply.data;
   const parts: MarketplacePart[] = applied?.parts ?? query.data?.parts ?? [];
-  const own = ownPartOf(model?.kind, parts);
+  const own = ownPartOf(model, parts);
 
   const submit = () =>
     apply.mutate(choices.input, {
@@ -103,14 +111,22 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
         ]
       : [];
   });
+  const isSeries = model !== undefined && emailShapeOf(model) === "series";
   const action = applied
-    ? seeActions[0]
+    ? isSeries
+      ? {
+          primaryActionLabel: t("modal.seeEmails"),
+          onPrimaryAction: () => navigate(emailTemplatesPath),
+        }
+      : seeActions[0]
     : {
         primaryActionLabel: t("modal.apply"),
         onPrimaryAction: submit,
         isPrimaryDisabled: !choices.canApply,
         isPrimaryLoading: apply.isPending,
       };
+  const newCampaignId =
+    applied && canCreateCampaign && own?.type === "email" ? own.id : undefined;
 
   return (
     <AppModal
@@ -119,10 +135,22 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
       isLocked={apply.isPending}
       title={model?.name ?? t("modal.title")}
       description={model?.description}
-      size={own ? "lg" : "md"}
+      size={own || isSeries ? "lg" : "md"}
       scrollBehavior="inside"
       submitOnEnter={own !== undefined && !applied}
       cancelActionLabel={applied ? t("modal.close") : undefined}
+      footerLeft={
+        newCampaignId ? (
+          <Button
+            variant="outline"
+            onClick={() => navigate(newCampaignPath(newCampaignId))}
+            data-cy="marketplace-new-campaign"
+          >
+            <FiSend />
+            {t("modal.newCampaign")}
+          </Button>
+        ) : undefined
+      }
       {...action}
     >
       {!applied && isGone(query.error) ? (

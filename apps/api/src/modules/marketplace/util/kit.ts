@@ -2,9 +2,14 @@ import type {
   MarketplaceFieldTemplateDTO,
   MarketplaceTagDTO,
 } from "@pingo/shared-types";
-import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
+import type {
+  MarketplaceEmail,
+  MarketplaceModel,
+} from "@modules/marketplace/domain/value-object/marketplace-model";
 import { FIELD_MODELS } from "@modules/marketplace/constant/field-models";
+import { HTML_EMAILS } from "@modules/marketplace/constant/html-emails";
 import { TAG_PACKS } from "@modules/marketplace/constant/tag-packs";
+import { TEXT_EMAILS } from "@modules/marketplace/constant/text-emails";
 
 const find = (models: MarketplaceModel[], key: string): MarketplaceModel => {
   const model = models.find((each) => each.key === key);
@@ -17,6 +22,12 @@ export const fieldTemplatesOf = (
   keys: string[],
 ): MarketplaceFieldTemplateDTO[] =>
   keys.flatMap((key) => find(FIELD_MODELS, key).fieldTemplates ?? []);
+
+/** The e-mails a series or a kit has inside, by the keys of their models. */
+export const emailsOf = (keys: string[]): MarketplaceEmail[] =>
+  keys.flatMap(
+    (key) => find([...TEXT_EMAILS, ...HTML_EMAILS], key).emails ?? [],
+  );
 
 /** The tags of the packs, each label once. */
 export function tagsOf(keys: string[]): MarketplaceTagDTO[] {

@@ -3,6 +3,7 @@ import { Box, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import {
   canUseMarketplaceKind,
   MARKETPLACE_AREAS,
+  MARKETPLACE_EMAIL_INTENTS,
   MARKETPLACE_KINDS,
 } from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
@@ -12,10 +13,21 @@ import { useMarketplaceModels } from "@/modules/marketplace/application/query/us
 import { ModelCard } from "@/modules/marketplace/presentation/components/ModelCard";
 import { ModelModal } from "@/modules/marketplace/presentation/components/ModelModal";
 import {
-  type AreaFilter,
+  EMAIL_SHAPES,
+  emailShapeOf,
+} from "@/modules/marketplace/presentation/utils/emailShape";
+import {
   filterModels,
+  type ModelFilters,
+  NO_FILTERS,
 } from "@/modules/marketplace/presentation/utils/filterModels";
-import { FiBriefcase, FiSearch, FiStore } from "@/shared/components/icons";
+import {
+  FiBriefcase,
+  FiFilter,
+  FiMail,
+  FiSearch,
+  FiStore,
+} from "@/shared/components/icons";
 import { EntityCardSkeleton } from "@/shared/components/skeletons/EntityCardSkeleton";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
@@ -44,8 +56,9 @@ export function MarketplacePage() {
   const [params, setParams] = useSearchParams();
   const opened = params.get(MODEL_PARAM);
   const query = useMarketplaceModels();
-  const [search, setSearch] = useState("");
-  const [area, setArea] = useState<AreaFilter>("all");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const filterBy = (change: Partial<ModelFilters>) =>
+    setFilters((current) => ({ ...current, ...change }));
   const features = useContext(FeatureContext);
   const kinds = useMemo(
     () =>
@@ -56,20 +69,28 @@ export function MarketplacePage() {
   );
   const kind = kinds.find((each) => each === params.get(TAB_PARAM)) ?? kinds[0];
   const matching = useMemo(
-    () => filterModels(query.data ?? [], search, area),
-    [query.data, search, area],
+    () => filterModels(query.data ?? [], filters),
+    [query.data, filters],
   );
   const visible = matching.filter((model) => model.kind === kind);
-  // Custom fields are for contacts or for deals: each has its own heading.
+  // Custom fields are for contacts or for deals, and an e-mail is of a format
+  // or a series: each has its own heading.
   const groups =
     kind === "customFields"
       ? (["contact", "deal"] as const).map((record) => ({
           title: t(`records.${record}`),
+          help: null,
           models: visible.filter(({ fieldTemplates }) =>
             fieldTemplates?.some((template) => template.record === record),
           ),
         }))
-      : [{ title: null, models: visible }];
+      : kind === "emails"
+        ? EMAIL_SHAPES.map((shape) => ({
+            title: t(`emails.shapes.${shape}`),
+            help: t(`emails.shapeHelp.${shape}`),
+            models: visible.filter((model) => emailShapeOf(model) === shape),
+          }))
+        : [{ title: null, help: null, models: visible }];
   const hasModels = query.data !== undefined;
   const tabs = useMemo(
     () =>
@@ -87,6 +108,22 @@ export function MarketplacePage() {
       (["all", ...MARKETPLACE_AREAS] as const).map((value) => ({
         value,
         label: t(`areas.${value}`),
+      })),
+    [t],
+  );
+  const shapeOptions = useMemo(
+    () =>
+      (["all", ...EMAIL_SHAPES] as const).map((value) => ({
+        value,
+        label: t(`emails.shapes.${value}`),
+      })),
+    [t],
+  );
+  const intentOptions = useMemo(
+    () =>
+      (["all", ...MARKETPLACE_EMAIL_INTENTS] as const).map((value) => ({
+        value,
+        label: t(`emails.intents.${value}`),
       })),
     [t],
   );
@@ -112,10 +149,6 @@ export function MarketplacePage() {
     (value: string) => setParam(TAB_PARAM, value),
     [setParam],
   );
-  const clearFilters = () => {
-    setSearch("");
-    setArea("all");
-  };
 
   return (
     <>
@@ -128,20 +161,42 @@ export function MarketplacePage() {
             <Box w={{ base: "full", sm: "240px" }}>
               <FilterBar
                 size="sm"
-                searchValue={search}
-                onSearchChange={setSearch}
+                searchValue={filters.search}
+                onSearchChange={(search) => filterBy({ search })}
                 searchPlaceholder={t("page.search")}
               />
             </Box>
             <FilterMenu
               label={t("page.area")}
               icon={FiBriefcase}
-              value={area}
+              value={filters.area}
               allValue="all"
               options={areaOptions}
-              onChange={setArea}
+              onChange={(area) => filterBy({ area })}
               dataCy="marketplace-area"
             />
+            {kind === "emails" ? (
+              <>
+                <FilterMenu
+                  label={t("emails.format")}
+                  icon={FiMail}
+                  value={filters.shape}
+                  allValue="all"
+                  options={shapeOptions}
+                  onChange={(shape) => filterBy({ shape })}
+                  dataCy="marketplace-email-shape"
+                />
+                <FilterMenu
+                  label={t("emails.intent")}
+                  icon={FiFilter}
+                  value={filters.intent}
+                  allValue="all"
+                  options={intentOptions}
+                  onChange={(intent) => filterBy({ intent })}
+                  dataCy="marketplace-email-intent"
+                />
+              </>
+            ) : null}
           </Flex>
         }
       />
@@ -179,18 +234,25 @@ export function MarketplacePage() {
                 title={t("empty.title")}
                 description={t("empty.description")}
                 actionLabel={t("empty.clear")}
-                onAction={clearFilters}
+                onAction={() => setFilters(NO_FILTERS)}
               />
             ) : (
               <Stack gap="8">
                 {groups
                   .filter(({ models }) => models.length > 0)
-                  .map(({ title, models }) => (
+                  .map(({ title, help, models }) => (
                     <Stack key={title} as="section" gap="4">
                       {title ? (
-                        <Text as="h2" textStyle="label" color="text.primary">
-                          {title}
-                        </Text>
+                        <Stack gap="0.5">
+                          <Text as="h2" textStyle="label" color="text.primary">
+                            {title}
+                          </Text>
+                          {help ? (
+                            <Text textStyle="caption" color="text.muted">
+                              {help}
+                            </Text>
+                          ) : null}
+                        </Stack>
                       ) : null}
                       <Grid
                         as="ul"

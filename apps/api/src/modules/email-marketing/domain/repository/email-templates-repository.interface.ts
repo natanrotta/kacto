@@ -19,6 +19,8 @@ export interface IEmailTemplatesRepository {
   /** The most recently edited first. */
   list(accountId: string): Promise<EmailTemplate[]>;
   findById(accountId: string, id: string): Promise<EmailTemplate | null>;
+  /** Of every live template. */
+  names(accountId: string): Promise<string[]>;
   create(accountId: string, data: EmailTemplateData): Promise<EmailTemplate>;
   update(
     accountId: string,

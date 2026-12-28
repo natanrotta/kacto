@@ -488,5 +488,11 @@
       "replyToInvalid": "Ingresa un correo válido."
     },
     "senderHelper": "En blanco, la campaña usa el remitente de la conexión."
+  },
+  "placeholders": {
+    "title": "Aún hay textos por cambiar",
+    "list": "La plantilla tiene {{names}}.",
+    "more_one": "La plantilla tiene {{names}} y {{count}} más.",
+    "more_other": "La plantilla tiene {{names}} y {{count}} más."
   }
 }

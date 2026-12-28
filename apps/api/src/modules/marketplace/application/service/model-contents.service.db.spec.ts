@@ -3,6 +3,8 @@ import { prisma } from "@core/database/prisma/prisma-client";
 import { PrismaTagsRepository } from "@modules/contacts/infrastructure/repository/prisma-tags.repository";
 import { CreateCustomFieldTemplateUseCase } from "@modules/custom-fields/application/use-case/templates";
 import { PrismaCustomFieldTemplatesRepository } from "@modules/custom-fields/infrastructure/repository/prisma-custom-field-templates.repository";
+import { CreateEmailTemplateUseCase } from "@modules/email-marketing/application/use-case/templates";
+import { PrismaEmailTemplatesRepository } from "@modules/email-marketing/infrastructure/repository/prisma-email-templates.repository";
 import { MARKETPLACE_MODELS } from "@modules/marketplace/constant/catalog";
 import {
   contentsOf,
@@ -14,6 +16,7 @@ import { PrismaLostReasonsRepository } from "@modules/pipeline/infrastructure/re
 import { PrismaPipelineGroupsRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipeline-groups.repository";
 import { PrismaPipelinesRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipelines.repository";
 import { noTestDatabase } from "@test/database";
+import { EmailPartsService } from "./email-parts.service";
 import { FieldTemplatePartsService } from "./field-template-parts.service";
 import { LostReasonPartsService } from "./lost-reason-parts.service";
 import { ModelContentsService } from "./model-contents.service";
@@ -25,6 +28,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
   const pipelines = new PrismaPipelinesRepository();
   const reasons = new PrismaLostReasonsRepository();
   const fieldTemplates = new PrismaCustomFieldTemplatesRepository();
+  const emails = new PrismaEmailTemplatesRepository();
   const contents = new ModelContentsService(
     new PipelinePartService(
       pipelines,
@@ -39,6 +43,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     ),
     new LostReasonPartsService(reasons),
     new TagPackService(new PrismaTagsRepository()),
+    new EmailPartsService(emails, new CreateEmailTemplateUseCase(emails)),
   );
   let accountId: string;
   let userId: string;
@@ -63,6 +68,9 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     }),
     tags: await prisma.tag.count({ where: { account_id: accountId } }),
     reasons: await prisma.deal_lost_reason.count({
+      where: { account_id: accountId },
+    }),
+    emails: await prisma.email_template.count({
       where: { account_id: accountId },
     }),
     applications: await prisma.marketplace_application.count({
@@ -145,6 +153,63 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       ).toEqual(wanted?.fields);
   }, 60_000);
 
+  it("makes every e-mail of the catalog, with no connection to send", async () => {
+    const models = MARKETPLACE_MODELS.filter(({ kind }) => kind === "emails");
+    for (const model of models) await apply(model);
+    const made = new Map(
+      (await emails.list(accountId)).map((each) => {
+        const { name, subject, format, html, text } = each.toJSON();
+        return [name, { name, subject, format, html, text }];
+      }),
+    );
+    const wanted = models.flatMap(({ emails: all = [] }) => all);
+    expect(made.size).toBe(wanted.length);
+    for (const { day: _day, ...email } of wanted)
+      expect(made.get(email.name)).toEqual(email);
+  }, 60_000);
+
+  it("leaves no e-mail of a series when one of them fails", async () => {
+    const series = MARKETPLACE_MODELS.find(
+      ({ key }) => key === "emails-serie-prospeccao-fria",
+    )!;
+    const requestId = randomUUID();
+    const create = emails.create.bind(emails);
+    vi.spyOn(emails, "create")
+      .mockImplementationOnce(create)
+      .mockImplementationOnce(create)
+      .mockRejectedValueOnce(new Error("half way"));
+    await expect(apply(series, requestId)).rejects.toMatchObject({
+      statusCode: 500,
+    });
+    expect(await count()).toMatchObject({ emails: 0, applications: 0 });
+    await apply(series, requestId);
+    await apply(series);
+    expect(await emails.names(accountId)).toHaveLength(8);
+    expect(await emails.names(accountId)).toContain(
+      "Prospecção fria · 1. Primeiro contato 2",
+    );
+  });
+
+  it("numbers an e-mail only against the live ones of its own account", async () => {
+    const first = MARKETPLACE_MODELS.find(
+      ({ key }) => key === "emails-primeiro-contato",
+    )!;
+    const other = await prisma.account.create({ data: { name: "db spec" } });
+    try {
+      await contents.apply(other.id, contentsOf(first), {});
+      expect(await emails.names(accountId)).toEqual([]);
+    } finally {
+      await prisma.account.delete({ where: { id: other.id } });
+    }
+    const [part] = (await apply(first)).toJSON().parts;
+    await prisma.email_template.update({
+      where: { id: part!.id },
+      data: { deleted_at: new Date() },
+    });
+    await apply(first);
+    expect(await emails.names(accountId)).toEqual(["Primeiro contato"]);
+  });
+
   it("leaves nothing of the kit when the custom fields do not fit", async () => {
     await prisma.custom_field_template.createMany({
       data: Array.from({ length: 99 }, (_, index) => ({
@@ -198,6 +263,7 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
       fieldTemplates: 0,
       tags: 0,
       reasons: 0,
+      emails: 0,
       applications: 0,
     });
     await apply(sale, requestId);

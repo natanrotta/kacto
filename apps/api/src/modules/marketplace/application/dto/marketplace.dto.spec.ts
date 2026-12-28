@@ -10,6 +10,7 @@ describe("ApplyMarketplaceModelDTOSchema", () => {
       { requestId, skip: ["tag:frio"] },
       { requestId, names: { pipeline: "Venda 2" }, groupId: randomUUID() },
       { requestId, names: { fieldTemplate: "Endereço" }, autoLink: true },
+      { requestId, names: { emailTemplate: "Primeiro contato" } },
     ])
       expect(ApplyMarketplaceModelDTOSchema.parse(body)).toEqual(body);
   });
@@ -24,6 +25,7 @@ describe("ApplyMarketplaceModelDTOSchema", () => {
     [{ requestId, names: { pipeline: "x".repeat(61) } }],
     [{ requestId, names: { tag: "Frio" } }],
     [{ requestId, names: { fieldTemplate: "x".repeat(81) } }],
+    [{ requestId, names: { emailTemplate: "x".repeat(121) } }],
     [{ requestId, autoLink: "yes" }],
     [{ requestId, groupId: "sales" }],
   ])("refuses %j", (body) => {

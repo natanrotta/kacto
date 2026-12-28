@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ApplyMarketplaceModelRequestDTO } from "@pingo/shared-types";
 import { templateNameField } from "@modules/custom-fields/application/dto/custom-field.dto";
+import { emailTemplateNameField } from "@modules/email-marketing/application/dto/email-template.dto";
 import { pipelineNameField } from "@modules/pipeline/application/dto/pipeline-group.dto";
 
 export const MarketplaceModelParamSchema = z.object({
@@ -16,6 +17,7 @@ export const ApplyMarketplaceModelDTOSchema = z
       .object({
         pipeline: pipelineNameField.optional(),
         fieldTemplate: templateNameField.optional(),
+        emailTemplate: emailTemplateNameField.optional(),
       })
       .strict()
       .optional(),

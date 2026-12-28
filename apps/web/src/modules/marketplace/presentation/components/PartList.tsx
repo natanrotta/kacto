@@ -1,4 +1,4 @@
-import { Flex, Link, Stack, Text } from "@chakra-ui/react";
+import { Box, Flex, Link, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
@@ -7,10 +7,11 @@ import { TagChip } from "@/modules/contacts";
 import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import { partPath } from "@/modules/marketplace/presentation/utils/partPath";
 import { CheckboxField } from "@/shared/components/forms/CheckboxField";
+import { EmailPartDetails } from "./EmailPartDetails";
 import { PartState } from "./PartState";
 
 /** The pieces that are only ticked, one section each. */
-const SECTIONS = ["fieldTemplate", "lostReason", "tag"] as const;
+const SECTIONS = ["fieldTemplate", "lostReason", "tag", "email"] as const;
 
 interface PartListProps {
   parts: MarketplacePart[];
@@ -60,11 +61,15 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
             <Flex
               as="li"
               key={part.key}
-              align={part.type === "fieldTemplate" ? "flex-start" : "center"}
+              align={
+                part.type === "fieldTemplate" || part.type === "email"
+                  ? "flex-start"
+                  : "center"
+              }
               justify="space-between"
               gap="3"
             >
-              <Stack gap="0.5" minW={0}>
+              <Stack gap="0.5" flex="1" minW={0}>
                 {isApplied ? (
                   <PartLabel part={part} />
                 ) : (
@@ -85,8 +90,15 @@ export function PartList({ parts, isIn, onToggle, isApplied }: PartListProps) {
                     {fieldsNote(part)}
                   </Text>
                 ) : null}
+                {part.type === "email" ? (
+                  <Box ps={isApplied ? undefined : "30px"}>
+                    <EmailPartDetails part={part} />
+                  </Box>
+                ) : null}
               </Stack>
-              {part.isBlocked ? null : (
+              {part.isBlocked ||
+              // An e-mail is always new: saying it on each tells nothing.
+              (part.type === "email" && !isApplied) ? null : (
                 <PartState part={part} isApplied={isApplied} />
               )}
             </Flex>

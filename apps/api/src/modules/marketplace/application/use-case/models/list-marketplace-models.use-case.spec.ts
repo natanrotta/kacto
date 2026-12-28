@@ -34,6 +34,32 @@ describe("ListMarketplaceModelsUseCase", () => {
     });
   });
 
+  it("tells the subject of each e-mail, and leaves the bodies out", async () => {
+    const { models } = await list.execute("a-1", {
+      features: ["EMAIL_MARKETING"],
+    });
+    expect(new Set(models.map(({ kind }) => kind))).toEqual(
+      new Set(["emails"]),
+    );
+    expect(models).toContainEqual({
+      key: "emails-ultima-mensagem",
+      kind: "emails",
+      area: "sales",
+      intent: expect.any(String),
+      name: "Última mensagem",
+      description: expect.any(String),
+      emails: [
+        {
+          name: "Última mensagem",
+          subject: expect.any(String),
+          format: "TEXT",
+        },
+      ],
+      lastApplied: null,
+    });
+    expect(JSON.stringify(models)).not.toMatch(/"(html|text|body)":/);
+  });
+
   it("says when the account applied it, and nothing of another account", async () => {
     await applications.applyOnce(
       {

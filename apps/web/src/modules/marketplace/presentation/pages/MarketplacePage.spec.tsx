@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router-dom";
 import { AppError } from "@/core/errors/AppError";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import type {
@@ -16,8 +17,14 @@ const marketplace = vi.hoisted(() => ({
   apply: vi.fn(),
 }));
 const pipeline = vi.hoisted(() => ({ listGroups: vi.fn() }));
+const active = vi.hoisted(() => ({ role: "ADMIN", features: ["CONTACTS"] }));
 vi.mock("@/core/di/repositories", () => ({
   repositories: { marketplace, pipeline },
+}));
+vi.mock("@/modules/auth", () => ({
+  useAuth: () => ({
+    user: { name: "Bia Lima", email: "bia@example.com", active },
+  }),
 }));
 
 const { MarketplacePage } = await import("./MarketplacePage");
@@ -68,6 +75,10 @@ const saleParts: MarketplacePart[] = [
     isNew: true,
   },
 ];
+function Location() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="location">{pathname + search}</output>;
+}
 const TAGS = { initialEntries: ["/marketplace?tab=tags"] };
 const openHeat = async () => {
   await userEvent.click(
@@ -157,6 +168,21 @@ describe("MarketplacePage", () => {
     await dialog.findByText("Criada");
     const [first, second] = marketplace.apply.mock.calls;
     expect(second?.[1].requestId).toBe(first?.[1].requestId);
+  });
+
+  it("asks anew when the choice changed after a failure", async () => {
+    marketplace.apply.mockRejectedValueOnce(new Error("offline"));
+    renderWithProviders(<MarketplacePage />, TAGS);
+    const dialog = await openHeat();
+    const button = dialog.getByRole("button", { name: "Aplicar" });
+    await userEvent.click(button);
+    await waitFor(() => expect(button).toBeEnabled());
+    // The first may have been applied, with its answer lost on the way.
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Frio" }));
+    await userEvent.click(button);
+    await dialog.findByText("Criada");
+    const [first, second] = marketplace.apply.mock.calls;
+    expect(second?.[1].requestId).not.toBe(first?.[1].requestId);
   });
 
   it("does not point to the contacts when the seat cannot open them", async () => {
@@ -336,6 +362,212 @@ describe("MarketplacePage", () => {
           groupId: "g-2",
         }),
       );
+    });
+  });
+
+  describe("e-mails", () => {
+    const EMAILS = { initialEntries: ["/marketplace?tab=emails"] };
+    const text = (content: string) => ({
+      format: "TEXT" as const,
+      html: null,
+      text: content,
+    });
+    const first = makeMarketplaceModel({
+      key: "emails-primeiro-contato",
+      kind: "emails",
+      name: "Primeiro contato",
+      tags: undefined,
+      intent: "capture",
+      emails: [
+        {
+          name: "Primeiro contato",
+          subject: '{{contato.primeiro_nome | "Oi"}}, uma pergunta',
+          format: "TEXT",
+        },
+      ],
+    });
+    const newsletter = makeMarketplaceModel({
+      key: "emails-newsletter",
+      kind: "emails",
+      name: "Newsletter",
+      tags: undefined,
+      intent: "attract",
+      emails: [{ name: "Newsletter", subject: "Novidades", format: "HTML" }],
+    });
+    const series = makeMarketplaceModel({
+      key: "emails-serie-fria",
+      kind: "emails",
+      name: "Fria",
+      tags: undefined,
+      intent: "capture",
+      emails: [
+        { name: "Fria · 1. Oi", subject: "Oi", format: "TEXT", day: 0 },
+        { name: "Fria · 2. Retorno", subject: "E aí?", format: "TEXT", day: 3 },
+      ],
+    });
+    const firstPart: MarketplacePart = {
+      key: "email:primeiro contato",
+      type: "email",
+      label: "Primeiro contato 2",
+      subject: first.emails?.[0]?.subject ?? "",
+      format: "TEXT",
+      body: text("Sou [seu nome]."),
+      isNew: true,
+    };
+    const seriesParts: MarketplacePart[] = (series.emails ?? []).map(
+      ({ name, ...email }) => ({
+        key: `email:${name.toLowerCase()}`,
+        type: "email",
+        label: name,
+        ...email,
+        body: text(`Corpo de ${name}`),
+        isNew: true,
+      }),
+    );
+    const open = async (model: typeof first, modelParts: MarketplacePart[]) => {
+      marketplace.list.mockResolvedValue({
+        models: [first, newsletter, series],
+      });
+      marketplace.get.mockResolvedValue({ model, parts: modelParts });
+      marketplace.apply.mockResolvedValue({
+        id: "ap-1",
+        modelKey: model.key,
+        appliedAt: "2026-12-27T12:00:00Z",
+        parts: modelParts.map((part) => ({
+          ...part,
+          body: undefined,
+          id: "t 1",
+        })),
+      });
+      renderWithProviders(
+        <>
+          <MarketplacePage />
+          <Location />
+        </>,
+        EMAILS,
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: `Abrir ${model.name}` }),
+      );
+      const dialog = within(await screen.findByRole("dialog"));
+      await dialog.findByText(/Troque os textos entre colchetes/);
+      return dialog;
+    };
+    beforeEach(() => {
+      active.role = "ADMIN";
+      active.features = ["CONTACTS"];
+      marketplace.list.mockResolvedValue({
+        models: [first, newsletter, series],
+      });
+    });
+
+    it("are grouped by format, with the subject as the user would get it", async () => {
+      renderWithProviders(<MarketplacePage />, EMAILS);
+      expect(await screen.findByText("Bia, uma pergunta")).toBeInTheDocument();
+      expect(screen.getByText("2 e-mails em 3 dias")).toBeInTheDocument();
+      expect(
+        screen
+          .getAllByRole("heading", { level: 2 })
+          .map(({ textContent }) => textContent),
+      ).toEqual(["Séries", "Texto puro", "HTML"]);
+    });
+
+    it("are filtered by format and by intent, only on their tab", async () => {
+      renderWithProviders(<MarketplacePage />, EMAILS);
+      await screen.findByText("Newsletter");
+      await userEvent.click(screen.getByRole("button", { name: /^Formato/ }));
+      await userEvent.click(
+        await screen.findByRole("menuitemradio", { name: "Séries" }),
+      );
+      expect(screen.getByText("Fria")).toBeInTheDocument();
+      expect(screen.queryByText("Newsletter")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: /^Objetivo/ }));
+      await userEvent.click(
+        await screen.findByRole("menuitemradio", { name: "Atrair" }),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Limpar filtros" }),
+      );
+      expect(screen.getByText("Newsletter")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("tab", { name: /^Etiquetas/ }));
+      expect(screen.queryByRole("button", { name: /^Formato/ })).toBeNull();
+    });
+
+    it("are applied one by one under the name chosen, and lead to a campaign", async () => {
+      const dialog = await open(first, [firstPart]);
+      expect(dialog.getByText("Bia, uma pergunta")).toBeInTheDocument();
+      expect(dialog.getByText(/Sou \[seu nome\]/)).toBeInTheDocument();
+      expect(dialog.queryByText(/sequência não é enviada/)).toBeNull();
+      const name = dialog.getByRole("textbox", { name: "Nome do template" });
+      expect(name).toHaveValue("Primeiro contato 2");
+      await userEvent.clear(name);
+      await userEvent.type(name, "Clínicas");
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      expect(marketplace.apply).toHaveBeenCalledWith(first.key, {
+        requestId: expect.any(String),
+        skip: [],
+        names: { emailTemplate: "Clínicas" },
+      });
+      expect(
+        await dialog.findByRole("button", { name: "Editar e-mail" }),
+      ).toBeInTheDocument();
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Criar campanha com este e-mail" }),
+      );
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        "/email-marketing?newCampaign=t%201",
+      );
+    });
+
+    it("do not offer a campaign to who cannot create one", async () => {
+      active.role = "USER";
+      const dialog = await open(first, [firstPart]);
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      await userEvent.click(
+        await dialog.findByRole("button", { name: "Editar e-mail" }),
+      );
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        "/email-marketing?tab=templates&template=t%201",
+      );
+      expect(
+        dialog.queryByRole("button", { name: /Criar campanha/ }),
+      ).toBeNull();
+    });
+
+    it("of a series show their day, and each is seen and left out on its own", async () => {
+      const dialog = await open(series, seriesParts);
+      expect(dialog.queryByRole("textbox")).toBeNull();
+      expect(dialog.getByText("No início · Texto puro")).toBeInTheDocument();
+      expect(dialog.getByText("Dia 3 · Texto puro")).toBeInTheDocument();
+      expect(dialog.getByText(/sequência não é enviada/)).toBeInTheDocument();
+      const see = dialog.getByRole("button", {
+        name: "Ver Fria · 2. Retorno",
+      });
+      expect(see).toHaveAttribute("aria-expanded", "false");
+      await userEvent.click(see);
+      expect(
+        dialog.getByText(/Corpo de Fria · 2\. Retorno/),
+      ).toBeInTheDocument();
+      await userEvent.click(
+        dialog.getByRole("checkbox", { name: "Fria · 1. Oi" }),
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      expect(marketplace.apply).toHaveBeenCalledWith(series.key, {
+        requestId: expect.any(String),
+        skip: ["email:fria · 1. oi"],
+      });
+      expect(
+        await dialog.findByRole("link", { name: "Fria · 2. Retorno" }),
+      ).toHaveAttribute(
+        "href",
+        "/email-marketing?tab=templates&template=t%201",
+      );
+      expect(
+        dialog.getByRole("button", { name: "Ver e-mails" }),
+      ).toBeInTheDocument();
+      expect(
+        dialog.queryByRole("button", { name: /Criar campanha/ }),
+      ).toBeNull();
     });
   });
 

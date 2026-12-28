@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { emailVariablesOf, renderEmailSubject } from "@pingo/shared-types";
 import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailMissingVariables } from "@/modules/email-marketing/presentation/components/EmailMissingVariables";
+import { EmailPlaceholders } from "@/modules/email-marketing/presentation/components/EmailPlaceholders";
 import { EmailPreview } from "@/modules/email-marketing/presentation/components/EmailPreview";
 import { useEmailAudiencePreview } from "@/modules/email-marketing/presentation/hooks/useEmailCampaigns";
 import { useEmailConnection } from "@/modules/email-marketing/presentation/hooks/useEmailConnection";
@@ -126,9 +127,10 @@ export function CampaignReviewStep({
         <Text fontSize="xs" color="text.muted" pt="3">
           {t("newCampaign.review.skipped")}
         </Text>
-        <Box pt="3">
+        <Stack pt="3" gap="3">
+          <EmailPlaceholders template={template} />
           <EmailMissingVariables missing={audience?.missingVariables ?? []} />
-        </Box>
+        </Stack>
       </Box>
       <Stack
         gap="0"

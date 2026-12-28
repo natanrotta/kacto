@@ -1,11 +1,16 @@
 import {
+  EMAIL_FORMATS,
+  emailTemplateRefusal,
   MARKETPLACE_AREAS,
+  MARKETPLACE_EMAIL_INTENTS,
   MARKETPLACE_KINDS,
   type MarketplaceKind,
 } from "@pingo/shared-types";
 import { randomUUID } from "node:crypto";
 import { CreateTagDTOSchema } from "@modules/contacts/application/dto/tag.dto";
 import { CreateCustomFieldTemplateDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
+import { CreateEmailTemplateDTOSchema } from "@modules/email-marketing/application/dto/email-template.dto";
+import { sanitizeEmailHtml } from "@modules/email-marketing/util/email-html-sanitizer";
 import { hasOptions } from "@modules/custom-fields/domain/value-object/custom-field-value";
 import { CreateLostReasonDTOSchema } from "@modules/pipeline/application/dto/lost-reason.dto";
 import { CreatePipelineDTOSchema } from "@modules/pipeline/application/dto/pipeline.dto";
@@ -17,6 +22,7 @@ const KEY_PREFIX: Record<MarketplaceKind, string> = {
   customFields: "customFields",
   lostReasons: "reasons",
   tags: "tags",
+  emails: "emails",
 };
 
 const distinct = (labels: string[]) =>
@@ -69,7 +75,7 @@ describe("marketplace catalog", () => {
   it("has the whole set of each kind, and what each kind is made of", () => {
     const count = (wanted: MarketplaceKind) =>
       MARKETPLACE_MODELS.filter(({ kind }) => kind === wanted).length;
-    expect(MARKETPLACE_KINDS.map(count)).toEqual([51, 70, 8, 26]);
+    expect(MARKETPLACE_KINDS.map(count)).toEqual([51, 70, 8, 26, 134]);
     const has = (pieces: unknown[] | undefined) => (pieces?.length ?? 0) > 0;
     for (const model of MARKETPLACE_MODELS) {
       const { key, kind } = model;
@@ -79,6 +85,7 @@ describe("marketplace catalog", () => {
           fieldTemplates: has(model.fieldTemplates),
           lostReasons: has(model.lostReasons),
           tags: has(model.tags),
+          emails: has(model.emails),
         },
         key,
       ).toEqual({
@@ -86,6 +93,7 @@ describe("marketplace catalog", () => {
         fieldTemplates: kind === "pipeline" || kind === "customFields",
         lostReasons: kind === "pipeline" || kind === "lostReasons",
         tags: kind === "pipeline" || kind === "tags",
+        emails: kind === "emails",
       });
     }
   });
@@ -150,6 +158,103 @@ describe("marketplace catalog", () => {
       "Dados de faturamento",
       "Procedimento",
     ]);
+  });
+
+  describe("e-mails", () => {
+    const models = MARKETPLACE_MODELS.filter(({ kind }) => kind === "emails");
+
+    it("are saved as they are written, with variables that exist", () => {
+      for (const { key, intent, emails = [] } of models) {
+        expect(MARKETPLACE_EMAIL_INTENTS, key).toContain(intent);
+        expect(distinct(emails.map(({ name }) => name)), key).toBe(
+          emails.length,
+        );
+        for (const { day: _day, format, html, text, ...email } of emails) {
+          const body = format === "HTML" ? { html } : { text };
+          expect(
+            CreateEmailTemplateDTOSchema.safeParse({ ...email, ...body }),
+            key,
+          ).toEqual({
+            success: true,
+            data: { ...email, format, html, text },
+          });
+          expect(
+            emailTemplateRefusal({ subject: email.subject, html, text }),
+            key,
+          ).toBeNull();
+          if (html) expect(sanitizeEmailHtml(html), key).toBe(html);
+        }
+      }
+    });
+
+    it("mark what is missing in a way the screen can point at", () => {
+      for (const { key, emails = [] } of models)
+        for (const { subject, html, text } of emails) {
+          const marks = `${subject}\n${html ?? text}`;
+          const inside = [...marks.matchAll(/\[([^[\]]*)\]/g)].map(
+            ([, words = ""]) => words,
+          );
+          expect(marks.match(/[[\]]/g) ?? [], key).toHaveLength(
+            inside.length * 2,
+          );
+          for (const words of inside)
+            expect(words, key).toMatch(/^(?=.*\p{L})[^<>\n]{1,80}$/u);
+        }
+    });
+
+    it("give each answer of a scale an address of its own", () => {
+      const answersOf = (key: string) => {
+        const html =
+          models.find((model) => model.key === key)?.emails?.[0]?.html ?? "";
+        return [...html.matchAll(/href="(\[link da (?:nota|resposta)[^"]*)"/g)];
+      };
+      for (const [key, answers] of [
+        ["emails-pesquisa-de-satisfacao", 4],
+        ["emails-nota-de-0-a-10", 11],
+        ["emails-avalie-sua-compra", 5],
+      ] as const) {
+        const links = answersOf(key).map(([, link]) => link);
+        expect(links, key).toHaveLength(answers);
+        expect(new Set(links).size, key).toBe(answers);
+      }
+    });
+
+    it("do not pretend to answer or to forward", () => {
+      for (const { key, emails = [] } of models)
+        for (const { subject } of emails)
+          expect(subject, key).not.toMatch(/^\s*(re|fw|fwd|enc|res)\s*:/i);
+    });
+
+    it("are 54 in raw text and 68 in HTML, one each", () => {
+      const single = models.filter(({ emails = [] }) => emails.length === 1);
+      expect(
+        EMAIL_FORMATS.map(
+          (wanted) =>
+            single.filter(
+              ({ emails: [email] = [] }) => email?.format === wanted,
+            ).length,
+        ),
+      ).toEqual([68, 54]);
+      for (const { name, emails: [email] = [] } of single) {
+        expect(email?.name).toBe(name);
+        expect(email).not.toHaveProperty("day");
+      }
+    });
+
+    it("come in 12 series, numbered and with the day of each", () => {
+      const series = models.filter(({ emails = [] }) => emails.length > 1);
+      expect(series).toHaveLength(12);
+      for (const { key, name, emails = [] } of series) {
+        const days = emails.map(({ day = -1 }) => day);
+        expect(days, key).toEqual([...new Set(days)].sort((a, b) => a - b));
+        expect(days[0], key).toBeGreaterThanOrEqual(0);
+        emails.forEach((email, index) =>
+          expect(email.name).toMatch(
+            new RegExp(`^${name} · ${index + 1}\\. \\S`),
+          ),
+        );
+      }
+    });
   });
 
   it("has only lost reasons the screens would create, written one way", () => {

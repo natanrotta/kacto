@@ -1,6 +1,7 @@
 import { injectable } from "tsyringe";
 import type { EmailBodyDTO } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
+import { bulkClient } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type { email_template } from "@generated/prisma/client";
 import { EmailTemplate } from "@modules/email-marketing/domain/entity/email-template.entity";
@@ -60,12 +61,24 @@ export class PrismaEmailTemplatesRepository implements IEmailTemplatesRepository
     }
   }
 
+  async names(accountId: string): Promise<string[]> {
+    try {
+      const rows = await bulkClient().email_template.findMany({
+        where: { account_id: accountId, deleted_at: null },
+        select: { name: true },
+      });
+      return rows.map(({ name }) => name);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async create(
     accountId: string,
     data: EmailTemplateData,
   ): Promise<EmailTemplate> {
     try {
-      const row = await prisma.email_template.create({
+      const row = await bulkClient().email_template.create({
         data: {
           account_id: accountId,
           name: data.name,

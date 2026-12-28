@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeMarketplaceModel } from "@/test/factories";
-import { filterModels } from "./filterModels";
+import { filterModels, NO_FILTERS } from "./filterModels";
 
 const heat = makeMarketplaceModel();
 const clinic = makeMarketplaceModel({
@@ -34,7 +34,44 @@ const meeting = makeMarketplaceModel({
   fieldTemplates: [template],
 });
 const kit = { ...sale, key: "pipeline-kit", fieldTemplates: [template] };
-const models = [heat, clinic, sale, meeting, kit];
+const first = makeMarketplaceModel({
+  key: "emails-primeiro-contato",
+  kind: "emails",
+  area: "marketing",
+  name: "Primeiro contato",
+  tags: undefined,
+  intent: "capture",
+  emails: [
+    {
+      name: "Primeiro contato",
+      subject: 'Dúvida, {{contato.primeiro_nome | "amigo"}}',
+      format: "TEXT",
+    },
+  ],
+});
+const newsletter = makeMarketplaceModel({
+  key: "emails-newsletter",
+  kind: "emails",
+  area: "marketing",
+  name: "Newsletter",
+  tags: undefined,
+  intent: "attract",
+  emails: [{ name: "Newsletter", subject: "Novidades", format: "HTML" }],
+});
+const series = makeMarketplaceModel({
+  key: "emails-serie-fria",
+  kind: "emails",
+  area: "marketing",
+  name: "Fria",
+  tags: undefined,
+  intent: "capture",
+  emails: [
+    { name: "Fria · 1. Oi", subject: "Oi", format: "TEXT", day: 0 },
+    { name: "Fria · 2. Retorno", subject: "E aí?", format: "HTML", day: 3 },
+  ],
+});
+const others = [heat, clinic, sale, meeting, kit];
+const models = [...others, first, newsletter, series];
 
 describe("filterModels", () => {
   it.each([
@@ -46,9 +83,29 @@ describe("filterModels", () => {
     ["preco", "all", [sale, kit]],
     ["participantes", "all", [meeting]],
     ["reuniao", "all", [kit]],
+    ["duvida", "all", [first]],
+    ["amigo", "all", [first]],
+    ["primeiro_nome", "all", []],
+    ["retorno", "all", [clinic, series]],
     ["", "sales", [heat]],
     ["clinica", "sales", []],
   ] as const)("search %j in %s", (search, area, expected) => {
-    expect(filterModels(models, search, area)).toEqual(expected);
+    expect(filterModels(models, { ...NO_FILTERS, search, area })).toEqual(
+      expected,
+    );
+  });
+
+  it.each([
+    [{ shape: "TEXT" }, [first]],
+    [{ shape: "HTML" }, [newsletter]],
+    [{ shape: "series" }, [series]],
+    [{ intent: "capture" }, [first, series]],
+    [{ intent: "capture", shape: "series" }, [series]],
+    [{ intent: "sell" }, []],
+  ] as const)("%j is only of the e-mails", (filter, expected) => {
+    expect(filterModels(models, { ...NO_FILTERS, ...filter })).toEqual([
+      ...others,
+      ...expected,
+    ]);
   });
 });

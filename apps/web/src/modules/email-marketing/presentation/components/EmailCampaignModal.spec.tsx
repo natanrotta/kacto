@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { makeEmailMetrics } from "@/test/factories";
+import { makeEmailMetrics, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 import type { EmailCampaignDetail } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 const repositories = vi.hoisted(() => ({
+  emailTemplates: { getById: vi.fn() },
   emailCampaigns: {
     getById: vi.fn(),
     run: vi.fn(),
@@ -17,7 +18,7 @@ const repositories = vi.hoisted(() => ({
 vi.mock("@/core/di/repositories", () => ({ repositories }));
 
 const { EmailCampaignModal } = await import("./EmailCampaignModal");
-const { emailCampaigns } = repositories;
+const { emailCampaigns, emailTemplates } = repositories;
 
 const counts = {
   QUEUED: 60,
@@ -68,6 +69,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   seat.role = "ADMIN";
   seat.features = ["CONTACTS"];
+  emailTemplates.getById.mockResolvedValue(makeEmailTemplate());
   emailCampaigns.getById.mockResolvedValue(SENDING);
   emailCampaigns.run.mockResolvedValue({ ...SENDING, status: "PAUSED" });
   emailCampaigns.quota.mockResolvedValue({
@@ -105,6 +107,25 @@ describe("EmailCampaignModal", () => {
         "Telefone: 1 contato não tem e recebe o e-mail com esse espaço em branco.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says what a draft's template still has to replace, and not once it goes out", async () => {
+    emailTemplates.getById.mockResolvedValue(
+      makeEmailTemplate({ html: "<p>Sou da [sua empresa]</p>" }),
+    );
+    emailCampaigns.getById.mockResolvedValue({ ...SENDING, status: "DRAFT" });
+    const { unmount } = render();
+    expect(
+      await screen.findByText("O template tem [sua empresa]."),
+    ).toBeInTheDocument();
+    expect(emailTemplates.getById).toHaveBeenCalledWith("t1", expect.anything());
+    unmount();
+    emailTemplates.getById.mockClear();
+    emailCampaigns.getById.mockResolvedValue(SENDING);
+    render();
+    expect(await screen.findByText("Enviando")).toBeInTheDocument();
+    expect(emailTemplates.getById).not.toHaveBeenCalled();
+    expect(screen.queryByText(/sua empresa/)).toBeNull();
   });
 
   it("shows the campaign with its state and pauses it from the header", async () => {

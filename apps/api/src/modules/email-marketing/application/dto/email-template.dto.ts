@@ -28,8 +28,14 @@ const textField = z
   )
   .pipe(z.string().min(1).max(EMAIL_TEMPLATE_LIMITS.text).regex(/\S/));
 
+export const emailTemplateNameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(EMAIL_TEMPLATE_LIMITS.name);
+
 const fields = {
-  name: z.string().trim().min(1).max(EMAIL_TEMPLATE_LIMITS.name),
+  name: emailTemplateNameField,
   subject: z
     .string()
     .trim()

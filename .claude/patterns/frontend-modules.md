@@ -208,6 +208,13 @@ quick login of the sign-in page. Three rules keep it out of production:
   imports `email-marketing`.
 - **`pipeline` → `contacts`**: a group and a stage show their color with the contacts' `TagDot` and
   pick it with `TagColorPicker` (the same eight colors as a tag); `contacts` never imports `pipeline`.
+- **`marketplace` → `contacts`, `pipeline`, `custom-fields` and `email-marketing`**: a model is drawn
+  with the parts of the module that owns the thing (`TagChip`, `TagDot`, `FIELD_TYPE_ICONS`,
+  `EmailPreview`) and leads to its screens through that module's own paths (`pipelinePath`,
+  `templatePath`, `emailTemplatePath`, `newCampaignPath`). None of them imports `marketplace`.
+- **An e-mail template and a new campaign have a link**: `/email-marketing?tab=templates&template=<id>`
+  opens the editor and `/email-marketing?newCampaign=<templateId>` opens the wizard with that template;
+  closing either takes it out of the URL.
 
 ### 3.1 Named exceptions
 

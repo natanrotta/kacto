@@ -1,6 +1,9 @@
 import { InMemoryTagsRepository } from "@modules/contacts/test/in-memory-tags.repository";
 import { CreateCustomFieldTemplateUseCase } from "@modules/custom-fields/application/use-case/templates";
 import { InMemoryCustomFieldTemplatesRepository } from "@modules/custom-fields/test/in-memory-custom-field-templates.repository";
+import { CreateEmailTemplateUseCase } from "@modules/email-marketing/application/use-case/templates";
+import { InMemoryEmailTemplatesRepository } from "@modules/email-marketing/test/in-memory-email-templates.repository";
+import { EmailPartsService } from "@modules/marketplace/application/service/email-parts.service";
 import { FieldTemplatePartsService } from "@modules/marketplace/application/service/field-template-parts.service";
 import { LostReasonPartsService } from "@modules/marketplace/application/service/lost-reason-parts.service";
 import { ModelContentsService } from "@modules/marketplace/application/service/model-contents.service";
@@ -16,6 +19,7 @@ export function modelContents() {
   const tags = new InMemoryTagsRepository();
   const fieldTemplates = new InMemoryCustomFieldTemplatesRepository();
   const reasons = new InMemoryLostReasonsRepository();
+  const emails = new InMemoryEmailTemplatesRepository();
   const { groups, pipelines, stages } = pipelineWorld();
   const contents = new ModelContentsService(
     new PipelinePartService(
@@ -28,6 +32,16 @@ export function modelContents() {
     ),
     new LostReasonPartsService(reasons),
     new TagPackService(tags),
+    new EmailPartsService(emails, new CreateEmailTemplateUseCase(emails)),
   );
-  return { contents, fieldTemplates, tags, reasons, groups, pipelines, stages };
+  return {
+    contents,
+    fieldTemplates,
+    tags,
+    reasons,
+    emails,
+    groups,
+    pipelines,
+    stages,
+  };
 }

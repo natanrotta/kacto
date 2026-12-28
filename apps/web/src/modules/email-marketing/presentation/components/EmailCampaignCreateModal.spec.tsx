@@ -114,6 +114,27 @@ describe("EmailCampaignCreateModal", () => {
     );
   });
 
+  it("warns about what the template still has to replace", async () => {
+    repositories.emailTemplates.list.mockResolvedValue([
+      makeEmailTemplate({
+        id: "t1",
+        subject: "[Desconto] no [seu produto]",
+        html: '<p>Oi. [a] [b] [c]</p><a href="[link]">Ver</a>',
+      }),
+    ]);
+    render();
+    await fillConfig();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText(
+        "O template tem [Desconto], [seu produto], [a], [b], [c] e mais 1.",
+      ),
+    ).toBeInTheDocument();
+    // It warns, and does not stop who means it.
+    expect(screen.getByRole("button", { name: "Enviar agora" })).toBeEnabled();
+  });
+
   it("sends every contact of the filter on select all, as a draft", async () => {
     render();
     await fillConfig();

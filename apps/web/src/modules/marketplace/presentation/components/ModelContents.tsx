@@ -2,22 +2,23 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { TagChip, tagColorToken } from "@/modules/contacts";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
+import { EmailContents } from "./EmailContents";
 
 interface ModelContentsProps {
   model: MarketplaceModel;
 }
 
 /** What is inside a model, at a glance. */
-export function ModelContents({
-  model: {
+export function ModelContents({ model }: ModelContentsProps) {
+  const { t } = useTranslation("marketplace");
+  const {
     kind,
     stages = [],
     fieldTemplates = [],
     lostReasons = [],
     tags = [],
-  },
-}: ModelContentsProps) {
-  const { t } = useTranslation("marketplace");
+  } = model;
+  if (kind === "emails") return <EmailContents model={model} />;
   if (kind === "tags")
     return (
       <Flex gap="1.5" wrap="wrap">

@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { Flex, Stack, Text } from "@chakra-ui/react";
+import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
 import type {
   MarketplaceFieldRoom,
@@ -7,7 +8,9 @@ import type {
   MarketplacePart,
 } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import type { ModelChoices } from "@/modules/marketplace/presentation/hooks/useModelChoices";
+import { FormField } from "@/shared/components/forms/FormField";
 import { Notice } from "@/shared/components/ui/Notice";
+import { EmailPartBody } from "./EmailPartBody";
 import { FieldList } from "./FieldList";
 import { FieldModelFields } from "./FieldModelFields";
 import { FieldRoomNotice } from "./FieldRoomNotice";
@@ -103,6 +106,21 @@ export function ModelParts({
           <FieldList fields={own.fields} />
         </Stack>
       ) : null}
+      {own?.type === "email" ? (
+        <Stack as="section" gap="4">
+          {isApplied ? null : (
+            <FormField
+              ref={nameRef}
+              label={t("emails.name")}
+              value={choices.name}
+              onChange={onNameChange}
+              maxLength={EMAIL_TEMPLATE_LIMITS.name}
+              autoComplete="off"
+            />
+          )}
+          <EmailPartBody part={own} />
+        </Stack>
+      ) : null}
       {!isApplied && fieldRoom ? (
         <FieldRoomNotice
           room={fieldRoom.account}
@@ -130,6 +148,12 @@ export function ModelParts({
         <Text fontSize="xs" color="text.muted">
           {t("fields.kitHint")}
         </Text>
+      ) : null}
+      {parts.some((part) => part.type === "email" && !part.isBlocked) ? (
+        <Stack gap="1" fontSize="xs" color="text.muted">
+          <Text>{t("emails.hint")}</Text>
+          {own?.type === "email" ? null : <Text>{t("emails.seriesHint")}</Text>}
+        </Stack>
       ) : null}
       {!isApplied && parts.some(({ isNew }) => !isNew) ? (
         <Text fontSize="xs" color="text.muted">

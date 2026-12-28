@@ -6,6 +6,7 @@ import type {
 } from "@pingo/shared-types";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import type { ModelContents } from "@modules/marketplace/domain/value-object/marketplace-model";
+import { EmailPartsService } from "./email-parts.service";
 import { FieldTemplatePartsService } from "./field-template-parts.service";
 import { LostReasonPartsService } from "./lost-reason-parts.service";
 import { PipelinePartService } from "./pipeline-part.service";
@@ -22,6 +23,7 @@ export class ModelContentsService {
     @inject(LostReasonPartsService)
     private readonly lostReasons: LostReasonPartsService,
     @inject(TagPackService) private readonly tags: TagPackService,
+    @inject(EmailPartsService) private readonly emails: EmailPartsService,
   ) {}
 
   /** What `apply` would do now. */
@@ -38,6 +40,7 @@ export class ModelContentsService {
       this.fieldTemplates.plan(accountId, contents),
       this.lostReasons.plan(accountId, lostReasons),
       this.tags.plan(accountId, tags),
+      this.emails.plan(accountId, contents.emails),
     ]);
     return {
       parts: [main, fields.parts, ...others].flat(),
@@ -72,6 +75,9 @@ export class ModelContentsService {
     );
     parts.push(...(await this.lostReasons.apply(accountId, lostReasons)));
     parts.push(...(await this.tags.apply(accountId, tags)));
+    parts.push(
+      ...(await this.emails.apply(accountId, contents, names?.emailTemplate)),
+    );
     return parts;
   }
 }

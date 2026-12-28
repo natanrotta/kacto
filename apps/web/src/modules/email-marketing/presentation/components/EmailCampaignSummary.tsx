@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { FiChevronRight } from "@/shared/components/icons";
 import type { EmailCampaignDetail } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailMissingVariables } from "@/modules/email-marketing/presentation/components/EmailMissingVariables";
+import { EmailPlaceholders } from "@/modules/email-marketing/presentation/components/EmailPlaceholders";
 import { useEmailQuota } from "@/modules/email-marketing/presentation/hooks/useEmailCampaigns";
+import { useEmailTemplate } from "@/modules/email-marketing/presentation/hooks/useEmailTemplates";
 import { campaignSubtitle } from "@/modules/email-marketing/presentation/utils/campaignDisplay";
 import {
   formatRate,
@@ -61,6 +63,12 @@ export function EmailCampaignSummary({
 }: EmailCampaignSummaryProps) {
   const { t } = useTranslation("emailMarketing");
   const { data: quota } = useEmailQuota();
+  // A draft sends its template as it is on the day; the others have a copy.
+  const { data: template } = useEmailTemplate(
+    campaign.status === "DRAFT" && !campaign.templateDeleted
+      ? campaign.templateId
+      : undefined,
+  );
   const { metrics } = campaign;
   const { rates } = metrics;
   const problems = problemsOf(metrics);
@@ -83,6 +91,7 @@ export function EmailCampaignSummary({
         </Text>
       ) : null}
 
+      <EmailPlaceholders template={template} />
       <EmailMissingVariables missing={campaign.missingVariables} />
 
       <SimpleGrid

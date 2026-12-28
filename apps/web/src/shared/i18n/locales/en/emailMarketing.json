@@ -488,5 +488,11 @@
       "replyToInvalid": "Enter a valid e-mail."
     },
     "senderHelper": "Left blank, the campaign uses the connection's sender."
+  },
+  "placeholders": {
+    "title": "There are still texts to replace",
+    "list": "The template has {{names}}.",
+    "more_one": "The template has {{names}} and {{count}} more.",
+    "more_other": "The template has {{names}} and {{count}} more."
   }
 }

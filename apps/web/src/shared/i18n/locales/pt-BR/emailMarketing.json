@@ -488,5 +488,11 @@
       "replyToInvalid": "Informe um e-mail válido."
     },
     "senderHelper": "Em branco, a campanha usa o remetente da conexão."
+  },
+  "placeholders": {
+    "title": "Ainda há textos para trocar",
+    "list": "O template tem {{names}}.",
+    "more_one": "O template tem {{names}} e mais {{count}}.",
+    "more_other": "O template tem {{names}} e mais {{count}}."
   }
 }

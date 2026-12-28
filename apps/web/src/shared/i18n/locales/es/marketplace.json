@@ -10,7 +10,8 @@
     "pipeline": "Pipelines",
     "customFields": "Campos personalizados",
     "lostReasons": "Motivos de pérdida",
-    "tags": "Etiquetas"
+    "tags": "Etiquetas",
+    "emails": "E-mails"
   },
   "areas": {
     "all": "Todas las áreas",
@@ -50,7 +51,10 @@
     "nothingNew": "Todo ya existía en tu cuenta",
     "seePipeline": "Abrir pipeline",
     "seeFields": "Abrir plantilla de campos",
-    "seeTags": "Ver etiquetas"
+    "seeTags": "Ver etiquetas",
+    "seeEmail": "Editar e-mail",
+    "seeEmails": "Ver e-mails",
+    "newCampaign": "Crear campaña con este e-mail"
   },
   "pipeline": {
     "name": "Nombre de la pipeline",
@@ -83,15 +87,59 @@
       "hint_other": "Vale para toda la cuenta, y lo que ya existe queda como está. Quedan {{count}} de {{limit}} lugares."
     }
   },
+  "emails": {
+    "format": "Formato",
+    "intent": "Objetivo",
+    "shapes": {
+      "all": "Todos los formatos",
+      "series": "Series",
+      "TEXT": "Texto puro",
+      "HTML": "HTML"
+    },
+    "series": "Serie",
+    "shapeHelp": {
+      "series": "Varios e-mails en orden, con el día sugerido de cada uno.",
+      "TEXT": "Como un e-mail escrito a mano. Las aperturas no se miden.",
+      "HTML": "Con diseño, botones y espacio para imágenes."
+    },
+    "intents": {
+      "all": "Todos los objetivos",
+      "capture": "Captar",
+      "question": "Generar duda",
+      "attract": "Atraer",
+      "sell": "Vender",
+      "dates": "Fechas y promociones",
+      "event": "Eventos",
+      "resume": "Retomar",
+      "care": "Relación",
+      "feedback": "Escuchar al cliente",
+      "notice": "Avisos"
+    },
+    "length_one": "{{count}} e-mail en {{days}} días",
+    "length_other": "{{count}} e-mails en {{days}} días",
+    "name": "Nombre de la plantilla",
+    "subject": "Asunto",
+    "start": "Al inicio",
+    "day": "Día {{day}}",
+    "preview": "Vista previa de {{name}}",
+    "see": "Ver e-mail",
+    "seeOne": "Ver {{name}}",
+    "hide": "Cerrar",
+    "hideOne": "Cerrar {{name}}",
+    "hint": "Cambia los textos entre corchetes y los enlaces antes de enviarlo.",
+    "seriesHint": "Los días son una sugerencia: la secuencia no se envía sola. Crea una campaña para cada e-mail."
+  },
   "sections": {
     "fieldTemplate": "Campos personalizados",
     "lostReason": "Motivos de pérdida",
-    "tag": "Etiquetas"
+    "tag": "Etiquetas",
+    "email": "E-mails"
   },
   "blocked": {
     "fieldTemplate": "Tu acceso no permite crear campos personalizados. Quedan fuera.",
     "lostReason": "Tu acceso no permite crear motivos de pérdida. Quedan fuera.",
-    "tag": "Tu acceso no permite crear etiquetas. Quedan fuera."
+    "tag": "Tu acceso no permite crear etiquetas. Quedan fuera.",
+    "email": "Tu acceso no permite crear e-mails. Quedan fuera."
   },
   "part": {
     "new": "Nuevo",
@@ -106,7 +154,7 @@
   },
   "empty": {
     "title": "Ningún modelo encontrado",
-    "description": "Prueba otra palabra u otra área.",
+    "description": "Prueba otra palabra u otro filtro.",
     "clear": "Limpiar filtros"
   },
   "loadError": {

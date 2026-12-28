@@ -170,6 +170,40 @@ describe("GetMarketplaceModelUseCase", () => {
     });
   });
 
+  it("shows each e-mail of a series with its body, under a free name", async () => {
+    const key = "emails-serie-prospeccao-fria";
+    const marketing = { features: ["EMAIL_MARKETING" as const] };
+    const { model, parts } = await get.execute("a-1", marketing, key);
+    const [first] = parts;
+    expect(parts).toHaveLength(4);
+    expect(first).toEqual({
+      key: "email:prospecção fria · 1. primeiro contato",
+      type: "email",
+      label: "Prospecção fria · 1. Primeiro contato",
+      subject: expect.any(String),
+      format: "TEXT",
+      day: 0,
+      body: { format: "TEXT", html: null, text: expect.any(String) },
+      isNew: true,
+    });
+    expect(model.emails?.[0]).toEqual({
+      name: first?.label,
+      subject: expect.any(String),
+      format: "TEXT",
+      day: 0,
+    });
+    const taken = first?.label.toUpperCase();
+    world.emails.seed({ accountId: "a-1", name: taken });
+    world.emails.seed({ accountId: "a-2", name: `${taken} 2` });
+    const again = await get.execute("a-1", marketing, key);
+    expect(again.parts.map(({ label }) => label)).toEqual([
+      `${first?.label} 2`,
+      ...parts.slice(1).map(({ label }) => label),
+    ]);
+    // A read: nothing was created.
+    expect(world.emails.rows.size).toBe(2);
+  });
+
   it("refuses a model that does not exist, and a kind the seat cannot create", async () => {
     await expect(get.execute("a-1", seat, "tags-nada")).rejects.toMatchObject({
       statusCode: 404,

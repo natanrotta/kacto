@@ -1,6 +1,8 @@
 import {
+  blockedFor,
   contentsOf,
   creatableBy,
+  describeModel,
   isEmpty,
   type MarketplaceModel,
 } from "./marketplace-model";
@@ -23,6 +25,15 @@ describe("contentsOf", () => {
     ],
     lostReasons: ["Preço", "Sem resposta"],
     tags: [{ label: "Quente", color: "red" }],
+    emails: [
+      {
+        name: "Retomada",
+        subject: "Ainda faz sentido?",
+        format: "TEXT",
+        html: null,
+        text: "Oi.",
+      },
+    ],
   };
 
   it("has every piece of the model", () => {
@@ -32,6 +43,7 @@ describe("contentsOf", () => {
       fieldTemplates: model.fieldTemplates,
       lostReasons: model.lostReasons,
       tags: model.tags,
+      emails: model.emails,
     });
   });
 
@@ -48,6 +60,7 @@ describe("contentsOf", () => {
       "reason:preço",
       "reason:sem resposta",
       "tag:quente",
+      "email:retomada",
     ];
     expect(isEmpty(contentsOf(model, none))).toBe(true);
   });
@@ -57,13 +70,47 @@ describe("contentsOf", () => {
     expect(creatableBy({ features: ["PIPELINE"] }, all)).toEqual({
       ...all,
       tags: [],
+      emails: [],
     });
     expect(creatableBy({ features: ["CONTACTS", "TAGS"] }, all)).toEqual({
       ...all,
       pipeline: null,
       lostReasons: [],
+      emails: [],
+    });
+    expect(creatableBy({ features: ["EMAIL_MARKETING"] }, all)).toMatchObject({
+      pipeline: null,
+      fieldTemplates: [],
+      tags: [],
+      emails: model.emails,
     });
     expect(isEmpty(creatableBy({ features: ["INBOX"] }, all))).toBe(true);
+  });
+
+  it("is described without the bodies of its e-mails", () => {
+    const { emails: _emails, ...rest } = model;
+    expect(describeModel(model)).toEqual({
+      ...rest,
+      emails: [
+        { name: "Retomada", subject: "Ainda faz sentido?", format: "TEXT" },
+      ],
+    });
+    expect(describeModel(rest)).toEqual(rest);
+  });
+
+  it("tells the pieces the seat cannot create as the catalog has them", () => {
+    const seat = { features: ["PIPELINE" as const, "TAGS" as const] };
+    expect(blockedFor(seat, contentsOf(model))).toEqual([
+      {
+        key: "email:retomada",
+        type: "email",
+        label: "Retomada",
+        subject: "Ainda faz sentido?",
+        format: "TEXT",
+        isNew: true,
+        isBlocked: true,
+      },
+    ]);
   });
 
   it("has nothing the model does not have", () => {

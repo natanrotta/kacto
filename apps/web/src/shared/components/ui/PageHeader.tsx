@@ -185,7 +185,14 @@ function PageHeaderComponent({
       </Flex>
 
       {(primaryAction || actions) && (
-        <Flex data-enter="" align="center" gap={2} flexShrink={0} wrap="wrap">
+        <Flex
+          data-enter=""
+          align="center"
+          gap={2}
+          flexShrink={0}
+          maxW="full"
+          wrap="wrap"
+        >
           {actions}
           {primaryAction && <PrimaryAction action={primaryAction} />}
         </Flex>

@@ -36,6 +36,8 @@ import { useNotify } from "@/shared/hooks/useNotify";
 
 interface EmailCampaignCreateModalProps {
   isOpen: boolean;
+  /** The template already chosen when it opens. */
+  templateId?: string;
   onClose: () => void;
   onCreated: (campaign: EmailCampaign) => void;
 }
@@ -48,25 +50,35 @@ interface EmailCampaignCreateModalProps {
  */
 export function EmailCampaignCreateModal({
   isOpen,
+  templateId = "",
   onClose,
   onCreated,
 }: EmailCampaignCreateModalProps) {
   const { t } = useTranslation("emailMarketing");
   const { showSuccess } = useNotify();
-  const [state, setState] = useState<NewCampaignState>(() =>
-    emptyCampaign(defaultSchedule()),
-  );
+  const [state, setState] = useState<NewCampaignState>(() => ({
+    ...emptyCampaign(defaultSchedule()),
+    templateId,
+  }));
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState<Set<NewCampaignStep>>(new Set());
-  const { data: templates = [], isPending: templatesPending } = useEmailTemplates();
+  const {
+    data: templates = [],
+    isPending: templatesPending,
+    isFetching: templatesFetching,
+  } = useEmailTemplates();
   const create = useCreateEmailCampaign();
   const step = NEW_CAMPAIGN_STEPS[index] ?? "config";
   const template = templates.find((item) => item.id === state.templateId) ?? null;
+  // A template that is gone is as none chosen. One just created may not be in
+  // the list until it is read again.
+  const checked =
+    template || templatesFetching ? state : { ...state, templateId: "" };
   const patch = (next: Partial<NewCampaignState>) =>
     setState((current) => ({ ...current, ...next }));
 
   const errorsOf = (of: NewCampaignStep) =>
-    shown.has(of) ? stepErrors(state, of) : {};
+    shown.has(of) ? stepErrors(checked, of) : {};
   const errorText = (code: string | undefined) =>
     code
       ? t(`newCampaign.errors.${code}`, { max: EMAIL_CAMPAIGN_LIMITS.maxContactIds })
@@ -74,7 +86,7 @@ export function EmailCampaignCreateModal({
 
   /** Shows the step's problems; `true` when there are none. */
   const check = (of: NewCampaignStep) => {
-    const errors = stepErrors(state, of);
+    const errors = stepErrors(checked, of);
     if (Object.keys(errors).length === 0) return true;
     setShown((current) => new Set(current).add(of));
     return false;
@@ -91,7 +103,7 @@ export function EmailCampaignCreateModal({
   };
 
   const submit = (action: EmailCampaignAction) => {
-    const config = stepErrors(state, "config");
+    const config = stepErrors(checked, "config");
     // A draft needs no schedule yet.
     const isConfigDone =
       action === "draft"

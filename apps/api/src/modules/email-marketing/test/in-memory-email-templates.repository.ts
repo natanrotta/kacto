@@ -79,6 +79,10 @@ export class InMemoryEmailTemplatesRepository
     return row ? new EmailTemplate(row) : null;
   }
 
+  async names(accountId: string): Promise<string[]> {
+    return (await this.list(accountId)).map(({ name }) => name);
+  }
+
   async create(
     accountId: string,
     data: EmailTemplateData,

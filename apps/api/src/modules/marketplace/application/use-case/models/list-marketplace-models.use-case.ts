@@ -2,7 +2,10 @@ import { inject, injectable } from "tsyringe";
 import type { MarketplaceModelDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { usableModels } from "@modules/marketplace/application/service/usable-model";
-import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
+import {
+  describeModel,
+  type MarketplaceSeat,
+} from "@modules/marketplace/domain/value-object/marketplace-model";
 import type { IMarketplaceApplicationsRepository } from "@modules/marketplace/domain/repository/marketplace-applications-repository.interface";
 
 @injectable()
@@ -23,7 +26,7 @@ export class ListMarketplaceModelsUseCase {
     );
     return {
       models: usableModels(seat).map((model) => ({
-        ...model,
+        ...describeModel(model),
         lastApplied: last.get(model.key) ?? null,
       })),
     };

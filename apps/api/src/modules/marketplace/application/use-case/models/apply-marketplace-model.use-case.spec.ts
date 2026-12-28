@@ -186,6 +186,81 @@ describe("ApplyMarketplaceModelUseCase", () => {
     });
   });
 
+  describe("e-mails", () => {
+    const first = {
+      ...input,
+      seat: { features: ["EMAIL_MARKETING" as const] },
+      key: "emails-primeiro-contato",
+    };
+    const made = () =>
+      [...world.emails.rows.values()].map(({ name, format }) => [name, format]);
+
+    it("make one template, under the name chosen or a free one", async () => {
+      const { parts } = await apply.execute({
+        ...first,
+        names: { emailTemplate: "Clínicas" },
+      });
+      const [template] = await world.emails.list("a-1");
+      expect(parts).toEqual([
+        {
+          key: "email:primeiro contato",
+          type: "email",
+          id: template?.id,
+          label: "Clínicas",
+          subject: template?.toJSON().subject,
+          format: "TEXT",
+          isNew: true,
+        },
+      ]);
+      expect(template?.toJSON().text).toContain("[sua empresa]");
+      await apply.execute({ ...first, requestId: "r-2" });
+      await apply.execute({ ...first, requestId: "r-3" });
+      // Never the one the account has: it may have been edited since.
+      expect(made()).toEqual([
+        ["Clínicas", "TEXT"],
+        ["Primeiro contato", "TEXT"],
+        ["Primeiro contato 2", "TEXT"],
+      ]);
+    });
+
+    it("of a series are made in order, but the ones left out, each under its name", async () => {
+      const { parts } = await apply.execute({
+        ...first,
+        key: "emails-serie-carrinho-em-tres-toques",
+        skip: ["email:carrinho em três toques · 2. carrinho abandonado"],
+        names: { emailTemplate: "Carrinho" },
+      });
+      expect(made()).toEqual([
+        ["Carrinho em três toques · 1. Carrinho esquecido", "TEXT"],
+        ["Carrinho em três toques · 3. Cupom de desconto", "HTML"],
+      ]);
+      expect(parts).toMatchObject([{ day: 0 }, { day: 3 }]);
+      expect(JSON.stringify(parts)).not.toContain('"body"');
+    });
+
+    it("of a series keep their name even when only one is made", async () => {
+      await apply.execute({
+        ...first,
+        key: "emails-serie-carrinho-em-tres-toques",
+        skip: [
+          "email:carrinho em três toques · 2. carrinho abandonado",
+          "email:carrinho em três toques · 3. cupom de desconto",
+        ],
+        names: { emailTemplate: "Carrinho" },
+      });
+      expect(made()).toEqual([
+        ["Carrinho em três toques · 1. Carrinho esquecido", "TEXT"],
+      ]);
+    });
+
+    it("are refused to who cannot create them", async () => {
+      await expect(
+        apply.execute({ ...first, seat: { features: ["CONTACTS"] } }),
+      ).rejects.toBeInstanceOf(ForbiddenError);
+      expect(world.emails.rows.size).toBe(0);
+    });
+  });
+
   describe("custom fields", () => {
     const meeting = {
       ...input,

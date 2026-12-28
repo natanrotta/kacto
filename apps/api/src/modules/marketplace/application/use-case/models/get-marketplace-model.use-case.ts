@@ -6,6 +6,7 @@ import {
   blockedFor,
   contentsOf,
   creatableBy,
+  describeModel,
   type MarketplaceSeat,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
 
@@ -29,7 +30,7 @@ export class GetMarketplaceModelUseCase {
       creatableBy(seat, contents),
     );
     return {
-      model,
+      model: describeModel(model),
       parts: [...parts, ...blockedFor(seat, contents)],
       fieldRoom,
     };
