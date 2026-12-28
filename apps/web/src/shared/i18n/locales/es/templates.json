@@ -1,6 +1,4 @@
 {
-  "title": "Plantillas",
-  "description": "Mensajes aprobados por Meta para iniciar conversaciones en la API oficial.",
   "searchPlaceholder": "Buscar nombre o texto",
   "searchLabel": "Buscar plantilla",
   "newTemplate": "Nueva plantilla",

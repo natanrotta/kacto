@@ -1,6 +1,4 @@
 {
-  "title": "Templates",
-  "description": "Messages approved by Meta to start conversations on the official API.",
   "searchPlaceholder": "Search name or text",
   "searchLabel": "Search template",
   "newTemplate": "New template",

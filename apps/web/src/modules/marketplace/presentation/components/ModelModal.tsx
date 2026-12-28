@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Skeleton, Stack } from "@chakra-ui/react";
+import { Button, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { ErrorCodes } from "@pingo/shared-types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -14,20 +14,37 @@ import {
   isNameTaken,
   useApplyMarketplaceModel,
   useMarketplaceModel,
+  useUninstallMarketplaceModel,
 } from "@/modules/marketplace/application/query/useMarketplace";
-import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";
+import type {
+  MarketplaceModel,
+  MarketplacePart,
+} from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import {
   ownPartOf,
   useModelChoices,
 } from "@/modules/marketplace/presentation/hooks/useModelChoices";
 import { emailShapeOf } from "@/modules/marketplace/presentation/utils/emailShape";
 import { partPath } from "@/modules/marketplace/presentation/utils/partPath";
-import { FiSearch, FiSend } from "@/shared/components/icons";
+import { usePipelineGroups } from "@/modules/pipeline";
+import {
+  FiArrowLeft,
+  FiCheck,
+  FiDownload,
+  FiEye,
+  FiSearch,
+  FiSend,
+  FiUnlink,
+} from "@/shared/components/icons";
 import { AppModal } from "@/shared/components/ui/AppModal";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { RetryNotice } from "@/shared/components/ui/RetryNotice";
 import { useNotify } from "@/shared/hooks/useNotify";
+import { InstallationConfetti } from "./InstallationConfetti";
+import { ModelIcon } from "./ModelIcon";
 import { ModelParts } from "./ModelParts";
+import { ModelPreview } from "./ModelPreview";
 
 /** Out of the catalog, or of a kind the user cannot create. */
 const isGone = (error: unknown) =>
@@ -48,6 +65,8 @@ const SEE_LABELS = [
 
 interface ModelModalProps {
   modelKey: string;
+  configure: boolean;
+  lastApplied?: MarketplaceModel["lastApplied"];
   onClose: () => void;
 }
 
@@ -56,7 +75,12 @@ interface ModelModalProps {
  * it, and what the user decides about it. Once applied, the same list says
  * what was created. Mount it by key: every opening is an intent of its own.
  */
-export function ModelModal({ modelKey, onClose }: ModelModalProps) {
+export function ModelModal({
+  modelKey,
+  configure,
+  lastApplied,
+  onClose,
+}: ModelModalProps) {
   const { t } = useTranslation("marketplace");
   const navigate = useNavigate();
   const { showSuccess } = useNotify();
@@ -64,6 +88,14 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   const canCreateCampaign = useCanCreateCampaign();
   const query = useMarketplaceModel(modelKey);
   const apply = useApplyMarketplaceModel(modelKey);
+  const uninstall = useUninstallMarketplaceModel(modelKey);
+  const [confirming, setConfirming] = useState(false);
+  const installed = !!query.data?.lastInstallation;
+  const [step, setStep] = useState<"details" | "preview" | "setup">(
+    configure ? "setup" : "details",
+  );
+  const configuring = !installed && step === "setup";
+  const reviewing = !installed && step === "preview";
   const [hasTakenName, setTakenName] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   // The field may be out of sight, above the button that was pressed.
@@ -82,23 +114,29 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
   });
   const [showsErrors, setShowsErrors] = useState(false);
   const applied = apply.data;
+  const canPreview = configuring && !applied && query.isSuccess;
   const parts: MarketplacePart[] = applied?.parts ?? query.data?.parts ?? [];
   const own = ownPartOf(model, parts);
+  const needsGroup =
+    (configuring || reviewing) && !applied && choices.hasPipeline;
+  const groups = usePipelineGroups(needsGroup);
+  const group = groups.data?.find(({ id, isDefault }) =>
+    choices.groupId ? id === choices.groupId : isDefault,
+  );
+  const groupLabel = group
+    ? `${group.emoji} ${group.name}`
+    : choices.groupId
+      ? undefined
+      : t("pipeline.defaultGroup");
+  const isReady = choices.canApply && (!needsGroup || groups.isSuccess);
 
   const submit = () => {
+    if (!isReady || apply.isPending) return;
     if (Object.keys(choices.reachErrors).length > 0) {
       setShowsErrors(true);
       return;
     }
     apply.mutate(choices.input, {
-      onSuccess: (done) =>
-        showSuccess(
-          t(
-            done.parts.some(({ isNew }) => isNew)
-              ? "modal.done"
-              : "modal.nothingNew",
-          ),
-        ),
       onError: (error) => {
         setTakenName(isNameTaken(error));
         // The field shows the default group again: the retry goes there.
@@ -127,26 +165,60 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
           onPrimaryAction: () => navigate(emailTemplatesPath),
         }
       : seeActions[0]
-    : {
-        primaryActionLabel: t("modal.apply"),
-        onPrimaryAction: submit,
-        isPrimaryDisabled: !choices.canApply,
-        isPrimaryLoading: apply.isPending,
-      };
+    : !query.isSuccess
+      ? undefined
+      : installed
+        ? {
+            primaryActionLabel: t("uninstall.action"),
+            primaryActionIcon: <FiUnlink />,
+            onPrimaryAction: () => setConfirming(true),
+          }
+        : !configuring
+          ? {
+              primaryActionLabel: t(
+                reviewing ? "modal.backToSetup" : "card.install",
+              ),
+              primaryActionIcon: reviewing ? <FiArrowLeft /> : <FiDownload />,
+              onPrimaryAction: () => setStep("setup"),
+            }
+          : {
+              primaryActionLabel: t("modal.apply"),
+              primaryActionIcon: <FiCheck />,
+              onPrimaryAction: submit,
+              isPrimaryDisabled: !isReady,
+              isPrimaryLoading: apply.isPending,
+            };
   const newCampaignId =
     applied && canCreateCampaign && own?.type === "email" ? own.id : undefined;
+
+  const status =
+    applied || installed
+      ? t("card.installed")
+      : configuring
+        ? t("modal.setup")
+        : t("modal.preview");
 
   return (
     <AppModal
       isOpen
       onClose={onClose}
-      isLocked={apply.isPending}
+      isLocked={apply.isPending || uninstall.isPending}
       title={model?.name ?? t("modal.title")}
-      description={model?.description}
-      size={own || isSeries || model?.kind === "kits" ? "lg" : "md"}
+      titleIcon={model ? <ModelIcon kind={model.kind} /> : undefined}
+      description={
+        model
+          ? [t(`types.${model.kind}`), t(`areas.${model.area}`), status].join(
+              " · ",
+            )
+          : undefined
+      }
+      size={installed ? "md" : "lg"}
+      maxW={configuring || installed ? "680px" : "860px"}
       scrollBehavior="inside"
-      submitOnEnter={own !== undefined && !applied}
-      cancelActionLabel={applied ? t("modal.close") : undefined}
+      submitOnEnter={configuring && own !== undefined && !applied}
+      cancelActionLabel={t(canPreview ? "card.preview" : "modal.close")}
+      cancelActionIcon={canPreview ? <FiEye /> : undefined}
+      onCancelAction={canPreview ? () => setStep("preview") : undefined}
       footerLeft={
         newCampaignId ? (
           <Button
@@ -157,6 +229,15 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
             <FiSend />
             {t("modal.newCampaign")}
           </Button>
+        ) : canPreview ? (
+          <Text
+            fontSize="sm"
+            color="text.muted"
+            aria-live="polite"
+            hideBelow="sm"
+          >
+            {t("modal.selected", { count: parts.filter(choices.isIn).length })}
+          </Text>
         ) : undefined
       }
       {...action}
@@ -181,6 +262,20 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
           <Skeleton h="6" />
           <Skeleton h="6" />
         </Stack>
+      ) : !applied && !configuring && query.data ? (
+        <ModelPreview
+          detail={query.data}
+          lastApplied={lastApplied}
+          selection={
+            reviewing
+              ? {
+                  choices,
+                  group:
+                    needsGroup && groups.isSuccess ? groupLabel : undefined,
+                }
+              : undefined
+          }
+        />
       ) : (
         <ModelParts
           model={model}
@@ -198,6 +293,28 @@ export function ModelModal({ modelKey, onClose }: ModelModalProps) {
             choices.setName(name);
             setTakenName(false);
           }}
+        />
+      )}
+      {applied && <InstallationConfetti />}
+      {confirming && installed && (
+        <ConfirmDialog
+          isOpen
+          isDanger={false}
+          title={t("uninstall.title", { name: model?.name })}
+          description={t("uninstall.description")}
+          confirmLabel={t("uninstall.action")}
+          isLoading={uninstall.isPending}
+          onClose={() => {
+            if (!uninstall.isPending) setConfirming(false);
+          }}
+          onConfirm={() =>
+            uninstall.mutate(undefined, {
+              onSuccess: () => {
+                showSuccess(t("uninstall.done"));
+                onClose();
+              },
+            })
+          }
         />
       )}
     </AppModal>

@@ -3,6 +3,7 @@ import {
   MAX_AGENTS_PER_ACCOUNT,
 } from "@pingo/shared-types";
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";
+import { InMemoryMarketplaceApplicationsRepository } from "@modules/marketplace/test/in-memory-marketplace-applications.repository";
 import { seatOf } from "@modules/marketplace/test/seat";
 import { ErrorCodes, ForbiddenError } from "@shared/error";
 import { GetMarketplaceModelUseCase } from "./get-marketplace-model.use-case";
@@ -12,10 +13,52 @@ const seat = seatOf(["TAGS"]);
 describe("GetMarketplaceModelUseCase", () => {
   let world: ReturnType<typeof modelContents>;
   let get: GetMarketplaceModelUseCase;
+  let applications: InMemoryMarketplaceApplicationsRepository;
 
   beforeEach(() => {
     world = modelContents();
-    get = new GetMarketplaceModelUseCase(world.contents);
+    applications = new InMemoryMarketplaceApplicationsRepository();
+    get = new GetMarketplaceModelUseCase(world.contents, applications);
+  });
+
+  it("returns only the latest selection for this account and the modules the seat can still use", async () => {
+    const key = "pipeline-venda";
+    const sales = seatOf(["PIPELINE"]);
+    const install = (accountId: string, requestId: string) =>
+      applications.applyOnce(
+        { accountId, requestId, modelKey: key, userId: null },
+        async () => [
+          {
+            type: "pipeline",
+            id: requestId,
+            key: "pipeline:venda",
+            label: "Venda SP",
+            stages: [],
+            isNew: true,
+          },
+          {
+            type: "tag",
+            id: "private",
+            key: "tag:frio",
+            label: "Frio",
+            color: "blue",
+            isNew: false,
+          },
+        ],
+      );
+    await install("a-1", "first");
+    await applications.uninstall("a-1", key);
+    await install("a-1", "latest");
+    await install("a-2", "other");
+    expect(
+      (await get.execute("a-1", sales, key)).lastInstallation,
+    ).toBeUndefined();
+    const detail = await get.execute("a-1", sales, key, {
+      includeInstallation: true,
+    });
+    expect(detail.lastInstallation?.items).toEqual([
+      { id: "latest", type: "pipeline", label: "Venda SP", isNew: true },
+    ]);
   });
 
   it("tells what the account already has, as it is there", async () => {
@@ -51,7 +94,7 @@ describe("GetMarketplaceModelUseCase", () => {
     expect(tags.rows.size).toBe(2);
   });
 
-  it("suggests a free name for a pipeline, and tells which lost reasons are there", async () => {
+  it("reuses the existing pipeline, and tells which lost reasons are there", async () => {
     const group = await world.groups.ensureDefault("a-1");
     for (const name of ["venda", "Venda 2"])
       await world.pipelines.create("a-1", { groupId: group.id, name });
@@ -63,13 +106,13 @@ describe("GetMarketplaceModelUseCase", () => {
     expect(parts[0]).toEqual({
       key: "pipeline:venda",
       type: "pipeline",
-      label: "Venda 3",
+      label: "venda",
       stages: [
         { name: "Base", color: "gray" },
         ...(model.pipelines?.[0]?.stages ?? []),
         { name: "Concluído", color: "green" },
       ],
-      isNew: true,
+      isNew: false,
     });
     const reasonOf = (all: typeof parts) =>
       all.find(({ type }) => type === "lostReason");
@@ -80,6 +123,7 @@ describe("GetMarketplaceModelUseCase", () => {
       label: reason?.toUpperCase(),
       isNew: false,
     });
+    expect(again.parts[0]?.isNew).toBe(false);
     // A read: nothing was created.
     expect(world.pipelines.rows.size).toBe(2);
     expect(world.reasons.rows.size).toBe(1);
@@ -89,7 +133,7 @@ describe("GetMarketplaceModelUseCase", () => {
     const sales = seatOf(["PIPELINE"]);
     const key = "customFields-reuniao";
 
-    it("suggests a free name for a model of them, and says how many more fit", async () => {
+    it("reuses a matching template, and says how many more fit", async () => {
       const { fieldTemplates } = world;
       fieldTemplates.seed({ accountId: "a-1", name: "reunião" });
       for (let n = 0; n < 4; n += 1)
@@ -110,11 +154,11 @@ describe("GetMarketplaceModelUseCase", () => {
         {
           key: "fields:reunião",
           type: "fieldTemplate",
-          label: "Reunião 2",
+          label: "reunião",
           description: model.description,
           record: "deal",
           fields: model.fieldTemplates?.[0]?.fields,
-          isNew: true,
+          isNew: false,
         },
       ]);
       expect(fieldRoom).toEqual({ account: 95, contact: 1, deal: 5 });
@@ -175,7 +219,7 @@ describe("GetMarketplaceModelUseCase", () => {
     });
   });
 
-  it("shows each e-mail of a series with its body, under a free name", async () => {
+  it("shows each e-mail of a series and marks existing templates", async () => {
     const key = "emails-serie-prospeccao-fria";
     const marketing = seatOf(["EMAIL_MARKETING"]);
     const { model, parts } = await get.execute("a-1", marketing, key);
@@ -202,9 +246,10 @@ describe("GetMarketplaceModelUseCase", () => {
     world.emails.seed({ accountId: "a-2", name: `${taken} 2` });
     const again = await get.execute("a-1", marketing, key);
     expect(again.parts.map(({ label }) => label)).toEqual([
-      `${first?.label} 2`,
+      taken,
       ...parts.slice(1).map(({ label }) => label),
     ]);
+    expect(again.parts[0]?.isNew).toBe(false);
     // A read: nothing was created.
     expect(world.emails.rows.size).toBe(2);
   });
@@ -213,7 +258,7 @@ describe("GetMarketplaceModelUseCase", () => {
     const admin = seatOf(["AI_ACTIONS"], "ADMIN");
     const key = "agents-recepcao";
 
-    it("comes with how it works, under a free name", async () => {
+    it("recognizes an agent with the same name", async () => {
       world.agents.seed({ accountId: "a-1", name: "RECEPÇÃO" });
       world.agents.seed({ accountId: "a-2", name: "Recepção 2" });
       const { model, parts, agentRoom } = await get.execute("a-1", admin, key);
@@ -223,7 +268,7 @@ describe("GetMarketplaceModelUseCase", () => {
           name: undefined,
           key: "agent:recepção",
           type: "agent",
-          label: "Recepção 2",
+          label: "RECEPÇÃO",
           setup: {
             policy: expect.objectContaining({
               send_message: "direct",
@@ -231,7 +276,7 @@ describe("GetMarketplaceModelUseCase", () => {
             }),
             instructions: expect.stringContaining("Como trabalhar"),
           },
-          isNew: true,
+          isNew: false,
         },
       ]);
       const [part] = parts;

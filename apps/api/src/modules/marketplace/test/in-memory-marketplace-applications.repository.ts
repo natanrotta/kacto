@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ConflictError, ErrorCodes } from "@shared/error";
 import {
   type AppliedPart,
   MarketplaceApplication,
@@ -21,7 +22,7 @@ export class InMemoryMarketplaceApplicationsRepository implements IMarketplaceAp
   async lastByModel(accountId: string): Promise<LastApplication[]> {
     const last = new Map<string, LastApplication>();
     this.rows.forEach((row, index) => {
-      if (row.accountId !== accountId) return;
+      if (row.accountId !== accountId || !row.application.active) return;
       const at = this.dates[index] ?? new Date(0);
       last.set(row.modelKey, {
         modelKey: row.modelKey,
@@ -32,9 +33,38 @@ export class InMemoryMarketplaceApplicationsRepository implements IMarketplaceAp
     return [...last.values()];
   }
 
+  async latest(
+    accountId: string,
+    modelKey: string,
+    includeInactive = false,
+  ): Promise<MarketplaceApplication | null> {
+    return (
+      [...this.rows]
+        .reverse()
+        .find(
+          (row) =>
+            row.accountId === accountId &&
+            row.modelKey === modelKey &&
+            (includeInactive || row.application.active),
+        )?.application ?? null
+    );
+  }
+
+  async uninstall(accountId: string, modelKey: string): Promise<void> {
+    for (const row of this.rows) {
+      if (row.accountId !== accountId || row.modelKey !== modelKey) continue;
+      const old = row.application.toJSON();
+      row.application = new MarketplaceApplication({
+        ...old,
+        createdAt: new Date(old.appliedAt),
+        uninstalledAt: new Date(),
+      });
+    }
+  }
+
   async applyOnce(
     request: ApplyRequest,
-    write: () => Promise<AppliedPart[]>,
+    write: (previous: AppliedPart[]) => Promise<AppliedPart[]>,
   ): Promise<MarketplaceApplication> {
     const done = this.rows.find(
       (row) =>
@@ -43,12 +73,23 @@ export class InMemoryMarketplaceApplicationsRepository implements IMarketplaceAp
         row.requestId === request.requestId,
     );
     if (done) return done.application;
+    const previous = await this.latest(
+      request.accountId,
+      request.modelKey,
+      true,
+    );
+    if (previous?.active)
+      throw new ConflictError(
+        "Model already installed",
+        undefined,
+        ErrorCodes.MARKETPLACE_ALREADY_INSTALLED,
+      );
     const createdAt = new Date();
     const application = new MarketplaceApplication({
       id: randomUUID(),
       modelKey: request.modelKey,
       createdAt,
-      parts: await write(),
+      parts: await write(previous?.toJSON().parts ?? []),
     });
     this.rows.push({ ...request, application });
     this.dates.push(createdAt);

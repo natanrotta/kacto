@@ -68,17 +68,22 @@ export function useModelChoices({ model, parts, fieldRoom, agentRoom }: Plan) {
   const isAutoLinked = wantsAutoLink && linkRoom > 0;
   const isIn = ({ key, isBlocked }: MarketplacePart) =>
     !isBlocked && !skipped.has(key);
+  const hasPipeline = parts.some(
+    (part) => part.type === "pipeline" && part.isNew && isIn(part),
+  );
   const newFields = parts.filter(
     (part) => part.type === "fieldTemplate" && part.isNew && isIn(part),
   ).length;
   const isOverRoom = fieldRoom !== undefined && newFields > fieldRoom.account;
   const newAgents = parts.filter(
-    (part) => part.type === "agent" && isIn(part),
+    (part) => part.type === "agent" && part.isNew && isIn(part),
   ).length;
   const isOverAgentRoom = agentRoom !== undefined && newAgents > agentRoom;
   /** Only of an agent that hears of what is with nobody. */
   const reachErrors =
-    own?.type === "agent" && own.hearsUnassigned ? reachErrorsOf(reach) : {};
+    own?.type === "agent" && own.isNew && own.hearsUnassigned
+      ? reachErrorsOf(reach)
+      : {};
 
   const toggle = (keys: string[], isChosen: boolean) =>
     setSkipped((current) => {
@@ -96,19 +101,23 @@ export function useModelChoices({ model, parts, fieldRoom, agentRoom }: Plan) {
   const input: ApplyModelInput = {
     requestId,
     skip: [...skipped],
-    ...(own?.type === "pipeline" && { names: { pipeline: name.trim() } }),
-    ...(own?.type === "fieldTemplate" && {
-      names: { fieldTemplate: name.trim() },
-      autoLink: isAutoLinked,
-    }),
-    ...(own?.type === "email" && { names: { emailTemplate: name.trim() } }),
-    ...(own?.type === "agent" && {
-      names: { agent: name.trim() },
-      ...(own.hearsUnassigned && {
-        reach: reachOf({ ...reach, unassigned: true }),
+    ...(own?.isNew &&
+      own.type === "pipeline" && { names: { pipeline: name.trim() } }),
+    ...(own?.isNew &&
+      own.type === "fieldTemplate" && {
+        names: { fieldTemplate: name.trim() },
+        autoLink: isAutoLinked,
       }),
-    }),
-    ...(groupId && { groupId }),
+    ...(own?.isNew &&
+      own.type === "email" && { names: { emailTemplate: name.trim() } }),
+    ...(own?.isNew &&
+      own.type === "agent" && {
+        names: { agent: name.trim() },
+        ...(own.hearsUnassigned && {
+          reach: reachOf({ ...reach, unassigned: true }),
+        }),
+      }),
+    ...(hasPipeline && groupId && { groupId }),
   };
 
   return {
@@ -116,6 +125,7 @@ export function useModelChoices({ model, parts, fieldRoom, agentRoom }: Plan) {
     name,
     setName: deciding(setTypedName),
     groupId,
+    hasPipeline,
     setGroupId: deciding(setGroupId),
     linkRoom,
     isAutoLinked,
@@ -129,7 +139,7 @@ export function useModelChoices({ model, parts, fieldRoom, agentRoom }: Plan) {
     reachErrors,
     canApply:
       parts.some(isIn) &&
-      (!own || name.trim() !== "") &&
+      (!own?.isNew || name.trim() !== "") &&
       !isOverRoom &&
       !isOverAgentRoom,
     input,

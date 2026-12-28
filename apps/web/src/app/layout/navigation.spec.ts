@@ -14,8 +14,8 @@ const idsFor = (features: AccountSeatDTO["features"]) =>
 
 describe("navigationFor", () => {
   it("shows the marketplace only to who can create some kind of model", () => {
-    expect(idsFor(["TAGS"])).toEqual(["marketplace"]);
-    expect(idsFor(["INBOX"])).toEqual(["inbox"]);
+    expect(idsFor(["TAGS"])).toEqual(["settings", "marketplace"]);
+    expect(idsFor(["INBOX"])).toEqual(["inbox", "settings"]);
   });
 
   // The marketplace has custom fields for contacts.
@@ -23,7 +23,7 @@ describe("navigationFor", () => {
     expect(idsFor(["INBOX", "CONTACTS", "DEVICES"])).toEqual([
       "inbox",
       "contacts",
-      "devices",
+      "settings",
       "marketplace",
     ]);
   });

@@ -117,6 +117,9 @@ const open = async (
     { initialEntries: [`/marketplace?model=${shown.model.key}`] },
   );
   const dialog = within(await screen.findByRole("dialog"));
+  await userEvent.click(
+    await dialog.findByRole("button", { name: "Instalar" }),
+  );
   await dialog.findByText(/Escolha o que entra/);
   return dialog;
 };
@@ -139,16 +142,17 @@ beforeEach(() => {
 });
 
 describe("MarketplacePage: agents", () => {
-  it("are under what they are for, with what wakes each", async () => {
+  it("are grouped by purpose with triggers kept for details", async () => {
     renderWithProviders(<MarketplacePage />, {
       initialEntries: ["/marketplace?tab=agents"],
     });
-    expect(await screen.findByText(/^Acorda com: /)).toBeInTheDocument();
+    await screen.findByText("Recepção");
+    expect(screen.queryByText(/^Acorda com: /)).toBeNull();
     expect(
       screen
         .getAllByRole("heading", { level: 2 })
         .map(({ textContent }) => textContent),
-    ).toEqual(["Atendimento"]);
+    ).toEqual(["Agentes", "Atendimento"]);
   });
 
   it("are only for an administrator", async () => {
@@ -275,10 +279,13 @@ describe("MarketplacePage: agents", () => {
 });
 
 describe("MarketplacePage: kits", () => {
-  it("say what is inside", async () => {
-    renderWithProviders(<MarketplacePage />);
-    expect(await screen.findByText("Venda · Troca")).toBeInTheDocument();
-    expect(screen.getByText(/1 agente/)).toBeInTheDocument();
+  it("show a summary without listing the kit contents", async () => {
+    renderWithProviders(<MarketplacePage />, {
+      initialEntries: ["/marketplace?tab=kits"],
+    });
+    await screen.findByText("Loja");
+    expect(screen.queryByText("Venda · Troca")).toBeNull();
+    expect(screen.queryByText(/1 agente/)).toBeNull();
   });
 
   it("go whole to the group chosen, without what was left out", async () => {
@@ -323,6 +330,20 @@ describe("MarketplacePage: kits", () => {
       dialog.getByRole("button", { name: "Marcar tudo: Pipelines" }),
     );
     expect(dialog.getByRole("checkbox", { name: "Troca" })).toBeChecked();
+  });
+
+  it("does not submit a group after all the pipelines have been left out", async () => {
+    const dialog = await open({ model: kit, parts: kitParts });
+    await userEvent.selectOptions(
+      await dialog.findByRole("combobox", { name: "Grupo" }),
+      "g-2",
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Desmarcar tudo: Pipelines" }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(marketplace.apply).toHaveBeenCalledOnce());
+    expect(marketplace.apply.mock.calls[0]?.[1]).not.toHaveProperty("groupId");
   });
 
   it("are applied without the agents when the account has no place for them", async () => {

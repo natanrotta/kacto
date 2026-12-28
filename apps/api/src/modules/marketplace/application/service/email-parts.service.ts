@@ -1,8 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import {
-  EMAIL_TEMPLATE_LIMITS,
-  type MarketplacePartDTO,
-} from "@pingo/shared-types";
+import { type MarketplacePartDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { CreateEmailTemplateUseCase } from "@modules/email-marketing/application/use-case/templates";
 import type { IEmailTemplatesRepository } from "@modules/email-marketing/domain/repository/email-templates-repository.interface";
@@ -12,11 +9,8 @@ import {
   type MarketplaceEmail,
   type ModelContents,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { freeName } from "@modules/marketplace/util/free-name";
+import { matchPart } from "@modules/marketplace/util/match-part";
 
-/** The e-mails of a model: always new templates, each under a free name. Two
- *  templates may have the same name, so one taken in the meantime is not an
- *  error. */
 @injectable()
 export class EmailPartsService {
   constructor(
@@ -30,8 +24,9 @@ export class EmailPartsService {
   async plan(
     accountId: string,
     emails: MarketplaceEmail[],
+    previous?: AppliedPart[],
   ): Promise<MarketplacePartDTO[]> {
-    const named = await this.named(accountId, emails);
+    const named = await this.named(accountId, emails, previous);
     return named.map(({ part, body }) => ({ ...part, body }));
   }
 
@@ -39,13 +34,22 @@ export class EmailPartsService {
    *  has a day, keeps its own even when the others are left out. */
   async apply(
     accountId: string,
-    { kind, emails }: ModelContents,
+    { kind, emails, previous }: ModelContents,
     chosen?: string,
   ): Promise<AppliedPart[]> {
     const isOne =
       kind === "emails" && emails.length === 1 && emails[0]?.day === undefined;
     const parts: AppliedPart[] = [];
-    for (const { part, body } of await this.named(accountId, emails)) {
+    for (const { part, body, found } of await this.named(
+      accountId,
+      emails,
+      previous,
+      isOne ? chosen : undefined,
+    )) {
+      if (found) {
+        parts.push({ ...part, id: found.id });
+        continue;
+      }
       const { id, name } = await this.createTemplate.execute({
         accountId,
         name: (isOne && chosen) || part.label,
@@ -57,21 +61,30 @@ export class EmailPartsService {
     return parts;
   }
 
-  /** Each e-mail as a piece under a free name, and its body apart. */
-  private async named(accountId: string, emails: MarketplaceEmail[]) {
+  private async named(
+    accountId: string,
+    emails: MarketplaceEmail[],
+    previous?: AppliedPart[],
+    chosen?: string,
+  ) {
     if (emails.length === 0) return [];
-    const taken = await this.templates.names(accountId);
-    return emails.map(({ name, subject, day, ...body }) => ({
-      part: {
-        key: emailPart(name),
-        type: "email" as const,
-        label: freeName(name, taken, EMAIL_TEMPLATE_LIMITS.name),
-        subject,
-        format: body.format,
-        ...(day !== undefined && { day }),
-        isNew: true,
-      },
-      body,
-    }));
+    const existing = await this.templates.names(accountId);
+    return emails.map(({ name, subject, day, ...body }) => {
+      const key = emailPart(name);
+      const found = matchPart(existing, previous, "email", key, name, chosen);
+      return {
+        found,
+        part: {
+          key,
+          type: "email" as const,
+          label: found?.name ?? name,
+          subject,
+          format: body.format,
+          ...(day !== undefined && { day }),
+          isNew: !found,
+        },
+        body,
+      };
+    });
   }
 }

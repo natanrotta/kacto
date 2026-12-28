@@ -145,7 +145,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       expect(group?.isDefault).toBe(true);
     });
 
-    it("takes the name and the group of the preview, and the next free name without one", async () => {
+    it("blocks a duplicate installation and preserves the original pipeline and group after uninstall", async () => {
       const group = await world.groups.create("a-1", {
         name: "Comercial",
         color: "teal",
@@ -158,18 +158,32 @@ describe("ApplyMarketplaceModelUseCase", () => {
       });
       expect(named.parts[0]?.label).toBe("Vendas SP");
       expect([...world.pipelines.rows.values()][0]?.groupId).toBe(group.id);
-      await apply.execute({ ...sale, requestId: "r-2" });
+      await expect(
+        apply.execute({ ...sale, requestId: "r-2" }),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.MARKETPLACE_ALREADY_INSTALLED,
+      });
+      await applications.uninstall("a-1", sale.key);
       const third = await apply.execute({ ...sale, requestId: "r-3" });
-      expect(third.parts[0]?.label).toBe("Venda 2");
+      expect(third.parts[0]).toMatchObject({
+        label: "Vendas SP",
+        id: named.parts[0]?.id,
+        isNew: false,
+      });
+      expect(world.pipelines.rows.size).toBe(1);
     });
 
     it("refuses a taken name and a group of another account", async () => {
-      await apply.execute(sale);
+      const group = await world.groups.ensureDefault("a-1");
+      await world.pipelines.create("a-1", {
+        groupId: group.id,
+        name: "Manual",
+      });
       await expect(
         apply.execute({
           ...sale,
           requestId: "r-2",
-          names: { pipeline: "VENDA" },
+          names: { pipeline: "MANUAL" },
         }),
       ).rejects.toMatchObject({ code: ErrorCodes.PIPELINE_NAME_TAKEN });
       const theirs = await world.groups.create("b", {
@@ -187,6 +201,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       const { parts } = await apply.execute(sale);
       const reasons = parts.filter(({ type }) => type === "lostReason");
       const [first, second] = reasons;
+      await applications.uninstall("a-1", sale.key);
       const again = await apply.execute({
         ...sale,
         requestId: "r-2",
@@ -208,7 +223,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
     const made = () =>
       [...world.emails.rows.values()].map(({ name, format }) => [name, format]);
 
-    it("make one template, under the name chosen or a free one", async () => {
+    it("reuse the original named template after uninstall", async () => {
       const { parts } = await apply.execute({
         ...first,
         names: { emailTemplate: "Clínicas" },
@@ -226,14 +241,10 @@ describe("ApplyMarketplaceModelUseCase", () => {
         },
       ]);
       expect(template?.toJSON().text).toContain("[sua empresa]");
-      await apply.execute({ ...first, requestId: "r-2" });
-      await apply.execute({ ...first, requestId: "r-3" });
-      // Never the one the account has: it may have been edited since.
-      expect(made()).toEqual([
-        ["Clínicas", "TEXT"],
-        ["Primeiro contato", "TEXT"],
-        ["Primeiro contato 2", "TEXT"],
-      ]);
+      await applications.uninstall("a-1", first.key);
+      const next = await apply.execute({ ...first, requestId: "r-2" });
+      expect(next.parts[0]).toMatchObject({ id: template?.id, isNew: false });
+      expect(made()).toEqual([["Clínicas", "TEXT"]]);
     });
 
     it("of a series are made in order, but the ones left out, each under its name", async () => {
@@ -310,24 +321,22 @@ describe("ApplyMarketplaceModelUseCase", () => {
       expect(JSON.stringify(parts)).not.toMatch(/"(setup|instructions)"/);
     });
 
-    it("takes the name and the reach of the preview, and applied twice is two", async () => {
+    it("keeps the agent key, color and reach after uninstall", async () => {
       const reach = { unassigned: true, pipelineIds: ["p"], deviceIds: ["d"] };
       await apply.execute({
         ...reception,
         names: { agent: "Recepção SP" },
         reach,
       });
-      await apply.execute({ ...reception, requestId: "r-2" });
-      await apply.execute({ ...reception, requestId: "r-3" });
-      const agents = await made();
-      expect(agents.map(({ name }) => name)).toEqual([
-        "Recepção SP",
-        "Recepção",
-        "Recepção 2",
-      ]);
-      expect(agents[0]?.reach).toEqual(reach);
-      expect(new Set(agents.map(({ key }) => key)).size).toBe(3);
-      expect(agents.map(({ color }) => color)).toEqual([0, 1, 2]);
+      const before = await made();
+      await applications.uninstall("a-1", reception.key);
+      const next = await apply.execute({ ...reception, requestId: "r-2" });
+      expect(next.parts[0]).toMatchObject({
+        label: "Recepção SP",
+        isNew: false,
+      });
+      expect(await made()).toEqual(before);
+      expect(before[0]?.reach).toEqual(reach);
     });
 
     it("works only on what is given to it when the catalog says so, whatever is asked", async () => {
@@ -494,6 +503,7 @@ describe("ApplyMarketplaceModelUseCase", () => {
       await expect(
         apply.execute({
           ...meeting,
+          key: "customFields-qualificacao-bant",
           requestId: "r-3",
           names: { fieldTemplate: "REUNIÃO COMERCIAL" },
         }),

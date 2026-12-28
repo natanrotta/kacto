@@ -170,14 +170,12 @@ export interface MarketplaceModelDTO {
   agents?: MarketplaceAgentDTO[];
   /** Of a model of e-mails. */
   intent?: MarketplaceEmailIntent;
-  /** The last time someone of the account applied it. */
+  /** The current installation, or null if the model is not in use. */
   lastApplied: { at: string; by: string | null } | null;
 }
 
 /** A piece of a model. `isNew` is false when the account already has it: the
- *  existing one is used as it is, color included, archived or not. A model of
- *  custom fields applied by itself is always new, and so is every pipeline,
- *  e-mail and agent: its label is a name the account does not have yet. */
+ *  existing record is reused without editing it, even if archived. */
 export type MarketplacePartDTO = {
   key: string;
   label: string;
@@ -234,6 +232,15 @@ export interface MarketplaceFieldRoomDTO {
 export interface MarketplaceModelDetailDTO {
   model: Omit<MarketplaceModelDTO, "lastApplied">;
   parts: MarketplacePartDTO[];
+  /** A snapshot of the last installation, limited to modules still accessible
+   * to this seat. Names are the ones chosen at installation time. */
+  lastInstallation?: {
+    appliedAt: string;
+    items: Pick<
+      MarketplaceApplicationDTO["parts"][number],
+      "id" | "type" | "label" | "isNew"
+    >[];
+  };
   /** When it has custom fields inside. */
   fieldRoom?: MarketplaceFieldRoomDTO;
   /** When it has agents inside: how many more fit in the account. */

@@ -38,7 +38,7 @@ async function setup(...features: PlatformFeature[]) {
     )
     .set(
       GetMarketplaceModelUseCase,
-      new GetMarketplaceModelUseCase(contents.contents),
+      new GetMarketplaceModelUseCase(contents.contents, applications),
     );
   world.access.features = features;
   const call = async <T>(name: string, args: unknown) =>
@@ -150,7 +150,10 @@ describe("marketplace_models_get", () => {
     });
     const group = await groups.ensureDefault(account);
     await pipelines.create(account, { groupId: group.id, name: "Venda" });
-    expect((await get("pipeline-venda")).parts[0]?.["label"]).toBe("Venda 2");
+    expect((await get("pipeline-venda")).parts[0]).toMatchObject({
+      label: "Venda",
+      isNew: false,
+    });
   });
 
   it("marks what the connection cannot create, the agents always", async () => {

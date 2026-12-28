@@ -3,7 +3,6 @@ import {
   type MarketplacePartDTO,
   type MarketplacePipelineDTO,
   type MarketplaceStageDTO,
-  MAX_PIPELINE_NAME_LENGTH,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
@@ -11,15 +10,13 @@ import {
   type ModelContents,
   pipelinePart,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { freeName } from "@modules/marketplace/util/free-name";
+import { matchPart } from "@modules/marketplace/util/match-part";
 import { CreatePipelineUseCase } from "@modules/pipeline/application/use-case/pipelines";
 import { Pipeline } from "@modules/pipeline/domain/entity/pipeline.entity";
 import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 
 const asDrawn = ({ name, color }: MarketplaceStageDTO) => ({ name, color });
 
-/** The pipelines of a model: always new ones, each under a name that is
- *  free. */
 @injectable()
 export class PipelinePartsService {
   constructor(
@@ -32,14 +29,15 @@ export class PipelinePartsService {
   async plan(
     accountId: string,
     pipelines: MarketplacePipelineDTO[],
+    previous?: AppliedPart[],
   ): Promise<MarketplacePartDTO[]> {
-    const named = await this.named(accountId, pipelines);
-    return named.map(({ name, label, stages }) => ({
+    const named = await this.named(accountId, pipelines, previous);
+    return named.map(({ name, label, stages, found }) => ({
       key: pipelinePart(name),
       type: "pipeline",
       label,
       stages: Pipeline.initialStages(stages).map(asDrawn),
-      isNew: true,
+      isNew: !found,
     }));
   }
 
@@ -47,14 +45,27 @@ export class PipelinePartsService {
    *  one. */
   async apply(
     accountId: string,
-    { kind, pipelines }: ModelContents,
+    { kind, pipelines, previous }: ModelContents,
     chosen: { name?: string; groupId?: string },
   ): Promise<AppliedPart[]> {
     const parts: AppliedPart[] = [];
-    for (const { name, label, stages } of await this.named(
+    for (const { name, label, stages, found } of await this.named(
       accountId,
       pipelines,
+      previous,
+      kind === "pipeline" ? chosen.name : undefined,
     )) {
+      if (found) {
+        parts.push({
+          key: pipelinePart(name),
+          type: "pipeline",
+          label,
+          stages: [],
+          isNew: false,
+          id: found.id,
+        });
+        continue;
+      }
       const created = await this.createPipeline.execute({
         accountId,
         name: (kind === "pipeline" && chosen.name) || label,
@@ -73,13 +84,24 @@ export class PipelinePartsService {
     return parts;
   }
 
-  /** Each pipeline with the free name it gets. */
-  private async named(accountId: string, pipelines: MarketplacePipelineDTO[]) {
+  private async named(
+    accountId: string,
+    pipelines: MarketplacePipelineDTO[],
+    previous?: AppliedPart[],
+    chosen?: string,
+  ) {
     if (pipelines.length === 0) return [];
-    const taken = await this.pipelines.listNames(accountId);
-    return pipelines.map((pipeline) => ({
-      ...pipeline,
-      label: freeName(pipeline.name, taken, MAX_PIPELINE_NAME_LENGTH),
-    }));
+    const existing = await this.pipelines.listNames(accountId);
+    return pipelines.map((pipeline) => {
+      const found = matchPart(
+        existing,
+        previous,
+        "pipeline",
+        pipelinePart(pipeline.name),
+        pipeline.name,
+        chosen,
+      );
+      return { ...pipeline, label: found?.name ?? pipeline.name, found };
+    });
   }
 }

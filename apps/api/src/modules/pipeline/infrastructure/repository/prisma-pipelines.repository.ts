@@ -53,13 +53,13 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
-  async listNames(accountId: string): Promise<string[]> {
+  async listNames(accountId: string): Promise<{ id: string; name: string }[]> {
     try {
       const rows = await bulkClient().pipeline.findMany({
         where: { account_id: accountId },
-        select: { name: true },
+        select: { id: true, name: true },
       });
-      return rows.map(({ name }) => name);
+      return rows;
     } catch (error) {
       throw mapPrismaError(error);
     }

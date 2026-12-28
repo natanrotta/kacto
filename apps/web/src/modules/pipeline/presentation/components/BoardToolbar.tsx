@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   DEAL_SORTS,
@@ -15,7 +15,7 @@ import type {
   AssigneeChoice,
   StatusFilter,
 } from "@/modules/pipeline/presentation/utils/boardFilters";
-import { FiArrowUpDown, FiCircleDot, FiUserRound } from "@/shared/components/icons";
+import { FiArrowDown, FiArrowUp, FiArrowUpDown, FiCircleDot, FiGrip, FiUserRound } from "@/shared/components/icons";
 import { AssigneeAvatar } from "@/shared/components/ui/AssigneeAvatar";
 import { FilterBar } from "@/shared/components/ui/FilterBar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
@@ -46,6 +46,12 @@ interface BoardToolbarProps {
 
 /** The dot of each status in the menu: blue open, green won, red lost. */
 const STATUS_TONES = { OPEN: "info", WON: "success", LOST: "error" } as const;
+
+const SORT_ICONS = {
+  manual: [FiGrip, "status.info.fg"],
+  longestInStage: [FiArrowUp, "status.warning.fg"],
+  shortestInStage: [FiArrowDown, "status.success.fg"],
+} as const;
 
 /** Above the board: the search, the tags, the status, the assignee, the
  *  order and, at the end, how many deals match, open, won and lost, and the
@@ -115,7 +121,14 @@ export const BoardToolbar = memo(function BoardToolbar({
   );
   const sortOptions = useMemo(
     () =>
-      DEAL_SORTS.map((value) => ({ value, label: t(`deals.sort.${value}`) })),
+      DEAL_SORTS.map((value) => {
+        const [SortIcon, color] = SORT_ICONS[value];
+        return {
+          value,
+          label: t(`deals.sort.${value}`),
+          icon: <Icon boxSize="4" color={color} aria-hidden><SortIcon /></Icon>,
+        };
+      }),
     [t],
   );
   return (

@@ -407,6 +407,9 @@ export const ErrorCodes = {
   // Marketplace
   MARKETPLACE_MODEL_NOT_FOUND: "MARKETPLACE_MODEL_NOT_FOUND",
   MARKETPLACE_NOTHING_TO_APPLY: "MARKETPLACE_NOTHING_TO_APPLY",
+  MARKETPLACE_ALREADY_INSTALLED: "MARKETPLACE_ALREADY_INSTALLED",
+  EMAIL_TEMPLATE_NAME_TAKEN: "EMAIL_TEMPLATE_NAME_TAKEN",
+  AGENT_NAME_TAKEN: "AGENT_NAME_TAKEN",
 
   // Transport-level (HTTP status defaults). Used by AppError subclasses and by
   // middleware that responds outside of a thrown AppError (rate-limit, 404

@@ -22,8 +22,8 @@ export class TemplatesPage {
   constructor(page: Page) {
     this.page = page;
     this.pageTitle = page.getByRole("heading", {
-      level: 1,
-      name: /^modelos$|^templates$/i,
+      level: 2,
+      name: /^modelos de mensagem$|^message templates$/i,
     });
     this.deviceFilter = page.getByRole("button", {
       name: /^(dispositivo|device):/i,

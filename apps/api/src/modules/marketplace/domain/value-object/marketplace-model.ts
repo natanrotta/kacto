@@ -1,3 +1,4 @@
+import type { AppliedPart } from "../entity/marketplace-application.entity";
 import {
   type AccountSeatDTO,
   type AgentPolicy,
@@ -72,10 +73,9 @@ export const agentPart = (name: string): string =>
 /** Who asks. */
 export type MarketplaceSeat = Pick<AccountSeatDTO, "features" | "role">;
 
-/** What is in a model, by kind of piece. A pipeline, an e-mail and an agent are
- *  always made anew, and so is what the model itself is (`kind`); anything else
- *  it only has inside is reused when the account has it. */
+/** Pieces requested by this seat, with any prior associations for this model. */
 export interface ModelContents {
+  previous?: AppliedPart[];
   kind: MarketplaceKind;
   pipelines: MarketplacePipelineDTO[];
   fieldTemplates: MarketplaceFieldTemplateDTO[];

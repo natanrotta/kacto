@@ -11,7 +11,9 @@ test.describe("Shell Navigation", () => {
     await page.goto("/devices");
   });
 
-  test("navigates through every rail item and marks the active one", async ({ page }) => {
+  test("navigates through every rail item and marks the active one", async ({
+    page,
+  }) => {
     const targets = [
       {
         name: /^conversas$|^inbox$/i,
@@ -24,22 +26,76 @@ test.describe("Shell Navigation", () => {
         heading: /^contatos$|^contacts$/i,
       },
       {
-        name: /^modelos$|^templates$/i,
-        url: /\/templates$/,
-        heading: /^modelos$|^templates$/i,
+        name: /^configurações$|^settings$/i,
+        url: /\/settings$/,
+        heading: /^configurações$|^settings$/i,
       },
-      { name: /dispositivos|devices/i, url: /\/devices$/, heading: /dispositivos|devices/i },
     ];
 
     for (const target of targets) {
       await shell.clickNav(target.name);
       await expect(page).toHaveURL(target.url);
-      await expect(page.getByRole("heading", { level: 1, name: target.heading })).toBeVisible();
-      await expect(shell.navLink(target.name)).toHaveAttribute("aria-current", "page");
+      await expect(
+        page.getByRole("heading", { level: 1, name: target.heading }),
+      ).toBeVisible();
+      await expect(shell.navLink(target.name)).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
     }
   });
 
-  test("shows the name of a rail icon on hover and on keyboard focus", async ({ page }) => {
+  test("matches the active rail tab to the settings sidebar only in settings", async ({
+    page,
+  }) => {
+    const tab = page.getByTestId("nav-active-tab");
+    const canvas = await page
+      .locator("[data-app-scroll]")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const sidebar = await page
+      .getByTestId("settings-sidebar")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(tab).toHaveCSS("background-color", sidebar);
+    for (const side of ["::before", "::after"]) {
+      expect(
+        await tab.evaluate(
+          (el, pseudo) => getComputedStyle(el, pseudo).backgroundImage,
+          side,
+        ),
+      ).toContain(sidebar);
+    }
+    await page.getByTestId("nav-contacts").click();
+    await expect(tab).toHaveCSS("background-color", canvas);
+  });
+
+  test("opens devices and message templates through settings and preserves direct links", async ({
+    page,
+  }) => {
+    const settings = page.getByTestId("nav-settings");
+    await expect(settings).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("settings-nav-devices")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await settings.click();
+    await page.getByTestId("settings-nav-templates").click();
+    await expect(page).toHaveURL(/settings\?tab=templates/);
+    await expect(
+      page.getByRole("heading", { name: /^Modelos de mensagem$/ }),
+    ).toBeVisible();
+    await page.getByTestId("settings-nav-devices").click();
+    await expect(page).toHaveURL(/settings\?tab=devices/);
+    await expect(page.getByTestId("devices-add")).toBeVisible();
+    await page.goto("/templates");
+    await expect(page.getByTestId("settings-nav-templates")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  test("shows the name of a rail icon on hover and on keyboard focus", async ({
+    page,
+  }) => {
     await shell.navLink(/^conversas$|^inbox$/i).hover();
     await expect(shell.navTooltip(/^conversas$|^inbox$/i)).toBeVisible();
 
@@ -49,8 +105,12 @@ test.describe("Shell Navigation", () => {
     await expect(shell.navTooltip(/^contatos$|^contacts$/i)).toBeVisible();
   });
 
-  test("labels the avatar on hover and restores focus when the menu closes", async ({ page }) => {
-    const hint = shell.navTooltip(/perfil e configurações|profile and settings/i);
+  test("labels the avatar on hover and restores focus when the menu closes", async ({
+    page,
+  }) => {
+    const hint = shell.navTooltip(
+      /perfil e configurações|profile and settings/i,
+    );
     await shell.userMenuTrigger.hover();
     await expect(hint).toBeVisible();
 
@@ -79,7 +139,9 @@ test.describe("Shell Navigation", () => {
     // sign-out path (clear user, clear query cache, redirect) without ever
     // reaching the real endpoint. Mirrors the real 204 the controller sends
     // (`AuthController.signOut`).
-    await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 204 }));
+    await page.route("**/api/auth/sign-out", (route) =>
+      route.fulfill({ status: 204 }),
+    );
 
     await shell.signOut();
 
@@ -107,15 +169,21 @@ test.describe("Shell Navigation", () => {
 
     test("switches the nav labels and restores pt-BR", async () => {
       await profilePage.selectLanguage("en");
-      await expect(shell.navLink(/^devices$/i)).toBeVisible({ timeout: 10000 });
+      await expect(shell.navLink(/^settings$/i)).toBeVisible({
+        timeout: 10000,
+      });
 
       await profilePage.selectLanguage("pt-BR");
-      await expect(shell.navLink(/dispositivos/i)).toBeVisible({ timeout: 10000 });
+      await expect(shell.navLink(/^configurações$/i)).toBeVisible({
+        timeout: 10000,
+      });
     });
   });
 
   // ── Negative path ──────────────────────────────────────────────────────
-  test("shows the 404 page for an unknown route with a back-home action", async ({ page }) => {
+  test("shows the 404 page for an unknown route with a back-home action", async ({
+    page,
+  }) => {
     await page.goto("/this-route-does-not-exist");
 
     await expect(shell.notFoundHeading).toBeVisible();
@@ -131,12 +199,14 @@ test.describe("Shell Navigation", () => {
       await shell.clickNav(/^conversas$|^inbox$/i);
 
       await expect(page).toHaveURL(/\/inbox$/);
-      await expect(page.getByRole("heading", { level: 1, name: /^conversas$|^inbox$/i })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: /^conversas$|^inbox$/i }),
+      ).toBeVisible();
     });
 
     test("shows every item, inside the bar", async () => {
       const links = shell.mainNav.getByRole("link");
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(8);
       for (const link of await links.all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
       }

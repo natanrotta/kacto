@@ -7,16 +7,16 @@ import type { Invite, Team } from "../domain/team";
 import { repositories } from "@/core/di/repositories";
 import { useNotify } from "@/shared/hooks/useNotify";
 import type { AccountSeatDTO } from "@pingo/shared-types";
-export function useTeam(account: AccountSeatDTO) {
+export function useTeam(account: AccountSeatDTO, search: string) {
   const { team } = repositories;
 
   const { showError } = useNotify();
   const queryKey = ["team", account.id];
   const cache = useQueryClient();
   const list = useInfiniteQuery({
-    queryKey,
+    queryKey: [...queryKey, search],
     initialPageParam: null as Team["next"],
-    queryFn: ({ pageParam, signal }) => team.list(pageParam, signal),
+    queryFn: ({ pageParam, signal }) => team.list(pageParam, signal, search),
     getNextPageParam: (page) => page.next,
   });
   const data = list.data && {

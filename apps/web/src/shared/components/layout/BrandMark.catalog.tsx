@@ -9,7 +9,8 @@ import { PageHeader } from "../ui/PageHeader";
 import { AppVersion } from "./AppVersion";
 import { BrandHeader } from "./BrandHeader";
 import { BrandMark } from "./BrandMark";
-import { UnreadDot } from "./UnreadDot";
+import { NavCount } from "./NavCount";
+import { FiMessageCircle } from "../icons";
 
 function Identity() {
   return (
@@ -19,8 +20,17 @@ function Identity() {
         leading={<BrandMark decorative />}
         actions={<AppVersion />}
       />
-      <Flex position="relative" boxSize="10" borderRadius="lg" bg="bg.backdrop">
-        <UnreadDot />
+      <Flex
+        position="relative"
+        boxSize="10"
+        align="center"
+        justify="center"
+        color="text.onInk"
+        borderRadius="lg"
+        bg="bg.ink"
+      >
+        <FiMessageCircle />
+        <NavCount count={4} />
       </Flex>
     </Box>
   );
@@ -35,8 +45,8 @@ function HeadingExample({ brand = false }: { brand?: boolean }) {
   return (
     <Box px="6" pt="6">
       <Header
-        title="Dispositivos"
-        description="Gerencie as conexões da sua equipe."
+        title="Configurações"
+        description="Seu perfil e os recursos da conta."
         leading={brand ? <BrandMark decorative /> : undefined}
       />
     </Box>
@@ -63,12 +73,11 @@ export default {
     "AppVersion",
     "BrandHeader",
     "BrandMark",
-    "UnreadDot",
     "ShellFrame",
     "CornerStack",
     "BulkProgress",
   ],
-  description: "Cabeçalho, versão e indicador de leitura do painel.",
-  rule: "ShellFrame organiza a navegação. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
+  description: "Cabeçalho, marca e versão do painel.",
+  rule: "ShellFrame organiza a navegação. Conversas e Ações da IA usam NavCount para pendências. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
   Preview: Identity,
 } satisfies CatalogEntry;

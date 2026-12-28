@@ -7,7 +7,7 @@ import { StatusBadge } from "@/shared/components/ui/StatusBadge";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { formatFullPhone } from "@/shared/utils/phone";
 import type { AiNoticeSettings } from "@/modules/ai-actions";
-import { SettingsSection } from "@/modules/settings/presentation/components/SettingsSection";
+import { ApprovalStep } from "@/modules/settings/presentation/components/ApprovalStep";
 import { useNoticePhoneFlow } from "@/modules/settings/presentation/hooks/useNoticePhoneFlow";
 
 interface NoticePhoneSectionProps {
@@ -30,18 +30,19 @@ export function NoticePhoneSection({ settings }: NoticePhoneSectionProps) {
       ? formatFullPhone(notifier.number)
       : null;
 
+  const locked = !isNotifierConnected && !phone && !flow.hasCodeStep;
   return (
-    <SettingsSection
+    <ApprovalStep
+      step={2}
+      state={locked ? "locked" : phone && !flow.isEditing ? "done" : "current"}
       title={t("approvals.phone.title")}
-      description={t("approvals.phone.description")}
+      description={t(
+        locked
+          ? "approvals.phone.needsNotifier"
+          : "approvals.phone.description",
+      )}
     >
-      <Box
-        borderWidth="1px"
-        borderColor="border.subtle"
-        borderRadius="xl"
-        p="4"
-        data-cy="approvals-phone"
-      >
+      <Box data-cy="approvals-phone">
         {phone && !flow.isEditing ? (
           <Flex align="center" gap="3" wrap="wrap">
             <Stack gap="0.5" flex="1" minW="0">
@@ -62,7 +63,12 @@ export function NoticePhoneSection({ settings }: NoticePhoneSectionProps) {
                   : t("approvals.phone.noNotifier")}
               </Text>
             </Stack>
-            <Button size="sm" variant="ghost" onClick={flow.startChange}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!isNotifierConnected}
+              onClick={flow.startChange}
+            >
               {t("approvals.phone.change")}
             </Button>
           </Flex>
@@ -139,6 +145,6 @@ export function NoticePhoneSection({ settings }: NoticePhoneSectionProps) {
           </Stack>
         )}
       </Box>
-    </SettingsSection>
+    </ApprovalStep>
   );
 }

@@ -156,7 +156,7 @@ describe("ApiPage", () => {
     renderWithProviders(<ApiPage />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Criar token" }),
+      await screen.findByRole("button", { name: "Novo token" }),
     );
     const form = await screen.findByRole("dialog", { name: "Novo token" });
     const submit = within(form).getByRole("button", { name: "Criar token" });

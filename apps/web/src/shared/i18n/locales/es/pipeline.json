@@ -51,7 +51,9 @@
     "preview": "Vista previa",
     "previewEmpty": "Nombre del grupo",
     "create": "Crear grupo",
-    "save": "Guardar"
+    "save": "Guardar",
+    "moreEmojis": "Más emojis",
+    "chooseEmoji": "Elegir emoji"
   },
   "originModal": {
     "createTitle": "Nuevo origen",

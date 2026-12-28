@@ -20,7 +20,7 @@ export interface IEmailTemplatesRepository {
   list(accountId: string): Promise<EmailTemplate[]>;
   findById(accountId: string, id: string): Promise<EmailTemplate | null>;
   /** Of every live template. */
-  names(accountId: string): Promise<string[]>;
+  names(accountId: string): Promise<{ id: string; name: string }[]>;
   create(accountId: string, data: EmailTemplateData): Promise<EmailTemplate>;
   update(
     accountId: string,

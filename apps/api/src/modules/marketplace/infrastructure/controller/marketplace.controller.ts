@@ -4,6 +4,7 @@ import {
   ApplyMarketplaceModelUseCase,
   GetMarketplaceModelUseCase,
   ListMarketplaceModelsUseCase,
+  UninstallMarketplaceModelUseCase,
 } from "@modules/marketplace/application/use-case/models";
 import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { ForbiddenError } from "@shared/error";
@@ -26,7 +27,9 @@ export class MarketplaceController {
     const { key } = req.params as { key: string };
     const data = await container
       .resolve(GetMarketplaceModelUseCase)
-      .execute(req.auth.accountId, seatOf(req), key);
+      .execute(req.auth.accountId, seatOf(req), key, {
+        includeInstallation: true,
+      });
     return res.status(200).json({ ok: true, data });
   }
 
@@ -40,5 +43,13 @@ export class MarketplaceController {
       userId: req.auth.userId,
     });
     return res.status(201).json({ ok: true, data });
+  }
+
+  async uninstall(req: Request, res: Response): Promise<Response> {
+    const { key } = req.params as { key: string };
+    await container
+      .resolve(UninstallMarketplaceModelUseCase)
+      .execute(req.auth.accountId, seatOf(req), key);
+    return res.status(204).send();
   }
 }

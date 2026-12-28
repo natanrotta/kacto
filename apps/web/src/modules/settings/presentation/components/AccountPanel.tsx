@@ -1,3 +1,5 @@
+import { RetryNotice } from "@/shared/components/ui/RetryNotice";
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 import { useRef, useState } from "react";
 import { Box, Button, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -13,7 +15,6 @@ import { FormField } from "@/shared/components/forms/FormField";
 import { FiCheck, FiRotateCcw, FiUploadCloud } from "@/shared/components/icons";
 import { BrandHeader } from "@/shared/components/layout/BrandHeader";
 import { SectionCardSkeleton } from "@/shared/components/skeletons/SectionCardSkeleton";
-import { EmptyState } from "@/shared/components/ui/EmptyState";
 import { Panel } from "@/shared/components/ui/Panel";
 import { SaveButton } from "@/shared/components/ui/SaveButton";
 import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
@@ -24,15 +25,26 @@ import { SettingsSection } from "./SettingsSection";
 export function AccountPanel({ account }: { account: string }) {
   const { t } = useTranslation("settings");
   const query = useBranding(account);
-  if (query.isPending) return <SectionCardSkeleton />;
+  if (query.isPending)
+    return (
+      <>
+        <SettingsHeader section="account" />
+        <SectionCardSkeleton />
+      </>
+    );
   if (!query.data)
     return (
-      <EmptyState
-        title={t("branding.loadError")}
-        description={t("branding.retryHint")}
-        actionLabel={t("common:actions.retry")}
-        onAction={() => void query.refetch()}
-      />
+      <>
+        <SettingsHeader section="account" />
+        <Panel p="5">
+          <RetryNotice
+            title={t("branding.loadError")}
+            description={t("branding.retryHint")}
+            retryLabel={t("common:actions.retry")}
+            onRetry={() => void query.refetch()}
+          />
+        </Panel>
+      </>
     );
   return <BrandForm account={account} saved={query.data} />;
 }
@@ -105,6 +117,27 @@ function BrandForm({
         );
       }}
     >
+      <SettingsHeader section="account">
+        <Button
+          variant="outline"
+          type="button"
+          size="sm"
+          disabled={busy || (!displayName && !logo && theme === "default")}
+          onClick={() => {
+            setDraft(DEFAULT_BRANDING);
+            setFailed(false);
+          }}
+        >
+          <FiRotateCcw />
+          {t("branding.reset")}
+        </Button>
+        <SaveButton
+          type="submit"
+          isDirty={dirty}
+          isSaving={save.isPending}
+          disabled={busy}
+        />
+      </SettingsHeader>
       <Panel>
         <BrandHeader
           displayName={name}
@@ -177,6 +210,7 @@ function BrandForm({
           </Stack>
         </SettingsSection>
         <SettingsSection
+          isLast
           title={t("branding.theme")}
           description={t("branding.themeHint")}
         >
@@ -201,34 +235,6 @@ function BrandForm({
             />
           </chakra.fieldset>
         </SettingsSection>
-        <Flex
-          justify="space-between"
-          align="center"
-          wrap="wrap"
-          gap="2"
-          px={{ base: 3, md: 5 }}
-          py="4"
-        >
-          <Button
-            variant="ghost"
-            type="button"
-            size="sm"
-            disabled={busy || (!displayName && !logo && theme === "default")}
-            onClick={() => {
-              setDraft(DEFAULT_BRANDING);
-              setFailed(false);
-            }}
-          >
-            <FiRotateCcw />
-            {t("branding.reset")}
-          </Button>
-          <SaveButton
-            type="submit"
-            isDirty={dirty}
-            isSaving={save.isPending}
-            disabled={busy}
-          />
-        </Flex>
       </Panel>
     </form>
   );

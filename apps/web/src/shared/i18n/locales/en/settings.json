@@ -42,7 +42,7 @@
   },
   "page": {
     "title": "Settings",
-    "description": "{{name}} · Your profile, the appearance and approvals on WhatsApp.",
+    "description": "{{name}} · Your profile and account features.",
     "nav": {
       "label": "Settings sections",
       "group": "Your account",
@@ -61,6 +61,16 @@
         "hint": "Name, logo and colors",
         "description": "Customize the dashboard for everyone in this account."
       },
+      "devices": {
+        "label": "Devices",
+        "hint": "Channels and connections",
+        "description": "Connect and manage the channels for this account."
+      },
+      "templates": {
+        "label": "Message templates",
+        "hint": "Meta messages",
+        "description": "Browse and sync messages approved by Meta to start conversations."
+      },
       "knowledge": {
         "label": "Knowledge base",
         "hint": "Account documents",
@@ -69,7 +79,7 @@
       "approvals": {
         "label": "Approvals",
         "hint": "WhatsApp and message",
-        "description": "Where agents ask for your approval on WhatsApp and how the message arrives."
+        "description": "Choose how to receive and respond to agent requests."
       },
       "api": {
         "label": "API and MCP",
@@ -83,13 +93,13 @@
       },
       "custom-fields": {
         "label": "Custom fields",
-        "hint": "Templates for contacts and deals",
+        "hint": "Contacts and deals",
         "description": "Create field templates and link them to contacts and deals."
       },
       "webhooks": {
         "label": "Webhooks",
         "hint": "Events for your system",
-        "description": "What happens in the account, delivered to your URLs."
+        "description": "Choose which events to send to each URL and track delivery."
       }
     }
   },
@@ -130,12 +140,35 @@
     "prev": "Previous",
     "next": "Next",
     "open": "Open sandbox",
-    "intro": "What would you like to know?"
+    "intro": "What would you like to know?",
+    "search": "Search by file name",
+    "files": "Files",
+    "file": "File",
+    "status": "Status",
+    "size": "Size",
+    "passages": "Passages",
+    "updated": "Updated",
+    "actions": "Actions",
+    "noFiles": "No files found",
+    "emptyHint": "Upload your first document to search its contents in the sandbox.",
+    "drop": "Drag your file here",
+    "selectFile": "select a file",
+    "or": "or",
+    "changeFile": "Change file",
+    "formatsTitle": "Supported formats",
+    "send": "Upload",
+    "replaceFile": "Replace file",
+    "replaceHint": "The new file will replace “{{name}}” and its current passages.",
+    "oneFile": "Select one file at a time.",
+    "emptyFile": "This file is empty. Choose another one.",
+    "tooLarge": "This file exceeds the 10 MB limit.",
+    "invalidFormat": "Unsupported file. Choose a supported format."
   },
   "profile": {
     "avatar": {
       "change": "Change avatar",
-      "error": "Could not change the avatar."
+      "error": "Could not change the avatar.",
+      "choose": "Choose profile avatar"
     },
     "name": "Name",
     "nameRequired": "Enter your name.",
@@ -181,8 +214,6 @@
     "googleOnly": "You sign in with Google, so your account has no {{brandName}} password. To change how you sign in, use your Google account."
   },
   "approvals": {
-    "title": "Approvals",
-    "description": "Get the agents' requests on WhatsApp and answer them there.",
     "cancel": "Cancel",
     "loadError": {
       "title": "Could not load the approvals",
@@ -191,8 +222,8 @@
     },
     "notifier": {
       "title": "Notices WhatsApp",
-      "description": "A number only for sending the agents' requests. It is not listed in Devices and answers no conversations.",
-      "none": "None connected. The requests stay only on the dashboard.",
+      "description": "Connect a dedicated number to send agent requests.",
+      "none": "Requests stay in the dashboard until you connect a number.",
       "connect": "Connect",
       "reconnect": "Reconnect",
       "disconnect": "Disconnect",
@@ -210,7 +241,7 @@
     },
     "phone": {
       "title": "Your number",
-      "description": "Gets the requests and answers with the words that approve or refuse.",
+      "description": "Verify the number where you receive and answer requests.",
       "verified": "Verified",
       "receivesFrom": "Receives from {{number}}, the notices WhatsApp.",
       "noNotifier": "No notices WhatsApp connected: nothing arrives here.",
@@ -241,7 +272,7 @@
     },
     "message": {
       "title": "Approval message",
-      "description": "The agent does not write this message. {{brandName}} builds it from the action's data and sends it through the notices WhatsApp.",
+      "description": "Edit the text and replies. The preview uses a sample request.",
       "restore": "Restore default",
       "restored": "Default message restored",
       "saved": "Message saved",
@@ -260,7 +291,9 @@
       },
       "yesLabel": "Answer to approve",
       "noLabel": "Answer to refuse",
-      "wordsHelper": "{{brandName}} accepts upper case, lower case and no accents. Any other answer decides nothing."
+      "wordsHelper": "{{brandName}} accepts upper case, lower case and no accents. Any other answer decides nothing.",
+      "discard": "Discard changes?",
+      "discardAction": "Discard"
     },
     "preview": {
       "title": "Preview",
@@ -279,7 +312,12 @@
       "replyNote": "The request is approved as soon as this answer arrives.",
       "incomplete": "The preview comes back once the message has the missing variables.",
       "error": "Could not build the preview"
-    }
+    },
+    "channel": "WhatsApp notifications",
+    "panelOnly": "Dashboard only",
+    "pending": "In progress",
+    "ready": "Configured",
+    "edit": "Customize message"
   },
   "apiPage": {
     "newToken": "New token",
@@ -302,11 +340,9 @@
   "apiToken": {
     "title": "Access tokens",
     "description": "Each token connects as an agent. What the agent may do is its approval policy.",
-    "new": "New",
     "empty": {
       "title": "No tokens yet",
-      "description": "Create a token to connect your system to {{brandName}}.",
-      "action": "Create token"
+      "description": "Create a token to connect your system to {{brandName}}."
     },
     "error": {
       "title": "Could not load the tokens",
@@ -516,6 +552,9 @@
     "mass": "Bulk"
   },
   "team": {
+    "loadError": "Could not load the team.",
+    "empty": "No team members yet",
+    "emptyHint": "Invite someone to share access to this account.",
     "people": "People",
     "role": "Role",
     "modules": "Modules",
@@ -542,7 +581,10 @@
     "save": "Save",
     "edit": "Edit",
     "remove": "Remove",
-    "transfer": "Transfer ownership"
+    "transfer": "Transfer ownership",
+    "search": "Search by name or email",
+    "noResults": "No members or invitations found",
+    "retryHint": "Check your connection and try again."
   },
   "features": {
     "DEVICES": "Devices",

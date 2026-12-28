@@ -93,6 +93,17 @@ describe("ProfilePanel", () => {
     expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 
+  it("opens the same gallery from the pencil over the profile picture", async () => {
+    renderWithProviders(<ProfilePanel user={USER} />);
+    const photo = screen.getByRole("button", {
+      name: "Escolher avatar do perfil",
+    });
+    await userEvent.click(photo.querySelector("svg")!);
+    expect(
+      await screen.findByRole("dialog", { name: "Trocar avatar" }),
+    ).toBeVisible();
+  });
+
   it("opens the gallery as Trocar avatar, with the current one marked", async () => {
     renderWithProviders(<ProfilePanel user={USER} />);
 

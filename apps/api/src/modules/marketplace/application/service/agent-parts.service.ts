@@ -3,7 +3,6 @@ import {
   AGENT_COLOR_COUNT,
   type AgentReachDTO,
   DEFAULT_AGENT_POLICY,
-  MAX_AGENT_NAME_LENGTH,
   MAX_AGENTS_PER_ACCOUNT,
   type MarketplacePartDTO,
 } from "@pingo/shared-types";
@@ -18,12 +17,9 @@ import {
   type ModelContents,
   pipelinePart,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { freeName } from "@modules/marketplace/util/free-name";
+import { matchPart } from "@modules/marketplace/util/match-part";
 import { ForbiddenError } from "@shared/error";
 
-/** The agents of a model: always new ones, each under a free name and with an
- *  address of its own. They are born with the queue paused: nothing wakes one
- *  before a person connects it and turns the queue on. */
 @injectable()
 export class AgentPartsService {
   constructor(
@@ -38,11 +34,12 @@ export class AgentPartsService {
   async plan(
     accountId: string,
     agents: MarketplaceAgent[],
+    previous?: AppliedPart[],
   ): Promise<{ parts: MarketplacePartDTO[]; room?: number }> {
     if (agents.length === 0) return { parts: [] };
     const existing = await this.agents.list(accountId);
     return {
-      parts: this.named(agents, existing).map(
+      parts: this.named(agents, existing, previous).map(
         ({ part, policy, instructions }) => ({
           ...part,
           setup: {
@@ -59,7 +56,7 @@ export class AgentPartsService {
    *  just made by their key: an agent of a kit follows them. */
   async apply(
     { accountId, userId }: { accountId: string; userId: string | null },
-    { kind, agents }: ModelContents,
+    { kind, agents, previous }: ModelContents,
     chosen: { name?: string; reach?: AgentReachDTO },
     pipelineIdOf: (key: string) => string | undefined,
   ): Promise<AppliedPart[]> {
@@ -69,7 +66,16 @@ export class AgentPartsService {
     const isModel = kind === "agents";
     const existing = await this.agents.list(accountId);
     const parts: AppliedPart[] = [];
-    for (const { part, policy, instructions } of this.named(agents, existing)) {
+    for (const { part, policy, instructions, found } of this.named(
+      agents,
+      existing,
+      previous,
+      isModel ? chosen.name : undefined,
+    )) {
+      if (found) {
+        parts.push({ ...part, id: found.id });
+        continue;
+      }
       const { agent } = await this.createAgent.execute({
         accountId,
         userId,
@@ -100,20 +106,28 @@ export class AgentPartsService {
     return parts;
   }
 
-  /** Each agent as a piece under a free name, and how it works apart. */
-  private named(agents: MarketplaceAgent[], existing: Agent[]) {
-    const taken = existing.map(({ name }) => name);
-    return agents.map(({ name, policy, instructions, follows, ...inside }) => ({
-      part: {
-        key: agentPart(name),
-        type: "agent" as const,
-        label: freeName(name, taken, MAX_AGENT_NAME_LENGTH),
-        ...inside,
-        ...(follows && { follows: follows.map(pipelinePart) }),
-        isNew: true,
-      },
-      policy,
-      instructions,
-    }));
+  private named(
+    agents: MarketplaceAgent[],
+    existing: Agent[],
+    previous?: AppliedPart[],
+    chosen?: string,
+  ) {
+    return agents.map(({ name, policy, instructions, follows, ...inside }) => {
+      const key = agentPart(name);
+      const found = matchPart(existing, previous, "agent", key, name, chosen);
+      return {
+        found,
+        part: {
+          key,
+          type: "agent" as const,
+          label: found?.name ?? name,
+          ...inside,
+          ...(follows && { follows: follows.map(pipelinePart) }),
+          isNew: !found,
+        },
+        policy,
+        instructions,
+      };
+    });
   }
 }

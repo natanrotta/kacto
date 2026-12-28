@@ -21,6 +21,13 @@ export interface LastApplication {
 export interface IMarketplaceApplicationsRepository {
   /** The last application of each model the account applied. */
   lastByModel(accountId: string): Promise<LastApplication[]>;
+  latest(
+    accountId: string,
+    modelKey: string,
+    includeInactive?: boolean,
+  ): Promise<MarketplaceApplication | null>;
+  /** Releases only the marketplace association. The records stay in use. */
+  uninstall(accountId: string, modelKey: string): Promise<void>;
   /**
    * Runs `write` and records what it did in one transaction: a failure leaves
    * nothing behind, as long as every write of `write` joins the ambient
@@ -29,6 +36,6 @@ export interface IMarketplaceApplicationsRepository {
    */
   applyOnce(
     request: ApplyRequest,
-    write: () => Promise<AppliedPart[]>,
+    write: (previous: AppliedPart[]) => Promise<AppliedPart[]>,
   ): Promise<MarketplaceApplication>;
 }

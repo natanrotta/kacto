@@ -1,3 +1,5 @@
+import { RetryNotice } from "@/shared/components/ui/RetryNotice";
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -11,11 +13,11 @@ import {
   FiList,
   FiMessageCircle,
   FiPlus,
+  FiSearch,
   FiSmartphone,
 } from "@/shared/components/icons";
-import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { Panel } from "@/shared/components/ui/Panel";
-import { FilterBar } from "@/shared/components/ui/FilterBar";
+import { PanelToolbar } from "@/shared/components/ui/PanelToolbar";
 import { FilterMenu } from "@/shared/components/ui/FilterMenu";
 import { SegmentedControl } from "@/shared/components/ui/SegmentedControl";
 import { DeviceTypeIcon } from "@/shared/components/ui/DeviceTypeIcon";
@@ -199,74 +201,43 @@ export function DevicesListPage() {
 
   return (
     <>
-      <PageHeader
-        icon={FiSmartphone}
-        title={t("list.title")}
-        description={t("list.description")}
-        actions={
-          <>
-            <Box w={{ base: "full", md: "240px" }} role="search">
-              <FilterBar
-                size="sm"
-                searchValue={search}
-                onSearchChange={setSearch}
-                searchPlaceholder={t("list.searchPlaceholder")}
-                searchLabel={t("list.searchLabel")}
-              />
-            </Box>
-            <FilterMenu
-              label={t("list.filter.channel")}
-              icon={FiMessageCircle}
-              value={channel}
-              allValue="all"
-              options={channelOptions}
-              onChange={setChannel}
-              dataCy="devices-channel-filter"
-            />
-            <FilterMenu
-              label={t("list.filter.status")}
-              icon={FiCircleDot}
-              value={status}
-              allValue="all"
-              options={statusOptions}
-              onChange={setStatus}
-              dataCy="devices-status-filter"
-            />
-            <Button
-              size="sm"
-              onClick={createModal.onOpen}
-              data-cy="devices-add"
-            >
-              <Icon boxSize={3.5}>
-                <FiPlus />
-              </Icon>
-              {t("list.add")}
-            </Button>
-          </>
-        }
-      />
-
+      <SettingsHeader section="devices">
+        <Button
+          size="sm"
+          onClick={createModal.onOpen}
+          data-cy="devices-add"
+        >
+          <Icon boxSize={3.5}>
+            <FiPlus />
+          </Icon>
+          {t("list.add")}
+        </Button>
+      </SettingsHeader>
+      <Panel>
       {failedEmpty ? (
-        <EmptyState
-          icon={FiSmartphone}
-          title={t("list.error.title")}
-          description={t("list.error.description")}
-          actionLabel={tc("actions.retry")}
-          actionDisabled={retryBlocked || listQuery.isFetching}
-          onAction={() => void refetch()}
-        />
+        <Box p="4">
+          <RetryNotice
+            title={t("list.error.title")}
+            description={t("list.error.description")}
+            retryLabel={tc("actions.retry")}
+            disabled={retryBlocked || listQuery.isFetching}
+            onRetry={() => void refetch()}
+          />
+        </Box>
       ) : !isLoading && devices.length === 0 ? (
         <EmptyState
           icon={FiSmartphone}
           title={t("list.empty.title")}
           description={t("list.empty.description")}
-          actionLabel={t("list.add")}
-          onAction={createModal.onOpen}
         />
       ) : (
-        <Panel
-          title={t("list.panelTitle")}
-          actions={
+        <>
+        <PanelToolbar
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={t("list.searchPlaceholder")}
+          searchLabel={t("list.searchLabel")}
+          layout={
             <SegmentedControl
               ariaLabel={t("list.layout.label")}
               value={layout}
@@ -274,11 +245,26 @@ export function DevicesListPage() {
               options={layoutOptions}
             />
           }
-          // Fills what the header leaves of the page; the table scrolls inside.
-          flexGrow={1}
-          flexBasis="0px"
-          minH="360px"
         >
+        <FilterMenu
+          label={t("list.filter.channel")}
+          icon={FiMessageCircle}
+          value={channel}
+          allValue="all"
+          options={channelOptions}
+          onChange={setChannel}
+          dataCy="devices-channel-filter"
+        />
+        <FilterMenu
+          label={t("list.filter.status")}
+          icon={FiCircleDot}
+          value={status}
+          allValue="all"
+          options={statusOptions}
+          onChange={setStatus}
+          dataCy="devices-status-filter"
+        />
+        </PanelToolbar>
           {isLoading ? (
             <TableSkeleton rows={5} columns={4} />
           ) : (
@@ -294,7 +280,7 @@ export function DevicesListPage() {
               busyIds={busyIds}
               empty={
                 <EmptyState
-                  icon={FiSmartphone}
+                  icon={FiSearch}
                   title={t("list.noResults.title")}
                   description={t("list.noResults.description")}
                   actionLabel={t("list.noResults.clear")}
@@ -304,8 +290,9 @@ export function DevicesListPage() {
               }
             />
           )}
-        </Panel>
+        </>
       )}
+      </Panel>
 
       <CreateDeviceModal
         isOpen={createModal.open}

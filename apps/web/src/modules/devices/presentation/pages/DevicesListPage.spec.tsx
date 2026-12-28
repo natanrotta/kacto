@@ -433,7 +433,7 @@ describe("DevicesListPage", () => {
       await screen.findByText("Nenhum dispositivo ainda"),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getAllByRole("button", { name: "Novo dispositivo" })[1],
+      screen.getByRole("button", { name: "Novo dispositivo" }),
     );
     expect(
       await screen.findByRole("dialog", { name: "Novo dispositivo" }),

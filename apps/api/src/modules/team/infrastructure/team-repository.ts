@@ -1,3 +1,4 @@
+import { likeLiteral } from "@shared/util/search-terms";
 import { consumeBudget } from "@core/database/request-budget";
 import { releaseMemberWork } from "@core/database/active-member";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
@@ -70,9 +71,12 @@ async function pending(
 export class TeamRepository {
   async list(
     actor: Actor,
-    after: { member?: string; invitation?: string } = {},
+    after: { member?: string; invitation?: string; search?: string } = {},
   ) {
     const size = 25;
+    const term = after.search
+      ? { contains: likeLiteral(after.search), mode: "insensitive" as const }
+      : undefined;
     const where = { account_id: actor.accountId };
     return prisma.$transaction(async (tx) => {
       await admin(tx, actor);
@@ -85,7 +89,11 @@ export class TeamRepository {
                 ...where,
                 deleted_at: null,
                 id: { gt: after.member },
-                user: { status: "ACTIVE", deleted_at: null },
+                user: {
+                  status: "ACTIVE",
+                  deleted_at: null,
+                  ...(term ? { OR: [{ name: term }, { email: term }] } : {}),
+                },
               },
               select: {
                 id: true,
@@ -104,6 +112,7 @@ export class TeamRepository {
               where: {
                 ...where,
                 id: { gt: after.invitation },
+                ...(term ? { email: term } : {}),
                 status: "PENDING",
                 expires_at: { gt: new Date() },
               },

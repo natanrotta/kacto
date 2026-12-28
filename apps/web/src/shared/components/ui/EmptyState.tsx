@@ -1,11 +1,12 @@
 import { memo } from "react";
 import { Box, Button, Flex, Icon, Text, VStack } from "@chakra-ui/react";
-import { FiInbox } from "@/shared/components/icons";
+import { useTranslation } from "react-i18next";
+import { FiInbox, FiSearch } from "@/shared/components/icons";
 import type { IconType } from "@/shared/components/icons";
 
 interface EmptyStateProps {
   title: string;
-  description: string;
+  description?: string;
   actionDisabled?: boolean;
   actionLabel?: string;
   onAction?: () => void;
@@ -13,17 +14,19 @@ interface EmptyStateProps {
   secondaryActionLabel?: string;
   onSecondaryAction?: () => void;
   icon?: IconType;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }
 
 const PADDING_Y = {
+  xs: { base: 3, md: 4 },
   sm: { base: 7, md: 8 },
   md: { base: 12, md: 14 },
   lg: { base: 16, md: 24 },
 } as const;
 
-/** `sm` is the compact art (a filter that matched nothing, a small panel). */
+/** The quiet xs tile is for repeated or narrow slots, such as board columns. */
 const ART = {
+  xs: { art: "52px", inset: "5px", tile: "30px", radius: "10px", icon: "14px" },
   sm: { art: "76px", inset: "9px", tile: "38px", radius: "12px", icon: "16px" },
   md: {
     art: "116px",
@@ -70,7 +73,8 @@ function EmptyStateComponent({
   size = "md",
 }: EmptyStateProps) {
   const art = ART[size];
-  const isSmall = size === "sm";
+  const compact = size === "xs";
+  const isSmall = compact || size === "sm";
 
   return (
     <VStack
@@ -79,12 +83,16 @@ function EmptyStateComponent({
       py={PADDING_Y[size]}
       px={4}
       data-cy="empty-state"
+      data-size={size}
+      minW="0"
+      w="full"
       {...riseIn(0)}
       {...STILL}
     >
       <Flex
         aria-hidden
         data-cy="empty-state-art"
+        css={compact ? { "& *, & *::after": { animation: "none" } } : undefined}
         position="relative"
         align="center"
         justify="center"
@@ -183,20 +191,27 @@ function EmptyStateComponent({
           </Icon>
         </Flex>
       </Flex>
-      <Text textStyle="title" color="text.primary" {...riseIn(60)} {...STILL}>
-        {title}
-      </Text>
       <Text
-        textStyle="body"
-        color="text.muted"
-        maxW="340px"
-        mt="1.5"
-        lineHeight="1.55"
-        {...riseIn(120)}
+        textStyle={compact ? "label" : "title"}
+        color={compact ? "text.muted" : "text.primary"}
+        {...riseIn(60)}
         {...STILL}
       >
-        {description}
+        {title}
       </Text>
+      {description && (
+        <Text
+          textStyle={compact ? "caption" : "body"}
+          color="text.muted"
+          maxW="340px"
+          mt="1.5"
+          lineHeight="1.55"
+          {...riseIn(120)}
+          {...STILL}
+        >
+          {description}
+        </Text>
+      )}
       {actionLabel && onAction ? (
         <Flex
           align="center"
@@ -210,6 +225,7 @@ function EmptyStateComponent({
           {/* A filter that matched nothing (`sm`) gets the small outline action
               ("Limpar filtros"); an empty list gets the primary one. */}
           <Button
+            type="button"
             data-cy="empty-state-action"
             size={isSmall ? "xs" : "sm"}
             variant={isSmall ? "outline" : "solid"}
@@ -221,6 +237,7 @@ function EmptyStateComponent({
           {secondaryActionLabel && onSecondaryAction ? (
             <Button
               size={isSmall ? "xs" : "sm"}
+              type="button"
               variant="ghost"
               onClick={onSecondaryAction}
             >
@@ -234,3 +251,26 @@ function EmptyStateComponent({
 }
 
 export const EmptyState = memo(EmptyStateComponent);
+
+/** Filtered lists with no more specific guidance share the same recovery. */
+export function SearchEmptyState({
+  title,
+  onClear,
+  size = "sm",
+}: {
+  title: string;
+  onClear: () => void;
+  size?: "xs" | "sm";
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <EmptyState
+      icon={FiSearch}
+      size={size}
+      title={title}
+      description={t("filter.noResultsHint")}
+      actionLabel={t("filter.clear")}
+      onAction={onClear}
+    />
+  );
+}

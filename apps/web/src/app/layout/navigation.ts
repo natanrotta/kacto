@@ -5,12 +5,11 @@ import {
   MARKETPLACE_KINDS,
 } from "@pingo/shared-types";
 import {
-  FiFileText,
+  FiSettings,
   FiKanban,
   FiLayers,
   FiMail,
   FiMessageCircle,
-  FiSmartphone,
   FiSparkles,
   FiStore,
   FiUsers,
@@ -24,8 +23,7 @@ export interface NavigationItem {
     | "contacts"
     | "pipeline"
     | "emailMarketing"
-    | "devices"
-    | "templates"
+    | "settings"
     | "aiActions"
     | "marketplace"
     | "styleguide";
@@ -33,22 +31,18 @@ export interface NavigationItem {
   to: string;
   icon: IconType;
   badge?: string;
-  /** Wears the dot when a chat of the account has a message not read. */
-  showsUnread?: boolean;
 }
 
-/** How many things wait for the user behind an item (Ações da IA). */
+/** Unread conversations or pending AI actions. */
 export type NavigationCounts = Partial<Record<NavigationItem["id"], number>>;
 
-/** The rail and the bottom navigation, in this order. Settings is in the
- *  account menu; the Sandbox is a tab of each device. */
+/** The rail and bottom navigation share these links. */
 export const navigationItems: NavigationItem[] = [
   {
     id: "inbox",
     labelKey: "nav.inbox",
     to: ROUTE_PATHS.inbox,
     icon: FiMessageCircle,
-    showsUnread: true,
   },
   {
     id: "contacts",
@@ -69,22 +63,16 @@ export const navigationItems: NavigationItem[] = [
     icon: FiMail,
   },
   {
-    id: "devices",
-    labelKey: "nav.devices",
-    to: ROUTE_PATHS.devices,
-    icon: FiSmartphone,
-  },
-  {
-    id: "templates",
-    labelKey: "nav.templates",
-    to: ROUTE_PATHS.templates,
-    icon: FiFileText,
-  },
-  {
     id: "aiActions",
     labelKey: "nav.aiActions",
     to: ROUTE_PATHS.aiActions,
     icon: FiSparkles,
+  },
+  {
+    id: "settings",
+    labelKey: "nav.settings",
+    to: ROUTE_PATHS.settings,
+    icon: FiSettings,
   },
   {
     id: "marketplace",
@@ -105,14 +93,22 @@ if (import.meta.env.DEV && import.meta.env.MODE !== "test") {
   });
 }
 
-/** The item of the page on screen, or -1. A prefix match: `/devices` stays
- *  active on `/devices/:id`. */
+/** The original device and message template URLs still open their settings section. */
+export function accountModuleFor(pathname: string) {
+  if (matchPath({ path: ROUTE_PATHS.devices, end: false }, pathname))
+    return "DEVICES";
+  if (matchPath(ROUTE_PATHS.templates, pathname)) return "TEMPLATES";
+  return undefined;
+}
+
+/** Device details and message templates belong to Settings in both navigation bars. */
 export function activeNavigationIndex(
   pathname: string,
   items = navigationItems,
 ): number {
+  const path = accountModuleFor(pathname) ? ROUTE_PATHS.settings : pathname;
   return items.findIndex(
-    ({ to }) => matchPath({ path: to, end: false }, pathname) !== null,
+    ({ to }) => matchPath({ path: to, end: false }, path) !== null,
   );
 }
 
@@ -121,13 +117,11 @@ const required = {
   contacts: "CONTACTS",
   pipeline: "PIPELINE",
   emailMarketing: "EMAIL_MARKETING",
-  devices: "DEVICES",
-  templates: "TEMPLATES",
   aiActions: "AI_ACTIONS",
 } as const;
 
 function canOpen(id: NavigationItem["id"], seat: AccountSeatDTO): boolean {
-  if (id === "styleguide") return true;
+  if (id === "styleguide" || id === "settings") return true;
   // Whoever can create what some kind of model creates.
   if (id === "marketplace")
     return MARKETPLACE_KINDS.some((kind) => canUseMarketplaceKind(kind, seat));

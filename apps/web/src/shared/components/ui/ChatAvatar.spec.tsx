@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { ChatAvatar } from "./ChatAvatar";
 
@@ -48,10 +48,9 @@ describe("ChatAvatar", () => {
     renderWithProviders(
       <ChatAvatar name="Ana Souza" src="https://api.test/media/avatars/c1" />,
     );
-    expect(avatar().querySelector("img")).toHaveAttribute(
-      "src",
-      "https://api.test/media/avatars/c1",
-    );
+    expect(
+      avatar().querySelector('[data-cy="chat-avatar-photo"]'),
+    ).toHaveAttribute("src", "https://api.test/media/avatars/c1");
   });
 
   it("shows the contact's illustration when there is no photo", () => {
@@ -62,13 +61,33 @@ describe("ChatAvatar", () => {
     ).toHaveAttribute("src", expect.stringContaining("avatar-05"));
   });
 
-  it("prefers the photo to the illustration", () => {
-    renderWithProviders(
-      <ChatAvatar name="Ana" src="/media/avatars/c1" avatarRef="avatar-05" />,
+  it("keeps the illustration while loading, on error and when the photo changes", () => {
+    const image = () =>
+      avatar().querySelector('[data-cy="chat-avatar-photo"]')!;
+    const fallback = () =>
+      avatar().querySelector('[data-cy="chat-avatar-illustration"]');
+    const view = (version: string) => (
+      <ChatAvatar
+        name="Ana"
+        src={"/media/avatars/c1?v=" + version}
+        avatarRef="avatar-05"
+      />
     );
-    expect(
-      avatar().querySelector("[data-cy='chat-avatar-illustration']"),
-    ).toBeNull();
+    const { rerender } = renderWithProviders(view("a"));
+    expect(image()).not.toHaveAttribute("hidden");
+    expect(fallback()).toHaveAttribute(
+      "src",
+      expect.stringContaining("avatar-05"),
+    );
+    fireEvent.load(image());
+    expect(fallback()).toBeNull();
+    rerender(view("b"));
+    fireEvent.error(image());
+    expect(fallback()).toHaveAttribute(
+      "src",
+      expect.stringContaining("avatar-05"),
+    );
+    expect(avatar()).not.toHaveTextContent("A");
   });
 
   it("stacks three illustrations for a group without a photo", () => {

@@ -6,6 +6,7 @@ export interface MarketplaceApplicationProps {
   id: string;
   modelKey: string;
   createdAt: Date;
+  uninstalledAt?: Date | null;
   parts: AppliedPart[];
 }
 
@@ -15,6 +16,10 @@ export class MarketplaceApplication {
 
   get modelKey(): string {
     return this.props.modelKey;
+  }
+
+  get active(): boolean {
+    return !this.props.uninstalledAt;
   }
 
   public toJSON(): MarketplaceApplicationDTO {

@@ -99,7 +99,6 @@
     }
   },
   "panel": {
-    "title": "Modelos",
     "new": "Nuevo modelo",
     "edit": "Editar",
     "delete": "Eliminar",

@@ -1,8 +1,14 @@
-import { useCallback, useMemo } from "react";
-import { Box, Flex, Heading, Text } from "@chakra-ui/react";
+import { Suspense, type ReactNode, useCallback, useMemo } from "react";
+import { Box, Flex, Skeleton } from "@chakra-ui/react";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  matchPath,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   FiBriefcase,
@@ -11,7 +17,10 @@ import {
   FiListOrdered,
   FiSettings,
   FiSparkles,
+  FiSmartphone,
+  FiMessageCircle,
   FiUser,
+  FiUsers,
   FiWebhook,
 } from "@/shared/components/icons";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -30,32 +39,26 @@ import { ApprovalsPanel } from "@/modules/settings/presentation/components/Appro
 import { PreferencesPanel } from "@/modules/settings/presentation/components/PreferencesPanel";
 import { ProfilePanel } from "@/modules/settings/presentation/components/ProfilePanel";
 import {
-  SettingsNav,
-  type SettingsNavItem,
-} from "@/modules/settings/presentation/components/SettingsNav";
+  SectionSidebar,
+  type SectionSidebarItem,
+} from "@/shared/components/ui/SectionSidebar";
 import { KnowledgePanel } from "@/modules/knowledge";
 import { TeamPanel } from "@/modules/team/presentation/TeamPanel";
 import { AccountWebhooksPanel } from "@/modules/webhooks";
 
-// Load all panels with the settings route so switching sections never hides the navigation.
-const SECTIONS = [
-  "profile",
-  "preferences",
-  "account",
-  "custom-fields",
-  "knowledge",
-  "approvals",
-  "team",
-  "api",
-  "webhooks",
-] as const;
-type SettingsSectionKey = (typeof SECTIONS)[number];
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSectionKey,
+} from "@/shared/constants/settings";
+import { SettingsHeader } from "@/shared/components/ui/SettingsHeader";
 
 const ICONS = {
   api: FiCode,
   profile: FiUser,
-  team: FiUser,
+  team: FiUsers,
   account: FiBriefcase,
+  devices: FiSmartphone,
+  templates: FiMessageCircle,
   preferences: FiSettings,
   "custom-fields": FiListOrdered,
   knowledge: FiFileText,
@@ -67,13 +70,28 @@ const ICONS = {
  * The section is in the URL (`?tab=`), so a link can open one of them; an
  * old link to Segurança opens Perfil, where the password now is.
  */
-export function SettingsPage() {
+export function SettingsPage({
+  devices,
+  templates,
+}: {
+  devices?: ReactNode;
+  templates?: ReactNode;
+}) {
+  const { pathname } = useLocation();
   const { templateId } = useParams();
   const navigate = useNavigate();
   const { t } = useTranslation("settings");
   const { user } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const requested = templateId ? "custom-fields" : params.get("tab");
+  const [params] = useSearchParams();
+  const requested = templateId
+    ? "custom-fields"
+    : matchPath(ROUTE_PATHS.devices, pathname)
+      ? "devices"
+      : matchPath(ROUTE_PATHS.templates, pathname)
+        ? "templates"
+        : params.get("tab");
+  const canSeeDevices = user?.active?.features.includes("DEVICES");
+  const canSeeTemplates = user?.active?.features.includes("TEMPLATES");
   const canManage = user?.active?.role === "ADMIN";
   const approvals =
     canManage && !!user?.active?.features.includes("AI_ACTIONS");
@@ -82,12 +100,14 @@ export function SettingsPage() {
     canManage && !!user?.active?.features.includes("DEVICE_WEBHOOKS");
   const customFields = useCanManageTemplates();
 
-  const items = useMemo<SettingsNavItem<SettingsSectionKey>[]>(
+  const items = useMemo<SectionSidebarItem<SettingsSectionKey>[]>(
     () =>
-      SECTIONS.filter(
+      SETTINGS_SECTIONS.filter(
         (value) =>
           (value !== "account" || canManage) &&
           (value !== "team" || canManage) &&
+          (value !== "devices" || canSeeDevices) &&
+          (value !== "templates" || canSeeTemplates) &&
           (value !== "approvals" || approvals) &&
           (value !== "custom-fields" || customFields) &&
           (value !== "api" || api) &&
@@ -98,61 +118,39 @@ export function SettingsPage() {
         label: t(`page.nav.${value}.label`),
         hint: t(`page.nav.${value}.hint`),
       })),
-    [t, canManage, approvals, customFields, api, webhooks],
+    [
+      t,
+      canManage,
+      approvals,
+      customFields,
+      api,
+      webhooks,
+      canSeeDevices,
+      canSeeTemplates,
+    ],
   );
   const section =
     items.find(({ value }) => value === requested)?.value ?? "profile";
 
   const handleSection = useCallback(
     (value: SettingsSectionKey) => {
-      if (templateId) {
-        requestLeave(() =>
-          navigate(
-            {
-              pathname: ROUTE_PATHS.settings,
-              search: value === "profile" ? "" : "?tab=" + value,
-            },
-            { replace: true },
-          ),
-        );
-        return;
-      }
-      if (value === section) return;
+      if (!templateId && section === value) return;
       requestLeave(() =>
-        setParams(
-          (current) => {
-            const next = new URLSearchParams(current);
-            if (value === "profile") next.delete("tab");
-            else next.set("tab", value);
-            return next;
+        navigate(
+          {
+            pathname: ROUTE_PATHS.settings,
+            search: value === "profile" ? "" : "?tab=" + value,
           },
           { replace: true },
         ),
       );
     },
-    [navigate, setParams, templateId, section],
+    [navigate, templateId, section],
   );
 
   // The shell renders a page only with a session.
   if (!user) return null;
-  const heading = (
-    <Box flex="1 1 220px" minW="0">
-      <Heading
-        as="h2"
-        id="settings-section-title"
-        fontSize="xl"
-        fontWeight="semibold"
-        letterSpacing="-0.01em"
-        color="text.primary"
-      >
-        {t(`page.nav.${section}.label`)}
-      </Heading>
-      <Text fontSize="sm" color="text.muted" mt="1">
-        {t(`page.nav.${section}.description`)}
-      </Text>
-    </Box>
-  );
-
+  const modulePanel = section === "devices" || section === "templates";
   return (
     <>
       <PageHeader
@@ -168,29 +166,14 @@ export function SettingsPage() {
         mb={PAGE_GUTTER_TOP_BLEED}
         minH={0}
       >
-        <Box
-          flexShrink={0}
-          w={{ base: "full", lg: "240px" }}
-          px="2"
-          py={PAGE_GUTTER_TOP}
-          bg="bg.shell"
-          borderRightWidth={{ lg: "1px" }}
-          borderBottomWidth={{ base: "1px", lg: 0 }}
-          borderColor="border.subtle"
-        >
-          {/* Stays in place under the page header while the section
-              scrolls. */}
-          <Box
-            position={{ lg: "sticky" }}
-            top={{ lg: "calc(var(--page-header-h, 0px) + 16px)" }}
-          >
-            <SettingsNav
-              items={items}
-              value={section}
-              onChange={handleSection}
-            />
-          </Box>
-        </Box>
+        <SectionSidebar
+          label={t("page.nav.label")}
+          heading={t("page.nav.group")}
+          dataCy="settings"
+          items={items}
+          value={section}
+          onChange={handleSection}
+        />
         <Box
           as="section"
           aria-labelledby="settings-section-title"
@@ -199,13 +182,25 @@ export function SettingsPage() {
           px={PAGE_GUTTER_X}
           py={PAGE_GUTTER_TOP}
         >
-          {!templateId && section !== "team" && section !== "api" && (
-            <Box mb="4">{heading}</Box>
+          {(section === "profile" || section === "preferences") && (
+            <SettingsHeader section={section} />
           )}
           {templateId ? (
             <CustomFieldTemplatePage />
+          ) : modulePanel ? (
+            <Suspense
+              key={section + user.active?.id}
+              fallback={
+                <>
+                  <SettingsHeader section={section} />
+                  <Skeleton h="360px" />
+                </>
+              }
+            >
+              {section === "devices" ? devices : templates}
+            </Suspense>
           ) : section === "api" ? (
-            <ApiPage heading={heading} key={user.active?.id} />
+            <ApiPage key={user.active?.id} />
           ) : section === "account" && user.active ? (
             <AccountPanel key={user.active.id} account={user.active.id} />
           ) : section === "knowledge" && user.active ? (
@@ -220,11 +215,7 @@ export function SettingsPage() {
               account={user.active?.id ?? ""}
             />
           ) : section === "team" && user.active ? (
-            <TeamPanel
-              heading={heading}
-              key={user.active.id}
-              account={user.active}
-            />
+            <TeamPanel key={user.active.id} account={user.active} />
           ) : section === "profile" ? (
             <ProfilePanel user={user} />
           ) : section === "preferences" ? (

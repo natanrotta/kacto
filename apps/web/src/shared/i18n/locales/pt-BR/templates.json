@@ -1,6 +1,4 @@
 {
-  "title": "Modelos",
-  "description": "Mensagens aprovadas pela Meta para iniciar conversas na API oficial.",
   "searchPlaceholder": "Buscar nome ou texto",
   "searchLabel": "Buscar modelo",
   "newTemplate": "Novo modelo",

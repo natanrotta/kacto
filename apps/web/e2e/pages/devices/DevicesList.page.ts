@@ -36,7 +36,7 @@ export class DevicesListPage {
   constructor(page: Page) {
     this.page = page;
     this.pageTitle = page.getByRole("heading", {
-      level: 1,
+      level: 2,
       name: /dispositivos|devices/i,
     });
     // The header button; the empty state repeats the same label.

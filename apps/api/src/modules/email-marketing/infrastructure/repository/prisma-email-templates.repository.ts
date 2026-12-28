@@ -61,13 +61,13 @@ export class PrismaEmailTemplatesRepository implements IEmailTemplatesRepository
     }
   }
 
-  async names(accountId: string): Promise<string[]> {
+  async names(accountId: string): Promise<{ id: string; name: string }[]> {
     try {
       const rows = await bulkClient().email_template.findMany({
         where: { account_id: accountId, deleted_at: null },
-        select: { name: true },
+        select: { id: true, name: true },
       });
-      return rows.map(({ name }) => name);
+      return rows;
     } catch (error) {
       throw mapPrismaError(error);
     }

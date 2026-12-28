@@ -42,7 +42,7 @@
   },
   "page": {
     "title": "Configurações",
-    "description": "{{name}} · Seu perfil, a aparência e as aprovações por WhatsApp.",
+    "description": "{{name}} · Seu perfil e os recursos da conta.",
     "nav": {
       "label": "Seções das configurações",
       "group": "Sua conta",
@@ -61,6 +61,16 @@
         "hint": "Nome, logo e cores",
         "description": "Personalize o painel para todas as pessoas desta conta."
       },
+      "devices": {
+        "label": "Dispositivos",
+        "hint": "Canais e conexões",
+        "description": "Conecte e gerencie os canais de atendimento da conta."
+      },
+      "templates": {
+        "label": "Modelos de mensagem",
+        "hint": "Mensagens da Meta",
+        "description": "Consulte e sincronize as mensagens aprovadas pela Meta para iniciar conversas."
+      },
       "knowledge": {
         "label": "Base de conhecimento",
         "hint": "Documentos da conta",
@@ -69,7 +79,7 @@
       "approvals": {
         "label": "Aprovações",
         "hint": "WhatsApp e mensagem",
-        "description": "Onde os agentes pedem seu aval pelo WhatsApp e como a mensagem chega."
+        "description": "Configure como receber e responder aos pedidos dos agentes."
       },
       "api": {
         "label": "API e MCP",
@@ -83,13 +93,13 @@
       },
       "custom-fields": {
         "label": "Campos personalizados",
-        "hint": "Modelos para contatos e negócios",
+        "hint": "Contatos e negócios",
         "description": "Crie modelos de campos e vincule a contatos e negócios."
       },
       "webhooks": {
         "label": "Webhooks",
         "hint": "Eventos para o seu sistema",
-        "description": "O que acontece na conta, entregue às suas URLs."
+        "description": "Escolha quais eventos enviar a cada URL e acompanhe as entregas."
       }
     }
   },
@@ -130,12 +140,35 @@
     "prev": "Anterior",
     "next": "Próxima",
     "open": "Abrir sandbox",
-    "intro": "O que você quer saber?"
+    "intro": "O que você quer saber?",
+    "search": "Buscar por nome do arquivo",
+    "files": "Arquivos",
+    "file": "Arquivo",
+    "status": "Status",
+    "size": "Tamanho",
+    "passages": "Trechos",
+    "updated": "Atualizado em",
+    "actions": "Ações",
+    "noFiles": "Nenhum arquivo encontrado",
+    "emptyHint": "Envie o primeiro documento para consultar seu conteúdo no Sandbox.",
+    "drop": "Arraste o arquivo aqui",
+    "selectFile": "selecione um arquivo",
+    "or": "ou",
+    "changeFile": "Trocar arquivo",
+    "formatsTitle": "Formatos aceitos",
+    "send": "Enviar",
+    "replaceFile": "Substituir arquivo",
+    "replaceHint": "O novo arquivo substituirá “{{name}}” e os trechos atuais.",
+    "oneFile": "Selecione um arquivo por vez.",
+    "emptyFile": "Este arquivo está vazio. Escolha outro.",
+    "tooLarge": "O arquivo excede o limite de 10 MB.",
+    "invalidFormat": "Formato incompatível. Escolha um dos formatos aceitos."
   },
   "profile": {
     "avatar": {
       "change": "Trocar avatar",
-      "error": "Não foi possível trocar o avatar."
+      "error": "Não foi possível trocar o avatar.",
+      "choose": "Escolher avatar do perfil"
     },
     "name": "Nome",
     "nameRequired": "Informe seu nome.",
@@ -181,8 +214,6 @@
     "googleOnly": "Você entra com o Google, então sua conta não tem senha no {{brandName}}. Para mudar o acesso, use a sua conta Google."
   },
   "approvals": {
-    "title": "Aprovações",
-    "description": "Receba os pedidos dos agentes no WhatsApp e responda por lá.",
     "cancel": "Cancelar",
     "loadError": {
       "title": "Não foi possível carregar as aprovações",
@@ -191,8 +222,8 @@
     },
     "notifier": {
       "title": "WhatsApp de avisos",
-      "description": "Número só para mandar os pedidos dos agentes. Não aparece em Dispositivos nem atende conversas.",
-      "none": "Nenhum conectado. Os pedidos ficam só no painel.",
+      "description": "Conecte um número exclusivo para enviar os pedidos dos agentes.",
+      "none": "Os pedidos ficam só no painel até você conectar um número.",
       "connect": "Conectar",
       "reconnect": "Reconectar",
       "disconnect": "Desconectar",
@@ -210,7 +241,7 @@
     },
     "phone": {
       "title": "Seu número",
-      "description": "Recebe os pedidos e responde com as palavras de aprovar ou recusar.",
+      "description": "Confirme o número em que você recebe e responde aos pedidos.",
       "verified": "Verificado",
       "receivesFrom": "Recebe de {{number}}, o WhatsApp de avisos.",
       "noNotifier": "Sem WhatsApp de avisos conectado: nada chega aqui.",
@@ -241,7 +272,7 @@
     },
     "message": {
       "title": "Mensagem de aprovação",
-      "description": "O agente não escreve essa mensagem. O {{brandName}} monta com os dados da ação e envia pelo WhatsApp de avisos.",
+      "description": "Edite o texto e as respostas. A prévia usa um pedido de exemplo.",
       "restore": "Restaurar padrão",
       "restored": "Mensagem padrão restaurada",
       "saved": "Mensagem salva",
@@ -260,7 +291,9 @@
       },
       "yesLabel": "Resposta para aprovar",
       "noLabel": "Resposta para recusar",
-      "wordsHelper": "O {{brandName}} aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada."
+      "wordsHelper": "O {{brandName}} aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
+      "discard": "Descartar alterações?",
+      "discardAction": "Descartar"
     },
     "preview": {
       "title": "Prévia",
@@ -279,7 +312,12 @@
       "replyNote": "O pedido é aprovado assim que essa resposta chega.",
       "incomplete": "A prévia volta quando a mensagem tiver as variáveis que faltam.",
       "error": "Não foi possível montar a prévia"
-    }
+    },
+    "channel": "Avisos pelo WhatsApp",
+    "panelOnly": "Só no painel",
+    "pending": "Em configuração",
+    "ready": "Configurado",
+    "edit": "Personalizar mensagem"
   },
   "apiPage": {
     "newToken": "Novo token",
@@ -302,11 +340,9 @@
   "apiToken": {
     "title": "Tokens de acesso",
     "description": "Cada token conecta como um agente. O que o agente pode fazer é a aprovação dele.",
-    "new": "Novo",
     "empty": {
       "title": "Nenhum token ainda",
-      "description": "Crie um token para conectar seu sistema ao {{brandName}}.",
-      "action": "Criar token"
+      "description": "Crie um token para conectar seu sistema ao {{brandName}}."
     },
     "error": {
       "title": "Não foi possível carregar os tokens",
@@ -516,6 +552,9 @@
     "mass": "Em massa"
   },
   "team": {
+    "loadError": "Não foi possível carregar a equipe.",
+    "empty": "Ninguém na equipe ainda",
+    "emptyHint": "Convide alguém para compartilhar o acesso à conta.",
     "people": "Pessoas",
     "role": "Perfil",
     "modules": "Módulos",
@@ -542,7 +581,10 @@
     "save": "Salvar",
     "edit": "Editar",
     "remove": "Remover",
-    "transfer": "Transferir propriedade"
+    "transfer": "Transferir propriedade",
+    "search": "Buscar por nome ou e-mail",
+    "noResults": "Nenhuma pessoa ou convite encontrado",
+    "retryHint": "Confira sua conexão e tente novamente."
   },
   "features": {
     "DEVICES": "Dispositivos",

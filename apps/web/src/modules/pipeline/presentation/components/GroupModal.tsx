@@ -3,7 +3,6 @@ import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   MAX_PIPELINE_NAME_LENGTH,
-  type PipelineEmoji,
   type TagColor,
 } from "@pingo/shared-types";
 import { TagColorPicker, TagDot } from "@/modules/contacts";
@@ -37,9 +36,7 @@ export function GroupModal({ isOpen, onClose, group = null }: GroupModalProps) {
   const { showError } = useNotify();
   const [name, setName] = useState(group?.name ?? "");
   const [color, setColor] = useState<TagColor>(group?.color ?? "blue");
-  const [emoji, setEmoji] = useState<PipelineEmoji>(
-    (group?.emoji as PipelineEmoji | undefined) ?? "🗂️",
-  );
+  const [emoji, setEmoji] = useState(group?.emoji ?? "🗂️");
   const [error, setError] = useState<string | null>(null);
   const create = useCreatePipelineGroup();
   const update = useUpdatePipelineGroup();

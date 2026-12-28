@@ -10,6 +10,7 @@ interface AgentModelFieldsProps {
   part: Extract<MarketplacePart, { type: "agent" }>;
   nameRef: RefObject<HTMLInputElement | null>;
   name: string;
+  nameError?: string;
   onNameChange: (name: string) => void;
   choices: Pick<ModelChoices, "reach" | "setReachField" | "reachErrors">;
   /** The user tried to apply it with something missing. */
@@ -22,6 +23,7 @@ export function AgentModelFields({
   part: { hears, hearsUnassigned },
   nameRef,
   name,
+  nameError,
   onNameChange,
   choices,
   showsErrors,
@@ -34,6 +36,7 @@ export function AgentModelFields({
         ref={nameRef}
         label={t("agents.name")}
         value={name}
+        error={nameError}
         onChange={onNameChange}
         maxLength={MAX_AGENT_NAME_LENGTH}
         autoComplete="off"

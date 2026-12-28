@@ -1,20 +1,16 @@
-import { memo, useId } from "react";
-import { chakra, Flex, Text } from "@chakra-ui/react";
+import { memo, useId, useRef } from "react";
+import { Box, Button, chakra, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
-import { KIND_ICONS } from "@/modules/marketplace/presentation/utils/kindIcons";
-import { FiCheck } from "@/shared/components/icons";
-import { ToneTile } from "@/shared/components/ui/ToneTile";
-import { formatShortDate } from "@/shared/utils/date";
-import { ModelContents } from "./ModelContents";
+import { FiCheckCircle, FiDownload, FiEye } from "@/shared/components/icons";
+import { usePopIn } from "@/shared/lib/motion";
+import { ModelIcon } from "./ModelIcon";
 
 interface ModelCardProps {
   model: MarketplaceModel;
-  onOpen: (key: string) => void;
+  onOpen: (key: string, configure?: boolean) => void;
 }
 
-/** A model of the marketplace: what it is, what is inside, and when the
- *  account last applied it. The whole card opens it. */
 export const ModelCard = memo(function ModelCard({
   model,
   onOpen,
@@ -22,72 +18,124 @@ export const ModelCard = memo(function ModelCard({
   const { t } = useTranslation("marketplace");
   const id = useId();
   const { key, kind, name, area, description, lastApplied } = model;
+  const badge = useRef<HTMLDivElement>(null);
+  const install = useRef<HTMLButtonElement>(null);
+  usePopIn(badge, !!lastApplied);
+  usePopIn(install, !lastApplied);
   return (
-    <chakra.button
-      type="button"
-      data-cy="marketplace-model"
-      aria-label={t("card.open", { name })}
-      aria-describedby={`${id}-about ${id}-inside ${id}-applied`}
-      onClick={() => onOpen(key)}
-      display="flex"
-      flexDirection="column"
-      gap="3"
-      w="full"
+    <Flex
+      as="article"
+      position="relative"
+      direction="column"
+      gap="2.5"
       h="full"
       p="4"
-      textAlign="left"
-      cursor="pointer"
       bg="bg.surface"
       borderWidth="1px"
-      borderColor="border.subtle"
-      borderRadius="lg"
+      borderColor="border.default"
+      borderRadius="xl"
       boxShadow="shadow.card"
       transition="box-shadow 200ms ease, border-color 150ms ease"
-      _hover={{ boxShadow: "shadow.cardHover", borderColor: "border.default" }}
-      _focusVisible={{
-        outline: "2px solid",
-        outlineColor: "border.focus",
-        outlineOffset: "2px",
-      }}
+      _hover={{ boxShadow: "shadow.cardHover", borderColor: "border.strong" }}
     >
-      <Flex align="center" gap="3" minW={0} w="full">
-        <ToneTile icon={KIND_ICONS[kind]} tone="info" />
-        <Flex direction="column" minW={0}>
-          <Text textStyle="label" color="text.primary" truncate>
+      <Flex gap="2.5" align="center">
+        <ModelIcon kind={kind} compact />
+        <Box minW="0">
+          <Text
+            as="h3"
+            fontSize="lg"
+            lineHeight="1.25"
+            fontWeight="semibold"
+            letterSpacing="tight"
+            overflowWrap="anywhere"
+          >
             {name}
           </Text>
-          <Text textStyle="caption" color="text.muted">
-            {t(`areas.${area}`)}
+          <Text fontSize="xs" mt="0.5" color="text.muted">
+            {t(`types.${kind}`)} · {t(`areas.${area}`)}
           </Text>
-        </Flex>
+        </Box>
       </Flex>
-      <Text
-        id={`${id}-about`}
-        fontSize="sm"
-        color="text.secondary"
-        lineClamp={3}
-      >
-        {description}
-      </Text>
-      <Flex id={`${id}-inside`} direction="column" gap="2" w="full">
-        <ModelContents model={model} />
-      </Flex>
-      {lastApplied ? (
-        <Flex
-          id={`${id}-applied`}
-          align="center"
-          gap="1.5"
-          mt="auto"
-          textStyle="caption"
-          color="status.success.fg"
+      <Box id={id}>
+        <Text
+          fontSize="sm"
+          lineHeight="1.5"
+          color="text.secondary"
+          lineClamp={2}
         >
-          <FiCheck aria-hidden />
-          {t(lastApplied.by ? "card.appliedBy" : "card.applied", {
-            date: formatShortDate(lastApplied.at),
-            name: lastApplied.by,
-          })}
-        </Flex>
-      ) : null}
-    </chakra.button>
+          {description}
+        </Text>
+      </Box>
+      <Flex
+        mt="auto"
+        align="center"
+        justify="space-between"
+        gap="2"
+        wrap="wrap"
+      >
+        <chakra.button
+          type="button"
+          data-cy="marketplace-model"
+          aria-label={t("card.open", { name })}
+          aria-describedby={id}
+          onClick={() => onOpen(key)}
+          display="inline-flex"
+          alignItems="center"
+          gap="1.5"
+          fontSize="sm"
+          fontWeight="medium"
+          color="text.secondary"
+          cursor="pointer"
+          minH="8"
+          _after={{
+            content: '""',
+            position: "absolute",
+            inset: 0,
+            borderRadius: "xl",
+          }}
+          _hover={{ color: "text.brand" }}
+          _focusVisible={{
+            outline: "none",
+            _after: { outline: "2px solid", outlineColor: "border.focus" },
+          }}
+        >
+          <FiEye size={16} aria-hidden />{" "}
+          {t(lastApplied ? "card.details" : "card.preview")}
+        </chakra.button>
+        {lastApplied ? (
+          <Flex
+            ref={badge}
+            align="center"
+            gap="1.5"
+            borderRadius="full"
+            color="status.success.fg"
+            bg="status.success.bg"
+            px="3"
+            py="1.5"
+            fontSize="xs"
+            fontWeight="medium"
+          >
+            <FiCheckCircle aria-hidden size={15} />
+            {t("card.installed")}
+          </Flex>
+        ) : (
+          <Button
+            ref={install}
+            type="button"
+            variant="plain"
+            position="relative"
+            bg="bg.brand.subtle"
+            color="text.brand"
+            _hover={{ bg: "bg.brand.subtle-hover" }}
+            aria-label={t("card.installModel", { name })}
+            data-cy="marketplace-install"
+            onClick={() => onOpen(key, true)}
+          >
+            <FiDownload aria-hidden />
+            {t("card.install")}
+          </Button>
+        )}
+      </Flex>
+    </Flex>
   );
 });

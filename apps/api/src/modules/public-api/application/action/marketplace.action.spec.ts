@@ -31,7 +31,7 @@ async function setup(features: readonly PlatformFeature[] = PLATFORM_FEATURES) {
   instances
     .set(
       GetMarketplaceModelUseCase,
-      new GetMarketplaceModelUseCase(contents.contents),
+      new GetMarketplaceModelUseCase(contents.contents, applications),
     )
     .set(
       ApplyMarketplaceModelUseCase,

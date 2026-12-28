@@ -2899,6 +2899,8 @@ model marketplace_application {
   /// `MarketplaceApplicationDTO["parts"]`: what was created and reused.
   parts      Json
   created_at DateTime @default(now())
+  /// Removing a model from the marketplace keeps its data and request history.
+  uninstalled_at DateTime?
 
   account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
   user    user?   @relation(fields: [user_id], references: [id], onDelete: SetNull)

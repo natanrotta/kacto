@@ -56,13 +56,17 @@ export class ApplyMarketplaceModelUseCase {
       );
     const application = await this.applications.applyOnce(
       { accountId, userId, modelKey: key, requestId },
-      () =>
-        this.contents.apply({ accountId, userId }, contents, {
-          names,
-          groupId,
-          autoLink,
-          reach,
-        }),
+      (previous) =>
+        this.contents.apply(
+          { accountId, userId },
+          { ...contents, previous },
+          {
+            names,
+            groupId,
+            autoLink,
+            reach,
+          },
+        ),
     );
     this.logger.info({ accountId, modelKey: key }, "Marketplace model applied");
     return application.toJSON();

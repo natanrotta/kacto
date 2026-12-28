@@ -13,6 +13,7 @@ interface FilterBarProps {
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   shortcut?: ReactNode;
   searchPlaceholder?: string;
+  maxLength?: number;
   /** The input's accessible name, when the placeholder is only a hint
    *  ("Buscar nome ou número" vs "Buscar dispositivo"). */
   searchLabel?: string;
@@ -36,6 +37,7 @@ function FilterBarComponent({
   onKeyDown,
   shortcut,
   searchPlaceholder,
+  maxLength,
   searchLabel,
   searchValue,
   onSearchChange,
@@ -76,6 +78,7 @@ function FilterBarComponent({
           data-search-input=""
           data-cy="filter-bar-search"
           type="text"
+          maxLength={maxLength}
           aria-label={searchLabel ?? placeholder}
           placeholder={placeholder}
           value={searchValue}

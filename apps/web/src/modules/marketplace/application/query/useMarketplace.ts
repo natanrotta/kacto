@@ -30,11 +30,24 @@ export function useMarketplaceModel(key: string) {
 const NAME_TAKEN: string[] = [
   ErrorCodes.PIPELINE_NAME_TAKEN,
   ErrorCodes.CUSTOM_FIELD_TEMPLATE_NAME_TAKEN,
+  ErrorCodes.EMAIL_TEMPLATE_NAME_TAKEN,
+  ErrorCodes.AGENT_NAME_TAKEN,
 ];
 
 /** The modal says it beside the field, not in a toast. */
 export const isNameTaken = (error: unknown) =>
   error instanceof AppError && NAME_TAKEN.includes(error.code);
+
+export function useUninstallMarketplaceModel(key: string) {
+  const client = useQueryClient();
+  const { handleError } = useErrorHandler();
+  return useMutation({
+    mutationFn: () => repositories.marketplace.uninstall(key),
+    onError: (error) => handleError(error),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: queryKeys.marketplace.list() }),
+  });
+}
 
 export function useApplyMarketplaceModel(key: string) {
   const queryClient = useQueryClient();

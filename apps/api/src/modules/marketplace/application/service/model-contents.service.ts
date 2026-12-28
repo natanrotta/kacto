@@ -36,12 +36,12 @@ export class ModelContentsService {
   > {
     const [pipelines, fields, lostReasons, tags, emails, agents] =
       await Promise.all([
-        this.pipelines.plan(accountId, contents.pipelines),
+        this.pipelines.plan(accountId, contents.pipelines, contents.previous),
         this.fieldTemplates.plan(accountId, contents),
         this.lostReasons.plan(accountId, contents.lostReasons),
         this.tags.plan(accountId, contents.tags),
-        this.emails.plan(accountId, contents.emails),
-        this.agents.plan(accountId, contents.agents),
+        this.emails.plan(accountId, contents.emails, contents.previous),
+        this.agents.plan(accountId, contents.agents, contents.previous),
       ]);
     return {
       parts: [
