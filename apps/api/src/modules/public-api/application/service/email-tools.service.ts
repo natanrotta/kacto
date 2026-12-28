@@ -37,6 +37,7 @@ export const campaignSummary = (campaign: EmailCampaignDTO) => ({
   templateId: campaign.templateId,
   templateName: campaign.templateName,
   subject: campaign.subject,
+  format: campaign.format,
   status: campaign.status,
   pausedReason: campaign.pausedReason,
   scheduledAt: campaign.scheduledAt,
@@ -51,11 +52,12 @@ export const campaignSummary = (campaign: EmailCampaignDTO) => ({
   unsubscribed: campaign.metrics.unsubscribed,
 });
 
-/** A template without its HTML, which can be half a megabyte. */
+/** A template without its body, which can be half a megabyte. */
 export const templateSummary = (template: EmailTemplateDTO) => ({
   id: template.id,
   name: template.name,
   subject: template.subject,
+  format: template.format,
   variables: emailVariablesOf(template),
   campaignCount: template.campaignCount,
   updatedAt: template.updatedAt,
@@ -73,7 +75,7 @@ export const EMAIL_TOOLS: WhatsAppTool[] = [
     output: emailCampaignsListOutput,
     title: "List e-mail campaigns",
     description:
-      "Lists the account's e-mail campaigns, newest first (up to 200), with their status (DRAFT, SCHEDULED, SENDING, PAUSED, COMPLETED, CANCELED), how many recipients each has and its main numbers. Filter by status. email_campaigns_get has every number of one campaign.",
+      "Lists the account's e-mail campaigns, newest first (up to 200), with their status (DRAFT, SCHEDULED, SENDING, PAUSED, COMPLETED, CANCELED), how many recipients each has and its main numbers. Opens are not measured (null, not zero) in a campaign of format TEXT, and neither are clicks until one happens. Filter by status. email_campaigns_get has every number of one campaign.",
     properties: {
       status: { type: "string", enum: [...EMAIL_CAMPAIGN_STATUSES] },
     },
@@ -94,7 +96,7 @@ export const EMAIL_TOOLS: WhatsAppTool[] = [
     output: emailCampaignsGetOutput,
     title: "One e-mail campaign",
     description:
-      "One campaign with its recipients by status (counts), what they did (metrics: delivered, opened, clicked, bounced, unsubscribed and the rates), how many days the rest takes (estimatedDays) and the account's quota of the day (sentToday, dailyLimit, remaining, resetsAt). Pass recipients (an object, {} for the first page) to also get a page of who the campaign goes to, filtered by status, by event (who it happened to, each with how many times and when), or by a piece of the e-mail or name; pass its nextCursor back as recipients.cursor.",
+      "One campaign with its recipients by status (counts), what they did (metrics: delivered, opened, clicked, bounced, unsubscribed and the rates; null is not measured, as the opens of a campaign of format TEXT), how many days the rest takes (estimatedDays) and the account's quota of the day (sentToday, dailyLimit, remaining, resetsAt). Pass recipients (an object, {} for the first page) to also get a page of who the campaign goes to, filtered by status, by event (who it happened to, each with how many times and when), or by a piece of the e-mail or name; pass its nextCursor back as recipients.cursor.",
     properties: {
       campaignId: { type: "string", description: "From email_campaigns_list." },
       recipients: {
@@ -123,8 +125,10 @@ export const EMAIL_TOOLS: WhatsAppTool[] = [
               .execute(accountId, campaignId, recipients)
           : null,
       ]);
+      // Who it is from is the user's, as the connection is: not told here.
+      const { fromName: _fromName, replyTo: _replyTo, ...told } = campaign;
       return untrusted({
-        campaign,
+        campaign: told,
         quota,
         ...(page
           ? { recipients: page.recipients, nextCursor: page.nextCursor }

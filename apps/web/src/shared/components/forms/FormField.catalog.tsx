@@ -177,6 +177,7 @@ const Area = editable(
     value: "text",
     placeholder: "text",
     rows: { min: 1, max: 10 },
+    isFill: false,
     disabled: false,
   },
   { bind: { value: "onChange" } },

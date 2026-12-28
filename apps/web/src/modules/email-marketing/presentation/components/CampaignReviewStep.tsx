@@ -148,8 +148,15 @@ export function CampaignReviewStep({
           {connection ? (
             <Text color="text.secondary" truncate>
               {t("newCampaign.review.from", {
-                name: connection.fromName,
+                name: state.fromName.trim() || connection.fromName,
                 email: connection.fromEmail,
+              })}
+            </Text>
+          ) : null}
+          {state.replyTo.trim() ? (
+            <Text color="text.secondary" truncate>
+              {t("newCampaign.review.replyTo", {
+                email: state.replyTo.trim(),
               })}
             </Text>
           ) : null}
@@ -159,7 +166,7 @@ export function CampaignReviewStep({
         </Box>
         {template ? (
           <EmailPreview
-            html={template.html}
+            body={template}
             contact={me}
             title={t("newCampaign.review.preview")}
             height="360px"

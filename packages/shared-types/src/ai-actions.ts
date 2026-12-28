@@ -318,10 +318,17 @@ export const AI_ACTION_TARGET_TYPES = [
 
 export type AiActionTargetType = (typeof AI_ACTION_TARGET_TYPES)[number];
 
+export interface AiActionField {
+  label: string;
+  value: string;
+  /** For who approves it: the agent that asked never reads it back. */
+  isUserOnly?: true;
+}
+
 /** The blocks of an action's body: what the modal draws under the title. */
 export type AiActionBlock =
   | { type: "text"; text: string }
-  | { type: "fields"; items: { label: string; value: string }[] }
+  | { type: "fields"; items: AiActionField[] }
   | { type: "message"; text: string }
   | { type: "list"; items: string[] };
 

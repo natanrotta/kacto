@@ -167,6 +167,21 @@ export class PrismaEmailWebhookEventsRepository implements IEmailWebhookEventsRe
   }
 }
 
+/** The opens of a campaign in raw text are not measured, so none is written,
+ *  not even the one a click implies: no screen, filter or agent tells one. */
+async function isRawText(
+  tx: Tx,
+  accountId: string,
+  recipientId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ is_text: boolean }[]>`
+    SELECT c.text IS NOT NULL AS is_text
+    FROM email_campaign_recipient r
+    JOIN email_campaign c ON c.id = r.campaign_id
+    WHERE r.id = ${recipientId} AND r.account_id = ${accountId}`;
+  return rows[0]?.is_text ?? false;
+}
+
 /** One guarded UPDATE per event: a date is set only while it is null, a
  *  status only goes up the rank. What happened is also a row of its own
  *  (`recordRecipientEvent`). */
@@ -197,6 +212,7 @@ async function applyToRecipient(
         ${where}`;
       return record({ type: "DELIVERED", at: change.at });
     case "opened": {
+      if (await isRawText(tx, accountId, recipient.id)) return;
       // An open a retracted click implied never counts; the earliest open
       // wins, whatever the order of arrival.
       const fromRetracted = change.byClick
@@ -218,13 +234,17 @@ async function applyToRecipient(
     }
     case "clicked": {
       const open = openBefore(change.at);
+      const isText = await isRawText(tx, accountId, recipient.id);
+      const implied = isText
+        ? Prisma.empty
+        : Prisma.sql`
+          opened_by_click = CASE WHEN opened_at IS NULL OR ${open} < opened_at
+            THEN true ELSE opened_by_click END,
+          opened_at = LEAST(opened_at, ${open}),`;
       // A click a machine made (retracted before it arrived) never counts.
       await tx.$executeRaw`
         UPDATE email_campaign_recipient
-        SET clicked_at = LEAST(clicked_at, ${change.at}),
-          opened_by_click = CASE WHEN opened_at IS NULL OR ${open} < opened_at
-            THEN true ELSE opened_by_click END,
-          opened_at = LEAST(opened_at, ${open}),
+        SET clicked_at = LEAST(clicked_at, ${change.at}), ${implied}
           updated_at = ${now}
         ${where} AND click_retracted_at IS DISTINCT FROM ${change.at}`;
       const clickAt = change.at;
@@ -234,6 +254,7 @@ async function applyToRecipient(
         link: change.link,
         clickAt,
       });
+      if (isText) return;
       return record({ type: "OPENED", at: open, implied: true, clickAt });
     }
     case "click_retracted": {

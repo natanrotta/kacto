@@ -9,6 +9,9 @@ interface TextAreaFieldProps extends Omit<TextareaProps, "onChange" | "value"> {
   /** Optional helper copy rendered under the textarea when no error is present. */
   helperText?: string;
   onChange: (value: string) => void;
+  /** Takes the height a flex column leaves it: a text as long as a page. It is
+   *  then not resized by hand. */
+  isFill?: boolean;
   /** The field itself: to focus it, or to write where its cursor is. */
   ref?: Ref<HTMLTextAreaElement>;
 }
@@ -19,6 +22,7 @@ function TextAreaFieldComponent({
   error,
   helperText,
   onChange,
+  isFill = false,
   ref,
   ...props
 }: TextAreaFieldProps) {
@@ -28,11 +32,15 @@ function TextAreaFieldComponent({
       label={label}
       errorText={error}
       helperText={error ? undefined : helperText}
+      flex={isFill ? "1" : undefined}
+      minH={isFill ? "0" : undefined}
     >
       <Textarea
         ref={ref}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        flex={isFill ? "1" : undefined}
+        resize={isFill ? "none" : undefined}
         {...props}
       />
     </Field>

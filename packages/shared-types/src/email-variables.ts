@@ -19,6 +19,14 @@ export interface EmailVariableContact {
   phone: string | null;
 }
 
+/** What a template or a campaign's copy says: one of the two bodies is set.
+ *  Both are required, so nothing is counted without its body by mistake. */
+export interface EmailVariableTemplate {
+  subject: string;
+  html: string | null;
+  text: string | null;
+}
+
 /** A variable of a template and how many recipients have nothing for it. */
 export interface EmailMissingVariableDTO {
   variable: EmailVariable;
@@ -29,7 +37,7 @@ export interface EmailMissingVariableDTO {
 
 /** Why the API refused a template's text (`EMAIL_TEMPLATE_VARIABLE_REFUSED`). */
 export interface EmailTemplateVariableRefusedDetails {
-  field: "subject" | "html";
+  field: "subject" | "html" | "text";
   /** `blank_subject`: only variables, and none has a fallback. */
   reason: "unknown" | "blank_subject";
   /** The unknown ones, or the pieces that do not close, as written. */
@@ -85,10 +93,12 @@ export function emailVariableValue(
 
 /** The variables of a text, each once, and whether all its uses have a
  *  fallback. */
-function usesOf(...texts: string[]): Map<EmailVariable, boolean> {
+function usesOf(
+  ...texts: (string | null | undefined)[]
+): Map<EmailVariable, boolean> {
   const uses = new Map<EmailVariable, boolean>();
   for (const text of texts) {
-    for (const [, name = "", fallback] of text.matchAll(tokens())) {
+    for (const [, name = "", fallback] of (text ?? "").matchAll(tokens())) {
       if (!isVariable(name)) continue;
       uses.set(name, (uses.get(name) ?? true) && Boolean(fallback?.trim()));
     }
@@ -96,11 +106,10 @@ function usesOf(...texts: string[]): Map<EmailVariable, boolean> {
   return uses;
 }
 
-export const emailVariablesOf = (template: {
-  subject: string;
-  html: string;
-}): EmailVariable[] => {
-  const uses = usesOf(template.subject, template.html);
+export const emailVariablesOf = (
+  template: EmailVariableTemplate,
+): EmailVariable[] => {
+  const uses = usesOf(template.subject, template.html, template.text);
   return EMAIL_VARIABLES.filter((variable) => uses.has(variable));
 };
 
@@ -119,12 +128,15 @@ export function emailVariableProblems(text: string): string[] {
   return [...problems].slice(0, 5);
 }
 
-/** What the template's subject and HTML cannot be saved with, or null. */
-export function emailTemplateRefusal(template: {
-  subject?: string | undefined;
-  html?: string | undefined;
-}): EmailTemplateVariableRefusedDetails | null {
-  for (const field of ["subject", "html"] as const) {
+/** What the template's subject and body cannot be saved with, or null. */
+export function emailTemplateRefusal(
+  template: {
+    [Field in keyof EmailVariableTemplate]?:
+      | EmailVariableTemplate[Field]
+      | undefined;
+  },
+): EmailTemplateVariableRefusedDetails | null {
+  for (const field of ["subject", "html", "text"] as const) {
     const variables = emailVariableProblems(template[field] ?? "");
     if (variables.length > 0) return { field, reason: "unknown", variables };
   }
@@ -237,12 +249,19 @@ export function renderEmailHtml(
   return rendered + fill(html.slice(end), contact, escapeHtml);
 }
 
+/** The text with the contact's data as it is: nothing is escaped, since
+ *  nothing reads it as HTML. */
+export const renderEmailText = (
+  text: string,
+  contact: EmailVariableContact,
+): string => fill(text, contact, (value) => value);
+
 /** For how many of `contacts` each variable of the template is empty. */
 export function missingEmailVariables(
-  template: { subject: string; html: string },
+  template: EmailVariableTemplate,
   contacts: readonly EmailVariableContact[],
 ): EmailMissingVariableDTO[] {
-  const uses = usesOf(template.subject, template.html);
+  const uses = usesOf(template.subject, template.html, template.text);
   return EMAIL_VARIABLES.flatMap((variable) => {
     const hasFallback = uses.get(variable);
     if (hasFallback === undefined) return [];

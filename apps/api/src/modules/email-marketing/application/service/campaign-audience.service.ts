@@ -56,5 +56,5 @@ export async function resolveAudience(
 /** What a campaign keeps of its template once it is scheduled or started. */
 export const copyOf = (template: EmailTemplate): EmailCampaignCopy => ({
   subject: template.subject,
-  html: template.html,
+  ...template.body,
 });

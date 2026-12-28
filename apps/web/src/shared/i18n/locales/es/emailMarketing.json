@@ -135,7 +135,7 @@
   "templates": {
     "new": "Nueva plantilla",
     "emptyTitle": "Aún no hay plantillas",
-    "emptyDescription": "Crea una plantilla pegando el HTML de tu e-mail o subiendo un archivo .html.",
+    "emptyDescription": "Escribe un correo en texto o pega el HTML de uno listo.",
     "loadError": "No se pudieron cargar las plantillas",
     "loadErrorDescription": "Inténtalo de nuevo en un momento.",
     "title": "Plantillas",
@@ -148,14 +148,14 @@
     "table": {
       "template": "Plantilla",
       "campaigns": "Campañas",
-      "updatedAt": "Editada el"
+      "updatedAt": "Editada el",
+      "format": "Formato"
     }
   },
   "editor": {
     "newTitle": "Nueva plantilla",
     "name": "Nombre",
     "subject": "Asunto",
-    "html": "HTML",
     "htmlHelper": "Los scripts, formularios e iframes se eliminan al guardar.",
     "upload": "Subir archivo .html",
     "preview": "Vista previa",
@@ -182,7 +182,8 @@
       "variables": {
         "unknown": "Variable desconocida: {{variables}}. Usa el botón Insertar variable.",
         "blank_subject": "El asunto queda vacío para quien no tiene ese dato ({{variables}}). Escribe algún texto o una alternativa."
-      }
+      },
+      "textTooLong": "El texto supera los 20.000 caracteres."
     },
     "sanitized": "Se quitaron partes del HTML que ejecutan código. La vista previa muestra lo que se enviará.",
     "config": "Configuración",
@@ -192,7 +193,21 @@
     "uploadShort": "Subir .html",
     "format": "Formatear",
     "moreActions": "Más acciones de la plantilla",
-    "view": "Ver como"
+    "view": "Ver como",
+    "formats": {
+      "HTML": "HTML",
+      "TEXT": "Texto"
+    },
+    "formatHelp": {
+      "HTML": "Con diseño, imágenes y botones.",
+      "TEXT": "Como un correo escrito a mano: sin diseño ni imágenes. Las aperturas no se miden."
+    },
+    "formatFixed": "El formato no cambia después de guardar.",
+    "textBody": "Texto del correo",
+    "textPlaceholder": "Hola, ¿qué tal?\n\nEscribe como le escribirías a una persona.",
+    "textHelper": "Sale tal como lo escribiste. Escribe los enlaces completos.",
+    "textCount": "{{used}} de {{max}}",
+    "formatLabel": "Formato"
   },
   "variables": {
     "insert": "Insertar variable",
@@ -214,7 +229,8 @@
       "fallback_other": "{{name}}: {{count}} contactos no lo tienen y reciben el texto alternativo.",
       "blank_one": "{{name}}: {{count}} contacto no lo tiene y recibe el correo con ese espacio en blanco.",
       "blank_other": "{{name}}: {{count}} contactos no lo tienen y reciben el correo con ese espacio en blanco."
-    }
+    },
+    "insertText": "Insertar variable en el texto"
   },
   "quota": {
     "resets": "vuelve a las {{time}}",
@@ -325,7 +341,8 @@
         "suppressed": "Bloqueados",
         "unsubscribed": "Dados de baja",
         "skipped": "Omitidos"
-      }
+      },
+      "notMeasured": "No medido"
     },
     "tabs": {
       "label": "Secciones de la campaña",
@@ -444,7 +461,8 @@
       "scheduled": "{{day}} a las {{time}}",
       "from": "De: {{name}} <{{email}}>",
       "preview": "Vista previa del e-mail",
-      "skipped": "Quien se dio de baja o está bloqueado queda fuera."
+      "skipped": "Quien se dio de baja o está bloqueado queda fuera.",
+      "replyTo": "Responder a: {{email}}"
     },
     "saveDraft": "Guardar borrador",
     "back": "Volver",
@@ -465,7 +483,10 @@
       "tooManyContacts": "Selecciona como máximo {{max}} contactos uno a uno, o usa \"Seleccionar todos\".",
       "schedule_invalid": "Indica la fecha y la hora.",
       "schedule_too_soon": "Programa para dentro de al menos 5 minutos.",
-      "schedule_too_far": "Programa para como máximo 90 días a partir de hoy."
-    }
+      "schedule_too_far": "Programa para como máximo 90 días a partir de hoy.",
+      "fromNameChars": "El nombre no puede tener < > \" ni saltos de línea.",
+      "replyToInvalid": "Ingresa un correo válido."
+    },
+    "senderHelper": "En blanco, la campaña usa el remitente de la conexión."
   }
 }

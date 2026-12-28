@@ -20,6 +20,7 @@ import type {
   InstagramInteractionDTO,
   AccountTemplateDTO,
   EmailCampaignMetricsDTO,
+  EmailTemplateDTO,
   MessageTemplateDTO,
   HistorySyncDTO,
   OfficialDeviceDTO,
@@ -312,6 +313,23 @@ export const makeCustomTemplate = ({
   })),
   ...overrides,
 });
+
+/** An e-mail template in HTML; pass the three of the body for a raw text one. */
+export const makeEmailTemplate = (
+  overrides: Partial<EmailTemplateDTO> = {},
+): EmailTemplateDTO =>
+  ({
+    id: "t-1",
+    name: "Boas-vindas",
+    subject: "Oi {{contato.primeiro_nome}}",
+    format: "HTML",
+    html: "<p>Oi </p>",
+    text: null,
+    campaignCount: 0,
+    createdAt: DATE,
+    updatedAt: DATE,
+    ...overrides,
+  }) as EmailTemplateDTO;
 
 /** A campaign's metrics: nothing sent yet, unless said. */
 export const makeEmailMetrics = (

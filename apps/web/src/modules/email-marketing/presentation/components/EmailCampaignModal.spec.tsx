@@ -38,6 +38,9 @@ const SENDING: EmailCampaignDetail = {
   templateId: "t1",
   templateName: "Promo",
   templateDeleted: false,
+  format: "HTML",
+  fromName: null,
+  replyTo: null,
   subject: "Só hoje",
   status: "SENDING",
   pausedReason: null,
@@ -191,6 +194,39 @@ describe("EmailCampaignModal", () => {
     expect(screen.getByText("Primeira vez")).toBeInTheDocument();
     expect(screen.getByText("Última vez")).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
+  });
+
+  describe("of a raw text campaign", () => {
+    const TEXT: EmailCampaignDetail = {
+      ...SENDING,
+      format: "TEXT",
+      fromName: "Ana, da Pingo",
+      replyTo: "ana@pingo.com",
+      metrics: makeEmailMetrics({ sent: 40, delivered: 38, opened: null, clicked: null }),
+    };
+    beforeEach(() => emailCampaigns.getById.mockResolvedValue(TEXT));
+
+    it("says that opens and clicks are not measured, never 0", async () => {
+      render();
+      expect(await screen.findAllByText("Não medido")).toHaveLength(2);
+      expect(screen.getByText("Texto")).toBeInTheDocument();
+      expect(screen.getByText("Ana, da Pingo")).toBeInTheDocument();
+      expect(screen.getByText("ana@pingo.com")).toBeInTheDocument();
+    });
+
+    it("offers no column and no filter of what it does not measure", async () => {
+      render();
+      await userEvent.click(await screen.findByRole("tab", { name: "Contatos" }));
+      expect(await screen.findByText("Enviado em")).toBeInTheDocument();
+      expect(screen.queryByText("Abriu")).not.toBeInTheDocument();
+      expect(screen.queryByText("Clicou")).not.toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", { name: /Filtrar destinatários/ }),
+      );
+      expect(await screen.findByText("Entregues")).toBeInTheDocument();
+      expect(screen.queryByText("Abriram")).not.toBeInTheDocument();
+      expect(screen.queryByText("Clicaram")).not.toBeInTheDocument();
+    });
   });
 
   it("keeps the campaign on screen while it closes", async () => {

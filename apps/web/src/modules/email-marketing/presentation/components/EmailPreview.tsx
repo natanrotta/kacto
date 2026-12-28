@@ -1,10 +1,7 @@
 import { memo, useMemo } from "react";
 import { Box, chakra } from "@chakra-ui/react";
-import {
-  renderEmailHtml,
-  withUnsubscribeFooter,
-  type EmailVariableContact,
-} from "@pingo/shared-types";
+import { renderEmailBody, type EmailVariableContact } from "@pingo/shared-types";
+import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 export type PreviewDevice = "desktop" | "mobile";
 
@@ -14,7 +11,7 @@ const WIDTH: Record<PreviewDevice, string> = {
 };
 
 interface EmailPreviewProps {
-  html: string;
+  body: EmailBody;
   /** Whose data fills the variables. */
   contact: EmailVariableContact;
   device?: PreviewDevice;
@@ -23,22 +20,24 @@ interface EmailPreviewProps {
 }
 
 /**
- * The e-mail as it is sent: the template's HTML with a contact's data and the
- * unsubscribe footer every campaign e-mail gets (its link leads nowhere
- * here), by the same functions the API sends with. It runs in a sandboxed frame with nothing allowed (no script,
- * no form, no navigation of the dashboard): what is pasted is not trusted.
+ * The e-mail as it is sent: the template's body with a contact's data and the
+ * unsubscribe line every campaign e-mail gets (its link leads nowhere here),
+ * by the same function the API sends with. HTML runs in a sandboxed frame with
+ * nothing allowed (no script, no form, no navigation of the dashboard): what
+ * is pasted is not trusted. Raw text is shown as text, breaks and all.
  */
 export const EmailPreview = memo(function EmailPreview({
-  html: templateHtml,
+  body,
   contact,
   device = "desktop",
   title,
   height = "640px",
 }: EmailPreviewProps) {
-  const html = useMemo(
-    () => withUnsubscribeFooter(renderEmailHtml(templateHtml, contact), "#"),
-    [templateHtml, contact],
+  const email = useMemo(
+    () => renderEmailBody(body, contact, null),
+    [body, contact],
   );
+  const isText = "text" in email;
 
   return (
     <Box
@@ -46,21 +45,41 @@ export const EmailPreview = memo(function EmailPreview({
       maxW="full"
       mx="auto"
       h={height}
-      bg="white"
+      bg={isText ? "bg.surface" : "white"}
       borderWidth="1px"
       borderColor="border.subtle"
       borderRadius="lg"
       overflow="hidden"
     >
-      <chakra.iframe
-        title={title}
-        sandbox=""
-        srcDoc={html}
-        w="full"
-        h="full"
-        border="0"
-        data-cy="email-preview"
-      />
+      {isText ? (
+        <Box
+          role="document"
+          aria-label={title}
+          tabIndex={0}
+          h="full"
+          overflowY="auto"
+          px="5"
+          py="4"
+          fontSize="sm"
+          lineHeight="1.6"
+          color="text.primary"
+          whiteSpace="pre-wrap"
+          overflowWrap="anywhere"
+          data-cy="email-preview"
+        >
+          {email.text}
+        </Box>
+      ) : (
+        <chakra.iframe
+          title={title}
+          sandbox=""
+          srcDoc={email.html}
+          w="full"
+          h="full"
+          border="0"
+          data-cy="email-preview"
+        />
+      )}
     </Box>
   );
 });

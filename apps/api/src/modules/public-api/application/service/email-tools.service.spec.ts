@@ -65,6 +65,8 @@ describe("EMAIL_TOOLS", () => {
     await world.email.campaigns.create("other", {
       name: "De outra conta",
       templateId: world.email.template.id,
+      fromName: null,
+      replyTo: null,
       status: "DRAFT",
       copy: null,
       scheduledAt: null,
@@ -160,6 +162,8 @@ describe("EMAIL_TOOLS", () => {
     const foreign = await world.email.campaigns.create("other", {
       name: "De outra conta",
       templateId: world.email.template.id,
+      fromName: null,
+      replyTo: null,
       status: "DRAFT",
       copy: null,
       scheduledAt: null,
@@ -188,6 +192,7 @@ describe("EMAIL_TOOLS", () => {
         id: expect.any(String),
         name: "Convite",
         subject: "Venha, {{contato.primeiro_nome | 'você'}}",
+        format: "HTML",
         variables: ["contato.primeiro_nome"],
         campaignCount: 0,
         updatedAt: expect.any(String),
@@ -196,8 +201,40 @@ describe("EMAIL_TOOLS", () => {
     ]);
   });
 
+  it("tells the format, and that a raw text campaign does not measure opens", async () => {
+    const { id: templateId } = world.email.templates.seed({
+      accountId: ACCOUNT,
+      name: "Texto",
+      format: "TEXT",
+      html: null,
+      text: "segredo-do-texto {{contato.nome}}",
+    });
+    const { id } = await world.email.campaign({ templateId, action: "start" });
+
+    const templates = await call("email_templates_list");
+    expect(textOf(templates)).not.toContain("segredo-do-texto");
+    expect(dataOf<object[]>(templates)).toContainEqual(
+      expect.objectContaining({
+        id: templateId,
+        format: "TEXT",
+        variables: ["contato.nome"],
+      }),
+    );
+    const [listed] = dataOf<object[]>(await call("email_campaigns_list"));
+    expect(listed).toMatchObject({ format: "TEXT", opened: null });
+    expect(
+      dataOf<{ campaign: object }>(
+        await call("email_campaigns_get", { campaignId: id }),
+      ).campaign,
+    ).toMatchObject({ format: "TEXT", metrics: { opened: null } });
+  });
+
   it("never answers with anything of the e-mail connection", async () => {
-    const { id } = await world.email.campaign({ action: "start" });
+    const { id } = await world.email.campaign({
+      action: "start",
+      fromName: "Bia",
+      replyTo: "bia@cuidda.digital",
+    });
     const paused = await world.email.campaign({ action: "start" });
     await world.email.campaigns.transition(ACCOUNT, paused.id, {
       from: ["SENDING"],

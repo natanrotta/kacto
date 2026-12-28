@@ -220,6 +220,8 @@
       "campaign": "Campanha",
       "template": "Template",
       "subject": "Assunto",
+      "fromName": "Nome do remetente",
+      "replyTo": "Responder para",
       "status": "Situação",
       "recipients": "Destinatários",
       "audience": "Público",

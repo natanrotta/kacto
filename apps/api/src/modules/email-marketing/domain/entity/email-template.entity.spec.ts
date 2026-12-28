@@ -6,10 +6,22 @@ describe("EmailTemplate", () => {
       id: "template-1",
       name: "Convite",
       subject: "Oi, tudo bem?",
+      format: "HTML",
+      text: null,
       html: '<p>Oi</p><a href="https://cuidda.digital/agenda">Agendar</a>',
       campaignCount: 2,
       createdAt: "2026-01-01T12:00:00.000Z",
       updatedAt: "2026-01-02T12:00:00.000Z",
     });
+  });
+
+  it("has the body of its format, and nothing else in it", () => {
+    const template = makeEmailTemplate({
+      format: "TEXT",
+      html: null,
+      text: "Oi",
+    });
+    expect(template.body).toEqual({ format: "TEXT", html: null, text: "Oi" });
+    expect(template.toJSON()).toMatchObject(template.body);
   });
 });

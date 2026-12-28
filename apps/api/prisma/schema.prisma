@@ -1680,16 +1680,24 @@ model email_webhook_event {
   @@map("email_webhook_event")
 }
 
-/// An HTML e-mail (name, subject and HTML, sent as it is), sanitized when
-/// saved. Soft-deleted.
+enum email_format {
+  HTML
+  TEXT
+}
+
+/// An e-mail in HTML (sanitized when saved) or in raw text. `format` never
+/// changes. Not modeled by Prisma: the CHECK `email_template_body_chk` (it
+/// has the body of its format, and only that one). Soft-deleted.
 model email_template {
-  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  id         String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
   subject    String
-  html       String
-  created_at DateTime  @default(now())
-  updated_at DateTime  @default(now()) @updatedAt
+  format     email_format @default(HTML)
+  html       String?
+  text       String?
+  created_at DateTime     @default(now())
+  updated_at DateTime     @default(now()) @updatedAt
   deleted_at DateTime?
 
   account   account          @relation(fields: [account_id], references: [id], onDelete: Cascade)
@@ -1743,13 +1751,14 @@ model email_suppression {
   @@map("email_suppression")
 }
 
-/// A template sent to contacts. `subject` and `html` are copied from the
-/// template when it is scheduled or started, so editing or deleting the
-/// template never changes it. Not modeled by Prisma (hand-written in
+/// A template sent to contacts. `subject` and the body (`html` or `text`, as
+/// the template's `format`) are copied from the template when it is scheduled
+/// or started, so editing or deleting the template never changes it.
+/// `from_name` and `reply_to` are its own; null, the connection's. Not modeled by Prisma (hand-written in
 /// `email_campaigns`): `email_campaign_scheduled_idx` on `scheduled_at` where
 /// SCHEDULED; the CHECKs `email_campaign_scheduled_chk` (SCHEDULED has
-/// `scheduled_at`) and `email_campaign_copy_chk` (out of DRAFT, but CANCELED,
-/// it has its copy: `subject` and `html`). A statement that writes it, or its
+/// `scheduled_at`) and `email_campaign_copy_chk` (never two bodies; out of
+/// DRAFT, but CANCELED, it has its copy: `subject` and one body). A statement that writes it, or its
 /// recipients, tells the live stream once per campaign
 /// (`email_campaign.updated`, migration `email_campaigns_v2`).
 model email_campaign {
@@ -1759,6 +1768,9 @@ model email_campaign {
   template_id   String
   subject       String?
   html          String?
+  text          String?
+  from_name     String?
+  reply_to      String?
   status        email_campaign_status @default(DRAFT)
   paused_reason String?
   scheduled_at  DateTime?

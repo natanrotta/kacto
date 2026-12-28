@@ -135,7 +135,7 @@
   "templates": {
     "new": "New template",
     "emptyTitle": "No templates yet",
-    "emptyDescription": "Create a template by pasting your e-mail's HTML or uploading an .html file.",
+    "emptyDescription": "Write an e-mail in text or paste the HTML of one that is ready.",
     "loadError": "Could not load the templates",
     "loadErrorDescription": "Try again in a moment.",
     "title": "Templates",
@@ -148,14 +148,14 @@
     "table": {
       "template": "Template",
       "campaigns": "Campaigns",
-      "updatedAt": "Edited on"
+      "updatedAt": "Edited on",
+      "format": "Format"
     }
   },
   "editor": {
     "newTitle": "New template",
     "name": "Name",
     "subject": "Subject",
-    "html": "HTML",
     "htmlHelper": "Scripts, forms and iframes are removed on save.",
     "upload": "Upload .html file",
     "preview": "Preview",
@@ -182,7 +182,8 @@
       "variables": {
         "unknown": "Unknown variable: {{variables}}. Use the Insert variable button.",
         "blank_subject": "The subject is empty for whoever does not have this ({{variables}}). Write some text or an alternative."
-      }
+      },
+      "textTooLong": "The text is longer than 20,000 characters."
     },
     "sanitized": "Parts of the HTML that run code were removed. The preview shows what will be sent.",
     "config": "Settings",
@@ -192,7 +193,21 @@
     "uploadShort": "Upload .html",
     "format": "Format",
     "moreActions": "More template actions",
-    "view": "View as"
+    "view": "View as",
+    "formats": {
+      "HTML": "HTML",
+      "TEXT": "Text"
+    },
+    "formatHelp": {
+      "HTML": "With a layout, images and buttons.",
+      "TEXT": "Like an e-mail written by hand: no layout and no images. Opens are not measured."
+    },
+    "formatFixed": "The format does not change after you save.",
+    "textBody": "E-mail text",
+    "textPlaceholder": "Hi, how are you?\n\nWrite as you would write to one person.",
+    "textHelper": "It goes out as you typed it. Write links in full.",
+    "textCount": "{{used}} of {{max}}",
+    "formatLabel": "Format"
   },
   "variables": {
     "insert": "Insert variable",
@@ -214,7 +229,8 @@
       "fallback_other": "{{name}}: {{count}} contacts have none and get the alternative text.",
       "blank_one": "{{name}}: {{count}} contact has none and gets the e-mail with a blank in its place.",
       "blank_other": "{{name}}: {{count}} contacts have none and get the e-mail with a blank in its place."
-    }
+    },
+    "insertText": "Insert variable in the text"
   },
   "quota": {
     "resets": "resets at {{time}}",
@@ -325,7 +341,8 @@
         "suppressed": "Suppressed",
         "unsubscribed": "Unsubscribed",
         "skipped": "Skipped"
-      }
+      },
+      "notMeasured": "Not measured"
     },
     "tabs": {
       "label": "Campaign sections",
@@ -444,7 +461,8 @@
       "scheduled": "{{day}} at {{time}}",
       "from": "From: {{name}} <{{email}}>",
       "preview": "E-mail preview",
-      "skipped": "Unsubscribed or blocked contacts are left out."
+      "skipped": "Unsubscribed or blocked contacts are left out.",
+      "replyTo": "Reply to: {{email}}"
     },
     "saveDraft": "Save draft",
     "back": "Back",
@@ -465,7 +483,10 @@
       "tooManyContacts": "Select at most {{max}} contacts one by one, or use \"Select all\".",
       "schedule_invalid": "Enter the date and time.",
       "schedule_too_soon": "Schedule at least 5 minutes from now.",
-      "schedule_too_far": "Schedule at most 90 days from today."
-    }
+      "schedule_too_far": "Schedule at most 90 days from today.",
+      "fromNameChars": "The name cannot have < > \" or a line break.",
+      "replyToInvalid": "Enter a valid e-mail."
+    },
+    "senderHelper": "Left blank, the campaign uses the connection's sender."
   }
 }

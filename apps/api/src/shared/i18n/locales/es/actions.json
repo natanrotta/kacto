@@ -220,6 +220,8 @@
       "campaign": "Campaña",
       "template": "Plantilla",
       "subject": "Asunto",
+      "fromName": "Nombre del remitente",
+      "replyTo": "Responder a",
       "status": "Estado",
       "recipients": "Destinatarios",
       "audience": "Público",

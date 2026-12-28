@@ -3,13 +3,14 @@ import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { renderEmailSubject } from "@pingo/shared-types";
 import type { Contact } from "@/modules/contacts";
+import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailPreview, type PreviewDevice } from "./EmailPreview";
 import { PreviewContactSelect } from "./PreviewContactSelect";
 import { useMyEmailData } from "@/modules/email-marketing/presentation/hooks/useMyEmailData";
 
 interface EmailTemplatePreviewProps {
   subject: string;
-  html: string;
+  body: EmailBody;
   device: PreviewDevice;
   /** Whose data it shows; `null` for the member's own. */
   contact: Contact | null;
@@ -19,7 +20,7 @@ interface EmailTemplatePreviewProps {
 /** The subject and the e-mail as one person gets them. */
 export const EmailTemplatePreview = memo(function EmailTemplatePreview({
   subject,
-  html,
+  body,
   device,
   contact,
   onContactChange,
@@ -49,7 +50,7 @@ export const EmailTemplatePreview = memo(function EmailTemplatePreview({
         <PreviewContactSelect value={contact} onChange={onContactChange} />
       </Flex>
       <EmailPreview
-        html={html}
+        body={body}
         contact={person}
         device={device}
         title={t("editor.previewTitle")}

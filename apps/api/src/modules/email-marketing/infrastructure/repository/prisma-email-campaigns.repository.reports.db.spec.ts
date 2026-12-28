@@ -25,7 +25,9 @@ describe.skipIf(noTestDatabase)(
       const template = await templates.create(account, {
         name: `T ${randomUUID()}`,
         subject: "Oi",
+        format: "HTML",
         html: "<p>Oi</p>",
+        text: null,
       });
       const people = [];
       for (let i = 0; i < recipients; i++) {
@@ -38,8 +40,12 @@ describe.skipIf(noTestDatabase)(
       const data: CreateEmailCampaignData = {
         name,
         templateId: template.id,
+        fromName: null,
+        replyTo: null,
         status: startedAt ? "SENDING" : "DRAFT",
-        copy: startedAt ? { subject: "Oi", html: "<p>Oi</p>" } : null,
+        copy: startedAt
+          ? { subject: "Oi", format: "HTML", html: "<p>Oi</p>", text: null }
+          : null,
         scheduledAt: null,
         startedAt,
         recipients: people,

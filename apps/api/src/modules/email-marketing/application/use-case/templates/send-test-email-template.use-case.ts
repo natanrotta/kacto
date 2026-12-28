@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { inject, injectable } from "tsyringe";
 import {
-  renderEmailHtml,
+  renderEmailBody,
   renderEmailSubject,
-  withUnsubscribeFooter,
   type EmailTestSendDTO,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -68,10 +67,6 @@ export class SendTestEmailTemplateUseCase {
     // As the person sees it, with the member's own data and a footer whose
     // link leads nowhere: a test has no recipient to unsubscribe.
     const member = { name: user.name, email: user.email, phone: null };
-    const html = withUnsubscribeFooter(
-      renderEmailHtml(template.html, member),
-      "#",
-    );
     const { id } = await markInvalidOnRefusal(this.connections, accountId, () =>
       this.provider.send(apiKey, {
         fromName: connection.fromName,
@@ -79,7 +74,7 @@ export class SendTestEmailTemplateUseCase {
         to: user.email,
         replyTo: connection.replyTo,
         subject: `[Teste] ${renderEmailSubject(template.subject, member)}`,
-        html,
+        ...renderEmailBody(template.body, member, null),
         tags: { pingo_kind: "test", pingo_template: template.id },
         idempotencyKey: randomUUID(),
       }),

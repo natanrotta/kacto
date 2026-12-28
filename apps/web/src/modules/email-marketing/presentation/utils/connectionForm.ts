@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   ErrorCodes,
   type ValidationErrorDetails,
@@ -21,7 +22,22 @@ export type ConnectionField = keyof ConnectionDraft;
  *  message, already translated). */
 export type ConnectionErrors = Partial<Record<ConnectionField, string>>;
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The API's own rule: a looser one would only fail once it is sent. */
+const isEmail = (value: string) =>
+  z.string().email().max(254).safeParse(value.trim()).success;
+
+/** What the `From` header cannot take of a name, or `undefined`. */
+export const fromNameProblem = (name: string): string | undefined =>
+  // eslint-disable-next-line no-control-regex -- refusing them is the point
+  /[<>"\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(name)
+    ? "connection.errors.fromNameChars"
+    : undefined;
+
+/** Of an optional reply-to; blank is none. */
+export const replyToProblem = (replyTo: string): string | undefined =>
+  replyTo.trim() && !isEmail(replyTo)
+    ? "connection.errors.email"
+    : undefined;
 
 /** What the form can tell before asking MillionSend (the API checks it
  *  again). `withKey` is false while only the sender changes. */
@@ -34,15 +50,15 @@ export function validateConnection(
     errors.apiKey = "connection.errors.apiKey";
   }
   if (!draft.fromName.trim()) errors.fromName = "connection.errors.fromName";
-  else if (/[<>"\r\n]/.test(draft.fromName)) {
-    errors.fromName = "connection.errors.fromNameChars";
+  else {
+    const problem = fromNameProblem(draft.fromName);
+    if (problem) errors.fromName = problem;
   }
-  if (!EMAIL.test(draft.fromEmail.trim())) {
+  if (!isEmail(draft.fromEmail)) {
     errors.fromEmail = "connection.errors.email";
   }
-  if (draft.replyTo.trim() && !EMAIL.test(draft.replyTo.trim())) {
-    errors.replyTo = "connection.errors.email";
-  }
+  const replyTo = replyToProblem(draft.replyTo);
+  if (replyTo) errors.replyTo = replyTo;
   return errors;
 }
 

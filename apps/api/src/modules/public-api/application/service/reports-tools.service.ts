@@ -253,7 +253,7 @@ export const REPORTS_TOOLS: WhatsAppTool[] = [
     hints: READS,
     output: reportsEmailCampaignsOutput,
     title: "E-mail campaign results",
-    description: `The results of the e-mail campaigns whose send started in the period: for each one and in total, the audience, sent, delivered, opened, clicked, bounced, complained (spam), failed, suppressed, unsubscribed and skipped, with the rates (delivered of sent; opened and clicked of delivered). The numbers are each campaign's as they are now. At most ${MAX_REPORT_DAYS} days and 100 campaigns per page, newest first. When totalsScope is page, pass nextCursor as cursor with the same dates until null. Sum counts across pages and recompute rates from counts, never average percentages.`,
+    description: `The results of the e-mail campaigns whose send started in the period: for each one and in total, the audience, sent, delivered, opened, clicked, bounced, complained (spam), failed, suppressed, unsubscribed and skipped, with the rates (delivered of sent; opened and clicked of delivered). Null is not measured: raw text campaigns do not tell opens, and their clicks only once there is one. In the totals, opened, clicked and their rates are of the HTML campaigns only. The numbers are each campaign's as they are now. At most ${MAX_REPORT_DAYS} days and 100 campaigns per page, newest first. When totalsScope is page, pass nextCursor as cursor with the same dates until null. Sum counts across pages and recompute rates from counts (opens and clicks over the delivered of the HTML campaigns), never average percentages.`,
     properties: {
       from: FROM,
       to: TO,

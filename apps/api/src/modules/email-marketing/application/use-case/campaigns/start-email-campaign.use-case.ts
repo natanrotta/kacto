@@ -57,9 +57,13 @@ export class StartEmailCampaignUseCase {
       origin,
       startedAt: now,
       scheduledAt: null,
-      ...(copy ? { copy } : {}),
+      ...(copy ? { copy, templateId: campaign.templateId } : {}),
     });
-    if (!started) throw emailCampaignInvalidState(campaign.status);
+    if (!started) {
+      // It was moved, or its template changed, in the meantime.
+      const { status } = await loadCampaign(this.campaigns, accountId, id);
+      throw emailCampaignInvalidState(status);
+    }
     await this.sendQueue.sendFor(accountId);
     return (await loadCampaign(this.campaigns, accountId, id)).toJSON();
   }

@@ -153,6 +153,9 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
                       {template.subject}
                     </Text>
                   </Box>
+                  <Text fontSize="xs" color="text.muted" flexShrink={0}>
+                    {t(`editor.formats.${template.format}`)}
+                  </Text>
                   {isSelected ? (
                     <Icon boxSize="4" color="text.brand" aria-hidden>
                       <FiCheck />

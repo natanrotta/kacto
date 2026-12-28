@@ -6,7 +6,10 @@ import {
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { PreviewEmailAudienceDTO } from "@modules/email-marketing/application/dto/email-campaign.dto";
-import { resolveAudience } from "@modules/email-marketing/application/service/campaign-audience.service";
+import {
+  copyOf,
+  resolveAudience,
+} from "@modules/email-marketing/application/service/campaign-audience.service";
 import { loadTemplate } from "@modules/email-marketing/application/service/campaign-lookup.service";
 import type { IEmailAudience } from "@modules/email-marketing/domain/provider/email-audience.interface";
 import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";
@@ -62,7 +65,7 @@ export class PreviewEmailAudienceUseCase {
           )
         : null,
       missingVariables: template
-        ? missingEmailVariables(template, resolved.contacts)
+        ? missingEmailVariables(copyOf(template), resolved.contacts)
         : [],
     };
   }

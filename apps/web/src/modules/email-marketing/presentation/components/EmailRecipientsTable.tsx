@@ -92,8 +92,17 @@ export function EmailRecipientsTable({
         : undefined,
     );
 
+  // What the campaign does not measure (the opens of raw text) is neither a
+  // column nor a filter.
+  const hasOpens = campaign.metrics.opened !== null;
+  const hasClicks = campaign.metrics.clicked !== null;
+  const events = EMAIL_RECIPIENT_EVENT_TYPES.filter(
+    (type) =>
+      (type !== "OPENED" || hasOpens) && (type !== "CLICKED" || hasClicks),
+  );
   const columns = useRecipientColumns(
     filter !== ALL && isRecipientEvent(filter) ? filter : null,
+    { hasOpens, hasClicks },
   );
 
   // The list scrolls between the filters and the pages, which stay at the
@@ -123,7 +132,7 @@ export function EmailRecipientsTable({
             portalled={false}
             options={[
               { value: ALL, label: t("recipients.all") },
-              ...EMAIL_RECIPIENT_EVENT_TYPES.map((value) => ({
+              ...events.map((value) => ({
                 value,
                 tone: RECIPIENT_TONES[value],
                 label: t(`recipients.events.${value}`),

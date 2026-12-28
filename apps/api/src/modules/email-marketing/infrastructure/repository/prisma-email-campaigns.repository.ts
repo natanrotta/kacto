@@ -14,6 +14,7 @@ import { retryDeadlock } from "@core/database/transaction";
 import { Prisma } from "@generated/prisma/client";
 import { emailCampaignInvalidState } from "@modules/email-marketing/application/service/email-errors";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
+import { campaignCopyOf } from "./campaign-copy";
 import { tellCampaigns } from "./campaign-events";
 import { likeLiteral } from "@shared/util/search-terms";
 import {
@@ -36,7 +37,7 @@ import type {
 } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";
 
 const include = {
-  template: { select: { name: true, deleted_at: true } },
+  template: { select: { name: true, format: true, deleted_at: true } },
 } satisfies Prisma.email_campaignInclude;
 
 type CampaignRow = Prisma.email_campaignGetPayload<{ include: typeof include }>;
@@ -50,6 +51,7 @@ const WRITE_TX = { maxWait: 10_000, timeout: 60_000 } as const;
 const copyColumns = (copy: EmailCampaignCopy | null) => ({
   subject: copy?.subject ?? null,
   html: copy?.html ?? null,
+  text: copy?.text ?? null,
 });
 
 @injectable()
@@ -59,6 +61,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
     counts = emptyCampaignCounts(),
     tally = emptyCampaignTally(),
   ): EmailCampaign {
+    const copy = campaignCopyOf(row);
     return new EmailCampaign({
       id: row.id,
       accountId: row.account_id,
@@ -66,13 +69,11 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
       templateId: row.template_id,
       templateName: row.template.name,
       templateDeleted: row.template.deleted_at !== null,
-      copy:
-        row.subject !== null && row.html !== null
-          ? {
-              subject: row.subject,
-              html: row.html,
-            }
-          : null,
+      // Once it has a copy, what it sends is the copy.
+      format: copy?.format ?? row.template.format,
+      fromName: row.from_name,
+      replyTo: row.reply_to,
+      copy,
       status: row.status,
       pausedReason: row.paused_reason as EmailCampaignPauseReason | null,
       scheduledAt: row.scheduled_at,
@@ -193,6 +194,8 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
               account_id: accountId,
               name: data.name,
               template_id: data.templateId,
+              from_name: data.fromName,
+              reply_to: data.replyTo,
               ...copyColumns(data.copy),
               status: data.status,
               scheduled_at: data.scheduledAt,
@@ -234,6 +237,8 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
             data: {
               name: changes.name,
               template_id: changes.templateId,
+              from_name: changes.fromName,
+              reply_to: changes.replyTo,
               ...(changes.copy ? copyColumns(changes.copy) : {}),
             },
           });
@@ -262,7 +267,12 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
     try {
       return await prisma.$transaction(async (tx) => {
         const moved = await tx.email_campaign.updateManyAndReturn({
-          where: { id, account_id: accountId, status: { in: t.from } },
+          where: {
+            id,
+            account_id: accountId,
+            status: { in: t.from },
+            template_id: t.templateId,
+          },
           data: {
             status: t.to,
             ...(t.copy !== undefined ? copyColumns(t.copy) : {}),

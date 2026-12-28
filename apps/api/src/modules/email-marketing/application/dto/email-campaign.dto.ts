@@ -7,6 +7,7 @@ import {
   EMAIL_RECIPIENT_STATUSES,
   TAG_MATCHES,
 } from "@pingo/shared-types";
+import { emailField, fromNameField } from "./email-connection.dto";
 import { ContactCampaignFilterSchema } from "@modules/contacts/application/dto/contact.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
@@ -48,10 +49,18 @@ export const EmailAudienceSchema = z.discriminatedUnion("kind", [
 
 export type EmailAudience = z.infer<typeof EmailAudienceSchema>;
 
+/** Who the campaign says it is from, at the connection's address; `null` is
+ *  the connection's. */
+const senderFields = {
+  fromName: fromNameField.nullable().optional(),
+  replyTo: emailField.nullable().optional(),
+};
+
 export const CreateEmailCampaignDTOSchema = z
   .object({
     name: nameField,
     templateId: z.string().uuid(),
+    ...senderFields,
     audience: EmailAudienceSchema,
     action: z.enum(EMAIL_CAMPAIGN_ACTIONS),
     scheduledAt: instantField.optional(),
@@ -70,6 +79,7 @@ export const UpdateEmailCampaignDTOSchema = z
   .object({
     name: nameField.optional(),
     templateId: z.string().uuid().optional(),
+    ...senderFields,
     audience: EmailAudienceSchema.optional(),
   })
   .strict();

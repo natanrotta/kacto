@@ -27,6 +27,18 @@ describe("UpdateEmailCampaignUseCase", () => {
     expect(updated).toMatchObject({ name: "Nova", counts: { total: 1 } });
   });
 
+  it("changes the sender only when it is given, and null clears it", async () => {
+    const { sut, campaign, audience } = setup();
+    audience.add(1);
+    const own = { fromName: "Bia", replyTo: "bia@cuidda.digital" };
+    const { id } = await campaign(own);
+    expect(await sut.execute(ACCOUNT, id, { name: "Nova" })).toMatchObject(own);
+    expect(await sut.execute(ACCOUNT, id, { replyTo: null })).toMatchObject({
+      fromName: "Bia",
+      replyTo: null,
+    });
+  });
+
   it("re-copies a scheduled campaign's template when it changes", async () => {
     const { sut, campaign, audience, templates } = setup();
     audience.add(1);
@@ -65,6 +77,32 @@ describe("UpdateEmailCampaignUseCase", () => {
       statusCode: 409,
       code: "EMAIL_CAMPAIGN_INVALID_STATE",
     });
+  });
+
+  it("keeps a campaign scheduled while it was edited with the copy it took", async () => {
+    const { sut, campaign, campaigns, audience, templates } = setup();
+    audience.add(1);
+    const draft = await campaign();
+    const other = templates.seed({ accountId: ACCOUNT, subject: "Outro" });
+    const find = templates.findById.bind(templates);
+    vi.spyOn(templates, "findById").mockImplementationOnce(async (...args) => {
+      await campaigns.transition(ACCOUNT, draft.id, {
+        from: ["DRAFT"],
+        to: "SCHEDULED",
+        scheduledAt: new Date(IN_AN_HOUR),
+        copy: { subject: "Oi", format: "HTML", html: "<p>Oi</p>", text: null },
+      });
+      return find(...args);
+    });
+    await expect(
+      sut.execute(ACCOUNT, draft.id, { templateId: other.id }),
+    ).rejects.toMatchObject({
+      code: "EMAIL_CAMPAIGN_INVALID_STATE",
+      details: { status: "SCHEDULED" },
+    });
+    const kept = await campaigns.findById(ACCOUNT, draft.id);
+    expect(kept?.toJSON()).toMatchObject({ subject: "Oi" });
+    expect(kept?.toJSON().templateId).not.toBe(other.id);
   });
 
   it("does not see another account's campaign (404)", async () => {
