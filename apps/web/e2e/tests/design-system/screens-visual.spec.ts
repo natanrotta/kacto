@@ -11,6 +11,7 @@ import {
   DEVICES,
   USER,
   mockApiSettings,
+  mockHome,
   mockInbox,
   mockVisualData,
 } from "./screens-data";
@@ -54,6 +55,24 @@ for (const scheme of SCHEMES) {
     test.use({ colorScheme: scheme, viewport: DESKTOP });
 
     test.beforeEach(async ({ page }) => mockVisualData(page));
+
+    test("Home shows the account overview and daily message totals", async ({
+      page,
+    }) => {
+      await mockHome(page);
+      await page.goto("/");
+      const chart = page.getByRole("group", { name: "Mensagens por dia" });
+      await expect(chart).toBeVisible();
+      await waitForSettledUi(page);
+      await expect(page).toHaveScreenshot(`home-${scheme}.png`);
+      const bars = chart.getByRole("img");
+      await bars.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(bars.nth(1)).toBeFocused();
+      await expect(bars.nth(1)).toHaveAccessibleName(
+        /40 recebidas e 24 enviadas/,
+      );
+    });
 
     test("the device list matches its baseline", async ({ page }) => {
       const list = new DevicesListPage(page);

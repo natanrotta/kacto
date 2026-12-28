@@ -35,3 +35,4 @@ export * from "./agent-queue.js";
 export * from "./features.js";
 export * from "./bulk.js";
 export * from "./knowledge.js";
+export * from "./home.js";

@@ -76,6 +76,7 @@ import {
   Grid,
   Headphones,
   Heart,
+  House,
   Image,
   Inbox,
   KeyRound,
@@ -227,6 +228,7 @@ export const FiFilter = lucide(Filter, "FiFilter");
 export const FiFlask = lucide(FlaskConical, "FiFlask");
 export const FiGrid = lucide(Grid, "FiGrid");
 export const FiHeadphones = lucide(Headphones, "FiHeadphones");
+export const FiHome = lucide(House, "FiHome");
 export const FiHeart = lucide(Heart, "FiHeart");
 export const FiHelpCircle = lucide(CircleHelp, "FiHelpCircle");
 export const FiImage = lucide(Image, "FiImage");

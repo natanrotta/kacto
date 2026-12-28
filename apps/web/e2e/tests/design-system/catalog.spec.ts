@@ -56,7 +56,7 @@ test("finds an example, edits it, compares themes and reads actual module usage 
   ).toBeVisible();
   await expect(main.locator("pre")).toContainText("buttonRecipe");
   await page.getByRole("link", { name: "Voltar ao Pingo" }).click();
-  await expect(page).toHaveURL(/\/devices$/);
+  await expect(page).toHaveURL("/");
 });
 
 test("uses the catalog drawer at phone width and recovers from an invalid link", async ({
@@ -161,11 +161,11 @@ test("returns to the app from the guide logo and the mobile brand text", async (
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/styleguide/fundamentos/colors");
   await brand.locator("img").click();
-  await expect(page).toHaveURL(/\/devices$/);
+  await expect(page).toHaveURL("/");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/styleguide");
   await page.getByRole("button", { name: "Biblioteca" }).click();
   await brand.getByText("Pingo", { exact: true }).click();
-  await expect(page).toHaveURL(/\/devices$/);
+  await expect(page).toHaveURL("/");
 });

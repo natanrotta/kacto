@@ -103,6 +103,10 @@ const DeviceSandbox = lazyWithRetry(() =>
 const renderDeviceSandbox = (device: Device) => (
   <DeviceSandbox key={device.id} device={device} />
 );
+const loadHomePage = () => import("@/modules/home");
+const HomePage = lazyWithRetry(() =>
+  loadHomePage().then((m) => ({ default: m.HomePage })),
+);
 const loadInboxPage = () =>
   import("@/modules/conversations/presentation/pages/InboxPage");
 const InboxPage = lazyWithRetry(() =>
@@ -133,6 +137,7 @@ const PipelinePage = lazyWithRetry(() =>
 // The screens behind the session, loaded once the shell is idle: the first
 // switch to each one then waits on no download.
 const PROTECTED_PAGES = [
+  loadHomePage,
   loadInboxPage,
   loadContactsPage,
   loadPipelinePage,
@@ -308,10 +313,7 @@ export function AppRouter() {
       {/* Protected routes share a single AppShell via the layout route below.
           This avoids remounting the shell / sidebar on every navigation. */}
       <Route element={<ProtectedLayout />}>
-        <Route
-          path="/"
-          element={<Navigate to={ROUTE_PATHS.devices} replace />}
-        />
+        <Route path={ROUTE_PATHS.home} element={<HomePage />} />
 
         <Route path={ROUTE_PATHS.devices} element={<DevicesListPage />} />
         <Route

@@ -1,6 +1,7 @@
 import { matchPath } from "react-router-dom";
 import {
   FiFileText,
+  FiHome,
   FiKanban,
   FiLayers,
   FiMail,
@@ -14,6 +15,7 @@ import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 export interface NavigationItem {
   id:
+    | "home"
     | "inbox"
     | "contacts"
     | "pipeline"
@@ -37,6 +39,12 @@ export type NavigationCounts = Partial<Record<NavigationItem["id"], number>>;
  *  account menu; the Sandbox is a tab of each device. */
 export const navigationItems: NavigationItem[] = [
   {
+    id: "home",
+    labelKey: "nav.home",
+    to: ROUTE_PATHS.home,
+    icon: FiHome,
+  },
+  {
     id: "inbox",
     labelKey: "nav.inbox",
     to: ROUTE_PATHS.inbox,
@@ -52,7 +60,7 @@ export const navigationItems: NavigationItem[] = [
   {
     id: "pipeline",
     labelKey: "nav.pipeline",
-    to: "/pipeline",
+    to: ROUTE_PATHS.pipelineBoard,
     icon: FiKanban,
   },
   {
@@ -99,7 +107,8 @@ export function activeNavigationIndex(
   items = navigationItems,
 ): number {
   return items.findIndex(
-    ({ to }) => matchPath({ path: to, end: false }, pathname) !== null,
+    ({ to }) =>
+      matchPath({ path: to, end: to === ROUTE_PATHS.home }, pathname) !== null,
   );
 }
 
@@ -118,7 +127,9 @@ export function navigationFor(
   return account
     ? navigationItems.filter(
         ({ id }) =>
-          id === "styleguide" || account.features.includes(required[id]),
+          id === "home" ||
+          id === "styleguide" ||
+          account.features.includes(required[id]),
       )
     : navigationItems;
 }

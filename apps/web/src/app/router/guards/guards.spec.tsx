@@ -113,7 +113,7 @@ describe("route guards", () => {
       user: { emailVerified: true },
     };
     renderApp("/sign-in");
-    expect(screen.getByTestId("where")).toHaveTextContent("/devices");
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
   });
 
   it("an e-mail still to confirm goes to its own step first", () => {

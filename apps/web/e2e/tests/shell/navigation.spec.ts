@@ -14,6 +14,11 @@ test.describe("Shell Navigation", () => {
   test("navigates through every rail item and marks the active one", async ({ page }) => {
     const targets = [
       {
+        name: /^início$|^home$/i,
+        url: "/",
+        heading: /visão geral|overview/i,
+      },
+      {
         name: /^conversas$|^inbox$/i,
         url: /\/inbox$/,
         heading: /^conversas$|^inbox$/i,
@@ -37,6 +42,17 @@ test.describe("Shell Navigation", () => {
       await expect(page.getByRole("heading", { level: 1, name: target.heading })).toBeVisible();
       await expect(shell.navLink(target.name)).toHaveAttribute("aria-current", "page");
     }
+  });
+
+  test("switches the Home period and opens the contacts behind the metric", async ({ page }) => {
+    await page.goto("/");
+    const home = page.getByTestId("home");
+    await expect(home.getByRole("link", { name: /novos contatos|new contacts/i })).toBeVisible();
+    const month = page.getByRole("radio", { name: /30 (dias|days)/i });
+    await month.click();
+    await expect(month).toHaveAttribute("aria-checked", "true");
+    await home.getByRole("link", { name: /novos contatos|new contacts/i }).click();
+    await expect(page).toHaveURL("/contacts");
   });
 
   test("shows the name of a rail icon on hover and on keyboard focus", async ({ page }) => {
@@ -121,13 +137,16 @@ test.describe("Shell Navigation", () => {
     await expect(shell.notFoundHeading).toBeVisible();
 
     await shell.notFoundBackHomeButton.click();
-    await expect(page).toHaveURL(/\/devices$/, { timeout: 10000 });
+    await expect(page).toHaveURL("/", { timeout: 10000 });
   });
 
   test.describe("Mobile bottom nav", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test("navigates via the bottom nav", async ({ page }) => {
+      await shell.clickNav(/^início$|^home$/i);
+      await expect(page).toHaveURL("/");
+      await expect(page.getByTestId("home")).toBeVisible();
       await shell.clickNav(/^conversas$|^inbox$/i);
 
       await expect(page).toHaveURL(/\/inbox$/);
@@ -136,7 +155,7 @@ test.describe("Shell Navigation", () => {
 
     test("shows every item, inside the bar", async () => {
       const links = shell.mainNav.getByRole("link");
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(9);
       for (const link of await links.all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
       }

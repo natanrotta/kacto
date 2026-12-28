@@ -3,6 +3,7 @@ import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { resolveLazyLanguageBase, type LazyLanguageBase } from "./lazyLanguageBase";
 
+import homePtBR from "./locales/pt-BR/home.json";
 import commonPtBR from "./locales/pt-BR/common.json";
 import authPtBR from "./locales/pt-BR/auth.json";
 import settingsPtBR from "./locales/pt-BR/settings.json";
@@ -21,6 +22,7 @@ import activityPtBR from "./locales/pt-BR/activity.json";
 import webhooksPtBR from "./locales/pt-BR/webhooks.json";
 
 const NAMESPACES = [
+  "home",
   "common",
   "auth",
   "settings",
@@ -48,6 +50,7 @@ i18n
     partialBundledLanguages: true,
     resources: {
       "pt-BR": {
+        home: homePtBR,
         common: commonPtBR,
         auth: authPtBR,
         settings: settingsPtBR,

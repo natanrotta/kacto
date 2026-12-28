@@ -78,7 +78,7 @@ export function AppRail({ hasUnread, counts }: AppRailProps) {
         gap={2}
         mt="26px"
         css={{
-          "@media (max-height: 550px)": {
+          "@media (max-height: 620px)": {
             mt: "2",
             // Include the focus outline when scrolling to the first or last link.
             "--rail-inset": "6px",

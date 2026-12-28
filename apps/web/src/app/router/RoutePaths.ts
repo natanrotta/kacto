@@ -5,12 +5,14 @@ export const ROUTE_PATHS = {
   resetPassword: "/reset-password",
   verifyEmail: "/verify-email",
 
+  home: "/",
   devices: "/devices",
   deviceDetail: "/devices/:id",
   inbox: "/inbox",
   templates: "/templates",
   contacts: "/contacts",
   emailMarketing: "/email-marketing",
+  pipelineBoard: "/pipeline",
   /** The board of an origin; with no id, the last one opened. */
   pipeline: "/pipeline/:pipelineId?",
   aiActions: "/ai-actions",

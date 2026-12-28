@@ -1,3 +1,4 @@
+import { home } from "@/modules/home/infrastructure/repositories/HttpHomeRepository";
 import { knowledge } from "@/modules/knowledge/infrastructure/repositories/HttpKnowledgeRepository";
 import {platform} from "@/modules/platform/infrastructure/modules"
 import {team} from "@/modules/team/infrastructure/team"
@@ -46,6 +47,7 @@ import { HttpAiActionRepository } from "@/modules/ai-actions/infrastructure/repo
 import { HttpAiNoticeRepository } from "@/modules/ai-actions/infrastructure/repositories/HttpAiNoticeRepository";
 
 export const repositories = {
+  home,
   knowledge,
  platform,
  team,

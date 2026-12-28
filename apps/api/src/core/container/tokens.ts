@@ -27,6 +27,7 @@ export const DI_TOKENS = {
   DevUserRepository: "DevUserRepository",
 
   // Account (tenancy + public-API credential)
+  HomeRepository: "HomeRepository",
   BrandingRepository: "BrandingRepository",
   ApiTokenRepository: "ApiTokenRepository",
 

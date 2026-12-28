@@ -125,6 +125,57 @@ export async function mockVisualData(page: Page) {
   }
 }
 
+export async function mockHome(page: Page) {
+  const active = {
+    ...ACCOUNT,
+    features: [
+      ...ACCOUNT.features,
+      "CONTACTS",
+      "PIPELINE",
+      "EMAIL_MARKETING",
+      "AI_ACTIONS",
+      "WHATSAPP_OFFICIAL",
+      "TEMPLATES",
+    ],
+  };
+  await page.route("**/api/auth/me", (route) =>
+    fulfillData(route, { ...USER, active, accounts: [active] }),
+  );
+  await page.route("**/api/ai/summary", (route) =>
+    fulfillData(route, { pending: 3 }),
+  );
+  await page.route("**/api/account/home?*", (route) =>
+    fulfillData(route, {
+      days: Array.from({ length: 30 }, (_, i) =>
+        new Date(NOW.getTime() - (29 - i) * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      ),
+      contacts: {
+        total: 1204,
+        created: Array(23).fill(0).concat([4, 9, 8, 10, 7, 16, 14]),
+      },
+      pipeline: {
+        open: 21,
+        won: Array(23)
+          .fill(0)
+          .concat([1, 4, 2, 3, 0, 2, 1])
+          .map((count) => ({ count, valueCents: count * 98000 })),
+      },
+      email: Array(23)
+        .fill(0)
+        .concat([120, 30, 80, 70, 80, 120, 60])
+        .map((sent) => ({ sent, delivered: sent, opened: sent / 2 })),
+      messages: Array(23)
+        .fill(0)
+        .concat([63, 40, 89, 53, 70, 88, 68])
+        .map((received) => ({ received, sent: Math.round(received * 0.6) })),
+      devices: { connected: 1, total: 2 },
+      approvedTemplates: 12,
+    }),
+  );
+}
+
 export async function mockApiSettings(page: Page) {
   await page.route("**/api/account/api-tokens", (route) =>
     fulfillData(route, API_TOKENS),
