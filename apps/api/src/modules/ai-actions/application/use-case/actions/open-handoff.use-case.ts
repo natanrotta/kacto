@@ -53,6 +53,14 @@ export class OpenHandoffUseCase {
   async execute(input: OpenHandoffInput): Promise<OpenHandoffOutput> {
     const { accountId, agent, description } = input;
     const { chatId, dealId } = description;
+    await this.work.checkOperation?.({
+      accountId,
+      agentId: agent.id,
+      workId: input.work?.workId,
+      chatId,
+      dealId,
+      kind: "handoff",
+    });
     // Only its own work can be passed on.
     if (chatId) await this.work.claimChat(accountId, chatId, agent.id);
     if (dealId) await this.work.requireDeal(accountId, dealId, agent.id);

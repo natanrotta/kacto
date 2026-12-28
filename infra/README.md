@@ -60,7 +60,7 @@ Quick check without tooling: `curl -s https://<api-host>/healthz` (→ `ok`) ·
 | Caddy | public | `80`/`443`, open only to Cloudflare (ufw) |
 | SSH | public | `22`, by key only |
 
-The **API** (HTTP, MCP and every background job) runs as a single replica because it migrates on boot; a second one needs `RUN_MIGRATIONS=false`, and the replicas share the jobs through the pg-boss queue in Postgres. There is no worker and no broker. The **connector** owns the WhatsApp sockets and is always a single replica (guarded by a Postgres advisory lock). They are deployed separately, so a new API never drops a connection. Local dev uses `:4444` instead (`apps/api/.env`).
+The default **API** runs HTTP, MCP and background jobs together and migrates on boot. Additional replicas need `RUN_MIGRATIONS=false`, and the replicas share the jobs through the pg-boss queue in Postgres. There is no worker and no broker. The **connector** owns the WhatsApp sockets and is always a single replica (guarded by a Postgres advisory lock). They are deployed separately, so a new API never drops a connection. Local dev uses `:4444` instead (`apps/api/.env`).
 
 ## Provision from scratch
 
@@ -96,8 +96,8 @@ HC_PING_URL=https://hc-ping.com/<uuid>
 
 ## Background work — what runs where
 
-There is no worker, no broker and no cron container: the background work is jobs on a pg-boss queue in Postgres (schema
-`pgboss`), run inside the API process (`apps/api/src/core/service/background/background-jobs.ts`). A job is asked for by
+Background work uses a pg-boss queue in Postgres (schema
+`pgboss`), consumed by the combined process or the worker role (see [Process roles](RUNBOOK.md#process-roles)) (`apps/api/src/core/service/background/background-jobs.ts`). A job is asked for by
 the event that makes it due, not by a clock. Every queue is `stately` with a key per job: per key one job waits and one
 runs. The state stays in the tables, so a second replica is safe and a restart continues where it stopped. pg-boss
 retries a job (3 times, 30 s apart) only when its process died; a job settles its own failures. Redis holds no work: it

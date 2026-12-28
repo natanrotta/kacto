@@ -9,7 +9,7 @@ import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-histor
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import { dealNotFound } from "@modules/pipeline/domain/value-object/pipeline-errors";
 
-export interface UpdateDealInput extends UpdateDealDTO {
+export interface UpdateDealInput extends Pick<UpdateDealDTO, "valueCents"> {
   accountId: string;
   id: string;
   origin: ChangeOrigin;

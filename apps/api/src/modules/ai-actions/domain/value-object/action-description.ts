@@ -10,6 +10,8 @@ export interface ActionDescription {
   target?: { type: AiActionTargetType; label: string } | null;
   /** The agent must be (or become) the assignee of these to act on them. */
   chatId?: string | null;
+  /** Here claiming the chat IS the action. Do not claim before approval. */
+  isChatClaim?: boolean;
   dealId?: string | null;
   contactId?: string | null;
   campaignId?: string | null;

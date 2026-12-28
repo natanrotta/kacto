@@ -1,3 +1,4 @@
+import { correlationId } from "../operation-context";
 import { eventPayload } from "@modules/activity/domain/value-object/event-contract";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@generated/prisma/client";
@@ -27,6 +28,7 @@ export async function appendAccountEvents(
     return {
       id: randomUUID(),
       account_id: event.accountId,
+      correlation_id: correlationId() ?? null,
       type: event.type,
       deal_id: event.dealId ?? null,
       pipeline_id: event.pipelineId ?? null,

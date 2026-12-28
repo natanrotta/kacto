@@ -226,6 +226,8 @@ export const ErrorCodes = {
   /** An action that always needs an approval was set to direct. */
   AGENT_POLICY_DIRECT_NOT_ALLOWED: "AGENT_POLICY_DIRECT_NOT_ALLOWED",
   /** The chat or the deal is with the user or with another agent. */
+  CONTEXT_STALE: "CONTEXT_STALE",
+  INTENT_CONFLICT: "INTENT_CONFLICT",
   AGENT_NOT_ASSIGNEE: "AGENT_NOT_ASSIGNEE",
   /** No such work in the queue of the agent. */
   AGENT_WORK_NOT_FOUND: "AGENT_WORK_NOT_FOUND",

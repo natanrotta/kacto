@@ -8,9 +8,12 @@ import {
   FiPlus,
   FiPower,
   FiSearch,
+  FiSettings,
   FiSparkles,
 } from "@/shared/components/icons";
 import { TableSkeleton } from "@/shared/components/skeletons/TableSkeleton";
+import { AppModal } from "@/shared/components/ui/AppModal";
+import { RoutingEditor } from "./RoutingEditor";
 import { ActionMenu } from "@/shared/components/ui/ActionMenu";
 import { AgentAvatar } from "@/shared/components/ui/AgentAvatar";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
@@ -55,6 +58,7 @@ export function AgentsTab({
   const { showSuccess, showError } = useNotify();
   const agentsQuery = useAgentsList();
   const updateAgent = useUpdateAgent();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [search, setSearch] = useState("");
   // `undefined`: closed. `null`: a new agent.
   const [editing, setEditing] = useState<Agent | null | undefined>(undefined);
@@ -205,12 +209,26 @@ export function AgentsTab({
         searchPlaceholder={t("agents.search")}
         searchLabel={t("agents.search")}
         trailing={
-          <Button onClick={() => setEditing(null)}>
-            <Icon boxSize={3.5}>
-              <FiPlus />
-            </Icon>
-            {t("agents.new")}
-          </Button>
+          <>
+            <Button
+              variant="ghost"
+              aria-label={t("op.title")}
+              onClick={() => setSettingsOpen(true)}
+            >
+              <Icon boxSize={4}>
+                <FiSettings />
+              </Icon>
+              <Box as="span" hideBelow="md">
+                {t("op.title")}
+              </Box>
+            </Button>
+            <Button onClick={() => setEditing(null)}>
+              <Icon boxSize={3.5}>
+                <FiPlus />
+              </Icon>
+              {t("agents.new")}
+            </Button>
+          </>
         }
       />
       <Panel>
@@ -284,6 +302,17 @@ export function AgentsTab({
         )}
       </Panel>
 
+      {settingsOpen && (
+        <AppModal
+          title={t("op.title")}
+          isOpen
+          onClose={() => setSettingsOpen(false)}
+          hideFooter
+          size="lg"
+        >
+          <RoutingEditor />
+        </AppModal>
+      )}
       <AgentModal
         isOpen={editing !== undefined}
         onClose={() => setEditing(undefined)}

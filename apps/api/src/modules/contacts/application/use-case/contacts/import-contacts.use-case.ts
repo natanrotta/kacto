@@ -36,6 +36,10 @@ import { AppError, ValidationError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 export interface ImportContactsInput {
+  receipt?: (
+    index: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ) => Promise<ImportContactKeptField[] | null>;
   accountId: string;
   rows: ImportContactRowDTO[];
   source: "MCP" | "API" | "IMPORT";
@@ -207,6 +211,7 @@ export class ImportContactsUseCase {
   private async perform({
     accountId,
     rows,
+    receipt,
     source,
     origin,
   }: ImportContactsInput): Promise<ImportContactsResultDTO> {
@@ -234,7 +239,15 @@ export class ImportContactsUseCase {
         (label) => tagIdOf.get(label.toLowerCase()) ?? [],
       );
       try {
-        const fields = await this.upsert(by, item, tagIds);
+        const write = () => this.upsert(by, item, tagIds, !!receipt);
+        const fields = receipt
+          ? await receipt(item.indexes[0]!, write).catch((error: unknown) => {
+              // The failed INSERT aborted the transaction. Re-read the winner
+              // in a fresh receipt transaction, once, under the same cursor.
+              if (!isTaken(error)) throw error;
+              return receipt(item.indexes[0]!, write);
+            })
+          : await write();
         if (fields === null) {
           created += 1;
           report(item, []);
@@ -296,6 +309,7 @@ export class ImportContactsUseCase {
     by: Omit<ImportContactsInput, "rows">,
     item: ImportItem,
     tagIds: string[],
+    transactional = false,
   ): Promise<ImportContactKeptField[] | null> {
     const match = await this.find(by.accountId, item);
     if (match) return this.fill(by, match, item, tagIds);
@@ -314,7 +328,7 @@ export class ImportContactsUseCase {
     } catch (error) {
       // Only a unique conflict means another import created it meanwhile;
       // then this line updates it instead. Anything else is the import's.
-      if (!isTaken(error)) throw error;
+      if (transactional || !isTaken(error)) throw error;
       const raced = await this.find(by.accountId, item);
       if (!raced) throw error;
       return this.fill(by, raced, item, tagIds);

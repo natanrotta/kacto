@@ -237,8 +237,15 @@ export interface ActionDecidedMessage {
 export type AgentQueueMessage = AgentWorkMessage | ActionDecidedMessage;
 
 /** Authorized projection of one work. Sequence is scoped to its account. */
+export interface WorkRouting {
+  mode: "active" | "compare";
+  reason: import("./operation.js").DecisionReason;
+  role: import("./operation.js").RoutingRule["role"] | null;
+  selected: boolean;
+  revision: number;
+}
 export interface AgentWorkEventsDTO {
-  events: AccountEventMessage[];
+  events: (AccountEventMessage & { routing?: WorkRouting })[];
   nextAfter: number | null;
   /** At least one original reference was never stored or has expired. */
   incomplete: boolean;

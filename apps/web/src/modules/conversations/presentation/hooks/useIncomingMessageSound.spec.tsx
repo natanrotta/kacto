@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { fakeLiveEvents } from "@/test/liveEvents";
-import {
-  INCOMING_SOUND_URL,
-  useIncomingMessageSound,
-} from "./useIncomingMessageSound";
+import { NOTIFICATION_SOUND_URL } from "@/shared/hooks/useNotificationSound";
+import { useIncomingMessageSound } from "./useIncomingMessageSound";
 
 const play = vi.fn<[], Promise<void>>();
 const created: string[] = [];
@@ -50,7 +48,7 @@ describe("useIncomingMessageSound", () => {
   it("pops for a message that comes in while the tab is hidden", () => {
     const { inbound } = setup();
     inbound("m1");
-    expect(created).toEqual([INCOMING_SOUND_URL]);
+    expect(created).toEqual([NOTIFICATION_SOUND_URL]);
     expect(play).toHaveBeenCalledTimes(1);
     // Another one reuses the sound, from its start.
     inbound("m2");
@@ -80,9 +78,17 @@ describe("useIncomingMessageSound", () => {
 
   it("never pops for what goes out, an update, or an event without direction", () => {
     const { live } = setup();
-    live.emit({ type: "message.created", messageId: "o1", direction: "outbound" });
+    live.emit({
+      type: "message.created",
+      messageId: "o1",
+      direction: "outbound",
+    });
     live.emit({ type: "message.created", messageId: "x1" });
-    live.emit({ type: "message.updated", messageId: "u1", direction: "inbound" });
+    live.emit({
+      type: "message.updated",
+      messageId: "u1",
+      direction: "inbound",
+    });
     live.emit({ type: "chat.updated", chatId: "c1" });
     expect(play).not.toHaveBeenCalled();
   });

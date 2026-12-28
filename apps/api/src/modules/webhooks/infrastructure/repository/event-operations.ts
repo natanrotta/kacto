@@ -6,6 +6,7 @@ import {
 import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import type {
   EventOperationRow,
+  EventDecisionTrace,
   EventOperations,
   EventOperationsFilter,
 } from "@pingo/shared-types";
@@ -165,7 +166,7 @@ export async function readEventOperations(
 ): Promise<EventOperations> {
   const now = new Date();
   const since = new Date(now.getTime() - 86400000);
-  const [summary, rows] = await prisma.$transaction(
+  const [summary, rows, trace] = await prisma.$transaction(
     async (tx) => {
       const access = scope(
         (
@@ -183,9 +184,26 @@ export async function readEventOperations(
         filter.before && filter.beforeId
           ? Prisma.sql`AND (at,id) ${oldestFirst ? Prisma.sql`>` : Prisma.sql`<`} (${new Date(filter.before)},${filter.beforeId})`
           : Prisma.empty;
+      const selected =
+        filter.view === "history" && access.agents && filter.eventId;
+      const byWork = selected
+        ? Prisma.sql`OR (destination IN ('agent','pull') AND event_id IN (
+        SELECT link.work_id FROM agent_work_event link JOIN agent_work w ON w.id=link.work_id
+        WHERE link.event_id=${selected} AND w.account_id=${accountId} AND ${access.work}
+          AND EXISTS (SELECT FROM account_event e WHERE e.id=link.event_id AND e.account_id=w.account_id AND ${access.fact})
+      ))`
+        : Prisma.empty;
+      // An individual fact may have been delivered as part of a single account batch.
+      const byBatch =
+        filter.view === "history" && filter.eventId
+          ? Prisma.sql`OR (destination='account' AND event_id IN (
+        SELECT coalesce(batch_event_id,CASE WHEN type='chat.started' THEN batch_id END)
+        FROM account_event WHERE id=${filter.eventId} AND account_id=${accountId} AND ${access.fact}
+      ))`
+          : Prisma.empty;
       const match =
         filter.eventId && filter.view !== "works"
-          ? Prisma.sql`AND (event_id=${filter.eventId} OR id=${filter.eventId} OR delivery_id=${filter.eventId})`
+          ? Prisma.sql`AND (event_id=${filter.eventId} OR id=${filter.eventId} OR delivery_id=${filter.eventId} ${byWork} ${byBatch})`
           : Prisma.empty;
       return Promise.all([
         tx.$queryRaw<(EventOperations["counts"] & { oldest: Date | null })[]>`
@@ -226,12 +244,14 @@ export async function readEventOperations(
     ${filter.httpCode ? Prisma.sql`AND http_code=${filter.httpCode}` : Prisma.empty}
     ${filter.eventType ? Prisma.sql`AND event_type=${filter.eventType}` : Prisma.empty}
     ORDER BY at ${direction},id ${direction} LIMIT ${PAGE + 1}`,
+        selected ? decisionTrace(tx, accountId, selected, access) : undefined,
       ]);
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );
   const { oldest, ...counts } = summary[0]!;
   return {
+    ...(trace && { trace }),
     observedAt: now.toISOString(),
     counts,
     oldestPendingAt: oldest?.toISOString() ?? null,
@@ -243,5 +263,87 @@ export async function readEventOperations(
       confirmedAt: row.confirmedAt?.toISOString() ?? null,
     })),
     hasMore: rows.length > PAGE,
+  };
+}
+
+// Attempt identifiers can be either a source event (account webhooks) or a
+// grouped work (agent webhooks and pull). Follow the relation in either direction.
+// Keep the existing reader gates, and never project payloads, arguments or results.
+const TRACE_LIMIT = 10;
+const ACTION_LIMIT = 3;
+async function decisionTrace(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  selected: string,
+  access: Scope,
+): Promise<EventOperations["trace"]> {
+  type Entry = Omit<EventDecisionTrace, "createdAt" | "work"> & {
+    createdAt: Date;
+    workId: string | null;
+    agentName: string;
+    status: NonNullable<EventDecisionTrace["work"]>["status"];
+    confirmedAt: Date | null;
+    attempts: number;
+    actions: NonNullable<EventDecisionTrace["work"]>["actions"];
+  };
+  const rows = await tx.$queryRaw<Entry[]>`
+ WITH events AS (
+   SELECT id,type,created_at FROM account_event
+   WHERE account_id=${accountId} AND ${access.fact} AND id IN (
+     SELECT ${selected}::text UNION ALL
+     SELECT l.event_id FROM agent_work_event l JOIN agent_work w ON w.id=l.work_id
+     WHERE w.account_id=${accountId} AND w.id=${selected} AND ${access.work}
+   )
+ ), steps AS (
+   SELECT e.id AS "eventId", e.type AS "eventType", e.created_at AS "createdAt",
+     CASE WHEN d.event_id IS NOT NULL THEN jsonb_build_object(
+       'reason',d.reason,'mode',d.mode,'revision',d.revision,'ownerName',responsible.name,
+       'elapsedMs',greatest(0,round(extract(epoch from d.created_at-e.created_at)*1000))
+     ) END AS decision,
+     linked.id AS "workId", linked.name AS "agentName",linked.status,
+     linked.confirmed_at AS "confirmedAt",linked.attempts
+   FROM events e
+   LEFT JOIN operation_decision d ON d.event_id=e.id AND d.account_id=${accountId}
+   LEFT JOIN agent responsible ON responsible.id=d.owner AND responsible.account_id=d.account_id
+   LEFT JOIN LATERAL (
+     SELECT w.id,a.name,w.status,w.confirmed_at,w.attempts
+     FROM agent_work_event l JOIN agent_work w ON w.id=l.work_id
+     JOIN agent a ON a.id=w.agent_id AND a.account_id=w.account_id
+     WHERE l.event_id=e.id AND w.account_id=${accountId} AND ${access.work}
+       AND (e.id=${selected} OR w.id=${selected})
+   ) linked ON true
+   WHERE d.event_id IS NOT NULL OR linked.id IS NOT NULL
+   ORDER BY e.created_at DESC,e.id,linked.id LIMIT ${TRACE_LIMIT + 1}
+ )
+ SELECT s.*, coalesce((
+   SELECT jsonb_agg(item ORDER BY item.at DESC,item.id) FROM (
+     SELECT id,kind,lower(status::text) AS status,created_at AS at FROM ai_action
+     WHERE account_id=${accountId} AND work_id=s."workId"
+     ORDER BY created_at DESC,id LIMIT ${ACTION_LIMIT + 1}
+   ) item
+ ),'[]'::jsonb) AS actions
+ FROM steps s ORDER BY s."createdAt" DESC,s."eventId",s."workId"`;
+  if (!rows.length) return undefined;
+  return {
+    hasMore: rows.length > TRACE_LIMIT,
+    entries: rows.slice(0, TRACE_LIMIT).map((r) => ({
+      eventId: r.eventId,
+      eventType: r.eventType,
+      createdAt: r.createdAt.toISOString(),
+      decision: r.decision,
+      work: r.workId
+        ? {
+            id: r.workId,
+            agentName: r.agentName,
+            status: r.status,
+            confirmedAt: r.confirmedAt?.toISOString() ?? null,
+            attempts: r.attempts,
+            actions: r.actions
+              .slice(0, ACTION_LIMIT)
+              .map(({ id, kind, status }) => ({ id, kind, status })),
+            hasMoreActions: r.actions.length > ACTION_LIMIT,
+          }
+        : null,
+    })),
   };
 }

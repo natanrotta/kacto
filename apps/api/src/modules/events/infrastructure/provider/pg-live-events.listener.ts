@@ -117,6 +117,27 @@ export function parseLiveNotice(
   if (typeof notice !== "object" || notice === null) return null;
   const { a, t, d, c, m, r, s, e, p, i } = notice as Record<string, unknown>;
   if (!isId(a) || !isLiveEventType(t)) return null;
+  if (t === "ai_action.updated") {
+    const { actionId, pendingChange } = notice as Record<string, unknown>;
+    if (
+      !isId(actionId) ||
+      (pendingChange !== "entered" &&
+        pendingChange !== "left" &&
+        pendingChange !== "none")
+    )
+      return null;
+    return {
+      accountId: a,
+      event: {
+        type: t,
+        deviceId: null,
+        chatId: null,
+        messageId: null,
+        actionId,
+        pendingChange,
+      },
+    };
+  }
   if (t === "bulk.progress") {
     const { u, k } = notice as Record<string, unknown>;
     if ((u !== null && !isId(u)) || (k !== "deal" && k !== "contact"))

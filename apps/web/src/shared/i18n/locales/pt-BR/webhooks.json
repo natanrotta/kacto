@@ -1,5 +1,6 @@
 {
   "panel": {
+    "agents": "Webhooks dos agentes",
     "title": "Destinos",
     "full": "Você já usa os {{max}} webhooks da conta. Exclua um para criar outro.",
     "new": "Novo webhook",
@@ -194,7 +195,7 @@
   "ops": {
     "title": "Monitoramento",
     "queue": "Fila",
-    "history": "Tentativas",
+    "history": "Histórico",
     "events": "Eventos",
     "works": "Agentes",
     "refresh": "Atualizar",
@@ -208,7 +209,7 @@
     "empty": "Nenhum registro encontrado.",
     "previous": "Anterior",
     "next": "Próxima",
-    "trace": "Ver tentativas",
+    "trace": "Ver histórico",
     "event": "Evento",
     "delivery": "· Entrega {{id}}",
     "blocker": "Aguarda a entrega {{id}}",
@@ -218,7 +219,7 @@
     "confirmed": "Confirmação {{date}}",
     "about": {
       "queue": "Entregas pendentes, das mais antigas às mais recentes",
-      "history": "Histórico de até 30 dias. O aceite HTTP pode exigir confirmação do agente.",
+      "history": "Tentativas de entrega nos últimos 30 dias. O aceite HTTP pode exigir confirmação do agente.",
       "events": "Eventos de conta e dispositivos. A quarentena indica um formato incompatível.",
       "works": "Trabalhos e confirmações dos agentes",
       "inbox": "Pendências dos provedores e resultados da recuperação",
@@ -301,6 +302,15 @@
     "httpCode": "HTTP",
     "changes": "Alterações",
     "revision": "Versão {{id}} · Operador {{operator}}",
+    "observed": "Consultado em {{date}}",
+    "decisionTime": "Tempo até a decisão · {{ms}} ms",
+    "workAgent": "Trabalho de {{name}}",
+    "workId": "ID do trabalho · {{id}}",
+    "attempts": "Tentativas · {{n}}",
+    "noWork": "Nenhum trabalho vinculado.",
+    "noAttempts": "Nenhuma tentativa de entrega para estes filtros.",
+    "moreActions": "As 3 ações mais recentes deste trabalho",
+    "moreEntries": "Exibindo os 10 registros mais recentes.",
     "filters": "Filtros",
     "showMetrics": "Mais métricas",
     "hideMetrics": "Menos métricas"

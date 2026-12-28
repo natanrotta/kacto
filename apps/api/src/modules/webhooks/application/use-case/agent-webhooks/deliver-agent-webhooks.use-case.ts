@@ -76,7 +76,12 @@ export class DeliverAgentWebhooksUseCase extends LineDeliverer<AgentWork> {
       destination.sealedSecret,
     );
     return secret
-      ? { url: destination.url, secret, receiverSecret: null }
+      ? {
+          url: destination.url,
+          secret,
+          // Generated agent keys are hex. Only a receiver-supplied key carries this prefix.
+          receiverSecret: secret.startsWith("whsec_") ? secret : null,
+        }
       : "unreadable";
   }
 

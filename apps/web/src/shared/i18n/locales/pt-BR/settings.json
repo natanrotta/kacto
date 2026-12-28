@@ -434,6 +434,7 @@
     "profileLabel": "Perfil de ferramentas",
     "profileHint": "Escolha um catálogo menor para a tarefa do agente. As permissões continuam as mesmas.",
     "profiles": {
+      "agent": "Agente · contexto compacto",
       "full": "Completo",
       "analytics": "Análises · leitura",
       "inbox": "Atendimento",

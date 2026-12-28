@@ -194,6 +194,12 @@ jobs:
         working-directory: apps/web
         run: yarn test:e2e
 
+      - name: Production route budgets
+        working-directory: apps/web
+        env:
+          E2E_PRODUCTION: "1"
+        run: yarn test:e2e ai-actions/operation.spec pipeline/volume.spec conversations/inbox-reply.spec
+
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

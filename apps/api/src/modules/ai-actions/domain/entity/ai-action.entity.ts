@@ -140,6 +140,10 @@ export class AiAction {
     return this.props.chatId;
   }
 
+  get contactId(): string | null {
+    return this.props.contactId;
+  }
+
   get dealId(): string | null {
     return this.props.dealId;
   }

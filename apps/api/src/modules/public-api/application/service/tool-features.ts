@@ -17,6 +17,10 @@ const channels: PlatformFeature[] = [
 ];
 const inbox: PlatformFeature[] = ["INBOX", ...channels];
 const rules: Record<string, PlatformFeature[]> = {};
+allow(
+  ["AI_ACTIONS"],
+  "operation_get operation_resolve operation_simulate operation_apply operation_rollback operation_preview operation_patch operation_history agents_create agents_update",
+);
 function allow(features: PlatformFeature[], names: string) {
   for (const name of names.split(" ")) rules[name] = features;
 }
@@ -33,7 +37,7 @@ allow(["CONTACTS", "TAGS"], "contacts_tag contacts_untag");
 allow(["TAGS"], "tags_create tags_delete tags_update tags_list");
 allow(
   ["AI_ACTIONS"],
-  "agents_list agents_get my_instructions actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
+  "work_evaluation work_record_usage reports_efficiency agents_list agents_get my_instructions actions_get actions_list actions_cancel work_next work_done work_events work_list work_attempts work_executions reports_agent_work reports_team",
 );
 allow(
   ["PIPELINE"],
@@ -68,8 +72,10 @@ const scopedInbox = new Set([
 allow(["DEVICES", "WHATSAPP_QR"], "devices_disconnect devices_list_groups");
 allow(["DEVICES", "DEVICE_WEBHOOKS", ...channels], "devices_update_webhooks");
 allow(["MCP"], "knowledge_search");
+allow(["AI_ACTIONS", "INBOX", "WHATSAPP_QR"], "work_simulate_reply");
 allow(["AI_ACTIONS", "PIPELINE", ...inbox], "my_work");
-allow(["PIPELINE", "CONTACTS", ...inbox], "context_get");
+export const allowsContextOverview = (keys: readonly string[]) =>
+  ["PIPELINE", "CONTACTS", ...inbox].every((key) => keys.includes(key));
 export const overviewTools = [
   "devices_list",
   "pipelines_list",
@@ -93,6 +99,12 @@ export function allowsTool(
       channels.some((key) => isFeatureActive(keys, key))
     );
   }
+  if (name === "context_get")
+    return (
+      keys.includes("CONTACTS") ||
+      keys.includes("PIPELINE") ||
+      allowsTool(keys, "chats_list", true)
+    );
   if (name === "contacts_chats")
     return (
       isFeatureActive(keys, "CONTACTS") && allowsTool(keys, "chats_list", true)

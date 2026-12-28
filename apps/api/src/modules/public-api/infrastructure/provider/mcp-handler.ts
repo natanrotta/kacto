@@ -1,5 +1,15 @@
+import {
+  CreateAgentUseCase,
+  UpdateAgentUseCase,
+} from "@modules/ai-actions/application/use-case/agents";
+import { measureCall, workUsage } from "./mcp-usage";
+import { resolveWorkContext } from "./mcp-work";
+import { UnconfirmedActionError } from "@modules/ai-actions/application/use-case/actions/run-agent-action.use-case";
+import { ContextService } from "../../application/service/context.service";
 import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
+import { operationRequest } from "@modules/ai-actions/infrastructure/repository/operation.repository";
+import { localSimulatorTools } from "./local-simulator";
 import type { McpProfile } from "@pingo/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
 import { allowsTool } from "../../application/service/tool-features";
@@ -47,13 +57,35 @@ interface ToolResult {
   isError?: boolean;
 }
 
-const failed = (text: string): ToolResult => ({
-  content: [{ type: "text", text }],
-  isError: true,
-});
+function failed(
+  text: string,
+  code = "ACCESS_DENIED",
+  args?: unknown,
+  transient = false,
+): ToolResult {
+  const stale = code === "CONTEXT_STALE";
+  const versions = (
+    args as { ifContext?: { versions?: Record<string, string> } } | null
+  )?.ifContext?.versions;
+  const retryable = stale || transient;
+  return {
+    content: [{ type: "text", text }],
+    isError: true,
+    structuredContent: {
+      data: null,
+      outcome: code === "INTERNAL_ERROR" ? "unknown" : "blocked",
+      code,
+      retryable,
+      ...(stale && {
+        nextAction: "context_get",
+        refreshBlocks: Object.keys(versions ?? {}),
+      }),
+      ...(code === "AGENT_NOT_ASSIGNEE" && { nextAction: "work_events" }),
+      ...(code === "INTERNAL_ERROR" && { nextAction: "check_state" }),
+    },
+  };
+}
 
-/** The answer as the protocol carries it: text for every client, and as data
- *  for the ones that read it so. */
 function resultOf(answer: ToolContent[]): ToolResult {
   let data: Record<string, unknown> | undefined;
   const content = answer.map((part): ToolContent => {
@@ -69,22 +101,59 @@ function resultOf(answer: ToolContent[]): ToolResult {
 export async function runTool(
   tool: WhatsAppTool,
   args: unknown,
+  identity: McpIdentity,
+  signal: AbortSignal,
+  logger: ILoggerProvider,
+): Promise<ToolResult> {
+  const answer = await executeTool(tool, args, identity, signal, logger);
+  const workId = (args as { workId?: unknown } | null)?.workId;
+  if (
+    identity.agent &&
+    typeof workId === "string" &&
+    /^[a-f0-9-]{36}$/i.test(workId) &&
+    "workId" in tool.inputSchema.properties &&
+    !["work_record_usage", "work_evaluation", "operation_history"].includes(
+      tool.name,
+    ) &&
+    inProfile(identity.profile, tool.name) &&
+    (!identity.access.features ||
+      allowsTool(identity.access.features, tool.name, tool.readOnly))
+  ) {
+    try {
+      await measureCall(
+        identity,
+        workId,
+        tool.name,
+        args,
+        answer.content,
+        !!answer.isError,
+      );
+    } catch {
+      logger.warn({ tool: tool.name }, "mcp usage unavailable");
+    }
+  }
+  return answer;
+}
+async function executeTool(
+  tool: WhatsAppTool,
+  args: unknown,
   { access, agent, profile }: McpIdentity,
   signal: AbortSignal,
   logger: ILoggerProvider,
 ): Promise<ToolResult> {
   try {
     if (!inProfile(profile, tool.name))
-      return failed("Unavailable in this MCP profile");
+      return failed("Unavailable in this MCP profile", "PROFILE_UNAVAILABLE");
     // Already filtered by `registerTool`. Checked again, where the call is made.
     if (
       access.features &&
       !allowsTool(access.features, tool.name, tool.readOnly)
     )
-      return failed("Module unavailable");
+      return failed("Module unavailable", "MODULE_UNAVAILABLE");
     if ((!tool.readOnly || tool.requiresAgent) && !agent) {
       return failed(
         `${ErrorCodes.AGENT_REQUIRED}: ${i18n.t(`errors:${ErrorCodes.AGENT_REQUIRED}`, { lng: "en" })}`,
+        ErrorCodes.AGENT_REQUIRED,
       );
     }
     return resultOf(
@@ -92,18 +161,76 @@ export async function runTool(
         access,
         agent,
         signal,
+        compactContext: profile === "agent",
+        ...([
+          "work_record_usage",
+          "work_evaluation",
+          "reports_efficiency",
+        ].includes(tool.name) && {
+          usage: (command) => workUsage({ agent, access, profile }, command),
+        }),
+        ...(tool.name === "context_get" && {
+          workContext: (id, actions) =>
+            resolveWorkContext({ access, agent, profile }, id, actions),
+        }),
+        ...(tool.name === "agents_create" && {
+          createAgent: (input) =>
+            container.resolve(CreateAgentUseCase).execute(input),
+        }),
+        ...(tool.name === "agents_update" && {
+          updateAgent: (input) =>
+            container.resolve(UpdateAgentUseCase).execute(input),
+        }),
+        contextService: () => container.resolve(ContextService),
         retrieveKnowledge: (query, semantic) =>
           container
             .resolve(RetrieveKnowledgeUseCase)
             .execute(access.accountId, query, semantic),
+        ...((tool.name.startsWith("operation_") ||
+          ["agents_create", "agents_update"].includes(tool.name)) && {
+          operation: (command) =>
+            operationRequest(
+              {
+                accountId: access.accountId,
+                tokenId: access.tokenId,
+                features: access.features ?? [],
+              },
+              command,
+            ),
+        }),
       }),
     );
   } catch (error) {
+    if (error instanceof UnconfirmedActionError) {
+      return {
+        isError: true,
+        content: [
+          {
+            type: "text",
+            text:
+              "UNCONFIRMED: check actions_get with actionId " +
+              error.actionId +
+              " before any further action.",
+          },
+        ],
+        structuredContent: {
+          data: null,
+          outcome: "unconfirmed",
+          code: "UNCONFIRMED",
+          retryable: false,
+          nextAction: "actions_get",
+          actionId: error.actionId,
+        },
+      };
+    }
     if (error instanceof ZodError) {
       const problems = error.issues.map(
         ({ path, message }) => `${path.join(".") || "arguments"}: ${message}`,
       );
-      return failed(`Invalid arguments. ${problems.join("; ")}`);
+      return failed(
+        `Invalid arguments. ${problems.join("; ")}`,
+        "INVALID_ARGUMENTS",
+      );
     }
     if (error instanceof AppError && error.isOperational) {
       // A bad request explains itself; the rest has a message per code.
@@ -111,7 +238,12 @@ export async function runTool(
         error.statusCode === 400
           ? error.message
           : i18n.t(`errors:${error.code}`, { lng: "en" });
-      return failed(`${error.code}: ${message}`);
+      return failed(
+        `${error.code}: ${message}`,
+        error.code,
+        args,
+        tool.readOnly && [429, 503].includes(error.statusCode),
+      );
     }
     logger.error(
       {
@@ -122,7 +254,10 @@ export async function runTool(
       },
       "mcp tool failed",
     );
-    return failed("Something went wrong in Pingo. Try again in a moment.");
+    return failed(
+      "Something went wrong in Pingo. Check the current state before retrying.",
+      "INTERNAL_ERROR",
+    );
   }
 }
 
@@ -138,11 +273,12 @@ export async function runTool(
 export function createWhatsAppMcpHandler(
   logger: ILoggerProvider,
 ): McpHttpHandler {
+  const tools = [...TOOLS, ...localSimulatorTools()];
   return createMcpHandler(
     ({ authInfo }) => {
       const identity = authInfo?.extra?.["identity"] as McpIdentity | undefined;
       const offered = identity
-        ? TOOLS.filter(
+        ? tools.filter(
             (tool) =>
               inProfile(identity.profile, tool.name) &&
               (identity.agent || (tool.readOnly && !tool.requiresAgent)) &&

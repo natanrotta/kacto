@@ -42,6 +42,7 @@ export function fakeLiveEvents() {
           ...event,
         }),
       ),
+    ready: () => each((listener) => listener.onReady?.()),
     resync: () => each((listener) => listener.onResync?.()),
     down: () => each((listener) => listener.onDown?.()),
   };

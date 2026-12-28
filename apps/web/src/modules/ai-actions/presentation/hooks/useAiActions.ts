@@ -1,13 +1,16 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { isAiActionRunning } from "@pingo/shared-types";
 import {
   keepPreviousData,
   type QueryClient,
+  QueryObserver,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
+import { useNotificationSound } from "@/shared/hooks/useNotificationSound";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
@@ -17,14 +20,82 @@ import type {
   AiActionListTab,
 } from "@/modules/ai-actions/domain/entities/AiAction";
 
-/** A new request shows up without a reload: no live event says it yet. */
-export const AI_ACTIONS_POLL_MS = 30_000;
-/** An approved action ends in seconds: the screen follows it closely. */
-export const RUN_POLL_MS = 2_000;
-/** As long as a run may take: past it, the action asks for a person. */
-const RUN_CHECKS = 300;
-const MAX_FAILED_CHECKS = 5;
-
+/** One subscription for the signed-in shell, even when the actions page is closed. */
+export function useAiActionsLive(enabled: boolean) {
+  const client = useQueryClient();
+  const play = useNotificationSound();
+  const keys = queryKeys.aiActions;
+  const batch = useRef<{
+    ids: Set<string>;
+    summary: boolean;
+    announce: boolean;
+    cancel: () => void;
+  } | null>(null);
+  const clear = useCallback(() => {
+    if (batch.current) batch.current.cancel();
+    batch.current = null;
+  }, []);
+  useEffect(() => clear, [clear, client, enabled]);
+  const reconcile = () => {
+    clear();
+    // An initial query without data would otherwise share its original
+    // (pre-ready) promise and miss the event in the subscription gap.
+    void client.cancelQueries({
+      queryKey: keys.all,
+      predicate: (q) =>
+        q.state.data === undefined &&
+        q.state.fetchStatus === "fetching" &&
+        q.getObserversCount() > 0 &&
+        ["summary", "actions", "agents", "action"].includes(
+          String(q.queryKey[1]),
+        ),
+    });
+    void invalidateLists(client);
+    void client.invalidateQueries({ queryKey: [...keys.all, "action"] });
+  };
+  useLiveEvents(
+    {
+      onReady: reconcile,
+      onEvent(event) {
+        if (event.type !== "ai_action.updated" || !event.actionId) return;
+        if (!batch.current) {
+          const flush = () => {
+            const pending = batch.current;
+            batch.current = null;
+            if (!pending) return;
+            if (pending.announce) play();
+            if (pending.summary)
+              void client.invalidateQueries({ queryKey: keys.summary() });
+            void client.invalidateQueries({ queryKey: keys.actionLists() });
+            void client.invalidateQueries({ queryKey: keys.agents() });
+            for (const id of pending.ids)
+              void client.invalidateQueries({ queryKey: keys.action(id) });
+          };
+          // A background tab can suspend animation frames indefinitely.
+          const hidden = document.visibilityState === "hidden";
+          const handle = hidden
+            ? window.setTimeout(flush, 0)
+            : requestAnimationFrame(flush);
+          const cancel = () =>
+            hidden ? window.clearTimeout(handle) : cancelAnimationFrame(handle);
+          batch.current = {
+            cancel,
+            ids: new Set(),
+            summary: false,
+            announce: false,
+          };
+        }
+        batch.current.ids.add(event.actionId);
+        batch.current.summary ||= event.pendingChange !== "none";
+        batch.current.announce ||= event.pendingChange === "entered";
+      },
+      onResync(reason) {
+        if (reason !== "fallback") reconcile();
+      },
+    },
+    enabled,
+  );
+}
 /** How many approvals and handoffs wait for the user: the badge of the menu
  *  and of the Pendentes tab. */
 export function useAiSummary(enabled = true) {
@@ -32,13 +103,11 @@ export function useAiSummary(enabled = true) {
     enabled,
     queryKey: queryKeys.aiActions.summary(),
     queryFn: ({ signal }) => repositories.aiActions.summary(signal),
-    refetchInterval: AI_ACTIONS_POLL_MS,
   });
 }
 
 /** Pendentes or Histórico under a filter, the newest first, a page at a
- *  time. Pendentes is read again on an interval, a short one while something
- *  approved is running. */
+ *  time. Live events refresh both lists. */
 export function useAiActionsList(
   tab: AiActionListTab,
   filter: AiActionListFilter,
@@ -53,13 +122,6 @@ export function useAiActionsList(
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
-    refetchInterval: ({ state }) => {
-      if (tab !== "pending") return false;
-      const isRunning = state.data?.pages.some(({ items }) =>
-        items.some(({ status }) => isAiActionRunning(status)),
-      );
-      return isRunning ? RUN_POLL_MS : AI_ACTIONS_POLL_MS;
-    },
   });
 }
 
@@ -80,7 +142,6 @@ export function useOpenHandoff(
         signal,
       ),
     enabled,
-    refetchInterval: AI_ACTIONS_POLL_MS,
   });
   return data?.items[0] ?? null;
 }
@@ -92,8 +153,6 @@ export function useAiAction(id: string | null) {
     queryFn: ({ signal }) =>
       repositories.aiActions.getById(id as string, signal),
     enabled: Boolean(id),
-    refetchInterval: ({ state }) =>
-      state.data && isAiActionRunning(state.data.status) ? RUN_POLL_MS : false,
   });
 }
 
@@ -142,34 +201,33 @@ export function useAnswerAiAction() {
 }
 
 /**
- * Follows an approved action until it ends, and gives back how: a yes only
- * asks for it to run. It goes on after the modal or the page is closed, and
- * gives up (`null`) after a while or when the action cannot be read.
+ * Keep the action observed after the modal closes. Read once in case the run
+ * already ended, then let SSE invalidate it. The timeout only releases the
+ * observer if the run never finishes.
  */
 export function useFollowAiActionRun() {
-  const queryClient = useQueryClient();
+  const client = useQueryClient();
   return useCallback(
-    async (id: string): Promise<AiActionDetail | null> => {
-      let failed = 0;
-      for (let check = 0; check < RUN_CHECKS; check += 1) {
-        await new Promise((resolve) => setTimeout(resolve, RUN_POLL_MS));
-        const detail = await queryClient
-          .fetchQuery({
-            queryKey: queryKeys.aiActions.action(id),
-            queryFn: ({ signal }) => repositories.aiActions.getById(id, signal),
-            staleTime: 0,
-          })
-          .catch(() => null);
-        failed = detail ? 0 : failed + 1;
-        if (failed === MAX_FAILED_CHECKS) return null;
-        if (!detail) continue;
-        if (!isAiActionRunning(detail.status)) {
-          await invalidateLists(queryClient);
-          return detail;
-        }
-      }
-      return null;
-    },
-    [queryClient],
+    (id: string) =>
+      new Promise<AiActionDetail | null>((resolve) => {
+        const observer = new QueryObserver(client, {
+          queryKey: queryKeys.aiActions.action(id),
+          queryFn: ({ signal }) => repositories.aiActions.getById(id, signal),
+          staleTime: 0,
+          refetchOnMount: "always",
+        });
+        const finish = (detail: AiActionDetail | null) => {
+          clearTimeout(timeout);
+          observer.destroy();
+          resolve(detail);
+        };
+        const timeout = setTimeout(() => finish(null), 10 * 60_000);
+        observer.subscribe(({ data, isFetching, isError }) => {
+          if (isFetching) return;
+          if (isError) finish(null);
+          else if (data && !isAiActionRunning(data.status)) finish(data);
+        });
+      }),
+    [client],
   );
 }

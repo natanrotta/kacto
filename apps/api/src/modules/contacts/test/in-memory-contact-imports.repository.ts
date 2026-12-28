@@ -1,3 +1,4 @@
+import type { ImportContactKeptField } from "@pingo/shared-types";
 import { randomUUID } from "node:crypto";
 import type { ContactImportMappingDTO } from "@pingo/shared-types";
 import { contactImportRunning } from "@modules/contacts/application/service/contact-errors";
@@ -19,6 +20,16 @@ interface Row extends ContactImportProps {
 
 /** In-memory imports for specs; `told` keeps what went to the live stream. */
 export class InMemoryContactImportsRepository implements IContactImportsRepository {
+  withReceipt(
+    accountId: string,
+    id: string,
+    from: number,
+    line: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ): Promise<ImportContactKeptField[] | null> {
+    return write();
+  }
+
   readonly rows = new Map<string, Row>();
   readonly told: ContactImport[] = [];
   private clock = Date.parse("2026-12-06T10:00:00.000Z");

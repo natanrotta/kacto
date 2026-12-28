@@ -11,12 +11,18 @@ vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
   container: { resolve: (token: unknown) => registry.get(token) },
 }));
-const lock = vi.hoisted(() => ({ locked: true }));
+const lock = vi.hoisted(() => ({ locked: true, done: false, save: vi.fn() }));
 vi.mock("@core/database/prisma/prisma-client", () => ({
   prisma: {
     $transaction: vi.fn(
       async (work: (tx: unknown) => Promise<unknown>, _options: unknown) =>
-        work({ $queryRaw: async () => [{ locked: lock.locked }] }),
+        work({
+          $queryRaw: async (parts: TemplateStringsArray) =>
+            parts.join("").includes("maintenance_checkpoint")
+              ? [{ done: lock.done }]
+              : [{ locked: lock.locked }],
+          $executeRaw: lock.save,
+        }),
     ),
   },
 }));
@@ -173,7 +179,9 @@ describe("runDailyTasks", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     lock.locked = true;
+    lock.done = false;
     registry.clear();
+    registry.set(DiscardStaleContactImportsUseCase, fakeRepository(0));
     for (const token of tokens) registry.set(token, fakeRepository(0));
     registry.set(DI_TOKENS.MessageMediaRepository, {
       completeDeletionInternal: vi.fn(),
@@ -182,6 +190,21 @@ describe("runDailyTasks", () => {
     registry.set(DI_TOKENS.StorageProvider, { delete: vi.fn() });
   });
 
+  it("records only successful slots and skips a slot already run by a previous process", async () => {
+    const events = fakeRepository(0);
+    events["purge"]!.mockRejectedValueOnce(new TypeError("db"));
+    registry.set(DI_TOKENS.DeviceEventsRepository, events);
+    await expect(runDailyTasks(logger, now, true)).rejects.toThrow(
+      "Incomplete daily maintenance",
+    );
+    expect(lock.save).not.toHaveBeenCalled();
+    await runDailyTasks(logger, now, true);
+    expect(lock.save).toHaveBeenCalledTimes(1);
+    expect(lock.save.mock.calls[0]?.[1]).toBe("2026-12-03");
+    lock.done = true;
+    await runDailyTasks(logger, now, true);
+    expect(events["purge"]).toHaveBeenCalledTimes(2);
+  });
   it("runs every task, and a failure does not stop the others", async () => {
     const events = fakeRepository();
     events["purge"]!.mockRejectedValue(new TypeError("db"));

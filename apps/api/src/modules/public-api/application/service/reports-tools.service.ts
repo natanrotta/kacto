@@ -142,7 +142,7 @@ export const REPORTS_TOOLS: WhatsAppTool[] = [
     hints: READS,
     output: reportsUnansweredOutput,
     title: "Conversations without an answer",
-    description: `On authorized channels, the chats where a person wrote last and nobody answered: how many (total) and the ones that wait the longest (oldest). It only reads, and reserves nothing: to answer them, use chats_waiting. With from and to, only who waits since a moment of that period.`,
+    description: `On authorized channels, the chats where a person wrote last and nobody answered: how many (total) and the ones that wait the longest (oldest). Pending handoffs are separate. A chat may already have an answer and still need a person. It only reads, and reserves nothing: to answer them, use chats_waiting. With from and to, only who waits since a moment of that period.`,
     properties: {
       from: instant("Only who waits since this moment or later."),
       to: instant("Only who waits since before this moment."),

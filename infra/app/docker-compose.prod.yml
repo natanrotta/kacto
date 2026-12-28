@@ -45,7 +45,7 @@ services:
     # uma entrega de webhook no meio (ela é refeita, pelo Postgres).
     stop_grace_period: 60s
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3333/healthz"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3333/readyz"]
       interval: 30s
       timeout: 5s
       retries: 3

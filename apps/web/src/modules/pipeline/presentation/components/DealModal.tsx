@@ -152,8 +152,9 @@ export function DealModal({
       }
       size="lg"
       maxW="min(48rem, calc(100vw - 24px))"
-      // The tags' list hangs past the short tabs; the custom fields scroll.
-      allowOverflow={tab !== "fields"}
+      // Only the forms with a tag picker need to let its menu escape.
+      allowOverflow={tab === "deal" || tab === "contact"}
+      isBodyFill
       isBodyFlush
       isTabbed
       primaryActionLabel={t("deals.modal.save")}

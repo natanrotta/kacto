@@ -100,11 +100,9 @@ describe("module boundaries", () => {
     );
     expect(violations).toEqual([]);
   });
-  it("has no runtime cycles in the contacts and deals pilot", () => {
+  it("has no runtime cycles across business modules", () => {
     const graph = new Map<string, string[]>();
-    for (const file of sources.filter((s) =>
-      /^(contacts|pipeline)\//.test(s),
-    )) {
+    for (const file of sources) {
       graph.set(
         file.slice(0, -3),
         inspect(file, readFileSync(path.join(root, file), "utf8")).dependencies,

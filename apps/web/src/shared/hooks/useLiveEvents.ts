@@ -16,8 +16,9 @@ export function useLiveEvents(listener: LiveEventsListener, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     return subscribe({
+      onReady: () => latest.current.onReady?.(),
       onEvent: (event) => latest.current.onEvent?.(event),
-      onResync: () => latest.current.onResync?.(),
+      onResync: (reason) => latest.current.onResync?.(reason),
       onDown: () => latest.current.onDown?.(),
     });
   }, [subscribe, enabled]);

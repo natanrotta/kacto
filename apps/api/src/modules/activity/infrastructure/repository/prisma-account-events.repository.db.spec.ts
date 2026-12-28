@@ -80,6 +80,7 @@ describe.skipIf(noTestDatabase)("account events (Postgres)", () => {
       {
         id: expect.any(String),
         ordinal: expect.any(BigInt),
+        correlation_id: null,
         published_at: null,
         disposition: null,
         seq: null,

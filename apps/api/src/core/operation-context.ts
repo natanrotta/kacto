@@ -2,7 +2,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 type Source =
   | { requestId: string }
-  | { parentJobId: string; parentAttempt: number; rescheduled?: boolean };
+  | {
+      traceId?: string;
+      parentJobId: string;
+      parentAttempt: number;
+      rescheduled?: boolean;
+    };
 export const operationContext = new AsyncLocalStorage<Source>();
 
 // Link enqueue to the originating HTTP request or worker without propagating
@@ -12,3 +17,11 @@ export const enqueueFields = (queue: string, jobId: string) => ({
   queue,
   jobId,
 });
+
+export function correlationId() {
+  const ctx = operationContext.getStore();
+  return (
+    ctx &&
+    ("requestId" in ctx ? ctx.requestId : (ctx.traceId ?? ctx.parentJobId))
+  );
+}

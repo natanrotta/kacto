@@ -149,10 +149,11 @@ export function ContactModal({
         description={t("form.description")}
         size="lg"
         maxW="min(48rem, calc(100vw - 24px))"
-        // The tags' list hangs past a short form; custom fields scroll.
+        // Only the contact form has a tag picker that can extend past the body.
         allowOverflow={
-          contact ? tab !== "fields" : newFields.templates.length === 0
+          contact ? tab === "contact" : newFields.templates.length === 0
         }
+        isBodyFill={contact !== null}
         isBodyFlush={contact !== null}
         isTabbed={contact !== null}
         primaryActionLabel={contact ? t("form.save") : t("form.create")}
@@ -203,8 +204,14 @@ export function ContactModal({
             value={tab}
             onChange={setTab}
             ariaLabel={t("form.tabs.label")}
+            isFill
           >
-            <Box p="6">
+            <Box
+              p="6"
+              flex="1"
+              minH="0"
+              overflowY={tab === "contact" ? undefined : "auto"}
+            >
               {/* The form stays mounted under the deals: the footer's save
                   submits it from either tab. */}
               <Box hidden={tab !== "contact"}>{fields}</Box>

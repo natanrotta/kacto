@@ -4,7 +4,6 @@ import {
   renderEmailBody,
   renderEmailSubject,
   type EmailCampaignPauseReason,
-  type EmailSkipReason,
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
@@ -155,42 +154,23 @@ export class SendAccountEmailsUseCase {
       await this.sends.completeFinishedInternal(accountId, new Date());
       return null;
     }
-    const contactIds = [...new Set(batch.map((r) => r.contactId))];
-    const contacts = new Map(
-      (
-        await this.audience.find(accountId, { contactIds }, contactIds.length)
-      ).map((c) => [c.id, c]),
-    );
-
     for (const recipient of batch) {
       if (performance.now() > deadline) break;
       const campaign = campaigns.get(recipient.campaignId);
       if (!campaign) continue;
-      const contact = contacts.get(recipient.contactId);
-      const skip: EmailSkipReason | null = !contact
-        ? "contact_deleted"
-        : !contact.email
-          ? "no_email"
-          : contact.emailUnsubscribed
-            ? "unsubscribed"
-            : null;
-      if (skip || !contact?.email) {
-        await this.sends.settleInternal(accountId, recipient.id, {
-          status: "SKIPPED",
-          error: skip ?? "no_email",
-        });
-        continue;
-      }
-      if (!(await this.sends.markSendingInternal(accountId, recipient.id))) {
-        continue;
-      }
+      const contact = await this.sends.admitInternal(
+        accountId,
+        recipient,
+        this.audience,
+      );
+      if (!contact) continue;
       const outcome = await this.sendOne(
         accountId,
         apiKey,
         connection,
         campaign,
         recipient,
-        { ...contact, email: contact.email },
+        contact,
       );
       if (outcome === "sent") continue;
       const stop = await this.onFailure(accountId, outcome, recipient.id);

@@ -59,7 +59,10 @@ import {
   mockStorageProvider,
 } from "@test/mocks";
 import { DI_TOKENS } from "@core/container/tokens";
-import { RunAgentActionUseCase } from "@modules/ai-actions/application/use-case/actions";
+import {
+  FindWorkCallUseCase,
+  RunAgentActionUseCase,
+} from "@modules/ai-actions/application/use-case/actions";
 import { setupActions } from "@modules/ai-actions/test/actions-harness";
 import { ClaimChatForAgentUseCase } from "@modules/conversations/application/use-case/conversations";
 import { toTool } from "@modules/public-api/application/action/agent-action";
@@ -174,6 +177,7 @@ describe("WHATSAPP_TOOLS", () => {
     } as unknown as IDevicesRepository;
     conversations = new InMemoryConversationsRepository("a");
     const registry = instances.get(ChannelRegistry) as ChannelRegistry;
+    const ai = setupActions();
     instances
       .set(
         SendChannelMessageUseCase,
@@ -194,7 +198,8 @@ describe("WHATSAPP_TOOLS", () => {
       )
       .set(ReadMediaUseCase, { byMessage })
       // The writes run through the real policy runner, over an empty history.
-      .set(RunAgentActionUseCase, setupActions().run)
+      .set(RunAgentActionUseCase, ai.run)
+      .set(FindWorkCallUseCase, ai.findWorkCall)
       .set(AccountLanguageService, {
         translator: async () => (key: string) => key,
       })

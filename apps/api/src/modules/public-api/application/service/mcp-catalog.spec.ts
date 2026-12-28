@@ -36,10 +36,8 @@ describe("the MCP catalog", () => {
         idempotent: expect.any(Boolean),
         openWorld: expect.any(Boolean),
       });
-      if (one.readOnly) {
-        expect(one.hints.destructive).toBe(false);
-        expect(one.output).toBeDefined();
-      }
+      expect(one.output).toBeDefined();
+      if (one.readOnly) expect(one.hints.destructive).toBe(false);
     },
   );
 

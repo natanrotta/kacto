@@ -1,5 +1,6 @@
 {
   "panel": {
+    "agents": "Agent webhooks",
     "title": "Destinations",
     "full": "You already use the account's {{max}} webhooks. Delete one to create another.",
     "new": "New webhook",
@@ -194,7 +195,7 @@
   "ops": {
     "title": "Monitoring",
     "queue": "Queue",
-    "history": "Attempts",
+    "history": "History",
     "events": "Events",
     "works": "Agents",
     "refresh": "Refresh",
@@ -208,7 +209,7 @@
     "empty": "No records found.",
     "previous": "Previous",
     "next": "Next",
-    "trace": "View attempts",
+    "trace": "View history",
     "event": "Event",
     "delivery": "· Delivery {{id}}",
     "blocker": "Waiting for delivery {{id}}",
@@ -218,7 +219,7 @@
     "confirmed": "Confirmed {{date}}",
     "about": {
       "queue": "Pending deliveries, oldest first",
-      "history": "Up to 30 days of history. HTTP acceptance may require agent confirmation.",
+      "history": "Delivery attempts in the last 30 days. HTTP acceptance may require agent confirmation.",
       "events": "Account and device events. Quarantine indicates an incompatible format.",
       "works": "Agent work and confirmations",
       "inbox": "Pending provider events and recovery outcomes",
@@ -301,6 +302,15 @@
     "httpCode": "HTTP",
     "changes": "Changes",
     "revision": "Revision {{id}} · Operator {{operator}}",
+    "observed": "Checked at {{date}}",
+    "decisionTime": "Time to decision · {{ms}} ms",
+    "workAgent": "Work assigned to {{name}}",
+    "workId": "Work ID · {{id}}",
+    "attempts": "Attempts · {{n}}",
+    "noWork": "No linked work.",
+    "noAttempts": "No delivery attempts match these filters.",
+    "moreActions": "The 3 most recent actions for this work",
+    "moreEntries": "Showing the 10 most recent records.",
     "filters": "Filters",
     "showMetrics": "More metrics",
     "hideMetrics": "Fewer metrics"

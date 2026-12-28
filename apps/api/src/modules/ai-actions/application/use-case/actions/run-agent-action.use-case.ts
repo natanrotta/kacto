@@ -28,9 +28,24 @@ import {
   agentOrigin,
   type ChangeOrigin,
 } from "@modules/activity/domain/value-object/actor";
-import { AppError, ForbiddenError } from "@shared/error";
+import {
+  AppError,
+  ConflictError,
+  ForbiddenError,
+  ServiceUnavailableError,
+} from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
+
+/** The provider may already have received this action. Never ask for a blind retry. */
+export class UnconfirmedActionError extends Error {
+  constructor(
+    readonly actionId: string,
+    cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : "Result unknown", { cause });
+  }
+}
 
 export interface RunAgentActionInput<Result> {
   accountId: string;
@@ -47,6 +62,7 @@ export interface RunAgentActionInput<Result> {
   execute: (origin: ChangeOrigin) => Promise<Result>;
   /** The work it answers, already known to be the agent's. */
   work?: WorkCall | null;
+  intentId?: string;
 }
 
 export type AgentActionOutcome<Result> =
@@ -66,6 +82,22 @@ export function dedupeHashOf(kind: string, args: unknown): string {
  *  known when a work is delivered twice. */
 export const workCallOf = (tool: string, args: unknown): string =>
   dedupeHashOf(tool, args);
+
+export const directCallOf = (agentId: string, intentId: string) =>
+  "direct:" + dedupeHashOf(agentId, intentId);
+
+export function verifyIntent(action: AiAction, args: unknown) {
+  const key = (value: unknown) =>
+    (value as { intentFingerprint?: string } | null)?.intentFingerprint ??
+    dedupeHashOf("args", value);
+  if (key(action.args) !== key(args))
+    throw new ConflictError(
+      "Intent already used with different arguments",
+      undefined,
+      ErrorCodes.INTENT_CONFLICT,
+    );
+  return action;
+}
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
@@ -127,7 +159,16 @@ export class RunAgentActionUseCase {
     }
 
     try {
-      if (description.chatId) {
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: input.work?.workId,
+        chatId: description.chatId,
+        dealId: description.dealId,
+        contactId: description.contactId,
+        kind,
+      });
+      if (description.chatId && !description.isChatClaim) {
         await this.work.claimChat(accountId, description.chatId, agent.id);
       }
       if (description.dealId && needsOwnDeal(kind)) {
@@ -241,78 +282,72 @@ export class RunAgentActionUseCase {
     input: RunAgentActionInput<Result>,
     base: Omit<CreateAiActionData, "mode" | "status">,
   ): Promise<AgentActionOutcome<Result>> {
-    const { accountId, agent, work } = input;
-    if (work) return this.runOnce(input, base, work);
-    // Known before the row: the lines it writes in a deal's history open it.
-    const id = randomUUID();
-    const origin: ChangeOrigin = { ...agentOrigin(agent.id), aiActionId: id };
-    let result: Result;
-    try {
-      result = await input.execute(origin);
-    } catch (error) {
-      const reason = messageOf(error);
-      const recorded = await this.record({
-        ...base,
-        id,
-        mode: "direct",
-        status: "failed",
-        error: reason,
-        event: { type: "failed", detail: { error: reason } },
-      });
-      if (recorded) await this.notices.notify(accountId, id, "failure");
-      throw error;
-    }
-    await this.record({
-      ...base,
-      id,
-      mode: "direct",
-      status: "executed",
-      result: result ?? null,
-      event: { type: "executed" },
-    });
-    return { status: "executed", actionId: id, result };
-  }
-
-  /** The row comes first here: it is what stops the same call of a work from
-   *  running twice, at the same time too. */
-  private async runOnce<Result>(
-    input: RunAgentActionInput<Result>,
-    base: Omit<CreateAiActionData, "mode" | "status">,
-    work: WorkCall,
-  ): Promise<AgentActionOutcome<Result>> {
-    const { accountId, agent } = input;
+    // No external effect before a durable intent. A work has its own
+    // identity. Standalone clients can replay the same intent even after a crash.
+    const { work, accountId, agent } = input;
+    const call =
+      work?.call ?? directCallOf(agent.id, input.intentId ?? randomUUID());
     const startedAt = new Date();
     const claimed = await this.actions.create({
       ...base,
       mode: "direct",
       status: "executing",
-      workCall: work.call,
+      workCall: call,
       runAt: startedAt,
     });
     if (!claimed) {
-      const action = await this.earlier(input);
+      const action = await this.actions.findByWorkCall(accountId, {
+        workId: work?.workId ?? null,
+        call,
+      });
       if (action) {
+        if (!work) verifyIntent(action, input.args);
         return { status: "repeated", actionId: action.id, action };
       }
-      // The other one failed meanwhile, so this one is the first again.
-      return this.runOnce(input, { ...base, code: newActionCode() }, work);
+      throw new ServiceUnavailableError();
     }
     const { id } = claimed;
     let result: Result;
     try {
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: work?.workId,
+        chatId: base.chatId,
+        dealId: base.dealId,
+        contactId: base.contactId,
+        kind: input.kind,
+      });
       result = await input.execute({
         ...agentOrigin(agent.id),
         aiActionId: id,
       });
     } catch (error) {
       const reason = messageOf(error);
-      const settled = await this.settle(accountId, id, {
-        ofRun: startedAt,
-        status: "failed",
-        error: reason,
-        event: { type: "failed", detail: { error: reason } },
-      });
+      const uncertain =
+        error instanceof Error &&
+        (["AbortError", "TimeoutError"].includes(error.name) ||
+          ["ETIMEDOUT", "ECONNRESET", "EPIPE"].includes(
+            String((error as NodeJS.ErrnoException).code),
+          ));
+      const settled = await this.settle(
+        accountId,
+        id,
+        uncertain
+          ? {
+              ofRun: startedAt,
+              status: "unconfirmed",
+              event: { type: "interrupted" },
+            }
+          : {
+              ofRun: startedAt,
+              status: "failed",
+              error: reason,
+              event: { type: "failed", detail: { error: reason } },
+            },
+      );
       if (settled) await this.notices.notify(accountId, id, "failure");
+      if (uncertain) throw new UnconfirmedActionError(id, error);
       throw error;
     }
     await this.settle(accountId, id, {

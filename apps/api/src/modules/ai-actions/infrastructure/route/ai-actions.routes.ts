@@ -1,3 +1,6 @@
+import { operationController } from "../controller/operation.controller";
+import { operationCommand } from "../../application/dto/operation.dto";
+import { requireFeature } from "@core/http/middlewares/account-access";
 import { Router } from "express";
 import {
   asyncHandler,
@@ -39,6 +42,12 @@ const actionController = new AiActionController();
 const noticeController = new NoticeController();
 
 aiActionsRoutes.use(authMiddleware());
+aiActionsRoutes.post(
+  "/operation",
+  requireFeature("AI_ACTIONS", true),
+  validateRequest({ body: operationCommand }),
+  asyncHandler(operationController),
+);
 
 aiActionsRoutes.get(
   "/agents",

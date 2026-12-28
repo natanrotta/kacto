@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fakeLiveEvents } from "@/test/liveEvents";
 import { queryKeys } from "@/core/query/queryKeys";
 import { makeAiAction, makeAiActionDetail } from "@/test/factories";
 
@@ -19,30 +20,37 @@ const aiActions = vi.hoisted(() => ({
 }));
 vi.mock("@/core/di/repositories", () => ({ repositories: { aiActions } }));
 
+const play = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/hooks/useNotificationSound", () => ({
+  useNotificationSound: () => play,
+}));
+
 const handleError = vi.fn();
 vi.mock("@/core/query/useErrorHandler", () => ({
   useErrorHandler: () => ({ handleError }),
 }));
 
 const {
-  AI_ACTIONS_POLL_MS,
+  useAiActionsLive,
   useAiAction,
   useAiActionsList,
   useAiSummary,
-  RUN_POLL_MS,
   useAnswerAiAction,
   useFollowAiActionRun,
 } = await import("./useAiActions");
 
 function setup() {
+  const live = fakeLiveEvents();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const invalidate = vi.spyOn(client, "invalidateQueries");
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <live.Provider>{children}</live.Provider>
+    </QueryClientProvider>
   );
-  return { client, invalidate, wrapper };
+  return { client, invalidate, wrapper, live };
 }
 
 const keys = queryKeys.aiActions;
@@ -52,7 +60,7 @@ beforeEach(() => {
 });
 
 describe("useAiSummary", () => {
-  it("reads the count under its own key and keeps reading it", async () => {
+  it("reads the count without polling", async () => {
     aiActions.summary.mockResolvedValue({ pending: 3 });
     const { client, wrapper } = setup();
     const { result } = renderHook(() => useAiSummary(), { wrapper });
@@ -64,7 +72,7 @@ describe("useAiSummary", () => {
     expect(
       (query?.observers[0]?.options as { refetchInterval?: unknown })
         .refetchInterval,
-    ).toBe(AI_ACTIONS_POLL_MS);
+    ).toBeFalsy();
   });
 });
 
@@ -104,36 +112,77 @@ describe("useAiActionsList", () => {
       ),
     ).toEqual(["ac1", "ac2"]);
   });
+});
 
-  it("keeps Pendentes fresh on an interval, and leaves Histórico alone", async () => {
+describe("useAiActionsLive", () => {
+  it("refreshes both views on changes, and sounds only for requests entering the queue", async () => {
+    const { wrapper, live, client, invalidate } = setup();
+    aiActions.summary.mockResolvedValue({ pending: 1 });
     aiActions.list.mockResolvedValue({ items: [], nextCursor: null });
-    const { client, wrapper } = setup();
-    renderHook(() => useAiActionsList("pending", {}), { wrapper });
-    renderHook(() => useAiActionsList("history", {}), { wrapper });
-    await waitFor(() => expect(aiActions.list).toHaveBeenCalledTimes(2));
-
-    const interval = (tab: string) => {
-      const query = client
-        .getQueryCache()
-        .find({ queryKey: keys.actions(tab, {}) });
-      const every = query?.observers[0]?.options.refetchInterval as unknown as (
-        query: unknown,
-      ) => number | false;
-      return every(query);
-    };
-    expect(interval("pending")).toBe(AI_ACTIONS_POLL_MS);
-    expect(interval("history")).toBe(false);
-
-    // Something approved is running: its end shows up in seconds.
-    act(() => {
-      client.setQueryData(keys.actions("pending", {}), {
-        pages: [
-          { items: [makeAiAction({ status: "approved" })], nextCursor: null },
-        ],
-        pageParams: [null],
+    renderHook(
+      () => {
+        useAiActionsLive(true);
+        useAiSummary();
+        useAiActionsList("pending", {});
+        useAiActionsList("history", {});
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(play).not.toHaveBeenCalled();
+    expect(aiActions.list).toHaveBeenCalledTimes(2);
+    live.emit({ type: "message.created" });
+    expect(invalidate).not.toHaveBeenCalled();
+    for (const pendingChange of ["entered", "none", "left"] as const) {
+      live.emit({ type: "ai_action.updated", actionId: "a", pendingChange });
+      await act(
+        async () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => resolve()),
+          ),
+      );
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+    }
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(aiActions.summary).toHaveBeenCalledTimes(3);
+    expect(aiActions.list).toHaveBeenCalledTimes(8);
+    live.resync();
+    expect(aiActions.summary).toHaveBeenCalledTimes(4);
+    expect(play).toHaveBeenCalledTimes(1);
+    for (const q of client.getQueryCache().getAll())
+      expect(q.observers[0]?.options.refetchInterval).toBeFalsy();
+  });
+  it("reconciles a first GET in flight and groups bursts without replaying sound", async () => {
+    const { wrapper, live } = setup();
+    aiActions.summary
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValue({ pending: 1 });
+    const { result } = renderHook(
+      () => {
+        useAiActionsLive(true);
+        return useAiSummary();
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(aiActions.summary).toHaveBeenCalledTimes(1));
+    live.ready();
+    await waitFor(() => expect(result.current.data?.pending).toBe(1));
+    expect(play).not.toHaveBeenCalled();
+    for (let i = 0; i < 20; i++)
+      live.emit({
+        type: "ai_action.updated",
+        actionId: "a",
+        pendingChange: "entered",
       });
-    });
-    expect(interval("pending")).toBe(RUN_POLL_MS);
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+    expect(aiActions.summary).toHaveBeenCalledTimes(3);
+    live.resync();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+  it("does not listen when the module is unavailable", () => {
+    const { wrapper, live } = setup();
+    renderHook(() => useAiActionsLive(false), { wrapper });
+    expect(live.listeners.size).toBe(0);
   });
 });
 
@@ -150,29 +199,6 @@ describe("useAiAction", () => {
     rerender({ id: "ac1" });
     await waitFor(() => expect(result.current.data?.id).toBe("ac1"));
     expect(aiActions.getById).toHaveBeenCalledWith("ac1", expect.anything());
-  });
-});
-
-describe("useAiAction while it runs", () => {
-  it("reads an approved action again until it ends", async () => {
-    const { client, wrapper } = setup();
-    aiActions.getById.mockResolvedValue(
-      makeAiActionDetail({ id: "ac1", status: "executing" }),
-    );
-    const { result } = renderHook(() => useAiAction("ac1"), { wrapper });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    const query = client.getQueryCache().find({ queryKey: keys.action("ac1") });
-    const interval = query?.observers[0]?.options
-      .refetchInterval as unknown as (query: unknown) => number | false;
-    expect(interval(query)).toBe(RUN_POLL_MS);
-    act(() => {
-      client.setQueryData(
-        keys.action("ac1"),
-        makeAiActionDetail({ id: "ac1", status: "executed" }),
-      );
-    });
-    expect(interval(query)).toBe(false);
   });
 });
 
@@ -238,57 +264,46 @@ describe("the adjust answer", () => {
 });
 
 describe("useFollowAiActionRun", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("waits for the action to end, reads the lists again and gives back how", async () => {
-    vi.useFakeTimers();
+  it("follows a run via its events after the modal closes", async () => {
+    const { wrapper, live, client } = setup();
     const ended = makeAiActionDetail({ id: "ac1", status: "failed" });
     aiActions.getById
       .mockResolvedValueOnce(
         makeAiActionDetail({ id: "ac1", status: "executing" }),
       )
       .mockResolvedValueOnce(ended);
-    const { invalidate, wrapper } = setup();
-    const { result } = renderHook(() => useFollowAiActionRun(), { wrapper });
-
+    renderHook(() => useAiActionsLive(true), { wrapper });
+    const { result, unmount } = renderHook(() => useFollowAiActionRun(), {
+      wrapper,
+    });
     const run = result.current("ac1");
-    await vi.advanceTimersByTimeAsync(RUN_POLL_MS);
-    expect(invalidate).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(RUN_POLL_MS);
-
+    unmount();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    live.emit({
+      type: "ai_action.updated",
+      actionId: "other",
+      pendingChange: "none",
+    });
+    expect(aiActions.getById).toHaveBeenCalledTimes(1);
+    live.emit({
+      type: "ai_action.updated",
+      actionId: "ac1",
+      pendingChange: "none",
+    });
     await expect(run).resolves.toEqual(ended);
-    expect(aiActions.getById).toHaveBeenCalledTimes(2);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: keys.actionLists() });
+    expect(
+      client
+        .getQueryCache()
+        .find({ queryKey: keys.action("ac1") })
+        ?.getObserversCount(),
+    ).toBe(0);
   });
-
-  it("goes on after a check that failed", async () => {
-    vi.useFakeTimers();
-    const ended = makeAiActionDetail({ id: "ac1", status: "failed" });
-    aiActions.getById
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValueOnce(ended);
+  it("catches a run that ended before subscribing", async () => {
     const { wrapper } = setup();
+    const ended = makeAiActionDetail({ id: "ac1", status: "executed" });
+    aiActions.getById.mockResolvedValueOnce(ended);
     const { result } = renderHook(() => useFollowAiActionRun(), { wrapper });
-
-    const run = result.current("ac1");
-    await vi.advanceTimersByTimeAsync(2 * RUN_POLL_MS);
-
-    await expect(run).resolves.toEqual(ended);
-  });
-
-  it("gives up when the action cannot be read", async () => {
-    vi.useFakeTimers();
-    aiActions.getById.mockRejectedValue(new Error("gone"));
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useFollowAiActionRun(), { wrapper });
-
-    const run = result.current("ac1");
-    await vi.advanceTimersByTimeAsync(10 * RUN_POLL_MS);
-
-    await expect(run).resolves.toBeNull();
-    expect(aiActions.getById).toHaveBeenCalledTimes(5);
+    await expect(result.current("ac1")).resolves.toEqual(ended);
   });
 });
 

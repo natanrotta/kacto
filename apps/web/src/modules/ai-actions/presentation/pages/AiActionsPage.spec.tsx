@@ -6,6 +6,7 @@ import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
   agents: {
+    operation: vi.fn(),
     list: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -101,6 +102,25 @@ beforeEach(() => {
 });
 
 describe("AiActionsPage: the agents", () => {
+  it("opens distribution settings on demand without loading the operation history", async () => {
+    agents.operation.mockResolvedValue({
+      config: { revision: 0, mode: "compare", rules: [] },
+      options: {},
+      versions: [0],
+      traces: [],
+    });
+    renderAgents();
+    await screen.findByRole("table", { name: "Agentes" });
+    expect(agents.operation).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Distribuição" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("Modo da conta")).toBeVisible();
+    expect(agents.operation).toHaveBeenCalledWith(
+      { action: "get", includeTraces: false },
+      expect.anything(),
+    );
+  });
+
   it("lists each agent with where it came from, its state and its approvals", async () => {
     renderAgents();
     await screen.findByRole("table", { name: "Agentes" });

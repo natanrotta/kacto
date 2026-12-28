@@ -164,6 +164,8 @@ export interface DeviceUpdatesDTO {
  * campaigns. Every stream of the account gets every event of the account.
  */
 export const LIVE_EVENT_TYPES = [
+  /** A request was created, changed status or was removed. */
+  "ai_action.updated",
   /** A message came in or went out. */
   "message.created",
   /** Its status, its text, or it was deleted. */
@@ -203,8 +205,10 @@ export interface LiveEventDTO {
   type: LiveEventType;
   bulkUserId?: string | null;
   bulkKind?: "contact" | "deal";
-  /** `null` only in `bulk.progress`, `email_campaign.updated`, `deal.updated` and
-   *  `contact_import.progress`, which belong to the account. */
+  /** Only for ai_action.updated. No content or customer identifiers travel here. */
+  actionId?: string;
+  pendingChange?: "entered" | "left" | "none";
+  /** Null for events that belong to the account instead of a device. */
   deviceId: string | null;
   chatId: string | null;
   messageId: string | null;

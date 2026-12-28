@@ -11,6 +11,7 @@
  */
 export const DI_TOKENS = {
   LlmProvider: "LlmProvider",
+  ContextSource: "ContextSource",
   KnowledgeRepository: "KnowledgeRepository",
   AiUsageRepository: "AiUsageRepository",
   DocumentTextProvider: "DocumentTextProvider",

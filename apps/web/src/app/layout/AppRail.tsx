@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AccountMenu } from "@/app/layout/AccountMenu";
 import { BrandMark } from "@/shared/components/layout/BrandMark";
+import { UnreadDot } from "@/shared/components/layout/UnreadDot";
 import { NavCount } from "@/shared/components/layout/NavCount";
 import {
   activeNavigationIndex,
@@ -237,7 +238,8 @@ const RailItem = memo(function RailItem({
             <ItemIcon />
           </Icon>
         )}
-        {count > 0 && <NavCount count={count} />}
+        {count > 0 &&
+          (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
       </RailLink>
     </Tooltip>
   );

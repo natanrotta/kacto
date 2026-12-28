@@ -1,10 +1,13 @@
 import { assignee, dealNote, tag } from "./crm-outputs";
+import { knowledgeOutput } from "./knowledge-tools.service";
 import { scheduledMessage } from "./channel-outputs";
 import {
+  type Output,
   anything,
   flag,
   list,
   nullable,
+  optional,
   number,
   record,
   text,
@@ -12,7 +15,8 @@ import {
 
 const answer = record({ label: text, value: anything });
 
-export const contextGetOutput = record({
+const overview = record({
+  knowledge: optional(knowledgeOutput),
   contact: nullable(
     record({
       id: text,
@@ -82,3 +86,25 @@ export const contextGetOutput = record({
     }),
   ),
 });
+
+const modular = record({
+  work: optional(record({ id: text, status: text, expiresAt: nullable(text) })),
+  subject: optional(
+    record({
+      chatId: optional(text),
+      contactId: optional(text),
+      dealId: optional(text),
+    }),
+  ),
+  availableActions: optional(list(anything)),
+  blocks: anything,
+  versions: anything,
+  unchanged: optional(flag),
+  available: optional(list(text)),
+  templates: optional(anything),
+  knowledge: optional(knowledgeOutput),
+});
+export const contextGetOutput: Output<typeof overview.is | typeof modular.is> =
+  {
+    schema: { anyOf: [overview.schema, modular.schema] },
+  };

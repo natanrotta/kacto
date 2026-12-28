@@ -39,7 +39,10 @@ export interface RecordCustomFields {
  *  that changes something logs which field or template it was, never the
  *  answers. */
 export interface IRecordCustomFieldsRepository {
-  find(record: RecordRef): Promise<RecordCustomFields | null>;
+  find(
+    record: RecordRef,
+    templateId?: string | string[],
+  ): Promise<RecordCustomFields | null>;
   /** In the template's last version. The first time, with its default values
    *  where there is no answer; again, with the answers it had and every field
    *  back. Nothing happens when it is linked. 404 when the template is not a

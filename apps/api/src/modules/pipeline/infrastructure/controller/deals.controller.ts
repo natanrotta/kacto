@@ -1,3 +1,4 @@
+import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -92,12 +93,23 @@ export class DealsController {
 
   async update(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container.resolve(UpdateDealUseCase).execute({
-      ...req.body,
-      accountId: req.auth.accountId,
-      id,
-      origin: userOrigin(req.auth.userId),
-    });
+    const data =
+      req.body.tagIds !== undefined
+        ? await container
+            .resolve(DealCommand)
+            .edit(
+              req.auth.accountId,
+              id,
+              userOrigin(req.auth.userId),
+              req.body.valueCents,
+              req.body.tagIds,
+            )
+        : await container.resolve(UpdateDealUseCase).execute({
+            ...req.body,
+            accountId: req.auth.accountId,
+            id,
+            origin: userOrigin(req.auth.userId),
+          });
     return res.status(200).json({ ok: true, data });
   }
 

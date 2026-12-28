@@ -110,7 +110,7 @@ export type BulkDealsDTO = z.infer<typeof BulkDealsDTOSchema>;
 export type UpdateDealStatusDTO = z.infer<typeof UpdateDealStatusDTOSchema>;
 
 export const UpdateDealDTOSchema = z
-  .object({ valueCents: valueCentsField })
+  .object({ valueCents: valueCentsField, tagIds: tagIdsField.optional() })
   .strict();
 
 export type UpdateDealDTO = z.infer<typeof UpdateDealDTOSchema>;

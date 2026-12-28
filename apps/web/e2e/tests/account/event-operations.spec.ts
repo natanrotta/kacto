@@ -50,7 +50,7 @@ test.describe("Event operations", () => {
     await expect.poll(() => searched.get("queue")).toBe(200);
 
     for (const [label, view] of [
-      [/^tentativas$|^attempts$/i, "history"],
+      [/^histórico$|^history$/i, "history"],
       [/^eventos$|^events$/i, "events"],
       [/^agentes$|^agents$/i, "works"],
       [/^entradas$|^inbox$/i, "inbox"],

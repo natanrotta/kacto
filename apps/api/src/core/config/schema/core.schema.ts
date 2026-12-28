@@ -4,6 +4,8 @@ import { envFlag, optionalEnv } from "./primitives";
 export const LOCAL_API_PUBLIC_URL = "http://localhost:4444";
 
 export const coreSchema = z.object({
+  PROCESS_ROLE: z.enum(["combined", "http", "worker"]).default("combined"),
+  JEV_API_KEY: optionalEnv(z.string().trim().min(1)),
   OPENAI_API_KEY: optionalEnv(z.string().trim().min(1)),
   NODE_ENV: z
     .enum(["local", "development", "staging", "production", "test"])
@@ -12,6 +14,7 @@ export const coreSchema = z.object({
   // needs this flag AND NODE_ENV=local, because NODE_ENV defaults to "local" and
   // so is never enough on its own.
   DEV_QUICK_LOGIN_ENABLED: envFlag(),
+  DEV_SIMULATOR_DEVICE_ID: z.string().uuid().optional(),
   API_PORT: z.coerce.number().default(3333),
   // Allowed CORS origin(s). NEVER "*" in production.
   ALLOWED_ORIGIN: z.string().min(1, "ALLOWED_ORIGIN must be set").default("*"),

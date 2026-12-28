@@ -155,9 +155,20 @@ export class RelayAccountEventsUseCase {
       batches.delete(batch.batchId);
     }
 
-    const works = await this.gatherer.gather(accountId, eligible, modules, now);
+    const config = eligible.length
+      ? await this.relays.routingConfig?.(accountId)
+      : undefined;
+    const routing = config ? { config, decisions: [] } : undefined;
+    const works = await this.gatherer.gather(
+      accountId,
+      eligible,
+      modules,
+      now,
+      routing,
+    );
     const gathered = new Set(works.flatMap((w) => w.eventIds));
     const moved = await this.relays.fanOut({
+      ...(routing && { routing }),
       dispositions: dispositions.map((state, i) =>
         state === "unmatched" && gathered.has(events[i]!.id) ? "routed" : state,
       ),

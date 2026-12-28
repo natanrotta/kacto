@@ -20,6 +20,8 @@ import {
 export interface CreateAgentInput extends CreateAgentDTO {
   accountId: string;
   userId: string;
+  /** Explicit, unique key for MCP provisioning. Retrying cannot silently create a second agent. */
+  mcpKey?: string;
   /** Nothing wakes it until a person turns its queue on. */
   startsPaused?: boolean;
 }
@@ -42,6 +44,8 @@ export class CreateAgentUseCase {
   async execute({
     accountId,
     userId,
+    mcpKey,
+    responseWebhookReceiverSecret,
     startsPaused,
     ...input
   }: CreateAgentInput): Promise<AgentSavedResponseDTO> {
@@ -62,16 +66,22 @@ export class CreateAgentUseCase {
       );
     }
 
+    if (mcpKey && (await this.agents.findByKey(accountId, mcpKey)))
+      throw new ConflictError(
+        "Agent key already exists",
+        undefined,
+        ErrorCodes.AGENT_KEY_TAKEN,
+      );
     const created = await this.agents.create({
       ...input,
       accountId,
-      key: await this.freeKey(accountId, base),
-      source: "dashboard",
+      key: mcpKey ?? (await this.freeKey(accountId, base)),
+      source: mcpKey ? "mcp" : "dashboard",
       queuePaused: startsPaused,
     });
     let secret: string | undefined;
     if (input.responseWebhookUrl) {
-      secret = generateAgentWebhookSecret();
+      secret = responseWebhookReceiverSecret ?? generateAgentWebhookSecret();
       await this.agents.update(accountId, created.id, {
         responseWebhookSecret: this.cipher.seal(
           agentWebhookSecretContext(created.id),
@@ -85,7 +95,8 @@ export class CreateAgentUseCase {
     );
     return {
       agent: created.toJSON(),
-      ...(secret && { responseWebhookSecret: secret }),
+      ...(secret &&
+        !responseWebhookReceiverSecret && { responseWebhookSecret: secret }),
     };
   }
 

@@ -99,6 +99,24 @@ describe("LiveEventsController", () => {
     );
   });
 
+  it("requires AI_ACTIONS even for an inbox subscriber", () => {
+    const inbox = open(),
+      ai = open();
+    Object.assign(ai.req.auth.active!, { features: ["AI_ACTIONS"] });
+    controller.stream(inbox.req, inbox.response);
+    controller.stream(ai.req, ai.response);
+    fake.emit("acc-1", {
+      type: "ai_action.updated",
+      deviceId: null,
+      chatId: null,
+      messageId: null,
+      actionId: "id1",
+      pendingChange: "entered",
+    });
+    expect(inbox.output()).not.toContain("ai_action.updated");
+    expect(ai.output()).toContain("ai_action.updated");
+  });
+
   it("sends the events of the session's account, and only those", () => {
     const { req, response, output } = open("acc-1");
     controller.stream(req, response);

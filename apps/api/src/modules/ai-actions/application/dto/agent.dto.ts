@@ -7,7 +7,10 @@ import {
   MAX_AGENT_INSTRUCTIONS,
   MAX_AGENT_NAME_LENGTH,
 } from "@pingo/shared-types";
-import { WebhookUrlSchema } from "@modules/devices/application/dto/device.dto";
+import {
+  ReceiverSecretSchema,
+  WebhookUrlSchema,
+} from "@modules/devices/application/dto/device.dto";
 import { toRawText } from "@shared/util/raw-text";
 
 export const agentNameField = z
@@ -53,6 +56,16 @@ const instructions = z
   .transform((value) => value || null)
   .nullable();
 
+// A write-only key must always be paired with its explicit destination.
+const hasDestination = (input: {
+  responseWebhookUrl?: string | null;
+  responseWebhookReceiverSecret?: string;
+}) => !input.responseWebhookReceiverSecret || !!input.responseWebhookUrl;
+const missingDestination = {
+  path: ["responseWebhookUrl"],
+  message: "A receiver secret requires a webhook URL",
+};
+
 export const CreateAgentDTOSchema = z
   .object({
     name: agentNameField,
@@ -60,12 +73,14 @@ export const CreateAgentDTOSchema = z
     active: z.boolean().default(true),
     policy: policy.default({}),
     responseWebhookUrl: responseWebhookUrl.default(null),
+    responseWebhookReceiverSecret: ReceiverSecretSchema.optional(),
     hears: hears.optional(),
     reach: agentReachField.optional(),
     confirmsDone: z.boolean().optional(),
     instructions: instructions.optional(),
   })
-  .strict();
+  .strict()
+  .refine(hasDestination, missingDestination);
 
 export type CreateAgentDTO = z.infer<typeof CreateAgentDTOSchema>;
 
@@ -76,6 +91,7 @@ export const UpdateAgentDTOSchema = z
     active: z.boolean().optional(),
     policy: policy.optional(),
     responseWebhookUrl: responseWebhookUrl.optional(),
+    responseWebhookReceiverSecret: ReceiverSecretSchema.optional(),
     hears: hears.optional(),
     reach: agentReachField.optional(),
     queuePaused: z.boolean().optional(),
@@ -83,6 +99,7 @@ export const UpdateAgentDTOSchema = z
     instructions: instructions.optional(),
   })
   .strict()
+  .refine(hasDestination, missingDestination)
   .refine((value) => Object.values(value).some((item) => item !== undefined), {
     message: "Nothing to update",
   });

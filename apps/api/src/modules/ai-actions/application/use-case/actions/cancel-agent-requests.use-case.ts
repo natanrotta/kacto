@@ -1,13 +1,17 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
-import { userOrigin } from "@modules/activity/domain/value-object/actor";
+import {
+  agentOrigin,
+  userOrigin,
+} from "@modules/activity/domain/value-object/actor";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 export interface CancelAgentRequestsInput {
   accountId: string;
   /** Who turned the agent off, or deleted it. */
   userId: string;
+  mcpActorId?: string;
   agentId: string;
 }
 
@@ -28,6 +32,7 @@ export class CancelAgentRequestsUseCase {
   async execute({
     accountId,
     userId,
+    mcpActorId,
     agentId,
   }: CancelAgentRequestsInput): Promise<void> {
     let cancelled = 0;
@@ -41,8 +46,16 @@ export class CancelAgentRequestsUseCase {
       for (const { id } of items) {
         const done = await this.actions.transition(accountId, id, ["pending"], {
           status: "cancelled",
-          origin: userOrigin(userId),
-          event: { type: "cancelled", detail: { by: "agent_off", userId } },
+          origin: mcpActorId ? agentOrigin(mcpActorId) : userOrigin(userId),
+          event: {
+            type: "cancelled",
+            detail: {
+              by: "agent_off",
+              ...(mcpActorId
+                ? { agentId: mcpActorId, tokenId: userId }
+                : { userId }),
+            },
+          },
         });
         if (done) cancelled += 1;
       }

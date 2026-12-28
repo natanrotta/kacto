@@ -89,7 +89,8 @@ const setup = (...props: Partial<AgentProps>[]) => {
   const gather = (
     events: AccountEventRecord[],
     modules: Parameters<AgentGatherer["gather"]>[2] = PLATFORM_FEATURES,
-  ) => sut.gather(ACCOUNT, events, modules, NOW);
+    routing?: Parameters<AgentGatherer["gather"]>[4],
+  ) => sut.gather(ACCOUNT, events, modules, NOW, routing);
   return { gather, audience };
 };
 const heard = (works: GatheredWork[]) =>
@@ -100,6 +101,47 @@ const heard = (works: GatheredWork[]) =>
   ]);
 
 describe("AgentGatherer", () => {
+  it.each([
+    "chat.message_received",
+    "deal.stage_moved",
+    "email.clicked",
+  ] as const)("arbitrates %s before enqueueing", async (type) => {
+    const { gather, audience } = setup(
+      ...["g1", "g2"].map((id) => ({ id, reach: unassigned() })),
+    );
+    if (type === "email.clicked")
+      audience.holdersOf.mockResolvedValue(
+        ["g1", "g2"].map((agentId) => holder({ agentId, pipelineId: "p1" })),
+      );
+    const fact = event(type, {
+      contactId: "c1",
+      ...(type === "chat.message_received" ? { chatId: "h" } : {}),
+      ...(type === "email.clicked" ? { campaignId: "m" } : {}),
+    });
+    const preview = {
+      config: { mode: "compare" as const, revision: 0, rules: [] },
+      decisions: [],
+    };
+    expect(await gather([fact], PLATFORM_FEATURES, preview)).toHaveLength(2);
+    expect(preview.decisions).toMatchObject([{ owner: null, reason: "tie" }]);
+    const active = {
+      config: { mode: "active" as const, revision: 1, rules: [] },
+      decisions: [],
+    };
+    expect(await gather([fact], PLATFORM_FEATURES, active)).toHaveLength(0);
+    const one = {
+      config: {
+        ...active.config,
+        rules: [
+          { agentId: "g1", event: type, role: "owner" as const, priority: 20 },
+        ],
+      },
+      decisions: [],
+    };
+    expect(
+      (await gather([fact], PLATFORM_FEATURES, one)).map((w) => w.agentId),
+    ).toEqual(["g1"]);
+  });
   it("what happens to one subject is one work, and each subject its own", async () => {
     const { gather } = setup({ id: "g1" });
     const mine = { assignee: agentRef("g1") };

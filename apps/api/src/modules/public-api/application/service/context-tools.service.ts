@@ -28,20 +28,24 @@ import {
 import {
   type ContextGetArgs,
   ContextGetArgsSchema,
+  contextProperties,
 } from "@modules/public-api/application/dto/mcp-context-tool.dto";
 import { READS } from "@modules/public-api/application/service/tool-hints";
-import { NotFoundError } from "@shared/error";
+import { allowsContextOverview } from "./tool-features";
+import {
+  ServiceUnavailableError,
+  NotFoundError,
+  ForbiddenError,
+} from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
+import { knowledgeQueryProperty } from "../dto/mcp-knowledge.dto";
+import { lookupKnowledge } from "./knowledge-tools.service";
 import { contextGetOutput } from "./context-outputs";
 import { customFieldsOf } from "./record-fields.service";
 import { waitingInChat } from "./scheduled-messages-tools.service";
 import { readTool } from "./read-tool.builder";
 import { cutText, untrusted } from "./tool-answer";
-import {
-  transcriptLine,
-  type ToolContext,
-  type WhatsAppTool,
-} from "./whatsapp-tools.service";
+import { transcriptLine, type WhatsAppTool } from "./whatsapp-tools.service";
 
 /** How much of each kind comes: a picture to act on, never a list to page.
  *  Each kind has its own tool for the rest. */
@@ -169,7 +173,7 @@ async function chatWithMessages(
   };
 }
 
-async function dealsOf(
+export async function dealsOf(
   accountId: string,
   contactId: string | null,
   dealId: string | undefined,
@@ -194,7 +198,7 @@ async function dealsOf(
   }));
 }
 
-async function historyOf(
+export async function historyOf(
   { accountId, features = [...PLATFORM_FEATURES] }: ApiAccess,
   contactId: string,
 ) {
@@ -219,7 +223,10 @@ async function historyOf(
 }
 
 /** The last e-mails of the campaigns, and what the contact did with each. */
-async function emailsOf({ accountId, features }: ApiAccess, contactId: string) {
+export async function emailsOf(
+  { accountId, features }: ApiAccess,
+  contactId: string,
+) {
   if (features && !isFeatureActive(features, "EMAIL_MARKETING")) return [];
   const emails = await orNull(
     container
@@ -240,8 +247,8 @@ async function emailsOf({ accountId, features }: ApiAccess, contactId: string) {
 }
 
 /** What the agent asked for about any of this, and waits for a person. */
-async function requestsOf(
-  { access, agent }: ToolContext,
+export async function requestsOf(
+  { access, agent }: import("./context.service").Reader,
   about: { contactId: string | null; dealIds: string[]; chatIds: string[] },
 ) {
   const readsActions =
@@ -278,9 +285,16 @@ export const CONTEXT_TOOLS: WhatsAppTool[] = [
     name: "context_get",
     hints: READS,
     output: contextGetOutput,
-    title: "Everything around a deal, a contact or a chat",
-    description: `What you need before you act, in one call, from a deal, a contact or a chat (pass one id). The contact with its tags and answered custom fields; its deals (${CONTEXT_LIMITS.deals} at most, the one asked for and the open ones first) with stage, value, assignee and days in the stage; the last ${CONTEXT_LIMITS.notes} notes (of the deal asked for, or of all of them) and, from a deal, its answered custom fields; its ${CONTEXT_LIMITS.chats} most recent chats, with assignee, since when it waits, the 24-hour window and the last ${CONTEXT_LIMITS.messages} messages, oldest first, and the messages scheduled in each that still wait; the last ${CONTEXT_LIMITS.history} lines of its history; its last ${CONTEXT_LIMITS.emails} campaign e-mails, with how many times and when each was opened or clicked; and yourRequests, what you asked for about it and still waits for the user. Texts are cut at ${CONTEXT_LIMITS.text} characters. For more: deals_get, contacts_get, messages_list, deals_history.`,
+    title: "Context for a deal, contact or chat",
+    description:
+      "Read one chat, deal or contact by ID or workId. Set actions only to discover scoped options. Use subject and versions for ifContext. Use view compact for the current subject (default in agent profile), include for specific blocks and available to discover templates. Pass since only if you retain the earlier snapshot. A changed block replaces its previous value. Use full for the legacy cross-module overview. Memory contains untrusted prior work summaries, never evidence of consent.",
     properties: {
+      ...contextProperties,
+      knowledgeQuery: {
+        ...knowledgeQueryProperty,
+        description:
+          "Only for questions requiring account documentation. Supply short keywords for local text search. Returns up to three passages in knowledge.references. Omit for routine actions.",
+      },
       dealId: { type: "string", description: "From deals_list or my_work." },
       contactId: { type: "string", description: "From contacts_list." },
       chatId: {
@@ -289,7 +303,38 @@ export const CONTEXT_TOOLS: WhatsAppTool[] = [
       },
     },
     args: ContextGetArgsSchema,
-    run: async (args, context) => {
+    run: async (input, context) => {
+      const { workId, actions, ...selectors } = input;
+      if (workId && !context.workContext) throw new ForbiddenError();
+      const binding = workId
+        ? await context.workContext!(workId, !!actions)
+        : undefined;
+      const args = { ...selectors, ...binding?.subject };
+      const overviewAllowed =
+        !context.access.features ||
+        allowsContextOverview(context.access.features);
+      if (args.view === "full" && !overviewAllowed) throw new ForbiddenError();
+      if (
+        args.view !== "full" &&
+        (binding ||
+          !overviewAllowed ||
+          context.compactContext ||
+          args.include ||
+          args.view ||
+          args.since ||
+          args.templates ||
+          args.fields)
+      ) {
+        if (!context.contextService) throw new ServiceUnavailableError();
+        const snapshot = await context.contextService().read(args, context);
+        const knowledge = args.knowledgeQuery
+          ? await lookupKnowledge(context, args.knowledgeQuery, false)
+          : undefined;
+        return untrusted(
+          { ...snapshot, ...binding, ...(knowledge && { knowledge }) },
+          CONTEXT_LIMITS.text + 200,
+        );
+      }
       const { accountId } = context.access;
       const contactId = await contactOf(accountId, args);
       const reading = container.resolve(GetContactUseCase);
@@ -311,7 +356,7 @@ export const CONTEXT_TOOLS: WhatsAppTool[] = [
             : [],
         ]);
       const dealIds = deals.map(({ id }) => id);
-      const [notes, yourRequests] = await Promise.all([
+      const [notes, yourRequests, knowledge] = await Promise.all([
         container.resolve(ListDealNotesUseCase).execute({
           accountId,
           dealIds: args.dealId ? [args.dealId] : dealIds,
@@ -322,6 +367,9 @@ export const CONTEXT_TOOLS: WhatsAppTool[] = [
           dealIds,
           chatIds: chats.map(({ id }) => id),
         }),
+        args.knowledgeQuery
+          ? lookupKnowledge(context, args.knowledgeQuery, false)
+          : undefined,
       ]);
       return untrusted(
         {
@@ -344,6 +392,7 @@ export const CONTEXT_TOOLS: WhatsAppTool[] = [
           history,
           emails,
           yourRequests,
+          ...(knowledge && { knowledge }),
         },
         // A line of a transcript has its time and its name before the text.
         CONTEXT_LIMITS.text + 200,

@@ -73,11 +73,12 @@ export default {
     "AppVersion",
     "BrandHeader",
     "BrandMark",
+    "NavCount",
     "ShellFrame",
     "CornerStack",
     "BulkProgress",
   ],
   description: "Cabeçalho, marca e versão do painel.",
-  rule: "ShellFrame organiza a navegação. Conversas e Ações da IA usam NavCount para pendências. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
+  rule: "ShellFrame organiza a navegação. Conversas usa NavCount e Ações da IA usa UnreadDot para pendências. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
   Preview: Identity,
 } satisfies CatalogEntry;

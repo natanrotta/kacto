@@ -7,12 +7,14 @@ import {
   Button,
   Flex,
   Input,
+  Link,
   SimpleGrid,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type {
+  EventDecisionTrace,
   EventOperationsFilter,
   EventOperationRow,
 } from "@pingo/shared-types";
@@ -102,7 +104,7 @@ export function EventOperationsPanel({
             <FiRefreshCw />
             {t("ops.refresh")}
           </Button>
-          {data && (
+          {data && !data.trace && (
             <Text fontSize="xs" color="text.muted">
               {t("ops.snapshot", { date: date(data.observedAt) })}
             </Text>
@@ -110,7 +112,7 @@ export function EventOperationsPanel({
         </Flex>
         {switcher}
       </Flex>
-      {data && (
+      {data && !data.trace && (
         <EventSummary
           counts={data.counts}
           oldest={data.oldestPendingAt ? date(data.oldestPendingAt) : null}
@@ -230,11 +232,24 @@ export function EventOperationsPanel({
         {query.isPending ? <Text role="status">{t("ops.loading")}</Text> : null}
         {data ? (
           <>
+            {data.trace ? (
+              <Stack gap="2">
+                <Text fontSize="xs" color="text.muted">
+                  {t("ops.observed", { date: date(data.observedAt) })}
+                </Text>
+                <Trace entries={data.trace.entries} date={date} />
+                {data.trace.hasMore ? (
+                  <Text fontSize="xs" color="text.muted">
+                    {t("ops.moreEntries")}
+                  </Text>
+                ) : null}
+              </Stack>
+            ) : null}
             {data.items.length === 0 ? (
               <EmptyState
                 size="sm"
                 icon={FiWebhook}
-                title={t("ops.empty")}
+                title={t(data.trace ? "ops.noAttempts" : "ops.empty")}
                 description={t(`ops.about.${view}`)}
               />
             ) : (
@@ -248,8 +263,18 @@ export function EventOperationsPanel({
                   key={row.id}
                   row={row}
                   date={date}
-                  onTrace={() => show("history", row.eventId)}
-                  trace={!["history", "inbox", "changes"].includes(view)}
+                  onTrace={() =>
+                    show(
+                      "history",
+                      row.destination === "account_event"
+                        ? row.id
+                        : row.eventId,
+                    )
+                  }
+                  trace={
+                    !["inbox", "changes"].includes(view) &&
+                    (view !== "history" || !eventId)
+                  }
                   changes={view === "changes"}
                 />
               ))}
@@ -370,6 +395,136 @@ function Operation({
           <Text>{t("ops.confirmed", { date: date(row.confirmedAt) })}</Text>
         ) : null}
       </Flex>
+    </Stack>
+  );
+}
+
+function Trace({
+  entries,
+  date,
+}: {
+  entries: EventDecisionTrace[];
+  date: (value: string) => string;
+}) {
+  const { t } = useTranslation("webhooks");
+  const { t: ai } = useTranslation("aiActions");
+  // One event can notify several agents. Conversely a work can group
+  // several events. Show each decision and each work just once.
+  const events = new Map<string, EventDecisionTrace>();
+  const works = new Map<string, NonNullable<EventDecisionTrace["work"]>>();
+  for (const entry of entries) {
+    events.set(entry.eventId, entry);
+    if (entry.work) works.set(entry.work.id, entry.work);
+  }
+  return (
+    <Stack
+      gap="2"
+      p="3"
+      borderWidth="1px"
+      borderColor="border.subtle"
+      borderRadius="md"
+      minW="0"
+      overflowWrap="anywhere"
+      fontSize="sm"
+    >
+      {[...events.values()].map(
+        ({ eventId, eventType, createdAt, decision }) => (
+          <Stack key={eventId} gap="1">
+            <Flex wrap="wrap" gap="2" align="center">
+              <Text fontWeight="semibold">
+                {t("events." + eventType, { defaultValue: eventType })}
+              </Text>
+              <Text fontSize="xs" color="text.muted">
+                {date(createdAt)} · {eventId}
+              </Text>
+            </Flex>
+            {decision ? (
+              <Stack gap="1">
+                <Flex gap="2" wrap="wrap" align="center">
+                  <Text fontWeight="medium">
+                    {ai(
+                      decision.reason === "priority"
+                        ? "op.chosen"
+                        : "op." + decision.reason,
+                    )}
+                  </Text>
+                  {decision.ownerName ? (
+                    <Text>
+                      {ai(
+                        decision.mode === "compare"
+                          ? "op.prediction"
+                          : "op.owner",
+                      )}{" "}
+                      · {decision.ownerName}
+                    </Text>
+                  ) : null}
+                </Flex>
+                <Text fontSize="xs" color="text.muted">
+                  {ai("op." + decision.mode)} ·{" "}
+                  {ai("op.version", { v: decision.revision })} ·{" "}
+                  {t("ops.decisionTime", { ms: decision.elapsedMs })}
+                </Text>
+              </Stack>
+            ) : null}
+          </Stack>
+        ),
+      )}
+      {[...works.values()].map((work) => (
+        <Stack
+          key={work.id}
+          gap="2"
+          borderTopWidth="1px"
+          borderColor="border.subtle"
+          pt="2"
+        >
+          <Flex gap="2" align="center" wrap="wrap">
+            <Text fontWeight="medium">
+              {t("ops.workAgent", { name: work.agentName })}
+            </Text>
+            <StatusBadge
+              status={tone(work.status)}
+              label={t("ops.states." + work.status, {
+                defaultValue: work.status,
+              })}
+            />
+            <Text fontSize="xs" color="text.muted">
+              {t("ops.attempts", { n: work.attempts })}
+            </Text>
+            {work.confirmedAt ? (
+              <Text fontSize="xs" color="text.muted">
+                {t("ops.confirmed", { date: date(work.confirmedAt) })}
+              </Text>
+            ) : null}
+          </Flex>
+          {work.hasMoreActions ? (
+            <Text fontSize="xs" color="text.muted">
+              {t("ops.moreActions")}
+            </Text>
+          ) : null}
+          {work.actions.map((action) => (
+            <Link
+              key={action.id}
+              href={`/ai-actions?tab=history&action=${encodeURIComponent(action.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              textDecoration="underline"
+              fontSize="sm"
+            >
+              {ai("kinds." + action.kind + ".label", {
+                defaultValue: action.kind,
+              })}{" "}
+              ·{" "}
+              {ai("statuses." + action.status, { defaultValue: action.status })}
+            </Link>
+          ))}
+          <Text fontSize="xs" color="text.muted">
+            {t("ops.workId", { id: work.id })}
+          </Text>
+        </Stack>
+      ))}
+      {works.size === 0 ? (
+        <Text color="text.muted">{t("ops.noWork")}</Text>
+      ) : null}
     </Stack>
   );
 }

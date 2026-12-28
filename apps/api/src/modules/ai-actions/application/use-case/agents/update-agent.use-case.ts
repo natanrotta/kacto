@@ -25,6 +25,7 @@ export interface UpdateAgentInput extends UpdateAgentDTO {
   accountId: string;
   userId: string;
   agentId: string;
+  mcpActorId?: string;
 }
 
 /**
@@ -56,10 +57,12 @@ export class UpdateAgentUseCase {
   async execute({
     accountId,
     userId,
+    mcpActorId,
     agentId,
     policy,
     hears,
     responseWebhookUrl,
+    responseWebhookReceiverSecret,
     ...rest
   }: UpdateAgentInput): Promise<AgentSavedResponseDTO> {
     const current = await this.agents.findById(accountId, agentId);
@@ -74,10 +77,13 @@ export class UpdateAgentUseCase {
     let secret: string | undefined;
     if (
       responseWebhookUrl !== undefined &&
-      responseWebhookUrl !== current.responseWebhookUrl
+      (responseWebhookUrl !== current.responseWebhookUrl ||
+        responseWebhookReceiverSecret)
     ) {
       data.responseWebhookUrl = responseWebhookUrl;
-      secret = responseWebhookUrl ? generateAgentWebhookSecret() : undefined;
+      secret = responseWebhookUrl
+        ? (responseWebhookReceiverSecret ?? generateAgentWebhookSecret())
+        : undefined;
       data.responseWebhookSecret = secret
         ? this.cipher.seal(agentWebhookSecretContext(agentId), secret)
         : null;
@@ -90,7 +96,12 @@ export class UpdateAgentUseCase {
     // After the change: from here on nothing is added to the queue.
     if (current.takesWork && !updated.takesWork) await this.putAway(updated);
     if (current.active && !updated.active) {
-      await this.requests.execute({ accountId, userId, agentId });
+      await this.requests.execute({
+        accountId,
+        userId,
+        agentId,
+        ...(mcpActorId && { mcpActorId }),
+      });
     }
     this.logger.info(
       {
@@ -108,7 +119,8 @@ export class UpdateAgentUseCase {
     const statsOf = await this.stats.forAccount(accountId);
     return {
       agent: updated.toJSON(statsOf(agentId)),
-      ...(secret && { responseWebhookSecret: secret }),
+      ...(secret &&
+        !responseWebhookReceiverSecret && { responseWebhookSecret: secret }),
     };
   }
 

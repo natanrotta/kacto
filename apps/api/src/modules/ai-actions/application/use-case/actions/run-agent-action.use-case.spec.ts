@@ -248,13 +248,29 @@ describe("RunAgentActionUseCase", () => {
     expect(input.execute).not.toHaveBeenCalled();
   });
 
-  it("still answers when the history cannot be written", async () => {
+  it("never dispatches when the intent cannot be persisted", async () => {
     const { run, actions } = setupActions();
     vi.spyOn(actions, "create").mockRejectedValue(new Error("db down"));
 
-    expect(await run.execute(agentCall())).toMatchObject({
-      status: "executed",
+    const call = agentCall();
+    await expect(run.execute(call)).rejects.toThrow("db down");
+    expect(call.execute).not.toHaveBeenCalled();
+  });
+  it("reserves standalone intents and blocks retry after an uncertain dispatch", async () => {
+    const { run } = setupActions();
+    const execute = vi
+      .fn()
+      .mockRejectedValue(
+        Object.assign(new Error("lost response"), { code: "ETIMEDOUT" }),
+      );
+    const call = () =>
+      run.execute(agentCall({ execute, intentId: "attempt-1" }));
+    await expect(call()).rejects.toThrow("lost response");
+    await expect(call()).resolves.toMatchObject({
+      status: "repeated",
+      action: { status: "unconfirmed" },
     });
+    expect(execute).toHaveBeenCalledTimes(1);
   });
 });
 

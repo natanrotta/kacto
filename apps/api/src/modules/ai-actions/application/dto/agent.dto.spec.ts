@@ -2,6 +2,26 @@ import { MAX_AGENT_INSTRUCTIONS } from "@pingo/shared-types";
 import { CreateAgentDTOSchema, UpdateAgentDTOSchema } from "./agent.dto";
 
 describe("CreateAgentDTOSchema", () => {
+  it("requires the destination and a valid receiver key on create and rotation", () => {
+    const input = { responseWebhookReceiverSecret: "whsec_" + "A".repeat(44) };
+    const pair = {
+      ...input,
+      responseWebhookUrl: "https://bot.example.org/hook",
+    };
+    for (const schema of [CreateAgentDTOSchema, UpdateAgentDTOSchema]) {
+      const base = { name: "Sales", color: 1 };
+      expect(schema.safeParse({ ...base, ...input }).success).toBe(false);
+      expect(
+        schema.safeParse({
+          ...base,
+          ...pair,
+          responseWebhookReceiverSecret: "invalid",
+        }).success,
+      ).toBe(false);
+      expect(schema.safeParse({ ...base, ...pair }).success).toBe(true);
+    }
+  });
+
   it("fills what a new agent starts with", () => {
     expect(CreateAgentDTOSchema.parse({ name: " SDR Bot ", color: 2 })).toEqual(
       {

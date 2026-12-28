@@ -22,7 +22,7 @@ import { startReplyJobs } from "@modules/replies/infrastructure/job/replies.job"
 import { startAccountEventJobs } from "@modules/webhooks/infrastructure/job/account-events.job";
 import { startWebhookJobs } from "@modules/webhooks/infrastructure/job/webhook.job";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { startDaily } from "./daily";
+import { runDailyTasks } from "./daily";
 
 /**
  * Starts the background work of this process and returns how to stop it, which
@@ -36,11 +36,19 @@ import { startDaily } from "./daily";
  * and the daily tasks. A queue that
  * does not start is fatal: the process exits, to be started again.
  */
-export function startBackgroundJobs(): () => Promise<void> {
+export function startBackgroundJobs(
+  onReady: () => void = () => {},
+): () => Promise<void> {
   const queue = container.resolve(PgBossJobQueue);
-  const stopDaily = startDaily(logger);
+
   const stopListening: Array<() => void> = [];
   const started = (async () => {
+    // Recover the last due UTC slot on startup and after worker downtime.
+    await queue.work("maintenance-daily", { concurrency: 1 }, async () => {
+      await runDailyTasks(logger, new Date(), true);
+    });
+    await queue.schedule("maintenance-daily", "0 * * * *");
+    await queue.enqueue("maintenance-daily", {}, { key: "maintenance-daily" });
     await startEmailSendJobs(queue, logger);
     await startInboxJobs(queue);
     stopListening.push(await startWebhookJobs(queue, logger));
@@ -67,17 +75,18 @@ export function startBackgroundJobs(): () => Promise<void> {
         events.subscribe(listener, onListening),
       ),
     );
+    onReady();
   })();
   // Unhandled on purpose: the graceful shutdown takes it as fatal.
   void started.then(() => undefined);
   return async () => {
     // A "sync now" takes minutes: it stops before its next chat.
-    container
+    await container
       .resolve<HistorySyncTracker>(DI_TOKENS.HistorySyncTracker)
       .stopAll(ErrorCodes.HISTORY_SYNC_UNAVAILABLE, new Date());
     await started.catch(() => undefined);
     for (const stop of stopListening) stop();
-    await stopDaily();
+
     await queue.stop();
   };
 }

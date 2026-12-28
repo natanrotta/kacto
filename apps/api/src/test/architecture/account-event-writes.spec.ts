@@ -15,6 +15,8 @@ const WRITES: Record<string, Record<string, number>> = {
     deal_custom_template: 3,
     deal_custom_value: 2,
   },
+  // Assignment and transfer write their events in the relay transaction.
+  "api/src/core/database/reserve-operation.ts": { "chat assignee": 1, deal: 1 },
   "api/src/core/database/release-work.ts": { "chat assignee": 1, deal: 1 },
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":
     { contact: 4, contact_tag: 4 },

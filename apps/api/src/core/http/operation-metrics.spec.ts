@@ -38,6 +38,7 @@ it("isolates concurrent requests and attributes nested jobs to the right attempt
           mockLoggerProvider(),
           async () => {
             expect(enqueueFields("reply", "child")).toEqual({
+              traceId: "job",
               parentJobId: "job",
               parentAttempt: 2,
               queue: "reply",

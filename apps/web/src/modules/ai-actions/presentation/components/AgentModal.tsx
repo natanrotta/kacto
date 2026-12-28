@@ -1,3 +1,4 @@
+import { RoutingEditor } from "./RoutingEditor";
 import { useCallback, useEffect, useState } from "react";
 import { Box, Button, Icon, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -32,7 +33,8 @@ import {
   type AgentForm,
 } from "@/modules/ai-actions/presentation/utils/agentForm";
 
-type AgentModalTab = "data" | "instructions" | "policy" | "hears" | "queue";
+type AgentModalTab =
+  "routing" | "data" | "instructions" | "policy" | "hears" | "queue";
 
 interface AgentModalProps {
   isOpen: boolean;
@@ -79,9 +81,19 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
   const handleSave = () => {
     if (!validate()) {
       // The tab of the first thing to fix.
-      const isValid = (field: "name" | "responseWebhookUrl" | "instructions") =>
-        !agentValidators[field]?.(formData[field], formData);
-      if (!isValid("name") || !isValid("responseWebhookUrl")) setTab("data");
+      const isValid = (
+        field:
+          | "name"
+          | "responseWebhookUrl"
+          | "responseWebhookReceiverSecret"
+          | "instructions",
+      ) => !agentValidators[field]?.(formData[field], formData);
+      if (
+        !isValid("name") ||
+        !isValid("responseWebhookUrl") ||
+        !isValid("responseWebhookReceiverSecret")
+      )
+        setTab("data");
       else setTab(isValid("instructions") ? "hears" : "instructions");
       return;
     }
@@ -142,7 +154,8 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
         title={t(agent ? "agent.editTitle" : "agent.newTitle")}
         size="lg"
         primaryActionLabel={t("agent.save")}
-        submitOnEnter
+        hideFooter={tab === "routing"}
+        submitOnEnter={tab !== "routing"}
         onPrimaryAction={handleSave}
         isPrimaryLoading={isSaving}
         isPrimaryDisabled={!formData.name.trim()}
@@ -176,7 +189,10 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
             { value: "policy", label: t("agent.tabs.policy") },
             { value: "hears", label: t("agent.tabs.hears") },
             ...(agent
-              ? [{ value: "queue", label: t("agent.tabs.queue") }]
+              ? [
+                  { value: "routing", label: t("op.title") },
+                  { value: "queue", label: t("agent.tabs.queue") },
+                ]
               : []),
           ]}
           value={tab}
@@ -214,6 +230,8 @@ export function AgentModal({ isOpen, onClose, agent }: AgentModalProps) {
                     errors={errors}
                     setField={setField}
                   />
+                ) : agent && tab === "routing" ? (
+                  <RoutingEditor agent={agent} />
                 ) : agent ? (
                   <AgentQueueTab agent={agent} />
                 ) : null}

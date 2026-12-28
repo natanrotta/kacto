@@ -78,11 +78,32 @@ import type { Output } from "./output-schema";
 import { type ToolContent, untrusted } from "./tool-answer";
 
 export interface ToolContext {
+  compactContext?: boolean;
+  usage?: (
+    command: import("./work-efficiency-tools").UsageCommand,
+  ) => Promise<unknown>;
+  createAgent?: import("@modules/ai-actions/application/use-case/agents").CreateAgentUseCase["execute"];
+  updateAgent?: import("@modules/ai-actions/application/use-case/agents").UpdateAgentUseCase["execute"];
+  workContext?: (
+    id: string,
+    actions: boolean,
+  ) => Promise<{
+    subject: { chatId?: string; contactId?: string; dealId?: string };
+    work: { id: string; status: string; expiresAt: string | null };
+    availableActions?: unknown[];
+  }>;
+  contextService?: () => Pick<
+    import("./context.service").ContextService,
+    "read" | "check"
+  >;
   /** Bound to the authenticated account by the MCP transport. */
   retrieveKnowledge?: (
     query: string,
     semantic: boolean,
   ) => Promise<KnowledgeResult & { mode: string }>;
+  operation?: (
+    command: import("@modules/ai-actions/application/dto/operation.dto").OperationCommand,
+  ) => Promise<unknown>;
   access: ApiAccess;
   /** Who the connection is, from its URL. Null on the URL that names no
    *  agent, where only the tools that read are served. */

@@ -1,3 +1,10 @@
+import { ROUTING_EVENTS } from "@pingo/shared-types";
+import {
+  decideOperation,
+  recipients,
+} from "@modules/ai-actions/domain/value-object/operation";
+import type { RoutingBatch } from "../../domain/repository/account-event-relay-repository.interface";
+import { routingContext } from "./routing-context";
 import { inject, injectable } from "tsyringe";
 import {
   AGENT_EVENT_TYPES,
@@ -132,17 +139,31 @@ export class AgentGatherer {
     all: AccountEventRecord[],
     modules: readonly PlatformFeature[],
     now: Date,
+    routing?: RoutingBatch,
   ): Promise<GatheredWork[]> {
     if (!modules.includes("AI_ACTIONS") || !modules.includes("MCP")) return [];
     const possible = all.filter(isAgentEvent);
     if (possible.length === 0) return [];
     const agents = await this.agents.list(accountId);
-    const events = possible.filter((event) =>
-      agents.some((agent) => agent.isWokenBy(event.type, event.occurredAt)),
+    const events = possible.filter(
+      (event) =>
+        (routing && ROUTING_EVENTS.some((t) => t === event.type)) ||
+        agents.some((agent) => agent.isWokenBy(event.type, event.occurredAt)),
     );
     if (events.length === 0) return [];
 
     const audience = await this.audienceOf(accountId, events);
+    const actions = events.flatMap((e) =>
+      e.type === "deal.stage_moved" &&
+      e.actor?.type === "agent" &&
+      e.subject.aiActionId
+        ? [e.subject.aiActionId]
+        : [],
+    );
+    const trails =
+      routing && actions.length
+        ? await this.relays.transferTrails?.(accountId, actions)
+        : undefined;
     const works = new Map<string, GatheredWork>();
     // The rows of a chat's start, one per deal, are one event.
     const started = new Set<string>();
@@ -153,14 +174,40 @@ export class AgentGatherer {
         if (started.has(subject.id)) continue;
         started.add(subject.id);
       }
-      for (const agent of agents) {
-        if (
-          !agent.isWokenBy(event.type, event.occurredAt) ||
-          (event.actor?.type === "agent" && event.actor.id === agent.id) ||
-          !this.isFor(agent, event, audience)
-        ) {
-          continue;
+      const available = agents.filter(
+        (agent) =>
+          agent.isWokenBy(event.type, event.occurredAt) &&
+          !(event.actor?.type === "agent" && event.actor.id === agent.id),
+      );
+      let selected = available.filter((agent) =>
+        this.isFor(agent, event, audience),
+      );
+      if (
+        routing &&
+        ROUTING_EVENTS.some((t) => t === event.type) &&
+        subject.type !== "batch"
+      ) {
+        const decision = decideOperation(
+          {
+            eventId: event.id,
+            context: {
+              ...routingContext(event),
+              agentTrail: event.subject.aiActionId
+                ? trails?.get(event.subject.aiActionId)
+                : undefined,
+            },
+            previous: selected.map((a) => a.id),
+            available: available.map((a) => a.id),
+          },
+          routing.config,
+        );
+        routing.decisions.push(decision);
+        if (routing.config.mode === "active") {
+          const ids = recipients(decision);
+          selected = available.filter((a) => ids.includes(a.id));
         }
+      }
+      for (const agent of selected) {
         const key = `${agent.id}/${workLine(subject)}`;
         const { dueAt, gatherUntil } = this.whenOf(event, subject, now);
         const work = works.get(key);

@@ -12,6 +12,8 @@ export type ToolContent<T = unknown> =
       text: string;
       /** The same answer as data, for the clients that read it so. */
       structured?: StructuredAnswer<T>;
+      /** Trusted lifecycle metadata. Never derive this from a customer payload. */
+      receipt?: { status: string; actionId: string; repeated?: boolean };
     }
   | { type: "image" | "audio"; data: string; mimeType: string };
 
@@ -53,3 +55,48 @@ export const wholeUntrusted = <T>(value: T): ToolContent<T>[] =>
 export const plain = <T>(data: T): ToolContent<T>[] => [
   { type: "text", text: JSON.stringify(data), structured: { data } },
 ];
+
+/** Preserve the text and existing structured data for old clients. */
+export function writeAnswer(answer: ToolContent[]): ToolContent[] {
+  const first = answer[0];
+  const text =
+    first?.type === "text"
+      ? first
+      : {
+          type: "text" as const,
+          text: "null",
+          receipt: undefined,
+          structured: undefined,
+        };
+  const { receipt, structured, ...content } = text;
+  const outcome = receipt?.status ?? "completed";
+  let payload: unknown = null;
+  if (!structured) {
+    try {
+      payload = JSON.parse(text.text);
+    } catch {
+      payload = text.text;
+    }
+  }
+  const result = {
+    ...(structured ?? { data: payload }),
+    outcome,
+    code: outcome.toUpperCase(),
+    retryable: false,
+    ...(receipt && {
+      actionId: receipt.actionId,
+      repeated: !!receipt.repeated,
+    }),
+    ...([
+      "pending",
+      "executing",
+      "approved",
+      "unconfirmed",
+      "handoff_open",
+    ].includes(outcome) && { nextAction: "actions_get" }),
+  };
+  return [
+    { ...content, structured: result },
+    ...answer.slice(first?.type === "text" ? 1 : 0),
+  ];
+}

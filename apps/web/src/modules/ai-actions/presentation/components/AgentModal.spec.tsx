@@ -113,6 +113,27 @@ describe("AgentModal: how it should work", () => {
 });
 
 describe("AgentModal: what it hears", () => {
+  it("clears the receiver key when switching destinations", async () => {
+    await openTab(
+      "Dados",
+      makeAgent({ responseWebhookUrl: "https://a.example/hook" }),
+    );
+    const key = screen.getByPlaceholderText("whsec_…");
+    await userEvent.type(key, "whsec_ABC");
+    expect(key).toHaveValue("whsec_ABC");
+    await userEvent.type(
+      screen.getByDisplayValue("https://a.example/hook"),
+      "2",
+    );
+    expect(key).toHaveValue("");
+    await save();
+    await waitFor(() =>
+      expect(agents.update).toHaveBeenCalledWith("a1", {
+        responseWebhookUrl: "https://a.example/hook2",
+      }),
+    );
+  });
+
   it("saves the events, the origins with no owner and how a delivery ends", async () => {
     await openTab(
       "O que ele ouve",
@@ -191,6 +212,25 @@ describe("AgentModal: the queue", () => {
       }),
     );
     expect(screen.getByText(where)).toBeInTheDocument();
+  });
+
+  it("shows queue and confirmation times separately", async () => {
+    agents.listWorks.mockResolvedValue({
+      items: [
+        makeAgentWork({
+          status: "done",
+          via: "webhook",
+          createdAt: "2026-12-01T12:00:00Z",
+          deliveredAt: "2026-12-01T12:00:20Z",
+          confirmedAt: "2026-12-01T12:00:32Z",
+        }),
+      ],
+      nextCursor: null,
+    });
+    await openTab("Fila");
+    expect(
+      await screen.findByText(/Aceite do webhook em 20 s.*confirmação em 12 s/),
+    ).toBeVisible();
   });
 
   it("traces events, actions and paginated retries without treating HTTP acceptance as work_done", async () => {

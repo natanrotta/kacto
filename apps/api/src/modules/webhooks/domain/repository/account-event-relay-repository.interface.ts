@@ -1,5 +1,7 @@
 import type {
   AccountEventType,
+  OperationConfig,
+  OperationDecision,
   DeviceType,
   PlatformFeature,
 } from "@pingo/shared-types";
@@ -62,7 +64,12 @@ export interface ContactHolder {
   deviceId: string | null;
 }
 
+export interface RoutingBatch {
+  config: OperationConfig;
+  decisions: OperationDecision[];
+}
 export interface AccountFanOut {
+  routing?: RoutingBatch;
   accountId: string;
   /** The position of the last event numbered. Nothing is saved when another
    *  process moved it meanwhile. */
@@ -81,6 +88,11 @@ export interface AccountFanOut {
 /** The events of an account becoming deliveries. System-triggered: never
  *  reachable from a request. */
 export interface IAccountEventRelayRepository {
+  transferTrails?(
+    accountId: string,
+    actionIds: string[],
+  ): Promise<Map<string, string[]>>;
+  routingConfig?(accountId: string): Promise<OperationConfig>;
   /** The accounts with events to number, or with a batch gone quiet. */
   pending(limit: number, after?: string): Promise<string[]>;
   listBatches(

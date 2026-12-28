@@ -16,7 +16,8 @@ export interface LiveEventsListener {
   /** Events may have been missed (the stream came back, the server said so,
    *  or it has been down a while — then every 30 s until it is back): read
    *  again what is on screen. */
-  onResync?: () => void;
+  onReady?: () => void;
+  onResync?: (reason?: "fallback") => void;
   /** The stream dropped (or went silent) and waits to open again: once per
    *  outage. */
   onDown?: () => void;
@@ -116,6 +117,24 @@ export function readLiveEvent(data: unknown): LiveEventDTO | null {
     contactImport,
   } = data as Record<string, unknown>;
   if (!(LIVE_EVENT_TYPES as readonly unknown[]).includes(type)) return null;
+  if (type === "ai_action.updated") {
+    const { actionId, pendingChange } = data as Record<string, unknown>;
+    if (
+      !isId(actionId) ||
+      (pendingChange !== "entered" &&
+        pendingChange !== "left" &&
+        pendingChange !== "none")
+    )
+      return null;
+    return {
+      type,
+      deviceId: null,
+      chatId: null,
+      messageId: null,
+      actionId,
+      pendingChange,
+    };
+  }
   if (type === "bulk.progress")
     return { type, deviceId: null, chatId: null, messageId: null };
   // An e-mail campaign belongs to the account, not to a device.

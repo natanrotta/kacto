@@ -26,6 +26,8 @@ export function canStream(auth: Request["auth"], event: LiveEventDTO) {
           event.bulkKind === "deal" ? "PIPELINE" : "CONTACTS",
         )
       );
+    case "ai_action.updated":
+      return seat.features.includes("AI_ACTIONS");
     case "deal.updated":
       return seat.features.includes("PIPELINE");
     case "contact_import.progress":

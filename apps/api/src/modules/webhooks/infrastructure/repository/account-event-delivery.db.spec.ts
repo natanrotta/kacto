@@ -282,6 +282,14 @@ describe.skipIf(noTestDatabase)("an account's events (Postgres)", () => {
       (
         await deliveries.operations(accountId, {
           view: "history",
+          eventId: first.id,
+        })
+      ).items,
+    ).toMatchObject([{ eventId: first.eventId, state: "accepted" }]);
+    expect(
+      (
+        await deliveries.operations(accountId, {
+          view: "history",
           eventId: first.eventId,
         })
       ).items,

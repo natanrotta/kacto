@@ -36,7 +36,6 @@ import type {
   CreateAiActionData,
   IAiActionsRepository,
   StalledAiActions,
-  WorkCall,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import { actionLogFact } from "@modules/ai-actions/domain/value-object/action-log-fact";
 
@@ -289,7 +288,7 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
 
   async findByWorkCall(
     accountId: string,
-    { workId, call }: WorkCall,
+    { workId, call }: { workId: string | null; call: string },
   ): Promise<AiAction | null> {
     try {
       const row = await prisma.ai_action.findFirst({
