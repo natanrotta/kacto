@@ -210,6 +210,7 @@ model account {
   deal_tags                deal_tag[]
   deal_lost_reasons        deal_lost_reason[]
   custom_field_templates   custom_field_template[]
+  marketplace_applications marketplace_application[]
 
   @@map("account")
 }
@@ -368,6 +369,7 @@ model user {
   deal_notes                 deal_note[]
   assigned_pipeline_webhooks pipeline_webhook[]
   scheduled_messages         scheduled_message[]
+  marketplace_applications   marketplace_application[]
 
   @@index([account_id])
   @@map("user")
@@ -2863,4 +2865,31 @@ model ai_usage {
   created_at DateTime @default(now())
 
   @@index([account_id, created_at])
+}
+
+// ============================================================
+// MARKETPLACE
+// ============================================================
+
+/// A model of the marketplace applied to an account. What it created lives on
+/// its own: no row points back here.
+model marketplace_application {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id String
+  user_id    String?
+  /// The key of the model in the catalog, which is code.
+  model_key  String
+  /// One per intent, of one model: a double click applies once.
+  request_id String
+  /// `MarketplaceApplicationDTO["parts"]`: what was created and reused.
+  parts      Json
+  created_at DateTime @default(now())
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  user    user?   @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@unique([account_id, model_key, request_id])
+  @@index([account_id, model_key, created_at(sort: Desc)])
+  @@index([user_id])
+  @@map("marketplace_application")
 }

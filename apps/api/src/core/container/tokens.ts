@@ -63,6 +63,9 @@ export const DI_TOKENS = {
   /** Asks the queue for the next turn of an import of contacts. */
   ContactImportQueue: "ContactImportQueue",
 
+  // Marketplace
+  MarketplaceApplicationsRepository: "MarketplaceApplicationsRepository",
+
   // Activity
   AccountEventsRepository: "AccountEventsRepository",
   AccountEventFeedRepository: "AccountEventFeedRepository",

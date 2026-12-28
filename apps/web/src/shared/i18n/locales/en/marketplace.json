@@ -1,0 +1,53 @@
+{
+  "page": {
+    "title": "Marketplace",
+    "description": "Ready-made models to apply to your account in one click.",
+    "search": "Search models",
+    "area": "Area"
+  },
+  "areas": {
+    "all": "All areas",
+    "sales": "Sales",
+    "service": "Support",
+    "postSale": "Post-sale",
+    "marketing": "Marketing",
+    "operations": "Operations",
+    "segment": "By industry"
+  },
+  "card": {
+    "open": "Open {{name}}",
+    "applied": "Applied on {{date}}",
+    "appliedBy": "Applied on {{date}} by {{name}}"
+  },
+  "modal": {
+    "title": "Model",
+    "choose": "Choose what goes into your account:",
+    "applied": "Done. This is now in your account:",
+    "reuseHint": "What already exists is used as it is: its name and color do not change.",
+    "apply": "Apply",
+    "close": "Close",
+    "done_zero": "Everything was already in your account",
+    "done_one": "{{count}} tag created",
+    "done_other": "{{count}} tags created",
+    "seeTags": "See tags"
+  },
+  "part": {
+    "new": "New",
+    "exists": "Already exists",
+    "created": "Created"
+  },
+  "empty": {
+    "title": "No models found",
+    "description": "Try another word or another area.",
+    "clear": "Clear filters"
+  },
+  "loadError": {
+    "title": "Could not load",
+    "description": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Model not found",
+    "description": "It may have left the catalog. Close this and choose another."
+  }
+}

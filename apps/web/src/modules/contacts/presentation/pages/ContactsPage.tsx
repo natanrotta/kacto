@@ -3,6 +3,7 @@ import { useFeature, useTagOptions } from "@/core/access/FeatureContext";
 import { useCallback, useMemo, useState } from "react";
 import { Box, Button, Flex, Icon, useDisclosure } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import type {
   Contact,
   ContactEmailFilter,
@@ -127,7 +128,19 @@ export function ContactsPage() {
   }
 
   const contactModal = useDisclosure();
-  const tagsModal = useDisclosure();
+  // In the URL, so another screen can open it (`ROUTE_PATHS.contactTags`).
+  const [params, setParams] = useSearchParams();
+  const isManagingTags = params.get("manage") === "tags";
+  const setManagingTags = (isOpen: boolean) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (isOpen) next.set("manage", "tags");
+        else next.delete("manage");
+        return next;
+      },
+      { replace: true },
+    );
   // Kept after the modal closes: it is still on screen while it leaves.
   const [opened, setOpened] = useState<Opened>({
     opening: 0,
@@ -303,8 +316,8 @@ export function ContactsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={tagsModal.onOpen}
-                aria-expanded={tagsModal.open}
+                onClick={() => setManagingTags(true)}
+                aria-expanded={isManagingTags}
                 data-cy="contacts-open-tags"
               >
                 <Icon boxSize={3.5} aria-hidden>
@@ -424,8 +437,8 @@ export function ContactsPage() {
         areTagsLoaded={tagsQuery.isSuccess}
       />
       <TagsModal
-        isOpen={tagsModal.open}
-        onClose={tagsModal.onClose}
+        isOpen={canManageTags && isManagingTags}
+        onClose={() => setManagingTags(false)}
         tags={tags}
         isLoading={tagsQuery.isLoading}
       />

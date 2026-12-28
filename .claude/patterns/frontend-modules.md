@@ -120,7 +120,7 @@ Optional, each only when its trigger happens:
 |---|---|---|
 | `domain/schemas.ts` | the module validates a form with Zod | `auth` |
 | `presentation/context/` | a provider shares session or UI state; the definition and the provider live together (`F-H27`) | `auth`, `conversations` (the inbox's pending sends) |
-| `presentation/utils/` | a pure helper has a business name | `account`, `activity`, `auth`, `contacts`, `conversations`, `devices`, `email-marketing`, `instagram`, `messaging`, `official`, `pipeline`, `templates`, `webhooks` |
+| `presentation/utils/` | a pure helper has a business name | `account`, `activity`, `auth`, `contacts`, `conversations`, `devices`, `email-marketing`, `instagram`, `marketplace`, `messaging`, `official`, `pipeline`, `templates`, `webhooks` |
 
 A module may have **only `presentation/`** when it owns no data and has no repository: `settings`
 (the Configurações screen, over the session that `auth` owns and the WhatsApp notices that
@@ -134,8 +134,8 @@ specs live in `apps/web/e2e/` (`e2e.md`).
 ### 2.3 Names
 
 A module takes the name of the API module when it is the same area: `auth`, `account`, `devices`,
-`conversations`, `messaging`, `instagram`, `contacts` (its contacts and their tags), `email-marketing` (the MillionSend connection, the e-mail templates and the campaigns), `pipeline` (the groups of origins, their stages and the deals), `custom-fields` (the templates of custom fields and the answers of a contact or a deal; its one page is the editor of a template, `/settings/custom-fields/:templateId`, opened from the list Configurações draws), `ai-actions` (the AI agents and their policies, what they did and what waits for the user), `activity` (the text of every event of the account's log and its timeline). `official`, `templates`, `settings` and `development` exist only in the web. The URL does not follow the module
-name (`/templates` is `templates`, `/email-marketing` is `email-marketing`, `/pipeline` is `pipeline`, `/inbox` is `conversations`, `/api` and `/oauth/consent` are `account`: the tokens and the OAuth authorizations are the two ways a system connects, `/ai-actions` is `ai-actions`, `/settings` is `settings`); `ROUTE_PATHS` is the
+`conversations`, `messaging`, `instagram`, `contacts` (its contacts and their tags), `email-marketing` (the MillionSend connection, the e-mail templates and the campaigns), `pipeline` (the groups of origins, their stages and the deals), `custom-fields` (the templates of custom fields and the answers of a contact or a deal; its one page is the editor of a template, `/settings/custom-fields/:templateId`, opened from the list Configurações draws), `ai-actions` (the AI agents and their policies, what they did and what waits for the user), `marketplace` (the ready-made models and applying one), `activity` (the text of every event of the account's log and its timeline). `official`, `templates`, `settings` and `development` exist only in the web. The URL does not follow the module
+name (`/templates` is `templates`, `/email-marketing` is `email-marketing`, `/pipeline` is `pipeline`, `/inbox` is `conversations`, `/api` and `/oauth/consent` are `account`: the tokens and the OAuth authorizations are the two ways a system connects, `/ai-actions` is `ai-actions`, `/marketplace` is `marketplace`, `/settings` is `settings`); `ROUTE_PATHS` is the
 authority.
 
 ### 2.4 `modules/development` (never ships)

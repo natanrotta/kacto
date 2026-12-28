@@ -1,5 +1,5 @@
 import { Prisma } from "@generated/prisma/client";
-import { isDeadlock } from "./prisma/prisma-error-mapper";
+import { isDeadlock, mapPrismaError } from "./prisma/prisma-error-mapper";
 import { retryDeadlock } from "./transaction";
 
 const raw = (originalCode: string) =>
@@ -26,6 +26,9 @@ describe("retryDeadlock", () => {
         }),
       ),
     ).toBe(true);
+    // As a repository answers it, inside somebody else's transaction.
+    expect(isDeadlock(mapPrismaError(raw("40P01")))).toBe(true);
+    expect(isDeadlock(mapPrismaError(raw("57014")))).toBe(false);
     expect(isDeadlock(raw("23505"))).toBe(false);
     expect(isDeadlock(new Error("boom"))).toBe(false);
   });

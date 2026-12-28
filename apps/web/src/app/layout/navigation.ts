@@ -1,5 +1,10 @@
 import { matchPath } from "react-router-dom";
 import {
+  type AccountSeatDTO,
+  canUseMarketplaceKind,
+  MARKETPLACE_KINDS,
+} from "@pingo/shared-types";
+import {
   FiFileText,
   FiKanban,
   FiLayers,
@@ -7,6 +12,7 @@ import {
   FiMessageCircle,
   FiSmartphone,
   FiSparkles,
+  FiStore,
   FiUsers,
 } from "@/shared/components/icons";
 import type { IconType } from "@/shared/components/icons";
@@ -21,6 +27,7 @@ export interface NavigationItem {
     | "devices"
     | "templates"
     | "aiActions"
+    | "marketplace"
     | "styleguide";
   labelKey: string;
   to: string;
@@ -79,6 +86,12 @@ export const navigationItems: NavigationItem[] = [
     to: ROUTE_PATHS.aiActions,
     icon: FiSparkles,
   },
+  {
+    id: "marketplace",
+    labelKey: "nav.marketplace",
+    to: ROUTE_PATHS.marketplace,
+    icon: FiStore,
+  },
 ];
 
 // The guide lives behind the authenticated layout, outside account modules.
@@ -112,13 +125,17 @@ const required = {
   templates: "TEMPLATES",
   aiActions: "AI_ACTIONS",
 } as const;
-export function navigationFor(
-  account?: import("@pingo/shared-types").AccountSeatDTO,
-) {
-  return account
-    ? navigationItems.filter(
-        ({ id }) =>
-          id === "styleguide" || account.features.includes(required[id]),
-      )
+
+function canOpen(id: NavigationItem["id"], seat: AccountSeatDTO): boolean {
+  if (id === "styleguide") return true;
+  // Whoever can create what some kind of model creates.
+  if (id === "marketplace")
+    return MARKETPLACE_KINDS.some((kind) => canUseMarketplaceKind(kind, seat));
+  return seat.features.includes(required[id]);
+}
+
+export function navigationFor(seat?: AccountSeatDTO) {
+  return seat
+    ? navigationItems.filter(({ id }) => canOpen(id, seat))
     : navigationItems;
 }

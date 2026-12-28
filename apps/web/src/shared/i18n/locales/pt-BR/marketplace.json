@@ -1,0 +1,53 @@
+{
+  "page": {
+    "title": "Marketplace",
+    "description": "Modelos prontos para aplicar na sua conta com um clique.",
+    "search": "Buscar modelo",
+    "area": "Área"
+  },
+  "areas": {
+    "all": "Todas as áreas",
+    "sales": "Vendas",
+    "service": "Atendimento",
+    "postSale": "Pós-venda",
+    "marketing": "Marketing",
+    "operations": "Operação",
+    "segment": "Por segmento"
+  },
+  "card": {
+    "open": "Abrir {{name}}",
+    "applied": "Aplicado em {{date}}",
+    "appliedBy": "Aplicado em {{date}} por {{name}}"
+  },
+  "modal": {
+    "title": "Modelo",
+    "choose": "Escolha o que entra na sua conta:",
+    "applied": "Pronto. Isto já está na sua conta:",
+    "reuseHint": "O que já existe é usado como está: nome e cor não mudam.",
+    "apply": "Aplicar",
+    "close": "Fechar",
+    "done_zero": "Tudo já existia na sua conta",
+    "done_one": "{{count}} etiqueta criada",
+    "done_other": "{{count}} etiquetas criadas",
+    "seeTags": "Ver etiquetas"
+  },
+  "part": {
+    "new": "Nova",
+    "exists": "Já existe",
+    "created": "Criada"
+  },
+  "empty": {
+    "title": "Nenhum modelo encontrado",
+    "description": "Tente outra palavra ou outra área.",
+    "clear": "Limpar filtros"
+  },
+  "loadError": {
+    "title": "Não foi possível carregar",
+    "description": "Verifique sua conexão e tente de novo.",
+    "retry": "Tentar novamente"
+  },
+  "notFound": {
+    "title": "Modelo não encontrado",
+    "description": "Ele pode ter saído do catálogo. Feche e escolha outro."
+  }
+}

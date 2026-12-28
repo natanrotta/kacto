@@ -24,6 +24,7 @@
     "contacts": "Contactos",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
+    "marketplace": "Marketplace",
     "templates": "Plantillas",
     "withUnread": "{{label}}, con mensajes no leídos",
     "withPending_one": "{{label}}, {{count}} solicitud esperándote",

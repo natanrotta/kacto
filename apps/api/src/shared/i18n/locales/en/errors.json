@@ -189,5 +189,7 @@
   "OAUTH_REDIRECT_URI_INVALID": "The return address does not belong to this application",
   "OAUTH_REQUEST_INVALID": "The access request is invalid or incomplete",
   "OAUTH_AGENT_UNAVAILABLE": "This agent cannot be used in this authorization",
-  "OAUTH_GRANT_NOT_FOUND": "Authorization not found"
+  "OAUTH_GRANT_NOT_FOUND": "Authorization not found",
+  "MARKETPLACE_MODEL_NOT_FOUND": "This model is no longer in the marketplace",
+  "MARKETPLACE_NOTHING_TO_APPLY": "Choose at least one item to apply"
 }

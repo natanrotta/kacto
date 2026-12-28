@@ -5,6 +5,7 @@ import {
   type CustomFieldTemplateDTO,
 } from "@pingo/shared-types";
 import type {
+  MarketplaceModelDTO,
   AgentDTO,
   AgentWorkDTO,
   AiActionDetailDTO,
@@ -457,5 +458,21 @@ export const makeAiNoticeSettings = (
   noWord: "NÃO",
   defaultYesWord: "SIM",
   defaultNoWord: "NÃO",
+  ...overrides,
+});
+
+export const makeMarketplaceModel = (
+  overrides: Partial<MarketplaceModelDTO> = {},
+): MarketplaceModelDTO => ({
+  key: "tags-temperatura",
+  kind: "tags",
+  area: "sales",
+  name: "Temperatura",
+  description: "Quem está perto de comprar.",
+  tags: [
+    { label: "Quente", color: TAG_COLOR },
+    { label: "Frio", color: TAG_COLOR },
+  ],
+  lastApplied: null,
   ...overrides,
 });

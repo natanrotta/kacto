@@ -70,6 +70,11 @@ const loadAiActionsPage = () =>
 const AiActionsPage = lazyWithRetry(() =>
   loadAiActionsPage().then((m) => ({ default: m.AiActionsPage })),
 );
+const loadMarketplacePage = () =>
+  import("@/modules/marketplace/presentation/pages/MarketplacePage");
+const MarketplacePage = lazyWithRetry(() =>
+  loadMarketplacePage().then((m) => ({ default: m.MarketplacePage })),
+);
 const loadApiReferencePage = () =>
   import("@/modules/account/presentation/pages/ApiReferencePage");
 const ApiReferencePage = lazyWithRetry(() =>
@@ -142,6 +147,7 @@ const PROTECTED_PAGES = [
   loadDeviceSandbox,
   loadTemplatesPage,
   loadAiActionsPage,
+  loadMarketplacePage,
   loadApiReferencePage,
   loadSettingsPage,
 ];
@@ -335,6 +341,7 @@ export function AppRouter() {
           element={<SettingsPage />}
         />
         <Route path={ROUTE_PATHS.aiActions} element={<AiActionsPage />} />
+        <Route path={ROUTE_PATHS.marketplace} element={<MarketplacePage />} />
         <Route
           path="/api"
           element={<Navigate to={ROUTE_PATHS.api} replace />}

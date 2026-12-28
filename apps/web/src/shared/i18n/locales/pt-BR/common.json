@@ -24,6 +24,7 @@
     "contacts": "Contatos",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
+    "marketplace": "Marketplace",
     "templates": "Modelos",
     "withUnread": "{{label}}, com mensagens não lidas",
     "withPending_one": "{{label}}, {{count}} pedido esperando você",

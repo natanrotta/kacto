@@ -19,6 +19,7 @@ import pipelinePtBR from "./locales/pt-BR/pipeline.json";
 import aiActionsPtBR from "./locales/pt-BR/aiActions.json";
 import activityPtBR from "./locales/pt-BR/activity.json";
 import webhooksPtBR from "./locales/pt-BR/webhooks.json";
+import marketplacePtBR from "./locales/pt-BR/marketplace.json";
 
 const NAMESPACES = [
   "common",
@@ -37,6 +38,7 @@ const NAMESPACES = [
   "aiActions",
   "activity",
   "webhooks",
+  "marketplace",
 ] as const;
 
 i18n
@@ -64,6 +66,7 @@ i18n
         aiActions: aiActionsPtBR,
         activity: activityPtBR,
         webhooks: webhooksPtBR,
+        marketplace: marketplacePtBR,
       },
     },
     fallbackLng: "pt-BR",

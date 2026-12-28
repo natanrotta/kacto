@@ -402,6 +402,10 @@ export const ErrorCodes = {
   OAUTH_AGENT_UNAVAILABLE: "OAUTH_AGENT_UNAVAILABLE",
   OAUTH_GRANT_NOT_FOUND: "OAUTH_GRANT_NOT_FOUND",
 
+  // Marketplace
+  MARKETPLACE_MODEL_NOT_FOUND: "MARKETPLACE_MODEL_NOT_FOUND",
+  MARKETPLACE_NOTHING_TO_APPLY: "MARKETPLACE_NOTHING_TO_APPLY",
+
   // Transport-level (HTTP status defaults). Used by AppError subclasses and by
   // middleware that responds outside of a thrown AppError (rate-limit, 404
   // fallback).

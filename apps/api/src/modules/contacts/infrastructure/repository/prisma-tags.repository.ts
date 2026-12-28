@@ -10,6 +10,7 @@ import {
   type TagWithCount,
 } from "@modules/contacts/domain/entity/tag.entity";
 import type {
+  FoundOrCreatedTag,
   ITagsRepository,
   TagPage,
   TagPageQuery,
@@ -153,32 +154,47 @@ export class PrismaTagsRepository implements ITagsRepository {
     }
   }
 
-  async findOrCreateByLabels(
-    accountId: string,
-    labels: string[],
-    color: TagColor,
-    maxNew: number,
-  ): Promise<Tag[]> {
+  async findByLabels(accountId: string, labels: string[]): Promise<Tag[]> {
     if (labels.length === 0) return [];
     const keys = labels.map((label) => label.toLowerCase());
-    // The same expression as `tag_label_key`.
-    const find = () => bulkClient().$queryRaw<PrismaTag[]>`
-      SELECT * FROM tag
-      WHERE account_id = ${accountId} AND lower(label) = ANY(${keys}::text[])`;
     try {
-      const existing = await find();
-      const have = new Set(existing.map((row) => row.label.toLowerCase()));
-      const missing = labels
-        .filter((label) => !have.has(label.toLowerCase()))
-        .slice(0, maxNew);
-      if (missing.length === 0)
-        return existing.map((row) => this.toEntity(row));
-      // Another import may create the same label meanwhile: theirs stays.
-      await bulkClient().tag.createMany({
-        data: missing.map((label) => ({ account_id: accountId, label, color })),
+      // The same expression as `tag_label_key`.
+      const rows = await bulkClient().$queryRaw<PrismaTag[]>`
+        SELECT * FROM tag
+        WHERE account_id = ${accountId} AND lower(label) = ANY(${keys}::text[])`;
+      return rows.map((row) => this.toEntity(row));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findOrCreateByLabels(
+    accountId: string,
+    wanted: { label: string; color: TagColor }[],
+    maxNew: number,
+  ): Promise<FoundOrCreatedTag[]> {
+    const labels = wanted.map(({ label }) => label);
+    const existing = await this.findByLabels(accountId, labels);
+    const have = new Set(existing.map((tag) => tag.label.toLowerCase()));
+    const missing = wanted
+      .filter(({ label }) => !have.has(label.toLowerCase()))
+      .slice(0, maxNew);
+    if (missing.length === 0)
+      return existing.map((tag) => ({ tag, isNew: false }));
+    try {
+      // Someone else may create the same label meanwhile: theirs stays.
+      const created = await bulkClient().tag.createManyAndReturn({
+        data: missing.map(({ label, color }) => ({
+          account_id: accountId,
+          label,
+          color,
+        })),
         skipDuplicates: true,
+        select: { id: true },
       });
-      return (await find()).map((row) => this.toEntity(row));
+      const ours = new Set(created.map(({ id }) => id));
+      const all = await this.findByLabels(accountId, labels);
+      return all.map((tag) => ({ tag, isNew: ours.has(tag.id) }));
     } catch (error) {
       throw mapPrismaError(error);
     }

@@ -659,12 +659,23 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
 
     const found = await tags.findOrCreateByLabels(
       accountId,
-      ["lead", "Novo", "Outro"],
-      "gray",
+      [
+        { label: "lead", color: "gray" },
+        { label: "Novo", color: "mint" },
+        { label: "Outro", color: "gray" },
+      ],
       1,
     );
-    expect(found.map((tag) => tag.id)).toContain(lead.id);
-    expect(found.map((tag) => tag.label).sort()).toEqual(["Lead", "Novo"]);
+    // The one it had keeps its color; the new one gets the color asked for.
+    expect(
+      found
+        .map(({ tag, isNew }) => ({ ...tag.toJSON(), isNew }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ).toEqual([
+      { id: lead.id, label: "Lead", color: "blue", isNew: false },
+      { id: expect.any(String), label: "Novo", color: "mint", isNew: true },
+    ]);
+    expect(await tags.findByLabels(otherId, ["lead"])).toEqual([]);
     expect(await tags.delete(otherId, lead.id)).toBe(false);
     expect(await tags.delete(accountId, lead.id)).toBe(true);
   });

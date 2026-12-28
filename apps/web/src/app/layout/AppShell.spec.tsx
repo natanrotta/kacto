@@ -67,11 +67,11 @@ describe("AppShell on a wide screen", () => {
     useWideScreen();
     renderShell(ROUTE_PATHS.settings);
 
-    expect(within(nav()).getAllByRole("link")).toHaveLength(7);
+    expect(within(nav()).getAllByRole("link")).toHaveLength(8);
     expect(document.querySelector("[aria-current]")).not.toBeInTheDocument();
   });
 
-  it("lists Conversas, Contatos, Pipeline, E-mail, Dispositivos, Modelos and Ações da IA (the Sandbox is a tab of a device), and the account menu", () => {
+  it("lists Conversas, Contatos, Pipeline, E-mail, Dispositivos, Modelos, Ações da IA and Marketplace (the Sandbox is a tab of a device), and the account menu", () => {
     useWideScreen();
     renderShell("/inbox");
 
@@ -87,6 +87,7 @@ describe("AppShell on a wide screen", () => {
       "Dispositivos",
       "Modelos",
       "Ações da IA",
+      "Marketplace",
     ]);
     expect(screen.getByRole("button", { name: "Sua conta" })).toBeVisible();
     expect(screen.getByText("page")).toBeInTheDocument();
@@ -100,11 +101,11 @@ describe("AppShell on a wide screen", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(link(/^Contatos$/)).toHaveFocus();
     await userEvent.keyboard("{End}");
-    expect(link(/^Ações da IA$/)).toHaveFocus();
+    expect(link(/^Marketplace$/)).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(link(/^Conversas$/)).toHaveFocus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(link(/^Ações da IA$/)).toHaveFocus();
+    expect(link(/^Marketplace$/)).toHaveFocus();
     await userEvent.keyboard("{Home}");
     expect(link(/^Conversas$/)).toHaveFocus();
     await userEvent.keyboard("{Enter}");
