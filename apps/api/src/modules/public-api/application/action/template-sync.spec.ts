@@ -6,6 +6,7 @@ describe("MCP template sync", () => {
     const context = {
       accountId: "a",
       agentId: "agent",
+      modules: [],
       t: (key: string) => key,
       origin: { source: "mcp" as const, actor: null },
     };

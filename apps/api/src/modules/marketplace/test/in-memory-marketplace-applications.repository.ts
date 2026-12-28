@@ -26,7 +26,7 @@ export class InMemoryMarketplaceApplicationsRepository implements IMarketplaceAp
       last.set(row.modelKey, {
         modelKey: row.modelKey,
         at,
-        by: this.userNames[row.userId] ?? null,
+        by: this.userNames[row.userId ?? ""] ?? null,
       });
     });
     return [...last.values()];

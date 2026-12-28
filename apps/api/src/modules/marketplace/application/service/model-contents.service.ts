@@ -59,7 +59,7 @@ export class ModelContentsService {
 
   /** One after the other: they share the transaction of the application. */
   async apply(
-    by: { accountId: string; userId: string },
+    by: { accountId: string; userId: string | null },
     contents: ModelContents,
     {
       names,

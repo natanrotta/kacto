@@ -20,6 +20,7 @@ export const AI_ACTION_GROUPS = [
   "deals",
   "email",
   "channels",
+  "marketplace",
 ] as const;
 
 export type AiActionGroup = (typeof AI_ACTION_GROUPS)[number];
@@ -130,6 +131,15 @@ export const AI_ACTION_KINDS = [
     false,
   ),
   kind("webhooks", "channels", "approval", ["devices_update_webhooks"], false),
+
+  // Many things at once, and nothing undoes them all.
+  kind(
+    "apply_model",
+    "marketplace",
+    "approval",
+    ["marketplace_models_apply"],
+    false,
+  ),
 ] as const satisfies readonly AiActionKindDefinition[];
 
 export type AiActionKind = (typeof AI_ACTION_KINDS)[number]["key"];

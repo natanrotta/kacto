@@ -72,6 +72,29 @@
     "fillDeal": "Preencher campos do negócio",
     "empty": "Vazio"
   },
+  "marketplace": {
+    "title": "Aplicar modelo do marketplace",
+    "reused": "Já existe na conta",
+    "archived": "Já existe, mas arquivado",
+    "left": "Fica de fora",
+    "sensitive": "Pede dados sensíveis",
+    "kinds": {
+      "kits": "Kit",
+      "pipeline": "Pipeline",
+      "customFields": "Campos personalizados",
+      "lostReasons": "Motivos de perda",
+      "tags": "Tags",
+      "emails": "E-mail"
+    },
+    "part": {
+      "pipeline": "Pipeline",
+      "contactFields": "Campos de contato",
+      "dealFields": "Campos de negócio",
+      "lostReason": "Motivos de perda",
+      "tag": "Tags",
+      "email": "Template de e-mail"
+    }
+  },
   "contacts": {
     "count_one": "{{count}} contato",
     "count_other": "{{count}} contatos",
@@ -396,7 +419,8 @@
       "delete_template": "O template de e-mail é excluído.",
       "sync_wa_templates": "Os modelos do WhatsApp são sincronizados com a Meta.",
       "disconnect_device": "O dispositivo é desconectado e para de enviar e receber.",
-      "webhooks": "Os webhooks do dispositivo são alterados."
+      "webhooks": "Os webhooks do dispositivo são alterados.",
+      "apply_model": "As peças do modelo são criadas de uma vez, para toda a conta."
     }
   }
 }

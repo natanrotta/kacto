@@ -1,9 +1,12 @@
 import {
+  canUseMarketplaceKind,
   isFeatureActive,
+  MARKETPLACE_KINDS,
   normalizeSeatFeatures,
   type PlatformFeature,
   readableEventTypes,
 } from "@pingo/shared-types";
+import { connectionSeat } from "./marketplace-seat";
 
 // These tools aggregate across channels. Until the projection accepts a
 // channel filter, only offer it when the entire set is authorized.
@@ -105,6 +108,11 @@ export function allowsTool(
     return (
       isFeatureActive(keys, "CONTACTS") || isFeatureActive(keys, "PIPELINE")
     );
+  }
+  // Any kind of model is enough; each one asks for its own module.
+  if (name.startsWith("marketplace_models_")) {
+    const seat = connectionSeat(keys);
+    return MARKETPLACE_KINDS.some((kind) => canUseMarketplaceKind(kind, seat));
   }
   // The log of the account gives what the modules of the connection show.
   if (name === "events_list")

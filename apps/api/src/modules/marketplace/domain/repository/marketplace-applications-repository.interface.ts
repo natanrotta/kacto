@@ -5,7 +5,8 @@ import type {
 
 export interface ApplyRequest {
   accountId: string;
-  userId: string;
+  /** Null when an agent asked for it: its action says who approved. */
+  userId: string | null;
   modelKey: string;
   requestId: string;
 }
@@ -13,7 +14,7 @@ export interface ApplyRequest {
 export interface LastApplication {
   modelKey: string;
   at: Date;
-  /** The name of who applied it; null when the user is gone. */
+  /** The name of who applied it; null when the user is gone, or an agent. */
   by: string | null;
 }
 

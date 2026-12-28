@@ -18,7 +18,8 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 
 export interface ApplyMarketplaceModelInput extends ApplyMarketplaceModelRequestDTO {
   accountId: string;
-  userId: string;
+  /** Null when an agent asked for it. */
+  userId: string | null;
   seat: MarketplaceSeat;
   key: string;
 }

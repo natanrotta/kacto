@@ -19,6 +19,7 @@ import {
   pipelinePart,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { freeName } from "@modules/marketplace/util/free-name";
+import { ForbiddenError } from "@shared/error";
 
 /** The agents of a model: always new ones, each under a free name and with an
  *  address of its own. They are born with the queue paused: nothing wakes one
@@ -57,12 +58,14 @@ export class AgentPartsService {
   /** `chosen` is for a model that is one agent. `pipelineIdOf` finds the ones
    *  just made by their key: an agent of a kit follows them. */
   async apply(
-    { accountId, userId }: { accountId: string; userId: string },
+    { accountId, userId }: { accountId: string; userId: string | null },
     { kind, agents }: ModelContents,
     chosen: { name?: string; reach?: AgentReachDTO },
     pipelineIdOf: (key: string) => string | undefined,
   ): Promise<AppliedPart[]> {
     if (agents.length === 0) return [];
+    if (userId === null)
+      throw new ForbiddenError("Only a person creates an agent");
     const isModel = kind === "agents";
     const existing = await this.agents.list(accountId);
     const parts: AppliedPart[] = [];

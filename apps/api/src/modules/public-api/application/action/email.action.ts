@@ -51,6 +51,7 @@ import {
   EmailTemplatesUpdateArgsSchema,
 } from "@modules/public-api/application/dto/mcp-channels-tool.dto";
 import type { Translate } from "@modules/public-api/application/service/account-language.service";
+import { excerptOf } from "@modules/public-api/application/service/email-excerpt";
 import {
   campaignSummary,
   templateSummary,
@@ -94,32 +95,6 @@ const TEMPLATE_FIELDS = {
   },
 };
 const IDS = { type: "array", items: { type: "string" } };
-
-/** How much of a template's text an approval shows. */
-const EXCERPT_LENGTH = 600;
-
-/** The words of an e-mail, for a person to recognize it: no markup, and raw
- *  text as it is. */
-function excerptOf({
-  html,
-  text: raw,
-}: {
-  html?: string | null | undefined;
-  text?: string | null | undefined;
-}): string | null {
-  if (html === undefined && raw === undefined) return null;
-  const words =
-    raw?.trim() ??
-    (html ?? "")
-      .replace(/<(style|script|head)\b[\s\S]*?<\/\1\s*>/giu, " ")
-      .replace(/<[^>]*>/gu, " ")
-      .replace(/&nbsp;/giu, " ")
-      .replace(/\s+/gu, " ")
-      .trim();
-  return words.length > EXCERPT_LENGTH
-    ? `${words.slice(0, EXCERPT_LENGTH)}…`
-    : words;
-}
 
 /** "contato.nome (3), contato.telefone (12, sem reserva)": who approves sees
  *  what some recipients get without. */

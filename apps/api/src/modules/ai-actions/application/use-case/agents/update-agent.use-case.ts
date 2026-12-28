@@ -68,7 +68,7 @@ export class UpdateAgentUseCase {
     const data: UpdateAgentData = { ...rest };
     if (policy) {
       assertPolicyAllowed(policy);
-      data.policy = { ...current.policy, ...policy };
+      data.policy = { ...current.chosenPolicy, ...policy };
     }
     if (hears) data.hears = { ...current.hears, ...hears };
     let secret: string | undefined;

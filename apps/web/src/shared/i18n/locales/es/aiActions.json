@@ -14,7 +14,8 @@
     "contacts": "Contactos",
     "deals": "Negocios",
     "email": "Correo",
-    "channels": "Canales e integraciones"
+    "channels": "Canales e integraciones",
+    "marketplace": "Marketplace"
   },
   "modes": {
     "direct": "Directo",
@@ -446,6 +447,10 @@
     "webhooks": {
       "label": "Cambiar webhooks",
       "description": "URLs que reciben los eventos de {{brandName}}."
+    },
+    "apply_model": {
+      "label": "Aplicar modelo del marketplace",
+      "description": "Crea de una vez las pipelines, los campos, los motivos de pérdida, las etiquetas y los correos de un modelo listo."
     }
   },
   "filters": {

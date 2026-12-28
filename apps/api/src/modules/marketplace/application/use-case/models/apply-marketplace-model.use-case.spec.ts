@@ -87,6 +87,17 @@ describe("ApplyMarketplaceModelUseCase", () => {
     expect(applications.rows).toHaveLength(1);
   });
 
+  it("creates no agent when nobody applied it, whatever the seat", async () => {
+    const byAgent = { ...input, userId: null, key: "agents-sdr-de-inbound" };
+    await expect(
+      apply.execute({ ...byAgent, seat: seatOf(["AI_ACTIONS"], "ADMIN") }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(await world.agents.list("a-1")).toEqual([]);
+    expect(applications.rows).toEqual([]);
+    await apply.execute({ ...input, userId: null });
+    expect(applications.rows[0]?.userId).toBeNull();
+  });
+
   it("refuses a model that does not exist, and a kind the seat cannot create", async () => {
     await expect(
       apply.execute({ ...input, key: "tags-nada" }),
