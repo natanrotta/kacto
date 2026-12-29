@@ -11,6 +11,7 @@ import type {
   ChallengeSubject,
   LoginChallengeStore,
 } from "../../domain/repository/login-challenge";
+import { expireUndeliveredCode } from "./mail-eligibility";
 
 function unavailable(error: unknown): never {
   if (error instanceof AppError) throw error;
@@ -21,12 +22,8 @@ function unavailable(error: unknown): never {
 }
 
 export class PrismaLoginChallenge implements LoginChallengeStore {
-  async deliveryFailed(id: string, hash: string) {
-    // Expire this exact send, keeping the cooldown and resend budget intact.
-    await prisma.login_challenge.updateMany({
-      where: { id, code_hash: hash, consumed_at: null },
-      data: { expires_at: new Date() },
-    });
+  deliveryFailed(id: string, hash: string) {
+    return expireUndeliveredCode(prisma, "login", id, hash);
   }
   async subject(id: string) {
     const row = await prisma.login_challenge

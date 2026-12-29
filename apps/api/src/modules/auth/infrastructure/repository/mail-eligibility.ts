@@ -78,16 +78,17 @@ export async function expireUndeliveredCode(
       });
       break;
     case "login":
-      if (challengeHash)
-        await tx.login_challenge.updateMany({
-          where: {
-            id,
-            code_hash: challengeHash,
-            consumed_at: null,
-            expires_at: { gt: now },
-          },
-          data: { expires_at: now },
-        });
+      if (!challengeHash) return;
+      // Mail eligibility uses the API clock and consume uses Postgres. Truncate
+      // before storing so TIMESTAMP(3) cannot round the expiry into the future.
+      await tx.$executeRaw`
+        UPDATE login_challenge
+        SET expires_at = LEAST(
+          ${now}::timestamp,
+          date_trunc('milliseconds', clock_timestamp()::timestamp)
+        )
+        WHERE id = ${id} AND code_hash = ${challengeHash}
+          AND consumed_at IS NULL AND expires_at > clock_timestamp()`;
       break;
   }
 }

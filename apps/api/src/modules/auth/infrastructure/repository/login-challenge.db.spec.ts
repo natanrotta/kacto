@@ -103,8 +103,34 @@ describe.skipIf(noTestDatabase)("Login codes", () => {
     expect(await store.consume(id, "correct")).toBeNull();
     await expect(
       store.issue({ userId, version: 0 }, id, "again", true),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ statusCode: 429 });
+    await prisma.login_challenge.update({
+      where: { id },
+      data: { sent_at: new Date(Date.now() - 61_000) },
+    });
+    await store.issue({ userId, version: 0 }, id, "again", true);
+    expect(
+      await prisma.login_challenge.findUniqueOrThrow({ where: { id } }),
+    ).toMatchObject({ sends: 2, code_hash: "again" });
   });
+
+  it.each([-30_000, 30_000])(
+    "expires a failed delivery immediately with an API clock offset of %i ms",
+    async (offset) => {
+      try {
+        vi.setSystemTime(Date.now() + offset);
+        await store.deliveryFailed(id, "correct");
+        const row = await prisma.login_challenge.findUniqueOrThrow({
+          where: { id },
+        });
+        expect(row.expires_at.getTime()).toBeLessThanOrEqual(Date.now());
+        expect(await store.consume(id, "correct")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("consumes a recovery link exactly once and revokes outstanding credentials", async () => {
     const users = new PrismaUserRepository(),
       tokens = new PrismaPasswordResetTokenRepository();

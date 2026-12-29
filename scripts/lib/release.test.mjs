@@ -33,6 +33,7 @@ import { checkWorker, promotionSteps } from "./release-worker.mjs";
 import { parseArgs } from "../hotfix.mjs";
 import { buildSteps } from "../make-tag-local.mjs";
 import { deploySteps, requiresCutover, rollbackTags } from "../deploy-local.mjs";
+import { createRunLog, runSteps } from "./steps.mjs";
 
 const target = "v1.1";
 const write = (path, text) => writeFileSync(path, text);
@@ -267,6 +268,30 @@ test("manual Worker on the intended domain is required", async () => {
     checkWorker((path) => (path.endsWith("/triggers") ? [{}] : request(path)), "https://app.test"),
     /builds/
   );
+});
+
+test("step failure shows the failed command even after cleanup", async (t) => {
+  const logFile = createRunLog("test-cleanup-" + process.pid);
+  t.after(() => rmSync(logFile.path, { force: true }));
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(line));
+  const step = {
+    title: "Integração",
+    async run(ctx) {
+      try {
+        await ctx.must("Testes falharam.", process.execPath, [
+          "-e",
+          "console.error('FAIL login.db.spec.ts'); process.exitCode = 1",
+        ]);
+      } finally {
+        await ctx.run(process.execPath, ["-e", "console.log('cleanup completed')"]);
+      }
+    },
+  };
+  assert.equal(await runSteps([step], { logFile }), false);
+  assert.match(lines.join("\n"), /FAIL login\.db\.spec\.ts/);
+  assert.doesNotMatch(lines.join("\n"), /cleanup completed/);
+  assert.match(readFileSync(logFile.path, "utf8"), /cleanup completed/);
 });
 
 test("check cannot publish, skip-tests retains lint, builds and smoke", () => {

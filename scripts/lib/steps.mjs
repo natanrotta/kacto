@@ -15,13 +15,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { c, log } from "./deploy-cli.mjs";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-const TAIL_LINES = 25;
+const TAIL_LINES = 32;
 const MAX_KEPT = 256 * 1024; // saída guardada por comando (o log tem tudo)
 // eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]/g;
 
 /** Falha de etapa com motivo legível (o que o operador lê na tela). */
-export class StepFailure extends Error {}
+export class StepFailure extends Error {
+  constructor(message, output) {
+    super(message);
+    this.output = output;
+  }
+}
 
 export const fmtDuration = (ms) => {
   const s = Math.round(ms / 1000);
@@ -120,7 +125,8 @@ export async function runSteps(steps, { logFile }) {
     },
     must: async (reason, cmd, args, opts) => {
       const res = await ctx.run(cmd, args, opts);
-      if (res.code !== 0) throw new StepFailure(reason);
+      // A limpeza no finally pode executar outros comandos antes de exibirmos a falha.
+      if (res.code !== 0) throw new StepFailure(reason, res.out);
       return res;
     },
     log: (line) => write(`${line}\n`),
@@ -185,7 +191,8 @@ export async function runSteps(steps, { logFile }) {
       log("");
       log(`${c.red(c.bold(`Parou na etapa ${i + 1}/${total}: ${step.title}`))}`);
       log(`${c.red("Motivo:")} ${reason}`);
-      const tail = lastOut
+      const output = failure instanceof StepFailure ? (failure.output ?? lastOut) : lastOut;
+      const tail = output
         .replace(ANSI, "")
         .split(/\r?\n|\r/)
         .map((l) => l.trimEnd())
