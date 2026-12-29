@@ -64,8 +64,6 @@ export function mockStorageProvider(): MockOf<IStorageProvider> {
     stat: vi.fn(),
     deletePrefix: vi.fn(),
     getSignedUrl: vi.fn(),
-    getBuffer: vi.fn(),
-    getPresignedPutUrl: vi.fn(),
     getDownloadStream: vi.fn(),
   };
 }

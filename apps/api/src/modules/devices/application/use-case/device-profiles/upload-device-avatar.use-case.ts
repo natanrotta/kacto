@@ -9,7 +9,7 @@ import { BadRequestError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import type { IStorageProvider } from "@shared/provider/storage-provider.interface";
-import { safeS3DeleteByKey } from "@shared/util/safe-s3-delete";
+import { safeStorageDelete } from "@shared/util/safe-storage-delete";
 
 /** The largest photo the user may upload for a device (2 MB). */
 export const MAX_UPLOADED_DEVICE_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -86,7 +86,7 @@ export class UploadDeviceAvatarUseCase {
     if (!saved) {
       // Deleted meanwhile: the file has no row to be found by.
       if (!localPhoto)
-        await safeS3DeleteByKey(key, this.storage, this.logger, {
+        await safeStorageDelete(key, this.storage, this.logger, {
           accountId,
           deviceId,
         });
@@ -98,7 +98,7 @@ export class UploadDeviceAvatarUseCase {
       !replaced.startsWith("db/") &&
       this.storage.isConfigured()
     ) {
-      await safeS3DeleteByKey(replaced, this.storage, this.logger, {
+      await safeStorageDelete(replaced, this.storage, this.logger, {
         accountId,
         deviceId,
       });

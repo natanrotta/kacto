@@ -1,1 +1,1 @@
-export { S3StorageProvider } from "./s3-storage-provider";
+export { R2StorageProvider } from "./r2-storage-provider";

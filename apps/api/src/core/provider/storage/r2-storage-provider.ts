@@ -16,7 +16,6 @@ import {
   IStorageProvider,
   SignedUrlOptions,
   StoredFileInfo,
-  UploadResult,
   ExternalDependencyHealth,
 } from "@shared/provider";
 import { AppError, InternalError } from "@shared/error";
@@ -24,33 +23,48 @@ import { ErrorCodes } from "@shared/error/error-codes";
 import { logger } from "@core/http/logger";
 import { env } from "../../config";
 
-/** Upper bound on the health probe so a slow/hung S3 never stalls the status
+/** Upper bound on the health probe so a slow/hung R2 never stalls the status
  *  panel. The panel degrades to "inacessível"; it never waits. */
 const HEALTH_PROBE_TIMEOUT_MS = 3000;
 
 @injectable()
-export class S3StorageProvider implements IStorageProvider {
-  private readonly client: S3Client;
+export class R2StorageProvider implements IStorageProvider {
+  private readonly r2?: S3Client;
   private readonly bucket: string;
 
   constructor() {
-    this.bucket = env.AWS_S3_BUCKET || "";
-    this.client = new S3Client({
-      region: env.AWS_REGION || "us-east-1",
-      ...(env.AWS_ACCESS_KEY_ID &&
-        env.AWS_SECRET_ACCESS_KEY && {
-          credentials: {
-            accessKeyId: env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
-          },
-        }),
+    const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } =
+      env;
+    this.bucket = R2_BUCKET ?? "";
+    if (
+      !R2_ACCOUNT_ID ||
+      !R2_BUCKET ||
+      !R2_ACCESS_KEY_ID ||
+      !R2_SECRET_ACCESS_KEY
+    )
+      return;
+
+    // Use only Cloudflare's S3-compatible endpoint and bucket-scoped credentials.
+    this.r2 = new S3Client({
+      endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+      region: "auto",
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: R2_ACCESS_KEY_ID,
+        secretAccessKey: R2_SECRET_ACCESS_KEY,
+      },
+      // Keep Content-Length on streaming uploads instead of aws-chunked trailers.
+      requestChecksumCalculation: "WHEN_REQUIRED",
     });
   }
 
+  private get client(): S3Client {
+    if (!this.r2) throw new InternalError("R2 is not configured");
+    return this.r2;
+  }
+
   isConfigured(): boolean {
-    return Boolean(
-      this.bucket && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY,
-    );
+    return Boolean(this.r2);
   }
 
   async checkHealth(): Promise<ExternalDependencyHealth> {
@@ -68,21 +82,17 @@ export class S3StorageProvider implements IStorageProvider {
     } catch (error) {
       logger.warn(
         {
-          service: "s3",
+          service: "r2",
           bucket: this.bucket,
           error: error instanceof Error ? error.message : String(error),
         },
-        "S3 health probe failed",
+        "R2 health probe failed",
       );
       return { configured: true, reachable: false };
     }
   }
 
-  async upload(
-    file: Buffer,
-    key: string,
-    mimeType: string,
-  ): Promise<UploadResult> {
+  async upload(file: Buffer, key: string, mimeType: string): Promise<void> {
     try {
       await this.client.send(
         new PutObjectCommand({
@@ -92,9 +102,6 @@ export class S3StorageProvider implements IStorageProvider {
           ContentType: mimeType,
         }),
       );
-
-      const url = `https://${this.bucket}.s3.amazonaws.com/${key}`;
-      return { url, key };
     } catch (error) {
       throw new InternalError(
         "Failed to upload file",
@@ -214,39 +221,6 @@ export class S3StorageProvider implements IStorageProvider {
     }
   }
 
-  async getBuffer(key: string): Promise<Buffer> {
-    try {
-      const response = await this.client.send(
-        new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-        }),
-      );
-
-      const stream = response.Body;
-      if (!stream) {
-        throw new InternalError(
-          "Empty response body from S3",
-          undefined,
-          ErrorCodes.FILE_DOWNLOAD_FAILED,
-        );
-      }
-
-      const chunks: Uint8Array[] = [];
-      for await (const chunk of stream as AsyncIterable<Uint8Array>) {
-        chunks.push(chunk);
-      }
-      return Buffer.concat(chunks);
-    } catch (error) {
-      if (error instanceof AppError) throw error;
-      throw new InternalError(
-        "Failed to download file",
-        error,
-        ErrorCodes.FILE_DOWNLOAD_FAILED,
-      );
-    }
-  }
-
   async getSignedUrl(
     key: string,
     expiresInSeconds = 3600,
@@ -274,20 +248,6 @@ export class S3StorageProvider implements IStorageProvider {
     return getSignedUrl(this.client, command, { expiresIn: expiresInSeconds });
   }
 
-  async getPresignedPutUrl(
-    key: string,
-    mimeType: string,
-    expiresInSeconds = 3600,
-  ): Promise<string> {
-    const command = new PutObjectCommand({
-      Bucket: this.bucket,
-      Key: key,
-      ContentType: mimeType,
-    });
-
-    return getSignedUrl(this.client, command, { expiresIn: expiresInSeconds });
-  }
-
   async getDownloadStream(key: string): Promise<Readable> {
     try {
       const response = await this.client.send(
@@ -300,7 +260,7 @@ export class S3StorageProvider implements IStorageProvider {
       const body = response.Body;
       if (!body) {
         throw new InternalError(
-          "Empty response body from S3",
+          "Empty response body from R2",
           undefined,
           ErrorCodes.FILE_DOWNLOAD_FAILED,
         );

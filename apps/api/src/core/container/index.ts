@@ -59,8 +59,8 @@ import {
   BcryptHashProvider,
   RedisCacheProvider,
   JsonWebTokenJwtProvider,
+  R2StorageProvider,
 } from "@core/provider";
-import { S3StorageProvider } from "@core/provider/storage/s3-storage-provider";
 import { PgBossJobQueue } from "@core/provider/queue";
 import { PrismaDatabaseStatusProvider } from "@core/database/prisma/prisma-database-status-provider";
 import { NodeExporterMetricsProvider } from "@core/provider/metrics/node-exporter-metrics.provider";
@@ -122,7 +122,7 @@ container.registerSingleton<IJwtProvider>(
 );
 container.registerSingleton<IStorageProvider>(
   DI_TOKENS.StorageProvider,
-  S3StorageProvider,
+  R2StorageProvider,
 );
 container.registerSingleton(PgBossJobQueue);
 container.register<IJobQueue>(DI_TOKENS.JobQueue, {

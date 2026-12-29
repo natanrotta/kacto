@@ -69,7 +69,7 @@ For full architectural context, see `.claude/patterns/backend.md` and `.claude/p
 | B-M2 | Date received as `z.string()` instead of `z.coerce.date()` | Use `z.coerce.date()` so the use case receives a `Date` |
 | B-M3 | Bulk-delete route declared **after** `/:id` (route conflict) | Declare `/bulk` BEFORE `/:id` |
 | B-M4 | Write on a cached entity (`Cached*Repository`) without the matching eviction, or eviction ordered before the write | Evict after the write; the stale window is one TTL (`backend.md` § Prisma Repository) |
-| B-M5 | `safeS3Delete()` not used for file cleanup (regular delete that can throw) | Use `safeS3Delete` (idempotent, swallows missing-key) |
+| B-M5 | `safeStorageDelete()` not used for file cleanup (regular delete that can throw) | Use `safeStorageDelete` (idempotent, swallows missing-key) |
 | B-M6 | Request-driven repository method missing the `accountId` parameter | Add it; every request-driven read/write is tenant-scoped. System-triggered methods must be named `*Internal` and documented |
 | B-M7 | Tests assert on entity (`.id`) instead of `expect.objectContaining({ ... })` for partial match | Use `expect.objectContaining` for resilience |
 | B-M8 | New entity created without a factory (`makeXxx`) | Add factory in `modules/<domain>/test/`; reuse across tests |

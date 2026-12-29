@@ -34,7 +34,7 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    If you ever lose the key, use the terminal in the provider's panel.
 3. Store a copy of `/opt/pingo/app/infra/.env.prod` in your vault, away from the database backups. **Losing
    `MESSAGE_ENCRYPTION_KEY` makes the receivers' webhook secrets unreadable.** The messages are not encrypted.
-4. Fill in the optional integrations that you use (Resend, S3, Bugsnag, Google) in that file. Before the first deploy
+4. Fill in the optional integrations that you use (Resend, Cloudflare R2, Bugsnag, Google) in that file. Before the first deploy
    there is nothing else to do; after it, run `make apply-env`. **Without `RESEND_API_KEY` no e-mail is sent:** the
    sign-up PIN only appears in `make logs`.
 
@@ -122,8 +122,8 @@ What changes for whoever runs or uses Pingo:
 - **Customers start over:** accounts, devices, API tokens and webhook secrets are created again, and every number is
   paired again. Tell them before.
 - **New `.env.prod` keys:** compare with `infra/.env.prod.example` (the env spec fails the build when they drift).
-- **S3:** one lifecycle rule, `uploads/` after 7 days (`infra/README.md` › "Media in S3"). The old `instagram/`
-  prefix and its rule go.
+- **Cloudflare R2** — verify the production bucket, scoped credentials, web origin and the seven-day expiration
+  of `uploads/` using [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
 - **Process roles** use a single API image and pg-boss in Postgres. Default to combined for a single replica.
   Use the deployment procedure under [Process roles](#process-roles) for a split deployment.
   The templates are imported when a customer presses "Sincronizar" and when Meta's template webhook arrives.
@@ -293,8 +293,8 @@ Do it in a quiet hour. No number works from step 3 to step 8.
    During a full environment restore, invalidate stale sessions and tokens before serving traffic.
    Preserve or rebuild usage controls before reopening admission. Recreate the disposable redis-context
    instance to discard cached projections from the previous timeline.
-6. **S3:** delete the old objects (the bucket is not in the dump) and set the lifecycle rule of `infra/README.md` ›
-   "Media in S3". Remove the old rule on `instagram/`.
+6. Verify the private production R2 bucket and its lifecycle rule in [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
+   A database reset leaves bucket contents untouched.
 7. Add the new variables to `.env.prod` on the server (`infra/.env.prod.example` has all of them). Deploy **with the
    connector**: `yarn deploy`, and answer yes. The order is fixed: the API applies the migrations
    (`prisma migrate deploy`) and starts, then the connector.
@@ -379,7 +379,7 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
    webhook" until somebody writes to the account. On the account, **Allow access to messages** must be on (Instagram app >
    Settings > Messages > Connected tools).
 7. An image sent from the dashboard is an upload (`POST /media`, under `uploads/` in the bucket), and Meta fetches it by
-   a signed link. The lifecycle rule of `infra/README.md` › "Media in S3" covers it. Without the bucket, only images by
+   a signed link. The lifecycle rule of `infra/README.md` › "Media in R2" covers it. Without the bucket, only images by
    URL can be sent (API and MCP).
 
 ### Day to day
@@ -450,7 +450,7 @@ A `raw` that starts with `pb:` has the exact bytes of a message that JSON could 
 
 - External uptime monitor — **GATE** before real traffic.
 - Edge access control on internal surfaces · rotate secrets.
-- PITR (tier 2, pgBackRest) — enable when the data justifies it · media versioning/lifecycle in S3.
+- PITR (tier 2, pgBackRest) — enable when the data justifies it · media backup and lifecycle in R2.
 
 ### Event monitor
 

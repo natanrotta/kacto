@@ -17,7 +17,7 @@ describe("ReadDeviceAvatarUseCase", () => {
     };
   }
 
-  it("reads a local photo by tenant, device and version even after enabling S3", async () => {
+  it("reads a local photo by tenant, device and version even after enabling R2", async () => {
     const { profiles, storage, sut } = setup();
     const photo = { data: Buffer.from("photo"), mimeType: "image/png" };
     profiles.findAvatarKey.mockResolvedValue("db/version");
