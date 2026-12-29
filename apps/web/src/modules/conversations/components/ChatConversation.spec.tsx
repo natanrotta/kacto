@@ -323,6 +323,9 @@ describe("ChatConversation", () => {
       expect.anything(),
     );
     const dialog = screen.getByRole("dialog", { name: "Contato do chat" });
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
     await userEvent.click(
       within(dialog).getByRole("tab", { name: "Conversa" }),
     );

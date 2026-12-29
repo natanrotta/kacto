@@ -182,8 +182,18 @@ export function AppModal({
       initialFocusEl={
         primaryActionFormId || submitOnEnter ? initialFocus : undefined
       }
-      // Moving focus between stacked dialogs must not dismiss the underlying form.
       onFocusOutside={(event) => {
+        // Zag defers this event. A replaced dialog can briefly focus its
+        // trigger even though the new dialog has already reclaimed focus.
+        const dialog = event.currentTarget;
+        if (
+          dialog instanceof Element &&
+          dialog.contains(dialog.ownerDocument.activeElement)
+        ) {
+          event.preventDefault();
+          return;
+        }
+        // Moving focus between stacked dialogs must not dismiss the underlying form.
         const target = event.detail.originalEvent.target;
         if (target instanceof Element && target.closest('[role="dialog"]')) {
           event.preventDefault();

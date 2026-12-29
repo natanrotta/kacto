@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
@@ -11,6 +11,33 @@ import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
  * not the markup underneath.
  */
 describe("AppModal", () => {
+  it("stays open when a previous dialog briefly restores focus to its trigger", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <>
+        <button>Ver contato</button>
+        <AppModal isOpen onClose={onClose} title="Contato do chat">
+          <input aria-label="Nome" />
+        </AppModal>
+      </>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+
+    // Zag checks outside focus on the next frame, after the focus trap runs.
+    await act(async () => {
+      screen.getByText("Ver contato").focus();
+      await new Promise(requestAnimationFrame);
+    });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("focuses the first editable input and saves once on Enter", async () => {
     const save = vi.fn();
     renderWithProviders(
@@ -28,7 +55,8 @@ describe("AppModal", () => {
         <input
           aria-label="Nome"
           ref={(input) => {
-            if (input) Object.defineProperty(input, "offsetWidth", { value: 150 });
+            if (input)
+              Object.defineProperty(input, "offsetWidth", { value: 150 });
           }}
         />
         <input aria-label="Busca" data-search-input="" />
