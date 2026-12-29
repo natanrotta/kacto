@@ -1,26 +1,21 @@
 import { execFileSync, spawnSync } from "node:child_process";
 
-// A checkout sharing the pre-rename stack must reuse BOTH Compose's project
-// and its container names. A fresh project on the same ports would start with
-// an empty database or compete with a running worktree.
+// The old volumes can be kept for rollback after a local upgrade. Never
+// implicitly attach them to a reset, or mix a partial copy with fresh data.
 const volumes = new Set(
   execFileSync("docker", ["volume", "ls", "--format", "{{.Name}}"], {
     encoding: "utf8",
   }).split("\n"),
 );
-const existing = (name) =>
-  ["postgres_data", "redis_data"].some((suffix) =>
-    volumes.has(name + "_" + suffix),
-  );
-const project =
-  process.env.KACTO_LOCAL_PROJECT || (existing("pingo") ? "pingo" : "kacto");
+const names = ["postgres_data", "redis_data"];
+const project = process.env.KACTO_LOCAL_PROJECT || "kacto";
 if (
   !process.env.KACTO_LOCAL_PROJECT &&
-  existing("pingo") &&
-  existing("kacto")
+  names.some((name) => volumes.has("pingo_" + name)) &&
+  !names.every((name) => volumes.has("kacto_" + name))
 ) {
   throw new Error(
-    "Dois ambientes locais encontrados. Defina KACTO_LOCAL_PROJECT antes de continuar.",
+    "Volumes antigos encontrados. Migre com yarn services:migrate ou selecione o ambiente com KACTO_LOCAL_PROJECT.",
   );
 }
 const result = spawnSync(

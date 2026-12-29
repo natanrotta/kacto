@@ -319,7 +319,7 @@ describe.skipIf(noTestDatabase)("what happens in a chat (Postgres)", () => {
     });
     await prisma.$transaction([
       // As the connector says it (`history.go`).
-      prisma.$executeRaw`SELECT set_config('pingo.history_import', 'on', true)`,
+      prisma.$executeRaw`SELECT set_config('kacto.history_import', 'on', true)`,
       prisma.chat.update({ where: { id }, data: { name: "Vendas" } }),
     ]);
     expect(await lines()).toEqual([]);

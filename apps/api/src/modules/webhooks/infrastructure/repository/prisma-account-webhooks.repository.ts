@@ -137,7 +137,7 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
       const where = { account_id: accountId, id };
       await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         await tx.account_webhook.updateMany({
           where,
           data: {
@@ -194,7 +194,7 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
     try {
       const { count } = await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         return tx.account_webhook.deleteMany({
           where: { account_id: accountId, id },
         });

@@ -238,7 +238,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
       const now = new Date();
       return await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         if (data.active === true) {
           await tx.agent.updateMany({
             where: { ...where, active: false },

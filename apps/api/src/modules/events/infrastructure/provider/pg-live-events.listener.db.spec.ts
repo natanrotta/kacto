@@ -686,7 +686,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     await settle(tab);
     tab.events = [];
     await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('pingo.history_import', 'on', true)`;
+      await tx.$executeRaw`SELECT set_config('kacto.history_import', 'on', true)`;
       await tx.message.create({
         data: {
           account_id: device.accountId,

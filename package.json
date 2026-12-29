@@ -23,6 +23,7 @@
   },
   "scripts": {
     "services:up": "node scripts/local-compose.mjs up -d --wait db redis",
+    "services:migrate": "node scripts/migrate-local-stack.mjs",
     "services:down": "node scripts/local-compose.mjs down",
     "shared:build": "yarn workspace @kacto/shared-types build",
     "web:up": "turbo run dev --filter=@kacto/web",

@@ -29,7 +29,7 @@ func (d *DB) SyncsHistory(ctx context.Context, deviceID string) (bool, error) {
 // SaveHistory stores the messages of one chat from the imported history, in
 // one transaction. It is not news: no event (so no webhook), received ones are
 // already read (no unread count), and the dashboard hears once about the chat
-// instead of once per message (`pingo.history_import`, see `message_live`). A message already stored is left as it is.
+// instead of once per message (`kacto.history_import`, see `message_live`). A message already stored is left as it is.
 // A file among them is copied like any other: the API's media job of the
 // device is woken (`device_events`, with no event behind it).
 func (d *DB) SaveHistory(ctx context.Context, deviceID string, chat Chat, messages []Message) error {
@@ -41,7 +41,7 @@ func (d *DB) SaveHistory(ctx context.Context, deviceID string, chat Chat, messag
 		return nil
 	}
 	return refusedDrop(deviceID, "", ignoreGone(d.inInboundTx(ctx, deviceID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT set_config('pingo.history_import', 'on', true)`); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT set_config('kacto.history_import', 'on', true)`); err != nil {
 			return err
 		}
 		var newest time.Time

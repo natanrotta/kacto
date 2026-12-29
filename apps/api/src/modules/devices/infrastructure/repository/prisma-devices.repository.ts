@@ -421,7 +421,7 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     try {
       return await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         // The scope (R1) and the lock: whatever follows is about a device that
         // this account owns, and that nobody is deleting.
         const { count } = await tx.device.updateMany({

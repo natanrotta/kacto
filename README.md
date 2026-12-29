@@ -2,7 +2,7 @@
 
 > Kacto CRM brings together WhatsApp and Instagram conversations, contacts and sales pipelines. Each account has its own team, devices and permissions. Integrations can use the REST API, MCP and signed webhooks. The dashboard uses a single Kacto CRM identity with light and dark modes.
 
-For local services, use `yarn services:up` to reuse existing PostgreSQL and Redis volumes. If both project names exist, choose the intended stack with `KACTO_LOCAL_PROJECT`. See [deployment notes](DEPLOY.md#kacto-crm) before upgrading an existing host.
+Local services use the `kacto` Compose project. For a local installation from before the rename, run `yarn services:migrate` once with only the original PostgreSQL and Redis containers running. It briefly stops them, copies and verifies both volumes, then starts the renamed services on the same ports. The original volumes remain available for rollback. Use `KACTO_LOCAL_PROJECT` to select a different stack explicitly. See [deployment notes](DEPLOY.md#kacto-crm) before upgrading an existing host.
 
 ---
 

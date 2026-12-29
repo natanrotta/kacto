@@ -1,3 +1,5 @@
+name: kacto-e2e
+
 services:
   postgres-e2e:
     image: pgvector/pgvector:pg15
