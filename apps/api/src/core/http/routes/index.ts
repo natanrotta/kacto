@@ -13,6 +13,7 @@ import { Router } from "express";
 import { MARKETPLACE_ACCESS } from "@kacto/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
+import { siteLeadRoutes } from "@modules/site-lead/infrastructure/route/site-lead.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
 import {
@@ -69,6 +70,7 @@ router.get("/health", async (_req, res) => {
 });
 
 router.use("/auth", authRoutes);
+router.use("/public/site-leads", siteLeadRoutes);
 router.use("/team", teamRoutes);
 router.use("/platform/modules", platformRoutes);
 

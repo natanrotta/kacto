@@ -10,6 +10,12 @@
       "env": ["VITE_API_URL", "VITE_GOOGLE_CLIENT_ID", "VITE_BUGSNAG_API_KEY", "VITE_APP_VERSION"],
       "outputs": ["dist/**"]
     },
+    "@kacto/site#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/public/kacto-*.svg"],
+      "env": ["VITE_API_URL"],
+      "outputs": ["dist/**"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
