@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import type { AssigneeWindow } from "@shared/util/assignee-page";
 import type { DeviceType, UserAvatarRef } from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
@@ -234,7 +235,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     const matches = (chat: ChatRow) =>
       chat.accountId === accountId &&
       chat.deviceId === deviceId &&
-      chat.phone === phone &&
+      isSamePhone(chat.phone, phone) &&
       !chat.isGroup;
     // Like Prisma: the row where the person wrote comes first.
     return (

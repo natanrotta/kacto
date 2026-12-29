@@ -1,3 +1,4 @@
+import { PHONE_FORMS } from "@test/phone-forms.cases";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase } from "@test/database";
@@ -99,6 +100,25 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
   /** What a later message of a WhatsApp chat says: the chat that stays. */
   const relink = (chatId: string, keys: WhatsAppKeys = {}) =>
     inTransaction((tx) => linkWhatsAppChat(tx, chatId, keys));
+  const importedWith = async (e164: string) =>
+    (
+      await prisma.contact.create({
+        data: {
+          account: { connect: { id: accountId } },
+          name: "Importado",
+          name_source: "USER",
+          source: "IMPORT",
+          phone: {
+            create: {
+              account_id: accountId,
+              country_code: "55",
+              national_number: e164.slice(3),
+              e164,
+            },
+          },
+        },
+      })
+    ).id;
   /** An official or Instagram person's chat and contact (`person_chat`). */
   const personOf = (deviceId: string, keys: PersonChatKeys) =>
     inTransaction((tx) => personChat(tx, deviceId, keys));
@@ -289,6 +309,124 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
       name: "Cliente VIP",
       source: "MCP",
       phone_id: phone.id,
+    });
+  });
+
+  describe("a phone in two forms", () => {
+    const SHORT = "554891023381";
+
+    it.each(PHONE_FORMS)("the SQL agrees on $digits", async (expected) => {
+      const { digits, dialed, forms } = expected;
+      expect(
+        await prisma.$queryRaw`
+          SELECT phone_dialable(${digits}) AS dialed, phone_forms(${digits}) AS forms`,
+      ).toEqual([{ dialed, forms }]);
+    });
+
+    it.each([
+      [PHONE, SHORT],
+      [SHORT, PHONE],
+    ])("is one contact on every channel (%s, then %s)", async (one, two) => {
+      const web = await whatsAppChat(await whatsapp(), "111@lid", {
+        phone: one,
+      });
+      const contactId = await contactOf(web);
+      const byPhone = await whatsAppChat(
+        await whatsapp(),
+        `${two}@s.whatsapp.net`,
+      );
+      const cloud = await personOf(await official(), {
+        bsuid: "BR.1",
+        phone: two,
+      });
+
+      expect(await contactOf(byPhone)).toBe(contactId);
+      expect(cloud?.contactId).toBe(contactId);
+      const [contact, ...rest] = await contacts();
+      expect(rest).toEqual([]);
+      expect(contact!.phone?.e164).toBe(`+${PHONE}`);
+      // Each channel is still written to in the form it gave.
+      expect(await identities(contactId!)).toEqual(
+        expect.arrayContaining([
+          `WHATSAPP_WEB:PHONE::${one}`,
+          `WHATSAPP_CLOUD:PHONE::${two}`,
+        ]),
+      );
+    });
+
+    it("finds the contact that was imported with the ninth digit", async () => {
+      const imported = await importedWith(`+${PHONE}`);
+      const chat = await whatsAppChat(
+        await whatsapp(),
+        `${SHORT}@s.whatsapp.net`,
+      );
+      expect(await contactOf(chat)).toBe(imported);
+      expect(await contacts()).toHaveLength(1);
+    });
+
+    it("joins the two contacts it made before, unless the channel knows both", async () => {
+      const device = await whatsapp();
+      const chat = await whatsAppChat(device, "111@lid", { phone: SHORT });
+      const contactId = (await contactOf(chat))!;
+      const { phone_id } = await prisma.contact.findUniqueOrThrow({
+        where: { id: contactId },
+      });
+      await prisma.phone.update({
+        where: { id: phone_id! },
+        data: { e164: `+${SHORT}` },
+      });
+      const imported = await importedWith(`+${PHONE}`);
+      const lid = {
+        account_id: accountId,
+        contact_id: imported,
+        channel: "WHATSAPP_WEB" as const,
+        identifier_type: "LID" as const,
+        external_id: "222",
+      };
+      const { id } = await prisma.messaging_identity.create({ data: lid });
+      await relink(chat, { phone: SHORT });
+      expect(await live()).toHaveLength(2);
+
+      await prisma.messaging_identity.delete({ where: { id } });
+      await relink(chat, { phone: SHORT });
+      const [one, ...others] = await live();
+      expect(others).toEqual([]);
+      expect(one).toMatchObject({
+        id: contactId,
+        phone: { e164: `+${PHONE}` },
+      });
+    });
+
+    it("finds a live contact left in the other form, not the deleted one of the dialed form", async () => {
+      const deleted = await importedWith(`+${PHONE}`);
+      await prisma.contact.update({
+        where: { id: deleted },
+        data: { deleted_at: new Date() },
+      });
+      const left = await importedWith(`+${SHORT}`);
+      const cloud = await personOf(await official(), {
+        bsuid: "BR.1",
+        phone: SHORT,
+        inbound: true,
+      });
+      expect(cloud?.contactId).toBe(left);
+    });
+
+    it("drops what a deleted person sends in the other form", async () => {
+      const device = await whatsapp();
+      const chat = await whatsAppChat(device, `${PHONE}@s.whatsapp.net`);
+      await prisma.contact.update({
+        where: { id: (await contactOf(chat))! },
+        data: { deleted_at: new Date() },
+      });
+      await prisma.chat.update({
+        where: { id: chat },
+        data: { deleted_at: new Date() },
+      });
+      expect(
+        await prisma.$queryRaw`
+          SELECT inbound_dropped(${device}, ${`${SHORT}@s.whatsapp.net`}, NULL, ${SHORT}, NULL, NULL, NULL) AS dropped`,
+      ).toEqual([{ dropped: true }]);
     });
   });
 

@@ -1,3 +1,4 @@
+import { phoneForms } from "@shared/util/phone-forms";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { type DeviceType } from "@kacto/shared-types";
@@ -90,7 +91,11 @@ export async function findChatByPhone(
           type: type as DeviceType,
           contact: {
             identities: {
-              some: { channel, identifier_type: "PHONE", external_id: phone },
+              some: {
+                channel,
+                identifier_type: "PHONE",
+                external_id: { in: phoneForms(phone) },
+              },
             },
           },
         })),

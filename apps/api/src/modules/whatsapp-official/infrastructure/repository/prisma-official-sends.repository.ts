@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -234,12 +235,14 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
             select: { chat_id: true },
           });
           const known = message && (await findChatPerson(tx, message.chat_id));
-          // Meta may know the phone under another form than the one typed. With
-          // a BSUID, the chat already knows who it belongs to.
+          // Meta may know the phone under another form than the one typed, which
+          // is the one to write to. With a BSUID, the chat already knows who it
+          // belongs to: only that form is news.
           if (
             message &&
             known &&
-            known.bsuid === null &&
+            (known.bsuid === null ||
+              isSamePhone(identity.phone, known.phone)) &&
             (identity.bsuid !== null || identity.phone !== known.phone)
           ) {
             await resolveChat(tx, { accountId, deviceId }, identity, {
