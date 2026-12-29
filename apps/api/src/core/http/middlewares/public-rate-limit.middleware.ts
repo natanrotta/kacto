@@ -4,16 +4,7 @@ import { i18n } from "@shared/i18n";
 import { ErrorCodes } from "@shared/error";
 import { createRateLimitStore } from "./rate-limit-store";
 
-/**
- * IP-keyed limiter for fully anonymous, patient-facing endpoints (currently
- * `/api/public/document-shares/:hash/meta` and `/:hash/verify`).
- *
- * The use-case layer already enforces a per-hash PIN brute-force guard via
- * the cache provider (5 attempts / 15min). This middleware is the coarser
- * HTTP-layer shield: it blocks hash *enumeration* from a single IP before
- * the use-case ever runs. Default 30 req / 15min comfortably covers a
- * patient reloading the share page while still cutting off scrapers.
- */
+/** Per-IP budget for unauthenticated requests such as the public waitlist. */
 export const publicRateLimit = rateLimit({
   windowMs: env.RATE_LIMIT_PUBLIC_WINDOW_MS,
   max: env.RATE_LIMIT_PUBLIC_MAX,

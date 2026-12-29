@@ -19,6 +19,7 @@ export const DI_TOKENS = {
   EmbeddingService: "EmbeddingService",
 
   // ── Repositories ────────────────────────────────────────────────────────
+  SiteLeadRepository: "SiteLeadRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
   BulkDashboard: "BulkDashboard",

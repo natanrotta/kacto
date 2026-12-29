@@ -11,6 +11,7 @@
   "workspaces": {
     "packages": [
       "apps/api",
+      "apps/site",
       "apps/web",
       "packages/*"
     ],
@@ -27,6 +28,7 @@
     "services:down": "node scripts/local-compose.mjs down",
     "shared:build": "yarn workspace @kacto/shared-types build",
     "web:up": "turbo run dev --filter=@kacto/web",
+    "site:up": "turbo run dev --filter=@kacto/site",
     "backend:up": "yarn services:up && yarn shared:build && yarn db:prepare && turbo run dev --filter=@kacto/api",
     "backend:up-d": "yarn services:up && yarn shared:build && yarn db:prepare && (kill -9 $(lsof -ti tcp:4444) 2>/dev/null || true) && (turbo run dev --filter=@kacto/api > /tmp/kacto-api.log 2>&1 &) && echo 'backend detached on :4444 — logs: tail -f /tmp/kacto-api.log · stop: yarn backend:down'",
     "connector:up": "node scripts/connector-dev.mjs",
@@ -37,6 +39,7 @@
     "build": "turbo run build",
     "build:api": "turbo run build --filter=@kacto/api",
     "build:web": "turbo run build --filter=@kacto/web && node scripts/gen-web-version.mjs apps/web/dist",
+    "build:site": "turbo run build --filter=@kacto/site",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "type-check": "turbo run type-check",

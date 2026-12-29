@@ -29,6 +29,9 @@ const SENSITIVE_HEADERS = [
 const SENSITIVE_BODY_FIELDS = [
   "password",
   "email",
+  "name",
+  "utm",
+  "website",
   "token",
   "onReceiveSecret",
   "onWaitingSecret",
