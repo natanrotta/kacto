@@ -105,16 +105,6 @@ export const keyframes = defineKeyframes({
     "0%, 100%": { transform: "scale(1)" },
     "50%": { transform: "scale(0.78)" },
   },
-  // The glyph of a page tile floats a hair (`hxFloat`).
-  "kacto-tile-float": {
-    "0%, 100%": { transform: "translateY(0)" },
-    "50%": { transform: "translateY(-2px)" },
-  },
-  // A streak of light crosses a page tile now and then (`hxShine`).
-  "kacto-tile-shine": {
-    "0%, 60%": { transform: "translateX(-140%) skewX(-18deg)" },
-    "85%, 100%": { transform: "translateX(320%) skewX(-18deg)" },
-  },
   // A tooltip beside the rail slides in from the item (`tipIn`).
   "kacto-tip-in": {
     from: { opacity: 0, transform: "translateX(-4px)" },

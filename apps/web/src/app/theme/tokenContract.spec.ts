@@ -16,8 +16,8 @@ import { system } from "@/design-system/foundations/theme";
  *  2. No value falls in the yellow/orange/amber range (hard project rule;
  *     attention is violet).
  *  3. The interface is black and gray: color only marks a state (`status.*`),
- *     draws the conversation (`chat.*`), the dot of a contact tag (`tag.*`),
- *     the avatar of an AI agent (`agent.*`) or a connected device's pulse.
+ *     draws the conversation (`chat.*`), a contact tag (`tag.*`),
+ *     the avatar of an AI agent (`agent.*`) a connected device's pulse or the illustrated banner.
  *  4. The pairs of text and surface that carry the UI reach WCAG AA (4.5:1)
  *     in both modes; the focus ring, the marks that carry meaning (ticks,
  *     status dots) and the rail icons reach 3:1.
@@ -61,26 +61,9 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   // with the theme.
   "colors.chat.overlay",
   "colors.chat.on-overlay",
-  // The backdrop around the panel is night in both modes, and so is what the
-  // rail draws on it.
+  // The backdrop behind the reversed logo and the brand accent are fixed.
   "colors.bg.backdrop",
-  "colors.bg.rail",
-  "colors.bg.rail-hover",
-  "colors.text.rail",
-  "colors.text.rail-hover",
-  "colors.border.rail",
-  "colors.border.rail-strong",
-  "colors.border.rail-active",
-  "shadows.shadow.rail",
-  "shadows.shadow.navDot",
-  // Dark labels and signal green stay constant across modes.
-  "colors.bg.brand.solid",
-  "colors.bg.brand.to",
-  "colors.bg.brand.from",
   "colors.bg.nav-dot",
-  "colors.brand.solid",
-  "colors.text.onBrand",
-  "colors.brand.contrast",
   // An agent's colour is its identity: the same in both modes.
   "colors.agent.0",
   "colors.agent.1",
@@ -152,7 +135,7 @@ function isWarm(r: number, g: number, b: number): boolean {
 
 /** Where color is allowed. Error rings are part of the error state. */
 const COLORED_TOKEN =
-  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.nav-dot)$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
+  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.nav-dot|bg\.landscape)$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
 const COLORED_PALETTE_REF =
   /\{colors\.(red|pink|purple|cyan|blue|teal|green)\./;
 
@@ -323,6 +306,9 @@ const TEXT_PAIRS: [text: string, surfaces: string[]][] = [
         (surface): [string, string[]] => [text, [surface]],
       ),
   ),
+  ["text.primary", ["bg.landscape"]],
+  ["text.secondary", ["bg.landscape"]],
+  ["bg.backdrop", ["bg.nav-dot"]],
   // The header band of a list.
   ["text.muted", ["bg.surface", "bg.muted"]],
   ["text.onInk", ["bg.ink"]],
@@ -468,10 +454,10 @@ describe("design token contract", () => {
     (mode) => {
       const failures = (
         [
-          // Icons at rest, under the pointer, and the unread dot.
-          ["text.rail", ["bg.backdrop", "bg.rail"]],
-          ["text.rail-hover", ["bg.backdrop", "bg.rail", "bg.rail-hover"]],
-          ["status.success.onInk", ["bg.backdrop", "bg.rail"]],
+          // Icons at rest, under the pointer and on the current page.
+          ["text.rail", ["bg.rail"]],
+          ["text.rail-hover", ["bg.rail", "bg.rail-hover"]],
+          ["text.brand", ["bg.shell", "bg.canvas"]],
         ] as const
       )
         .map(
@@ -487,7 +473,7 @@ describe("design token contract", () => {
     },
   );
 
-  it("uses color only for states", () => {
+  it("keeps color scoped to semantic accents and the illustrated banner", () => {
     const offenders = [
       ...collectLeaves(colors, "colors.", []),
       ...semanticLeaves.filter(

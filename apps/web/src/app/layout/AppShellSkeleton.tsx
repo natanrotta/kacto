@@ -58,5 +58,5 @@ export function AppShellSkeleton() {
 
 /** A quiet shape on the backdrop: the skeleton's shimmer is for the panel. */
 function Placeholder(props: BoxProps) {
-  return <Box bg="bg.rail" borderRadius="full" {...props} />;
+  return <Box bg="bg.rail-hover" borderRadius="full" {...props} />;
 }

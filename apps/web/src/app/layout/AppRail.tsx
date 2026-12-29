@@ -63,7 +63,6 @@ export function AppRail({ counts }: AppRailProps) {
         bg="bg.rail"
         borderWidth="1px"
         borderColor="border.rail"
-        boxShadow="shadow.rail"
       />
       <Box position="relative" mt={2}>
         <BrandMark />

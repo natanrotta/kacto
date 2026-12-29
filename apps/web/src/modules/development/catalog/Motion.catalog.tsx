@@ -20,9 +20,8 @@ const CASCADE_ITEMS = [
 ];
 
 /**
- * The motion of the system in one place: the page tile (pop, streak and
- * float), a cascade that can be replayed, and the empty state's living
- * picture in both sizes. The sliding indicators live with their components
+ * A static page icon, a replayable cascade and both sizes of the
+ * empty state illustration. The sliding indicators live with their components
  * (tabs, segmented control). All of it stands still under reduced motion.
  */
 function MotionSection({ count = 4 }: { count?: number }) {

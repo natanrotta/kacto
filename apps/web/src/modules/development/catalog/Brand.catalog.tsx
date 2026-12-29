@@ -1,6 +1,6 @@
 import type { CatalogEntry } from "./entry";
 import { Flex, Image, Stack, Text } from "@chakra-ui/react";
-import { BrandMark } from "@/design-system/media/BrandMark";
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import { DEVICE_TYPES } from "@kacto/shared-types";
 
@@ -13,8 +13,8 @@ function BrandDoc() {
           <Text textStyle="caption">Ícone</Text>
         </Stack>
         <Stack align="center">
-          <BrandMark />
-          <Text textStyle="caption">Marca animada</Text>
+          <MarketplaceTile />
+          <Text textStyle="caption">Marketplace</Text>
         </Stack>
       </Flex>
       <Text textStyle="label">Canais</Text>
@@ -31,8 +31,8 @@ export default {
   id: "brand",
   title: "Marca e canais",
   group: "fundamentos",
-  components: ["Marca"],
-  description: "Ícone do Kacto CRM, marca animada e identificação dos canais.",
+  components: ["Marca", "MarketplaceTile"],
+  description: "Ícones da Kacto CRM, do Marketplace e dos canais.",
   rule: "Mantenha a proporção do símbolo e identifique cada canal pelo nome.",
   avoid: "Evite depender apenas da cor da marca para distinguir canais.",
   order: 250,

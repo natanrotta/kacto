@@ -13,7 +13,7 @@ interface ShellFrameProps {
 
 /**
  * The authenticated frame, shared by `AppShell` and its skeleton: the content
- * panel on the dark backdrop, with the rail beside it on a wide screen and the
+ * panel on the solid backdrop, with the rail beside it on a wide screen and the
  * bottom navigation under it on a narrow one. It is exactly the screen, so the
  * page never scrolls: `main` (`data-app-scroll`) is the only scroll root. It
  * is a flex column, so a page can fill the height left to it (the inbox).
@@ -35,7 +35,7 @@ export function ShellFrame({
       direction={isWide ? "row" : "column"}
       h="100dvh"
       overflow="hidden"
-      bg="bg.backdrop"
+      bg="bg.rail"
       pt={isWide ? 2 : 1}
       pe={isWide ? 2 : 1}
       pb={isWide ? 2 : 0}

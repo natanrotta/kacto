@@ -43,46 +43,14 @@ export const buttonRecipe = defineRecipe({
   },
   variants: {
     variant: {
-      // Primary (`.btn-dark`, signal green): a vertical gradient, a light
-      // top edge, a green rim and glow. Under the pointer it brightens and a
-      // streak of light crosses it once.
       solid: {
-        position: "relative",
-        overflow: "hidden",
-        isolation: "isolate",
         bg: "bg.brand.solid",
-        bgImage:
-          "linear-gradient(180deg, {colors.bg.brand.from} 0%, {colors.bg.brand.solid} 55%, {colors.bg.brand.to} 100%)",
         color: "text.onBrand",
         borderWidth: "1px",
         borderColor: "transparent",
-        boxShadow: "shadow.solid",
-        _after: {
-          content: '""',
-          position: "absolute",
-          inset: "0",
-          zIndex: "-1",
-          pointerEvents: "none",
-          bgImage:
-            "linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%)",
-          transform: "translateX(-120%)",
-        },
-        _hover: {
-          bg: "bg.brand.solid-hover",
-          filter: "brightness(1.05)",
-          _after: {
-            transform: "translateX(120%)",
-            transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
-          },
-        },
-        _active: {
-          bg: "bg.brand.solid-active",
-          filter: "brightness(0.97)",
-          transform: "scale(0.97)",
-        },
-        // A solid button that opens a menu keeps its fill while open.
+        _hover: { bg: "bg.brand.solid-hover" },
+        _active: { bg: "bg.brand.solid-active" },
         _expanded: { bg: "bg.brand.solid-hover" },
-        _motionReduce: { _after: { display: "none" } },
       },
       // Secondary (`.btn`): the panel color, a hairline edge and a contact
       // shadow — the everyday action.
@@ -293,7 +261,14 @@ const fieldOutlineVariant = { ...fieldBase, focusVisibleRing: "none" } as const;
 export const FIELD_HEIGHT = { base: "40px", md: "32px" } as const;
 
 export const inputRecipe = defineRecipe({
-  base: { ...fieldBase, h: FIELD_HEIGHT, minH: FIELD_HEIGHT, maxH: FIELD_HEIGHT, flexShrink: 0, px: "2.5" },
+  base: {
+    ...fieldBase,
+    h: FIELD_HEIGHT,
+    minH: FIELD_HEIGHT,
+    maxH: FIELD_HEIGHT,
+    flexShrink: 0,
+    px: "2.5",
+  },
   variants: { variant: { outline: fieldOutlineVariant } },
   defaultVariants: { variant: "outline" },
 });

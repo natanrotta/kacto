@@ -3,6 +3,7 @@ import { chakra, Flex } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { Tag as ContactTag } from "@/modules/contacts/domain/entities/Contact";
 import { TagDot } from "@/modules/contacts/components/tags/TagDot";
+import { tagInk, tagTint } from "@/modules/contacts/utils/tagColors";
 import { visibleTags } from "@/modules/contacts/utils/contactTags";
 import { Tag } from "@/design-system/data/Tag";
 
@@ -20,7 +21,11 @@ export const ContactTagsCell = memo(function ContactTagsCell({
   return (
     <Flex gap="1" minW={0} overflow="hidden">
       {shown.map((tag) => (
-        <Tag key={tag.id} icon={<TagDot color={tag.color} />}>
+        <Tag
+          key={tag.id}
+          tint={{ background: tagTint(tag.color), ink: tagInk(tag.color) }}
+          icon={<TagDot color={tag.color} />}
+        >
           {tag.label}
         </Tag>
       ))}

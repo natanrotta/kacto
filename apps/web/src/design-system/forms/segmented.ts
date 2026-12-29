@@ -113,7 +113,7 @@ export const segmentedCardGrid = (count: number) => ({
 });
 
 /** One option card (`.ocard`): a hairline edge on the panel color; the chosen
- *  one is ringed in green with a soft green glow. */
+ *  one receives a stronger outline. */
 export function segmentedCard(isActive: boolean) {
   return {
     display: "flex",
