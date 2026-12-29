@@ -21,24 +21,14 @@ set -uo pipefail
 # Resolve repo root (worktree)
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [ -z "$root" ]; then
-  echo "[coverage-gate] Not inside a git repo — skipping." >&2
-  exit 0
+  echo "[coverage-gate] Not inside a git repo." >&2
+  exit 1
 fi
 
-cd "$root"
+cd "$root" || exit 1
 
-# Make sure we have origin/develop locally
-git fetch origin develop --quiet 2>/dev/null || true
-
-# Compute changed backend source files vs develop.
-# Union of committed (merge-base...HEAD), working-tree AND untracked files, so
-# the gate works mid-task (before /finish-task commits) — `git diff` never
-# lists a new file that was not added yet.
-changed_committed="$(git diff --name-only --diff-filter=AM origin/develop...HEAD -- 'apps/api/src/**.ts' 2>/dev/null || true)"
-changed_working="$(git diff --name-only --diff-filter=AM origin/develop -- 'apps/api/src/**.ts' 2>/dev/null || true)"
-changed_untracked="$(git ls-files --others --exclude-standard -- 'apps/api/src/**.ts' 2>/dev/null || true)"
-changed="$(printf '%s\n%s\n%s\n' "$changed_committed" "$changed_working" "$changed_untracked" | sort -u | sed '/^$/d')"
-
+# Merge base, commits, index, working copy and new files. Fail closed on Git errors.
+changed="$(node scripts/validate.mjs files)" || exit 1
 if [ -z "$changed" ]; then
   exit 0
 fi
@@ -48,6 +38,7 @@ missing=()
 while IFS= read -r f; do
   [ -z "$f" ] && continue
 
+  [[ "$f" == apps/api/src/* ]] || continue
   # Skip test files, factories, mocks
   [ -f "$f" ] || continue # added on the branch, deleted or renamed since
   case "$f" in

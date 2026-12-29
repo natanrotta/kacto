@@ -30,16 +30,19 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 3. No Worker `kacto`, confira o domínio e desligue os builds automáticos de produção e preview. Use `yarn deploy:token` com um token de usuário limitado à conta do Worker, com Workers Scripts Edit e Workers Builds Configuration Read. O comando verifica a conta, o domínio e os gatilhos e usa o Keychain do macOS. Também aceita `CLOUDFLARE_API_TOKEN` exportado no ambiente. Não coloque o token em arquivo ou em variáveis Vite.
 4. Reserve espaço para o worktree temporário, o Docker e `~/.kacto/releases`. Mantenha backup privado dessa pasta. O Git guarda o manifesto na tag, mas os arquivos de produção ficam na máquina que gerou a versão. Para publicar em outra máquina, copie a pasta da versão com o manifesto, relatório, configuração, Web e os dois arquivos `.tar.gz`.
 
+## Antes da publicação
+
+Consulte [validação e recuperação](docs/validation.md). Em um checkout confiável de develop, `yarn release:prepare` antecipa a regressão sem publicar. `yarn release:watch` observa a develop local sincronizada enquanto estiver rodando. A geração reutiliza apenas blocos íntegros e estáveis da candidata exata por até 12 horas. Use `yarn make-tag --resume` para retomar ou `yarn make-tag --force-full` para reexecutar tudo antes de criar uma tag nova. A preparação não autoriza promoção manual nem automática.
+
 ## Publicar uma versão
 
 ```sh
 git switch develop && git pull --ff-only
-yarn release:check   # ensaio opcional
 yarn make-tag && yarn deploy
 yarn monitor-status
 ```
 
-O `make-tag` integra os commits remotos em um worktree temporário. Valida dependências congeladas, Prisma, tipos, lint, Go, contratos, testes unitários, PostgreSQL, Redis, Chromium, Web e Wrangler em modo simulado. Confere as migrações e inicia as imagens linux/amd64 sobre o esquema da main. O ensaio parte de um banco vazio. Deixe livres as portas dos testes do Kacto (3001, 3334, 5433, 6380 e 55449). Não rode outra suíte E2E do Kacto ao mesmo tempo.
+O `make-tag` integra os commits remotos em um worktree temporário. Valida dependências congeladas, Prisma, tipos, lint, Go, contratos, testes unitários, PostgreSQL, Redis, Chromium, Web e Wrangler em modo simulado. Confere as migrações e inicia as imagens linux/amd64 sobre o esquema da main. O ensaio parte de um banco vazio. As portas de teste são efêmeras. A elegibilidade de migrations no modo automático precede a regressão.
 
 **Os dois comandos rodam sem perguntas.** O primeiro exige a `develop` limpa e igual à remota. Ele escolhe a próxima minor pela maior tag remota, publica tag e branch juntas e reaproveita uma candidata idêntica já verificada. Se a última candidata pendente for de outra revisão, a geração para. Se a `main` já incluir a `develop`, nenhuma tag nova é criada.
 

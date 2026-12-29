@@ -57,7 +57,7 @@ Inside `apps/web`:
 yarn dev           # vite dev (:4000)
 yarn build         # tsc + vite build
 yarn test          # Vitest unit tests
-yarn test:e2e      # Playwright — boots its own stack (Postgres :5433, Redis :6380, API :3334, web :3001)
+yarn test:e2e      # Playwright — boots its own stack (ephemeral Postgres, Redis, API and web ports)
 yarn test:e2e --update-snapshots   # accept an intended visual change (gallery + screen baselines)
 ```
 

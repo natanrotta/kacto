@@ -12,7 +12,7 @@ Loaded into every Claude Code session. It applies to direct requests and to ever
   same change.
 - Task contracts (`.claude/specs/`) and roadmaps (`roadmaps/`) are **local and gitignored**: written
   when useful, never committed, never linked from code or a PR.
-- Backend unit tests are mandatory. Playwright runs when `apps/web/**` changes (also covered by the local release checks).
+- Backend specs remain mandatory. Use the validation policy below for every implementation.
 
 ## 2. Repo map
 
@@ -76,14 +76,29 @@ clean, pushed worktree — never `--force` — and Claude sessions are never arc
 | Phase | Owner | Interrupts the user? |
 |---|---|---|
 | Start (worktree + branch from `origin/develop`) | `/start-task` | No — infer branch and prefix |
-| Triage → Task Spec (architect + engineer + product in parallel) | `/triage` (`/architect` for L or High-risk) | Once, batched (≤5 questions) |
-| Plan + implement against the spec's acceptance criteria | Specialist | No |
-| BABYSIT self-audit: `code-auditor` → fix → `code-reviewer` → fix (`/duck-debug` for M/L; `security-auditor` / `migration-safety` when relevant) | Specialist | Only after the last red iteration |
-| Gates, in order: coverage → spec compliance → contract sync → `/code-review` → `yarn type-check && yarn lint && yarn test` (+ e2e when `apps/web/**` changed; 3 auto-fix retries) → commit + push + PR to `develop` → remove the worktree | `/finish-task` | Only on a judgment call or 3 failed retries |
+| Triage and spec | One implementer by default. Request architecture, product or engineering input only for unresolved risks. | Batch real questions |
+| Implementation | Run `yarn validate:dev` after a coherent change. Keep acceptance criteria mapped to tests. | No |
+| Review | Use `yarn validate:plan`, one independent semantic review of the final diff and the required specialist for each sensitive surface. | Block on unresolved critical or high findings |
+| PR | Run `yarn validate:pr` once after the final edits. Report coverage, contracts and actual outcomes. Commit, push and open the PR to develop. | On unresolved failures |
 | Sweep leftover worktrees | `/cleanup-task` | Confirms before removing |
 
 Hard rules: only `/finish-task` runs `git commit`, `git push` and `gh pr create` in a worktree task; never
 weaken or skip a test to go green; never leave a task with modified files and no PR.
+
+### Validation policy
+
+This policy governs all specialists and takes precedence over older examples. Use
+`node scripts/validate.mjs files` for the complete diff including unstaged and
+untracked files. Refresh origin/develop before opening the PR. Treat the planner's
+risk as a floor. Missing information or a new sensitive consumer requires
+`yarn validate:pr --full`. Never mark skipped or partial checks as passed.
+
+Do the mechanical checklist inline. At high risk keep independent security and
+migration review where applicable, including destructive SQL, tenant boundaries,
+credentials and access changes. Use an extra adversarial discussion only for an
+unresolved design question. Keep one summary with file, line, risk and fix per
+finding. After edits recompute impact and revisit affected findings. Do not repeat
+the same review or paste whole logs into context. See `docs/validation.md`.
 
 ## 5. The `.claude/` folder
 

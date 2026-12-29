@@ -25,7 +25,7 @@ The heavy lifting — checklist walks, severity rubric, design-observations, pro
 
 Look in `$ARGUMENTS` first. If absent, infer from context:
 
-1. **Currently in a babysit loop?** Use the in-progress diff: `git diff --name-only origin/develop...HEAD`. Default.
+1. **Currently in a babysit loop?** Use the in-progress diff: `node scripts/validate.mjs files`. Default.
 2. **`/finish-task` Phase 5?** Same as above — `/finish-task` passes the diff explicitly.
 3. **User asked to review something specific?** Use that scope (file path, module, PR range).
 
@@ -50,7 +50,7 @@ Capture the subagent's full report.
 
 ### Phase 3 — Relay the report
 
-Print the subagent's report **verbatim** to the user / calling skill. Do not paraphrase, summarize, or re-score severity — the subagent owns those decisions.
+Report each distinct finding once with severity, file, line and corrective action. Preserve the full details in the review context.
 
 ### Phase 4 — Follow-up
 

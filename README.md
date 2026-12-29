@@ -38,7 +38,7 @@ yarn dev                          # creates apps/api/.env if missing, then Postg
 Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left corner, or sign in with `demo@example.com` / `Demo1234!`.
 
 - **`apps/api/.env`:** the first start creates it from `.env.example`, with random secrets. In an existing file, a start only adds the generated secrets that are missing (and says which); nothing else changes, and nothing is created if the shell already sets `NODE_ENV` or `DATABASE_URL`.
-- **Test user:** every start (`yarn dev`, `yarn backend:up`, `yarn backend:up-d`) runs `yarn db:prepare`. It regenerates the Prisma client, applies the pending migrations and restores the test user (password, status, verified e-mail, not deleted) without touching its devices or messages. It refuses to run unless `NODE_ENV=local` is set explicitly in `apps/api/.env` (as in `.env.example`) and `DATABASE_URL` points to one of this repo's local databases (`localhost:5442`, or `:5433` for e2e).
+- **Test user:** every start (`yarn dev`, `yarn backend:up`, `yarn backend:up-d`) runs `yarn db:prepare`. It regenerates the Prisma client, applies the pending migrations and restores the test user (password, status, verified e-mail, not deleted) without touching its devices or messages. It refuses to run unless `NODE_ENV=local` is set explicitly in `apps/api/.env` (as in `.env.example`) and `DATABASE_URL` points to one of this repo's local databases (`localhost:5442` or the Compose service). E2E verifies its own ephemeral database by Docker identity.
 - **Quick login:** lists the active users of your local database and signs in with one click, no password. It needs `NODE_ENV=local` **and** `DEV_QUICK_LOGIN_ENABLED=true` in `apps/api/.env` (the `.env.example` default; add the line if your `.env` is older). The API answers it only to requests from this machine (so not with the API running in Docker, or through `VITE_HTTPS`). It refuses to boot with the flag on outside local, and the web production build does not include it.
 
 **Pair a number:** Devices → Add → Connect, then scan the QR or use a code. Use a spare number while you test. With `WHATSAPP_ENABLED=false`, every endpoint still answers, and connecting returns `WA_GATEWAY_DISABLED`. With it on and the connector stopped, connecting answers 503.
@@ -53,14 +53,14 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 |---|---|
 | `yarn dev` | Postgres + Redis + migrations + test user + API and connector (detached) + web. The API and the web have hot reload |
 | `yarn backend:up` | Postgres + Redis + API in the **foreground** (you see the API logs) |
-| `yarn backend:up-d` | Same, **detached** (logs → `/tmp/kacto-api.log`) |
-| `yarn connector:up` / `yarn connector:up-d` | Build and run the connector with the settings of `apps/api/.env` (detached: logs → `/tmp/kacto-connector.log`). Run it again after a Go change |
+| `yarn backend:up-d` | Same, **detached** (logs → `~/.kacto/dev/<checkout>/api.log`) |
+| `yarn connector:up` / `yarn connector:up-d` | Build and run the connector with the settings of `apps/api/.env` (detached: logs → `~/.kacto/dev/<checkout>/connector.log`). Run it again after a Go change |
 | `yarn connector:down` | Stop the connector, letting it close its sessions |
 | `yarn backend:down` | Stop the API + connector + web dev servers and the Docker services |
 | `yarn web:up` | Web dev server on `:4000` |
 | `yarn services:up` / `yarn services:down` | Postgres + Redis only (`docker-compose.local.yml`) |
 | `yarn docker:reset` | Stop the services **and drop their volumes** (fresh database) |
-| `yarn drop:all` | Stop and remove **every** Docker container on the machine (network-error escape hatch) |
+| `yarn drop:all` | Recover this checkout’s local Compose stack, keeping data volumes |
 
 > The API runs against the **built** `packages/shared-types/dist`; the web reads the package source directly. The root scripts above rebuild it for you — if you start the API any other way (e.g. `yarn workspace @kacto/api dev`), run `yarn shared:build` after editing the package.
 
@@ -84,6 +84,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 |---|---|
 | `yarn build` | Build API + web + shared-types (Turborepo) |
 | `yarn build:web` | Web production build + `dist/version.json` |
+| `yarn validate:plan` · `yarn validate:dev` · `yarn validate:pr` | [Risk-based checks and regression](docs/validation.md) |
 | `yarn type-check` · `yarn lint` · `yarn test` | Local checks |
 | `cd apps/connector && go test ./...` | The connector's unit tests ([the database ones](./apps/connector/README.md#tests) need one more variable) |
 | `yarn workspace @kacto/web test:e2e` | Playwright against an ephemeral stack |

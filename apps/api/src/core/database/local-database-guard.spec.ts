@@ -5,7 +5,6 @@ const LOCAL_URL = "postgresql://postgres:pw@localhost:5442/postgres";
 describe("assertLocalDatabase", () => {
   it.each([
     ["local", LOCAL_URL],
-    ["local", "postgresql://postgres:e2e@localhost:5433/kacto_e2e"],
     ["local", "postgresql://postgres:pw@127.0.0.1:5442/postgres"],
     ["local", "postgresql://postgres:pw@[::1]:5442/postgres"],
     ["local", "postgresql://postgres:pw@db:5432/postgres?schema=public"],
@@ -30,6 +29,7 @@ describe("assertLocalDatabase", () => {
     "postgresql://kacto:pw@localhost:5432/kacto", // e.g. an SSH tunnel
     "postgresql://kacto:pw@localhost/kacto",
     "postgresql://kacto:pw@db:5433/kacto",
+    "postgresql://postgres:e2e@localhost:5433/kacto_e2e",
     "postgresql:///kacto",
   ])("refuses %s, which this repo does not start", (url) => {
     expect(() =>

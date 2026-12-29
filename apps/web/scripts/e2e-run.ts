@@ -1,334 +1,390 @@
-#!/usr/bin/env tsx
-/**
- * E2E Runner — full ephemeral cycle.
- *
- * Single command that owns the entire E2E lifecycle:
- *   1. Tear down any leftover E2E stack (`docker compose down -v`).
- *   2. Bring up a virgin Postgres + Redis (tmpfs, ports :5433 / :6380).
- *   3. Apply migrations against the E2E DB.
- *   4. Run `prisma/seed.ts`.
- *   5. Start the API on :3334.
- *   6. Run Playwright (which spawns Vite on :3001).
- *   7. Stop the API.
- *   8. Tear the stack down again.
- *
- * Dev backend on :4444/:5432/:6379 is never touched — you can run this while
- * `yarn start` is up.
- *
- * Flags
- *   --keep      Keep Docker between runs, restarting the API. Useful for
- *               iteration mode (`yarn test:e2e:ui`). The stack is reused on
- *               the next run; seed is skipped if the seed user is already
- *               present.
- *   --headed    Forwarded to Playwright.
- *   --ui        Forwarded to Playwright (implies --keep).
- *   (everything else is forwarded to Playwright unchanged)
- */
-
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { resolve, dirname } from "node:path";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createServer } from "node:net";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseEnv, promisify } from "node:util";
+import { setTimeout as delay } from "node:timers/promises";
+import { assertE2EDatabase } from "../../api/prisma/e2e-guard";
+import {
+  databaseProbes,
+  terminateGroup,
+  watchHealth,
+  type Probe,
+} from "../../../scripts/lib/processes.mts";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const WEB_DIR = resolve(__dirname, "..");
-const REPO_ROOT = resolve(WEB_DIR, "../..");
-const API_DIR = resolve(REPO_ROOT, "apps/api");
-const COMPOSE_FILE = resolve(REPO_ROOT, "docker-compose.e2e.yml");
-
-const API_HEALTH_URL = "http://localhost:3334/healthz";
-// Ports owned by the E2E cycle. Fixed (not per-worktree) on purpose, so the
-// suite always talks to the same endpoints. The downside is that a crashed run
-// from ANY worktree leaves orphans that block the next bring-up — handled by
-// killPortListeners() below.
-const E2E_PORTS = [3334, 3001] as const;
-
+const web = fileURLToPath(new URL("../", import.meta.url));
+const api = resolve(web, "../api");
+const compose = resolve(web, "../../docker-compose.e2e.yml");
+const output = join(web, ".playwright");
 const args = process.argv.slice(2);
-const keep = args.includes("--keep") || args.includes("--ui");
-const playwrightArgs = args.filter((a) => a !== "--keep");
+const down = args.includes("--down");
+const keep = down || args.includes("--keep") || args.includes("--ui");
+const controller = new AbortController();
+const children = new Set<ChildProcess>();
+const execute = promisify(execFile);
+const host = "127.0.0.1";
+const log = (message: string) =>
+  process.stdout.write("[e2e] " + message + "\n");
 
-let apiProcess: ChildProcess | null = null;
-
-function log(step: string, msg: string) {
-  process.stdout.write(`\x1b[36m[e2e:${step}]\x1b[0m ${msg}\n`);
-}
-function warn(step: string, msg: string) {
-  process.stdout.write(`\x1b[33m[e2e:${step}]\x1b[0m ${msg}\n`);
-}
-function fail(step: string, msg: string): never {
-  process.stderr.write(`\x1b[31m[e2e:${step}] ${msg}\x1b[0m\n`);
-  process.exit(1);
-}
-
-function parseDotenv(path: string): Record<string, string> {
-  if (!existsSync(path)) return {};
-  const out: Record<string, string> = {};
-  for (const line of readFileSync(path, "utf8").split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq < 0) continue;
-    const key = trimmed.slice(0, eq).trim();
-    let val = trimmed.slice(eq + 1).trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    out[key] = val;
-  }
-  return out;
-}
-
-// The seed account (apps/api/prisma/seed.ts; mirrored in e2e/fixtures/constants.ts).
-const SEED_USER_EMAIL = "demo@example.com";
-
-function buildApiEnv(): NodeJS.ProcessEnv {
-  // Retain the test defaults when a local override predates a new setting.
-  const defaults = parseDotenv(resolve(API_DIR, ".env.e2e.example"));
-  const local = parseDotenv(resolve(API_DIR, ".env.e2e"));
-  const merged = { ...process.env, ...defaults, ...local };
-  const database = URL.parse(merged.DATABASE_URL ?? "");
-  const loopback = ["localhost", "127.0.0.1", "[::1]"];
-  if (
-    !database ||
-    merged.NODE_ENV !== "local" ||
-    merged.API_PORT !== "3334" ||
-    !["postgresql:", "postgres:"].includes(database.protocol) ||
-    !loopback.includes(database.hostname) ||
-    database.port !== "5433" ||
-    database.pathname !== "/kacto_e2e" ||
-    !["", "?schema=public"].includes(database.search) ||
-    !loopback.includes(merged.REDIS_HOST ?? "") ||
-    merged.REDIS_PORT !== "6380"
-  ) {
-    fail("env", "the E2E runner requires the isolated API, Postgres and Redis from .env.e2e.example");
-  }
-  return {
-    ...merged,
-    // Keep external integrations and passwordless login off in the test API.
-    WHATSAPP_ENABLED: "false",
-    RESEND_API_KEY: "",
-    OPENAI_API_KEY: "",
-    JEV_API_KEY: "",
-    PROCESS_ROLE: "combined",
-    CONTEXT_REDIS_HOST: "",
-    R2_ACCOUNT_ID: "",
-    R2_ACCESS_KEY_ID: "",
-    R2_SECRET_ACCESS_KEY: "",
-    R2_BUCKET: "",
-    DEV_QUICK_LOGIN_ENABLED: "false",
-    // The auth specs hit the IP-keyed auth limiter more than its default (10 /
-    // 15 min) allows across one run.
-    RATE_LIMIT_AUTH_MAX: merged.RATE_LIMIT_AUTH_MAX ?? "100",
-  };
-}
-
-function run(cmd: string, args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv } = {}) {
-  const res = spawnSync(cmd, args, {
-    stdio: "inherit",
-    cwd: opts.cwd,
-    env: opts.env ?? process.env,
-  });
-  if (res.status !== 0) fail("exec", `${cmd} ${args.join(" ")} → exit ${res.status}`);
-}
-
-function listPortPids(port: number): string[] {
-  const res = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], {
-    encoding: "utf8",
-  });
-  return (res.stdout ?? "").trim().split(/\s+/).filter(Boolean);
-}
-
-// SIGTERM, grace period, SIGKILL. Used at start (sweep orphans from a prior
-// crashed run in any worktree) and at the end (Ctrl+C race vs. our own
-// teardown can outrun stopApi). The grace window is generous (2s) because the
-// API installs graceful-shutdown handlers that drain its background jobs, Redis
-// (cache, rate limit) and Bugsnag — anything slower than that we don't care
-// about, force-kill is fine.
-function killPortListeners(ports: readonly number[]) {
-  for (const port of ports) {
-    const pids = listPortPids(port);
-    if (pids.length === 0) continue;
-    warn("port", `killing leftover listener(s) on :${port} (pid ${pids.join(", ")})`);
-    spawnSync("kill", ["-TERM", ...pids], { stdio: "ignore" });
-    spawnSync("sh", ["-c", "sleep 2"]);
-    const still = listPortPids(port);
-    if (still.length > 0) {
-      warn("port", `force-killing remaining listener(s) on :${port} (pid ${still.join(", ")})`);
-      spawnSync("kill", ["-KILL", ...still], { stdio: "ignore" });
-      spawnSync("sh", ["-c", "sleep 0.5"]);
-    }
-  }
-}
-
-async function waitForHttp(url: string, label: string, timeoutMs = 60_000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return;
-    } catch {
-      // still booting
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  fail("wait", `${label} not healthy at ${url} within ${timeoutMs}ms`);
-}
-
-function seedUserPresent(): boolean {
-  const res = spawnSync(
-    "docker",
-    [
-      "compose",
-      "-f",
-      COMPOSE_FILE,
-      "exec",
-      "-T",
-      "postgres-e2e",
-      "psql",
-      "-U",
-      "postgres",
-      "-d",
-      "kacto_e2e",
-      "-tAc",
-      `SELECT COUNT(*) FROM "user" WHERE email = '${SEED_USER_EMAIL}';`,
-    ],
-    { encoding: "utf8" }
+async function freePort() {
+  const server = createServer();
+  await new Promise<void>((ok, fail) =>
+    server.once("error", fail).listen(0, host, ok),
   );
-  return res.status === 0 && Number.parseInt(res.stdout.trim(), 10) > 0;
+  const address = server.address();
+  await new Promise<void>((ok) => server.close(() => ok()));
+  if (!address || typeof address === "string")
+    throw new Error("No loopback port");
+  return String(address.port);
 }
 
-function dockerDown(label: string) {
-  log("docker", label);
-  spawnSync("docker", ["compose", "-f", COMPOSE_FILE, "down", "-v"], {
+function abort(error: Error) {
+  if (controller.signal.aborted) return;
+  controller.abort(error);
+  for (const child of children) terminateGroup(child);
+}
+for (const name of ["SIGINT", "SIGTERM"] as const)
+  process.once(name, () => abort(new Error(name)));
+
+function start(
+  cmd: string,
+  argv: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+) {
+  controller.signal.throwIfAborted();
+  const child = spawn(cmd, argv, {
+    cwd,
+    env,
+    detached: true,
     stdio: "inherit",
   });
-  // Backstop: container_name is fixed in the compose file, so leftovers from a
-  // crashed run — or from the same compose file invoked from another worktree
-  // (different compose project) — slip past `down -v` and collide on the next
-  // `up`. Force-remove by name; silent if they don't exist.
-  spawnSync("docker", ["rm", "-f", "kacto-postgres-e2e", "kacto-redis-e2e"], {
-    stdio: "ignore",
+  children.add(child);
+  return new Promise<number>((done) => {
+    child.once("error", abort);
+    child.once("close", (code) => {
+      children.delete(child);
+      done(code ?? 1);
+    });
   });
 }
 
-function dockerUp() {
-  log("docker", "bringing up postgres-e2e + redis-e2e…");
-  run("docker", ["compose", "-f", COMPOSE_FILE, "up", "-d", "--wait"]);
+const reachable = (url: string) => async () =>
+  (await fetch(url, { signal: AbortSignal.timeout(1000), method: "HEAD" })).ok;
+
+async function ready(probe: Probe, name: string, timeout: number) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    controller.signal.throwIfAborted();
+    if (await probe().catch(() => false)) return;
+    await delay(300);
+  }
+  throw new Error(name + " failed to start");
 }
 
-function stopApi() {
-  if (!apiProcess || apiProcess.killed) return;
-  log("api", "stopping API…");
-  apiProcess.kill("SIGTERM");
-  setTimeout(() => apiProcess?.kill("SIGKILL"), 2_000).unref();
-}
-
-let teardownStarted = false;
-function teardown(reason: string) {
-  if (teardownStarted) return;
-  teardownStarted = true;
-  stopApi();
-  if (keep) {
-    log("done", `--keep set; Docker stack left running. (${reason})`);
-  } else {
-    dockerDown(`tearing down (${reason})…`);
-    // stopApi sends SIGTERM async; if process.exit races it, the API child
-    // outlives us and squats :3334 for the next run. Sweep the ports here so
-    // every non-keep cycle ends truly clean — orphan-free for the next run.
-    killPortListeners(E2E_PORTS);
+async function cycle() {
+  mkdirSync(output, { recursive: true, mode: 0o700 });
+  const state = join(output, "keep.json");
+  if (down && !existsSync(state)) return;
+  const identity =
+    keep && existsSync(state)
+      ? JSON.parse(readFileSync(state, "utf8"))
+      : {
+          id: randomBytes(16).toString("hex"),
+          password: randomBytes(24).toString("hex"),
+        };
+  const { id, password } = identity;
+  if (!/^[a-f0-9]{32}$/.test(id) || !/^[a-f0-9]{48}$/.test(password))
+    throw new Error("Invalid E2E state");
+  const project = "kacto-e2e-" + id;
+  const dockerEnv = {
+    ...process.env,
+    KACTO_E2E_ID: id,
+    KACTO_E2E_PASSWORD: password,
+  };
+  const docker = async (...params: string[]) =>
+    (
+      await execute("docker", params, {
+        env: dockerEnv,
+        timeout: 5000,
+        killSignal: "SIGKILL",
+      })
+    ).stdout.trim();
+  if (
+    process.env.DOCKER_HOST ||
+    !(
+      await docker(
+        "context",
+        "inspect",
+        "--format",
+        '{{(index .Endpoints "docker").Host}}',
+      )
+    ).startsWith("unix://")
+  ) {
+    throw new Error("E2E requires local Docker");
+  }
+  const stack = ["compose", "-p", project, "-f", compose];
+  const run = mkdtempSync(join(output, "run-"));
+  const mailbox = join(run, "private");
+  mkdirSync(mailbox, { mode: 0o700 });
+  const report = join(run, "report");
+  let stop: (() => void) | undefined;
+  let apiExit: Promise<number> | undefined;
+  let closing = false;
+  let failure: unknown;
+  async function cleanup() {
+    if (!keep || down) {
+      try {
+        const ids = await docker(
+          "ps",
+          "-aq",
+          "--no-trunc",
+          "--filter",
+          "label=com.docker.compose.project=" + project,
+        );
+        for (const cid of ids.split("\n").filter(Boolean)) {
+          if (
+            (await docker(
+              "inspect",
+              "-f",
+              '{{index .Config.Labels "kacto.e2e"}}',
+              cid,
+            )) !== id
+          )
+            throw new Error("Foreign resource in " + project);
+        }
+        await execute("docker", [...stack, "down", "--timeout", "2", "-v"], {
+          env: dockerEnv,
+          timeout: 15000,
+        });
+        if (down) rmSync(state, { force: true });
+      } catch (err) {
+        log("Cleanup pending for " + project);
+        if (!failure) throw err;
+      }
+    }
+  }
+  try {
+    if (down) return;
+    if (keep && !existsSync(state))
+      writeFileSync(state, JSON.stringify(identity), {
+        flag: "wx",
+        mode: 0o600,
+      });
+    const defaults = parseEnv(
+      readFileSync(join(api, ".env.e2e.example"), "utf8"),
+    );
+    const local = join(api, ".env.e2e");
+    const overrides = existsSync(local)
+      ? parseEnv(readFileSync(local, "utf8"))
+      : {};
+    for (const key of [
+      "DATABASE_URL",
+      "NODE_ENV",
+      "API_PORT",
+      "REDIS_HOST",
+      "REDIS_PORT",
+    ]) {
+      if (overrides[key] !== undefined && overrides[key] !== defaults[key])
+        throw new Error("Invalid E2E override: " + key);
+    }
+    log(project + " · starting disposable services");
+    if (
+      await start(
+        "docker",
+        [...stack, "up", "-d", "--wait", "--wait-timeout", "60"],
+        web,
+        dockerEnv,
+      )
+    )
+      throw new Error("E2E startup failed");
+    const service = async (name: string, internal: number) => {
+      const cid = await docker(...stack, "ps", "-q", name);
+      if (
+        !/^[a-f0-9]{64}$/.test(cid) ||
+        (await docker(
+          "inspect",
+          "-f",
+          '{{index .Config.Labels "kacto.e2e"}}',
+          cid,
+        )) !== id
+      )
+        throw new Error("Unexpected service identity: " + name);
+      const binding = await docker("port", cid, internal + "/tcp");
+      if (!/^127\.0\.0\.1:\d+$/.test(binding))
+        throw new Error("Unexpected binding for " + name);
+      return { cid, port: binding.split(":")[1] };
+    };
+    const db = await service("postgres-e2e", 5432);
+    const redis = await service("redis-e2e", 6379);
+    const [apiPort, webPort] = await Promise.all([freePort(), freePort()]);
+    const apiUrl = "http://" + host + ":" + apiPort;
+    const webUrl = "http://" + host + ":" + webPort;
+    const env = {
+      ...process.env,
+      ...defaults,
+      ...overrides,
+      LOG_LEVEL: "error",
+      NODE_ENV: "local",
+      KACTO_E2E_ID: id,
+      KACTO_E2E_DB: db.cid,
+      E2E_MAIL_DIR: mailbox,
+      API_PORT: apiPort,
+      ALLOWED_ORIGIN: webUrl,
+      FRONTEND_URL: webUrl,
+      DATABASE_URL:
+        "postgresql://postgres:" +
+        password +
+        "@" +
+        host +
+        ":" +
+        db.port +
+        "/kacto_e2e?schema=public",
+      REDIS_PORT: redis.port,
+      REDIS_HOST: host,
+      REDIS_PASSWORD: "",
+      CONTEXT_REDIS_HOST: "",
+      WHATSAPP_ENABLED: "false",
+      WHATSAPP_OFFICIAL_ENABLED: "false",
+      RESEND_API_KEY: "",
+      OPENAI_API_KEY: "",
+      JEV_API_KEY: "",
+      PROCESS_ROLE: "combined",
+      DEV_QUICK_LOGIN_ENABLED: "false",
+      R2_ACCOUNT_ID: "",
+      R2_ACCESS_KEY_ID: "",
+      R2_SECRET_ACCESS_KEY: "",
+      R2_BUCKET: "",
+    };
+    assertE2EDatabase(env);
+    const probes: Record<string, Probe> = databaseProbes(
+      db.cid,
+      redis.cid,
+      "kacto_e2e",
+    );
+    stop = watchHealth(probes, abort);
+    if (
+      await start("node_modules/.bin/prisma", ["migrate", "deploy"], api, env)
+    )
+      throw new Error("Migration failed");
+    if (
+      !keep ||
+      (await docker(
+        "exec",
+        db.cid,
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "kacto_e2e",
+        "-XAtc",
+        "SELECT COUNT(*) FROM \"user\" WHERE email = 'demo@example.com'",
+      )) !== "1"
+    ) {
+      if (
+        await start(
+          process.execPath,
+          ["--import", "tsx", "prisma/seed.ts"],
+          api,
+          env,
+        )
+      )
+        throw new Error("Seed failed");
+    }
+    apiExit = start(
+      process.execPath,
+      ["--import", "tsx", "e2e/server.ts"],
+      api,
+      env,
+    );
+    apiExit.then((code) => {
+      if (!closing) abort(new Error("API exited unexpectedly (" + code + ")"));
+    });
+    const health = apiUrl + "/healthz";
+    await ready(reachable(health), "API", 60000);
+    probes.API = reachable(health);
+    const pwEnv = {
+      ...process.env,
+      E2E_WEB_URL: webUrl,
+      E2E_API_URL: apiUrl + "/api",
+      E2E_API_HEALTH_URL: health,
+      E2E_MAIL_DIR: mailbox,
+      E2E_API_SESSION_PATH: join(mailbox, "session.json"),
+      E2E_AUTH_FILE: join(mailbox, "user.json"),
+      E2E_RUN_DIR: run,
+      VITE_HTTPS: "false",
+    };
+    log("Playwright · " + report);
+    const pw = start(
+      process.execPath,
+      [
+        resolve(web, "../../node_modules/@playwright/test/cli.js"),
+        "test",
+        "--project=chromium",
+        ...args.filter((a) => a !== "--keep"),
+      ],
+      web,
+      pwEnv,
+    );
+    const webProbe = reachable(webUrl);
+    const startup = new AbortController();
+    const monitorWeb = async () => {
+      while (!startup.signal.aborted) {
+        if (await webProbe().catch(() => false)) {
+          probes.Web = webProbe;
+          return;
+        }
+        await delay(300);
+      }
+    };
+    const monitor = monitorWeb();
+    const code = await pw;
+    stop();
+    startup.abort();
+    await monitor;
+    controller.signal.throwIfAborted();
+    if (code) throw new Error("Playwright failed (" + code + ")");
+  } catch (err) {
+    failure = controller.signal.reason ?? err;
+    throw failure;
+  } finally {
+    closing = true;
+    stop?.();
+    for (const child of children) terminateGroup(child);
+    await apiExit;
+    rmSync(mailbox, { recursive: true, force: true });
+    if (existsSync(report)) {
+      writeFileSync(join(output, "last-report"), report, { mode: 0o600 });
+      log("report " + report);
+    }
+    for (const cache of ["vite", "dist"])
+      rmSync(join(run, cache), { recursive: true, force: true });
+    await cleanup();
   }
 }
 
 async function main() {
-  // Validate before touching Docker or migrating. Even --keep needs a new API
-  // process since the mail directory belongs to this runner invocation.
-  const apiEnv = buildApiEnv();
-  const mailbox = mkdtempSync(resolve(tmpdir(), "kacto-e2e-"));
-  process.on("exit", () => rmSync(mailbox, { recursive: true, force: true }));
-  apiEnv.E2E_MAIL_DIR = mailbox;
-
-  // Step 0 — sweep orphan host-side listeners on the E2E ports. `docker
-  // compose down` only cleans containers; the API/Vite the runner spawned
-  // (possibly from another worktree) survive a crashed run and squat
-  // :3334 / :3001, causing EADDRINUSE on the next start.
-  killPortListeners(E2E_PORTS);
-
-  // Step 1 — clean slate (skipped on --keep cold start so the stack lives
-  // on between iterations).
-  if (!keep) dockerDown("initial cleanup — guaranteeing a virgin DB…");
-
-  // Step 2 — bring up.
-  dockerUp();
-
-  // Step 3 — apply migrations.
-  log("prisma", "applying migrations…");
-  run("npx", ["prisma", "migrate", "deploy"], { cwd: API_DIR, env: apiEnv });
-
-  // Step 4 — seed (skip on warm --keep run if seed user is still there).
-  if (!seedUserPresent()) {
-    log("seed", "running prisma/seed.ts…");
-    run("npx", ["tsx", "prisma/seed.ts"], { cwd: API_DIR, env: apiEnv });
-  } else {
-    log("seed", "seed user already present (warm run) — skipping.");
+  const lock = join(output, "keep.lock");
+  if (keep) {
+    mkdirSync(output, { recursive: true });
+    mkdirSync(lock);
   }
-
-  // Step 5 — spawn API.
-  log("api", "spawning API on :3334 (DB=kacto_e2e)…");
-  apiProcess = spawn(process.execPath, ["--import", "tsx", "e2e/server.ts"], {
-    cwd: API_DIR,
-    env: apiEnv,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  apiProcess.stdout?.on("data", (c: Buffer) =>
-    process.stdout.write(`\x1b[90m[api]\x1b[0m ${c.toString()}`)
-  );
-  apiProcess.stderr?.on("data", (c: Buffer) =>
-    process.stderr.write(`\x1b[90m[api:err]\x1b[0m ${c.toString()}`)
-  );
-  apiProcess.on("exit", (code) => {
-    if (code !== 0 && code !== null && !teardownStarted) {
-      warn("api", `API exited unexpectedly with code ${code}`);
-    }
-  });
-
-  await waitForHttp(API_HEALTH_URL, "API", 60_000);
-
-  log("ready", "API up. Running Playwright…");
-
-  // Step 6 — Playwright (foreground). Spawns Vite via webServer.
-  //
-  // Only the isolated runner and its browser tests share the mailbox.
-  const playwrightEnv = {
-    ...process.env,
-    E2E_MAIL_DIR: mailbox,
-    E2E_WEB_URL: "http://localhost:3001",
-    E2E_API_URL: "http://localhost:3334/api",
-    E2E_API_SESSION_PATH: keep
-      ? resolve(WEB_DIR, "e2e/.auth/api-session.json")
-      : resolve(mailbox, "session.json"),
-  };
-  const pw = spawnSync("npx", ["playwright", "test", "--project=chromium", ...playwrightArgs], {
-    stdio: "inherit",
-    cwd: WEB_DIR,
-    env: playwrightEnv,
-  });
-
-  // Steps 7 + 8 — teardown.
-  teardown(`playwright exit ${pw.status ?? "unknown"}`);
-  process.exit(pw.status ?? 1);
+  try {
+    await cycle();
+  } finally {
+    if (keep) rmSync(lock, { recursive: true });
+  }
 }
-
-for (const sig of ["SIGINT", "SIGTERM"] as const) {
-  process.on(sig, () => {
-    warn("signal", `caught ${sig}.`);
-    teardown(sig);
-    process.exit(130);
-  });
-}
-
-main().catch((err) => {
-  warn("fatal", (err as Error).message);
-  teardown("error");
-  process.exit(1);
+main().catch((error) => {
+  process.stderr.write("[e2e] " + error.message + "\n");
+  process.exitCode = 1;
 });

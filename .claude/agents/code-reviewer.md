@@ -55,7 +55,7 @@ You receive one of these scopes (in `$ARGUMENTS` or via the orchestrator):
 
 | Scope | Example | Behavior |
 |---|---|---|
-| **Diff** | `git diff origin/develop...HEAD` or list of changed files | Default. Audit only changed files. |
+| **Diff** | `git diff "$(git merge-base origin/develop HEAD)"` or list of changed files | Default. Audit only changed files. |
 | **Single file** | `apps/api/src/.../register-device.use-case.ts` | Full deep read. |
 | **Module** | `apps/api/src/modules/devices` | Walk every file; aggregate. |
 | **Mode hint** | `mode=quick` (Critical+High only) or `mode=full` (all severities) | Default `mode=full`. |
@@ -214,7 +214,7 @@ Output exactly this structure:
 ## Example invocations
 
 ```
-review the changed files in this task (git diff --name-only origin/develop...HEAD)
+review the changed files in this task (node scripts/validate.mjs files)
 ```
 
 ```

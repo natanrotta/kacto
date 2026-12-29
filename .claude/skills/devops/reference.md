@@ -29,7 +29,7 @@
 - Env contract: `apps/api/src/core/config/schema/` (Zod, exits 1 on boot). `env-example.spec.ts` gates BOTH `apps/api/.env.example` and `infra/.env.prod.example` in both directions (`RUN_MIGRATIONS` is the only container-only key) and, in the prod template, pins `NODE_ENV=production`, `WHATSAPP_ENABLED=true` and `DEV_QUICK_LOGIN_ENABLED=false`, and keeps `APP_VERSION` / `GIT_COMMIT` commented.
 - Dev quick login (`GET /api/dev/users`, `POST /api/dev/impersonate`): mounted only with `NODE_ENV=local` **and** `DEV_QUICK_LOGIN_ENABLED=true`, re-checked on every request by `localOnlyMiddleware` (404 unless the socket is loopback and the raw `Host` is local). The API refuses to boot with the flag on outside local; a production env keeps it `false`.
 - Runtime: Node 26 everywhere — `.nvmrc` (26.13.0), `engines >=26.13.0`, image `node:26-alpine` (which ships neither yarn nor corepack: the Dockerfile installs the classic yarn pinned in the root `packageManager`).
-- Ports: container `API_PORT` default `3333`; local dev `4444` (web `4000`); e2e API `3334` / web `3001` / Postgres `5433` / Redis `6380`; local Postgres `5442` / Redis `6389`.
+- Ports: container `API_PORT` default `3333`; local dev `4444` (web `4000`); ephemeral E2E ports; local Postgres `5442` / Redis `6389`.
 - Proxy: `app.set("trust proxy", 1)`; Caddy sets `X-Forwarded-For` = `CF-Connecting-IP`.
 - Bodies: `express.json({ limit: "10kb" })` (64 KB on `/api/v1`, `/api/mcp`, `/api/official` and the dashboard's single send); the inbound webhooks of Meta verify their raw body, so nothing on the way may re-encode it.
 - SSE: `GET /api/events/live` (dashboard, cookie session, cross-origin with credentials). Named `ping` every 25 s (`LIVE_HEARTBEAT_MS`), stream closed after ~5 min, 20 streams per account and 5000 per replica (`429` above). Caddy `flush_interval -1`; no `encode` on it; HTTP/2 to the browser; watch `pg_notification_queue_usage()`. Detail: `infra/README.md` › "Live stream (SSE)".
@@ -67,6 +67,6 @@ real data** → `yarn monitor-status`, `make restore-drill`. Step by step: `infr
 - PITR / pgBackRest (tier 2) when the data justifies it; the R2 lifecycle rule for `uploads/` (7 days) is configured per bucket.
 - One server for everything: losing it takes the API and the database together, so the offsite backup is what brings Kacto back. Moving the database out needs a private tunnel (there was a WireGuard setup in the git history).
 - `restore-drill.sh` leaves the downloaded dump / test container behind when it fails midway (no `trap`).
-- `yarn drop:all` removes every Docker container on the machine, not only Kacto's.
+- `yarn drop:all` stops only the owning local Compose stack and preserves volumes. See `docs/validation.md`.
 - `caddy:2-alpine` and the Postgres/Redis images float on their major tags (node-exporter is pinned).
 - Terms from another project's domain remain inside `apps/api/src` (error-reporter redaction keys and comments, logger comments, some spec fixtures) — runtime code, out of the infra sweep.

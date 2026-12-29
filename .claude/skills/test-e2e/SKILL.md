@@ -105,7 +105,7 @@ If any auditor finding is Critical or High, dispatch the subagent again with `Mo
 
 ## Step 6 — Smoke run (when feasible)
 
-The suite never uses the dev servers (`:4000` / `:4444`): `yarn test:e2e` brings up its own stack on `:3001` (web), `:3334` (API), `:5433` (Postgres) and `:6380` (Redis), which needs Docker running. Run only the new specs:
+Run only the new specs on the runner’s isolated Docker stack with ephemeral ports.
 
 ```bash
 cd apps/web && yarn test:e2e e2e/tests/<module>/
@@ -113,7 +113,7 @@ cd apps/web && yarn test:e2e e2e/tests/<module>/
 
 Extra arguments go to Playwright. While iterating, use `yarn test:e2e:keep` and finish with `yarn test:e2e:down` (`patterns/e2e.md` § "Iteration mode").
 
-If Docker isn't available, say in the final report that the specs were authored but not executed. In worktree mode, `/finish-task` runs the whole suite because the diff touches `apps/web/**`.
+If Docker isn't available, say in the final report that the specs were authored but not executed. Use the PR plan for the final run.
 
 ---
 

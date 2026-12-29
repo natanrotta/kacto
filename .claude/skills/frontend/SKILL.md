@@ -235,41 +235,14 @@ Walk through `.claude/patterns/code-review-checklist.md` § Frontend for every f
 
 Fix what you spot here before moving to Iteration 2.
 
-### Iteration 2 — Level 1: `code-auditor` (mechanical, max 3 iterations)
+### Risk-based review
 
-Invoke the `code-auditor` subagent on your diff:
+Apply the validation policy in `CLAUDE.md` §4. Run `yarn validate:dev` once for
+the affected scope. Keep all applicable checklist and safety checks. Hand the
+final diff, decisions and unresolved risks to finish-task for independent review.
+In inline mode own that review here. Never repeat a completed review of the
+same diff. Recheck any new changes, including untracked files.
 
-> Audit the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Report Critical and High findings with codes (B-C/F-H/X-C).
-
-- **No Critical/High findings** → proceed to Iteration 3.
-- **Critical or High findings** → fix the code → re-invoke. Up to 3 iterations.
-- **Still red after 3 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 3 — Level 2: `code-reviewer` (semantic, max 2 iterations)
-
-Only after Iteration 2 returns clean. Invoke the `code-reviewer` subagent:
-
-> Review the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Task Spec: `.claude/specs/<slug>.md`. Context: <one sentence on what you implemented>.
-
-The reviewer catches what regex cannot: ghost filter / dead state, dead-API surface, mutations without selective invalidation, naming that hides intent, latent UX bugs — and spec compliance (`SC-*`): ACs without code, code without ACs, speculative abstractions.
-
-- **No Critical/High findings** → proceed to Iteration 4.
-- **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
-- **Still red after 2 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 4 — Level 3: `/duck-debug` (Rubber Duck, only for M/L tasks)
-
-Skip if trivial (typo / rename / one-liner / test-only / styling-only). **Run** if any of: ≥4 files; new module; new repository / hook; auth / multi-tenant / PII surface; cross-layer contract change.
-
-Invoke `/duck-debug` via the `Skill` tool with a 2-3 sentence task brief. Emits verdict CLEAN / GAPS / DESIGN-SMELL.
-
-- **CLEAN** → proceed to handoff.
-- **GAPS** → fix → rerun (max 2 reruns).
-- **DESIGN-SMELL** → escalate via `AskUserQuestion`.
-
-If any item from Iteration 1 is unchecked, the task is NOT complete.
-
----
 
 ## Task Lifecycle (enforced)
 

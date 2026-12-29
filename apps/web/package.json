@@ -18,8 +18,8 @@
     "test:e2e:keep": "tsx scripts/e2e-run.ts --keep",
     "test:e2e:ui": "tsx scripts/e2e-run.ts --keep --ui",
     "test:e2e:headed": "tsx scripts/e2e-run.ts --keep --headed",
-    "test:e2e:down": "docker compose -f ../../docker-compose.e2e.yml down -v",
-    "test:e2e:report": "npx playwright show-report .playwright/report"
+    "test:e2e:down": "tsx scripts/e2e-run.ts --down",
+    "test:e2e:report": "playwright show-report \"$(cat .playwright/last-report)\""
   },
   "dependencies": {
     "@bugsnag/browser-performance": "^3.4.1",

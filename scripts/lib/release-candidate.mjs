@@ -100,8 +100,20 @@ export async function withCandidate({ target, check, hotfix = false, expected },
   git("worktree", "add", "--detach", tree, hotfix ? source : base);
   try {
     process.chdir(tree);
-    if (!check && !hotfix)
-      git("-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "-m", "Release " + target, source);
+    if (!check && !hotfix) {
+      // A retry by the same operator must produce the identical real merge.
+      const stamp =
+        Math.max(...[base, source].map((id) => Number(git("show", "-s", "--format=%ct", id)))) +
+        " +0000";
+      execFileSync(
+        "git",
+        ["-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "-m", "Release " + target, source],
+        {
+          env: { ...process.env, GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
+          stdio: "pipe",
+        }
+      );
+    }
     const sha = git("rev-parse", "HEAD");
     const reports = join(releases(), "reports", target + "-" + sha.slice(0, 9) + "-" + Date.now());
     mkdirSync(reports, { recursive: true, mode: 0o700 });
