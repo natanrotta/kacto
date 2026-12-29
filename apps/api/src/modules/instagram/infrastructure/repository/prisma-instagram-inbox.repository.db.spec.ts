@@ -153,7 +153,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
         i.external_id,
       ]),
     ).toEqual([
-      ["IGSID", target.deviceId, "998877"],
+      ["IGSID", target.instagramId, "998877"],
       ["IG_USERNAME", "", "ana"],
     ]);
   });

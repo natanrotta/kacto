@@ -619,6 +619,15 @@ describe("GraphMetaCloudApi", () => {
     });
   });
 
+  it("getOwnerBusiness reads who owns the account, when Meta says it", async () => {
+    meta.answer(200, { id: "100", owner_business_info: { id: "900" } });
+    expect(await sut.getOwnerBusiness(TOKEN, "100")).toBe("900");
+    expect(meta.received[0]!.path).toBe("/v27.0/100");
+    expect(meta.received[0]!.query.get("fields")).toBe("owner_business_info");
+    meta.answer(200, { id: "100" });
+    expect(await sut.getOwnerBusiness(TOKEN, "100")).toBeNull();
+  });
+
   describe("getHealth", () => {
     const phone = {
       id: "200",

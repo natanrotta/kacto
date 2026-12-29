@@ -1,9 +1,13 @@
+import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import { inject, injectable } from "tsyringe";
 import { type MetaErrorReason, metaErrorReason } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";
 import type { IMetaCloudApi } from "@modules/whatsapp-official/domain/provider/meta-cloud-api.interface";
-import type { IOfficialAccountsRepository } from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
+import type {
+  IOfficialAccountsRepository,
+  OfficialCredentials,
+} from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
 import {
   MetaApiError,
   MetaUnreachableError,
@@ -19,6 +23,8 @@ export class CheckOfficialHealthUseCase {
     private readonly meta: IMetaCloudApi,
     @inject(DI_TOKENS.OfficialMetaService)
     private readonly official: OfficialMetaService,
+    @inject(DI_TOKENS.LoggerProvider)
+    private readonly logger: ILoggerProvider,
   ) {}
 
   /** Whether Meta answered: a refusal and a silence are both false. */
@@ -42,6 +48,7 @@ export class CheckOfficialHealthUseCase {
       ) {
         await this.accounts.recoverInternal(deviceId);
       }
+      await this.learnBusiness(credentials);
       return true;
     } catch (error) {
       // What Meta said is already saved. Without an answer, the next check will
@@ -53,6 +60,30 @@ export class CheckOfficialHealthUseCase {
         return false;
       }
       throw error;
+    }
+  }
+
+  /** Asked until Meta says it. Never what the check answers for: a refusal here
+   *  is not about whether the number can send. */
+  private async learnBusiness({
+    businessId,
+    token,
+    wabaId,
+    officialAccountId,
+  }: OfficialCredentials): Promise<void> {
+    if (businessId !== null || token === null) return;
+    try {
+      const owner = await this.meta.getOwnerBusiness(token, wabaId);
+      if (owner)
+        await this.accounts.setBusinessInternal(officialAccountId, owner);
+    } catch (error) {
+      this.logger.warn(
+        {
+          officialAccountId,
+          error: error instanceof Error ? error.name : "unknown",
+        },
+        "could not learn the business of a WhatsApp account",
+      );
     }
   }
 }

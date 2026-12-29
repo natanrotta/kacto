@@ -53,18 +53,20 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
         },
       })
     ).id;
-  const officialAccount = async () =>
+  /** Its row and its WABA have the same id: the WABA's is the scope. */
+  const officialAccount = async (id: string = randomUUID()) =>
     (
       await prisma.whatsapp_official_account.create({
         data: {
+          id,
           account_id: accountId,
-          waba_id: randomUUID(),
+          waba_id: id,
           token_encrypted: "sealed",
           token_checked_at: new Date(),
         },
       })
     ).id;
-  const instagram = async () =>
+  const instagram = async (instagramId: string = randomUUID()) =>
     (
       await prisma.device.create({
         data: {
@@ -74,7 +76,7 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
           signing_secret: "s",
           instagram: {
             create: {
-              instagram_id: randomUUID(),
+              instagram_id: instagramId,
               username: "loja",
               token_encrypted: "sealed",
               token_changed_at: new Date(),
@@ -309,6 +311,83 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
       name: "Cliente VIP",
       source: "MCP",
       phone_id: phone.id,
+    });
+  });
+
+  describe("the scope of Meta's ids", () => {
+    it("knows the people of an Instagram account connected again", async () => {
+      const account = randomUUID();
+      const before = await instagram(account);
+      const first = await personOf(before, { igsid: "1", username: "ana" });
+      await prisma.device.delete({ where: { id: before } });
+      const again = await personOf(await instagram(account), { igsid: "1" });
+      expect(again?.contactId).toBe(first?.contactId);
+      const other = await personOf(await instagram(), { igsid: "1" });
+      expect(other?.contactId).not.toBe(first?.contactId);
+    });
+
+    it("knows the people of a WABA connected again", async () => {
+      const before = await official();
+      const first = await personOf(before, { bsuid: "BR.1" });
+      await prisma.device.delete({ where: { id: before } });
+      await prisma.whatsapp_official_account.delete({
+        where: { id: officialAccountId },
+      });
+      const device = await official(await officialAccount(officialAccountId));
+      const again = await personOf(device, { bsuid: "BR.1" });
+      expect(again?.contactId).toBe(first?.contactId);
+    });
+
+    it("joins the people of two WABAs once Meta says the business of both", async () => {
+      const [one, two] = [officialAccountId, await officialAccount()];
+      const [deviceOne, deviceTwo] = [await official(one), await official(two)];
+      const older = await personOf(deviceOne, { bsuid: "BR.1" });
+      const newer = await personOf(deviceTwo, { bsuid: "BR.1" });
+      const alone = await personOf(deviceTwo, { bsuid: "BR.2" });
+      const gone = await personOf(deviceOne, { bsuid: "BR.3" });
+      const back = await personOf(deviceTwo, { bsuid: "BR.3" });
+      await prisma.contact.update({
+        where: { id: gone!.contactId },
+        data: { deleted_at: new Date() },
+      });
+      expect(newer?.contactId).not.toBe(older?.contactId);
+
+      for (const id of [one, two, two])
+        await prisma.$executeRaw`SELECT set_official_business(${id}, 'biz')`;
+
+      expect((await live()).map(({ id }) => id).sort()).toEqual(
+        [older!.contactId, alone!.contactId, back!.contactId].sort(),
+      );
+      expect(await identities(older!.contactId)).toEqual([
+        "WHATSAPP_CLOUD:BSUID:biz:BR.1",
+      ]);
+      expect(await identities(back!.contactId)).toEqual([
+        "WHATSAPP_CLOUD:BSUID:biz:BR.3",
+      ]);
+      for (const device of [deviceOne, deviceTwo])
+        expect((await personOf(device, { bsuid: "BR.1" }))?.contactId).toBe(
+          older?.contactId,
+        );
+    });
+
+    it("keeps the @ of the official WhatsApp, which never joins two people", async () => {
+      const device = await official();
+      const ana = await personOf(device, { bsuid: "BR.1", username: "@Ana" });
+      expect((await contacts())[0]?.name).toBe("@ana");
+      expect(await identities(ana!.contactId)).toContain(
+        "WHATSAPP_CLOUD:WA_USERNAME::ana",
+      );
+      await personOf(device, { bsuid: "BR.1", username: "ana.lu" });
+      // Somebody else took the one she left, then hers.
+      const bia = await personOf(device, { bsuid: "BR.2", username: "ana" });
+      expect(bia?.contactId).not.toBe(ana?.contactId);
+      await personOf(device, { bsuid: "BR.2", username: "ana.lu" });
+      expect(await identities(ana!.contactId)).toEqual([
+        `WHATSAPP_CLOUD:BSUID:${officialAccountId}:BR.1`,
+      ]);
+      expect(await identities(bia!.contactId)).toContain(
+        "WHATSAPP_CLOUD:WA_USERNAME::ana.lu",
+      );
     });
   });
 
@@ -662,7 +741,8 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
   });
 
   it("joins the Instagram chat of a username to the one of its direct messages", async () => {
-    const device = await instagram();
+    const account = randomUUID();
+    const device = await instagram(account);
     await personOf(device, { username: "Ana.Lu" });
     const direct = (await personOf(device, { igsid: "998877", name: "Ana" }))!;
     expect(await live()).toHaveLength(2);
@@ -676,7 +756,7 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
 
     expect(await live()).toHaveLength(1);
     expect(await identities(contactId)).toEqual([
-      `INSTAGRAM:IGSID:${device}:998877`,
+      `INSTAGRAM:IGSID:${account}:998877`,
       "INSTAGRAM:IG_USERNAME::ana.lu",
     ]);
     const chats = await prisma.chat.findMany({ where: { device_id: device } });

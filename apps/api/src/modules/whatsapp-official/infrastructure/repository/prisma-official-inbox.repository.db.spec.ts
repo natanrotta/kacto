@@ -532,7 +532,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       expect(next.to).toEqual({ phone: "5511", bsuid: "BR.1" });
     });
 
-    it("is one contact, whose BSUID is of the official account", async () => {
+    it("is one contact, whose BSUID is of the WABA", async () => {
       await sut.saveInbound(device, inbound(identity(null, "5511")));
       await sut.saveInbound(
         device,
@@ -552,7 +552,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         ]),
       ).toEqual([
         ["PHONE", "", "5511"],
-        ["BSUID", device.officialAccountId, "BR.1"],
+        ["BSUID", device.wabaId, "BR.1"],
       ]);
     });
 
@@ -627,6 +627,60 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         include: { phone: true },
       });
       expect(contact.phone?.e164).toBe("+5511999990000");
+    });
+
+    describe("told only by the old number", () => {
+      const change = (bsuid: string | null = null) =>
+        sut.changeIdentity(device.deviceId, {
+          previousPhone: "5511",
+          current: { bsuid, phone: "5522" },
+        });
+
+      it.each([
+        ["BR.1", null],
+        ["BR.1", "BR.1"],
+        ["BR.1", "BR.2"],
+        [null, null],
+        [null, "BR.2"],
+      ])("keeps the chat (%s, then %s)", async (before, after) => {
+        await sut.saveInbound(device, inbound(identity(before, "5511")));
+        const { id } = (await chats())[0]!;
+        expect(await change(after)).toBe(true);
+        // Meta repeats it.
+        expect(await change(after)).toBe(true);
+        await sut.saveInbound(
+          device,
+          inbound(identity(after ?? before, "5522")),
+        );
+        expect(await chats()).toMatchObject([
+          { id, bsuid: after ?? before, phone: "5522" },
+        ]);
+      });
+
+      it.each([
+        [null, null],
+        ["BR.1", null],
+        ["BR.1", "BR.2"],
+      ])(
+        "whoever gets the old number later is somebody else (%s, then %s)",
+        async (before, after) => {
+          await sut.saveInbound(device, inbound(identity(before, "5511")));
+          await change(after);
+          await sut.saveInbound(device, inbound(identity(null, "5511")));
+          expect((await chats()).map(({ phone }) => phone).sort()).toEqual([
+            "5511",
+            "5522",
+          ]);
+        },
+      );
+
+      it("changes nothing when the new number is somebody's, or nobody had the old", async () => {
+        await sut.saveInbound(device, inbound(identity(null, "5522")));
+        expect(await change()).toBe(true);
+        await sut.saveInbound(device, inbound(identity(null, "5511")));
+        expect(await change()).toBe(true);
+        expect(await chats()).toHaveLength(2);
+      });
     });
 
     it("merges when the new id wrote before the notice of the change", async () => {
@@ -1020,7 +1074,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
           device.accountId,
           "WHATSAPP_CLOUD",
           "BSUID",
-          device.officialAccountId,
+          device.wabaId,
           person.bsuid,
         ].join(":");
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(

@@ -63,6 +63,10 @@ export class RegisterOfficialDeviceUseCase {
       name,
       webhookSecret,
       wabaId,
+      // The health check asks again.
+      businessId: await this.meta
+        .getOwnerBusiness(token, wabaId)
+        .catch(() => null),
       token,
       tokenExpiresAt,
       phone,

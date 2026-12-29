@@ -74,7 +74,7 @@ export async function lockPersonChat(
     SELECT c.id FROM chat c
     JOIN messaging_identity i ON i.contact_id = c.contact_id
       AND i.channel = 'INSTAGRAM' AND i.identifier_type = 'IGSID'
-      AND i.scope = ${deviceId} AND i.external_id = ${igsid}
+      AND i.scope = device_identity_scope(c.device_id) AND i.external_id = ${igsid}
     WHERE c.device_id = ${deviceId} AND c.deleted_at IS NULL
     FOR UPDATE OF c`;
   return row?.id ?? null;
@@ -269,7 +269,7 @@ export async function adoptUsernameChat(
     SELECT i.external_id AS igsid FROM chat c
     JOIN messaging_identity i ON i.contact_id = c.contact_id
       AND i.channel = 'INSTAGRAM' AND i.identifier_type = 'IGSID'
-      AND i.scope = ${deviceId}
+      AND i.scope = device_identity_scope(${deviceId})
     WHERE c.id = ${chatId} AND c.device_id = ${deviceId} AND c.deleted_at IS NULL
     ORDER BY i.created_at DESC, i.id
     LIMIT 1

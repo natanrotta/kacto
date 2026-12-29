@@ -76,7 +76,7 @@ export function chatSearch(accountId: string, search: string): Prisma.Sql {
       UNION ALL
       SELECT i.contact_id FROM messaging_identity i
       WHERE i.account_id = ${accountId}
-        AND i.identifier_type IN ('PHONE', 'IG_USERNAME')
+        AND i.identifier_type IN ('PHONE', 'IG_USERNAME', 'WA_USERNAME')
         AND (i.external_id LIKE ${words}
           ${number ? Prisma.sql`OR i.external_id LIKE ${number}` : Prisma.empty})))`;
 }

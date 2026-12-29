@@ -60,6 +60,9 @@ export class FakeMetaCloudApi implements IMetaCloudApi {
   unsubscribe: IMetaCloudApi["unsubscribe"] = (...args) =>
     this.reply("unsubscribe", args, undefined);
 
+  getOwnerBusiness: IMetaCloudApi["getOwnerBusiness"] = (...args) =>
+    this.reply("getOwnerBusiness", args, "900");
+
   getHealth: IMetaCloudApi["getHealth"] = (...args) =>
     this.reply("getHealth", args, {
       id: "200",

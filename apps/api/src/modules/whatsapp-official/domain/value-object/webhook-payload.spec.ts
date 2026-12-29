@@ -470,6 +470,18 @@ describe("readWebhook", () => {
       });
     });
 
+    it("does not take a parent BSUID for the person's id", () => {
+      const parent = {
+        ...text,
+        from_parent_user_id: "BR.ENT.9",
+        parent_user_id: "BR.ENT.9",
+      };
+      expect(readOne(parent).from.bsuid).toBe(BSUID);
+      expect(readOne({ ...parent, from_user_id: undefined }).from.bsuid).toBe(
+        readOne({ ...text, from_user_id: undefined }).from.bsuid,
+      );
+    });
+
     it("a person with only a phone", () => {
       const { from } = readOne({ ...text, from_user_id: undefined }, [
         { wa_id: PHONE, profile: { name: "Ana" } },
@@ -590,6 +602,26 @@ describe("readWebhook", () => {
           },
         }),
       ]);
+    });
+
+    it("without the old id, the old number says who changed", () => {
+      const system = { type: "user_changed_number", wa_id: "5511977776666" };
+      const change = (extra: object) =>
+        readMessages([
+          received({ type: "system", system: { ...system, ...extra } }),
+        ]);
+      const told = (bsuid: string | null) => [
+        {
+          kind: "identity",
+          phoneNumberId: "200",
+          change: {
+            previousPhone: PHONE,
+            current: { bsuid, phone: "5511977776666" },
+          },
+        },
+      ];
+      expect(change({})).toEqual(told(null));
+      expect(change({ user_id: "BR.new" })).toEqual(told("BR.new"));
     });
 
     it("a change without the new id cannot be read", () => {

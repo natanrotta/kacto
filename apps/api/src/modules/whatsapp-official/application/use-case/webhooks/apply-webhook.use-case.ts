@@ -232,7 +232,7 @@ function retryKey(item: WebhookItem): string | undefined {
     case "status":
       return `status:${item.phoneNumberId}:${item.update.waMessageId}:${item.update.status}`;
     case "identity":
-      return `identity:${item.phoneNumberId}:${item.change.previousBsuid}:${item.change.current.bsuid ?? ""}`;
+      return `identity:${item.phoneNumberId}:${"previousBsuid" in item.change ? item.change.previousBsuid : item.change.previousPhone}:${item.change.current.bsuid ?? ""}`;
     default:
       return undefined;
   }

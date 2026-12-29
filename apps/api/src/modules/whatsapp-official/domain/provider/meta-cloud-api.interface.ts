@@ -95,6 +95,8 @@ export interface IMetaCloudApi {
   /** From then on, Meta calls our webhook about this account. */
   subscribe(token: string, wabaId: string): Promise<void>;
   unsubscribe(token: string, wabaId: string): Promise<void>;
+  /** The business portfolio that owns the WABA, null when Meta does not say. */
+  getOwnerBusiness(token: string, wabaId: string): Promise<string | null>;
   getHealth(token: string, phoneNumberId: string): Promise<MetaHealth>;
 
   /** `reference` comes back in every status of the message. */
