@@ -264,7 +264,6 @@ test.describe("Inbox Reply", () => {
       );
       await inboxPage.goto();
       await inboxPage.openChat(CHAT.name);
-      await page.getByTestId("chat-details-open").click();
       const drawer = page.getByTestId("chat-crm");
       const header = page.getByTestId("header-deal");
       await expect(header).toContainText("Recente");
@@ -274,14 +273,26 @@ test.describe("Inbox Reply", () => {
         "height",
         await assignee.evaluate((el) => getComputedStyle(el).height),
       );
+      const switcher = page.getByTestId("header-deal-switch");
+      await switcher.click();
+      await expect(
+        page.getByRole("menuitemradio", { name: /Anterior/ }),
+      ).toBeVisible();
+      await expect(drawer).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await header.click();
       await expect(inboxPage.replyInput).toBeEditable();
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expect(drawer.getByRole("tab", { name: "Negócios" })).toBeVisible();
-      await drawer.getByRole("tab", { name: "Negócios" }).click();
+      const dealsTab = drawer.getByRole("tab", { name: "Negócios" });
+      await expect(dealsTab).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await drawer.getByRole("tab", { name: "Contato", exact: true }).click();
+      await header.click();
+      await expect(dealsTab).toHaveAttribute("aria-selected", "true");
       const choice = drawer.getByRole("combobox", { name: "Negócios" });
       await expect(choice).toContainText("Recente");
       await expect(drawer.getByTestId("chat-deal-editor")).toBeVisible();
-      await header.click();
+      await switcher.click();
       await page.getByRole("menuitemradio", { name: /Anterior/ }).click();
       await expect(choice).toContainText("Anterior");
       await drawer.getByRole("combobox", { name: "Etapa" }).click();

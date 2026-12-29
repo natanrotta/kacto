@@ -1,4 +1,4 @@
-import { Button, Box, Icon, chakra } from "@chakra-ui/react";
+import { Button, Box, Group, Icon, chakra } from "@chakra-ui/react";
 import {
   FiBriefcase,
   FiChevronDown,
@@ -21,11 +21,13 @@ export function ChatDealMenu({
   name,
   selectedId,
   onSelect,
+  onOpenDetails,
 }: {
   contactId: string;
   name: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onOpenDetails: () => void;
 }) {
   const { t, query } = useContactDealsTabController({ contactId, now: 0 });
   const deals = query.data?.pages.flatMap((p) => p.deals) ?? [];
@@ -65,17 +67,18 @@ export function ChatDealMenu({
   );
   return (
     <MenuRoot positioning={{ placement: "bottom-end" }}>
-      <MenuTrigger asChild>
+      <Group attached minW={0} maxW={{ base: "60%", md: "240px" }}>
         <Button
           size="sm"
           variant="outline"
           minW="0"
           gap="2"
           ps="1.5"
-          maxW={{ base: "60%", md: "240px" }}
+          pe="2"
+          onClick={onOpenDetails}
           data-cy="header-deal"
           aria-label={[
-            t("form.tabs.deals"),
+            t("deals.open"),
             name,
             current.pipelineName,
             current.stageName,
@@ -94,11 +97,23 @@ export function ChatDealMenu({
             </Icon>
           </Box>
           {info(current)}
-          <Icon color="text.muted" boxSize="3.5">
-            <FiChevronDown />
-          </Icon>
         </Button>
-      </MenuTrigger>
+        <MenuTrigger asChild>
+          <Button
+            size="sm"
+            variant="outline"
+            px="0"
+            minW="8"
+            data-cy="header-deal-switch"
+            aria-label={t("deals.switch")}
+            title={t("deals.switch")}
+          >
+            <Icon color="text.muted" boxSize="3.5">
+              <FiChevronDown />
+            </Icon>
+          </Button>
+        </MenuTrigger>
+      </Group>
       <MenuContent
         w="280px"
         maxW="90vw"

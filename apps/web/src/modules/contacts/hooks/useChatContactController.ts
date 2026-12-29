@@ -1,3 +1,4 @@
+import type { ContactModalProps } from "./useContactModalController";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,7 +9,10 @@ import type {
   Contact,
   TagWithCount,
 } from "@/modules/contacts/domain/entities/Contact";
-export interface ChatContactProps {
+export interface ChatContactProps extends Pick<
+  ContactModalProps,
+  "tabControl"
+> {
   renderDeals?: (props: {
     contact: Contact;
     tags: TagWithCount[];

@@ -395,6 +395,8 @@
     }
   },
   "deals": {
+    "open": "Open deal",
+    "switch": "Switch deal",
     "inStage_zero": "entered this stage today",
     "inStage_one": "{{count}}d in this stage",
     "inStage_other": "{{count}}d in this stage",

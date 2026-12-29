@@ -62,10 +62,8 @@ export function ChatConversation(props: ChatConversationProps) {
     thread,
     retry,
     discard,
-    isDetailsOpen,
-    setIsDetailsOpen,
-    detailsOpening,
-    setDetailsOpening,
+    detailsTab,
+    setDetailsTab,
     chatDelete,
     confirmChatDelete,
     sentCount,
@@ -164,6 +162,7 @@ export function ChatConversation(props: ChatConversationProps) {
     ],
   );
 
+  const isDetailsOpen = detailsTab !== null;
   const [dealId, setDealId] = useState<string | null>(null);
   const showDeals = useFeature("PIPELINE");
   const seeContacts = useFeature("CONTACTS");
@@ -230,13 +229,11 @@ export function ChatConversation(props: ChatConversationProps) {
               name={chatTitle(chat, t)}
               selectedId={dealId}
               onSelect={setDealId}
+              onOpenDetails={() => setDetailsTab("deals")}
             />
           ) : null
         }
-        onToggleDetails={() => {
-          if (!isDetailsOpen) setDetailsOpening((count) => count + 1);
-          setIsDetailsOpen((open) => !open);
-        }}
+        onToggleDetails={() => setDetailsTab(isDetailsOpen ? null : "contact")}
         onBack={onBack}
       />
       <Flex
@@ -285,7 +282,10 @@ export function ChatConversation(props: ChatConversationProps) {
             css={{ "@container (max-width: 660px)": { width: "100cqw" } }}
           >
             <ChatContact
-              key={detailsOpening}
+              tabControl={{
+                value: detailsTab ?? "contact",
+                onChange: setDetailsTab,
+              }}
               renderDeals={(details) => (
                 <ChatDeals
                   {...details}
@@ -296,7 +296,7 @@ export function ChatConversation(props: ChatConversationProps) {
               )}
               contactId={chat.contactId}
               isOpen={isDetailsOpen}
-              onClose={() => setIsDetailsOpen(false)}
+              onClose={() => setDetailsTab(null)}
               conversationLabel={t("details.tab")}
               conversation={
                 <ChatDetailsPanel
