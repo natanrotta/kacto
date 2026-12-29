@@ -13,8 +13,9 @@ Local services use the `kacto` Compose project. For a local installation from be
 | **API** | `apps/api` | Node.js · Express 4 · Prisma 7 (Postgres 15) · Redis · MCP · tsyringe DI · Zod · Vitest | `4444` |
 | **Connector** | `apps/connector` | Go · whatsmeow · pgx — owns the WhatsApp sessions and the sending | `4455` |
 | **Web** | `apps/web` | React 19 · Vite 5 · Chakra UI 3 · TanStack Query 5 · react-i18next · Vitest + Playwright | `4000` |
+| **[Site](./apps/site/README.md)** | `apps/site` | React 19 · Vite 5 · Chakra UI 3 · GSAP · Vitest | `4001` |
 | **Theme** | `packages/theme` | `@kacto/theme` — the design system (Chakra v3 tokens, semantic tokens, text styles, recipes), consumed as source | — |
-| **Shared types** | `packages/shared-types` | `@kacto/shared-types` — the wire contract (DTOs, status unions, `ErrorCodes`, envelope) shared by API + web | — |
+| **Shared types** | `packages/shared-types` | `@kacto/shared-types` — the wire contract (DTOs, status unions, `ErrorCodes`, envelope) shared by API, web and site | — |
 
 All but the connector are yarn/Turborepo workspaces.
 
@@ -58,6 +59,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 | `yarn connector:down` | Stop the connector, letting it close its sessions |
 | `yarn backend:down` | Stop the API + connector + web dev servers and the Docker services |
 | `yarn web:up` | Web dev server on `:4000` |
+| `yarn site:up` | Marketing site on `:4001`. Proxies `/api` to the local API on `:4444` |
 | `yarn services:up` / `yarn services:down` | Postgres + Redis only (`docker-compose.local.yml`) |
 | `yarn docker:reset` | Stop the services **and drop their volumes** (fresh database) |
 | `yarn drop:all` | Recover this checkout’s local Compose stack, keeping data volumes |
@@ -82,8 +84,9 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 
 | Command | What it does |
 |---|---|
-| `yarn build` | Build API + web + shared-types (Turborepo) |
+| `yarn build` | Build API + web + site + shared-types (Turborepo) |
 | `yarn build:web` | Web production build + `dist/version.json` |
+| `yarn build:site` | Static marketing site in `apps/site/dist` |
 | `yarn validate:plan` · `yarn validate:dev` · `yarn validate:pr` | [Risk-based checks and regression](docs/validation.md) |
 | `yarn type-check` · `yarn lint` · `yarn test` | Local checks |
 | `cd apps/connector && go test ./...` | The connector's unit tests ([the database ones](./apps/connector/README.md#tests) need one more variable) |

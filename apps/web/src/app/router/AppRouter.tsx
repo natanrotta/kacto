@@ -1,8 +1,16 @@
 import { useMenuCounts } from "@/app/layout/useMenuCounts";
-import { usePresence } from "@/design-system/motion";
+import { Center } from "@chakra-ui/react";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { useFeature } from "@/core/access/FeatureContext";
-import { Suspense, type PropsWithChildren } from "react";
 import {
+  memo,
+  Suspense,
+  useDeferredValue,
+  type PropsWithChildren,
+} from "react";
+import {
+  type Location,
   matchPath,
   Navigate,
   Route,
@@ -17,6 +25,7 @@ import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary";
 import { PageTransition } from "@/app/router/PageTransition";
 import { AppShell } from "@/app/layout/AppShell";
 import { LiveEventsProvider } from "@/shared/contexts/LiveEventsProvider";
+import { RouteProgress } from "./RouteProgress";
 import { RouteContentSkeleton } from "@/app/router/RouteContentSkeleton";
 import { useIncomingMessageSound } from "@/modules/conversations";
 import { HistorySyncWidget, type Device } from "@/modules/devices";
@@ -66,7 +75,15 @@ function PublicLayout() {
   const location = useLocation();
   return (
     <RouteErrorBoundary locationKey={location.key}>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <Center minH="100dvh">
+            <DelayedSkeleton>
+              <LoadingIndicator muted />
+            </DelayedSkeleton>
+          </Center>
+        }
+      >
         <PageTransition pageOf={pageOf} />
       </Suspense>
     </RouteErrorBoundary>
@@ -137,17 +154,27 @@ function ProtectedLayout() {
   );
 }
 
-const currentPage = () =>
-  document.querySelector<HTMLElement>('[data-cy="page-transition"]');
+// Start the destination immediately, keeping the mounted page while its
+// code downloads. Search params and edits within a page stay synchronous.
 export function AppRouter() {
   const location = useLocation();
-  const displayed = usePresence(
-    location,
-    pageOf(location.pathname),
-    currentPage,
-  );
+  const deferred = useDeferredValue(location);
+  const pending = pageOf(deferred.pathname) !== pageOf(location.pathname);
   return (
-    <Routes location={displayed}>
+    <>
+      <RouteProgress pending={pending} />
+      <AppRoutes location={pending ? deferred : location} />
+    </>
+  );
+}
+
+const AppRoutes = memo(function AppRoutes({
+  location,
+}: {
+  location: Location;
+}) {
+  return (
+    <Routes location={location}>
       <Route element={<PublicLayout />}>
         {StyleguidePage && (
           <Route
@@ -252,4 +279,4 @@ export function AppRouter() {
       </Route>
     </Routes>
   );
-}
+});

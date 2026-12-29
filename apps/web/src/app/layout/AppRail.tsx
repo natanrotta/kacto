@@ -283,7 +283,7 @@ function ActiveTab({
       css={isSettings ? { "--page-surface": "{colors.bg.shell}" } : undefined}
       bg="var(--page-surface)"
       pointerEvents="none"
-      transition="transform 0.55s var(--chakra-easings-glide), opacity 0.25s ease"
+      transition="transform var(--chakra-durations-base) var(--chakra-easings-slide), opacity var(--chakra-durations-fast) ease"
       _motionReduce={{ transition: "none" }}
       _before={{
         content: '""',

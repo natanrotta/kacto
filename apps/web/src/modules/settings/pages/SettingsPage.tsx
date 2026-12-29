@@ -1,4 +1,6 @@
-import { Suspense, type ReactNode } from "react";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useEnterOnChange, MOTION } from "@/design-system/motion";
+import { Suspense, useRef, type ReactNode } from "react";
 import { Box, Flex, Skeleton } from "@chakra-ui/react";
 
 import { FiSettings } from "@/design-system/foundations/icons";
@@ -24,6 +26,12 @@ import { AccountWebhooksPanel } from "@/modules/webhooks";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useSettingsPageController } from "@/modules/settings/hooks/useSettingsPageController";
 
+const loadingPanel = (
+  <DelayedSkeleton>
+    <Skeleton h="360px" />
+  </DelayedSkeleton>
+);
+
 /**
  * The section is in the URL (`?tab=`), so a link can open one of them; an
  * old link to Segurança opens Perfil, where the password now is.
@@ -43,6 +51,13 @@ export function SettingsPage(props: {
     section,
     handleSection,
   } = useSettingsPageController(props);
+
+  const panel = useRef<HTMLDivElement>(null);
+  useEnterOnChange(panel, section, {
+    y: 4,
+    opacity: 0.6,
+    durationMs: MOTION.base,
+  });
 
   // The shell renders a page only with a session.
   if (!user) return null;
@@ -71,6 +86,7 @@ export function SettingsPage(props: {
           onChange={handleSection}
         />
         <Box
+          ref={panel}
           as="section"
           aria-labelledby="settings-section-title"
           flex="1"
@@ -82,7 +98,7 @@ export function SettingsPage(props: {
             <SettingsHeader section={section} />
           )}
           {templateId ? (
-            <Suspense fallback={<Skeleton h="360px" />}>
+            <Suspense fallback={loadingPanel}>
               <CustomFieldTemplatePage />
             </Suspense>
           ) : modulePanel ? (
@@ -91,14 +107,14 @@ export function SettingsPage(props: {
               fallback={
                 <>
                   <SettingsHeader section={section} />
-                  <Skeleton h="360px" />
+                  {loadingPanel}
                 </>
               }
             >
               {section === "devices" ? devices : templates}
             </Suspense>
           ) : section === "api" ? (
-            <Suspense fallback={<Skeleton h="360px" />}>
+            <Suspense fallback={loadingPanel}>
               <ApiPage key={user.active?.id} />
             </Suspense>
           ) : section === "knowledge" && user.active ? (

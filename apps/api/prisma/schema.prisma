@@ -3017,3 +3017,14 @@ model mail_outbox {
   @@index([state, next_at, id])
   @@index([finished_at])
 }
+
+/// Public waitlist, independent of the CRM's accounts and contacts.
+model site_lead {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name       String   @db.VarChar(100)
+  email      String   @unique @db.VarChar(254)
+  phone      String   @db.VarChar(16)
+  source     String   @db.VarChar(16)
+  utm        Json?
+  created_at DateTime @default(now())
+}

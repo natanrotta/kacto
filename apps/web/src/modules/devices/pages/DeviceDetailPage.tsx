@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Suspense } from "react";
 import { Box, Button, HStack, Skeleton } from "@chakra-ui/react";
 
@@ -87,7 +88,13 @@ function DeviceDetail(props: { device: Device } & DeviceDetailPageProps) {
             // The sandbox runs edge to edge: the form and the phone side by
             // side, with no card around them.
             <Box mb="-10">
-              <Suspense fallback={<Skeleton h="560px" />}>
+              <Suspense
+                fallback={
+                  <DelayedSkeleton>
+                    <Skeleton h="560px" />
+                  </DelayedSkeleton>
+                }
+              >
                 {renderSandbox?.(device)}
               </Suspense>
             </Box>

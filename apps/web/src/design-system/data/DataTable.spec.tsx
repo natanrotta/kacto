@@ -19,6 +19,19 @@ const ROWS: Row[] = [
 ];
 
 describe("DataTable", () => {
+  it("renders each cell once on a non-virtualized mount", () => {
+    const render = vi.fn((row: Row) => row.name);
+    renderWithProviders(
+      <DataTable
+        ariaLabel="Devices"
+        columns={[{ key: "name", header: "Name", render }]}
+        rows={ROWS}
+        getRowId={(row) => row.id}
+      />,
+    );
+    expect(render).toHaveBeenCalledTimes(ROWS.length);
+  });
+
   it("is a named table with a header and one row per item", () => {
     renderWithProviders(
       <DataTable

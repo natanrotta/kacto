@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Button, Flex, Text } from "@chakra-ui/react";
 
 import { FiKey } from "@/design-system/foundations/icons";
-import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 import { AgentAvatar } from "@/entities/assignees/AgentAvatar";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
@@ -152,9 +151,7 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
       icon={<ToneTile icon={FiKey} tone="info" />}
     >
       {tokensQuery.isPending ? (
-        <DelayedSkeleton>
-          <TableSkeleton rows={4} columns={3} hasAvatar={false} />
-        </DelayedSkeleton>
+        <TableSkeleton rows={4} columns={3} hasAvatar={false} />
       ) : tokensQuery.isError && !tokensQuery.data ? (
         <Flex p="4">
           <Notice tone="error" title={t("apiToken.error.title")}>

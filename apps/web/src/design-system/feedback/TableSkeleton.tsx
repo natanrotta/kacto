@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "./DelayedSkeleton";
 import { Box, Flex, Skeleton } from "@chakra-ui/react";
 
 interface TableSkeletonProps {
@@ -26,54 +27,56 @@ export function TableSkeleton({
     .join(" ");
 
   return (
-    <Box aria-hidden data-cy="table-skeleton">
-      <Box
-        display="grid"
-        gridTemplateColumns={template}
-        gap="4"
-        px="5"
-        h="34px"
-        alignItems="center"
-        bg="bg.sunken"
-        borderBottomWidth="1px"
-        borderColor="border.subtle"
-      >
-        {Array.from({ length: columns + (hasAvatar ? 1 : 0) }, (_, index) => (
-          <Skeleton key={index} h="2.5" w="40%" borderRadius="sm" />
-        ))}
-      </Box>
-      {Array.from({ length: rows }, (_, row) => (
+    <DelayedSkeleton>
+      <Box aria-hidden data-cy="table-skeleton">
         <Box
-          key={row}
           display="grid"
           gridTemplateColumns={template}
           gap="4"
           px="5"
-          h="52px"
+          h="34px"
           alignItems="center"
-          borderBottomWidth={row === rows - 1 ? "0" : "1px"}
+          bg="bg.sunken"
+          borderBottomWidth="1px"
           borderColor="border.subtle"
         >
-          {hasAvatar ? (
-            <Flex align="center" gap="3">
-              <Skeleton boxSize="7" borderRadius="full" flexShrink={0} />
-              <Skeleton
-                h="3"
-                w={WIDTHS[row % WIDTHS.length]}
-                borderRadius="sm"
-              />
-            </Flex>
-          ) : null}
-          {Array.from({ length: columns }, (_, column) => (
-            <Skeleton
-              key={column}
-              h="3"
-              w={WIDTHS[(row + column + 1) % WIDTHS.length]}
-              borderRadius="sm"
-            />
+          {Array.from({ length: columns + (hasAvatar ? 1 : 0) }, (_, index) => (
+            <Skeleton key={index} h="2.5" w="40%" borderRadius="sm" />
           ))}
         </Box>
-      ))}
-    </Box>
+        {Array.from({ length: rows }, (_, row) => (
+          <Box
+            key={row}
+            display="grid"
+            gridTemplateColumns={template}
+            gap="4"
+            px="5"
+            h="52px"
+            alignItems="center"
+            borderBottomWidth={row === rows - 1 ? "0" : "1px"}
+            borderColor="border.subtle"
+          >
+            {hasAvatar ? (
+              <Flex align="center" gap="3">
+                <Skeleton boxSize="7" borderRadius="full" flexShrink={0} />
+                <Skeleton
+                  h="3"
+                  w={WIDTHS[row % WIDTHS.length]}
+                  borderRadius="sm"
+                />
+              </Flex>
+            ) : null}
+            {Array.from({ length: columns }, (_, column) => (
+              <Skeleton
+                key={column}
+                h="3"
+                w={WIDTHS[(row + column + 1) % WIDTHS.length]}
+                borderRadius="sm"
+              />
+            ))}
+          </Box>
+        ))}
+      </Box>
+    </DelayedSkeleton>
   );
 }

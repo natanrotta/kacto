@@ -10,6 +10,7 @@ import { DI_TOKENS } from "./tokens";
 
 import { registerUserModule } from "@modules/user/user.module";
 import { registerAuthModule } from "@modules/auth/auth.module";
+import { registerSiteLeadModule } from "@modules/site-lead/site-lead.module";
 import { registerAccountModule } from "@modules/account/account.module";
 import { registerActivityModule } from "@modules/activity/activity.module";
 import { registerAiModule } from "@modules/ai/ai.module";
@@ -69,6 +70,7 @@ import { PinoLoggerProvider } from "@core/provider/logger/pino-logger-provider";
 registerActivityModule(container);
 registerUserModule(container);
 registerAuthModule(container);
+registerSiteLeadModule(container);
 registerAccountModule(container);
 container.registerSingleton(DI_TOKENS.LlmProvider, OpenAiProvider);
 registerAiModule(container);
