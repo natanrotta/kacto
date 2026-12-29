@@ -69,6 +69,9 @@ if (typeof window !== "undefined") {
       }) as unknown as MediaQueryList,
   });
 
+  // Chakra Select resets the list scroll position on close.
+  if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => undefined;
+
   // Element.scrollIntoView — used by the chat auto-scroll effect.
   if (!Element.prototype.scrollIntoView) {
     Element.prototype.scrollIntoView = vi.fn();

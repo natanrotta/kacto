@@ -1,3 +1,4 @@
+import { chooseOption } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -318,7 +319,7 @@ describe("ApiPage", () => {
     expect(
       within(connect).getByRole("button", { name: "Copiar configuração" }),
     ).toBeInTheDocument();
-    await userEvent.selectOptions(
+    await chooseOption(
       within(connect).getByRole("combobox", { name: "Agente" }),
       "Recepção",
     );
@@ -328,9 +329,9 @@ describe("ApiPage", () => {
     expect(config()).toMatchObject({
       mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao` } },
     });
-    await userEvent.selectOptions(
+    await chooseOption(
       within(connect).getByRole("combobox", { name: "Perfil de ferramentas" }),
-      "analytics",
+      "Análises · leitura",
     );
     expect(config()).toMatchObject({
       mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao?profile=analytics` } },

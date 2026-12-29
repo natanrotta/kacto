@@ -7,6 +7,7 @@ export interface SearchSelectProps<T> {
   /** What the field says with nothing chosen. */
   placeholder: string;
   searchPlaceholder: string;
+  maxLength?: number;
   /** What the field shows closed: the choice (or the chips of the choices);
    *  `null` shows the placeholder. */
   value: ReactNode | null;
@@ -36,7 +37,7 @@ export interface SearchSelectProps<T> {
   /** "Novo motivo": the footer that makes a new option from a name. Without
    *  `onCreate` there is no footer. */
   createLabel?: string;
-  /** Makes the option named and picks it. */
+  /** Makes the option named and picks it. Return false to keep the draft on error. */
   onCreate?: (label: string) => Promise<unknown> | void;
   isCreating?: boolean;
   /** A label typed that an option already has: not offered to make again. */
@@ -99,15 +100,15 @@ export function useSearchSelect<T>({
 
   const create = async (name: string) => {
     const label = name.trim();
-    if (!label || !onCreate || isCreating) return;
-    await onCreate(label);
+    if (!label || !onCreate || isCreating || hasLabel?.(label)) return;
+    if ((await onCreate(label)) === false) return;
     setNaming(null);
     if (isMultiple) onSearchChange("");
     else changeOpen(false);
   };
 
   const onNamingKey = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       event.preventDefault();
       void create(naming ?? "");
     } else if (event.key === "Escape") {

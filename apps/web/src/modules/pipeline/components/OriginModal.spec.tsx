@@ -1,3 +1,4 @@
+import { chooseOption } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -33,7 +34,7 @@ describe("OriginModal", () => {
       <OriginModal isOpen onClose={onClose} groups={groups} initialGroupId="g2" onCreated={onCreated} />,
     );
     const dialog = await screen.findByRole("dialog", { name: "Nova origem" });
-    expect(within(dialog).getByLabelText("Grupo")).toHaveValue("g2");
+    expect(within(dialog).getByRole("combobox", { name: "Grupo" })).toHaveTextContent("Marketing");
     await userEvent.type(within(dialog).getByLabelText("Nome"), "Eventos");
     await userEvent.click(within(dialog).getByRole("button", { name: "Criar em Marketing" }));
 
@@ -57,7 +58,10 @@ describe("OriginModal", () => {
     const name = within(dialog).getByLabelText("Nome");
     await userEvent.clear(name);
     await userEvent.type(name, "Site");
-    await userEvent.selectOptions(within(dialog).getByLabelText("Grupo"), "g1");
+    await chooseOption(
+      within(dialog).getByRole("combobox", { name: "Grupo" }),
+      "🚀 Geral",
+    );
     await userEvent.click(within(dialog).getByRole("button", { name: "Salvar" }));
 
     expect(pipeline.updatePipeline).toHaveBeenCalledWith("p1", { name: "Site", groupId: "g1" });

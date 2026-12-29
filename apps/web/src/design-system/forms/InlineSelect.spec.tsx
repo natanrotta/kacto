@@ -10,7 +10,6 @@ it("as a menu, it shows the icons and which option is the current one", async ()
   const onChange = vi.fn();
   renderWithProviders(
     <InlineSelect
-      variant="menu"
       ariaLabel="Dispositivo"
       value="all"
       onChange={onChange}
@@ -42,7 +41,6 @@ it("as a menu, it can go back to an option with an empty value", async () => {
     const [value, setValue] = useState("");
     return (
       <InlineSelect
-        variant="menu"
         ariaLabel="Dispositivo"
         value={value}
         onChange={(next) => {

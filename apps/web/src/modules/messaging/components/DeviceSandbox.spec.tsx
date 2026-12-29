@@ -1,3 +1,4 @@
+import { chooseOption, openSelect } from "@/test/chooseOption";
 import {
   afterAll,
   beforeAll,
@@ -74,15 +75,13 @@ function deferred<T>() {
 /** The kinds of message are a select: one option each. */
 const typeSelect = () =>
   screen.getByRole("combobox", { name: "Tipo de envio" });
-const typeNames = () =>
-  within(typeSelect())
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-const chooseType = (label: string) =>
-  userEvent.selectOptions(
-    typeSelect(),
-    within(typeSelect()).getByRole("option", { name: label }),
-  );
+const typeNames = async () => {
+  const list = await openSelect(typeSelect());
+  const names = list.getAllByRole("option").map((option) => option.textContent);
+  await userEvent.keyboard("{Escape}");
+  return names;
+};
+const chooseType = (label: string) => chooseOption(typeSelect(), label);
 const sendButton = () => screen.getByRole("button", { name: "Enviar teste" });
 const typePhone = (value = "48999999999") =>
   userEvent.type(screen.getByLabelText("Destino"), value);
@@ -113,11 +112,11 @@ beforeEach(() => {
 });
 
 describe("the kinds of message", () => {
-  it("are what each channel sends", () => {
+  it("are what each channel sends", async () => {
     const { unmount } = renderWithProviders(
       <DeviceSandbox device={makeWhatsAppDevice()} />,
     );
-    expect(typeNames()).toEqual([
+    expect(await typeNames()).toEqual([
       "Texto",
       "Imagem",
       "Áudio",
@@ -131,7 +130,7 @@ describe("the kinds of message", () => {
     unmount();
 
     renderWithProviders(<DeviceSandbox device={makeInstagramDevice()} />);
-    expect(typeNames()).toEqual([
+    expect(await typeNames()).toEqual([
       "Texto",
       "Imagem",
       "Áudio",
@@ -146,11 +145,11 @@ describe("the kinds of message", () => {
 
   it("change the form to the chosen kind", async () => {
     renderWithProviders(<DeviceSandbox device={makeOfficialDevice()} />);
-    expect(typeNames()).toContain("Modelo");
+    expect(await typeNames()).toContain("Modelo");
 
     await chooseType("Lista");
 
-    expect(typeSelect()).toHaveDisplayValue("Lista");
+    expect(typeSelect()).toHaveTextContent("Lista");
     expect(screen.getByLabelText("Texto do botão")).toBeInTheDocument();
     expect(screen.getByLabelText("Título da seção")).toBeInTheDocument();
   });
@@ -175,7 +174,7 @@ describe("the kinds of message", () => {
 
     it("opens on it, filled in with what was typed there", async () => {
       renderLinked();
-      expect(typeSelect()).toHaveDisplayValue("Modelo");
+      expect(typeSelect()).toHaveTextContent("Modelo");
       expect(
         await screen.findByRole("textbox", { name: "Texto: 1" }),
       ).toHaveValue("Bia");
@@ -198,7 +197,7 @@ describe("the kinds of message", () => {
       renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />, {
         initialEntries: [LINK],
       });
-      expect(typeSelect()).toHaveDisplayValue("Texto");
+      expect(typeSelect()).toHaveTextContent("Texto");
       expect(templates.list).not.toHaveBeenCalled();
     });
   });
@@ -571,9 +570,8 @@ describe("a refusal", () => {
     );
     renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Grupo" }));
-    const group = await screen.findByLabelText("Grupo de destino");
-    await screen.findByRole("option", { name: "Equipe" });
-    await userEvent.selectOptions(group, "120363000000000001@g.us");
+    const group = await screen.findByRole("combobox", { name: "Grupo de destino" });
+    await chooseOption(group, "Equipe");
     await userEvent.click(sendButton());
 
     expect(await screen.findByText("Número sem WhatsApp")).toBeInTheDocument();
@@ -706,9 +704,8 @@ describe("the recipient", () => {
     });
     renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Grupo" }));
-    const group = await screen.findByLabelText("Grupo de destino");
-    await screen.findByRole("option", { name: "Equipe" });
-    await userEvent.selectOptions(group, "120363000000000001@g.us");
+    const group = await screen.findByRole("combobox", { name: "Grupo de destino" });
+    await chooseOption(group, "Equipe");
     await userEvent.click(sendButton());
 
     await waitFor(() =>
@@ -742,9 +739,8 @@ describe("the recipient", () => {
       recipient: null,
     });
     renderWithProviders(<DeviceSandbox device={makeInstagramDevice()} />);
-    const chat = screen.getByLabelText("Conversa");
-    await screen.findByRole("option", { name: "Ana · @ana.souza" });
-    await userEvent.selectOptions(chat, "c1");
+    const chat = screen.getByRole("combobox", { name: "Conversa" });
+    await chooseOption(chat, "Ana · @ana.souza");
     await chooseType("Coração");
     await userEvent.click(sendButton());
 

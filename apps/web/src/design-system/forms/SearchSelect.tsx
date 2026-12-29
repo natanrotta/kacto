@@ -72,7 +72,9 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
     <Stack gap="1.5" minW={0}>
       <Text
         id={labelId}
-        textStyle="label"
+        fontSize="xs"
+        fontWeight="medium"
+        lineHeight="1.4"
         truncate={groupBy ? true : undefined}
         color="text.secondary"
       >
@@ -135,14 +137,11 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
           </chakra.button>
         </PopoverTrigger>
         <PopoverContent
+          _motionReduce={{ animationName: "none" }}
           portalled={false}
-          onKeyDown={
-            groupBy
-              ? (event) => {
-                  if (!event.defaultPrevented) moveOptionFocus(event);
-                }
-              : undefined
-          }
+          onKeyDown={(event) => {
+            if (!event.defaultPrevented) moveOptionFocus(event);
+          }}
           minW={listHeader ? "min(280px, var(--available-width))" : undefined}
           w="var(--reference-width)"
           p="0"
@@ -168,6 +167,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
               data-search-of={labelId}
               aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
+              maxLength={props.maxLength}
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               flex="1"
@@ -233,6 +233,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                       {...windowed.position(index)}
                       flexShrink={0}
                       aria-selected={selected}
+                      disabled={isCreating}
                       display="flex"
                       alignItems="center"
                       gap="3"
@@ -295,6 +296,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                     autoFocus
                     aria-label={createLabel}
                     placeholder={t("searchSelect.namePlaceholder")}
+                    maxLength={props.maxLength}
                     value={naming}
                     onChange={(event) => setNaming(event.target.value)}
                     onKeyDown={onNamingKey}
@@ -315,7 +317,11 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                     h="7"
                     borderRadius="md"
                     _hover={{ bg: "bg.muted" }}
-                    disabled={!naming.trim() || isCreating}
+                    disabled={
+                      !naming.trim() ||
+                      props.hasLabel?.(naming.trim()) ||
+                      isCreating
+                    }
                     _disabled={{ opacity: 0.5 }}
                     onClick={() => void create(naming)}
                   >

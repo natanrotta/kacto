@@ -117,7 +117,11 @@ describe("component catalog", () => {
       )) {
         if (shared.has(name)) violations.push(`${path} duplicates ${name}`);
       }
-      if (/<Spinner\b|<NativeSelectRoot\b|window\.confirm\(/.test(code)) {
+      if (
+        /<Spinner\b|<(?:select|chakra\.select|NativeSelect(?:Root)?)\b|window\.confirm\(/.test(
+          code,
+        )
+      ) {
         violations.push(
           `${path} bypasses LoadingIndicator, SelectField or ConfirmDialog`,
         );
