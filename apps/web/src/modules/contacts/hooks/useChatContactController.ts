@@ -1,3 +1,4 @@
+import { useTagOptions } from "@/core/access/FeatureContext";
 import type { ContactModalProps } from "./useContactModalController";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,7 +38,8 @@ export function useChatContactController({
 }: ChatContactProps) {
   const { t } = useTranslation("contacts");
   const contactQuery = useContactQuery(contactId, isOpen);
-  const tagsQuery = useTagsQuery(isOpen && contactId !== null);
+  const canReadTags = useTagOptions();
+  const tagsQuery = useTagsQuery(canReadTags && isOpen && contactId !== null);
   const contact = contactQuery.data;
   return {
     isOpen,

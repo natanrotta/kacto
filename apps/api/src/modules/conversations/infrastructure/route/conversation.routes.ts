@@ -100,29 +100,29 @@ conversationRoutes.put(
   asyncHandler(controller.setAssignee.bind(controller)),
 );
 
-const noteBody = z
+const NoteBodySchema = z
   .object({ body: z.string().trim().min(1).max(CHAT_NOTE_MAX_LENGTH) })
   .strict();
-const noteParams = z.object({
+const NoteParamsSchema = z.object({
   id: z.string().uuid(),
   noteId: z.string().uuid(),
 });
 conversationRoutes.post(
   "/chats/:id/notes",
   guard,
-  validateRequest({ params: UuidParamSchema, body: noteBody }),
+  validateRequest({ params: UuidParamSchema, body: NoteBodySchema }),
   asyncHandler(notes.save.bind(notes)),
 );
 conversationRoutes.put(
   "/chats/:id/notes/:noteId",
   guard,
-  validateRequest({ params: noteParams, body: noteBody }),
+  validateRequest({ params: NoteParamsSchema, body: NoteBodySchema }),
   asyncHandler(notes.save.bind(notes)),
 );
 conversationRoutes.delete(
   "/chats/:id/notes/:noteId",
   guard,
-  validateRequest({ params: noteParams }),
+  validateRequest({ params: NoteParamsSchema }),
   asyncHandler(notes.remove.bind(notes)),
 );
 

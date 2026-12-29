@@ -84,14 +84,15 @@ export function SelectControl({
   const { t } = useTranslation("common");
   const search = useOptionSearch();
   const canClear = clearable && selected.length > 0;
-  const collection = useMemo(
-    () => createListCollection({ items: options }),
-    [options],
-  );
+  // Keyboard navigation must follow the same options as the visible list.
   const visible =
     searchable && search.term
-      ? collection.items.filter((item) => search.matches(item.label))
-      : collection.items;
+      ? options.filter((item) => search.matches(item.label))
+      : options;
+  const collection = useMemo(
+    () => createListCollection({ items: visible }),
+    [visible],
+  );
   return (
     <Field
       label={label}
@@ -140,7 +141,11 @@ export function SelectControl({
               truncate
               color={selected.length ? "text.primary" : "text.muted"}
               placeholder={placeholder}
-            />
+            >
+              {searchable && search.term
+                ? options.find((item) => item.value === selected[0])?.label
+                : undefined}
+            </Select.ValueText>
           </Select.Trigger>
           <Select.IndicatorGroup gap="2" color="text.muted">
             {canClear ? (
