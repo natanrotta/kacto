@@ -9,3 +9,5 @@ export { PipelinePage } from "@/modules/pipeline/pages/PipelinePage";
 export { ContactAvatar } from "./components/ContactAvatar";
 export { daysInStage, stageAge, stageAgeTone } from "./utils/dealCard";
 export { EntityCardSkeleton } from "./components/EntityCardSkeleton";
+export { ChatDeals } from "./components/ChatDeals";
+export { ChatDealMenu } from "./components/ChatDealMenu";

@@ -11,6 +11,7 @@ import { renderWithProviders } from "@/test/render";
 import type { MessagingWindow } from "@/modules/conversations/hooks/useMessagingWindow";
 
 const repositories = vi.hoisted(() => ({
+  quickTexts: { list: vi.fn() },
   instagram: { reply: vi.fn() },
   messaging: { uploadMedia: vi.fn() },
   scheduledMessages: { list: vi.fn(), create: vi.fn() },
@@ -56,6 +57,35 @@ beforeEach(() => {
 });
 
 describe("ConversationComposer", () => {
+  it("uses arrows and Tab for a quick text, preserving the rest of the draft", async () => {
+    repositories.quickTexts.list.mockResolvedValue({
+      items: [
+        { id: "a", title: "Oi", shortcut: "oi", body: "Olá" },
+        { id: "b", title: "Fim", shortcut: "fim", body: "Até logo!" },
+      ],
+      meta: { nextCursor: null },
+    });
+    const { onSend } = renderComposer();
+    await userEvent.type(field(), "Ok /");
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    await userEvent.keyboard("{ArrowDown}{Tab}");
+    expect(field()).toHaveValue("Ok Até logo! ");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("dismisses a lone slash and leaves links alone", async () => {
+    repositories.quickTexts.list.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+    });
+    renderComposer();
+    await userEvent.type(field(), "https://example.com/a");
+    expect(repositories.quickTexts.list).not.toHaveBeenCalled();
+    await userEvent.keyboard(" /{Escape}");
+    expect(field()).toHaveValue("https://example.com/a ");
+  });
+
   it("sends on Enter, and Shift+Enter only breaks the line", async () => {
     const { onSend } = renderComposer();
     await userEvent.type(field(), "oi{Shift>}{Enter}{/Shift}tudo bem");

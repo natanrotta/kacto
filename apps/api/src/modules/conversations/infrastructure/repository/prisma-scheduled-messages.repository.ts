@@ -202,6 +202,47 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
       };
     });
   }
+  listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    { take, after }: ScheduleWindow,
+  ) {
+    return run(async () => {
+      const rows = await prisma.scheduled_message.findMany({
+        where: {
+          account_id: accountId,
+          ...(deviceIds && { device_id: { in: [...deviceIds] } }),
+          status: { in: ["SCHEDULED", "FAILED"] },
+          chat: { deleted_at: null },
+          ...(after && {
+            OR: [
+              { scheduled_at: { gt: after.at } },
+              { scheduled_at: after.at, id: { gt: after.id } },
+            ],
+          }),
+        },
+        include: {
+          ...withAuthor,
+          chat: {
+            select: {
+              name: true,
+              type: true,
+              contact: { select: { name: true } },
+              device: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
+        take,
+      });
+      return rows.map((row) => ({
+        message: toEntity(row),
+        chatName: row.chat.contact?.name ?? row.chat.name,
+        deviceName: row.chat.device.name,
+        channel: row.chat.type,
+      }));
+    });
+  }
   listOpenByChat(
     accountId: string,
     chatId: string,

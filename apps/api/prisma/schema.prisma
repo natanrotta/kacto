@@ -182,6 +182,7 @@ model account {
   oauth_grants             oauth_grant[]
   oauth_codes              oauth_code[]
   ai_actions               ai_action[]
+  quick_texts              quick_text[]
   scheduled_messages       scheduled_message[]
   official_accounts        whatsapp_official_account[]
   phones                   phone[]
@@ -363,6 +364,7 @@ model user {
   oauth_grants               oauth_grant[]
   assigned_deals             deal[]
   deal_notes                 deal_note[]
+  chat_notes                 chat_note[]
   assigned_pipeline_webhooks pipeline_webhook[]
   scheduled_messages         scheduled_message[]
   marketplace_applications   marketplace_application[]
@@ -700,6 +702,8 @@ model chat {
   assignee_user      user?               @relation(fields: [assignee_user_id], references: [id], onDelete: SetNull)
   messages           message[]
   scheduled_messages scheduled_message[]
+  notes              chat_note[]
+  reply_cache        scheduled_reply_cache?
 
   // For the foreign keys that keep a row in the device and the account of its
   // chat.
@@ -872,6 +876,48 @@ model message {
   // `message_raw_created_at_idx` (partial, for the payload cleanup) and
   // `message_template_sends_idx` (partial, the sends of each template).
   @@map("message")
+}
+
+model scheduled_reply_cache {
+  chat_id    String    @id
+  account_id String
+  revision   BigInt    @default(0)
+  empty_until DateTime? @db.Timestamptz(3)
+
+  chat chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
+}
+
+model chat_note {
+  id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id     String
+  chat_id        String
+  device_id      String
+  author_user_id String?
+  body           String   @db.VarChar(4096)
+  created_at     DateTime @default(now())
+
+  chat   chat  @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade)
+  author user? @relation(fields: [author_user_id], references: [id], onDelete: SetNull)
+
+  @@index([chat_id, created_at, id])
+  @@index([author_user_id])
+}
+
+model quick_text {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id    String
+  title         String
+  shortcut      String
+  shortcut_key  String
+  body          String
+  search_text   String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now()) @updatedAt
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@unique([account_id, shortcut_key])
+  @@index([account_id, updated_at, id])
 }
 
 enum scheduled_message_status {

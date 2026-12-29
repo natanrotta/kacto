@@ -342,6 +342,16 @@ export const queryKeys = {
      *  Never polled: the live stream patches it. */
     messages: (chatId: string) =>
       [...queryKeys.conversations.all, "messages", chatId] as const,
+    notes: (chatId: string) =>
+      [...queryKeys.conversations.all, "notes", chatId] as const,
+    quickTexts: (search?: string, limit?: number) =>
+      [
+        ...queryKeys.conversations.all,
+        "quick-texts",
+        ...(search === undefined ? [] : [search, limit]),
+      ] as const,
+    accountScheduled: () =>
+      [...queryKeys.conversations.all, "account-scheduled"] as const,
     /** The messages of a chat that wait for their time, or that failed. */
     scheduled: (chatId: string) =>
       [...queryKeys.conversations.all, "scheduled", chatId] as const,

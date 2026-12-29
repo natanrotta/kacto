@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
 import type { ScheduledMessage } from "@/modules/conversations/domain/entities/ScheduledMessage";
@@ -57,6 +57,37 @@ beforeEach(() => {
 });
 
 describe("ScheduledMessagesStrip", () => {
+  it("shows the floating reminder only during the last hour, even after a day open", async () => {
+    vi.useFakeTimers();
+    const hour = 3_600_000;
+    const floating = document.createElement("div");
+    try {
+      scheduledMessages.list.mockResolvedValue([
+        make({ scheduledAt: new Date(Date.now() + 26 * hour).toISOString() }),
+      ]);
+      renderWithProviders(
+        <ScheduledMessagesStrip
+          chatId="c1"
+          maxLength={4096}
+          floating={floating}
+        />,
+      );
+      const advance = (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await advance(100);
+      await advance(25 * hour - 101);
+      expect(floating).toBeEmptyDOMElement();
+      await advance(1);
+      expect(floating).toHaveTextContent("Bom dia!");
+      await advance(hour);
+      expect(floating).toBeEmptyDOMElement();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("draws nothing for a chat with nothing scheduled", async () => {
     scheduledMessages.list.mockResolvedValue([]);
     const { container } = renderStrip();

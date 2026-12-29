@@ -1,13 +1,18 @@
-import { memo } from "react";
-import { Box, Flex, Icon, IconButton, Text } from "@chakra-ui/react";
+import { memo, type Ref } from "react";
+import { chakra, Box, Flex, Icon, IconButton, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FiAlertCircle, FiEdit2, FiTrash2 } from "@/design-system/foundations/icons";
+import {
+  FiAlertCircle,
+  FiEdit2,
+  FiTrash2,
+} from "@/design-system/foundations/icons";
 import { AgentAvatar } from "@/entities/assignees/AgentAvatar";
 import { formatSchedule } from "@/shared/utils/date/scheduleInput";
 import type { ScheduledMessage } from "@/modules/conversations/domain/entities/ScheduledMessage";
 
 interface ScheduledMessageRowProps {
   message: ScheduledMessage;
+  highlightRef?: Ref<HTMLLIElement>;
   /** Nothing can be changed now (the composer is blocked too). */
   isDisabled: boolean;
   onEdit: (message: ScheduledMessage) => void;
@@ -18,6 +23,7 @@ interface ScheduledMessageRowProps {
  *  agent scheduled says so, and is only canceled: the text is the agent's. */
 export const ScheduledMessageRow = memo(function ScheduledMessageRow({
   message,
+  highlightRef,
   isDisabled,
   onEdit,
   onCancel,
@@ -27,9 +33,13 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
   const isFailed = message.status === "FAILED";
   const when = t("scheduled.when", formatSchedule(message.scheduledAt));
   return (
-    <Flex
-      as="li"
-      align="flex-start"
+    <chakra.li
+      display="flex"
+      ref={highlightRef}
+      tabIndex={highlightRef ? -1 : undefined}
+      bg={highlightRef ? "bg.brand.subtle" : undefined}
+      borderRadius="md"
+      alignItems="flex-start"
       gap="2"
       py="1.5"
       data-cy="scheduled-message"
@@ -101,6 +111,6 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
           <FiTrash2 />
         </Icon>
       </IconButton>
-    </Flex>
+    </chakra.li>
   );
 });

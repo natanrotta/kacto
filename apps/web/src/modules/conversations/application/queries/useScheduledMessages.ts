@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import type { LiveEventDTO, ScheduledMessagesPage } from "@kacto/shared-types";
+import type { ScheduledMessagesPage } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 
@@ -25,23 +25,14 @@ function due(first: ScheduledMessagesPage | ScheduledMessage[] | undefined) {
     : EMPTY;
 }
 
-/** A scheduled message that is sent shows up as a new message of the chat, and
- *  the person's answer may call one off. */
-const MESSAGE_EVENT: LiveEventDTO["type"] = "message.created";
-/** An agent that schedules one tells it as a change of the chat. */
-const CHAT_EVENT: LiveEventDTO["type"] = "chat.updated";
-
-/**
- * The messages of a chat that wait for their time, or that failed. The list is
- * read again when one's time comes (and, while one stays past its time, every
- * 15 s), when the chat gets a new message (one of them may be it) or changes
- * (an agent may have scheduled one), and when the page is come back to.
- */
+/** Refresh only when the schedule itself changes. The server emits this after
+ * commit for creates, edits, automatic cancellations, failures and sends. */
 export function useScheduledMessagesQuery(chatId: string) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.conversations.scheduled(chatId);
   const query = useInfiniteQuery({
     queryKey,
+    staleTime: 60_000,
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) =>
       pageParam
@@ -87,14 +78,10 @@ export function useScheduledMessagesQuery(chatId: string) {
     return () => clearTimeout(timer);
   }, [first, refresh]);
 
-  const hasItems = items.length > 0;
   useLiveEvents({
     onEvent: (event) => {
       if (event.chatId !== chatId) return;
-      if (
-        event.type === CHAT_EVENT ||
-        (hasItems && event.type === MESSAGE_EVENT)
-      ) {
+      if (event.type === "schedule.updated") {
         refresh();
       }
     },

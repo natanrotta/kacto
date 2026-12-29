@@ -34,3 +34,4 @@ export { BulkActionsBar } from "./components/bulk-actions/BulkActionsBar";
 export { AvatarGalleryModal } from "./components/AvatarGalleryModal";
 
 export { useSelectedFilterIdsQuery } from "./application/queries/useCampaignOptions";
+export { useContactDealsTabController } from "./hooks/useContactDealsTabController";

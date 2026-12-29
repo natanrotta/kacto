@@ -563,3 +563,35 @@ export interface ScheduledMessageTimeInvalidDetails {
 export interface ScheduledMessageLimitDetails {
   max: number;
 }
+
+export interface AccountScheduledMessageDTO extends ScheduledMessageDTO {
+  chatName: string | null;
+  deviceName: string;
+  channel: DeviceType;
+}
+
+export const QUICK_TEXT_LIMITS = {
+  title: 100,
+  shortcut: 40,
+  body: 4096,
+} as const;
+export const QUICK_TEXT_SHORTCUT = /^[\p{L}\p{N}_-]+$/u;
+export interface QuickTextInputDTO {
+  title: string;
+  shortcut: string;
+  body: string;
+}
+export interface QuickTextDTO extends QuickTextInputDTO {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const CHAT_NOTE_MAX_LENGTH = 4096;
+export interface ChatNoteDTO {
+  id: string;
+  chatId: string;
+  authorName: string | null;
+  createdAt: string;
+  body: string;
+}

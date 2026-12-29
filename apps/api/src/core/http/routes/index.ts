@@ -96,7 +96,14 @@ router.use(
   requireFeature("SCHEDULED_MESSAGES"),
 );
 router.use(
-  ["/chats", "/media", "/devices/:id/chats", "/devices/:id/messages"],
+  [
+    "/quick-texts",
+    "/scheduled-messages",
+    "/chats",
+    "/media",
+    "/devices/:id/chats",
+    "/devices/:id/messages",
+  ],
   requireFeature("INBOX"),
 );
 router.use(

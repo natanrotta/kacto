@@ -22,7 +22,9 @@ const listCommit = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/conversations/components/ChatListView", async (load) => {
   const { Profiler } = await import("react");
   const { ChatListView } =
-    await load<typeof import("@/modules/conversations/components/ChatListView")>();
+    await load<
+      typeof import("@/modules/conversations/components/ChatListView")
+    >();
   return {
     ChatListView: (props: React.ComponentProps<typeof ChatListView>) => (
       <Profiler id="chat-list" onRender={listCommit}>
@@ -37,10 +39,12 @@ const repositories = vi.hoisted(() => ({
     listInbox: vi.fn(),
     listInboxAssignees: vi.fn(),
     findInboxChats: vi.fn(),
+    listNotes: vi.fn(),
     listMessages: vi.fn(),
     startChat: vi.fn(),
   },
   devices: { list: vi.fn() },
+  scheduledMessages: { listAccount: vi.fn(), list: vi.fn(), cancel: vi.fn() },
   agents: { list: vi.fn() },
   messaging: { send: vi.fn(), getSent: vi.fn() },
 }));
@@ -102,6 +106,11 @@ const thread = () => screen.findByRole("log");
 
 beforeEach(() => {
   vi.resetAllMocks();
+  conversations.listNotes.mockResolvedValue({
+    items: [],
+    meta: { nextCursor: null },
+  });
+  repositories.scheduledMessages.list.mockResolvedValue([]);
   repositories.agents.list.mockResolvedValue([]);
   conversations.listInboxAssignees.mockResolvedValue({
     userId: "7d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e",
@@ -142,6 +151,38 @@ beforeEach(() => {
 });
 
 describe("InboxPage", () => {
+  it("lists the account schedule and returns to the selected chat", async () => {
+    const scheduled = repositories.scheduledMessages;
+    scheduled.listAccount.mockResolvedValue({
+      items: [
+        {
+          id: "sched",
+          chatId: "chat-sales",
+          chatName: "Ana",
+          deviceName: "Vendas",
+          channel: "WHATSAPP",
+          scheduledAt: "2027-01-01T15:00:00Z",
+          status: "SCHEDULED",
+          body: "Próximo contato",
+          author: { type: "user", id: "u", name: "Maria" },
+        },
+      ],
+      meta: { nextCursor: null },
+    });
+    renderInbox();
+    await row("Vendas");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Configurações do atendimento" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Mensagens agendadas/ }),
+    );
+    expect(await screen.findByText("Próximo contato")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Ana" }));
+    expect(await thread()).toBeVisible();
+    expect(screen.queryByText("Próximo contato")).toBeNull();
+  });
+
   it("starts with every chat of every device, each with its channel and device", async () => {
     renderInbox();
     expect(

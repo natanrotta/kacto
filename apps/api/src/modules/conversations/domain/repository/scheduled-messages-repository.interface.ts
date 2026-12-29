@@ -68,6 +68,18 @@ export interface IScheduledMessagesRepository {
   findById(accountId: string, id: string): Promise<ScheduledMessage | null>;
   /** The SCHEDULED and FAILED ones of a chat, the earliest first. */
   openSummary(accountId: string, chatId: string): Promise<OpenSummary>;
+  listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    window: ScheduleWindow,
+  ): Promise<
+    {
+      message: ScheduledMessage;
+      chatName: string | null;
+      channel: import("@kacto/shared-types").DeviceType;
+      deviceName: string;
+    }[]
+  >;
   listOpenByChat(
     accountId: string,
     chatId: string,

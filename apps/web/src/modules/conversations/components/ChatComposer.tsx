@@ -1,3 +1,4 @@
+import { QuickTextSuggestions } from "./QuickTextSuggestions";
 import {
   Box,
   chakra,
@@ -9,6 +10,9 @@ import {
 
 import {
   FiArrowUp,
+  FiEdit2,
+  FiCheck,
+  FiLock,
   FiClock,
   FiFileText,
   FiPaperclip,
@@ -47,6 +51,7 @@ export function ChatComposer(props: ChatComposerProps) {
     header,
     t,
     ti,
+    menu,
     fieldRef,
     upload,
     budget,
@@ -60,17 +65,36 @@ export function ChatComposer(props: ChatComposerProps) {
   return (
     <Box
       borderRadius="xl"
-      bg="bg.panel"
+      bg={props.noteMode ? "status.warning.bg" : "bg.panel"}
+      color={props.noteMode ? "chat.text" : undefined}
       boxShadow="0 0 0 1px {colors.border.default}, {shadows.xs}"
       transition="box-shadow 0.2s"
       _focusWithin={{
         boxShadow: "0 0 0 1px {colors.border.focus}, {shadows.xs}",
       }}
       _motionReduce={{ transition: "none" }}
+      position="relative"
       data-cy="chat-composer"
     >
+      <QuickTextSuggestions menu={menu} />
+      {props.noteMode && (
+        <Flex
+          px="3.5"
+          pt="2"
+          gap="2"
+          fontSize="xs"
+          align="center"
+          color="status.warning.fg"
+        >
+          <Icon>
+            <FiLock />
+          </Icon>
+          <strong>{t("notes.title")}</strong>
+          {t("notes.private")}
+        </Flex>
+      )}
       {header}
-      {hasFile || upload.error ? (
+      {!props.noteMode && (hasFile || upload.error) ? (
         <Flex
           align="center"
           gap="2"
@@ -123,10 +147,24 @@ export function ChatComposer(props: ChatComposerProps) {
       ) : null}
       <TextAreaField
         ref={fieldRef}
-        aria-label={t("composer.label")}
+        aria-label={t(props.noteMode ? "notes.title" : "composer.label")}
         placeholder={placeholder}
         value={text}
-        onChange={onTextChange}
+        onChange={(value) => {
+          menu.track(value);
+          onTextChange(value);
+        }}
+        onSelect={(e) => {
+          if (menu.active) menu.track(e.currentTarget.value);
+        }}
+        onBlur={menu.dismiss}
+        aria-autocomplete="list"
+        aria-controls={menu.active ? menu.id : undefined}
+        aria-activedescendant={
+          menu.active && menu.items.length
+            ? menu.id + "-" + menu.selected
+            : undefined
+        }
         onKeyDown={handleKeyDown}
         rows={1}
         autoresize
@@ -188,20 +226,6 @@ export function ChatComposer(props: ChatComposerProps) {
             </Icon>
           </IconButton>
         ) : null}
-        {onSchedule ? (
-          <IconButton
-            variant={"quiet" as "ghost"}
-            size="xs"
-            aria-label={t("composer.schedule")}
-            disabled={isDisabled}
-            onClick={onSchedule}
-            data-cy="composer-schedule"
-          >
-            <Icon boxSize="4">
-              <FiClock />
-            </Icon>
-          </IconButton>
-        ) : null}
         <chakra.span flex="1" />
         {budget ? (
           <chakra.span
@@ -224,19 +248,50 @@ export function ChatComposer(props: ChatComposerProps) {
           color="text.muted"
           me="2"
         >
-          {t("composer.hint")}
+          {t(props.noteMode ? "notes.hint" : "composer.hint")}
         </chakra.span>
+        {props.onToggleNote && (
+          <IconButton
+            size="xs"
+            variant={props.noteMode ? "subtle" : "ghost"}
+            aria-pressed={!!props.noteMode}
+            disabled={isSending}
+            title={t(props.noteMode ? "notes.back" : "notes.new")}
+            aria-label={t(props.noteMode ? "notes.back" : "notes.new")}
+            onClick={props.onToggleNote}
+            data-cy="composer-note"
+          >
+            <Icon boxSize="4">
+              <FiEdit2 />
+            </Icon>
+          </IconButton>
+        )}
+        {onSchedule ? (
+          <IconButton
+            variant={"quiet" as "ghost"}
+            size="xs"
+            aria-label={t("composer.schedule")}
+            disabled={isDisabled}
+            onClick={onSchedule}
+            data-cy="composer-schedule"
+          >
+            <Icon boxSize="4">
+              <FiClock />
+            </Icon>
+          </IconButton>
+        ) : null}
         <IconButton
           size="xs"
           variant={canSend ? "solid" : "subtle"}
-          aria-label={t("composer.send")}
+          aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
+          title={t(props.noteMode ? "notes.save" : "composer.send")}
           disabled={!canSend}
           loading={isSending}
           onClick={() => void send()}
           data-cy="composer-send"
         >
           <Icon boxSize="15px">
-            <FiArrowUp />
+            {props.noteMode ? <FiCheck /> : <FiArrowUp />}
           </Icon>
         </IconButton>
       </Flex>

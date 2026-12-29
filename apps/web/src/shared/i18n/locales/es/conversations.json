@@ -303,5 +303,47 @@
       "time_too_soon": "Programa al menos 5 minutos desde ahora.",
       "time_too_far": "Programa como máximo 90 días desde hoy."
     }
+  },
+  "tools": {
+    "title": "Configuración de atención",
+    "none": "No hay mensajes programados. Usa el reloj junto a Enviar en la conversación.",
+    "soon": "Envío programado",
+    "openSchedule": "Ver programación",
+    "more": "Más opciones",
+    "editContact": "Editar contacto",
+    "details": "Detalles",
+    "pipeline": "Pipeline",
+    "dealDetails": "Datos del negocio"
+  },
+  "quick": {
+    "create": "Nuevo texto rápido",
+    "edit": "Editar texto rápido",
+    "delete": "Eliminar texto rápido",
+    "confirm": "¿Eliminar “{{title}}” para toda la cuenta?",
+    "save": "Guardar",
+    "title": "Título",
+    "shortcut": "Atajo",
+    "body": "Mensaje",
+    "invalid": "Usa letras, números, guiones o guiones bajos.",
+    "duplicate": "Este atajo ya está en uso.",
+    "search": "Buscar por título, atajo o mensaje",
+    "empty": "No hay textos rápidos.",
+    "noMatch": "No se encontraron textos.",
+    "list": "Textos rápidos",
+    "loading": "Buscando…",
+    "error": "No se pudieron cargar los textos.",
+    "long": "Este texto supera el límite del mensaje."
+  },
+  "notes": {
+    "title": "Nota interna",
+    "private": "Visible solo para el equipo",
+    "new": "Añadir nota",
+    "placeholder": "Escribe una nota interna",
+    "save": "Guardar nota",
+    "hint": "Enter para guardar",
+    "back": "Volver al mensaje",
+    "edit": "Editar nota",
+    "remove": "Eliminar nota",
+    "confirm": "¿Eliminar esta nota de la conversación para todo el equipo?"
   }
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { chakra, Flex, Icon, IconButton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ interface ConversationHeaderProps {
    *  Instagram chat with only comments and mentions). */
   messagingWindow: MessagingWindow | null;
   isDetailsOpen: boolean;
+  dealMenu?: ReactNode;
   onToggleDetails: () => void;
   /** Phones show one panel at a time. */
   onBack: () => void;
@@ -34,6 +36,7 @@ export function ConversationHeader({
   device,
   messagingWindow,
   isDetailsOpen,
+  dealMenu,
   onToggleDetails,
   onBack,
 }: ConversationHeaderProps) {
@@ -47,7 +50,10 @@ export function ConversationHeader({
       as="header"
       align="center"
       gap="11px"
-      h="64px"
+      minH="64px"
+      wrap={{ base: "wrap", md: "nowrap" }}
+      rowGap="2"
+      pb={{ base: "2", md: "0" }}
       flexShrink={0}
       px={PAGE_GUTTER_X}
       pt="1"
@@ -75,11 +81,11 @@ export function ConversationHeader({
         isGroup={chat.isGroup}
       />
       {/* The heading holds the button: a button may not hold a heading. */}
-      <chakra.h2 display="flex" minW={0}>
+      <chakra.h2 display="flex" minW={0} flex="1">
         <chakra.button
           type="button"
           onClick={onToggleDetails}
-          aria-haspopup="dialog"
+          aria-expanded={isDetailsOpen}
           data-cy="chat-details-open"
           display="flex"
           flexDirection="column"
@@ -118,11 +124,20 @@ export function ConversationHeader({
           </chakra.span>
         </chakra.button>
       </chakra.h2>
-      <chakra.span flex="1" />
-      <ChatAssigneeMenu chat={chat} />
+      <Flex
+        order={{ base: 1, md: 0 }}
+        w={{ base: "full", md: "auto" }}
+        minW={0}
+        maxW={{ md: "60%" }}
+        justify={{ base: "space-between", md: "flex-end" }}
+        gap="11px"
+      >
+        {dealMenu}
+        <ChatAssigneeMenu chat={chat} />
+      </Flex>
       {messagingWindow ? <WindowIndicator window={messagingWindow} /> : null}
       <IconButton
-        variant={"quiet" as "ghost"}
+        variant={isDetailsOpen ? "subtle" : "ghost"}
         size="sm"
         aria-label={t("details.open")}
         aria-pressed={isDetailsOpen}

@@ -111,6 +111,8 @@ export const DI_TOKENS = {
   DeviceProfileSource: "DeviceProfileSource",
   ConversationsRepository: "ConversationsRepository",
   MessageMediaRepository: "MessageMediaRepository",
+  ChatNotesRepository: "ChatNotesRepository",
+  QuickTextsRepository: "QuickTextsRepository",
   ScheduledMessagesRepository: "ScheduledMessagesRepository",
   /** Asks the queue for the send of a scheduled message, at its time. */
   ScheduledMessageQueue: "ScheduledMessageQueue",

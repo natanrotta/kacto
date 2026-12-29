@@ -1,3 +1,4 @@
+import type { PageQuery } from "@shared/util/created-page";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -34,6 +35,18 @@ export class ScheduledMessageController {
       ok: true,
       data,
     } satisfies ApiSuccessResponse<ScheduledMessageDTO>);
+  }
+
+  async listAccount(req: Request, res: Response) {
+    const data = await container
+      .resolve(ListScheduledMessagesUseCase)
+      .account(
+        req.auth.accountId,
+        req.auth.deviceIds,
+        languageOf(req),
+        req.query as PageQuery,
+      );
+    return res.json({ ok: true, data });
   }
 
   async list(req: Request, res: Response): Promise<Response> {

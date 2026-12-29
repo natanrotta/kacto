@@ -11,6 +11,7 @@ import type { ScheduledMessage } from "@/modules/conversations/domain/entities/S
 
 export interface ScheduledMessagesStripProps {
   chatId: string;
+  floating?: HTMLDivElement | null;
   /** Characters the chat's channel takes, for an edit. */
   maxLength: number;
   /** The composer is blocked: the list is read, not changed. */

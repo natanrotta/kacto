@@ -1,3 +1,5 @@
+import { useChatNotes } from "../application/queries/useChatNotes";
+import { withNotes } from "../utils/timeline";
 import { useQuoteNavigation } from "@/modules/conversations/hooks/useQuoteNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -80,7 +82,7 @@ export function useChatConversationController({
   const sends = useChatSends(chat, thread.messages);
   const { send, retry, discard, keyOf, pending } = sends;
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  // A new modal for each opening: the contact's form starts from it.
+  // A new drawer for each opening: the contact's form starts from it.
   const [detailsOpening, setDetailsOpening] = useState(0);
   const deleteChat = useDeleteChatMutation();
   const chatDelete = useConfirm();
@@ -261,6 +263,30 @@ export function useChatConversationController({
   const seenLabel = seen
     ? t("seen", { time: waitingTime(seen.readAt, now, t) })
     : undefined;
+  const { notes, query: noteQuery } = useChatNotes(chatId);
+  // Only draw the overlap of the two paginated histories. At the top,
+  // advance whichever timeline currently has the newer oldest row.
+  const oldestMessage =
+    thread.hasOlder && entries[0]
+      ? Date.parse(entries[0].message.sentAt)
+      : -Infinity;
+  const oldestNote =
+    noteQuery.hasNextPage && notes[0]
+      ? Date.parse(notes[0].createdAt)
+      : -Infinity;
+  const lines = useMemo(
+    () => withNotes(entries, notes, Math.max(oldestMessage, oldestNote)),
+    [entries, notes, oldestMessage, oldestNote],
+  );
+  const loadNotes = oldestNote > oldestMessage;
+  const history = {
+    hasOlder: thread.hasOlder || noteQuery.hasNextPage,
+    isLoadingOlder: thread.isLoadingOlder || noteQuery.isFetchingNextPage,
+    isOlderError: thread.isOlderError || noteQuery.isFetchNextPageError,
+    loadOlder: loadNotes
+      ? () => void noteQuery.fetchNextPage({ cancelRefetch: false })
+      : thread.loadOlder,
+  };
   const peerName = chatTitle(chat, t);
 
   const handleSend = useCallback(
@@ -318,7 +344,9 @@ export function useChatConversationController({
     highlight,
     handleOpenQuote,
     handleReached,
-    entries,
+    entries: lines,
+    history,
+    onNoteSaved: () => setSentCount((count) => count + 1),
     seen,
     seenLabel,
     peerName,

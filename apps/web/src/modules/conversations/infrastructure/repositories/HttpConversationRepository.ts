@@ -1,3 +1,4 @@
+import type { ChatNoteDTO, CursorPage as NotesPage } from "@kacto/shared-types";
 import { pageHeaders, cursorPage } from "@/core/http/page";
 import {
   type AssigneeResponseDTO,
@@ -71,6 +72,27 @@ const META_PREFIX = {
 
 // The reads are POSTs, so no number or searched text ends up in a URL.
 export class HttpConversationRepository implements ConversationRepository {
+  listNotes(chatId: string, cursor: string | null, signal: AbortSignal) {
+    return httpClient.get<never, NotesPage<ChatNoteDTO>>(
+      `/chats/${chatId}/notes`,
+      { params: cursor ? { cursor } : {}, signal },
+    );
+  }
+  saveNote(chatId: string, body: string, id?: string) {
+    return id
+      ? httpClient.put<never, ChatNoteDTO, { body: string }>(
+          `/chats/${chatId}/notes/${id}`,
+          { body },
+        )
+      : httpClient.post<never, ChatNoteDTO, { body: string }>(
+          `/chats/${chatId}/notes`,
+          { body },
+        );
+  }
+  async removeNote(chatId: string, id: string) {
+    await httpClient.delete(`/chats/${chatId}/notes/${id}`);
+  }
+
   async listInboxAssignees(
     signal?: AbortSignal,
     params?: { kind?: "user" | "agent"; id?: string; cursor?: string },

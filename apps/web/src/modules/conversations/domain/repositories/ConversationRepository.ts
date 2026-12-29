@@ -1,3 +1,4 @@
+import type { ChatNoteDTO, CursorPage as NotesPage } from "@kacto/shared-types";
 import type { InboxAssigneesDTO } from "@kacto/shared-types";
 import type {
   Chat,
@@ -15,6 +16,13 @@ import type {
 } from "@/modules/conversations/domain/entities/Conversation";
 
 export interface ConversationRepository {
+  listNotes(
+    chatId: string,
+    cursor: string | null,
+    signal: AbortSignal,
+  ): Promise<NotesPage<ChatNoteDTO>>;
+  saveNote(chatId: string, body: string, id?: string): Promise<ChatNoteDTO>;
+  removeNote(chatId: string, id: string): Promise<void>;
   listInboxAssignees(
     signal?: AbortSignal,
     params?: { kind?: "user" | "agent"; id?: string; cursor?: string },

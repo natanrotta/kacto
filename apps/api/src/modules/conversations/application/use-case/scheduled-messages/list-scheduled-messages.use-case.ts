@@ -5,7 +5,11 @@ import {
   decodeCursor,
   encodeCursor,
 } from "@shared/util/page-cursor";
-import type { PageQuery } from "@shared/util/created-page";
+import type {
+  AccountScheduledMessageDTO,
+  CursorPage,
+} from "@kacto/shared-types";
+import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { PAGE_SIZE, type ScheduledMessagesPage } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { failureTextIn } from "@modules/conversations/application/service/scheduled-message-errors";
@@ -22,6 +26,30 @@ export class ListScheduledMessagesUseCase {
     @inject(DI_TOKENS.ScheduledMessagesRepository)
     private readonly scheduled: IScheduledMessagesRepository,
   ) {}
+
+  async account(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    language: string,
+    query: PageQuery,
+  ): Promise<CursorPage<AccountScheduledMessageDTO>> {
+    const page = createdPage("account-scheduled", accountId, query);
+    const { before, take } = page.window;
+    const rows = await this.scheduled.listOpenByAccount(accountId, deviceIds, {
+      take,
+      ...(before && { after: before }),
+    });
+    const errorText = failureTextIn(language);
+    const items = rows.slice(0, page.limit).map(({ message, ...chat }) => ({
+      ...message.toJSON(errorText),
+      ...chat,
+    }));
+    return page.result(
+      items,
+      rows.length > page.limit,
+      (item) => item.scheduledAt,
+    );
+  }
 
   async execute(
     accountId: string,

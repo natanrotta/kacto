@@ -303,5 +303,47 @@
       "time_too_soon": "Agende para daqui a pelo menos 5 minutos.",
       "time_too_far": "Agende para no máximo 90 dias a partir de hoje."
     }
+  },
+  "tools": {
+    "title": "Configurações do atendimento",
+    "none": "Nenhuma mensagem agendada. Use o relógio ao lado de enviar na conversa.",
+    "soon": "Envio agendado",
+    "openSchedule": "Ver agendamento",
+    "more": "Mais opções",
+    "editContact": "Editar contato",
+    "details": "Detalhes",
+    "pipeline": "Pipeline",
+    "dealDetails": "Dados do negócio"
+  },
+  "quick": {
+    "create": "Novo texto rápido",
+    "edit": "Editar texto rápido",
+    "delete": "Excluir texto rápido",
+    "confirm": "Excluir “{{title}}” para toda a conta?",
+    "save": "Salvar",
+    "title": "Título",
+    "shortcut": "Atalho",
+    "body": "Mensagem",
+    "invalid": "Use letras, números, hífen ou sublinhado.",
+    "duplicate": "Este atalho já está em uso.",
+    "search": "Buscar por título, atalho ou mensagem",
+    "empty": "Nenhum texto rápido cadastrado.",
+    "noMatch": "Nenhum texto encontrado.",
+    "list": "Textos rápidos",
+    "loading": "Buscando textos…",
+    "error": "Não foi possível carregar os textos.",
+    "long": "O texto excede o limite da mensagem."
+  },
+  "notes": {
+    "title": "Nota interna",
+    "private": "Visível apenas para a equipe",
+    "new": "Adicionar nota",
+    "placeholder": "Escreva uma nota interna",
+    "save": "Salvar nota",
+    "hint": "Enter para salvar",
+    "back": "Voltar à mensagem",
+    "edit": "Editar nota",
+    "remove": "Excluir nota",
+    "confirm": "Excluir esta nota da conversa para toda a equipe?"
   }
 }

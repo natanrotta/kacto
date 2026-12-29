@@ -18,6 +18,27 @@ describe("ListScheduledMessagesUseCase", () => {
     sut = new ListScheduledMessagesUseCase(scheduled);
   });
 
+  it("pages open messages across chats within the seat and account", async () => {
+    for (const id of ["a", "b"])
+      scheduled.add({
+        id,
+        chatId: id,
+        deviceId: "allowed",
+        scheduledAt: at(10),
+      });
+    scheduled.add({ deviceId: "allowed", accountId: "another" });
+    scheduled.add({ deviceId: "hidden" });
+    scheduled.add({ deviceId: "allowed", status: "CANCELED" });
+    const first = await sut.account("account-1", ["allowed"], "en", {
+      limit: 1,
+    });
+    expect(first.items.map((x) => x.id)).toEqual(["a"]);
+    const next = await sut.account("account-1", ["allowed"], "en", {
+      cursor: first.meta.nextCursor!,
+    });
+    expect(next.items.map((x) => x.id)).toEqual(["b"]);
+    expect((await sut.account("account-1", [], "en", {})).items).toEqual([]);
+  });
   it("lists what waits and what failed of the chat, the earliest first", async () => {
     scheduled.add({ id: "late", chatId: "c1", scheduledAt: at(15) });
     scheduled.add({

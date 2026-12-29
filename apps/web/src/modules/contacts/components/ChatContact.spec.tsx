@@ -47,8 +47,10 @@ describe("ChatContact", () => {
     contacts.get.mockResolvedValue(makeContact({ name: "Ana Souza" }));
     open("c1");
 
-    expect(await screen.findByLabelText(/^Nome/)).toHaveValue("Ana Souza");
-    const dialog = screen.getByRole("dialog", { name: "Contato do chat" });
+    expect(await screen.findByText("Ana Souza")).toBeVisible();
+    const dialog = screen.getByRole("complementary", {
+      name: "Contato do chat",
+    });
     expect(contacts.get).toHaveBeenCalledWith("c1", expect.anything());
     await userEvent.click(
       within(dialog).getByRole("tab", { name: "Conversa" }),
@@ -64,6 +66,9 @@ describe("ChatContact", () => {
     contacts.update.mockResolvedValue(makeContact({ name: "Ana Paula" }));
     open("c1");
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Editar contato" }),
+    );
     const name = await screen.findByLabelText(/^Nome/);
     await userEvent.clear(name);
     await userEvent.type(name, "Ana Paula");
@@ -80,7 +85,7 @@ describe("ChatContact", () => {
   it("shows only the conversation for a chat with no contact", async () => {
     open(null);
     expect(
-      await screen.findByRole("dialog", { name: "Contato do chat" }),
+      await screen.findByRole("complementary", { name: "Contato do chat" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Canal e janela")).toBeInTheDocument();
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();

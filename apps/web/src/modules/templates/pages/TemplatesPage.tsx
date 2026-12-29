@@ -56,7 +56,9 @@ import { useTemplatesPageController } from "@/modules/templates/hooks/useTemplat
  * the template with its preview; "Novo modelo" opens Meta's manager, where
  * templates are made.
  */
-export function TemplatesPage() {
+export function TemplatesPage({
+  embedded = false,
+}: { embedded?: boolean } = {}) {
   const {
     t,
     i18n,
@@ -94,7 +96,7 @@ export function TemplatesPage() {
     clearFilters,
     handleOpen,
     handleNewTemplate,
-  } = useTemplatesPageController();
+  } = useTemplatesPageController(embedded);
 
   const deviceOptions = useMemo(
     () => [

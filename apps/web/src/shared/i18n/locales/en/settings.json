@@ -54,6 +54,16 @@
         "label": "Webhooks",
         "hint": "Events for your system",
         "description": "Choose which events to send to each URL and track delivery."
+      },
+      "quick-texts": {
+        "label": "Quick texts",
+        "hint": "Reply shortcuts",
+        "description": "Type / in a conversation to insert a saved account reply."
+      },
+      "scheduled-messages": {
+        "label": "Scheduled messages",
+        "hint": "Upcoming sends",
+        "description": "Review, edit or cancel pending messages and check failed sends."
       }
     }
   },

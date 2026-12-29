@@ -54,6 +54,16 @@
         "label": "Webhooks",
         "hint": "Eventos para tu sistema",
         "description": "Elige qué eventos enviar a cada URL y supervisa las entregas."
+      },
+      "quick-texts": {
+        "label": "Textos rápidos",
+        "hint": "Atajos de respuesta",
+        "description": "Escribe / en la conversación para insertar una respuesta guardada de la cuenta."
+      },
+      "scheduled-messages": {
+        "label": "Mensajes programados",
+        "hint": "Próximos envíos",
+        "description": "Revisa, edita o cancela mensajes pendientes y consulta los envíos fallidos."
       }
     }
   },

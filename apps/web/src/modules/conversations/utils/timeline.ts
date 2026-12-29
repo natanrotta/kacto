@@ -1,3 +1,4 @@
+import type { ChatNoteDTO } from "@kacto/shared-types";
 import type { ChatMessage } from "@/modules/conversations/domain/entities/Conversation";
 import { dayKey } from "@/modules/conversations/utils/chatDates";
 import type { PendingSend } from "@/modules/conversations/utils/pendingSend";
@@ -63,4 +64,42 @@ export function buildTimeline(
       }),
     };
   });
+}
+
+export type TimelineItem =
+  TimelineEntry | { key: string; note: ChatNoteDTO; startsDay: boolean };
+export function withNotes(
+  entries: TimelineEntry[],
+  notes: ChatNoteDTO[],
+  from: number,
+): TimelineItem[] {
+  if (!notes.length) return entries;
+  const result: TimelineItem[] = [];
+  let i = 0;
+  let day: number | undefined;
+  const insert = (before: number) => {
+    while (i < notes.length && Date.parse(notes[i]!.createdAt) <= before) {
+      const note = notes[i++]!;
+      if (Date.parse(note.createdAt) < from) continue;
+      const next = dayKey(note.createdAt);
+      result.push({ key: "note:" + note.id, note, startsDay: day !== next });
+      day = next;
+    }
+  };
+  for (const entry of entries) {
+    const at = Date.parse(entry.message.sentAt);
+    if (at < from) continue;
+    insert(at);
+    const previous = result[result.length - 1];
+    const next = dayKey(entry.message.sentAt);
+    const afterNote = !previous || "note" in previous;
+    result.push({
+      ...entry,
+      startsDay: day !== next,
+      isFirst: afterNote || entry.isFirst,
+    });
+    day = next;
+  }
+  insert(Infinity);
+  return result;
 }

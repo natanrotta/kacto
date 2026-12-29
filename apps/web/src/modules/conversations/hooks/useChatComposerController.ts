@@ -1,3 +1,4 @@
+import { useQuickTextSuggestions } from "./useQuickTextSuggestions";
 import {
   useCallback,
   useEffect,
@@ -33,6 +34,8 @@ export interface ChatComposerProps {
   onChooseTemplate?: () => void;
   /** The clock: schedules a message for later, starting from the draft. */
   onSchedule?: () => void;
+  onToggleNote?: () => void;
+  noteMode?: boolean;
   /** How much of the channel's limit the text uses, when it counts it
    *  (Instagram counts bytes, and characters in a public answer). */
   budgetOf?: (text: string) => TextBudget;
@@ -66,6 +69,7 @@ export function useChatComposerController({
   const { t } = useTranslation("conversations");
   const { t: ti } = useTranslation("instagram");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const menu = useQuickTextSuggestions(fieldRef, text, onTextChange, maxLength);
   const noFileChange = useCallback(() => undefined, []);
   const upload = useChannelFile(null, channel, noFileChange);
 
@@ -107,6 +111,7 @@ export function useChatComposerController({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (menu.handleKey(event)) return;
     // Enter also confirms a word in some keyboards (IME): that is not a send.
     if (
       event.key !== "Enter" ||
@@ -142,6 +147,7 @@ export function useChatComposerController({
     header,
     t,
     ti,
+    menu,
     fieldRef,
     upload,
     budget,

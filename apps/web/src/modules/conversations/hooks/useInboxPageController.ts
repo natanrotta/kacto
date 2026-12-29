@@ -73,7 +73,15 @@ export function useInboxPageController() {
   }, []);
   const now = clock + inbox.clockOffset;
 
-  const handleOpen = useCallback((chat: Chat) => openChat(chat.id), [openChat]);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const showChat = useCallback(
+    (id: string) => {
+      setToolsOpen(false);
+      openChat(id);
+    },
+    [openChat],
+  );
+  const handleOpen = useCallback((chat: Chat) => showChat(chat.id), [showChat]);
   const [isNewChatOpen, setNewChatOpen] = useState(false);
 
   // The list a filter brings starts at its top, with the keyboard on nothing:
@@ -137,6 +145,9 @@ export function useInboxPageController() {
     openDevice,
     openChatNow,
     now,
+    toolsOpen,
+    setToolsOpen,
+    showChat,
     handleOpen,
     isNewChatOpen,
     setNewChatOpen,

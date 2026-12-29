@@ -2,11 +2,12 @@ import { Request, Response } from "express";
 import { ScheduledMessageController } from "./scheduled-message.controller";
 
 const mockExecute = vi.fn();
+const mockAccount = vi.fn();
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
   container: {
-    resolve: vi.fn(() => ({ execute: mockExecute })),
+    resolve: vi.fn(() => ({ execute: mockExecute, account: mockAccount })),
   },
 }));
 
@@ -49,6 +50,17 @@ describe("ScheduledMessageController", () => {
     );
     expect(status).toHaveBeenCalledWith(201);
     expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "s1" } });
+  });
+
+  it("passes device visibility and the cursor to the account listing", async () => {
+    const query = { cursor: "next" };
+    const { req, res, json } = mockReqRes({ query });
+    req.auth.deviceIds = ["d1"];
+    const data = { items: [], meta: { nextCursor: null } };
+    mockAccount.mockResolvedValue(data);
+    await controller.listAccount(req, res);
+    expect(mockAccount).toHaveBeenCalledWith("acc-1", ["d1"], "en", query);
+    expect(json).toHaveBeenCalledWith({ ok: true, data });
   });
 
   it("list is scoped to the session's account, in the request's language", async () => {

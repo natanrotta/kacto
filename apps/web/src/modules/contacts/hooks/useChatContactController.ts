@@ -4,7 +4,16 @@ import { useTranslation } from "react-i18next";
 import { useContactQuery } from "@/modules/contacts/application/queries/useContacts";
 import { useTagsQuery } from "@/modules/contacts/application/queries/useTags";
 
+import type {
+  Contact,
+  TagWithCount,
+} from "@/modules/contacts/domain/entities/Contact";
 export interface ChatContactProps {
+  renderDeals?: (props: {
+    contact: Contact;
+    tags: TagWithCount[];
+    areTagsLoaded: boolean;
+  }) => ReactNode;
   /** The contact the chat is with; `null` for a group, or a person not
    *  linked to one yet. */
   contactId: string | null;

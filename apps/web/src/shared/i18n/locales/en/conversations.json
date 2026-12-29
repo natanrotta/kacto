@@ -303,5 +303,47 @@
       "time_too_soon": "Schedule at least 5 minutes from now.",
       "time_too_far": "Schedule at most 90 days from today."
     }
+  },
+  "tools": {
+    "title": "Inbox settings",
+    "none": "No scheduled messages. Use the clock next to Send in a conversation.",
+    "soon": "Scheduled send",
+    "openSchedule": "View schedule",
+    "more": "More options",
+    "editContact": "Edit contact",
+    "details": "Details",
+    "pipeline": "Pipeline",
+    "dealDetails": "Deal details"
+  },
+  "quick": {
+    "create": "New quick text",
+    "edit": "Edit quick text",
+    "delete": "Delete quick text",
+    "confirm": "Delete “{{title}}” for the entire account?",
+    "save": "Save",
+    "title": "Title",
+    "shortcut": "Shortcut",
+    "body": "Message",
+    "invalid": "Use letters, numbers, hyphens or underscores.",
+    "duplicate": "This shortcut is already in use.",
+    "search": "Search by title, shortcut or message",
+    "empty": "No quick texts yet.",
+    "noMatch": "No matching texts.",
+    "list": "Quick texts",
+    "loading": "Searching…",
+    "error": "Could not load quick texts.",
+    "long": "This text exceeds the message limit."
+  },
+  "notes": {
+    "title": "Internal note",
+    "private": "Only visible to the team",
+    "new": "Add note",
+    "placeholder": "Write an internal note",
+    "save": "Save note",
+    "hint": "Enter to save",
+    "back": "Back to message",
+    "edit": "Edit note",
+    "remove": "Delete note",
+    "confirm": "Delete this note from the conversation for the whole team?"
   }
 }

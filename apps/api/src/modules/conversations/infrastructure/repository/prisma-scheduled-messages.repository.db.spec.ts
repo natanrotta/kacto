@@ -77,6 +77,25 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       orderBy: { created_at: "asc" },
     });
 
+  it("shows the destination only to permitted accounts and channels", async () => {
+    const saved = await create();
+    const window = { take: 20 };
+    const [row] = await sut.listOpenByAccount(
+      device.accountId,
+      [device.deviceId],
+      window,
+    );
+    expect(row?.message.id).toBe(saved.id);
+    expect(row?.channel).toBe("WHATSAPP");
+    expect(row?.deviceName).toBeTruthy();
+    expect(await sut.listOpenByAccount(device.accountId, [], window)).toEqual(
+      [],
+    );
+    expect(
+      await sut.listOpenByAccount(randomUUID(), undefined, window),
+    ).toEqual([]);
+  });
+
   it("returns chats to the queue and requires manual action on removed authors' schedules", async () => {
     const saved = await create();
     await prisma.chat.update({
@@ -403,6 +422,45 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
         prisma.scheduled_message.update({ where: { id }, data: values });
       await expect(write({ created_by_user_id: userId })).rejects.toThrow();
       await expect(write({ created_by_agent_id: null })).rejects.toThrow();
+    });
+
+    it("caches empty replies for five minutes and invalidates on schedule changes and send", async () => {
+      const cache = () =>
+        prisma.scheduled_reply_cache.findUniqueOrThrow({
+          where: { chat_id: chatId },
+        });
+      await says("chat.message_received");
+      const first = await cache();
+      expect(first.empty_until!.getTime() - Date.now()).toBeGreaterThan(280000);
+      await says("chat.message_received");
+      expect(await cache()).toEqual(first);
+      await prisma.scheduled_reply_cache.update({
+        where: { chat_id: chatId },
+        data: { empty_until: NOW },
+      });
+      await says("chat.message_received");
+      expect((await cache()).empty_until!.getTime()).toBeGreaterThan(
+        Date.now(),
+      );
+      const mine = await own();
+      expect((await cache()).empty_until).toBeNull();
+      await says("chat.message_received");
+      expect((await row(mine.id)).status).toBe("CANCELED");
+      const kept = await own(false);
+      await says("chat.message_received");
+      await sut.update(
+        device.accountId,
+        kept.id,
+        { cancelOnReply: true },
+        20,
+        NOW,
+      );
+      expect((await cache()).empty_until).toBeNull();
+      await sut.claimDueInternal(kept.id, AT, NOW);
+      await says("chat.message_received");
+      expect((await cache()).empty_until).not.toBeNull();
+      await sut.settleInternal(kept.id, { status: "SENT", messageId: "m1" });
+      expect((await cache()).empty_until).toBeNull();
     });
 
     it("is called off by the answer of the person, and tells it", async () => {

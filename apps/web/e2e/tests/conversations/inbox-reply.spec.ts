@@ -1,3 +1,5 @@
+import type { PipelineDetailDTO } from "@kacto/shared-types";
+import { apiClient } from "../../fixtures/api-client";
 import {
   checkRouteBudget,
   reportSample,
@@ -79,6 +81,219 @@ test.describe("Inbox Reply", () => {
 
   test.beforeEach(({ page }) => {
     inboxPage = new InboxPage(page);
+  });
+
+  test("creates an account shortcut and inserts it without sending", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED");
+    await inboxPage.goto();
+    const suffix = Date.now().toString();
+    await page.getByTestId("inbox-tools").click();
+    const panel = page.getByTestId("inbox-tools-panel");
+    await expect(
+      panel.getByTestId("inbox-tool-scheduled-messages"),
+    ).toBeVisible();
+    await panel.getByTestId("inbox-tool-quick-texts").click();
+    await panel
+      .getByRole("button", { name: /novo texto rápido|new quick text/i })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByRole("textbox", { name: /título|title/i })
+      .fill("Boas-vindas");
+    await dialog
+      .getByRole("textbox", { name: /atalho|shortcut/i })
+      .fill("saudação" + suffix);
+    await dialog
+      .getByRole("textbox", { name: /mensagem|message/i })
+      .fill("Como posso ajudar?");
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/quick-texts") &&
+        response.status() === 201,
+    );
+    await dialog.getByRole("button", { name: /salvar|save/i }).click();
+    const {
+      data: { id },
+    } = await (await created).json();
+    try {
+      await expect(panel.getByText("/saudação" + suffix)).toBeVisible();
+      await inboxPage.openChat(CHAT.name);
+      await expect(panel).toBeHidden();
+      await inboxPage.replyInput.fill("Oi! /saudacao" + suffix);
+      await expect(
+        page.getByRole("option", { name: /Boas-vindas/ }),
+      ).toBeVisible();
+      await inboxPage.replyInput.press("Enter");
+      await expect(inboxPage.replyInput).toHaveValue("Oi! Como posso ajudar? ");
+      await page.getByTestId("inbox-tools").click();
+      await panel.getByTestId("inbox-tool-scheduled-messages").click();
+      await expect(
+        panel.getByRole("heading", {
+          name: /mensagens agendadas|scheduled messages/i,
+        }),
+      ).toBeVisible();
+      await inboxPage.openChat(CHAT.name);
+      await expect(inboxPage.replyInput).toHaveValue("Oi! Como posso ajudar? ");
+      await page.getByTestId("composer-schedule").click();
+      await expect(page.getByTestId("schedule-message-body")).toHaveValue(
+        "Oi! Como posso ajudar? ",
+      );
+    } finally {
+      await apiClient.delete("/quick-texts/" + id);
+    }
+  });
+
+  test("keeps notes private and jumps to a schedule in the next hour", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED");
+    const notes: {
+      id: string;
+      chatId: string;
+      authorName: string;
+      createdAt: string;
+      body: string;
+    }[] = [];
+    const url = "**/api/chats/" + CHAT.id;
+    await page.route(url + "/notes**", (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (method === "POST")
+        notes.push({
+          id: "n1",
+          chatId: CHAT.id,
+          authorName: "Ana",
+          createdAt: new Date().toISOString(),
+          body: request.postDataJSON().body,
+        });
+      if (method === "PUT") notes[0]!.body = request.postDataJSON().body;
+      if (method === "DELETE") {
+        notes.pop();
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill({
+        json: {
+          ok: true,
+          data:
+            method === "GET"
+              ? { items: notes, meta: { nextCursor: null } }
+              : notes[0],
+        },
+      });
+    });
+    const scheduled = {
+      id: "s1",
+      chatId: CHAT.id,
+      status: "SCHEDULED",
+      author: { type: "user", name: "Ana", id: "u" },
+      body: "Lembrete",
+      scheduledAt: new Date(Date.now() + 1800000).toISOString(),
+    };
+    await page.route(url + "/scheduled-messages**", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: { items: [scheduled], meta: { nextCursor: null } },
+        },
+      }),
+    );
+    await inboxPage.goto();
+    await inboxPage.openChat(CHAT.name);
+    await page.getByTestId("upcoming-schedule").click();
+    await expect(page.getByTestId("scheduled-message")).toBeFocused();
+    await page.getByTestId("scheduled-messages-toggle").click();
+    await inboxPage.replyInput.fill("Rascunho");
+    await page.getByTestId("composer-note").click();
+    const field = page.getByRole("textbox", { name: "Nota interna" });
+    await field.fill("Só para a equipe");
+    await field.press("Enter");
+    const note = page.getByTestId("chat-note");
+    await expect(note).toContainText("Só para a equipe");
+    await expect(inboxPage.replyInput).toHaveValue("Rascunho");
+    await note.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("Novo texto");
+    await dialog.getByRole("button", { name: "Salvar nota" }).click();
+    await expect(note).toContainText("Novo texto");
+    await note.click();
+    await dialog.getByRole("button", { name: "Excluir nota" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Excluir nota" })
+      .click();
+    await expect(note).toHaveCount(0);
+    await expect(inboxPage.replyInput).toHaveValue("Rascunho");
+  });
+
+  test("changes the selected deal stage in the integrated contact panel", async ({
+    page,
+  }) => {
+    const suffix = Date.now();
+    const { id: contactId } = await apiClient.post<{ id: string }>(
+      "/contacts",
+      { name: CHAT.name, email: "chat" + suffix + "@example.com" },
+    );
+    const paths: string[] = [];
+    try {
+      for (const name of ["Anterior", "Recente"]) {
+        const { pipeline } = await apiClient.post<PipelineDetailDTO>(
+          "/pipeline/pipelines",
+          { name: name + " " + suffix },
+        );
+        const path = "/pipeline/pipelines/" + pipeline.id;
+        paths.push(path);
+        const { stages } = await apiClient.put<PipelineDetailDTO>(
+          path + "/stages",
+          { stages: [{ name: "Proposta", color: "blue" }] },
+        );
+        await apiClient.post(path + "/deals", {
+          contactId,
+          stageId: stages[0].id,
+        });
+      }
+      await mockInbox(page, "CONNECTED");
+      await page.route("**/api/chats/list", (route) =>
+        route.fulfill({
+          json: {
+            ok: true,
+            data: createMockInboxPage([{ ...CHAT, contactId }]),
+          },
+        }),
+      );
+      await inboxPage.goto();
+      await inboxPage.openChat(CHAT.name);
+      await page.getByTestId("chat-details-open").click();
+      const drawer = page.getByTestId("chat-crm");
+      const header = page.getByTestId("header-deal");
+      await expect(header).toContainText("Recente");
+      const assignee = page.getByTestId("chat-assignee");
+      await expect(assignee).toBeVisible();
+      await expect(header).toHaveCSS(
+        "height",
+        await assignee.evaluate((el) => getComputedStyle(el).height),
+      );
+      await expect(inboxPage.replyInput).toBeEditable();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(drawer.getByRole("tab", { name: "Negócios" })).toBeVisible();
+      await drawer.getByRole("tab", { name: "Negócios" }).click();
+      const choice = drawer.getByRole("combobox", { name: "Negócios" });
+      await expect(choice).toContainText("Recente");
+      await expect(drawer.getByTestId("chat-deal-editor")).toBeVisible();
+      await header.click();
+      await page.getByRole("menuitemradio", { name: /Anterior/ }).click();
+      await expect(choice).toContainText("Anterior");
+      await drawer.getByRole("combobox", { name: "Etapa" }).click();
+      await page.getByRole("option", { name: "Proposta" }).click();
+      await drawer.getByRole("button", { name: "Salvar" }).click();
+      await expect(choice).toContainText(/Anterior.*Proposta/);
+      await expect(header).toContainText("Proposta");
+      await expect(page).toHaveURL(/inbox/);
+    } finally {
+      await apiClient.delete("/contacts/" + contactId);
+      for (const path of paths) await apiClient.delete(path);
+    }
   });
 
   test("keeps the DOM bounded with 1000 chats and messages", async ({

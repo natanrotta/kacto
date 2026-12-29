@@ -18,6 +18,7 @@ import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
   conversations: {
+    listNotes: vi.fn(),
     listMessages: vi.fn(),
     findMessage: vi.fn(),
     markRead: vi.fn(),
@@ -79,6 +80,10 @@ const field = () => screen.getByRole("textbox", { name: "Mensagem" });
 
 beforeEach(() => {
   vi.resetAllMocks();
+  conversations.listNotes.mockResolvedValue({
+    items: [],
+    meta: { nextCursor: null },
+  });
   repositories.agents.list.mockResolvedValue([]);
   conversations.markRead.mockResolvedValue({ read: 1 });
   conversations.findInboxChats.mockResolvedValue([]);
@@ -277,7 +282,9 @@ describe("ChatConversation", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Ver contato e conversa" }),
     );
-    const details = await screen.findByRole("dialog");
+    const details = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
     expect(within(details).getByText("Vendas")).toBeInTheDocument();
     expect(within(details).getByText("Abrir dispositivo")).toBeInTheDocument();
   });
@@ -317,15 +324,19 @@ describe("ChatConversation", () => {
         name: "Ver contato e conversa",
       }),
     );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Editar contato" }),
+    );
     expect(await screen.findByLabelText(/^Nome/)).toHaveValue("Ana Souza");
     expect(repositories.contacts.get).toHaveBeenCalledWith(
       "ct1",
       expect.anything(),
     );
-    const dialog = screen.getByRole("dialog", { name: "Contato do chat" });
-    await waitFor(() =>
-      expect(dialog.contains(document.activeElement)).toBe(true),
-    );
+    const dialog = screen.getByRole("complementary", {
+      name: "Contato do chat",
+    });
+    await userEvent.type(field(), "ainda posso escrever");
+    expect(field()).toHaveValue("ainda posso escrever");
     await userEvent.click(
       within(dialog).getByRole("tab", { name: "Conversa" }),
     );
@@ -460,7 +471,9 @@ describe("ChatConversation", () => {
         await userEvent.click(
           screen.getByRole("button", { name: "Ver contato e conversa" }),
         );
-        const details = await screen.findByRole("dialog");
+        const details = await screen.findByRole("complementary", {
+          name: "Contato do chat",
+        });
         expect(within(details).queryByText("Janela de 24 h")).toBeNull();
       },
     );
@@ -824,12 +837,10 @@ describe("ChatConversation", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "Ver contato e conversa" }),
       );
-      const details = await screen.findByRole("dialog");
-      // It hides the rest of the page a moment after it shows: an ask opened
-      // before that would be hidden with it.
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Voltar" })).toBeNull(),
-      );
+      const details = await screen.findByRole("complementary", {
+        name: "Contato do chat",
+      });
+      expect(screen.getByRole("banner")).toBeVisible();
       await userEvent.click(
         within(details).getByRole("button", { name: "Apagar conversa" }),
       );

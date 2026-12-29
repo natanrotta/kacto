@@ -27,6 +27,7 @@ import { SelectField } from "@/design-system/forms/SelectField";
 import { formatDateTime } from "@/shared/utils/date/date";
 
 interface DealFieldsTabProps {
+  inChat?: boolean;
   deal: DealCard;
   pipelineId: string;
   form: DealDraft;
@@ -48,6 +49,7 @@ interface DealFieldsTabProps {
  * and the read-only facts.
  */
 export function DealFieldsTab({
+  inChat,
   deal,
   pipelineId,
   form,
@@ -65,7 +67,7 @@ export function DealFieldsTab({
 
   return (
     <Stack gap="4">
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+      <SimpleGrid columns={inChat ? 1 : { base: 1, md: 2 }} gap="4">
         <SelectField
           label={t("deals.modal.status")}
           value={form.status}
