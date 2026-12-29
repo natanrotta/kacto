@@ -48,17 +48,20 @@ export async function verifyDashboard({
   for (const [layer, ops] of terminal) {
     // Exercise route-local guards too. Skip parsing, external adapters and
     // controllers. The router and its mounted permission layers stay intact.
-    const guards = layer.route.stack
-      .map((item) => item.handle)
-      .filter(
-        (handle) =>
-          [activeAccount, requireAccountAdmin, requireFieldAccess].includes(
-            handle,
-          ) ||
-          ["sessionGuard", "verificationGuard", "featureGuard"].includes(
-            handle.name,
-          ),
-      );
+    const handlers = layer.route.stack.map((item) => item.handle);
+    // The waitlist has a public IP budget and a strict DTO. Run both
+    // middlewares, stopping before the write to the database.
+    const guards = [...ops].some((op) => op.access === "siteWaitlist")
+      ? handlers.slice(0, -1)
+      : handlers.filter(
+          (handle) =>
+            [activeAccount, requireAccountAdmin, requireFieldAccess].includes(
+              handle,
+            ) ||
+            ["sessionGuard", "verificationGuard", "featureGuard"].includes(
+              handle.name,
+            ),
+        );
     layer.handle = (req, res, next) => {
       let index = 0;
       const step = (error) => {
@@ -72,7 +75,7 @@ export async function verifyDashboard({
   }
   let sequence = 0;
   const limitedUser = "budget";
-  async function request(op, variant) {
+  async function request(op, variant, body = {}, ip = "192.0.2.1") {
     const member = variant === "member" || variant === "empty";
     const features =
       variant === "empty"
@@ -103,13 +106,17 @@ export async function verifyDashboard({
     const path =
       op.template.slice(prefix.length).replace(/:[A-Za-z0-9_]+/g, id) || "/";
     const token = variant === "limited" ? limitedUser : "sample-" + ++sequence;
-    const headers = { "x-account-id": variant === "other" ? "B" : "A" };
+    const headers =
+      op.access === "siteWaitlist"
+        ? {}
+        : { "x-account-id": variant === "other" ? "B" : "A" };
     if (variant !== "anonymous") headers.authorization = "Bearer " + token;
     const req = {
       app: application,
       url: path,
       originalUrl: path,
-      body: {},
+      body,
+      ip,
       headers,
       method: op.method === "ALL" ? "POST" : op.method,
       get: (key) => headers[key.toLowerCase()],
@@ -149,6 +156,28 @@ export async function verifyDashboard({
     });
     return status;
   }
+  const waitlist = operations.filter((op) => op.access === "siteWaitlist");
+  assert.deepEqual(
+    waitlist.map((op) => op.method + " " + op.template),
+    ["POST /api/public/site-leads"],
+  );
+  const [lead] = waitlist;
+  const input = {
+    name: "Test User",
+    email: "waitlist@example.com",
+    phone: "+5548999999999",
+    source: "hero",
+  };
+  assert.equal(await request(lead, "anonymous", input), 200);
+  assert.equal(
+    await request(lead, "anonymous", { ...input, accountId: id }),
+    422,
+  );
+  assert.equal(await request(lead, "anonymous", input), 429);
+  assert.equal(await request(lead, "anonymous", input, "192.0.2.2"), 200);
+  console.log(
+    "Public waitlist accepts anonymous leads, rejects extra fields and limits by IP",
+  );
   const listed = operations.filter((op) => op.access === "account");
   assert.ok(listed.length);
   // Prime the same rate-limit store as the dashboard, with no external Redis.
