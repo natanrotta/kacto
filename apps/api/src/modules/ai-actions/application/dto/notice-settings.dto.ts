@@ -4,7 +4,7 @@ import {
   AI_NOTICE_CODE_LENGTH,
   AI_NOTICE_TYPES,
   AI_NOTICE_WORD_MAX,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const body = z.string().trim().min(1).max(AI_NOTICE_BODY_MAX);
 // Upper case, as the message shows it; an answer is compared without case.

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import { DealNote } from "@modules/pipeline/domain/entity/deal-note.entity";
 import type {
   IDealNotesRepository,

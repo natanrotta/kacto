@@ -1,8 +1,8 @@
-import type { ImportContactKeptField } from "@pingo/shared-types";
+import type { ImportContactKeptField } from "@kacto/shared-types";
 import type {
   ContactImportCountersDTO,
   ContactImportMappingDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { PagePosition } from "@shared/util/page-cursor";
 import type { ContactImport } from "../entity/contact-import.entity";
 

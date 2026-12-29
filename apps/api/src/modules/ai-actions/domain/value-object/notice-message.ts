@@ -5,9 +5,9 @@ import {
   AI_NOTICE_WORD_MAX,
   type AiNoticeBodyIssue,
   type AiNoticeVariable,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-/** `{name}` in a message: what Pingo fills in. */
+/** `{name}` in a message: what Kacto CRM fills in. */
 const VARIABLE = /\{([^{}\s]*)\}/g;
 
 const isVariable = (name: string): name is AiNoticeVariable =>
@@ -21,7 +21,7 @@ export interface NoticeBodyProblem {
 /**
  * What stops an approval message from being saved: a variable the person needs
  * is missing (what is asked, and the two answers), one that does not exist, or
- * the agent's reason before the context Pingo wrote. Empty when it is fine.
+ * the agent's reason before the context Kacto CRM wrote. Empty when it is fine.
  */
 export function noticeBodyProblems(body: string): NoticeBodyProblem[] {
   const used = [...body.matchAll(VARIABLE)].map((match) => match[1] ?? "");
@@ -65,9 +65,9 @@ const LINK =
   /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/\S*)?/gi;
 
 /**
- * The agent's reason as it goes in a message: the only part Pingo did not
+ * The agent's reason as it goes in a message: the only part Kacto CRM did not
  * write. No link (an address the agent was talked into quoting would arrive
- * with Pingo's name on it), no line break or WhatsApp formatting, and short.
+ * with Kacto CRM's name on it), no line break or WhatsApp formatting, and short.
  */
 export function cleanNoticeReason(reason: string | null): string {
   const text = (reason ?? "")

@@ -1,4 +1,4 @@
-import type { CustomFieldValue } from "@pingo/shared-types";
+import type { CustomFieldValue } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { VersionField } from "../entity/custom-field-template.entity";
 import type { CustomValueWrite } from "../value-object/custom-field-value";

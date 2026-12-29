@@ -6,7 +6,7 @@ import type {
   MarketplaceModelDetailDTO,
   MarketplaceModelDTO,
   MarketplacePartDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type MarketplaceModel = MarketplaceModelDTO;
 export type MarketplaceModelDetail = MarketplaceModelDetailDTO;

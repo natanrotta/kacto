@@ -6,9 +6,9 @@ interface PageIconTileProps {
   icon: IconType;
 }
 
-/** The page's glyph on the electric-blue tile before a page title: a vertical
- *  blue gradient with a soft reflection at the top left and a blue glow.
- *  Every page uses the same tile, so the title says which page it is. Now
+/** The page's glyph on the signal green tile before a page title: a vertical
+ *  gradient with a soft reflection at the top left and a green glow.
+ *  The Marketplace uses its own glass tile. Now
  *  and then a streak of light crosses it and the glyph floats a hair; both
  *  stop under reduced motion.
  *  Decorative: the title says it in words. */
@@ -41,7 +41,7 @@ export const PageIconTile = memo(function PageIconTile({
         bgImage:
           "linear-gradient(100deg, transparent, {colors.bg.brand.sheen}, transparent)",
         transform: "translateX(-140%) skewX(-18deg)",
-        animation: "pingo-tile-shine 4.5s ease-in-out infinite",
+        animation: "kacto-tile-shine 4.5s ease-in-out infinite",
         pointerEvents: "none",
         _motionReduce: { animation: "none", display: "none" },
       }}
@@ -50,7 +50,7 @@ export const PageIconTile = memo(function PageIconTile({
         boxSize="17px"
         strokeWidth={1.9}
         position="relative"
-        animation="pingo-tile-float 3.2s ease-in-out infinite"
+        animation="kacto-tile-float 3.2s ease-in-out infinite"
         _motionReduce={{ animation: "none" }}
       >
         <TileIcon />

@@ -1,4 +1,4 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { nextPage } from "@/core/query/pagination";
 import { useEffect, useMemo } from "react";
 import {
@@ -9,7 +9,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { EMAIL_RECIPIENT_EVENT_TYPES } from "@pingo/shared-types";
+import { EMAIL_RECIPIENT_EVENT_TYPES } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 

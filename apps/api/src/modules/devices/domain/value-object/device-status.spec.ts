@@ -1,9 +1,9 @@
-import { DEVICE_STATUSES, type DeviceStatus } from "@pingo/shared-types";
+import { DEVICE_STATUSES, type DeviceStatus } from "@kacto/shared-types";
 import { device_status } from "@generated/prisma/enums";
 
 /**
  * Wire-contract pin: the status vocabulary is declared once in
- * `@pingo/shared-types` and must stay identical to the Prisma enum, or a row
+ * `@kacto/shared-types` and must stay identical to the Prisma enum, or a row
  * status the API reads would be one the web client can't render.
  */
 describe("DeviceStatus wire contract", () => {

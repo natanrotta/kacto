@@ -28,14 +28,15 @@ vi.mock("@core/config", () => ({
   },
 }));
 
-vi.mock("@core/http/helpers/auth-cookies", () => ({
+vi.mock("@core/http/helpers/auth-cookies", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@core/http/helpers/auth-cookies")>()),
   setAuthCookies: vi.fn(),
   setAccessTokenCookie: vi.fn(),
   clearAuthCookies: vi.fn(),
   setCsrfCookie: vi.fn(),
-  REFRESH_TOKEN_COOKIE: "pingo_rt",
-  CSRF_TOKEN_COOKIE: "pingo_csrf",
-  ACCESS_TOKEN_COOKIE: "pingo_at",
+  REFRESH_TOKEN_COOKIE: "kacto_rt",
+  CSRF_TOKEN_COOKIE: "kacto_csrf",
+  ACCESS_TOKEN_COOKIE: "kacto_at",
 }));
 
 vi.mock("tsyringe", async (importOriginal) => ({
@@ -166,11 +167,11 @@ describe("AuthController", () => {
     expect(status).toHaveBeenCalledWith(200);
   });
 
-  it("refresh reads the token from the pingo_rt cookie when the body is empty (canonical web path)", async () => {
+  it("refresh reads the token from the kacto_rt cookie when the body is empty (canonical web path)", async () => {
     mockExecute.mockResolvedValue({ token: "t", refreshToken: "rt" });
     const { req, res, status } = mockReqRes({
       body: {},
-      cookies: { pingo_rt: "cookie-rt" },
+      cookies: { kacto_rt: "cookie-rt" },
     });
 
     await sut.refresh(req, res);
@@ -182,7 +183,7 @@ describe("AuthController", () => {
   it("refresh rejects AUTH_NO_TOKEN and clears a leftover session when no refresh token arrives", async () => {
     const { req, res } = mockReqRes({
       body: {},
-      cookies: { pingo_at: "stale-jwt", pingo_csrf: "csrf" },
+      cookies: { kacto_at: "stale-jwt", kacto_csrf: "csrf" },
     });
 
     await expect(sut.refresh(req, res)).rejects.toMatchObject({
@@ -229,7 +230,7 @@ describe("AuthController", () => {
         ErrorCodes.AUTH_TOKEN_EXPIRED,
       ),
     );
-    const { req, res } = mockReqRes({ cookies: { pingo_rt: "dead-rt" } });
+    const { req, res } = mockReqRes({ cookies: { kacto_rt: "dead-rt" } });
 
     await expect(sut.refresh(req, res)).rejects.toMatchObject({
       code: ErrorCodes.AUTH_TOKEN_EXPIRED,
@@ -239,7 +240,7 @@ describe("AuthController", () => {
 
   it("refresh keeps the cookies when the failure is not about the session", async () => {
     mockExecute.mockRejectedValue(new InternalError("database down"));
-    const { req, res } = mockReqRes({ cookies: { pingo_rt: "rt" } });
+    const { req, res } = mockReqRes({ cookies: { kacto_rt: "rt" } });
 
     await expect(sut.refresh(req, res)).rejects.toBeInstanceOf(InternalError);
     expect(clearAuthCookies).not.toHaveBeenCalled();

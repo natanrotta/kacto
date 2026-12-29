@@ -152,7 +152,7 @@ export const HISTORY_EVENT_TYPES = ACCOUNT_EVENT_TYPES.filter(
 );
 
 /** The surface a change came through: `whatsapp` is an answer to a notice,
- *  `system` is Pingo itself. */
+ *  `system` is Kacto itself. */
 export const ACCOUNT_EVENT_SOURCES = [
   "dashboard",
   "mcp",
@@ -346,7 +346,7 @@ export interface AccountEventPayloads {
   "chat.message_sent": MessagePayloadDTO;
   "chat.message_delivered": MessagePayloadDTO;
   "chat.message_read": MessagePayloadDTO;
-  /** `reason` is Pingo's or the channel's code for it. */
+  /** `reason` is Kacto's or the channel's code for it. */
   "chat.message_failed": MessagePayloadDTO & { reason: string | null };
   "chat.message_edited": MessagePayloadDTO;
   "chat.message_deleted": MessagePayloadDTO;
@@ -373,7 +373,7 @@ export interface AccountEventPayloads {
   };
   /** `messageId` is the message of the chat it became. */
   "scheduled_message.sent": ScheduledMessagePayloadDTO & { messageId: string };
-  /** `reason` is Pingo's code for it. Nothing sends it again by itself. */
+  /** `reason` is Kacto's code for it. Nothing sends it again by itself. */
   "scheduled_message.failed": ScheduledMessagePayloadDTO & { reason: string };
   "scheduled_message.canceled": ScheduledMessagePayloadDTO & {
     reason: "replied" | "canceled" | "chat_deleted";
@@ -416,7 +416,7 @@ export type AccountEventDTO = {
   [Type in HistoryEventType]: {
     id: string;
     type: Type;
-    /** Who did it; `null` is Pingo or the contact. */
+    /** Who did it; `null` is Kacto or the contact. */
     actor: AssigneeDTO | null;
     source: AccountEventSource;
     /** The agent's action it came from: the line opens it. */

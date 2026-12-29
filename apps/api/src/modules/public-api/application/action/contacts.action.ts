@@ -11,7 +11,7 @@ import {
   MAX_CONTACTS_PER_BATCH,
   MAX_NEW_TAGS_PER_IMPORT,
   TAG_COLORS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import {
   contactNotFound,
@@ -79,7 +79,7 @@ const PHONE = {
 };
 const COLOR = { type: "string", enum: [...TAG_COLORS] };
 
-/** What Pingo itself computed: counts and the caller's own labels. */
+/** What Kacto CRM itself computed: counts and the caller's own labels. */
 const plain = (value: unknown): ToolContent[] => [
   { type: "text", text: JSON.stringify(value) },
 ];

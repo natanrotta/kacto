@@ -1,11 +1,11 @@
 import { inject, injectable } from "tsyringe";
-import type { InstagramMessageStatusDTO } from "@pingo/shared-types";
+import type { InstagramMessageStatusDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IInstagramSendsRepository } from "@modules/instagram/domain/repository/instagram-sends-repository.interface";
 import { NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
-/** The state of a message, or a reaction, that was sent through Pingo. */
+/** The state of a message, or a reaction, that was sent through Kacto CRM. */
 @injectable()
 export class GetInstagramMessageUseCase {
   constructor(

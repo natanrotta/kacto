@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AgentWorksDTO, PlatformFeature } from "@pingo/shared-types";
+import type { AgentWorksDTO, PlatformFeature } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListAgentWorksDTO } from "@modules/ai-actions/application/dto/agent-work.dto";
 import { agentNotFound } from "@modules/ai-actions/application/use-case/agents/agent-settings";

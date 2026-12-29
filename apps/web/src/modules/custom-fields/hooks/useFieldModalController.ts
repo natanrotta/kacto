@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   type CustomFieldType,
   MAX_CUSTOM_FIELD_OPTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { hasOptions } from "@/modules/custom-fields/utils/fieldValue";
 import {

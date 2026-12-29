@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   emailTemplateRefusal,
   type EmailTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdateEmailTemplateDTO } from "@modules/email-marketing/application/dto/email-template.dto";
 import {

@@ -1,5 +1,5 @@
 import { pageHeaders, cursorPage } from "@/core/http/page";
-import type { ContactEmailDTO } from "@pingo/shared-types";
+import type { ContactEmailDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
   EmailCampaignCommand,

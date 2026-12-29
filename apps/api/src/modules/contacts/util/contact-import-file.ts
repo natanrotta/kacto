@@ -3,7 +3,7 @@ import {
   type ContactImportField,
   type ContactImportMappingDTO,
   type ImportContactRowDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { decodeText, detectDelimiter, parseCsv } from "@shared/util/csv";
 
 /** A file read: its column names (unique, none blank) and its lines, each

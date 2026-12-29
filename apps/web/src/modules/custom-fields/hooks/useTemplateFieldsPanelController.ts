@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { CUSTOM_FIELD_TYPES, type CustomFieldType } from "@pingo/shared-types";
+import { CUSTOM_FIELD_TYPES, type CustomFieldType } from "@kacto/shared-types";
 
 import type { TemplateEditorState } from "@/modules/custom-fields/hooks/useTemplateEditor";
 import type { FieldDraft } from "@/modules/custom-fields/utils/templateDraft";

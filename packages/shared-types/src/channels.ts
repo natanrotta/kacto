@@ -190,7 +190,7 @@ export interface ChannelCapabilities {
   comments: boolean;
   /** Writing first to somebody is limited per day. */
   firstContactLimit: boolean;
-  /** How a tool names a chat: WhatsApp's `jid`, or Pingo's `id`. */
+  /** How a tool names a chat: WhatsApp's `jid`, or Kacto's `id`. */
   chatKey: "jid" | "id";
 }
 

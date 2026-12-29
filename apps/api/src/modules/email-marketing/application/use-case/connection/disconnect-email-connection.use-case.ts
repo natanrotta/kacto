@@ -7,7 +7,7 @@ import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/
 import type { IEmailConnectionsRepository } from "@modules/email-marketing/domain/repository/email-connections-repository.interface";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
-/** Deletes Pingo's webhook at MillionSend (best effort), pauses the
+/** Deletes Kacto CRM's webhook at MillionSend (best effort), pauses the
  *  campaigns being sent or scheduled, then erases the connection and its key
  *  for good (a credential is not kept soft-deleted). Done twice, the second
  *  does nothing. */

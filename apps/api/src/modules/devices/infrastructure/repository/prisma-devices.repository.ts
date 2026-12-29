@@ -2,7 +2,7 @@ import type { DeviceWindow } from "@modules/devices/domain/repository/devices-re
 import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
-import { DEVICE_WEBHOOK_HOOKS, type DeviceType } from "@pingo/shared-types";
+import { DEVICE_WEBHOOK_HOOKS, type DeviceType } from "@kacto/shared-types";
 import {
   type BaseDeviceProps,
   Device,
@@ -40,7 +40,7 @@ type DeviceRow = Prisma.deviceGetPayload<{ include: typeof WITH_DETAILS }>;
 /** The notifier of Ações da IA is a row of `device` that no device read or
  *  write may see: every tenant-scoped query of this file carries this. */
 const NOT_NOTIFIER = { is_notifier: false } as const;
-const NOTIFIER_NAME = "pingo-notifier";
+const NOTIFIER_NAME = "kacto-notifier";
 
 const notFound = (): NotFoundError =>
   new NotFoundError("Device not found", undefined, ErrorCodes.DEVICE_NOT_FOUND);

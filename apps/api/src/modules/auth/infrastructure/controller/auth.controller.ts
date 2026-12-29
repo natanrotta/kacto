@@ -10,7 +10,7 @@ import type {
   SignInResponseDTO,
   SignUpResponseDTO,
   VerifyEmailPinResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   SignUpUseCase,
   SignOutUseCase,
@@ -31,6 +31,7 @@ import {
   setAccessTokenCookie,
   setCsrfCookie,
   clearAuthCookies,
+  readAuthCookie,
   REFRESH_TOKEN_COOKIE,
   CSRF_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE,
@@ -42,10 +43,9 @@ import {
  * `/auth/refresh` from logging the user out.
  */
 function carriesSessionCookie(req: Request): boolean {
-  const cookies = req.cookies ?? {};
-  return [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, CSRF_TOKEN_COOKIE].some(
-    (name) => Boolean(cookies[name]),
-  );
+  return (
+    [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, CSRF_TOKEN_COOKIE] as const
+  ).some((name) => Boolean(readAuthCookie(req, name)));
 }
 
 export class AuthController {
@@ -203,10 +203,10 @@ export class AuthController {
 
     // Read refresh token from httpOnly cookie (fallback to body for API clients).
     const refreshToken =
-      req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body.refreshToken;
+      readAuthCookie(req, REFRESH_TOKEN_COOKIE) || req.body.refreshToken;
 
     // A session that can't be renewed is over: drop its cookies with the error
-    // so a dead `pingo_at` doesn't linger in the browser.
+    // so a dead `kacto_at` doesn't linger in the browser.
     const hasSessionCookie = carriesSessionCookie(req);
     if (!refreshToken) {
       if (hasSessionCookie) clearAuthCookies(res);

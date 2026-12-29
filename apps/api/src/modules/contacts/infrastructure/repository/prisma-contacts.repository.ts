@@ -3,7 +3,7 @@ import { bounded } from "@core/database/bounded-read";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
-import type { AvatarRef, DeviceType } from "@pingo/shared-types";
+import type { AvatarRef, DeviceType } from "@kacto/shared-types";
 import {
   appendAccountEvents,
   type AssigneeColumns,

@@ -1,4 +1,4 @@
-import { type AgentWorkStop } from "@pingo/shared-types";
+import { type AgentWorkStop } from "@kacto/shared-types";
 import { dropAgentDeliveries } from "./agent-deliveries";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";

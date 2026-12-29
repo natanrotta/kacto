@@ -23,7 +23,7 @@ function FieldsAndValues() {
       <Stack gap={3}>
         <CopyField
           label="URL do webhook"
-          value="https://api.pingo.dev/webhooks/abc123"
+          value="https://api.kacto.example/webhooks/abc123"
           copyLabel="Copiar URL"
         />
         <Flex gap={2} align="center">

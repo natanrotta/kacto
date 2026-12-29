@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import {
   MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";

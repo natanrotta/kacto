@@ -1,7 +1,7 @@
 import {
   MAX_CUSTOM_STAGES,
   type TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   PipelineStageWithCount,
   SaveStageInput,

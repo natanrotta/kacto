@@ -1,7 +1,7 @@
 import {
   EMAIL_CONNECTION_STATUSES,
   type EmailConnectionStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { email_connection_status } from "@generated/prisma/enums";
 
 describe("EmailConnectionStatus wire contract", () => {

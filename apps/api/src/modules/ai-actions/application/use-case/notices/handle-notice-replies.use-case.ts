@@ -32,7 +32,7 @@ type Target = { action: AiAction } | { text: string };
  * verified, and only when it is the account's word for yes or for no: the
  * notifier answers nobody else, and nothing else. Which request it decides: the one
  * whose code it names, else the one whose notice it quotes, else the only one
- * that waits; with several waiting and none named, Pingo asks which. The
+ * that waits; with several waiting and none named, Kacto CRM asks which. The
  * decision is `DecideAiActionUseCase`'s, as in the dashboard, by WhatsApp.
  *
  * The position in the log moves before the answers are handled: after a crash

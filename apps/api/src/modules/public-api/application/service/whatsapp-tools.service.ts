@@ -1,4 +1,4 @@
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import {
   chatsGetOutput,
   chatsListOutput,
@@ -17,7 +17,7 @@ import {
   READS,
   type ToolHints,
 } from "@modules/public-api/application/service/tool-hints";
-import type { KnowledgeResult } from "@pingo/shared-types";
+import type { KnowledgeResult } from "@kacto/shared-types";
 import type { Readable } from "node:stream";
 
 import type { z } from "zod";
@@ -30,7 +30,7 @@ import {
   type DeviceType,
   INBOX_TABS,
   isFeatureActive,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
@@ -722,7 +722,7 @@ export function createWhatsAppTools(deps: {
       output: chatsWaitingOutput,
       title: "Chats waiting for an answer",
       description: [
-        "Returns the chats and groups where somebody waits for an answer, the longest wait first, each with its newest messages, oldest first. Call it when Pingo calls you with chats.waiting, or when your queue has a work of a device. You get the chats that are yours and the ones with nobody, never those of the user or of another agent.",
+        "Returns the chats and groups where somebody waits for an answer, the longest wait first, each with its newest messages, oldest first. Call it when Kacto CRM calls you with chats.waiting, or when your queue has a work of a device. You get the chats that are yours and the ones with nobody, never those of the user or of another agent.",
         "Answer what has isNew: true; the other messages are context. If newMessages is larger than the ones shown, read the rest with messages_list.",
         "For each chat, answer with messages_send, passing the id of the last message you read as lastMessageId, or call chats_dismiss. For analysis use reports_unanswered. Only an agent allowed to send to the requested chat types reserves these chats for 10 minutes (use groups to select one type): handle them before asking for more. If hasMore is true, call again for the next ones.",
         "A message with failed: true is ours and did not arrive. In an official number, answer to the chat's id. Chats whose windowClosesAt has passed come last: a text to them is refused (WINDOW_CLOSED), so do not try again, and tell your user that they need a template.",
@@ -773,7 +773,7 @@ export function createWhatsAppTools(deps: {
           type: "string",
           format: "uuid",
           description:
-            "Pingo messageId returned by the send, not the provider id or actionId.",
+            "Kacto CRM messageId returned by the send, not the provider id or actionId.",
         },
       },
       required: ["messageId"],

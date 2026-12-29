@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { MAX_CONTACTS_PER_BATCH } from "@pingo/shared-types";
+import { MAX_CONTACTS_PER_BATCH } from "@kacto/shared-types";
 
 import {
   type ContactFilter,

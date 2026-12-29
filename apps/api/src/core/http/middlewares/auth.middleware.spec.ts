@@ -83,9 +83,9 @@ describe("authMiddleware", () => {
     expect(error.code).toBe(ErrorCodes.AUTH_NO_TOKEN);
   });
 
-  it("reads the token from the pingo_at cookie when there is no Authorization header", async () => {
+  it("reads the token from the kacto_at cookie when there is no Authorization header", async () => {
     const { req, res, next } = mockReqResNext({}, "/api/auth/me", {
-      pingo_at: "cookie-token",
+      kacto_at: "cookie-token",
     });
 
     await middleware(req, res, next);
@@ -95,11 +95,11 @@ describe("authMiddleware", () => {
     expect(next).toHaveBeenCalledWith();
   });
 
-  it("prefers the Bearer header over the pingo_at cookie", async () => {
+  it("prefers the Bearer header over the kacto_at cookie", async () => {
     const { req, res, next } = mockReqResNext(
       { authorization: "Bearer header-token" },
       "/api/auth/me",
-      { pingo_at: "cookie-token" },
+      { kacto_at: "cookie-token" },
     );
 
     await middleware(req, res, next);

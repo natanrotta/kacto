@@ -14,8 +14,8 @@ import (
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	waLog "go.mau.fi/whatsmeow/util/log"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/outbox"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/outbox"
 )
 
 // bootSpread avoids every session knocking at the same instant.

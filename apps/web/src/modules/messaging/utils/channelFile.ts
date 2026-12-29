@@ -5,7 +5,7 @@ import {
   type DeviceType,
   type MediaKind,
   type MediaRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MIME_BY_EXTENSION,
   acceptOfTypes,

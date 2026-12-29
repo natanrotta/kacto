@@ -10,7 +10,7 @@ import {
   type DeviceType,
   WAITING_LIMITS,
   type WaitingSettings,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   DisconnectDeviceUseCase,
   UpdateDeviceWebhooksUseCase,

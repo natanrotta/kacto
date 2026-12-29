@@ -365,7 +365,7 @@ describe("ApplyWebhookUseCase", () => {
     });
   });
 
-  describe("what Pingo does not know yet", () => {
+  describe("what Kacto CRM does not know yet", () => {
     /** What `IEventInbox` would run later. */
     const again = (retries: ReturnType<typeof setup>["retries"]) =>
       retries.schedule.mock.calls.map(
@@ -431,7 +431,7 @@ describe("ApplyWebhookUseCase", () => {
       expect(retries.schedule).toHaveBeenCalledOnce();
     });
 
-    it("a status of a message Pingo never sent waits once, however often Meta delivers it", async () => {
+    it("a status of a message Kacto CRM never sent waits once, however often Meta delivers it", async () => {
       const { execute, inbox, retries } = setup(
         items(
           change({ statuses: [status("wamid.1"), status("wamid.2")] }),

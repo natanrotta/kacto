@@ -1,8 +1,8 @@
 import { fingerprint } from "./context-cache";
 import { BadRequestError, ConflictError } from "@shared/error";
-import type { OperationConfig } from "@pingo/shared-types";
+import type { OperationConfig } from "@kacto/shared-types";
 import { operationRule } from "@modules/ai-actions/application/dto/operation.dto";
-import { ROUTING_EVENTS, ACCOUNT_EVENT_SOURCES } from "@pingo/shared-types";
+import { ROUTING_EVENTS, ACCOUNT_EVENT_SOURCES } from "@kacto/shared-types";
 import { z } from "zod";
 import {
   operationCommand,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_PIPELINE_NAME_LENGTH, TAG_COLORS } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH, TAG_COLORS } from "@kacto/shared-types";
 
 export const pipelineNameField = z
   .string()

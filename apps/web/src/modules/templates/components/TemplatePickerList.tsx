@@ -1,4 +1,4 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { memo } from "react";
 import { Button, chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";

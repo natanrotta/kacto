@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONTACT_IMPORT_FIELDS } from "@pingo/shared-types";
+import { CONTACT_IMPORT_FIELDS } from "@kacto/shared-types";
 
 import { MAX_MAPPED_COLUMNS } from "../../domain/value-object/import-limits";
 /** `POST /contacts/imports/:id/start`: each column of the file the screen

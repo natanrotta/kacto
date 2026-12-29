@@ -7,9 +7,9 @@ import {
   isAllowedWebhookPort,
   WAITING_LIMITS,
   type WaitingSettings,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { RegisterDeviceResponseDTO } from "@pingo/shared-types";
+export type { RegisterDeviceResponseDTO } from "@kacto/shared-types";
 
 export const DevicePageQuerySchema = PickerPageQuerySchema.extend({
   channel: z.enum(DEVICE_TYPES).optional(),

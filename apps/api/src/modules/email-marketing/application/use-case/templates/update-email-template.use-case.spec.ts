@@ -21,7 +21,7 @@ describe("UpdateEmailTemplateUseCase", () => {
     });
   });
 
-  it("refuses a new text with a variable Pingo does not know, and only that", async () => {
+  it("refuses a new text with a variable Kacto CRM does not know, and only that", async () => {
     await expect(
       sut.execute({ accountId: "a", id: template.id, html: "{{nome}}" }),
     ).rejects.toMatchObject({

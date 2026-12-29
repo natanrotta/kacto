@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { RecordCustomFieldsDTO } from "@pingo/shared-types";
+import type { RecordCustomFieldsDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { SaveCustomFieldValuesDTO } from "@modules/custom-fields/application/dto/custom-field.dto";

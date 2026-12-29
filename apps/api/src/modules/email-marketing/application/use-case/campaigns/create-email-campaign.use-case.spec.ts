@@ -1,4 +1,4 @@
-import { EMAIL_CAMPAIGN_LIMITS } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_LIMITS } from "@kacto/shared-types";
 import {
   ACCOUNT,
   IN_AN_HOUR,

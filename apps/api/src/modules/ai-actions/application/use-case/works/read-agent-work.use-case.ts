@@ -4,7 +4,7 @@ import type {
   AgentExecutionsDTO,
   AgentWorkEventsDTO,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import { toEventMessage } from "@modules/activity/domain/value-object/event-message";

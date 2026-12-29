@@ -2,14 +2,14 @@ import type { CatalogEntry } from "./entry";
 import { Flex, Image, Stack, Text } from "@chakra-ui/react";
 import { BrandMark } from "@/design-system/media/BrandMark";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 
 function BrandDoc() {
   return (
     <Stack gap={6}>
       <Flex align="center" wrap="wrap" gap={8}>
         <Stack align="center">
-          <Image src="/pingo-icon.svg" alt="Pingo" boxSize={12} />
+          <Image src="/kacto-icon.svg" alt="Kacto CRM" boxSize={12} />
           <Text textStyle="caption">Ícone</Text>
         </Stack>
         <Stack align="center">
@@ -32,7 +32,7 @@ export default {
   title: "Marca e canais",
   group: "fundamentos",
   components: ["Marca"],
-  description: "Ícone do Pingo, marca animada e identificação dos canais.",
+  description: "Ícone do Kacto CRM, marca animada e identificação dos canais.",
   rule: "Mantenha a proporção do símbolo e identifique cada canal pelo nome.",
   avoid: "Evite depender apenas da cor da marca para distinguir canais.",
   order: 250,

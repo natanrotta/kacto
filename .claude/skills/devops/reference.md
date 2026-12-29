@@ -14,8 +14,8 @@
 ## Architecture
 - **Web:** static build (`yarn build:web` → `apps/web/dist` + `version.json` and `_headers`; the routes are in the root `wrangler.jsonc`) on Cloudflare Workers, published manually by `yarn deploy` or `yarn hotfix`.
 - **Edge:** Cloudflare (proxied, "Full (strict)") → Caddy (80/443, host network, Cloudflare Origin Certificate) → the API on `127.0.0.1:3333`. ufw opens 80/443 only to Cloudflare's ranges, and SSH takes keys only.
-- **Private Docker network `pingo`** (external, shared by `infra/app` and `infra/data`): `api`, `connector:4455`, `db:5432`, `redis:6379` (cache and rate limits, `volatile-lru`) and `node-exporter:9100`. Only the API publishes a port, on loopback. **A published port bypasses ufw**: never add `ports` to the others.
-- **`/opt/pingo/app/infra`** on the server is a copy made by `make host-setup`, not a checkout. `yarn deploy` is what sends `docker-compose.prod.yml`, always the one of the tag.
+- **Private Docker network `kacto`** (external, shared by `infra/app` and `infra/data`): `api`, `connector:4455`, `db:5432`, `redis:6379` (cache and rate limits, `volatile-lru`) and `node-exporter:9100`. Only the API publishes a port, on loopback. **A published port bypasses ufw**: never add `ports` to the others.
+- **`/opt/kacto/app/infra`** on the server is a copy made by `make host-setup`, not a checkout. `yarn deploy` is what sends `docker-compose.prod.yml`, always the one of the tag.
 - **Two services, deployed separately:**
   - the **API** (HTTP + MCP + every background job) runs as ONE replica because it runs `prisma migrate deploy` on boot (`apps/api/docker-entrypoint.sh`). An extra one needs `RUN_MIGRATIONS=false`; the replicas share the pg-boss jobs (one per key at a time) and each job claims its rows in Postgres (SKIP LOCKED or a lease), so nothing is done twice, but a "sync now" of the history lives in the memory of the replica that runs it. It holds no socket: replace it at any time;
   - the **connector** (`apps/connector`, Go) owns the WhatsApp sockets and runs as ONE replica, always. A Postgres **advisory lock** makes a second one refuse to start, and losing the lock ends the process (Docker starts it again). Replacing it drops the connections for a few seconds; they come back by themselves.
@@ -38,15 +38,15 @@
 
 ## Local releases
 - No hosted CI or registry. Run `yarn release:check` on a clean checkout. Checks include CLI, unit, database, Go, browser tests, packaging and boot.
-- `yarn make-tag` integrates origin/develop and origin/main in a temporary worktree. Store archives and Web in `~/.pingo/releases/vX.Y` and push the annotated tag and release/vX.Y atomically.
+- `yarn make-tag` integrates origin/develop and origin/main in a temporary worktree. Store archives and Web in `~/.kacto/releases/vX.Y` and push the annotated tag and release/vX.Y atomically.
 - `yarn deploy` validates hashes and the Worker, locks the VPS, sends the selected images via SCP, runs migrations, verifies API and connector, publishes the Web with Wrangler and verifies the SHA before advancing main. Follow the maintenance procedure for v1.12 in infra/RUNBOOK.md.
 - `yarn hotfix` ships a hotfix/* branch based on origin/main and merges main back into develop. `yarn rollback` restores a compatible release with a new commit. See DEPLOY.md.
 - ONE `apps/api/Dockerfile`: `base → deps → build / prod-deps → runtime` (+ `dev` for `docker-compose.local.yml`). Runtime stage: non-root `node` user, prod deps only, `dist/` without tests, `exec node` as PID 1. The root `.dockerignore` keeps `.env*`, `apps/web`, `infra`, `.git`, `node_modules` out of the context.
 
 ## Operator configuration
 - **Your machine:** `infra/deploy.env` (gitignored; template `infra/deploy.env.example`) — `API_URL`, `WEB_URL`, `SITE_URL`, `APP_HOST`, `DATA_HOST`, `SSH_USER`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_GOOGLE_CLIENT_ID`, `VITE_BUGSNAG_API_KEY`. A blank `DATA_HOST` means `APP_HOST`. Read by `scripts/lib/deploy-cli.mjs` (`process.loadEnvFile`) and by the `Makefile`; shell env / `make VAR=` win.
-- **Server:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/db_password.txt` and `infra/data/.env` (all 600, created once by `setup-host.sh`) · `infra/app/.env` (644, no secret: `API_DOMAIN` + the live images) · `/etc/caddy/certs/origin.{key,csr,crt}` · `/etc/pingo/backup.env` · rclone config (root, `no_check_bucket = true`).
-- **Local dev:** one compose — `docker-compose.local.yml` (`yarn services:up|down`, `yarn docker:reset`), project name fixed to `pingo` so every worktree shares one stack. `yarn dev`, `yarn backend:up` and `yarn backend:up-d` run `yarn db:prepare` first (apply migrations + idempotent seed of the test user); it refuses any `NODE_ENV` other than `local` and any database that is not one of this repo's local `host:port` pairs (`core/database/local-database-guard.ts`). Production never runs it.
+- **Server:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/db_password.txt` and `infra/data/.env` (all 600, created once by `setup-host.sh`) · `infra/app/.env` (644, no secret: `API_DOMAIN` + the live images) · `/etc/caddy/certs/origin.{key,csr,crt}` · `/etc/kacto/backup.env` · rclone config (root, `no_check_bucket = true`).
+- **Local dev:** one compose — `docker-compose.local.yml` (`yarn services:up|down`, `yarn docker:reset`), project name fixed to `kacto` so every worktree shares one stack. `yarn dev`, `yarn backend:up` and `yarn backend:up-d` run `yarn db:prepare` first (apply migrations + idempotent seed of the test user); it refuses any `NODE_ENV` other than `local` and any database that is not one of this repo's local `host:port` pairs (`core/database/local-database-guard.ts`). Production never runs it.
 
 ## Provision from scratch
 `make host-setup` → Cloudflare (DNS, origin certificate, web) → `yarn make-tag` + `yarn deploy` → backup **before any
@@ -65,8 +65,8 @@ real data** → `yarn monitor-status`, `make restore-drill`. Step by step: `infr
 ## Gaps / backlog
 - External uptime monitor on `/healthz` — **gate before real traffic.**
 - PITR / pgBackRest (tier 2) when the data justifies it; the R2 lifecycle rule for `uploads/` (7 days) is configured per bucket.
-- One server for everything: losing it takes the API and the database together, so the offsite backup is what brings Pingo back. Moving the database out needs a private tunnel (there was a WireGuard setup in the git history).
+- One server for everything: losing it takes the API and the database together, so the offsite backup is what brings Kacto back. Moving the database out needs a private tunnel (there was a WireGuard setup in the git history).
 - `restore-drill.sh` leaves the downloaded dump / test container behind when it fails midway (no `trap`).
-- `yarn drop:all` removes every Docker container on the machine, not only Pingo's.
+- `yarn drop:all` removes every Docker container on the machine, not only Kacto's.
 - `caddy:2-alpine` and the Postgres/Redis images float on their major tags (node-exporter is pinned).
 - Terms from another project's domain remain inside `apps/api/src` (error-reporter redaction keys and comments, logger comments, some spec fixtures) — runtime code, out of the infra sweep.

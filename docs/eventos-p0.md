@@ -89,15 +89,15 @@ Essas medidas pontuais não são percentis nem capacidade de produção. Colete 
 
 ## Alertas de operação
 
-O [monitor](../infra/event-watch.sh) executa a [consulta de saúde](../infra/event-watch.sql) no host do PostgreSQL. Instale apenas após a atualização dos workers e do banco. A unidade precisa de acesso ao contêiner do PostgreSQL e ao diretório de estado. Em `/etc/pingo/event-watch.env`, opcional e com modo 0600, defina `EVENT_ALERT_URL` para um receptor HTTPS autorizado. Sem esse destino as falhas ficam no journal e no status do serviço. Não compartilhe esse arquivo. Os padrões locais são contêiner `pingo-db`, usuário e banco `pingo`. Ajuste `PG_CONTAINER`, `PG_USER` e `PG_DB` se necessário.
+O [monitor](../infra/event-watch.sh) executa a [consulta de saúde](../infra/event-watch.sql) no host do PostgreSQL. Instale apenas após a atualização dos workers e do banco. A unidade precisa de acesso ao contêiner do PostgreSQL e ao diretório de estado. Em `/etc/kacto/event-watch.env`, opcional e com modo 0600, defina `EVENT_ALERT_URL` para um receptor HTTPS autorizado. Sem esse destino as falhas ficam no journal e no status do serviço. Não compartilhe esse arquivo. Os padrões locais são contêiner `kacto-db`, usuário e banco `kacto`. Ajuste `PG_CONTAINER`, `PG_USER` e `PG_DB` se necessário.
 
 ```sh
-cd /opt/pingo/app/infra
-install -m 0644 pingo-event-watch.service pingo-event-watch.timer /etc/systemd/system/
+cd /opt/kacto/app/infra
+install -m 0644 kacto-event-watch.service kacto-event-watch.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now pingo-event-watch.timer
-systemctl start pingo-event-watch.service
-journalctl -u pingo-event-watch.service -n 10 --no-pager
+systemctl enable --now kacto-event-watch.timer
+systemctl start kacto-event-watch.service
+journalctl -u kacto-event-watch.service -n 10 --no-pager
 ```
 
 O serviço dispara a cada minuto e informa contadores agregados. Sem IDs ou conteúdo de eventos, o receptor recebe `service`, `state` e `metrics`. O estado é `alert` ou `ok`. Falha da própria consulta gera `probe_failed`. O alerta se repete a cada 15 minutos e a recuperação é informada na primeira leitura saudável. Monitore também a execução do timer fora do host.

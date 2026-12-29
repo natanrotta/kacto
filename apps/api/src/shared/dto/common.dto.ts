@@ -4,7 +4,7 @@ import {
   MAX_NUMBERED_PAGE_SIZE,
   PICKER_SEARCH_MAX_LENGTH,
   PICKER_PAGE_SIZE,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /**
  * Request schemas every module shares. No custom messages on purpose: a

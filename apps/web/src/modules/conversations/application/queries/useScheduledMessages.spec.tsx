@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import { queryKeys } from "@/core/query/queryKeys";
 import {
   LiveEventsContext,

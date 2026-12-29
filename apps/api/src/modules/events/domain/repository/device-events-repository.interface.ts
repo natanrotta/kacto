@@ -1,4 +1,4 @@
-import type { DeviceEventPayloads, DeviceEventType } from "@pingo/shared-types";
+import type { DeviceEventPayloads, DeviceEventType } from "@kacto/shared-types";
 
 export type DeviceEvent = {
   [T in DeviceEventType]: {

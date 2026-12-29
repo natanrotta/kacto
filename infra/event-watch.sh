@@ -2,12 +2,12 @@
 # Invoked once a minute by systemd on the data host. Only aggregate counters leave the host.
 set -euo pipefail
 umask 077
-state_dir="${STATE_DIRECTORY:-/var/lib/pingo-event-watch}"
+state_dir="${STATE_DIRECTORY:-/var/lib/kacto-event-watch}"
 mkdir -p "$state_dir"
 cd "$(dirname "$0")"
 state=alert
 sample='{"probe_failed":true}'
-if result=$(docker exec -i "${PG_CONTAINER:-pingo-db}" psql -U "${PG_USER:-pingo}" -d "${PG_DB:-pingo}" -XqAt -v ON_ERROR_STOP=1 <event-watch.sql) && [[ "$result" == *'|{'* ]]; then
+if result=$(docker exec -i "${PG_CONTAINER:-kacto-db}" psql -U "${PG_USER:-kacto}" -d "${PG_DB:-kacto}" -XqAt -v ON_ERROR_STOP=1 <event-watch.sql) && [[ "$result" == *'|{'* ]]; then
   state=${result%%|*}
   sample=${result#*|}
 fi
@@ -29,7 +29,7 @@ if [[ "$previous" != "$state" ]] || [[ "$state" == alert && $((now-sent)) -ge 90
     # Feed URL over stdin so process listings never contain the sink token.
     [[ "$EVENT_ALERT_URL" =~ ^https://[^[:space:]\"\\]+$ ]] || exit 2
     printf 'url = "%s"\n' "$EVENT_ALERT_URL" | curl --config - -fsS -o /dev/null --max-time 10 --proto '=https' \
-      -H 'Content-Type: application/json' --data "{\"service\":\"pingo-events\",\"state\":\"$state\",\"metrics\":$sample}"
+      -H 'Content-Type: application/json' --data "{\"service\":\"kacto-events\",\"state\":\"$state\",\"metrics\":$sample}"
   fi
   sent=$now
 fi

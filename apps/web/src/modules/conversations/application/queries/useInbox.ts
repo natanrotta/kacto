@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";

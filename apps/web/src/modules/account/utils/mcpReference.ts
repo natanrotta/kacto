@@ -1,4 +1,4 @@
-import type { McpToolReferenceDTO } from "@pingo/shared-types";
+import type { McpToolReferenceDTO } from "@kacto/shared-types";
 
 /** The domains the MCP tools are shown in, in this order. */
 export const MCP_GROUPS = [

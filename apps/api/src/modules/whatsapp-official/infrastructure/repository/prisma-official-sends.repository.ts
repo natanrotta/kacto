@@ -1,7 +1,7 @@
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
-import type { StoredMessageType } from "@pingo/shared-types";
+import type { StoredMessageType } from "@kacto/shared-types";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { isDeletedChatRefusal } from "@core/database/chat-contact";
@@ -287,7 +287,7 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
           chatId,
           chatJid: null,
           messageType: shownType(row.content_type),
-          origin: "pingo",
+          origin: "kacto",
           outboxId: id,
         });
       });

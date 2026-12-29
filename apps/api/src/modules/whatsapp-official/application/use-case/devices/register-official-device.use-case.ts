@@ -2,7 +2,7 @@ import type { IDeviceProfileQueue } from "@modules/devices/domain/provider/devic
 import { refreshConnectedProfile } from "@modules/devices/application/service/refresh-connected-profile";
 import { randomBytes } from "node:crypto";
 import { inject, injectable } from "tsyringe";
-import type { RegisterDeviceResponseDTO } from "@pingo/shared-types";
+import type { RegisterDeviceResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { RegisterOfficialDeviceDTO } from "@modules/whatsapp-official/application/dto/official-device.dto";
 import {

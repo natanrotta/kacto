@@ -1,4 +1,4 @@
-import type { CursorPage, InstagramReplyDTO } from "@pingo/shared-types";
+import type { CursorPage, InstagramReplyDTO } from "@kacto/shared-types";
 import type {
   InstagramInteraction,
   ReplyInteractionInput,

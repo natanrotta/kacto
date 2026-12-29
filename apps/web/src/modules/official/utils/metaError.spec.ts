@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGE_ERROR_REASONS } from "@pingo/shared-types";
+import { MESSAGE_ERROR_REASONS } from "@kacto/shared-types";
 import i18n from "@/shared/i18n";
 import en from "@/shared/i18n/locales/en/official.json";
 import es from "@/shared/i18n/locales/es/official.json";

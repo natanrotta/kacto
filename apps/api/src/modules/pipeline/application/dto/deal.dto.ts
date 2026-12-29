@@ -10,7 +10,7 @@ import {
   MAX_DEAL_TAGS,
   MAX_DEAL_VALUE_CENTS,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { NewRecordCustomFieldsDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];

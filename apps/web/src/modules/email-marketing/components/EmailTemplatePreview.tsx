@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { renderEmailSubject } from "@pingo/shared-types";
+import { renderEmailSubject } from "@kacto/shared-types";
 import type { Contact } from "@/modules/contacts";
 import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailPreview, type PreviewDevice } from "./EmailPreview";

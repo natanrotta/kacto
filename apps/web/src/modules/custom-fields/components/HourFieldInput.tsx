@@ -1,6 +1,6 @@
 import { Combobox, createListCollection, Flex, Kbd } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { fieldBase } from "@pingo/theme";
+import { fieldBase } from "@kacto/theme";
 import { Field } from "@/design-system/primitives/field";
 
 const hours = createListCollection({

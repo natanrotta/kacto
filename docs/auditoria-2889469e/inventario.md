@@ -1,4 +1,4 @@
-# Inventário técnico do Pingo em 2889469e
+# Inventário técnico do Kacto em 2889469e
 
 [Ir ao parecer](README.md) · [Matriz das regras](modulos.md)
 

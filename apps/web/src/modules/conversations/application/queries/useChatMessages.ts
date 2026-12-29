@@ -7,7 +7,7 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ErrorCodes, type LiveEventDTO } from "@pingo/shared-types";
+import { ErrorCodes, type LiveEventDTO } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";

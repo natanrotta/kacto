@@ -1,4 +1,4 @@
-// Package wa translates between WhatsApp's protobufs and Pingo's own shapes.
+// Package wa translates between WhatsApp's protobufs and Kacto CRM's own shapes.
 package wa
 
 import (
@@ -13,7 +13,7 @@ import (
 )
 
 // Content is the normalized body of a stored message. It is stored as JSON and
-// read by the API (StoredContent in @pingo/shared-types).
+// read by the API (StoredContent in @kacto/shared-types).
 type Content struct {
 	// Text is the message, the caption of a media message, or the body of
 	// buttons or a list.
@@ -25,7 +25,7 @@ type Content struct {
 	Contacts    []Contact    `json:"contacts,omitempty"`
 	Interactive *Interactive `json:"interactive,omitempty"`
 	Reply       *Reply       `json:"reply,omitempty"`
-	// Unsupported names what arrived and Pingo does not show (a poll, an event).
+	// Unsupported names what arrived and Kacto CRM does not show (a poll, an event).
 	Unsupported *Unsupported `json:"unsupported,omitempty"`
 	// QuotedWaMessageID is WhatsApp's id of the message this one answers.
 	QuotedWaMessageID string `json:"quotedWaMessageId,omitempty"`
@@ -66,7 +66,7 @@ type Contact struct {
 }
 
 // Interactive is what a message with buttons or a list offers
-// (STORED_INTERACTIVE_KINDS in @pingo/shared-types).
+// (STORED_INTERACTIVE_KINDS in @kacto/shared-types).
 type Interactive struct {
 	Kind    string              `json:"kind"`
 	Header  string              `json:"header,omitempty"`
@@ -98,7 +98,7 @@ type ListRow struct {
 }
 
 // Reply is the person's choice among buttons or a list
-// (STORED_REPLY_KINDS in @pingo/shared-types).
+// (STORED_REPLY_KINDS in @kacto/shared-types).
 type Reply struct {
 	Kind  string `json:"kind"`
 	ID    string `json:"id,omitempty"`
@@ -109,7 +109,7 @@ type Unsupported struct {
 	Kind string `json:"kind"`
 }
 
-// Message types, mirrored by STORED_MESSAGE_TYPES in @pingo/shared-types.
+// Message types, mirrored by STORED_MESSAGE_TYPES in @kacto/shared-types.
 const (
 	TypeText        = "text"
 	TypeImage       = "image"
@@ -279,14 +279,14 @@ func Extract(m *waE2E.Message) (string, Content, bool) {
 	return TypeUnsupported, Content{Unsupported: &Unsupported{Kind: unsupportedKind(m)}}, true
 }
 
-// Reply kinds, mirrored by STORED_REPLY_KINDS in @pingo/shared-types.
+// Reply kinds, mirrored by STORED_REPLY_KINDS in @kacto/shared-types.
 const (
 	ReplyButton = "button"
 	ReplyList   = "list"
 	ReplyFlow   = "flow"
 )
 
-// Interactive kinds, mirrored by STORED_INTERACTIVE_KINDS in @pingo/shared-types.
+// Interactive kinds, mirrored by STORED_INTERACTIVE_KINDS in @kacto/shared-types.
 const (
 	KindButtons = "buttons"
 	KindList    = "list"

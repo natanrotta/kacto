@@ -1,4 +1,4 @@
-import type { AccountSeatDTO, PlatformFeature } from "@pingo/shared-types";
+import type { AccountSeatDTO, PlatformFeature } from "@kacto/shared-types";
 import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
 
 export const seatOf = (

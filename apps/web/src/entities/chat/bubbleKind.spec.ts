@@ -6,7 +6,7 @@ import {
   type InstagramContext,
   type StoredContent,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   BUBBLE_KINDS,
   authorToneOf,

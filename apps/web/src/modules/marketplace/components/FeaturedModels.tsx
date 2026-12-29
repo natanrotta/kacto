@@ -14,18 +14,17 @@ import {
 import { useEnterOnChange } from "@/design-system/motion";
 
 const FEATURED = [
-  { key: "kits-time-comercial-b2b", image: sales, shade: "{colors.agent.6}" },
-  {
-    key: "kits-central-de-atendimento",
-    image: support,
-    shade: "color-mix(in srgb, {colors.agent.5} 64%, black)",
-  },
-  {
-    key: "kits-marketing-por-e-mail",
-    image: email,
-    shade: "color-mix(in srgb, {colors.agent.1} 75%, black)",
-  },
-];
+  { key: "kits-time-comercial-b2b", image: sales },
+  { key: "kits-central-de-atendimento", image: support },
+  { key: "kits-marketing-por-e-mail", image: email },
+] as const;
+
+// A shared green light behind the artwork. The dark left edge keeps the
+// carousel copy readable as the illustrations cross-fade.
+const SPOTLIGHT = [
+  "radial-gradient(ellipse 40% 180% at 90% 10%, color-mix(in srgb, {colors.bg.brand.solid} 78%, transparent), transparent 95%)",
+  "linear-gradient(114deg, {colors.bg.backdrop}, color-mix(in srgb, {colors.bg.brand.solid} 27%, {colors.bg.backdrop}) 71%, {colors.bg.backdrop})",
+].join(", ");
 
 interface FeaturedModelsProps {
   models: MarketplaceModel[];
@@ -53,7 +52,9 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
       aria-label={t("featured.title")}
       position="relative"
       isolation="isolate"
-      bg="agent.6"
+      bg="bg.backdrop"
+      bgImage={SPOTLIGHT}
+      boxShadow="inset 0 1px 0 {colors.border.rail-strong}"
       overflow="hidden"
       flexShrink={0}
       mb={{ base: 3, md: 5 }}
@@ -61,7 +62,7 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
       py={{ base: 4, md: 5 }}
       h={{ base: "204px", md: "200px" }}
       borderRadius="2xl"
-      color="text.onBrand"
+      color="text.rail-hover"
       css={{
         "@media (max-height: 719px)": { height: "148px", py: "3", mb: "3" },
         "@media (max-height: 520px)": { height: "84px", py: "2" },
@@ -76,12 +77,12 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
           zIndex="-1"
           opacity={slide === current ? 1 : 0}
           _motionSafe={{ transition: "opacity 240ms ease" }}
-          bgImage={`linear-gradient(105deg, ${slide.shade}, color-mix(in srgb, ${slide.shade} 75%, black))`}
+          mixBlendMode="luminosity"
         >
           <Box
             position="absolute"
             insetY="0"
-            right={{ base: "-36px", md: 0 }}
+            right={{ base: "-36px", md: 0, lg: "64px" }}
             w={{ base: "100%", md: "auto" }}
             h="full"
             aspectRatio={{ md: "3" }}
@@ -92,8 +93,9 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
             backgroundSize={{ base: "auto 114px", md: "auto 100%" }}
             css={{
               maskImage: {
-                base: "linear-gradient(to right, transparent 48%, black 70%), linear-gradient(to bottom, black 72px, transparent 114px)",
-                md: "linear-gradient(to right, transparent, black 35%)",
+                base: "linear-gradient(to right, transparent 55%, black 84%), linear-gradient(to bottom, black 72px, transparent 114px)",
+                md: "linear-gradient(to right, transparent, black 48%)",
+                lg: "linear-gradient(to right, transparent, black 44%, black 89%, transparent)",
               },
               maskComposite: { base: "intersect", md: "add" },
               "@media (max-height: 520px)": { backgroundSize: "auto 100%" },
@@ -113,7 +115,9 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
             mb="2"
             css={{ "@media (max-height: 719px)": { display: "none" } }}
           >
-            <FiSparkles aria-hidden size={16} />
+            <Box as="span" color="bg.brand.from">
+              <FiSparkles aria-hidden size={16} />
+            </Box>
             {t("featured.title")}
           </Flex>
           <Text
@@ -135,7 +139,8 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
             mt="1.5"
             fontSize={{ base: "sm", md: "lg" }}
             lineHeight="1.45"
-            maxW={{ base: "78%", md: "min(52%, 560px)" }}
+            maxW={{ base: "74%", md: "min(52%, 560px)" }}
+            lineClamp={{ base: 3, md: 2 }}
             textWrap="balance"
             css={{ "@media (max-height: 719px)": { display: "none" } }}
           >
@@ -144,8 +149,8 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
         </Box>
         <Button
           variant="plain"
-          bg="text.onBrand"
-          color="bg.brand.to"
+          bg="bg.brand.solid"
+          color="text.onBrand"
           h="9"
           flexShrink={0}
           px="4"
@@ -162,18 +167,24 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
           position="absolute"
           bottom={{ base: 4, md: 5 }}
           right={{ base: 4, md: 6 }}
-          gap="2"
+          gap="1"
           align="center"
+          bg="bg.overlay"
+          backdropFilter="blur(16px)"
+          borderRadius="full"
+          borderWidth="1px"
+          borderColor="border.rail-strong"
+          p="0.5"
           css={{ "@media (max-height: 719px)": { bottom: "3" } }}
         >
-          <Flex gap="1.5" me="2" hideBelow="sm" aria-hidden>
+          <Flex gap="1.5" ms="3" me="1" hideBelow="sm" aria-hidden>
             {slides.map(({ key }) => (
               <Box
                 key={key}
                 h="1.5"
                 w={key === model.key ? "4" : "1.5"}
                 opacity={key === model.key ? 1 : 0.55}
-                bg="text.onBrand"
+                bg={key === model.key ? "bg.brand.from" : "text.rail-hover"}
                 borderRadius="full"
                 _motionSafe={{
                   transition: "width 200ms ease, opacity 200ms ease",
@@ -194,11 +205,8 @@ export function FeaturedModels({ models, onOpen }: FeaturedModelsProps) {
               boxSize="8"
               minW="8"
               borderRadius="full"
-              color="text.onBrand"
-              borderWidth="1px"
-              borderColor="border.rail-active"
+              color="text.rail-hover"
               bg="bg.rail-hover"
-              backdropFilter="blur(12px)"
               _hover={{ bg: "bg.brand.sheen" }}
             >
               {direction === 1 ? <FiChevronRight /> : <FiChevronLeft />}

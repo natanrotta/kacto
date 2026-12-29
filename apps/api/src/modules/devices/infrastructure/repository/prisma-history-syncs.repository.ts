@@ -1,6 +1,6 @@
 import { Prisma } from "@generated/prisma/client";
 import { injectable } from "tsyringe";
-import type { HistorySyncProgressDTO } from "@pingo/shared-types";
+import type { HistorySyncProgressDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import {

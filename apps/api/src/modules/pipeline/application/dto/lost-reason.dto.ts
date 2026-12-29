@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_DEAL_LOST_REASON_LENGTH } from "@pingo/shared-types";
+import { MAX_DEAL_LOST_REASON_LENGTH } from "@kacto/shared-types";
 
 export const CreateLostReasonDTOSchema = z
   .object({

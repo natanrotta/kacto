@@ -41,7 +41,7 @@ export interface DeviceRepository {
   list(
     signal: AbortSignal,
     params: DeviceListQuery,
-  ): Promise<import("@pingo/shared-types").CursorPage<Device> | Device[]>;
+  ): Promise<import("@kacto/shared-types").CursorPage<Device> | Device[]>;
   getById(id: string, signal?: AbortSignal): Promise<Device>;
   create(input: CreateDeviceInput): Promise<CreatedDevice>;
   /** Any type. The name is unique within the account. */

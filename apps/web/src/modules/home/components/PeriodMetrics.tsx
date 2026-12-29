@@ -1,6 +1,6 @@
 import { Flex } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { HomeDealTotalDTO, HomeOverviewDTO } from "@pingo/shared-types";
+import type { HomeDealTotalDTO, HomeOverviewDTO } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { pipelinePath } from "@/modules/pipeline";
 import {
@@ -57,7 +57,7 @@ export function PeriodMetrics({
             to={board}
             label={t("newDeals")}
             icon={FiBriefcase}
-            color="tag.indigo"
+            color="border.brand"
             series={created.map((d) => d.count)}
             detail={amount(created)}
           />

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MarkChatReadResponseDTO } from "@pingo/shared-types";
+import type { MarkChatReadResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { announceReadReceipt } from "@modules/conversations/application/service/announce-read-receipt";
 import { SendChatReadReceiptUseCase } from "@modules/conversations/application/use-case/conversations/send-chat-read-receipt.use-case";
@@ -11,7 +11,7 @@ import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 /**
- * Marks an unofficial chat as read. Pingo's database is the truth: every
+ * Marks an unofficial chat as read. Kacto CRM's database is the truth: every
  * unread message of the chat is read here first, whether the session is online
  * or not. The receipts (the other side's ticks) go after, in the background
  * (`announceReadReceipt`), and never undo the read.

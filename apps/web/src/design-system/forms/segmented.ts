@@ -1,7 +1,7 @@
-import { FIELD_HEIGHT } from "@pingo/theme";
+import { FIELD_HEIGHT } from "@kacto/theme";
 /**
- * The look of every segmented control (`.seg`): a gray track with a 2px
- * gutter, and the panel-colored chip, ringed by a hairline, under the active
+ * The look of every segmented control (`.seg`): a subtle track with a 2px
+ * gutter, and the brand-colored chip under the active
  * option. `SegmentedControl`, `ColorModeToggle` and `LanguageSelector` all
  * wear it.
  */
@@ -11,7 +11,7 @@ export const segmentedTrack = {
   gap: "2px",
   p: "2px",
   h: FIELD_HEIGHT,
-  bg: "bg.hover",
+  bg: "bg.brand.subtle",
   borderRadius: "9px",
   flexShrink: 0,
 } as const;
@@ -44,12 +44,12 @@ export function segmentedItem(isActive: boolean, hasThumb = false) {
     fontSize: "xs",
     fontWeight: "500",
     whiteSpace: "nowrap",
-    color: isActive ? "text.brand" : "text.muted",
-    bg: chip ? "bg.surface" : "transparent",
+    color: isActive ? "text.onBrand" : "text.muted",
+    bg: chip ? "bg.brand.solid" : "transparent",
     boxShadow: chip ? "shadow.segment" : "none",
     transition:
       "background-color 150ms ease, color 150ms ease, box-shadow 150ms ease",
-    _hover: { color: "text.primary" },
+    _hover: { color: isActive ? "text.onBrand" : "text.primary" },
     _focusVisible: {
       outline: "2px solid",
       outlineColor: "border.brand",
@@ -113,7 +113,7 @@ export const segmentedCardGrid = (count: number) => ({
 });
 
 /** One option card (`.ocard`): a hairline edge on the panel color; the chosen
- *  one is ringed in blue with a soft blue glow. */
+ *  one is ringed in green with a soft green glow. */
 export function segmentedCard(isActive: boolean) {
   return {
     display: "flex",

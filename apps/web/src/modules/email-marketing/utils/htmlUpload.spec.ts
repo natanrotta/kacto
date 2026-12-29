@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 import { checkHtmlUpload, htmlBytes } from "./htmlUpload";
 
 const file = (name: string, type: string, size: number) =>

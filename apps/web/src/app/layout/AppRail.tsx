@@ -1,4 +1,4 @@
-import { useAccountBrand } from "./useAccountBrand";
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { useAuth } from "@/modules/auth";
 import { memo } from "react";
 import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
@@ -35,7 +35,6 @@ interface AppRailProps {
  */
 export function AppRail({ counts }: AppRailProps) {
   const { t } = useTranslation("common");
-  const brand = useAccountBrand();
   const { pathname } = useLocation();
   const items = navigationFor(useAuth().user?.active);
   const shortcuts = ["styleguide", "marketplace"].flatMap((key) =>
@@ -62,13 +61,12 @@ export function AppRail({ counts }: AppRailProps) {
         w="52px"
         borderRadius="2xl"
         bg="bg.rail"
-        bgImage="linear-gradient(180deg, {colors.bg.rail-tint}, transparent 55%)"
         borderWidth="1px"
         borderColor="border.rail"
         boxShadow="shadow.rail"
       />
       <Box position="relative" mt={2}>
-        <BrandMark logo={brand.logo} name={brand.displayName} />
+        <BrandMark />
       </Box>
 
       <Flex
@@ -153,12 +151,7 @@ const RailItem = memo(function RailItem({
   const { t } = useTranslation("common");
   const ItemIcon = item.icon;
   const label = t(item.labelKey);
-  const gradient =
-    item.id === "marketplace"
-      ? "linear-gradient(145deg, {colors.agent.0}, {colors.agent.6} 55%, {colors.agent.1})"
-      : item.id === "styleguide"
-        ? "linear-gradient(145deg, {colors.agent.4}, {colors.agent.5} 55%, {colors.agent.0})"
-        : undefined;
+  const isShortcut = item.id === "marketplace" || item.id === "styleguide";
 
   return (
     // Around the link, so the name also shows on keyboard focus.
@@ -212,7 +205,7 @@ const RailItem = memo(function RailItem({
           outlineOffset: isActive && item.id === "settings" ? "-4px" : "2px",
         }}
       >
-        {gradient ? (
+        {isShortcut ? (
           <Flex
             aria-hidden
             align="center"
@@ -221,8 +214,7 @@ const RailItem = memo(function RailItem({
             borderRadius="12px"
             color="text.onBrand"
             fontSize="2xl"
-            bgImage={`radial-gradient(100% 85% at 25% 0%, {colors.bg.brand.sheen}, transparent), ${gradient}`}
-            boxShadow="shadow.tile"
+            bg={item.id === "marketplace" ? "transparent" : "bg.brand.solid"}
             outline={isActive ? "2px solid" : undefined}
             outlineColor="border.rail-active"
             outlineOffset="2px"
@@ -231,7 +223,7 @@ const RailItem = memo(function RailItem({
               _hover: { transform: "translateY(-2px) scale(1.05)" },
             }}
           >
-            <ItemIcon />
+            {item.id === "marketplace" ? <MarketplaceTile /> : <ItemIcon />}
           </Flex>
         ) : (
           <Icon boxSize="19px" strokeWidth={1.7}>

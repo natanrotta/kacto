@@ -1,8 +1,16 @@
 import type { PropsWithChildren } from "react";
-import { Box, Flex, Heading, SimpleGrid, Stack, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Flex,
+  Heading,
+  Image,
+  SimpleGrid,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { AuthControls } from "@/modules/auth/components/AuthControls";
-import { BrandMark } from "@/design-system/media/BrandMark";
+import { useColorModeValue } from "@/design-system/primitives/color-mode";
 
 /**
  * Two-column frame for sign-in and register: the brand hero on the left
@@ -135,18 +143,14 @@ function AuthMobileBrand() {
 
 function BrandEyebrow() {
   const { t } = useTranslation("common");
-
+  const logo = useColorModeValue("/kacto-logo-light.svg", "/kacto-logo.svg");
   return (
-    <Flex align="center" gap={2}>
-      <BrandMark decorative />
-      <Text
-        fontSize="2xl"
-        fontWeight="700"
-        letterSpacing="-0.04em"
-        color="text.primary"
-      >
-        {t("platform.name")}
-      </Text>
-    </Flex>
+    <Image
+      src={logo}
+      alt={t("platform.name")}
+      w="156px"
+      h="51px"
+      objectFit="contain"
+    />
   );
 }

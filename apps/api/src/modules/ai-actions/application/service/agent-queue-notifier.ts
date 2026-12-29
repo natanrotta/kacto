@@ -60,7 +60,7 @@ export class AgentQueueNotifier {
         reason,
         count,
         agentsUrl: `${frontend}/ai-actions?tab=agents`,
-        logoUrl: `${frontend}/pingo-icon.svg`,
+        logoUrl: `${frontend}/kacto-icon.svg`,
         locale: admin.language,
       });
       try {

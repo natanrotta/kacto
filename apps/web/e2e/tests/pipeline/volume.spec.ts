@@ -5,7 +5,7 @@ import {
   CSRF_TOKEN_COOKIE,
 } from "../../fixtures/constants";
 import { apiClient, createPipelineOperator } from "../../fixtures/api-client";
-import type { PipelineDetailDTO } from "@pingo/shared-types";
+import type { PipelineDetailDTO } from "@kacto/shared-types";
 
 for (const size of [3, 10, 20]) {
   test(`moving one of ${size * 30} cards reads only the two affected columns`, async ({

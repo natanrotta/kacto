@@ -6,7 +6,7 @@ import type {
   BatchCompletedMessage,
   McpPromptReferenceDTO,
   McpToolReferenceDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FiChevronRight } from "@/design-system/foundations/icons";
 import { CodeSnippet } from "@/modules/account/components/CodeSnippet";
 import {

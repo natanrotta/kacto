@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { chakra, Icon } from "@chakra-ui/react";
-import type { MediaStatus, StoredMedia } from "@pingo/shared-types";
+import type { MediaStatus, StoredMedia } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import {
   FiHeadphones,

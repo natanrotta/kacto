@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AccountWebhookDTO } from "@pingo/shared-types";
+import type { AccountWebhookDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAccountWebhooksRepository } from "@modules/webhooks/domain/repository/account-webhooks-repository.interface";
 

@@ -1,4 +1,4 @@
-import { type AccountEventType, PLATFORM_FEATURES } from "@pingo/shared-types";
+import { type AccountEventType, PLATFORM_FEATURES } from "@kacto/shared-types";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import type { WorkSubject } from "@modules/ai-actions/domain/value-object/agent-dispatch";

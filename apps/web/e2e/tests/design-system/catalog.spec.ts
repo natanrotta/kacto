@@ -60,7 +60,7 @@ test("finds an example, edits it, compares themes and reads actual module usage 
   await expect(main.locator("pre")).toContainText("buttonRecipe");
   await page
     .getByRole("banner")
-    .getByRole("link", { name: "Voltar ao Pingo" })
+    .getByRole("link", { name: "Voltar ao Kacto CRM" })
     .click();
   await expect(page).toHaveURL("/");
 });
@@ -166,7 +166,7 @@ test("returns to the app from the guide logo and the mobile brand text", async (
   page,
 }) => {
   const brand = page
-    .getByRole("link", { name: "Voltar ao Pingo" })
+    .getByRole("link", { name: "Voltar ao Kacto CRM" })
     .filter({ hasText: "Style guide" });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/styleguide/fundamentos/colors");
@@ -176,6 +176,6 @@ test("returns to the app from the guide logo and the mobile brand text", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/dev/styleguide");
   await page.getByRole("button", { name: "Biblioteca" }).click();
-  await brand.getByText("Pingo", { exact: true }).click();
+  await brand.getByText("Kacto CRM", { exact: true }).click();
   await expect(page).toHaveURL("/");
 });

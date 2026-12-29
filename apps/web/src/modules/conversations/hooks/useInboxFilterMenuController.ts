@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { type DeviceType } from "@pingo/shared-types";
+import { type DeviceType } from "@kacto/shared-types";
 
 import { type useInboxFilters } from "@/modules/conversations/hooks/useInboxFilters";
 import type { useInboxAssigneesQuery } from "@/modules/conversations/application/queries/useInboxAssignees";

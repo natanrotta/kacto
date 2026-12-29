@@ -1,4 +1,4 @@
-import { ACCOUNT_TEMPLATES_LIMIT } from "@pingo/shared-types";
+import { ACCOUNT_TEMPLATES_LIMIT } from "@kacto/shared-types";
 import {
   mockMessageTemplatesRepository,
   mockOfficialAccountsRepository,

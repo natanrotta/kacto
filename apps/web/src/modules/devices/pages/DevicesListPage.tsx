@@ -4,7 +4,7 @@ import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useMemo } from "react";
 import { Box, Button, Icon } from "@chakra-ui/react";
 
-import { PICKER_SEARCH_MAX_LENGTH, DEVICE_TYPES } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH, DEVICE_TYPES } from "@kacto/shared-types";
 import {
   FiCircleDot,
   FiGrid,

@@ -1,4 +1,4 @@
-import { AVATAR_REFS, type AvatarRef } from "@pingo/shared-types";
+import { AVATAR_REFS, type AvatarRef } from "@kacto/shared-types";
 
 const FILES = import.meta.glob<string>("@/assets/avatars/*.svg", {
   query: "?url",

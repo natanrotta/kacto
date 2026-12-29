@@ -1,11 +1,11 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   DEVICE_TYPES,
   INBOX_ASSIGNEE_TYPES,
   INBOX_TABS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A person (`@lid`, `@s.whatsapp.net`) or a group (`@g.us`). */
 export const chatJidField = z
@@ -151,7 +151,7 @@ export const ReactChatMessageDTOSchema = z
   })
   .strict();
 
-/** "me" only in Pingo; "everyone", where the channel can. */
+/** "me" only in Kacto CRM; "everyone", where the channel can. */
 export const DeleteChatMessageQuerySchema = z
   .object({ for: z.enum(["me", "everyone"]).default("me") })
   .strict();

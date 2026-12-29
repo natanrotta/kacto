@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Button, Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
 
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
+import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@kacto/shared-types";
 
 import {
   FiLink,

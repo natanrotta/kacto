@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { type ContactEmailDTO, MAX_CONTACT_EMAILS } from "@pingo/shared-types";
+import { type ContactEmailDTO, MAX_CONTACT_EMAILS } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { emailContactNotFound } from "@modules/email-marketing/application/service/email-errors";
 import type { IEmailAudience } from "@modules/email-marketing/domain/provider/email-audience.interface";

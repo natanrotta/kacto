@@ -7,7 +7,7 @@ import {
   DEAL_STATUSES,
   type AgentRefDTO,
   type FieldFilterDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TagsFilterMenu } from "@/modules/contacts";
 import type {
   DealSort,

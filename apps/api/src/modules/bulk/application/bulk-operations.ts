@@ -5,7 +5,7 @@ import {
   type BulkOperationDTO,
   type ImportContactRowDTO,
   type ImportContactsResultDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { contactNotFound } from "@modules/contacts/application/service/contact-errors";
 import type { BulkContactsDTO } from "@modules/contacts/application/dto/contact.dto";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";

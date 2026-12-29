@@ -1,6 +1,6 @@
 import { chakra, Stack } from "@chakra-ui/react";
 
-import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 
 import { FormField } from "@/design-system/forms/FormField";
 import { SelectField } from "@/design-system/forms/SelectField";

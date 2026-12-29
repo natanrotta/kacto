@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
-import { ErrorCodes, type DeviceType } from "@pingo/shared-types";
+import { ErrorCodes, type DeviceType } from "@kacto/shared-types";
 
 import { type MessageMenuItem } from "@/modules/conversations/components/MessageActionBar";
 import { resolveBubbleKind } from "@/entities/chat/bubbleKind";

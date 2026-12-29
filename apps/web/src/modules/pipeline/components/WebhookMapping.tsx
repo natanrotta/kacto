@@ -13,7 +13,7 @@ import {
 import {
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
   PIPELINE_WEBHOOK_LIMITS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { RecordKind } from "@/modules/custom-fields";
 
 import {
@@ -33,7 +33,7 @@ import type { WebhookMappingProps } from "@/modules/pipeline/hooks/useWebhookMap
 const CONTACT_ONLY: readonly RecordKind[] = ["contact"];
 const BOTH: readonly RecordKind[] = ["contact", "deal"];
 
-/** From each JSON key to the field it fills in Pingo. */
+/** From each JSON key to the field it fills in Kacto CRM. */
 export function WebhookMapping(props: WebhookMappingProps) {
   const {
     rows,

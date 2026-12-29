@@ -183,7 +183,7 @@ describe("AppShell on a narrow screen", () => {
       "narrow",
     );
     expect(
-      screen.queryByRole("img", { name: "Pingo" }),
+      screen.queryByRole("img", { name: "Kacto CRM" }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");

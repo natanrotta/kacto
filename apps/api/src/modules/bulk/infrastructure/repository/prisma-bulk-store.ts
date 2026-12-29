@@ -3,7 +3,7 @@ import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { logger } from "@core/http/logger";
 import type { Prisma, bulk_operation } from "@generated/prisma/client";
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO } from "@kacto/shared-types";
 import {
   describe,
   type Command,

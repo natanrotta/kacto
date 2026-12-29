@@ -1,4 +1,4 @@
-import { UPLOAD_MIME_TYPES } from "@pingo/shared-types";
+import { UPLOAD_MIME_TYPES } from "@kacto/shared-types";
 import { matchesMimeType } from "./sniff-mime-type";
 
 const bytes = (...values: (number | string)[]): Buffer =>

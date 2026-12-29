@@ -1,6 +1,6 @@
 import { collection } from "@/core/http/collection";
 import { pageHeaders, cursorPage } from "@/core/http/page";
-import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { PipelineRepository } from "@/modules/pipeline/domain/repositories/PipelineRepository";
 import type {
@@ -17,7 +17,7 @@ import type {
   SetPipelineWebhookActiveRequestDTO,
   SetPipelineWebhookAssigneeRequestDTO,
   TestPipelineWebhookRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CreateDealInput,
   UpdateDealInput,
@@ -67,7 +67,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     signal: AbortSignal,
     query: { cursor?: string; search?: string },
   ): Promise<
-    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+    import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
   >;
   async listGroups(
     signal?: AbortSignal,
@@ -76,7 +76,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     if (query) {
       const data = await httpClient.get<
         never,
-        | import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+        | import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
         | PipelineGroupWithPipelines[]
       >("/pipeline/groups", { params: query, headers: pageHeaders, signal });
       return Array.isArray(data)
@@ -342,7 +342,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     const answer = await httpClient.get<
       never,
       | PipelineWebhookAssigneesDTO
-      | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+      | import("@kacto/shared-types").CursorPage<AssigneeDTO>
     >("/pipeline/webhooks/assignees", {
       signal,
       params: cursor ? { cursor } : {},

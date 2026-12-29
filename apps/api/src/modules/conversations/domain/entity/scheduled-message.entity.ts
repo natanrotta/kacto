@@ -1,4 +1,4 @@
-import type { AssigneeDTO, ScheduledMessageDTO } from "@pingo/shared-types";
+import type { AssigneeDTO, ScheduledMessageDTO } from "@kacto/shared-types";
 import {
   SCHEDULED_MESSAGE_LEASE_MS,
   type ScheduledMessageStatus,

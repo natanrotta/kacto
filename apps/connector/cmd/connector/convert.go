@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"pingo/connector/internal/config"
-	"pingo/connector/internal/crypt"
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/config"
+	"kacto/connector/internal/crypt"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 const (

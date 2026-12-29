@@ -16,8 +16,8 @@ describe("richText", () => {
   });
 
   it("keeps a safe link, opened apart, and unwraps any other", () => {
-    expect(sanitizeRichText('<a href="https://pingo.app">p</a>')).toBe(
-      '<a href="https://pingo.app" target="_blank" rel="noopener noreferrer nofollow">p</a>',
+    expect(sanitizeRichText('<a href="https://kacto.app">p</a>')).toBe(
+      '<a href="https://kacto.app" target="_blank" rel="noopener noreferrer nofollow">p</a>',
     );
     expect(sanitizeRichText('<a href="javascript:alert(1)">p</a>')).toBe("p");
   });

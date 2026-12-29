@@ -1,6 +1,6 @@
-# @pingo/api
+# @kacto/api
 
-REST and MCP API of the Pingo **multi-tenant WhatsApp gateway** — Clean Architecture on a module-first codebase.
+REST and MCP API of the Kacto CRM **multi-tenant WhatsApp gateway** — Clean Architecture on a module-first codebase.
 
 **Stack:** Node.js · Express 4 · TypeScript · Prisma 7 (PostgreSQL 15) · Redis (caches, rate limits) · MCP (`@modelcontextprotocol/server`) · tsyringe (DI) · Zod · pino · Vitest.
 
@@ -83,7 +83,7 @@ The client is generated to `src/generated/prisma` (git-ignored) by `prisma gener
 Only `DATABASE_URL`, `JWT_SECRET` and `MESSAGE_ENCRYPTION_KEY` are required (plus `CONNECTOR_URL` and `CONNECTOR_TOKEN` with `WHATSAPP_ENABLED=true`); everything else has a default or is optional (Redis, Resend, R2, Google OAuth, Bugsnag, rate limits, WhatsApp tuning). The schema lives in `src/core/config/schema/`, and `src/core/config/env-example.spec.ts` fails when `.env.example` or `infra/.env.prod.example` drift from it.
 
 For media uploads, configure the [private Cloudflare R2 bucket](../../infra/README.md#media-in-r2-outside-the-pg_dump-scope).
-Use the four `R2_*` settings from `.env.example` with credentials scoped to `pingo-local` during development.
+Use the four `R2_*` settings from `.env.example` with credentials scoped to `kacto-local` during development.
 
 `WHATSAPP_ENABLED` turns on the calls to the connector. With `false` (the schema default), everything else works and connecting a device answers `WA_GATEWAY_DISABLED`. The API listens on `API_PORT` (schema default `3333` — the production container; the local `.env.example` uses `4444`).
 
@@ -102,12 +102,12 @@ yarn db:seed               # restore the test user (demo@example.com / Demo1234!
 
 Inside the workspace (`apps/api`): `yarn dev`, `yarn build`, `yarn test`, `yarn prisma:studio`.
 
-Image: `docker build -f apps/api/Dockerfile --target runtime -t pingo-api .` (from the repo root). Release and deploy: [`DEPLOY.md`](../../DEPLOY.md).
+Image: `docker build -f apps/api/Dockerfile --target runtime -t kacto-api .` (from the repo root). Release and deploy: [`DEPLOY.md`](../../DEPLOY.md).
 
 ## Testing
 
 Vitest, with `*.spec.ts` co-located next to the code they test (use cases, entities, DTOs and controllers are mandatory):
 
 ```bash
-yarn workspace @pingo/api test
+yarn workspace @kacto/api test
 ```

@@ -452,7 +452,7 @@ describe("AgentModal: the queue", () => {
     );
   });
 
-  it("says why Pingo paused it", async () => {
+  it("says why Kacto CRM paused it", async () => {
     await openTab(
       "Fila",
       makeAgent({ queuePaused: { at: AGENT.createdAt, reason: "gone" } }),

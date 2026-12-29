@@ -11,14 +11,14 @@ Every frontend skill (`/frontend`, `/fullstack`, `/ui-design`, `/code-review`, `
 - **Bundler:** Vite 5
 - **Framework:** React 19 (functional + hooks, no class components; the two error boundaries are the exception)
 - **Router:** React Router v6 (`<Routes>` tree, pages via `lazyWithRetry` + Suspense)
-- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@pingo/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, pingoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/components/ui/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NativeSelect, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
-- **Color mode:** `next-themes` (class strategy) behind `components/ui/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `pingo-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
+- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@kacto/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, kactoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/components/ui/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NativeSelect, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
+- **Color mode:** `next-themes` (class strategy) behind `components/ui/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `kacto-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
 - **Text size:** a browser preference (`sm` 90%, `md`, `lg` 110% of the root font size), kept under `STORAGE_KEYS.textSize` and applied by `shared/utils/textSize.ts`, in `main.tsx` before the first paint and when the user changes it. Every rem of the theme follows it; the shell is sized by the viewport, so the page still never scrolls.
 - **State (server):** TanStack Query v5
 - **State (global UI):** React Context only — the session in `modules/auth/presentation/context` — **no Redux, no Zustand**. If a feature needs its own navigation/UI state (never server data — that lives in TanStack Query), use a small feature-scoped Context under `presentation/context/` and document why.
 - **Forms (validated):** react-hook-form + Zod (lazy schema builders for i18n)
 - **Forms (simple modals):** `useFormState` hook
-- **HTTP:** Axios with interceptors (session cookie ride-along, refresh, CSRF, language, envelope unwrap). The live stream (`GET /api/events/live`, Server-Sent Events) is the one other transport: `core/http/eventStream.ts` opens a native `EventSource` with the session cookie (`withCredentials`; a GET needs no CSRF header) and owns every retry, with backoff and jitter, because the browser does not retry after an HTTP error. A 401 is not refreshed there: a drop asks for the inbox summary through Axios, whose interceptor renews the session, and the next try gets in. `shared/contexts/LiveEventsProvider` keeps ONE stream per session (mounted in the protected layout, so signing out closes it) and hands its events to `useLiveEvents(listener)`. An event carries ids only; a `ready` after a drop (the first one included, when the first try failed), and `resync`, mean events may have been missed (`onResync`). A stream can die and still look open (a proxy, a sleeping laptop): the server sends a named `event: ping` every `LIVE_HEARTBEAT_MS` (25 s, `@pingo/shared-types`), and `eventStream` takes 2× that of silence (`staleAfterMs`) for a drop and opens another. `onDown` is heard once per outage, however many tries fail. While the stream stays down, the provider runs the one explicit poll of the dashboard: every `LIVE_FALLBACK_MS` (30 s) it calls `onResync`, so the summary and the first page of every list on screen are read again, and it stops at the first sign of life (any event, `ready` or `ping`). Separately, `usePageReturn` (`shared/hooks`) calls back when the window gets the focus or the tab becomes visible (coalesced to one call), for screens that must catch up on return.
+- **HTTP:** Axios with interceptors (session cookie ride-along, refresh, CSRF, language, envelope unwrap). The live stream (`GET /api/events/live`, Server-Sent Events) is the one other transport: `core/http/eventStream.ts` opens a native `EventSource` with the session cookie (`withCredentials`; a GET needs no CSRF header) and owns every retry, with backoff and jitter, because the browser does not retry after an HTTP error. A 401 is not refreshed there: a drop asks for the inbox summary through Axios, whose interceptor renews the session, and the next try gets in. `shared/contexts/LiveEventsProvider` keeps ONE stream per session (mounted in the protected layout, so signing out closes it) and hands its events to `useLiveEvents(listener)`. An event carries ids only; a `ready` after a drop (the first one included, when the first try failed), and `resync`, mean events may have been missed (`onResync`). A stream can die and still look open (a proxy, a sleeping laptop): the server sends a named `event: ping` every `LIVE_HEARTBEAT_MS` (25 s, `@kacto/shared-types`), and `eventStream` takes 2× that of silence (`staleAfterMs`) for a drop and opens another. `onDown` is heard once per outage, however many tries fail. While the stream stays down, the provider runs the one explicit poll of the dashboard: every `LIVE_FALLBACK_MS` (30 s) it calls `onResync`, so the summary and the first page of every list on screen are read again, and it stops at the first sign of life (any event, `ready` or `ping`). Separately, `usePageReturn` (`shared/hooks`) calls back when the window gets the focus or the tab becomes visible (coalesced to one call), for screens that must catch up on return.
 - **Animations:** the motion layer `shared/lib/motion` (WAAPI for entrances and sliding indicators, GSAP only through it) and theme keyframes and transitions for the rest. See "Animations" below.
 - **Icons:** lucide, only through the hand-maintained barrel `@/shared/components/icons`, which gives every icon a `1em` box so it scales with its text. Pass the glyph as a child: `<Icon><FiPlus /></Icon>`. An icon received as a lowercase prop is bound to a capitalized local first (`const ActionIcon = action.icon`): JSX reads `<icon />` as an HTML tag.
 - **Error reporting:** Bugsnag behind the vendor-neutral `shared/lib/error-reporter.ts` — see `patterns/bugsnag.md`
@@ -60,7 +60,7 @@ For "user opens device detail" (illustrative — mirrors `modules/devices`):
 3. `useDeviceDetail(id)` is called — the module's canonical detail hook (`modules/devices/presentation/hooks/useDevices.ts`); it owns the `useQuery` for `queryKeys.devices.detail(id)` and the mutations that write it
 4. TanStack Query checks cache for `queryKeys.devices.detail(id)`; if stale or missing → `queryFn` runs
 5. `queryFn` → `repositories.devices.getById(id, signal)` → `HttpDeviceRepository.getById` → `` httpClient.get(`/devices/${id}`, { signal }) ``
-6. Axios request interceptor: the session rides the httpOnly `pingo_at` cookie automatically (`withCredentials: true`) — JS never holds the JWT; the interceptor attaches `X-CSRF-Token` (from the `pingo_csrf` cookie) and `Accept-Language` (from localStorage). The only Bearer header still built by hand is the short-lived scoped `email:verify` token on `/auth/email-verification/*` routes.
+6. Axios request interceptor: the session rides the httpOnly `kacto_at` cookie automatically (`withCredentials: true`) — JS never holds the JWT; the interceptor attaches `X-CSRF-Token` (from the `kacto_csrf` cookie) and `Accept-Language` (from localStorage). The only Bearer header still built by hand is the short-lived scoped `email:verify` token on `/auth/email-verification/*` routes.
 7. API responds `{ ok: true, data: { id, name, ... } }`
 8. Axios response interceptor unwraps: returns `data` directly (or throws `AppError` on `{ ok: false }` / network error)
 9. TanStack Query caches under `queryKeys.devices.detail(id)`; the component re-renders with `data` populated
@@ -80,9 +80,9 @@ import type {
   DeviceResponseDTO,
   RegisterDeviceRequestDTO,
   UpdateDeviceWebhooksRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { DeviceStatus, DeviceWebhooks } from "@pingo/shared-types";
+export type { DeviceStatus, DeviceWebhooks } from "@kacto/shared-types";
 
 export type Device = DeviceResponseDTO;               // dates are ISO strings; convert only at render
 export type CreateDeviceInput = RegisterDeviceRequestDTO;
@@ -109,7 +109,7 @@ export interface DeviceRepository {
 }
 ```
 
-**Rules:** the interface states exactly what the domain needs — no generic CRUD base class. Pingo's domains are not uniform CRUD (`create` returns a one-time secret, `update` is webhook-only, pairing has `connect`/`getQr`), and a shared base would have to be widened until it said nothing. Name the methods after the domain action, not after the HTTP verb. A read takes an optional `signal`.
+**Rules:** the interface states exactly what the domain needs — no generic CRUD base class. Kacto's domains are not uniform CRUD (`create` returns a one-time secret, `update` is webhook-only, pairing has `connect`/`getQr`), and a shared base would have to be widened until it said nothing. Name the methods after the domain action, not after the HTTP verb. A read takes an optional `signal`.
 
 ### HTTP Repository (Infrastructure)
 
@@ -261,7 +261,7 @@ export const EntityRow = memo(function EntityRow({ title, onAction }: EntityRowP
 
 ### HTTP Client (`core/http/httpClient.ts`)
 
-- baseURL: `import.meta.env.VITE_API_URL || "/api"`, timeout 30s, `withCredentials: true` (httpOnly `pingo_at` session + refresh cookies)
+- baseURL: `import.meta.env.VITE_API_URL || "/api"`, timeout 30s, `withCredentials: true` (httpOnly `kacto_at` session + refresh cookies)
 - Request interceptor: the session cookie is sent automatically — no `Authorization` header for normal calls. Attaches CSRF header + `Accept-Language`; deletes `Content-Type` for `FormData` (browser sets boundary). The scoped `email:verify` Bearer is the sole exception (email-verification routes only).
 - Response interceptor:
   - Success: unwraps `{ ok: true, data }` → returns `data`
@@ -449,11 +449,11 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 ### Auth
 
 - `AuthContext` (`modules/auth/presentation/context/`) provides `{ user, isAuthenticated, isLoading, isSubmitting, signIn, signUp, verifyEmailPin, signInWithGoogle, signOut, refreshUser, updateProfile, ... }` — the full contract is `authContextValue.ts`
-- `useAuth()` to read (from `@/modules/auth`). Sign-up creates **no** session: the user confirms the e-mail PIN at `/verify-email` with a scoped token kept in `sessionStorage`, and `verifyEmailPin` opens the session. The session JWT lives in the httpOnly `pingo_at` cookie — JS never sees or stores it (closes XSS→session theft). `AuthSession` carries only `{ user }`.
+- `useAuth()` to read (from `@/modules/auth`). Sign-up creates **no** session: the user confirms the e-mail PIN at `/verify-email` with a scoped token kept in `sessionStorage`, and `verifyEmailPin` opens the session. The session JWT lives in the httpOnly `kacto_at` cookie — JS never sees or stores it (closes XSS→session theft). `AuthSession` carries only `{ user }`.
 - After login, `i18n.changeLanguage(user.language)` is called automatically
 - Token refresh handled transparently by `httpClient` interceptor (cookie-only)
 - **Dev quick login:** in `vite dev` the sign-in page shows a floating DEV button that lists the users of the local database and signs in with one click (`modules/development`). The API serves it only with `NODE_ENV=local` and `DEV_QUICK_LOGIN_ENABLED=true`; `VITE_DEV_QUICK_LOGIN=false` hides the button, and no production bundle has the code (`frontend-modules.md` § 2.4)
-- **Session-termination hygiene:** every sign-out path — explicit `signOut()` AND the token-expiry handler (`setAuthExpiredHandler`) — must both `queryClient.clear()` and wipe any browser-persisted, session-scoped data (localStorage/sessionStorage keys under the `@pingo-web:` prefix, except the device preferences in `DEVICE_PREFERENCE_KEYS` — language, the device list layout and the text size). The storage half is `clearSessionScopedStorage()` (`shared/utils/sessionStorageCleanup.ts`), called by `HttpAuthRepository.signOut` and by the interceptor's expiry path. A shared device must never leak one account's data to the next.
+- **Session-termination hygiene:** every sign-out path — explicit `signOut()` AND the token-expiry handler (`setAuthExpiredHandler`) — must both `queryClient.clear()` and wipe any browser-persisted, session-scoped data (localStorage/sessionStorage keys under the `@kacto-web:` prefix, except the device preferences in `DEVICE_PREFERENCE_KEYS` — language, the device list layout and the text size). The storage half is `clearSessionScopedStorage()` (`shared/utils/sessionStorageCleanup.ts`), called by `HttpAuthRepository.signOut` and by the interceptor's expiry path. A shared device must never leak one account's data to the next.
 - **Renaming a persisted storage key silently resets a user's preference** (tests always start from empty storage, so nothing fails). Read the old key as a `??` fallback (not `||`, so a stored `"false"` survives) and remove it on the next write
 
 ### i18n
@@ -471,7 +471,7 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 ## Styling System
 
-**Absolute rule:** Chakra UI inline props only. **Never** CSS modules, styled-components, or external `.css` files (the font files behind `@pingo/theme/fonts` are the only CSS imports).
+**Absolute rule:** Chakra UI inline props only. **Never** CSS modules, styled-components, or external `.css` files (the font files behind `@kacto/theme/fonts` are the only CSS imports).
 
 ### Semantic Tokens (mandatory — never hardcode hex)
 
@@ -480,7 +480,7 @@ The values live in `packages/theme/src/foundations/semantic-tokens.ts` — read 
 | Family | Tokens | Use |
 |--------|--------|-----|
 | Background | `bg.canvas` · `bg.surface` · `bg.elevated` · `bg.sunken` · `bg.muted` · `bg.hover` · `bg.active` · `bg.overlay` · `bg.scrim` · `bg.ink` | the page under the panel, cards, popovers, insets and header bands, hover/active fills, the modal backdrop, the lighter drawer scrim, the ink chip (tooltip, toast) |
-| Shell | `bg.backdrop` · `bg.backdrop-glow` · `bg.rail` · `bg.rail-hover` · `bg.shell` · `text.rail` · `text.rail-hover` · `border.rail` · `border.rail-strong` · `border.rail-active` | the dark backdrop behind the app (and its glow), the rail capsule and its items, the content panel (also the active tab and the page header), the rail's icons, the rings on the backdrop. The backdrop family is dark in both modes (`SAME_IN_BOTH_MODES`) |
+| Shell | `bg.backdrop` · `bg.rail` · `bg.rail-hover` · `bg.shell` · `text.rail` · `text.rail-hover` · `border.rail` · `border.rail-strong` · `border.rail-active` | the dark backdrop behind the app (and its glow), the rail capsule and its items, the content panel (also the active tab and the page header), the rail's icons, the rings on the backdrop. The backdrop family is dark in both modes (`SAME_IN_BOTH_MODES`) |
 | Primary fills | `bg.brand.{subtle,subtle-hover,emphasis,solid,solid-hover,solid-active}` | the primary action: ink in light mode, paper in dark |
 | Text | `text.primary` · `text.secondary` · `text.muted` · `text.placeholder` · `text.disabled` · `text.inverse` · `text.link` · `text.brand` · `text.onBrand` · `text.onInk` | `text.onBrand` flips with `bg.brand.solid`, so on a red fill use `white` |
 | Border | `border.subtle` · `border.default` · `border.strong` · `border.brand` · `border.focus` | `border.brand` (ink) marks what is selected; a live device uses `status.success.border` |
@@ -500,7 +500,7 @@ text: { link: { value: { _light: "{colors.neutral.900}", _dark: "{colors.neutral
 **Traps that type-check and still render wrong:**
 - A semantic token with `base` instead of `_light`. Chakra ships its own `bg.*`, `fg.*`, `border.*` and `shadows.xs…2xl` with `_light`; the merge keeps both keys and Chakra's `_light` wins in light mode, so ours is silently ignored there.
 - `bgGradient="linear(...)"` (the v2 string) renders nothing. v3 wants `bgGradient="to-br"` + `gradientFrom`/`gradientTo`; a radial wash has no shorthand, so write `backgroundImage="radial-gradient(...)"` (`F-C21`).
-- `{colors.x.y}` resolves inside any raw CSS value and follows the color mode, even in a portal: `backgroundImage="radial-gradient(circle, {colors.bg.backdrop-glow}, transparent)"`. To paint one semantic color as a layer over `bg`, use a one-color gradient: `linear-gradient({colors.t}, {colors.t})`.
+- `{colors.x.y}` resolves inside any raw CSS value and follows the color mode, even in a portal: `backgroundImage="radial-gradient(circle, {colors.bg.surface}, transparent)"`. To paint one semantic color as a layer over `bg`, use a one-color gradient: `linear-gradient({colors.t}, {colors.t})`.
 - Chakra's default `input`/`textarea` recipe has its own grey focus ring. A recipe that overrides only `base` loses to it: `fieldBase` is repeated inside `variants.variant.outline` with `focusVisibleRing: "none"`. Keep both. The same goes for the button `size` variants, declared only so the default stays `sm` (Chakra's is `md`).
 - Chakra v3's `_groupHover` / `_groupFocusWithin` match the `group` **class**, not `role="group"`.
 - `MenuItem` needs a unique `value`; without it, it can render and never fire `onClick`.
@@ -510,7 +510,7 @@ text: { link: { value: { _light: "{colors.neutral.900}", _dark: "{colors.neutral
 
 **The typography contract:** `app/theme/typographyContract.spec.ts` checks the two families (Geist for body and headings, Geist Mono only through `textStyle="mono"`), the loaded weights, that no call site sets `fontFamily`, and that no `fontSize` is a loose px/rem value (`16px` is the one exception).
 
-**Static assets:** a file used by the app goes in `apps/web/assets/` and is imported through `@assets/...` (Vite fingerprints it; `index.html` uses the relative `./assets/...`). `apps/web/public/` is only for a URL that must not change: the API puts `${FRONTEND_URL}/pingo-icon.svg` in its e-mails. Before you move or rename a public file, search `apps/api` too, or the e-mails ship a broken image.
+**Static assets:** a file used by the app goes in `apps/web/assets/` and is imported through `@assets/...` (Vite fingerprints it; `index.html` uses the relative `./assets/...`). `apps/web/public/` is only for a URL that must not change: the API puts `${FRONTEND_URL}/kacto-icon.svg` in its e-mails. Before you move or rename a public file, search `apps/api` too, or the e-mails ship a broken image.
 
 ### Color Palettes
 
@@ -531,7 +531,7 @@ Surfaces are separated by a 1px border (`border.subtle`) and almost no shadow; e
 - **Scale:** `xs` to `2xl` (Chakra's own recipes read these too).
 - **Surfaces:** `shadow.card` / `shadow.cardHover` (the `Panel`), `shadow.panel`, `shadow.lg`, `shadow.inner`, `shadow.control` (outline buttons and icon tiles), `shadow.solid` (the solid button's inner highlight), `shadow.segment` (the active chip of a segmented control).
 - **Floating:** `shadow.drawer` (the drawer's open edge), `shadow.toast` (the ink chip at the bottom).
-- **Pingo only:** `shadow.liveLow` / `shadow.liveHigh` (the two ends of the live-device glow).
+- **Kacto only:** `shadow.liveLow` / `shadow.liveHigh` (the two ends of the live-device glow).
 - **Focus:** `outline`, `input-focus`, `input-error`.
 
 Menus, popovers, dialogs, drawers, tooltips and selects get their surface, radius, elevation and motion from `packages/theme/src/foundations/slot-recipes.ts`: do not restyle them in a snippet or at a call site. An unknown shadow name renders nothing; `tokenContract.spec.ts` fails on it.
@@ -553,7 +553,7 @@ Always responsive object syntax:
 
 ### Typography
 
-Two families, self-hosted by `@pingo/theme/fonts`: **Geist** (variable, for everything) and **Geist Mono** (400, 500) for machine text: IDs, tokens, URLs, secrets, code. Mono is reached only through `textStyle="mono"` (or `code`/`kbd`, which the global CSS sets), so never set `fontFamily`. The body tracks at `-0.006em` with Geist's `ss01`/`cv11` features. Hierarchy comes from size, weight and color; there is no italic (a deleted message is upright too). Pick a `textStyle` first; otherwise use a step of the rem scale (`fontSize="2xs"` 11px to `"4xl"` 28px), never px.
+Two families, self-hosted by `@kacto/theme/fonts`: **Geist** (variable, for everything) and **Geist Mono** (400, 500) for machine text: IDs, tokens, URLs, secrets, code. Mono is reached only through `textStyle="mono"` (or `code`/`kbd`, which the global CSS sets), so never set `fontFamily`. The body tracks at `-0.006em` with Geist's `ss01`/`cv11` features. Hierarchy comes from size, weight and color; there is no italic (a deleted message is upright too). Pick a `textStyle` first; otherwise use a step of the rem scale (`fontSize="2xs"` 11px to `"4xl"` 28px), never px.
 
 | `textStyle` | Use |
 |---|---|
@@ -587,10 +587,10 @@ Three tools, each for its own job, all off under `prefers-reduced-motion` and un
 What already moves, so a screen rarely needs its own:
 
 - **Entering a page:** `PageTransition` swaps the page at once (keyed by pathname) and rises it 6px in 220ms; `PageHeader` pops its tile (spring) and cascades the title block and the actions. A tab change keeps the header and only its panel rises in (`PageTabs`). `SectionCard` and `AuthCard` rise in on mount.
-- **Indicators that slide:** the `PageTabs` underline (one blue bar), the `SegmentedControl` thumb and the bottom bar's pill use `useSlidingIndicator` (FLIP on the compositor, stretching while it travels; a resize re-places it without animating). The rail's tab slides by `transform` (CSS, `easings.glide`).
-- **Rail:** the active glyph is blue (`text.brand`), grows a hair under the pointer and sinks on a press (`easings.bounce`); the dot of an item breathes (`pingo-nav-pulse`).
-- **Micro:** the primary button's shine crosses on hover and it settles to 97% on press; a checkbox pops and draws its tick; the switch knob travels on a spring; a focused field turns its edge blue under a 4px blue halo; a tab shows a soft pill under the pointer; skeletons sweep a band of light.
-- **Floating layers, modals and drawers:** `pingo-pop-*`, `pingo-dialog-*`, `pingo-drawer-*` and `pingo-fade-*`, through the slot recipes.
+- **Indicators that slide:** the `PageTabs` underline (one green bar), the `SegmentedControl` thumb and the bottom bar's pill use `useSlidingIndicator` (FLIP on the compositor, stretching while it travels; a resize re-places it without animating). The rail's tab slides by `transform` (CSS, `easings.glide`).
+- **Rail:** the rail uses a solid graphite fill and the active glyph is green (`text.brand`), grows a hair under the pointer and sinks on a press (`easings.bounce`); the dot of an item breathes (`kacto-nav-pulse`).
+- **Micro:** the primary button's shine crosses on hover and it settles to 97% on press; a checkbox pops and draws its tick; the switch knob travels on a spring; a focused field turns its edge green under a 4px green halo; a tab shows a soft pill under the pointer; skeletons sweep a band of light.
+- **Floating layers, modals and drawers:** `kacto-pop-*`, `kacto-dialog-*`, `kacto-drawer-*` and `kacto-fade-*`, through the slot recipes.
 - **Empty state:** `EmptyState` draws a living picture (halo, rings, orbit, a floating tile with a streak of light) and rises its text in, one part after the other.
 - **Loops** are for a live or pending state (`livePulse`, `statusBlink`, the nav dot) and the two quiet decorations above (the page tile's streak and float, the empty state). Do not add another decorative loop. A loop has no end to rest on, so it states its still look under `_motionReduce` with `animation: "none"`.
 - **Reduced motion:** `motionGlobalCss` collapses every CSS animation and transition; the WAAPI helpers do nothing (`canAnimate()`); `useReducedMotion()` tells a component what CSS cannot stop by itself, like a GIF in an `<img>` (a GIF or a moving sticker waits behind a still and a "play" button).
@@ -666,9 +666,9 @@ A picture's box (photo, video, GIF) takes its shape from the `width`/`height` th
 
 **Custom button variants:** the recipe's `danger`, `dangerOutline` and `quiet` (the bare icon tool, `.ib`) variants are not in Chakra's generated types, and every recipe variant paints explicit tokens regardless of `colorPalette` — on a `Button` it has no effect (`colorPalette="red"` renders black), so never use it to signal danger. A destructive primary action uses `variant={"danger" as "solid"}` (see `ConfirmDialog`, pinned by `AppModal.spec.tsx`); a destructive secondary action uses `variant={"dangerOutline" as "outline"}` (see `DeviceDetailPage`). The cast only bridges the missing typegen.
 
-### Mascot (`@pingo/theme/mascot`)
+### Mascot (`@kacto/theme/mascot`)
 
-`PingoMascot` draws the product's character everywhere: an animated SVG whose eyes follow the cursor, with states (`idle`, `thinking`, `speaking`, `happy`) and random quirks while idle. Below about 40px use `crop="face"`; use `animated={false}` where it repeats in a list. It stays still under `prefers-reduced-motion`. It is decorative (`aria-hidden`), so the text or link around it carries the name. Its orange beak, feet and eyes are part of the illustration, the one exception to the color rules: never reuse those colors in the interface. The favicon and the e-mail icon are generated from it by `pingoIcon.spec.tsx` (`yarn vitest run pingoIcon -u`).
+`KactoMascot` draws the product's character everywhere: an animated SVG whose eyes follow the cursor, with states (`idle`, `thinking`, `speaking`, `happy`) and random quirks while idle. Below about 40px use `crop="face"`; use `animated={false}` where it repeats in a list. It stays still under `prefers-reduced-motion`. It is decorative (`aria-hidden`), so the text or link around it carries the name. Its orange beak, feet and eyes are part of the illustration, the one exception to the color rules: never reuse those colors in the interface. The favicon and the e-mail icon are generated from it by `kactoIcon.spec.tsx` (`yarn vitest run kactoIcon -u`).
 
 ### Skeletons (`shared/components/skeletons/`)
 
@@ -710,7 +710,7 @@ Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavi
 
 ## Tests
 
-- **Unit / component (Vitest + jsdom):** co-located `*.spec.ts(x)` next to the source (`yarn workspace @pingo/web test`). Render through `renderWithProviders` (`src/test/render.tsx`), with the interface in pt-BR (`src/test/setup.ts`). Cover pure utils, hooks, and component logic; mock at the repository boundary. Stub `httpClient` itself only to test code below that boundary (`HttpAuthRepository.spec.ts`) or the dev module, which has no registry in `core/di`. A red `yarn test` blocks the PR.
+- **Unit / component (Vitest + jsdom):** co-located `*.spec.ts(x)` next to the source (`yarn workspace @kacto/web test`). Render through `renderWithProviders` (`src/test/render.tsx`), with the interface in pt-BR (`src/test/setup.ts`). Cover pure utils, hooks, and component logic; mock at the repository boundary. Stub `httpClient` itself only to test code below that boundary (`HttpAuthRepository.spec.ts`) or the dev module, which has no registry in `core/di`. A red `yarn test` blocks the PR.
 - No `__tests__/` folders — colocation is the convention.
 - **E2E (Playwright):** in `apps/web/e2e/`. `/finish-task` runs it only when `apps/web/**` changed; CI runs it on every PR. Everything about it is in `e2e.md`.
 

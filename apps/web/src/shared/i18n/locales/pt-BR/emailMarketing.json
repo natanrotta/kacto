@@ -74,7 +74,7 @@
       "register": "Registrar de novo",
       "registered": "Webhook registrado com um novo segredo",
       "events": "Eventos usados",
-      "unusedEvents": "Eventos que o {{brandName}} não usa",
+      "unusedEvents": "Eventos que o Kacto CRM não usa",
       "problems": {
         "public_url_unusable": "A API não tem um endereço público HTTPS: a MillionSend não consegue entregar os eventos. Sem eles, entregas, aberturas e cliques não aparecem.",
         "key_unreadable": "A chave salva não pode ser lida: conecte de novo.",
@@ -264,7 +264,7 @@
     },
     "loadError": "Não foi possível carregar as campanhas",
     "emptyTitle": "Nenhuma campanha ainda",
-    "emptyDescription": "Escolha um template e os contatos: o {{brandName}} envia dentro da cota diária da MillionSend.",
+    "emptyDescription": "Escolha um template e os contatos: o Kacto CRM envia dentro da cota diária da MillionSend.",
     "startsAt": "começa em {{day}} às {{time}}",
     "waitingQuota": "Aguardando a cota · volta às {{time}}",
     "pausedReason": {

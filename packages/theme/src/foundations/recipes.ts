@@ -17,7 +17,7 @@ const BUTTON_TRANSITION = [
   `transform 200ms ${SPRING}`,
 ].join(", ");
 
-// The keyboard focus of every control: a 2px blue outline, 2px away.
+// The keyboard focus of every control: a 2px accent outline, 2px away.
 const focusRing = {
   outlineWidth: "2px",
   outlineStyle: "solid",
@@ -43,8 +43,8 @@ export const buttonRecipe = defineRecipe({
   },
   variants: {
     variant: {
-      // Primary (`.btn-dark`, electric blue): a vertical blue gradient, a light
-      // top edge, a blue rim and glow. Under the pointer it brightens and a
+      // Primary (`.btn-dark`, signal green): a vertical gradient, a light
+      // top edge, a green rim and glow. Under the pointer it brightens and a
       // streak of light crosses it once.
       solid: {
         position: "relative",
@@ -254,7 +254,7 @@ export const fieldBase = {
   transitionDuration: "150ms, 200ms, 150ms",
   transitionTimingFunction: EASE,
   _hover: { borderColor: "border.strong" },
-  // Focus turns the edge blue and opens a soft 4px blue halo (`--focus`).
+  // Focus turns the edge green and opens a soft 4px halo (`--focus`).
   _focusVisible: {
     borderColor: "border.focus",
     bg: "bg.surface",

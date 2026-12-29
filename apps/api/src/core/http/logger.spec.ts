@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import pino from "pino";
-import { DEVICE_WEBHOOK_HOOKS } from "@pingo/shared-types";
+import { DEVICE_WEBHOOK_HOOKS } from "@kacto/shared-types";
 
 vi.mock("../config", () => ({
   env: { LOG_LEVEL: "info", NODE_ENV: "test" },
@@ -80,7 +80,7 @@ describe("logger redact paths", () => {
         url: "/patients",
         headers: {
           authorization: "Bearer super-secret-jwt",
-          cookie: "pingo_rt=abc",
+          cookie: "kacto_rt=abc",
         },
         body: {
           summary: "patient PHI summary",

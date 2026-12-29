@@ -2,7 +2,7 @@ import { mockMailProvider, mockAppConfig } from "@test/mocks";
 import { SendInvitationUseCase } from "../../application/use-case/send-invitation.use-case";
 import { LoginCode } from "@modules/auth/application/service/login-code";
 import { PrismaLoginChallenge } from "@modules/auth/infrastructure/repository/prisma-login-challenge";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";

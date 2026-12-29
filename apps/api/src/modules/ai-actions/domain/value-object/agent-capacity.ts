@@ -1,4 +1,4 @@
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { MAX_AGENTS_PER_ACCOUNT } from "@kacto/shared-types";
 import { ConflictError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

@@ -3,7 +3,7 @@ name: finish-task
 description: Finalizes a task by verifying test coverage, spec compliance, BE↔FE contract sync, running code review and the full validation loop (with auto-fix retries, plus e2e when the web changed), then committing, pushing, opening the PR to develop, and removing the worktree. Invoke at the END of every worktree-mode implementation task.
 ---
 
-# Finish Task — Pingo Orchestrator
+# Finish Task — Kacto Orchestrator
 
 You are the **task finisher**. You run the last phases of the task lifecycle defined in the root `CLAUDE.md`:
 

@@ -1,9 +1,9 @@
 import type { z } from "zod";
-import { TAG_COLORS } from "@pingo/shared-types";
+import { TAG_COLORS } from "@kacto/shared-types";
 import type {
   CreateTagRequestDTO,
   UpdateTagRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CreateTagDTOSchema, UpdateTagDTOSchema } from "./tag.dto";
 
 describe("CreateTagDTOSchema", () => {

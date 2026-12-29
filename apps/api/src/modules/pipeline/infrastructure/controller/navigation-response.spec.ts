@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import type { Request, Response } from "express";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import { navigationResponse } from "./navigation-response";
 
 it("joins groups across pages and streams an intact legacy envelope and reads only one page for a current dashboard", async () => {
@@ -26,7 +26,7 @@ it("joins groups across pages and streams an intact legacy envelope and reads on
         ]
       : [
           { id: "a", pipelines: [{ id: "1" }] },
-        ]) as unknown as import("@pingo/shared-types").PipelineGroupWithPipelinesDTO[],
+        ]) as unknown as import("@kacto/shared-types").PipelineGroupWithPipelinesDTO[],
     meta: {
       mode: "cursor" as const,
       limit: 1,

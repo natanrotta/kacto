@@ -1,4 +1,4 @@
-import { AI_ACTION_KINDS } from "@pingo/shared-types";
+import { AI_ACTION_KINDS } from "@kacto/shared-types";
 import {
   ACCOUNT,
   actionTextKeys,

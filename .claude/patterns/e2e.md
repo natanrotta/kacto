@@ -1,4 +1,4 @@
-# E2E Test Patterns — Pingo (`apps/web/e2e/`)
+# E2E Test Patterns — Kacto (`apps/web/e2e/`)
 
 Authoritative source for Playwright end-to-end tests in this project. Specialists, agents and hooks defer to this file. Edits here ripple to `.claude/skills/test-e2e/SKILL.md`, `.claude/agents/{code-auditor,e2e-test-writer}.md` and `.claude/hooks/post-edit-e2e.sh`. If this file and `apps/web/e2e` diverge, the code is the fact: fix this file.
 
@@ -15,7 +15,7 @@ Authoritative source for Playwright end-to-end tests in this project. Specialist
 | Web dev server | Vite on `:3001` (proxies `/api` → `:3334`) | `apps/web/vite.config.ts` |
 | API | Express + Prisma on `:3334` with a local test mailbox | `apps/api/e2e/server.ts` |
 | Database | Postgres seeded with the demo user (`demo@example.com` / `Demo1234!` — `e2e/fixtures/constants.ts` mirrors it). The seed is idempotent | `apps/api/prisma/seed.ts` |
-| Auth | Session JWT in the httpOnly `pingo_at` cookie + `pingo_csrf` double-submit, seeded through the **API** (`apiClient.getSession()`) then persisted via `storageState` | `apps/web/e2e/global.setup.ts` |
+| Auth | Session JWT in the httpOnly `kacto_at` cookie + `kacto_csrf` double-submit, seeded through the **API** (`apiClient.getSession()`) then persisted via `storageState` | `apps/web/e2e/global.setup.ts` |
 | API client (test) | `fetch`-based, authenticated as the seed user | `apps/web/e2e/fixtures/api-client.ts` |
 | Reports | HTML reporter, trace `on-first-retry`, screenshot `only-on-failure`, all under `apps/web/.playwright/` (gitignored) | `playwright.config.ts` |
 | Retries | 2 (`E2E_RETRIES=0` while writing a spec, so a flake shows at once) | `playwright.config.ts` |
@@ -183,7 +183,7 @@ The single `webServer` entry spawns a **dedicated E2E Vite on `:3001`** (`VITE_P
 
 ---
 
-## Page Object Model — Pingo style
+## Page Object Model — Kacto style
 
 POMs are **stateless**: they only expose locators + action methods. No remembered counts, no internal state. The spec orchestrates the flow.
 
@@ -256,7 +256,7 @@ The shell around every signed-in page (menu, user menu, sidebar toggle, 404) has
 
 ### Authentication — already wired
 
-There is **one** auth path: `global.setup.ts` runs the preflight, calls `apiClient.getSession()` (API sign-in as `demo@example.com`), seeds the `pingo_at` + `pingo_csrf` cookies and the language key, and writes `e2e/.auth/user.json`. The `chromium` project consumes that file via `storageState`. It goes through the API on purpose — the UI sign-in races the cookie write against navigation and produced flaky signed-out specs. Every spec inherits an authenticated page — **do not** re-login in `beforeEach`. → `E-C2`
+There is **one** auth path: `global.setup.ts` runs the preflight, calls `apiClient.getSession()` (API sign-in as `demo@example.com`), seeds the `kacto_at` + `kacto_csrf` cookies and the language key, and writes `e2e/.auth/user.json`. The `chromium` project consumes that file via `storageState`. It goes through the API on purpose — the UI sign-in races the cookie write against navigation and produced flaky signed-out specs. Every spec inherits an authenticated page — **do not** re-login in `beforeEach`. → `E-C2`
 
 If a whole `describe` needs an **unauthenticated** page (sign-in flows, public routes), open it signed out, with the locale pinned (a fresh context has no stored language):
 
@@ -470,7 +470,7 @@ await expect(page.getByRole("button", { name: /salvar|save/i })).toBeEnabled();
 
 ---
 
-## Pingo UI behaviors that trip a spec
+## Kacto UI behaviors that trip a spec
 
 - **The main menu has two shapes.** `AppRail` (from 900px) and `MobileBottomNav` (below) both render `<nav aria-label="Navegação principal">`; only the one for the viewport is mounted, so the same locator serves the desktop and the mobile specs (`AppShell.page.ts`). The account menu (`user-menu-trigger`) is at the bottom of the rail and at the end of the bottom bar; there is no mobile header or drawer.
 - **The connected states cannot be reached.** With `WHATSAPP_ENABLED=false` no device becomes `CONNECTED`, so the Sandbox composer, its queue and the group picker need `page.route` mocks. `messaging/sandbox-send.spec.ts` is the reference: small mock helpers at the top of the file, registered before `goto()`.

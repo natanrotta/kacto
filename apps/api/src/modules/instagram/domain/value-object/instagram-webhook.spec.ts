@@ -299,7 +299,7 @@ describe("readInstagramWebhook", () => {
     ]);
   });
 
-  it("the echo of a GIF the account sent is its file, as Pingo saved the send", () => {
+  it("the echo of a GIF the account sent is its file, as Kacto CRM saved the send", () => {
     expect(
       partsOf(
         message(
@@ -732,7 +732,7 @@ describe("readInstagramWebhook", () => {
               sender: { id: PERSON },
               recipient: { id: ACCOUNT },
               timestamp: 1,
-              // An opt-in: Pingo has no use for it.
+              // An opt-in: Kacto CRM has no use for it.
               optin: { ref: "m1" },
             },
           ],

@@ -6,7 +6,7 @@ import type {
   CreateAccountWebhookDTO,
   TestWebhookResponseDTO,
   UpdateAccountWebhookDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type AccountWebhook = AccountWebhookDTO;
 export type AccountWebhookCreated = AccountWebhookCreatedDTO;

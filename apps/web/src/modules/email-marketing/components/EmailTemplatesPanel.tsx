@@ -1,4 +1,4 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { useMemo } from "react";
 import { Box, Flex, Icon, Text } from "@chakra-ui/react";
@@ -17,7 +17,7 @@ import {
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { Panel } from "@/design-system/layout/Panel";
-import type { EmailTemplateSummaryDTO as EmailTemplate } from "@pingo/shared-types";
+import type { EmailTemplateSummaryDTO as EmailTemplate } from "@kacto/shared-types";
 
 import { shortDayTime } from "@/modules/email-marketing/utils/campaignDisplay";
 import { useEmailTemplatesPanelController } from "@/modules/email-marketing/hooks/useEmailTemplatesPanelController";

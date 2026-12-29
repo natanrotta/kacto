@@ -1,4 +1,4 @@
-import type { AiNoticeType } from "@pingo/shared-types";
+import type { AiNoticeType } from "@kacto/shared-types";
 
 /** How long a verification code can be confirmed. */
 export const NOTICE_CODE_TTL_MS = 10 * 60_000;

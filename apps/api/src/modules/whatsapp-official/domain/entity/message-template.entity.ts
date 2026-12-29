@@ -1,4 +1,4 @@
-import type { MessageTemplateDTO } from "@pingo/shared-types";
+import type { MessageTemplateDTO } from "@kacto/shared-types";
 import {
   readTemplate,
   type TemplateToSend,

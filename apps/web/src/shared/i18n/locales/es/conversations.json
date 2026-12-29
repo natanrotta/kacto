@@ -215,7 +215,7 @@
     "delete": {
       "title": "¿Eliminar este mensaje?",
       "everyone": "Desaparece para ti y para {{name}}.",
-      "me": "Desaparece solo para tu equipo en {{brandName}}, con el archivo. La persona lo sigue viendo.",
+      "me": "Desaparece solo para tu equipo en Kacto CRM, con el archivo. La persona lo sigue viendo.",
       "confirm": "Eliminar"
     },
     "errors": {
@@ -249,7 +249,7 @@
   "deleteChat": {
     "action": "Eliminar conversación",
     "title": "¿Eliminar esta conversación?",
-    "description": "Eliminar es definitivo y solo en {{brandName}}; la persona no recibe aviso. Sus mensajes nuevos se descartan, y solo una conversación que inicies la trae de vuelta, como una conversación nueva.",
+    "description": "Eliminar es definitivo y solo en Kacto CRM; la persona no recibe aviso. Sus mensajes nuevos se descartan, y solo una conversación que inicies la trae de vuelta, como una conversación nueva.",
     "confirm": "Eliminar conversación",
     "done": "Conversación eliminada"
   },

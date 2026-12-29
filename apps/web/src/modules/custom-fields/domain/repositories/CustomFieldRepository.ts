@@ -1,4 +1,4 @@
-import type { BulkOperationDTO, CursorPage } from "@pingo/shared-types";
+import type { BulkOperationDTO, CursorPage } from "@kacto/shared-types";
 import type {
   CreateTemplateInput,
   CustomFieldTemplate,

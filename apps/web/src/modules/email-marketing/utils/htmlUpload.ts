@@ -1,4 +1,4 @@
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 
 export type HtmlUploadError = "type" | "size";
 

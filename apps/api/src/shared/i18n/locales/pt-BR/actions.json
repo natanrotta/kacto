@@ -340,7 +340,7 @@
     "unknownError": "Erro não informado.",
     "reference": "Pedido {{code}} · vale por {{hours}} horas",
     "handoffResult": "Você vira o responsável e o agente para de agir ali.",
-    "code": "Seu código do Pingo é {{code}}. Ele vale por 10 minutos. Não passe esse código a ninguém.",
+    "code": "Seu código do Kacto CRM é {{code}}. Ele vale por 10 minutos. Não passe esse código a ninguém.",
     "reply": {
       "approved": "Aprovado: {{title}}",
       "refused": "Recusado: {{title}}",

@@ -5,7 +5,7 @@ import {
   normalizeSeatFeatures,
   type PlatformFeature,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { connectionSeat } from "./marketplace-seat";
 
 // These tools aggregate across channels. Until the projection accepts a

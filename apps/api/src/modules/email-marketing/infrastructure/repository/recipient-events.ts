@@ -1,7 +1,7 @@
 import type {
   EmailEventType,
   EmailRecipientEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { Prisma } from "@generated/prisma/client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";

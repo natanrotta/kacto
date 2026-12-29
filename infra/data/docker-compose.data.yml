@@ -1,27 +1,27 @@
 # infra/data/docker-compose.data.yml — banco, Redis e métricas do servidor
-# (em /opt/pingo/app/infra/data)
+# (em /opt/kacto/app/infra/data)
 #
 # Postgres 15 + Redis (cache e limites de requisições) + node-exporter.
 #
 # Regra de ouro: nada aqui publica porta. A API e o conector alcançam
-# estes serviços pelo nome, na rede Docker `pingo` (criada pelo setup-host.sh).
+# estes serviços pelo nome, na rede Docker `kacto` (criada pelo setup-host.sh).
 # NÃO adicione `ports`: o Docker fura o ufw, e a porta ficaria aberta na internet.
 #
 # Quem sobe é o `make host-setup`. À mão, nesta pasta:
 #   docker compose -f docker-compose.data.yml up -d --wait
 # Acesso ao banco:
-#   ssh -t root@<servidor> docker exec -it pingo-db psql -U pingo
+#   ssh -t root@<servidor> docker exec -it kacto-db psql -U kacto
 #
 # Segredos (NÃO versionados; o setup-host.sh cria os dois):
 #   - infra/data/secrets/db_password.txt   (senha do Postgres)
 #   - infra/data/.env                      (senhas dos dois Redis)
 
-name: pingo-data
+name: kacto-data
 
 services:
   db:
     image: pgvector/pgvector:pg15
-    container_name: pingo-db
+    container_name: kacto-db
     restart: unless-stopped
     # listen_addresses=* só vale dentro da rede do Docker: nenhuma porta é publicada.
     command:
@@ -31,15 +31,15 @@ services:
       - "-c"
       - "max_connections=200"
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-pingo}
-      POSTGRES_USER: ${POSTGRES_USER:-pingo}
+      POSTGRES_DB: ${POSTGRES_DB:-kacto}
+      POSTGRES_USER: ${POSTGRES_USER:-kacto}
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets:
       - db_password
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pingo} -d ${POSTGRES_DB:-pingo}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kacto} -d ${POSTGRES_DB:-kacto}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -51,7 +51,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: pingo-redis
+    container_name: kacto-redis
     restart: unless-stopped
     environment:
       # Disponibiliza a senha DENTRO do container para o healthcheck abaixo
@@ -102,7 +102,7 @@ services:
   # real; a API acessa pela rede interna, em METRICS_APP_URL.
   node-exporter:
     image: prom/node-exporter:v1.12.1
-    container_name: pingo-node-exporter
+    container_name: kacto-node-exporter
     restart: unless-stopped
     pid: host
     volumes:
@@ -116,15 +116,15 @@ services:
 
 networks:
   default:
-    name: pingo
+    name: kacto
     external: true
 
 volumes:
   pgdata:
     # Keep the restored volume selected across subsequent host setups.
-    name: ${PINGO_PG_VOLUME:-${COMPOSE_PROJECT_NAME}_pgdata}
+    name: ${KACTO_PG_VOLUME:-${COMPOSE_PROJECT_NAME}_pgdata}
   redisdata:
-    name: ${PINGO_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_redisdata}
+    name: ${KACTO_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_redisdata}
 
 secrets:
   db_password:

@@ -6,7 +6,7 @@ import {
   STAGE_AGE_DAYS,
   type HomeDealDTO,
   type HomeStageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { tagColorToken } from "@/modules/contacts";
 import {
   ContactAvatar,

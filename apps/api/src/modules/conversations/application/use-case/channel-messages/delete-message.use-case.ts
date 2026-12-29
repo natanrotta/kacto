@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ApiTokenRecipientRule, MessageSource } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, MessageSource } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import { assertKnownChat } from "@modules/conversations/application/service/known-recipient";
@@ -22,7 +22,7 @@ export interface DeleteMessageInput {
   /** A token limited to some people deletes only in their chats. */
   allowedRecipients?: string[] | undefined;
   /** `known`: deletes for everyone only where the person already wrote (a
-   *  token's rule; the dashboard passes `anyone`). "For me" is only Pingo's. */
+   *  token's rule; the dashboard passes `anyone`). "For me" is only Kacto CRM's. */
   recipientRule: ApiTokenRecipientRule;
   /** Who asks for a delete for everyone, which is queued like a send. */
   source: MessageSource;
@@ -40,7 +40,7 @@ const notFound = (): NotFoundError =>
 
 /**
  * Deletes a message of a chat. "For me" (D9) works in every channel and only
- * in Pingo: the message keeps its place without its content or its file.
+ * in Kacto CRM: the message keeps its place without its content or its file.
  * "For everyone" is the channel's, where it has it (`deleteForEveryone`), only
  * of one of our messages, and goes through its queue: it answers with the
  * send to follow (null for "me"). Deleting for me twice is not an error. For

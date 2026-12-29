@@ -1,4 +1,4 @@
-import type { CustomFieldValue } from "@pingo/shared-types";
+import type { CustomFieldValue } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import { ConflictError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";

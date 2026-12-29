@@ -4,7 +4,7 @@ import {
   OPERATION_OPTIONS,
   ACCOUNT_EVENT_SOURCES,
   ROUTING_EVENTS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 const id = z.string().uuid();
 export const operationRule = z
   .object({

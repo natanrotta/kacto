@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import { renderWithProviders } from "@/test/render";
 import { DeviceTypeIcon } from "./DeviceTypeIcon";
 

@@ -11,19 +11,19 @@
 #
 # Agenda: os systemd timers do install-backup.sh rodam este script 2x/dia
 # (03:30 e 15:30). Alternativa por cron (crontab -e no servidor):
-#   30 3,15 * * *  . /etc/pingo/backup.env && /opt/pingo/backup-db.sh >> /var/log/pingo-backup.log 2>&1
+#   30 3,15 * * *  . /etc/kacto/backup.env && /opt/kacto/backup-db.sh >> /var/log/kacto-backup.log 2>&1
 #
 # Pré-requisitos: docker, age, rclone (remote 'r2' configurado), curl.
 
 set -euo pipefail
 
-# ── Config (sobrescreva via /etc/pingo/backup.env) ──────────────────────────
-: "${PG_CONTAINER:=pingo-db}"
-: "${PG_USER:=pingo}"
-: "${PG_DB:=pingo}"
+# ── Config (sobrescreva via /etc/kacto/backup.env) ──────────────────────────
+: "${PG_CONTAINER:=kacto-db}"
+: "${PG_USER:=kacto}"
+: "${PG_DB:=kacto}"
 : "${AGE_RECIPIENT:?defina AGE_RECIPIENT (chave PÚBLICA age, ex: age1xxxx...)}"
 : "${RCLONE_REMOTE:=r2}"
-: "${RCLONE_BUCKET:=pingo-backups}"
+: "${RCLONE_BUCKET:=kacto-backups}"
 : "${HC_PING_URL:?defina HC_PING_URL (healthchecks.io, ex: https://hc-ping.com/<uuid>)}"
 : "${TMP_DIR:=/tmp}"
 # Retenção do tier daily/: mantém só os N dumps mais recentes (count-based).
@@ -34,12 +34,12 @@ set -euo pipefail
 case "${DAILY_RETENTION_COUNT}" in ''|*[!0-9]*) echo "[backup-db] ERRO: DAILY_RETENTION_COUNT='${DAILY_RETENTION_COUNT}' não é inteiro." >&2; exit 2 ;; esac
 [ "${DAILY_RETENTION_COUNT}" -ge 1 ] || { echo "[backup-db] ERRO: DAILY_RETENTION_COUNT deve ser >= 1." >&2; exit 2; }
 
-# Padrão dos nossos dumps (pingo-YYYYMMDD-HHMM.dump.age). A poda só considera/
+# Padrão dos nossos dumps (kacto-YYYYMMDD-HHMM.dump.age). A poda só considera/
 # apaga arquivos que casam com isto — nunca mexe em objeto de nome inesperado.
-DUMP_RE='^pingo-[0-9]{8}-[0-9]{4}\.dump\.age$'
+DUMP_RE='^kacto-[0-9]{8}-[0-9]{4}\.dump\.age$'
 
 STAMP="$(date -u +%Y%m%d-%H%M)"
-FILE="pingo-${STAMP}.dump"
+FILE="kacto-${STAMP}.dump"
 ENC="${FILE}.age"
 
 # Sinaliza início ao dead-man switch (mede duração; opcional).
@@ -60,7 +60,7 @@ rm -f "${TMP_DIR}/${FILE}"
 rclone copy "${TMP_DIR}/${ENC}" "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/"
 
 # 4) retenção count-based: mantém só os N dumps mais recentes em daily/, apaga
-#    os mais antigos. Os nomes (pingo-YYYYMMDD-HHMM.dump.age) ordenam
+#    os mais antigos. Os nomes (kacto-YYYYMMDD-HHMM.dump.age) ordenam
 #    cronologicamente, então `sort` põe o mais antigo primeiro. Removemos os
 #    (total - N) primeiros. Weekly/monthly (GFS) ficam intactos — outros prefixos.
 #    O grep restringe aos NOSSOS dumps (nunca apaga objeto de nome inesperado).

@@ -1,6 +1,6 @@
 import { hasModules } from "@core/database/account-features";
 import { inject, injectable } from "tsyringe";
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { appendDeviceEvents } from "@core/database/append-device-event";
 import { prisma } from "@core/database/prisma/prisma-client";

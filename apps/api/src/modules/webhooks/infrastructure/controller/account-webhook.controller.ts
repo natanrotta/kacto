@@ -10,7 +10,7 @@ import type {
   ApiSuccessResponse,
   ResendAllDeliveriesDTO,
   TestWebhookResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateAccountWebhookUseCase,
   DeleteAccountWebhookUseCase,

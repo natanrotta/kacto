@@ -1,4 +1,4 @@
-import { AI_ACTION_KINDS, type AiActionBodyDTO } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, type AiActionBodyDTO } from "@kacto/shared-types";
 import {
   actionTextKeys,
   type ChannelsWorld,

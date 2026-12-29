@@ -11,29 +11,29 @@ import { sleep } from "./steps.mjs";
 // Fail before replacing Compose if the data stack or database destination changed.
 // Never source server env files or print connection strings.
 export const dataCheck = `
-for spec in "db PINGO_PG_VOLUME /var/lib/postgresql/data pingo-data_pgdata" "redis PINGO_REDIS_VOLUME /data pingo-data_redisdata"; do
+for spec in "db KACTO_PG_VOLUME /var/lib/postgresql/data kacto-data_pgdata" "redis KACTO_REDIS_VOLUME /data kacto-data_redisdata"; do
   set -- $spec
   volume=$(sed -n "s/^$2=//p" ../data/.env)
   if [ -z "$volume" ]; then volume=$4; fi
-  test "$volume" = "$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \\"$3\\"}}{{.Name}}{{end}}{{end}}" pingo-$1)"
+  test "$volume" = "$(docker inspect -f "{{range .Mounts}}{{if eq .Destination \\"$3\\"}}{{.Name}}{{end}}{{end}}" kacto-$1)"
 done
-test "$(docker inspect -f '{{.State.Health.Status}}' pingo-data-redis-context-1)" = healthy
-docker exec pingo-redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli CONFIG GET maxmemory-policy' | grep -qx noeviction
-docker exec pingo-db sh -c 'test "$POSTGRES_DB" = pingo'
+test "$(docker inspect -f '{{.State.Health.Status}}' kacto-data-redis-context-1)" = healthy
+docker exec kacto-redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli CONFIG GET maxmemory-policy' | grep -qx noeviction
+docker exec kacto-db sh -c 'test "$POSTGRES_DB" = kacto'
 for env in ../.env.prod ../.env.connector; do
   test "$(grep -c '^DATABASE_URL=' "$env")" = 1
-  grep -Eq '^DATABASE_URL=postgres(ql)?://[^@]+@db:5432/pingo([?]schema=public)?$' "$env"
+  grep -Eq '^DATABASE_URL=postgres(ql)?://[^@]+@db:5432/kacto([?]schema=public)?$' "$env"
 done
 `;
 
-export const liveHistory = `docker exec -i pingo-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
+export const liveHistory = `docker exec -i kacto-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
 ${historySQL}
 SQL`;
 
-const dump = `docker exec pingo-db sh -c 'exec pg_dump --lock-wait-timeout=10s --format=custom --no-owner --no-privileges -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`;
+const dump = `docker exec kacto-db sh -c 'exec pg_dump --lock-wait-timeout=10s --format=custom --no-owner --no-privileges -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`;
 
 function backupKey(folder) {
-  const dir = join(homedir(), ".config/pingo/keys");
+  const dir = join(homedir(), ".config/kacto/keys");
   const key = join(dir, "deploy.key");
   if (!existsSync(key)) {
     if (readdirSync(folder).length)
@@ -50,7 +50,7 @@ function backupKey(folder) {
 // Binary data travels directly between processes. Never send dump contents, restore
 // diagnostics (which can contain row values), or secret key bytes to the CLI log.
 export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
-  const folder = join(homedir(), ".pingo/backups");
+  const folder = join(homedir(), ".kacto/backups");
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const { key, recipient } = backupKey(folder);
   const file = join(folder, manifest.target + "-" + Date.now() + ".dump.age");
@@ -72,11 +72,11 @@ export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
     rmSync(partial, { force: true });
   }
   ctx.log("Backup do Postgres: " + file);
-  const db = "pingo-restore-" + randomUUID();
+  const db = "kacto-restore-" + randomUUID();
   const docker = async (...args) =>
     (await ctx.must("Falha no ensaio isolado do Postgres.", "docker", args)).out.trim();
   const history = () =>
-    docker("exec", db, "psql", "-XAt", "-U", "pingo", "-d", "pingo", "-c", historySQL);
+    docker("exec", db, "psql", "-XAt", "-U", "kacto", "-d", "kacto", "-c", historySQL);
   let started = false;
   try {
     await docker(
@@ -92,7 +92,7 @@ export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
       "--tmpfs",
       "/var/lib/postgresql/data",
       "-e",
-      "POSTGRES_USER=pingo",
+      "POSTGRES_USER=kacto",
       "-e",
       "POSTGRES_PASSWORD=local",
       "pgvector/pgvector:pg15"
@@ -100,7 +100,7 @@ export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
     started = true;
     for (let i = 0; i < 60; i++) {
       if (
-        (await ctx.run("docker", ["exec", db, "pg_isready", "-h", "127.0.0.1", "-U", "pingo"]))
+        (await ctx.run("docker", ["exec", db, "pg_isready", "-h", "127.0.0.1", "-U", "kacto"]))
           .code === 0
       )
         break;
@@ -111,7 +111,7 @@ export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
       "-o",
       "pipefail",
       "-c",
-      'age -d -i "$1" "$2" | docker exec -i "$3" pg_restore --exit-on-error --no-owner --no-privileges -U pingo -d pingo 2>/dev/null',
+      'age -d -i "$1" "$2" | docker exec -i "$3" pg_restore --exit-on-error --no-owner --no-privileges -U kacto -d kacto 2>/dev/null',
       "restore",
       key,
       file,
@@ -138,7 +138,7 @@ export async function backupAndRehearse(ctx, ssh, manifest, plan, before) {
         "--entrypoint",
         "node_modules/.bin/prisma",
         "-e",
-        "DATABASE_URL=postgresql://pingo:local@127.0.0.1:5432/pingo?schema=public",
+        "DATABASE_URL=postgresql://kacto:local@127.0.0.1:5432/kacto?schema=public",
         api,
         "migrate",
         "deploy",

@@ -1,5 +1,5 @@
 import { injectable } from "tsyringe";
-import type { DeviceType, MediaStatus } from "@pingo/shared-types";
+import type { DeviceType, MediaStatus } from "@kacto/shared-types";
 import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

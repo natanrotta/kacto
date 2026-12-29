@@ -1,4 +1,4 @@
-import { ACCOUNT_EVENT_TYPES, sampleAccountEvent } from "@pingo/shared-types";
+import { ACCOUNT_EVENT_TYPES, sampleAccountEvent } from "@kacto/shared-types";
 import { eventPayload } from "./event-contract";
 
 it.each(ACCOUNT_EVENT_TYPES)(

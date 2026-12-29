@@ -2,7 +2,7 @@ import { useImperativeHandle, type Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";

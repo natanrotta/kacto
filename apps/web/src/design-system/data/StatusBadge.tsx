@@ -83,7 +83,7 @@ function StatusBadgeComponent({
                   borderRadius: "full",
                   bg: "currentColor",
                   animation:
-                    "pingo-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite",
+                    "kacto-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite",
                   // Less motion: a still, soft ring around the dot instead of
                   // a ping that would rest on its last (invisible) frame.
                   _motionReduce: {

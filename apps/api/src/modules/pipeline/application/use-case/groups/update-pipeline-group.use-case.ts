@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineGroupDTO } from "@pingo/shared-types";
+import type { PipelineGroupDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdatePipelineGroupDTO } from "@modules/pipeline/application/dto/pipeline-group.dto";
 import type { IPipelineGroupsRepository } from "@modules/pipeline/domain/repository/pipeline-groups-repository.interface";

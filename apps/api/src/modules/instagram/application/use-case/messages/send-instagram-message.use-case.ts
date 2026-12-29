@@ -6,7 +6,7 @@ import {
   type SendInstagramMessageResponseDTO,
   type StoredContent,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -463,7 +463,7 @@ export class SendInstagramMessageUseCase {
     const found = message?.toJSON();
     const waMessageId = found?.waMessageId;
     // A deleted message is nothing Meta can quote, nor a comment, a mention
-    // or a tap on a button, whose ids are Pingo's (`comment:…`).
+    // or a tap on a button, whose ids are Kacto CRM's (`comment:…`).
     const canQuote =
       found !== undefined &&
       found.deletedAt === null &&

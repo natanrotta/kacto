@@ -1,4 +1,4 @@
-import type { DeviceType, MediaStatus } from "@pingo/shared-types";
+import type { DeviceType, MediaStatus } from "@kacto/shared-types";
 import type { BubbleMessage } from "@/entities/chat/bubbleKind";
 import type { BubbleQuoteData } from "@/entities/chat/BubbleQuote";
 
@@ -459,7 +459,7 @@ export const BUBBLE_SAMPLES: BubbleSample[] = [
   },
   {
     id: "deleted-me",
-    caption: "apagada só no Pingo",
+    caption: "apagada só no Kacto CRM",
     message: message({
       fromMe: true,
       deletedAt: AT,

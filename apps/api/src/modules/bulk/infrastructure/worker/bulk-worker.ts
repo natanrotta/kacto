@@ -1,10 +1,10 @@
-import type { ErrorCode } from "@pingo/shared-types";
+import type { ErrorCode } from "@kacto/shared-types";
 import { container } from "tsyringe";
 import {
   canReadFeatureOptions,
   effectiveFeatures,
   isFeatureActive,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { withBulkItem } from "@core/database/transaction";

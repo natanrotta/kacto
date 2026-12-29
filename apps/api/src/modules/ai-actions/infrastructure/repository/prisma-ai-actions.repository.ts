@@ -15,7 +15,7 @@ import {
   type AiActionStatus,
   type AiActionTargetType,
   type AiActionVia,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   appendAccountEvents,
   eventSubjectOf,

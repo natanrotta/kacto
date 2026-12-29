@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { ApiSuccessResponse, McpReferenceDTO } from "@pingo/shared-types";
+import type { ApiSuccessResponse, McpReferenceDTO } from "@kacto/shared-types";
 import { mcpReference } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 
 /** The reference of the MCP server for the dashboard: the same tools and

@@ -38,7 +38,7 @@ export async function deleteChat(
           WHERE id = ${chatId}`;
       // Deleting is final: what the person sends afterwards is dropped
       // (`inbound_dropped`), and a conversation a user starts is a new chat.
-      // Read only in Pingo: no receipt goes to the person (`readReceiptTargetInternal`
+      // Read only in Kacto CRM: no receipt goes to the person (`readReceiptTargetInternal`
       // reads the rows of one mark, by its time).
       await tx.message.updateMany({
         where: {

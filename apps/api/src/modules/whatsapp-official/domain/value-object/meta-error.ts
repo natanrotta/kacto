@@ -2,7 +2,7 @@ import {
   type MetaErrorReason,
   metaErrorReason,
   metaErrorRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

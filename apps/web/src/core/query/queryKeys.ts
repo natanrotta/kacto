@@ -2,7 +2,7 @@ import type {
   FieldFilterDTO,
   HomeFilters,
   InboxQueryDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export const queryKeys = {
   home: {
@@ -231,8 +231,6 @@ export const queryKeys = {
   },
   account: {
     all: ["account"] as const,
-    branding: (account: string) =>
-      [...queryKeys.account.all, "branding", account] as const,
     apiTokens: () => [...queryKeys.account.all, "api-tokens"] as const,
     apiHealth: () => [...queryKeys.account.all, "api-health"] as const,
     /** The MCP server's tools and prompts: they change only with a deploy. */

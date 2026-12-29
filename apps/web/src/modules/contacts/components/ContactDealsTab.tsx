@@ -3,7 +3,7 @@ import { memo } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Flex, Icon, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { ContactDealDTO, DealStatus } from "@pingo/shared-types";
+import type { ContactDealDTO, DealStatus } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { TagDot } from "@/modules/contacts/components/tags/TagDot";
 

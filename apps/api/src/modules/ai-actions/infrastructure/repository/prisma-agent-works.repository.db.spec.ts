@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AccountEventType, PlatformFeature } from "@pingo/shared-types";
+import type { AccountEventType, PlatformFeature } from "@kacto/shared-types";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { AgentWorkFilter } from "@modules/ai-actions/domain/repository/agent-works-repository.interface";

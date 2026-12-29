@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { API_TOKEN_AGENT_ACCESS } from "@pingo/shared-types";
+import { API_TOKEN_AGENT_ACCESS } from "@kacto/shared-types";
 
 import { useFormState } from "@/shared/hooks/useFormState";
 import { useCreateApiTokenMutation } from "@/modules/account/application/mutations/useApiTokensMutations";

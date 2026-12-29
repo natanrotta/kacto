@@ -3,7 +3,7 @@ import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { AssigneeResponseDTO } from "@pingo/shared-types";
+import type { AssigneeResponseDTO } from "@kacto/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { SetChatAssigneeDTO } from "@modules/conversations/application/dto/conversation.dto";
 import {
@@ -78,7 +78,7 @@ export class ConversationController {
     return res.json({ ok: true, data });
   }
 
-  /** "Apagar conversa": out of the inbox, in Pingo only. */
+  /** "Apagar conversa": out of the inbox, in Kacto CRM only. */
   async deleteChat(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const { accountId, userId } = req.auth;

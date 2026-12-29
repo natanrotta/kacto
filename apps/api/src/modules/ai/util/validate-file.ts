@@ -4,7 +4,7 @@ import {
   KNOWLEDGE_FORMATS,
   KNOWLEDGE_MAX_BYTES,
   type KnowledgeFormat,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError, ErrorCodes } from "@shared/error";
 import type { Original } from "../domain/repository/knowledge-repository.interface";
 

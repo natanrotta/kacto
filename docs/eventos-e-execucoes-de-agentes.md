@@ -1,8 +1,8 @@
-# Eventos, fila e histórico de execução dos agentes do Pingo
+# Eventos, fila e histórico de execução dos agentes do Kacto
 
 Veja também o [procedimento de operação das filas de eventos](eventos-p0.md) para os limites, o painel e a publicação desta revisão.
 
-Base auditada em `origin/develop`, commit `1621b222464692d91c0b586f8c9fa43c5a820fe1`. Revisão local em `/Users/natanrotta/.codex/worktrees/cfe0/pingo`, branch `codex/agent-events-review`. Os caminhos e trechos abaixo identificam os pontos principais da implementação. As duas migrações foram verificadas em PostgreSQL 17 isolado. A revisão está em commits locais, sem implantação.
+Base auditada em `origin/develop`, commit `1621b222464692d91c0b586f8c9fa43c5a820fe1`. Revisão local em `/Users/natanrotta/.codex/worktrees/cfe0/kacto`, branch `codex/agent-events-review`. Os caminhos e trechos abaixo identificam os pontos principais da implementação. As duas migrações foram verificadas em PostgreSQL 17 isolado. A revisão está em commits locais, sem implantação.
 
 ## Resultado e decisão de arquitetura
 
@@ -10,15 +10,15 @@ Mantivemos o PostgreSQL e o pg-boss. O fato de conta já era registrado na trans
 
 A tela diferencia aceitação HTTP de confirmação pelo agente. Um trabalho novo conserva todos os vínculos, e a primeira mensagem continua limitada a 50 eventos. A fila, os detalhes de ação e a ferramenta `work_events` permitem investigar o restante, respeitando o acesso atual. A tabela `delivery_attempt` registra metadados de cada tentativa e das perdas por expiração. O conteúdo temporário continua sujeito à retenção.
 
-Para integrações que precisam comprovar conclusão, ativar `confirmsDone`, persistir o recebimento antes do 2xx, passar `workId` nas ferramentas e chamar `work_done` depois do processamento. Um 2xx isolado prova aceitação HTTP. O Pingo não observa o raciocínio nem a execução interna do agente externo.
+Para integrações que precisam comprovar conclusão, ativar `confirmsDone`, persistir o recebimento antes do 2xx, passar `workId` nas ferramentas e chamar `work_done` depois do processamento. Um 2xx isolado prova aceitação HTTP. O Kacto não observa o raciocínio nem a execução interna do agente externo.
 
 | Pergunta | Fonte de verdade | Limite atual |
 |---|---|---|
 | O que aconteceu na conta? | `account_event` e `account_event_stream` | Filtros, retenção e projeções diferentes por leitor |
 | Por que o agente acordou? | `agent_work` e `agent_work_event` | Um assunto reúne vários fatos. Até 50 vão no envelope inicial. Os demais ficam disponíveis por página enquanto os fatos existirem |
 | O destino recebeu? | `webhook_delivery` e `delivery_attempt` | Estado atual e tentativas. O reenvio conserva o ID lógico e cria outra tentativa |
-| O que o agente fez no Pingo? | `ai_action` e `ai_action_event` | O vínculo à origem depende de `workId`. Nem toda chamada gera um fato de conta |
-| Terminou fora do Pingo? | `work_done` e resumo declarado pelo agente | Uma confirmação do consumidor, sem validação independente do efeito externo |
+| O que o agente fez no Kacto? | `ai_action` e `ai_action_event` | O vínculo à origem depende de `workId`. Nem toda chamada gera um fato de conta |
+| Terminou fora do Kacto? | `work_done` e resumo declarado pelo agente | Uma confirmação do consumidor, sem validação independente do efeito externo |
 
 **Como localizar as evidências.** `A` representa `apps/api/src`, `M` representa `apps/api/src/modules`, `AI` representa `M/ai-actions`, `WH` representa `M/webhooks`, `P` representa `apps/api/prisma`, `S` representa `packages/shared-types/src` e `W` representa `apps/web/src/modules/ai-actions/presentation`. `R` e `D` identificam respectivamente [o repositório de trabalhos](../apps/api/src/modules/ai-actions/infrastructure/repository/prisma-agent-works.repository.ts) e [o de entregas](../apps/api/src/modules/webhooks/infrastructure/repository/prisma-webhook-deliveries.repository.ts).
 
@@ -46,7 +46,7 @@ flowchart TD
   J -->|"Trabalho de decisão na mesma transação"| Q
 ```
 
-1. **Escrita.** O produtor registra IDs, ator, origem, instante e atributos dentro da transação de negócio. Há caminhos em SQL além do helper em lotes de 1.000. A entrada de provedores como WhatsApp oficial e Instagram passa por casos de uso próprios. O contrato de entrega auditado aqui começa no Pingo, depois que a entrada foi aceita e persistida. Ver `A/core/database/append-account-event.ts:18–50`, `A/core/database/message-account-events.db.spec.ts:96–164`, `M/whatsapp-official/application/use-case/webhooks/receive-webhook.use-case.ts:61` e `M/instagram/application/use-case/webhooks/receive-instagram-webhook.use-case.ts:67`.
+1. **Escrita.** O produtor registra IDs, ator, origem, instante e atributos dentro da transação de negócio. Há caminhos em SQL além do helper em lotes de 1.000. A entrada de provedores como WhatsApp oficial e Instagram passa por casos de uso próprios. O contrato de entrega auditado aqui começa no Kacto, depois que a entrada foi aceita e persistida. Ver `A/core/database/append-account-event.ts:18–50`, `A/core/database/message-account-events.db.spec.ts:96–164`, `M/whatsapp-official/application/use-case/webhooks/receive-webhook.use-case.ts:61` e `M/instagram/application/use-case/webhooks/receive-instagram-webhook.use-case.ts:67`.
 2. **Despertar e numerar.** O trigger avisa a conta. O relay lê até 10 páginas de 200 linhas confirmadas com `seq` nula, por `ordinal`. Na mesma transação, valida a versão de `last_seq`, numera, materializa entregas, resumos e trabalhos. Mesmo um evento sem destinatário consome sequência. `seq` ordena o feed publicado da conta. Não inferir essa ordem pelo relógio ou pelo ID. Ver `P/migrations/20270203000002_account_webhook/migration.sql:9–38`, `WH/application/use-case/account-webhooks/relay-account-events.use-case.ts:28–30,66–155,171–222` e `WH/infrastructure/repository/prisma-account-event-relay.repository.ts:151–218`.
 3. **Executar.** Os jobs são solicitados depois da persistência. Há 4 relays e 32 entregadores concorrentes por processo no fluxo de contas. `event-sweep` procura contas e linhas pendentes a cada minuto, até 10.000 por categoria. Uma queda após o commit pode atrasar o envio. O estado persistido permite retomar. Ver `A/core/service/background/background-jobs.ts:39–55` e `WH/infrastructure/job/account-events.job.ts:21–132`.
 4. **Dispositivo.** Caminho paralelo com `last_seq`, `relayed_seq` e corpo próprio por hook, como `onReceive`. A identidade segue `evt_<deviceId>_<seq>`. A recuperação inclui início e reconexão do listener e varredura de minuto em minuto. Ver `WH/application/use-case/webhooks/relay-events.use-case.ts:34–47,99–134` e `WH/infrastructure/job/webhook.job.ts:30–42,110–128`.
@@ -261,12 +261,12 @@ Exemplo de página de tentativas. `nextAt` de uma tentativa em andamento indica 
 
 **Operação futura.** Medir idade da fila e latências até o 2xx e a confirmação. Alertar quando houver pendências a um dia do corte. Provisionamento de alertas, painéis externos e políticas por instalação ficam para a operação. Uma versão futura pode oferecer assinatura Standard Webhooks também para agentes.
 
-### Referências comparadas com o Pingo
+### Referências comparadas com o Kacto
 
 - A [orientação da AWS sobre transactional outbox](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) fundamenta registrar fato e alteração juntos. O fluxo de conta já adota esse princípio. A resposta de decisão agora grava a própria obrigação de entrega na transação terminal.
 - A [documentação do PostgreSQL sobre NOTIFY](https://www.postgresql.org/docs/17/sql-notify.html) explica entrega após commit e agrupamento de notificações iguais. Manter o listener como acelerador e as tabelas como fonte de recuperação.
-- A [documentação de webhooks da Stripe](https://docs.stripe.com/webhooks#handle-duplicate-events) recomenda deduplicar IDs recebidos e processar de forma assíncrona. No Pingo isso se aplica ao ID do envelope por destino, preservando as correlações internas.
-- A [especificação Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) orienta identificação, timestamp, assinatura e tratamento de falhas. O agente hoje recebe o esquema X-* do Pingo. Oferecer o esquema padrão como opção versionada em vez de trocar assinaturas silenciosamente.
+- A [documentação de webhooks da Stripe](https://docs.stripe.com/webhooks#handle-duplicate-events) recomenda deduplicar IDs recebidos e processar de forma assíncrona. No Kacto isso se aplica ao ID do envelope por destino, preservando as correlações internas.
+- A [especificação Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md) orienta identificação, timestamp, assinatura e tratamento de falhas. O agente hoje recebe o esquema X-* do Kacto. Oferecer o esquema padrão como opção versionada em vez de trocar assinaturas silenciosamente.
 - A [Amazon Builders’ Library sobre timeout e retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) explica por que atrasos idênticos concentram carga. Medir latência real, manter limites e testar jitter com relógio e aleatoriedade controlados.
 - O [padrão de abas WAI-ARIA](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) orienta foco, seleção, associação do painel e navegação pelas setas. Usá-lo como roteiro para validar as abas do modal e da página.
 
@@ -286,14 +286,14 @@ Executar [diagnostico-eventos-agentes.sql](diagnostico-eventos-agentes.sql) com 
 # DATABASE_URL e API_TEST_DATABASE_URL apontam ao mesmo PostgreSQL descartável.
 # API_TEST_REDIS_PORT é a porta do Redis local de teste.
 yarn shared:build
-yarn workspace @pingo/api prisma:generate
-yarn workspace @pingo/api prisma:deploy
-yarn workspace @pingo/api type-check
-yarn workspace @pingo/web type-check
-yarn workspace @pingo/api test
-yarn workspace @pingo/web test --minWorkers=1 --maxWorkers=4
-yarn workspace @pingo/api build
-yarn workspace @pingo/web build
+yarn workspace @kacto/api prisma:generate
+yarn workspace @kacto/api prisma:deploy
+yarn workspace @kacto/api type-check
+yarn workspace @kacto/web type-check
+yarn workspace @kacto/api test
+yarn workspace @kacto/web test --minWorkers=1 --maxWorkers=4
+yarn workspace @kacto/api build
+yarn workspace @kacto/web build
 # Em outra base E2E local migrada, com seed, API local e login rápido habilitado
 (cd apps/web && E2E_LOCAL_QUICK_LOGIN=true E2E_RETRIES=0 yarn playwright test ai-actions/agent-queue.spec.ts)
 ```

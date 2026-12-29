@@ -1,5 +1,5 @@
 import type { AgentWindow } from "@modules/ai-actions/domain/repository/agents-repository.interface";
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { MAX_AGENTS_PER_ACCOUNT } from "@kacto/shared-types";
 import { assertAgentCapacity } from "@modules/ai-actions/domain/value-object/agent-capacity";
 import { holdAccount } from "@core/database/hold-account";
 import { RECOVERY_BATCH } from "@shared/util/recovery";
@@ -10,7 +10,7 @@ import type {
   AgentQueuePauseDTO,
   AgentReachDTO,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { listAccountAdmins } from "@core/database/account-admins";
 import { hasModules } from "@core/database/account-features";
 import { prisma } from "@core/database/prisma/prisma-client";

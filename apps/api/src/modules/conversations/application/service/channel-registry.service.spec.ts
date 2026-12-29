@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type {
   ChannelSendInput,
   IChannel,

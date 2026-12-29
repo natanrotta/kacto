@@ -1,5 +1,5 @@
 import { container, type InjectionToken } from "tsyringe";
-import { MESSAGE_EVENT_DAYS } from "@pingo/shared-types";
+import { MESSAGE_EVENT_DAYS } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
@@ -58,7 +58,7 @@ export const RETENTION_DAYS = {
 
 type Resolve = <T>(token: InjectionToken<T>) => T;
 
-/** The files of the messages deleted (for everybody, or only in Pingo): the
+/** The files of the messages deleted (for everybody, or only in Kacto CRM): the
  *  rows let them go, and the keys no other message has leave the storage
  *  after a durable claim. Failed attempts remain eligible for retry. */
 async function releaseDeletedFiles(resolve: Resolve): Promise<number> {

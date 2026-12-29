@@ -1,6 +1,6 @@
 /**
  * Renders the HTML + plain-text bodies for the e-mail-confirmation PIN
- * e-mail. Locale-aware (pt-BR / en / es) and built on the shared Pingo e-mail
+ * e-mail. Locale-aware (pt-BR / en / es) and built on the shared Kacto CRM e-mail
  * layout, mirroring the password-reset template. The 6-digit PIN is shown
  * prominently — there is no link to click; the user types the code back into
  * the app.
@@ -13,7 +13,7 @@ import { escapeHtml } from "@shared/util/html";
 import {
   EMAIL_PALETTE,
   type EmailLocale,
-  renderPingoEmailLayout,
+  renderKactoEmailLayout,
   resolveEmailLocale,
   stripHtml,
 } from "@shared/util/email/email-layout";
@@ -26,7 +26,7 @@ export interface EmailVerificationPinVars {
   pin: string;
   /** PIN TTL in minutes — surfaced in the copy so users know the window. */
   ttlMinutes: number;
-  /** Absolute URL to the Pingo logo (e.g. `${FRONTEND_URL}/pingo-icon.svg`).
+  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-icon.svg`).
    *  Must be absolute — e-mail clients can't resolve app-relative paths. */
   logoUrl: string;
   /** Defaults to pt-BR when omitted or unknown. */
@@ -53,10 +53,10 @@ interface CopyBundle {
 
 const COPY: Record<EmailVerificationPinLocale, CopyBundle> = {
   "pt-BR": {
-    subject: "Seu código de confirmação — Pingo",
-    preheader: "Confirme seu e-mail para continuar na Pingo.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Seu gateway de mensagens",
+    subject: "Seu código de confirmação — Kacto CRM",
+    preheader: "Confirme seu e-mail para continuar na Kacto CRM.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Olá, ${name}`,
     bodyIntro:
       "Use o código abaixo para confirmar seu e-mail e continuar criando sua conta.",
@@ -64,13 +64,13 @@ const COPY: Record<EmailVerificationPinLocale, CopyBundle> = {
     expiryHint: (ttl) =>
       `O código expira em <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutos</strong>.`,
     ignore:
-      "Se você não criou uma conta na Pingo, pode ignorar este e-mail com segurança.",
+      "Se você não criou uma conta na Kacto CRM, pode ignorar este e-mail com segurança.",
   },
   en: {
-    subject: "Your confirmation code — Pingo",
-    preheader: "Confirm your email to continue on Pingo.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Your messaging gateway",
+    subject: "Your confirmation code — Kacto CRM",
+    preheader: "Confirm your email to continue on Kacto CRM.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hi ${name},`,
     bodyIntro:
       "Use the code below to confirm your email and finish creating your account.",
@@ -78,13 +78,13 @@ const COPY: Record<EmailVerificationPinLocale, CopyBundle> = {
     expiryHint: (ttl) =>
       `The code expires in <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutes</strong>.`,
     ignore:
-      "If you didn't create a Pingo account, you can safely ignore this email.",
+      "If you didn't create a Kacto CRM account, you can safely ignore this email.",
   },
   es: {
-    subject: "Tu código de confirmación — Pingo",
-    preheader: "Confirma tu correo para continuar en Pingo.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Tu gateway de mensajería",
+    subject: "Tu código de confirmación — Kacto CRM",
+    preheader: "Confirma tu correo para continuar en Kacto CRM.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hola, ${name}`,
     bodyIntro:
       "Usa el código de abajo para confirmar tu correo y terminar de crear tu cuenta.",
@@ -92,7 +92,7 @@ const COPY: Record<EmailVerificationPinLocale, CopyBundle> = {
     expiryHint: (ttl) =>
       `El código expira en <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutos</strong>.`,
     ignore:
-      "Si no creaste una cuenta en Pingo, puedes ignorar este correo con seguridad.",
+      "Si no creaste una cuenta en Kacto CRM, puedes ignorar este correo con seguridad.",
   },
 };
 
@@ -130,7 +130,7 @@ export function renderEmailVerificationPinEmail(
                   ${escapeHtml(copy.ignore)}
                 </p>`;
 
-  const html = renderPingoEmailLayout({
+  const html = renderKactoEmailLayout({
     locale,
     subject,
     previewText: copy.preheader,

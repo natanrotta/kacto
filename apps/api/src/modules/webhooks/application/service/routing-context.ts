@@ -1,4 +1,4 @@
-import type { OperationContext } from "@pingo/shared-types";
+import type { OperationContext } from "@kacto/shared-types";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 export function routingContext({
   type: event,

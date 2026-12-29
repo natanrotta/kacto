@@ -7,7 +7,7 @@ import { noHandoffs } from "@modules/ai-actions/test/no-handoffs";
 import { Readable } from "node:stream";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import { makeAgent } from "@modules/ai-actions/test/agent.factory";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import {
   MarkChannelChatReadUseCase,
@@ -683,13 +683,13 @@ describe("WHATSAPP_TOOLS", () => {
         {
           type: "buttons",
           text: "Confirma?",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttons: [{ id: "yes", title: "Sim" }],
         },
         {
           type: "buttons",
           text: "Confirma?",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttons: [{ id: "yes", title: "Sim" }],
         },
       ],

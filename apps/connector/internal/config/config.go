@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"time"
 
-	"pingo/connector/internal/outbox"
-	"pingo/connector/internal/policy"
-	"pingo/connector/internal/session"
+	"kacto/connector/internal/outbox"
+	"kacto/connector/internal/policy"
+	"kacto/connector/internal/session"
 )
 
 type Config struct {

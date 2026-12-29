@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { DEVICE_TYPE_WEBHOOKS } from "@pingo/shared-types";
+import { DEVICE_TYPE_WEBHOOKS } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import type {

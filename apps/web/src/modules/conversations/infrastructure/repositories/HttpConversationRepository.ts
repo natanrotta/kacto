@@ -8,7 +8,7 @@ import {
   type InboxQueryDTO,
   type SetAssigneeRequestDTO,
   type StartChatDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { apiUrl } from "@/core/http/apiUrl";
 import { httpClient } from "@/core/http/httpClient";
@@ -78,7 +78,7 @@ export class HttpConversationRepository implements ConversationRepository {
     const data = await httpClient.get<
       never,
       | InboxAssigneesDTO
-      | (import("@pingo/shared-types").CursorPage<
+      | (import("@kacto/shared-types").CursorPage<
           InboxAssigneesDTO["assignees"][number]
         > & { userId: string })
     >("/chats/assignees", { signal, params, headers: pageHeaders });

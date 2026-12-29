@@ -4,7 +4,7 @@ import { DI_TOKENS } from "@core/container/tokens";
 import {
   type ImportDealsResultDTO,
   MAX_CONTACTS_PER_BATCH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type ChangeOrigin,
   inBatch,

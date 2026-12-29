@@ -4,7 +4,7 @@ import {
   AGENT_COLOR_COUNT,
   type AgentRefDTO,
   type AssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FiSparkles } from "@/design-system/foundations/icons";
 import { UnreadDot } from "@/app/layout/UnreadDot";
 import { AgentAvatar } from "@/entities/assignees/AgentAvatar";

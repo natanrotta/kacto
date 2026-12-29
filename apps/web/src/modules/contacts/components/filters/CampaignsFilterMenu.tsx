@@ -4,7 +4,7 @@ import { useFilterOptions } from "@/modules/contacts/hooks/useFilterOptions";
 import { memo, useMemo, useState } from "react";
 import { Box, Button, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { MAX_CONTACT_CAMPAIGN_FILTERS } from "@pingo/shared-types";
+import { MAX_CONTACT_CAMPAIGN_FILTERS } from "@kacto/shared-types";
 import { Checkbox } from "@/design-system/primitives/checkbox";
 import {
   PopoverContent,

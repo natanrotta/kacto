@@ -1,4 +1,4 @@
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import { User } from "../entity/user.entity";
 
 export interface CreateUserData {

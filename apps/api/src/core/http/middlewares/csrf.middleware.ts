@@ -3,6 +3,7 @@ import { ForbiddenError } from "@shared/error";
 import {
   CSRF_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE,
+  readAuthCookie,
 } from "../helpers/auth-cookies";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -30,9 +31,9 @@ const PUBLIC_CREDENTIAL_PATHS = new Set([
  * request counts as "authenticated" — and must carry a matching CSRF cookie +
  * `X-CSRF-Token` header — when it presents EITHER credential the API accepts:
  * an `Authorization: Bearer` header OR the httpOnly
- * `pingo_at` session cookie (the web app after the cookie migration). Failing
+ * `kacto_at` session cookie (the web app after the cookie migration). Failing
  * the double-submit is rejected (fail-closed). Keying on the session cookie too
- * closes the narrow gap where a `pingo_at`-authenticated POST arriving without
+ * closes the narrow gap where a `kacto_at`-authenticated POST arriving without
  * the CSRF cookie would otherwise slip through the unauthenticated branch.
  *
  * Public unsafe endpoints (sign-in, sign-up, password-reset) legitimately
@@ -40,7 +41,7 @@ const PUBLIC_CREDENTIAL_PATHS = new Set([
  * continue to pass through.
  *
  * The credential-issuing ones (PUBLIC_CREDENTIAL_PATHS) also pass when only a
- * stale `pingo_at` is left in the browser; otherwise that cookie would lock the
+ * stale `kacto_at` is left in the browser; otherwise that cookie would lock the
  * user out of signing in again.
  *
  * If the CSRF cookie IS present on an otherwise unauthenticated request,
@@ -56,11 +57,14 @@ export function csrfProtection(
     return next();
   }
 
-  const cookieToken: string | undefined = req.cookies?.[CSRF_TOKEN_COOKIE];
+  const cookieToken: string | undefined = readAuthCookie(
+    req,
+    CSRF_TOKEN_COOKIE,
+  );
   const headerToken = req.headers["x-csrf-token"] as string | undefined;
 
   // A credential-issuing endpoint with no CSRF cookie and no Bearer is as
-  // public as a first visit, whatever stale `pingo_at` the browser still holds.
+  // public as a first visit, whatever stale `kacto_at` the browser still holds.
   // With a CSRF cookie present, the double-submit below still applies.
   if (
     PUBLIC_CREDENTIAL_PATHS.has(req.path) &&
@@ -72,7 +76,7 @@ export function csrfProtection(
   // Either credential the API accepts marks the request as authenticated.
   const isAuthenticated =
     Boolean(req.headers.authorization) ||
-    Boolean(req.cookies?.[ACCESS_TOKEN_COOKIE]);
+    Boolean(readAuthCookie(req, ACCESS_TOKEN_COOKIE));
 
   // Authenticated unsafe request: require both sides of the double-submit.
   if (isAuthenticated) {

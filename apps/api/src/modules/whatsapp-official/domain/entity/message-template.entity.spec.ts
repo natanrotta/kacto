@@ -25,7 +25,7 @@ describe("MessageTemplate", () => {
     }
   });
 
-  it("can be sent only if Pingo knows how to", () => {
+  it("can be sent only if Kacto CRM knows how to", () => {
     expect(makeTemplate({ components: [{ type: "CAROUSEL" }] }).canSend).toBe(
       false,
     );

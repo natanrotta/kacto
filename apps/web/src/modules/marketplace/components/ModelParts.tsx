@@ -1,5 +1,5 @@
 import { Flex, Stack, Text } from "@chakra-ui/react";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 
 import { FormField } from "@/design-system/forms/FormField";
 import { FiCheckCircle } from "@/design-system/foundations/icons";

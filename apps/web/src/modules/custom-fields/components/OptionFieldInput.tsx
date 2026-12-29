@@ -1,6 +1,6 @@
 import { Flex, Icon, Select } from "@chakra-ui/react";
 
-import { fieldBase } from "@pingo/theme";
+import { fieldBase } from "@kacto/theme";
 import { Field } from "@/design-system/primitives/field";
 
 import { FiCheck, FiChevronDown, FiX } from "@/design-system/foundations/icons";

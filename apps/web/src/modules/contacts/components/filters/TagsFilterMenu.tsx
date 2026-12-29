@@ -4,7 +4,7 @@ import { useFilterOptions } from "@/modules/contacts/hooks/useFilterOptions";
 import { memo, useMemo, useRef } from "react";
 import { Box, Button, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { TAG_MATCHES } from "@pingo/shared-types";
+import { TAG_MATCHES } from "@kacto/shared-types";
 import { Checkbox } from "@/design-system/primitives/checkbox";
 import {
   PopoverContent,

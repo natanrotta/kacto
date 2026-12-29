@@ -1,4 +1,4 @@
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 const path = "/bulk-operations";
 export const operations = {

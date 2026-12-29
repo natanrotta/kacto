@@ -18,7 +18,7 @@ export interface OfficialMediaDownload {
 }
 
 /** Fetches the file of a message from Meta, which keeps a received one for 7
- *  days. Pingo only has its description. */
+ *  days. Kacto CRM only has its description. */
 @injectable()
 export class DownloadOfficialMediaUseCase {
   constructor(

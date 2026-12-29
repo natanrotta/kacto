@@ -5,7 +5,7 @@ import {
   accountEventKind,
   readableEventTypes,
   WEBHOOK_EVENT_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FeatureContext, useFeature } from "@/core/access/FeatureContext";
 
 import { useFormState } from "@/shared/hooks/useFormState";

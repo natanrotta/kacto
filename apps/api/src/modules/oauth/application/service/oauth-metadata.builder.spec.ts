@@ -43,7 +43,7 @@ describe("the protected resource metadata (RFC 9728)", () => {
         oauthMetadata: buildAuthorizationServerMetadata(API) as never,
         resourceServerUrl: new URL(resource.url),
         scopesSupported: ["mcp"],
-        resourceName: "Pingo",
+        resourceName: "Kacto CRM",
       });
       expect(ours).toMatchObject({
         resource: sdk.resource,

@@ -1,4 +1,4 @@
-import type { AiActionBodyDTO, AiActionTargetType } from "@pingo/shared-types";
+import type { AiActionBodyDTO, AiActionTargetType } from "@kacto/shared-types";
 
 /**
  * What an action is about, written by the server from its arguments before it

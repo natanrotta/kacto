@@ -1080,7 +1080,7 @@ describe("SendOfficialMessageUseCase", () => {
         ErrorCodes.TEMPLATE_NOT_SENDABLE,
       ],
       [
-        "that Pingo does not know how to send",
+        "that Kacto CRM does not know how to send",
         makeTemplate({ components: [{ type: "CAROUSEL" }] }),
         409,
         ErrorCodes.TEMPLATE_NOT_SENDABLE,

@@ -1,5 +1,5 @@
 -- Para operação autorizada no banco inteiro. Só totais, sem IDs, URLs ou corpos.
--- Preferir réplica com o schema do Pingo. Uma fila em trânsito é normal.
+-- Preferir réplica com o schema do Kacto. Uma fila em trânsito é normal.
 BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL statement_timeout = '5s';
 SET LOCAL TIME ZONE 'UTC';

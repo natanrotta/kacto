@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACCOUNT_EVENT_TYPES } from "@pingo/shared-types";
+import { ACCOUNT_EVENT_TYPES } from "@kacto/shared-types";
 
 /** The most events `events_list` gives at once. */
 export const MAX_EVENTS_PAGE = 200;

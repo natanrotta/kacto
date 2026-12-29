@@ -1,4 +1,4 @@
-import type { EmailFormat } from "@pingo/shared-types";
+import type { EmailFormat } from "@kacto/shared-types";
 import { emailTemplateFormatFixed } from "./email-errors";
 
 /** An edit brings the body in the template's own format, or none (422). */

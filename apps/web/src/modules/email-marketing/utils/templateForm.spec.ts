@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { makeEmailTemplate } from "@/test/factories";
 import {
@@ -54,7 +54,7 @@ describe("validateTemplate", () => {
 });
 
 describe("validateTemplate, the variables", () => {
-  it("names the ones Pingo does not know, on their field", () => {
+  it("names the ones Kacto CRM does not know, on their field", () => {
     expect(validateTemplate({ ...DRAFT, html: "{{contato.cargo}} {{x}}" })).toEqual({
       html: {
         key: "editor.errors.variables.unknown",

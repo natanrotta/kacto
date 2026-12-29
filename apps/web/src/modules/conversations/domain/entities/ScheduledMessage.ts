@@ -1,7 +1,7 @@
 import type {
   ScheduledMessageDTO,
   ScheduledMessageStatus as ScheduledMessageStatusDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A text held for a chat until its time. */
 export type ScheduledMessage = ScheduledMessageDTO;

@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 
 /**
  * What never changes on a device once it exists: its id, its account and its

@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { defaultConfig } from "@chakra-ui/react";
-import { ACCOUNT_THEMES, TAG_COLORS } from "@pingo/shared-types";
-import * as pingoTheme from "@pingo/theme";
-import { colors, semanticTokens } from "@pingo/theme";
+import { TAG_COLORS } from "@kacto/shared-types";
+import * as kactoTheme from "@kacto/theme";
+import { colors, semanticTokens } from "@kacto/theme";
 import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the design system at the seam where a new design gets applied: the
- * foundation values in `@pingo/theme` can change freely, but these must hold, and nothing else in the toolchain checks them.
+ * foundation values in `@kacto/theme` can change freely, but these must hold, and nothing else in the toolchain checks them.
  *
  *  1. Every semantic token has a light AND a dark value — a token without
  *     `_dark` renders its light value on the dark canvas.
@@ -64,7 +64,6 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   // The backdrop around the panel is night in both modes, and so is what the
   // rail draws on it.
   "colors.bg.backdrop",
-  "colors.bg.backdrop-glow",
   "colors.bg.rail",
   "colors.bg.rail-hover",
   "colors.text.rail",
@@ -72,10 +71,14 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   "colors.border.rail",
   "colors.border.rail-strong",
   "colors.border.rail-active",
-  "colors.bg.backdrop-tint",
-  "colors.bg.rail-tint",
   "shadows.shadow.rail",
-  // White on the electric blue, in both modes.
+  "shadows.shadow.navDot",
+  // Dark labels and signal green stay constant across modes.
+  "colors.bg.brand.solid",
+  "colors.bg.brand.to",
+  "colors.bg.brand.from",
+  "colors.bg.nav-dot",
+  "colors.brand.solid",
   "colors.text.onBrand",
   "colors.brand.contrast",
   // An agent's colour is its identity: the same in both modes.
@@ -149,7 +152,7 @@ function isWarm(r: number, g: number, b: number): boolean {
 
 /** Where color is allowed. Error rings are part of the error state. */
 const COLORED_TOKEN =
-  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.(backdrop-tint|rail-tint|nav-dot))$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
+  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.nav-dot)$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
 const COLORED_PALETTE_REF =
   /\{colors\.(red|pink|purple|cyan|blue|teal|green)\./;
 
@@ -250,7 +253,7 @@ function knownTokens(
 }
 
 /** Every recipe the package exports (a new one is covered by its name). */
-const RECIPES = Object.entries(pingoTheme).filter(([name]) =>
+const RECIPES = Object.entries(kactoTheme).filter(([name]) =>
   /Recipe$|^fieldBase$/.test(name),
 );
 
@@ -430,30 +433,6 @@ function ratioOf(text: string, surfaces: string[], mode: Mode): number {
 }
 
 describe("design token contract", () => {
-  it.each(ACCOUNT_THEMES)(
-    "keeps %s account colors legible in both modes",
-    (theme) => {
-      const { solid, ink, tint } = pingoTheme.accountAccents[theme];
-      const light: Rgb = [255, 255, 255];
-      const dark = over(literalOf("bg.shell", "_dark"), light);
-      expect(contrast(light, over(solid, light))).toBeGreaterThanOrEqual(AA);
-      expect(contrast(light, over(ink, light))).toBeGreaterThanOrEqual(AA);
-      expect(contrast(dark, over(tint, dark))).toBeGreaterThanOrEqual(AA);
-    },
-  );
-
-  it("overrides only variables defined in the design system", () => {
-    const variables = new Set(
-      system.tokens.allTokens.map((token) => token.extensions.cssVar?.var),
-    );
-    for (const mode of ["light", "dark"] as const) {
-      const overrides = pingoTheme.accountThemeVariables("ocean", mode);
-      for (const key of Object.keys(overrides))
-        expect(variables.has(key), key).toBe(true);
-      expect(pingoTheme.accountThemeVariables("default", mode)).toEqual({});
-    }
-  });
-
   it.each(["_light", "_dark"] as const)(
     "keeps UI text at WCAG AA (%s)",
     (mode) => {

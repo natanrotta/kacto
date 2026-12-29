@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { Box, chakra } from "@chakra-ui/react";
-import { renderEmailBody, type EmailVariableContact } from "@pingo/shared-types";
+import { renderEmailBody, type EmailVariableContact } from "@kacto/shared-types";
 import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 export type PreviewDevice = "desktop" | "mobile";

@@ -7,7 +7,7 @@ import {
   LIVE_EVENT_TYPES,
   type LiveEventDTO,
   type LiveEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   ILiveEventsListener,

@@ -1,5 +1,5 @@
 import { prisma } from "@core/database/prisma/prisma-client";
-import { canReadFeatureOptions, effectiveFeatures } from "@pingo/shared-types";
+import { canReadFeatureOptions, effectiveFeatures } from "@kacto/shared-types";
 import type { SessionStore, Seat } from "../../domain/repository/session-store";
 export class PrismaSessionStore implements SessionStore {
   async revoke(id: string, userId: string) {

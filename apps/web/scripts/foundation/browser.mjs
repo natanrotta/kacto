@@ -196,7 +196,7 @@ async function run(name, round, theme, mobile) {
     if (name.startsWith("cache-")) await page.clock.install();
     await page.addInitScript(
       ({ theme, save }) => {
-        if (theme) localStorage.setItem("pingo-color-mode", theme);
+        if (theme) localStorage.setItem("kacto-color-mode", theme);
         if (save)
           Object.defineProperty(navigator, "connection", {
             value: { saveData: true },

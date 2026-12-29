@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { DEVICE_TYPES, type DeviceType } from "@pingo/shared-types";
+import { DEVICE_TYPES, type DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { deviceRefCacheKey } from "@modules/devices/application/service/device-ref-cache";
 import type { Device } from "@modules/devices/domain/entity/device.entity";

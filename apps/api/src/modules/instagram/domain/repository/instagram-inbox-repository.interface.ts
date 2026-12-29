@@ -21,7 +21,7 @@ export interface IInstagramInboxRepository {
   /**
    * In one transaction: finds or creates the chat of the person and saves the
    * message, once. A message of the person opens the 24 h window and raises
-   * `message.received`. An echo is ours: one that Pingo sent is already here
+   * `message.received`. An echo is ours: one that Kacto CRM sent is already here
    * (by the echo's id or, the first time, as the oldest send of the chat with
    * the same content that no echo claimed yet, which takes that id and is
    * settled if Meta had not answered it), and one typed elsewhere is saved and

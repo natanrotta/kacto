@@ -1,7 +1,7 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { readEventOperations } from "./event-operations";
 import { currentClaim } from "./delivery-claim";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@core/database/account-features";
 import { ConflictError } from "@shared/error";
 import { injectable } from "tsyringe";
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { deleteInBatches } from "@core/database/delete-in-batches";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

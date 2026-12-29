@@ -1,6 +1,6 @@
 import { NativeSelect as Select } from "@chakra-ui/react";
 import * as React from "react";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 
 interface NativeSelectRootProps extends Select.RootProps {
   icon?: React.ReactNode;

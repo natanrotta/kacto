@@ -4,13 +4,13 @@ import {
 } from "@modules/pipeline/domain/value-object/deal-tags";
 import type { InMemoryPipelinesRepository } from "./in-memory-pipelines.repository";
 import type { InMemoryPipelineGroupsRepository } from "./in-memory-pipeline-groups.repository";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
 import type {
   AssigneeDTO,
   AvatarRef,
   UserAvatarRef,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 import {
   Deal,

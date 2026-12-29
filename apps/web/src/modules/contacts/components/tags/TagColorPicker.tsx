@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { chakra, Grid } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { TAG_COLORS, type TagColor } from "@pingo/shared-types";
+import { TAG_COLORS, type TagColor } from "@kacto/shared-types";
 import { TagDot } from "@/modules/contacts/components/tags/TagDot";
 
 interface TagColorPickerProps {

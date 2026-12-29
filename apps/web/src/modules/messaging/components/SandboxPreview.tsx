@@ -2,7 +2,7 @@ import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { Box, Button, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { DeviceType, MessageStatus } from "@pingo/shared-types";
+import type { DeviceType, MessageStatus } from "@kacto/shared-types";
 import { FiSmartphone } from "@/design-system/foundations/icons";
 import { ChatBubble } from "@/entities/chat/ChatBubble";
 import { ChatDaySeparator } from "@/entities/chat/ChatDaySeparator";
@@ -254,7 +254,7 @@ function TypingDots() {
           boxSize="4px"
           borderRadius="full"
           bg="chat.meta"
-          animation="pingo-typing 1.2s infinite"
+          animation="kacto-typing 1.2s infinite"
           style={{ animationDelay: `${delay}s` }}
           _motionReduce={{ animation: "none" }}
         />

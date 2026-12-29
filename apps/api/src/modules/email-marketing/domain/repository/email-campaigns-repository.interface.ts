@@ -4,7 +4,7 @@ import type {
   ContactEmailDTO,
   EmailRecipientEventType,
   EmailRecipientStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   EmailCampaign,
   EmailCampaignCopy,
@@ -57,7 +57,7 @@ export interface EmailCampaignTransition {
   startedAt?: Date;
   completedAt?: Date;
   pausedReason?: EmailCampaignPauseReason | null;
-  /** Who did it (default: Pingo): told when it starts, or pauses. */
+  /** Who did it (default: Kacto CRM): told when it starts, or pauses. */
   origin?: ChangeOrigin;
 }
 

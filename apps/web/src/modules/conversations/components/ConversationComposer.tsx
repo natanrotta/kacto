@@ -3,7 +3,7 @@ import { Stack } from "@chakra-ui/react";
 import {
   INSTAGRAM_TEXT_MAX_BYTES,
   OFFICIAL_TEXT_MAX,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ReplyChip } from "@/modules/conversations/components/ReplyChip";
 import { Notice } from "@/design-system/feedback/Notice";
 

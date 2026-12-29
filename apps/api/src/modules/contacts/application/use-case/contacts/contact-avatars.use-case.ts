@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ContactDTO, DeviceType } from "@pingo/shared-types";
+import type { ContactDTO, DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { chatAvatarUrl } from "@shared/util/chat-avatar-url";

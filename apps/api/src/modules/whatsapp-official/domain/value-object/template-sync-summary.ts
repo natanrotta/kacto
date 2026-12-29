@@ -1,4 +1,4 @@
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 
 const byStart = (a: TemplateSyncDTO, b: TemplateSyncDTO): number =>
   a.startedAt.localeCompare(b.startedAt);

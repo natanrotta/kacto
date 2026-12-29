@@ -2,7 +2,7 @@ import type {
   EmailRecipientDTO,
   EmailRecipientEventDTO,
   EmailRecipientStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface EmailRecipientProps {
   id: string;

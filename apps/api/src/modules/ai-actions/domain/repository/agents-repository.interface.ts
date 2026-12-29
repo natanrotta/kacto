@@ -4,7 +4,7 @@ import type {
   AgentReachDTO,
   AgentSource,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { Agent } from "../entity/agent.entity";
 
 export interface CreateAgentData {

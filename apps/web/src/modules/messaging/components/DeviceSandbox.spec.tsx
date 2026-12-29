@@ -9,7 +9,7 @@ import {
 } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
@@ -49,7 +49,7 @@ const { DeviceSandbox } = await import("./DeviceSandbox");
 const { MAX_PREVIEW_ITEMS } =
   await import("@/modules/messaging/hooks/useSandbox");
 
-const GREETING = "Olá! Esta é uma mensagem de teste do Pingo. 🐧";
+const GREETING = "Olá! Esta é uma mensagem de teste do Kacto CRM. 🌵";
 
 const sentAs = (status: MessageStatus, messageId = "m1"): SentMessage => ({
   messageId,

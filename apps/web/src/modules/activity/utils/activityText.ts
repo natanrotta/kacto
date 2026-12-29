@@ -5,7 +5,7 @@ import type {
   AssignedPayloadDTO,
   CustomFieldsChangeDTO,
   EventLabelDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { formatCents } from "@/shared/utils/currency/money";
 
 type Translate = TFunction<["activity", "common", "contacts"]>;
@@ -185,12 +185,12 @@ export function activityText(event: AccountEventDTO, t: Translate): string {
 }
 
 /** Who did it: the user or the agent by name; with no author, the contact
- *  when it started the chat, the API's caller, else Pingo. */
+ *  when it started the chat, the API's caller, else Kacto CRM. */
 export function activityActor(event: AccountEventDTO, t: Translate): string {
   if (event.actor) return event.actor.name;
   if (event.type === "chat.started" && event.payload.by === "contact")
     return t("actor.contact");
-  return t(event.source === "api" ? "actor.api" : "actor.pingo");
+  return t(event.source === "api" ? "actor.api" : "actor.kacto");
 }
 
 /** Which deal a line is about, where many are told together. */

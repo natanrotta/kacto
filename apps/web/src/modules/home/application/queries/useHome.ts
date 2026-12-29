@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { HomeFilters, HomeOverviewDTO } from "@pingo/shared-types";
+import type { HomeFilters, HomeOverviewDTO } from "@kacto/shared-types";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useFeature } from "@/core/access/FeatureContext";
 import { repositories } from "@/core/di/repositories";

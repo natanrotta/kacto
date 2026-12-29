@@ -1,5 +1,5 @@
 import type { AssigneeWindow } from "@shared/util/assignee-page";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 
 /** Whom an inbound webhook can give its leads to. */

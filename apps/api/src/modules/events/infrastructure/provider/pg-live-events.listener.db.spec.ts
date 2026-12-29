@@ -5,7 +5,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { env } from "@core/config";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";
 import { reactionContent } from "@core/database/save-message-reaction";

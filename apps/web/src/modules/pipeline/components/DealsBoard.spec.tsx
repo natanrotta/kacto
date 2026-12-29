@@ -913,7 +913,7 @@ describe("DealsBoard", () => {
       expect(lines[2]).toHaveTextContent(
         "Negócio criado em Inbound, na etapa Base",
       );
-      expect(lines[2]).toHaveTextContent("Pingo ·");
+      expect(lines[2]).toHaveTextContent("Kacto CRM ·");
       expect(lines[2]?.querySelector("time")).toHaveAttribute("datetime", AT);
       // Only the line that came from an agent's action opens it.
       expect(

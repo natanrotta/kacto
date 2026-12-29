@@ -1,11 +1,11 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { memo, useRef, useState } from "react";
 import { Box, Flex, Grid, Icon, IconButton, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   MAX_FILTER_TEXT_LENGTH,
   type FieldConditionDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useEnterOnMount, useEnterOnChange } from "@/design-system/motion";
 import {
   FiTrash2,

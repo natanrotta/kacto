@@ -1,6 +1,6 @@
 import { Button, Flex, Skeleton, Stack } from "@chakra-ui/react";
 
-import { HISTORY_SYNC_DAYS } from "@pingo/shared-types";
+import { HISTORY_SYNC_DAYS } from "@kacto/shared-types";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import { Notice } from "@/design-system/feedback/Notice";

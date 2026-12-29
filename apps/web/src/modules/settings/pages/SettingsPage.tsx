@@ -13,7 +13,6 @@ import { ApiPage } from "@/modules/account/routes";
 
 import { CustomFieldTemplatePage } from "@/modules/custom-fields/routes";
 import { TemplatesPanel } from "@/modules/custom-fields";
-import { AccountPanel } from "@/modules/settings/components/AccountPanel";
 import { ApprovalsPanel } from "@/modules/settings/components/ApprovalsPanel";
 import { PreferencesPanel } from "@/modules/settings/components/PreferencesPanel";
 import { ProfilePanel } from "@/modules/settings/components/ProfilePanel";
@@ -102,8 +101,6 @@ export function SettingsPage(props: {
             <Suspense fallback={<Skeleton h="360px" />}>
               <ApiPage key={user.active?.id} />
             </Suspense>
-          ) : section === "account" && user.active ? (
-            <AccountPanel key={user.active.id} account={user.active.id} />
           ) : section === "knowledge" && user.active ? (
             <KnowledgePanel
               key={user.active.id}

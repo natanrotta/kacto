@@ -4,7 +4,7 @@ import type {
   OperationOption,
   OperationTrace,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 export interface OperationAccess {
   accountId: string;
   userId?: string;

@@ -50,7 +50,7 @@ it.skipIf(noTestDatabase)(
         "Nome,Email\n" +
           Array.from(
             { length: n },
-            (_, i) => "LAB " + i + ",pingo" + i + "@example.invalid",
+            (_, i) => "LAB " + i + ",kacto" + i + "@example.invalid",
           ).join("\n"),
       );
       const { id } = await repo.create({

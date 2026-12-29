@@ -4,7 +4,7 @@ import {
   WEBHOOK_EVENT_TYPES,
   SAMPLE_BATCH_COMPLETED,
   sampleAccountEvent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   FiBookOpen,

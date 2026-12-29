@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MAX_CUSTOM_FIELD_NUMBER } from "@pingo/shared-types";
+import { MAX_CUSTOM_FIELD_NUMBER } from "@kacto/shared-types";
 import type { CustomFieldValue } from "@/modules/custom-fields/domain/entities/CustomField";
 import { FormField } from "@/design-system/forms/FormField";
 

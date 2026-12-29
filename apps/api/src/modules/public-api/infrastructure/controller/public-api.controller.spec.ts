@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import type { Request, Response } from "express";
-import { CHANNEL_CAPABILITIES } from "@pingo/shared-types";
+import { CHANNEL_CAPABILITIES } from "@kacto/shared-types";
 import { streamDownload } from "@core/http/helpers/file-transfer";
 import { PublicApiController } from "./public-api.controller";
 

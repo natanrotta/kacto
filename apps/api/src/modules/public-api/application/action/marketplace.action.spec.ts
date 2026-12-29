@@ -4,7 +4,7 @@ import {
   type MarketplaceApplicationDTO,
   PLATFORM_FEATURES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   ApplyMarketplaceModelUseCase,
   GetMarketplaceModelUseCase,

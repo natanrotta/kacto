@@ -3,7 +3,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import {
   type CustomFieldType,
   MAX_CUSTOM_FIELD_RICH_TEXT_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CustomField,
   CustomFieldValue,

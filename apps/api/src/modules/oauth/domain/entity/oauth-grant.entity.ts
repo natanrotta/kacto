@@ -1,4 +1,4 @@
-import type { OAuthClientKind, OAuthGrantDTO } from "@pingo/shared-types";
+import type { OAuthClientKind, OAuthGrantDTO } from "@kacto/shared-types";
 
 export interface OAuthGrantProps {
   id: string;

@@ -1,6 +1,6 @@
 import { nextPage } from "@/core/query/pagination";
 import { useCallback, useEffect, useRef } from "react";
-import { isAiActionRunning } from "@pingo/shared-types";
+import { isAiActionRunning } from "@kacto/shared-types";
 import {
   keepPreviousData,
   type QueryClient,

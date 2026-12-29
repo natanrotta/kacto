@@ -3,7 +3,7 @@ import {
   type QueryKey,
   type QueryClient,
 } from "@tanstack/react-query";
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 
 type Principal = { id: string; active?: AccountSeatDTO } | null;
 export function permissionScope(user: Principal) {

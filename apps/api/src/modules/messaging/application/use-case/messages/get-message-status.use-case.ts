@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MessageStatusResponseDTO } from "@pingo/shared-types";
+import type { MessageStatusResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { OutboxMessage } from "@modules/messaging/domain/entity/outbox-message.entity";
 import type { IOutboxRepository } from "@modules/messaging/domain/repository/outbox-repository.interface";

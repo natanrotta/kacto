@@ -2,10 +2,8 @@
   "http": [
     "account DELETE /api/account/api-tokens/:id",
     "account GET /api/account/api-tokens",
-    "account GET /api/account/branding",
     "account GET /api/account/home",
     "account POST /api/account/api-tokens",
-    "account PUT /api/account/branding",
     "ai DELETE /api/knowledge-files/:id",
     "ai GET /api/knowledge-files",
     "ai GET /api/knowledge-files/:id",

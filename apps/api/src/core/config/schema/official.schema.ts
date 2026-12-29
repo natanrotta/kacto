@@ -5,7 +5,7 @@ import { envFlag, optionalEnv } from "./primitives";
 const KEY = /^[A-Za-z0-9+/]{43}=$/;
 
 /**
- * One Meta app serves the whole Pingo, for the official WhatsApp and for
+ * One Meta app serves the whole Kacto CRM, for the official WhatsApp and for
  * Instagram: its secret signs every webhook, and every token has to come from
  * it. What belongs to a customer (the token and the ids) is in the database.
  */

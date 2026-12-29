@@ -7,7 +7,7 @@ import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { Box, Button, Icon, Skeleton, Stack } from "@chakra-ui/react";
 
 import { Link as RouterLink } from "react-router-dom";
-import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
+import { MAX_ACCOUNT_WEBHOOKS } from "@kacto/shared-types";
 
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {

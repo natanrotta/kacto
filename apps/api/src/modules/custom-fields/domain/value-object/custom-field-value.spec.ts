@@ -1,4 +1,4 @@
-import type { CustomFieldType, CustomFieldValue } from "@pingo/shared-types";
+import type { CustomFieldType, CustomFieldValue } from "@kacto/shared-types";
 import { fitCustomFieldValue } from "./custom-field-value";
 
 const options = [

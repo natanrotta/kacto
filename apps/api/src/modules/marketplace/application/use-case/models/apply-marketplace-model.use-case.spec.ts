@@ -1,4 +1,4 @@
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { MAX_AGENTS_PER_ACCOUNT } from "@kacto/shared-types";
 import type { InMemoryTagsRepository } from "@modules/contacts/test/in-memory-tags.repository";
 import { InMemoryMarketplaceApplicationsRepository } from "@modules/marketplace/test/in-memory-marketplace-applications.repository";
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";

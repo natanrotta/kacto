@@ -1,4 +1,4 @@
-import type { EmailFormat } from "@pingo/shared-types";
+import type { EmailFormat } from "@kacto/shared-types";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 
 /** A series, or a single e-mail in one of the formats. */

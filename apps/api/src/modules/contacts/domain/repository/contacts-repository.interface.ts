@@ -1,11 +1,11 @@
-import type { FieldFilterDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO } from "@kacto/shared-types";
 import type {
   AvatarRef,
   DeviceType,
   ContactEmailFilter,
   ContactSource,
   TagMatch,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { NewRecordFields } from "@modules/custom-fields/domain/value-object/custom-field-value";
 import type { PagePosition } from "@shared/util/page-cursor";

@@ -3,7 +3,7 @@ import {
   MAX_CUSTOM_FIELD_CENTS,
   MAX_CUSTOM_FIELD_RICH_TEXT_LENGTH,
   MAX_CUSTOM_FIELD_TEXT_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CustomField,
   CustomFieldValue,

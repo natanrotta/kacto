@@ -4,7 +4,7 @@ import type { createWhatsAppTools } from "@modules/public-api/application/servic
 import {
   SCHEDULED_MESSAGE_LIMITS,
   type ScheduledMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { agentOrigin } from "@modules/activity/domain/value-object/actor";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";

@@ -6,7 +6,7 @@ import {
   isFeatureActive,
   PLATFORM_FEATURES,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import { ListAiActionsUseCase } from "@modules/ai-actions/application/use-case/actions";

@@ -5,7 +5,7 @@ import {
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
   type PipelineWebhookCustomResultDTO,
   type PipelineWebhookFieldMapDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { CustomFieldTemplate } from "@modules/custom-fields/domain/entity/custom-field-template.entity";

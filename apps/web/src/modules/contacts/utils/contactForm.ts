@@ -1,5 +1,5 @@
 import { readTypedPhone } from "@/shared/utils/phone/phoneInput";
-import { ErrorCodes, type AvatarRef } from "@pingo/shared-types";
+import { ErrorCodes, type AvatarRef } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import type {
   Contact,

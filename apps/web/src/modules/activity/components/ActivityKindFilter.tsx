@@ -3,7 +3,7 @@ import {
   HISTORY_EVENT_KINDS,
   type HistoryEventKind,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useFeature } from "@/core/access/FeatureContext";
 import { FiFilter } from "@/design-system/foundations/icons";
 import { FilterMenu } from "@/design-system/navigation/FilterMenu";

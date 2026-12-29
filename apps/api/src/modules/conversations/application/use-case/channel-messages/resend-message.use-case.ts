@@ -1,6 +1,6 @@
 import { CloseHandoffsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { inject, injectable } from "tsyringe";
-import type { ApiTokenRecipientRule, MessageSource } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, MessageSource } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import { assertKnownChat } from "@modules/conversations/application/service/known-recipient";

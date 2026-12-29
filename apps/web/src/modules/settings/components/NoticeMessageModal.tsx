@@ -5,7 +5,7 @@ import {
   AI_NOTICE_BODY_MAX,
   AI_NOTICE_VARIABLES,
   AI_NOTICE_WORD_MAX,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -22,7 +22,7 @@ interface NoticeMessageModalProps {
 }
 
 /**
- * Mensagem de aprovação: the text Pingo writes with the action's data (the
+ * Mensagem de aprovação: the text Kacto CRM writes with the action's data (the
  * agent never writes it), the two words that answer it, and how each notice
  * would arrive. Without what is asked and the two answers in the text, it
  * cannot be saved.

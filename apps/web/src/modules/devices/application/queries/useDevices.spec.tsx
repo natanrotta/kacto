@@ -9,7 +9,7 @@ import {
   type DefaultOptions,
 } from "@tanstack/react-query";
 import { makeOfficialDevice, makeWhatsAppDevice } from "@/test/factories";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import {

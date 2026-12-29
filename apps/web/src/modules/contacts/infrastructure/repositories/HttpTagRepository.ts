@@ -1,5 +1,5 @@
 import { pageHeaders, cursorPage } from "@/core/http/page";
-import type { ListTagPageQueryDTO, TagPageDTO } from "@pingo/shared-types";
+import type { ListTagPageQueryDTO, TagPageDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { TagRepository } from "@/modules/contacts/domain/repositories/TagRepository";
 import type {

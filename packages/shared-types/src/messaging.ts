@@ -50,7 +50,7 @@ export const MESSAGE_STATUSES = [
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 
 /** Which surface accepted a send: the Prisma `message_source` enum but for
- *  `phone`, which is what nobody sent through Pingo. */
+ *  `phone`, which is what nobody sent through Kacto. */
 export const MESSAGE_SOURCES = ["dashboard", "api", "mcp"] as const;
 
 export type MessageSource = (typeof MESSAGE_SOURCES)[number];

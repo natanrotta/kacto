@@ -7,13 +7,13 @@
 #
 # Agenda: os systemd timers do install-backup.sh (domingo 04:00 · dia 1 05:00).
 # Alternativa por cron (servidor):
-#   semanal:  0 4 * * 0  . /etc/pingo/backup.env && /opt/pingo/backup-promote.sh weekly  >> /var/log/pingo-backup.log 2>&1
-#   mensal:   0 5 1 * *  . /etc/pingo/backup.env && /opt/pingo/backup-promote.sh monthly >> /var/log/pingo-backup.log 2>&1
+#   semanal:  0 4 * * 0  . /etc/kacto/backup.env && /opt/kacto/backup-promote.sh weekly  >> /var/log/kacto-backup.log 2>&1
+#   mensal:   0 5 1 * *  . /etc/kacto/backup.env && /opt/kacto/backup-promote.sh monthly >> /var/log/kacto-backup.log 2>&1
 
 set -euo pipefail
 
 : "${RCLONE_REMOTE:=r2}"
-: "${RCLONE_BUCKET:=pingo-backups}"
+: "${RCLONE_BUCKET:=kacto-backups}"
 TIER="${1:?uso: backup-promote.sh <weekly|monthly>}"
 
 case "${TIER}" in
@@ -22,9 +22,9 @@ case "${TIER}" in
   *) echo "tier invalido: ${TIER} (use weekly|monthly)"; exit 1 ;;
 esac
 
-# Dump diário mais recente (nomes são ordenáveis: pingo-YYYYMMDD-HHMM.dump.age).
+# Dump diário mais recente (nomes são ordenáveis: kacto-YYYYMMDD-HHMM.dump.age).
 # Mesmo filtro do backup-db.sh/backup-check.sh: só promove os NOSSOS dumps.
-DUMP_RE='^pingo-[0-9]{8}-[0-9]{4}\.dump\.age$'
+DUMP_RE='^kacto-[0-9]{8}-[0-9]{4}\.dump\.age$'
 LATEST="$(rclone lsf "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/" --files-only | grep -E "${DUMP_RE}" | sort | tail -1 || true)"
 [ -n "${LATEST}" ] || { echo "nenhum dump em daily/ para promover"; exit 1; }
 

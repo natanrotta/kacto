@@ -7,7 +7,7 @@ import {
   IconButton,
   Text,
 } from "@chakra-ui/react";
-import { DEVICE_TYPES, INBOX_ASSIGNEE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES, INBOX_ASSIGNEE_TYPES } from "@kacto/shared-types";
 import {
   PopoverContent,
   PopoverRoot,

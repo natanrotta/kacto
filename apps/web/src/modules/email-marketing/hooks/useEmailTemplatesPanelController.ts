@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import type { EmailTemplateSummaryDTO as EmailTemplate } from "@pingo/shared-types";
+import type { EmailTemplateSummaryDTO as EmailTemplate } from "@kacto/shared-types";
 import { useEmailTemplatesQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
 
 export interface EmailTemplatesPanelProps {

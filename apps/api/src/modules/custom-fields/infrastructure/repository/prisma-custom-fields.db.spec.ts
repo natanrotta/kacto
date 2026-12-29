@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import {
   type CustomFieldValue,
   MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   customFieldTables,
   type CustomValue,

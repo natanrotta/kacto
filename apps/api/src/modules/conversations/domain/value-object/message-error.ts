@@ -6,7 +6,7 @@ import {
   type MetaErrorReason,
   metaErrorReason,
   metaErrorRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** Why a message failed, as its row keeps it. */
 export interface StoredMessageError {

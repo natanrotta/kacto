@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import { FiChevronRight } from "@/design-system/foundations/icons";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import type { DeviceType } from "@/modules/devices/domain/entities/Device";

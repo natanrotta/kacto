@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { EMAIL_CAMPAIGN_STATUSES } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_STATUSES } from "@kacto/shared-types";
 import {
   FiCircleDot,
   FiLayoutTemplate,

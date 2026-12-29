@@ -36,15 +36,15 @@ async function cloudflare(path) {
 
 export async function checkWorker(request = cloudflare, url = WEB_URL) {
   const host = new URL(url).hostname;
-  const worker = (await request("/workers/scripts")).find((w) => w.id === "pingo");
-  if (!worker?.tag) throw new Error("Worker pingo ausente na conta.");
+  const worker = (await request("/workers/scripts")).find((w) => w.id === "kacto");
+  if (!worker?.tag) throw new Error("Worker kacto ausente na conta.");
   const domains = await request("/workers/domains?hostname=" + encodeURIComponent(host));
-  if (!domains.some((d) => d.service === "pingo" && d.hostname === host && d.enabled !== false))
-    throw new Error("O domínio WEB_URL não pertence ao Worker pingo.");
+  if (!domains.some((d) => d.service === "kacto" && d.hostname === host && d.enabled !== false))
+    throw new Error("O domínio WEB_URL não pertence ao Worker kacto.");
   const triggers = await request("/builds/workers/" + worker.tag + "/triggers");
   if (!Array.isArray(triggers) || triggers.some((t) => !t.deleted_on))
     throw new Error(
-      "Desative os builds de produção e preview em Workers > pingo > Settings > Builds."
+      "Desative os builds de produção e preview em Workers > kacto > Settings > Builds."
     );
 }
 
@@ -133,7 +133,7 @@ export function promotionSteps(
     );
   return [
     {
-      title: "Publicar o Web no Worker pingo",
+      title: "Publicar o Web no Worker kacto",
       run: async (ctx) => {
         confirmRefs(m, readRefs(m.target));
         if (
@@ -147,7 +147,7 @@ export function promotionSteps(
           [
             "deploy",
             "--name",
-            "pingo",
+            "kacto",
             "--config",
             "wrangler.jsonc",
             "--message",
@@ -155,7 +155,7 @@ export function promotionSteps(
           ],
           { cwd: folder, env: wranglerEnv() }
         );
-        receipt("pingo", out.match(/Version ID:\s*([a-f0-9-]+)/i)?.[1] ?? m.sha);
+        receipt("kacto", out.match(/Version ID:\s*([a-f0-9-]+)/i)?.[1] ?? m.sha);
       },
     },
     {

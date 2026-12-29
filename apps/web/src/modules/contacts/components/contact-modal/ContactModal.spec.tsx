@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AppError } from "@/core/errors/AppError";
-import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import type {
   Contact,
@@ -616,7 +616,7 @@ describe("ContactModal", () => {
         /^.*Marcado como ganho.*Natan · Negócio em Inbound · /,
       );
       expect(lines()[1]).toMatch(/Etiqueta adicionada: VIP.*Natan · \d/);
-      expect(lines()[2]).toMatch(/Contato criado · Atendimento.*Pingo · \d/);
+      expect(lines()[2]).toMatch(/Contato criado · Atendimento.*Kacto CRM · \d/);
     });
 
     it("shows one kind at a time", async () => {

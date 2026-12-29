@@ -1,4 +1,4 @@
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { MCP_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 import { allowsTool } from "./tool-features";
 describe("MCP feature coverage", () => {

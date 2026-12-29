@@ -3,7 +3,7 @@ import {
   type MarketplacePartDTO,
   type MarketplacePipelineDTO,
   type MarketplaceStageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import {

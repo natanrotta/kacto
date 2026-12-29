@@ -10,7 +10,7 @@ import {
   MAX_CONTACTS_PER_BATCH,
   MAX_NEW_TAGS_PER_IMPORT,
   type TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   type ChangeOrigin,

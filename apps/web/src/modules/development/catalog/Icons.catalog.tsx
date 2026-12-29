@@ -38,7 +38,7 @@ export default {
     "Evite depender de um glifo para dar nome ao controle. Adicione rótulo visível ou nome acessível no botão.",
   order: 200,
   components: ["icons"],
-  description: "Biblioteca de ícones do Pingo.",
+  description: "Biblioteca de ícones do Kacto CRM.",
   rule: "Importe o ícone de @/design-system/foundations/icons e dê um nome acessível ao botão que contém apenas um símbolo.",
   Preview: Icons,
 } satisfies CatalogEntry;

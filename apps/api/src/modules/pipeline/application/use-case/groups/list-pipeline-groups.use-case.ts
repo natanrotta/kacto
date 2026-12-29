@@ -4,7 +4,7 @@ import {
   PAGE_SIZE,
   type PipelineGroupWithPipelinesDTO,
   type CursorPage,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { BadRequestError, ConflictError } from "@shared/error";
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";

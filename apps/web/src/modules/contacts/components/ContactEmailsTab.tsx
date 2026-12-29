@@ -1,6 +1,6 @@
 import { Box, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { ContactEmailDTO } from "@pingo/shared-types";
+import type { ContactEmailDTO } from "@kacto/shared-types";
 
 import { FiMail } from "@/design-system/foundations/icons";
 import { EmptyState } from "@/design-system/feedback/EmptyState";

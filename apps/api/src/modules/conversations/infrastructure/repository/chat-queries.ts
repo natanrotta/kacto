@@ -1,6 +1,6 @@
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
-import { type DeviceType } from "@pingo/shared-types";
+import { type DeviceType } from "@kacto/shared-types";
 import { CHAT_CHANNEL } from "@modules/messaging/domain/value-object/chat-identity";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

@@ -3,7 +3,7 @@ import {
   META_ERROR_CATALOG,
   type MessageErrorReason,
   type MetaErrorReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { MessageError } from "@/modules/official/domain/entities/OfficialMessage";
 
 /** The `t` of the `official` namespace. */

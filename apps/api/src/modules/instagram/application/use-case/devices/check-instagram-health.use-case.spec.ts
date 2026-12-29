@@ -35,7 +35,7 @@ describe("CheckInstagramHealthUseCase", () => {
     expect(accounts.recoverInternal).toHaveBeenCalledWith("device-1");
   });
 
-  it("subscribes the device to the fields Pingo reads now, and a refusal changes nothing", async () => {
+  it("subscribes the device to the fields Kacto CRM reads now, and a refusal changes nothing", async () => {
     const { sut, accounts, graph } = setup();
     await sut.execute("device-1", NOW);
     const credentials = makeCredentials();

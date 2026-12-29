@@ -59,7 +59,7 @@
     "document": "Documento"
   },
   "rejectedReason": "Motivo da recusa: {{reason}}",
-  "notSupported": "Aprovado, mas tem uma parte que o {{brandName}} ainda não envia.",
+  "notSupported": "Aprovado, mas tem uma parte que o Kacto CRM ainda não envia.",
   "sync": {
     "action": "Sincronizar",
     "label": "Sincronizar modelos",

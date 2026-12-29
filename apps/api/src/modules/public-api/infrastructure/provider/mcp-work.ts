@@ -1,11 +1,11 @@
-import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
+import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";
 import {
   PLATFORM_FEATURES,
   type AiActionKind,
   aiActionKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { authorizedContext } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { agentWorkNotFound } from "@modules/ai-actions/application/use-case/works/agent-work-errors";

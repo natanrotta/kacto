@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type {
   CreateEmailTemplateRequestDTO,
   UpdateEmailTemplateRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateEmailTemplateDTOSchema,
   UpdateEmailTemplateDTOSchema,

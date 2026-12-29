@@ -16,7 +16,7 @@ const DEVICE = createMockInstagramDevice({
 });
 const SETUP = {
   enabled: true,
-  callbackUrl: "https://pingo.example.com/api/instagram/webhook",
+  callbackUrl: "https://kacto.example.com/api/instagram/webhook",
   verifyToken: "e2e-instagram-verify-token",
   fields: ["messages", "comments", "mentions"],
   login: {

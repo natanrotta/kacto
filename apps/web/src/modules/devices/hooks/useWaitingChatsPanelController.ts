@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { WAITING_LIMITS, type WaitingSettings } from "@pingo/shared-types";
+import { WAITING_LIMITS, type WaitingSettings } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 import { useFormState } from "@/shared/hooks/useFormState";

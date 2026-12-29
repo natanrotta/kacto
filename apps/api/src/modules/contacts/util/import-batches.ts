@@ -6,7 +6,7 @@ import type {
   IContactImportsRepository,
 } from "../domain/repository/contact-imports-repository.interface";
 import { uniqueHeaders } from "./contact-import-file";
-import { CONTACT_IMPORT_MAX_ROWS } from "@pingo/shared-types";
+import { CONTACT_IMPORT_MAX_ROWS } from "@kacto/shared-types";
 
 export const IMPORT_BATCH_ROWS = 100;
 

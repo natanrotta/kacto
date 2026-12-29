@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineWebhookDTO } from "@pingo/shared-types";
+import type { PipelineWebhookDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { SetPipelineWebhookAssigneeDTO } from "@modules/pipeline/application/dto/pipeline-webhook.dto";
 import type { ILeadAssigneesRepository } from "@modules/pipeline/domain/repository/lead-assignees-repository.interface";

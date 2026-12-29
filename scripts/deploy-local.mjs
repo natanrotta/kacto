@@ -48,7 +48,7 @@ import {
 } from "./lib/deploy-cli.mjs";
 import { createRunLog, runSteps, sleep, StepFailure } from "./lib/steps.mjs";
 
-const APP_DIR = process.env.APP_DIR || "/opt/pingo/app/infra/app";
+const APP_DIR = process.env.APP_DIR || "/opt/kacto/app/infra/app";
 const COMPOSE = "docker compose -f docker-compose.prod.yml";
 const COMPOSE_PATH = "infra/app/docker-compose.prod.yml";
 // BatchMode: sem senha interativa escondida atrás do spinner, falha na hora.
@@ -76,7 +76,7 @@ function connectorIsRunning() {
       `Não consegui falar com o Docker em ${SSH_USER}@${APP_HOST}:\n  ${res.stderr.trim()}`
     );
   }
-  return res.stdout.split("\n").includes("pingo-connector");
+  return res.stdout.split("\n").includes("kacto-connector");
 }
 
 const versionKey = (v) => v.slice(1).split(".").map(Number);
@@ -134,7 +134,7 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
         );
       } catch (error) {
         // Os logs do container viram o final da saída da etapa (exibido na tela).
-        await ctx.run("ssh", [...SSH, `docker logs --tail=40 pingo-${service} 2>&1`]);
+        await ctx.run("ssh", [...SSH, `docker logs --tail=40 kacto-${service} 2>&1`]);
         throw error;
       }
     },
@@ -153,8 +153,8 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
           `for f in ../.env.prod ../.env.connector; do ` +
             `grep -qE "^[A-Z_][A-Z0-9_]*=." $f || { echo "$f ausente ou vazio"; exit 1; }; done; ` +
             `for s in db redis; do ` +
-            `[ "$(docker inspect -f "{{.State.Health.Status}}" pingo-$s)" = healthy ] ` +
-            `|| { echo "pingo-$s não está saudável"; exit 1; }; done`
+            `[ "$(docker inspect -f "{{.State.Health.Status}}" kacto-$s)" = healthy ] ` +
+            `|| { echo "kacto-$s não está saudável"; exit 1; }; done`
         );
         // The old API cannot run while deal.description is being dropped (RUNBOOK).
         const expected = git("ls-tree", "-r", "--name-only", manifest.sha, "--", cutoverPath)
@@ -182,7 +182,7 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
               await remote(
                 ctx,
                 "Imagem da API divergente da versão pública.",
-                `test "$(docker inspect -f '{{.Config.Image}}' pingo-api)" = "${active.api}"`
+                `test "$(docker inspect -f '{{.Config.Image}}' kacto-api)" = "${active.api}"`
               );
               plan = await migrationPlan(manifest.base, manifest.sha);
               before = checkHistory(plan, await readHistory(ctx));
@@ -215,7 +215,7 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
       run: async (ctx) => {
         for (const name of withConnector ? ["api", "connector"] : ["api"]) {
           const file = join(releases(), tag, name + ".tar.gz");
-          const remoteFile = ".pingo-deploy.lock/" + name + ".tar.gz";
+          const remoteFile = ".kacto-deploy.lock/" + name + ".tar.gz";
           try {
             await ctx.must("Falha na transferência de " + name, "scp", [
               ...SSH.slice(0, -1),
@@ -263,8 +263,8 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
       run: async (ctx) => {
         await remote(
           ctx,
-          "Não consegui remover o container pingo-worker.",
-          `docker rm -f pingo-worker >/dev/null 2>&1 || true`
+          "Não consegui remover o container kacto-worker.",
+          `docker rm -f kacto-worker >/dev/null 2>&1 || true`
         );
       },
     },
@@ -288,7 +288,7 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
           "Não consegui gravar as imagens no .env do servidor (os containers novos estão no ar).",
           `touch .env; { grep -vE "^(API_IMAGE|CONNECTOR_IMAGE)=" .env || true; ` +
             `echo "API_IMAGE=$API_IMAGE"; ` +
-            `echo "CONNECTOR_IMAGE=$(docker inspect -f "{{.Config.Image}}" pingo-connector)"; } > .env.next; ` +
+            `echo "CONNECTOR_IMAGE=$(docker inspect -f "{{.Config.Image}}" kacto-connector)"; } > .env.next; ` +
             `mv .env.next .env; chmod 644 .env`
         );
       },
@@ -400,7 +400,7 @@ export async function deployTag(
       "ssh",
       [
         ...SSH,
-        "docker ps --filter name=^/pingo-connector$ --filter health=healthy --format '{{.Image}}'",
+        "docker ps --filter name=^/kacto-connector$ --filter health=healthy --format '{{.Image}}'",
       ],
       { encoding: "utf8" }
     ).trim();
@@ -564,7 +564,7 @@ if (import.meta.main)
     .finally(askClose);
 
 export function schemaCheck(expected) {
-  return String.raw`state=$(docker exec -i pingo-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
+  return String.raw`state=$(docker exec -i kacto-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
 SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS initialized \gset
 \if :initialized
 SELECT count(*) FROM "_prisma_migrations" WHERE migration_name = '20270131000000_remove_deal_description' AND finished_at IS NOT NULL AND rolled_back_at IS NULL;

@@ -5,7 +5,7 @@ import {
   type CustomFieldsChangeDTO,
   type CustomFieldValue,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   appendAccountEvents,
   eventSubjectOf,

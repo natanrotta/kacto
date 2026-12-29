@@ -6,7 +6,7 @@ import {
   type MarketplacePartDTO,
   MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { CreateCustomFieldTemplateUseCase } from "@modules/custom-fields/application/use-case/templates";
 import type {

@@ -69,7 +69,7 @@ describe("AccountMenu", () => {
     renderMenu();
     await openMenu();
 
-    expect(screen.getByText("Pingo")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Kacto CRM" })).toBeInTheDocument();
     expect(screen.getByText("Ana Teste")).toBeInTheDocument();
     expect(screen.getByText("ana@teste.com")).toBeInTheDocument();
     // __APP_VERSION__ is "test" under Vitest.

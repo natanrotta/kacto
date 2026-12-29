@@ -277,7 +277,7 @@ describe.skipIf(noTestDatabase)("PrismaMessageMediaRepository", () => {
       });
     });
 
-    it("deleted only in Pingo goes the same way", async () => {
+    it("deleted only in Kacto CRM goes the same way", async () => {
       const conversations = new PrismaConversationsRepository();
       const message = await addMessage({ content: { text: "segredo" } });
       const file = stored();

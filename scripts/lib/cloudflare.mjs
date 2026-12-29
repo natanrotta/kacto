@@ -1,7 +1,7 @@
 // Credencial do Cloudflare Workers: digitada uma vez, guardada no Keychain do macOS.
 import { spawnSync } from "node:child_process";
 
-const SERVICE = "pingo-cloudflare";
+const SERVICE = "kacto-cloudflare";
 const USER = "deploy";
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,}$/;
 

@@ -6,8 +6,8 @@ import {
 } from "@chakra-ui/react";
 import { fieldAnatomy } from "@chakra-ui/react/anatomy";
 // Palettes, semantic aliases, type scale, radii, elevation, motion and the
-// component recipes live in `@pingo/theme`. Everything below is web-only.
-import { pingoThemeConfig } from "@pingo/theme";
+// component recipes live in `@kacto/theme`. Everything below is web-only.
+import { kactoThemeConfig } from "@kacto/theme";
 
 /**
  * Preserved from the pre-v3 theme so a returning user keeps the color mode they
@@ -15,7 +15,7 @@ import { pingoThemeConfig } from "@pingo/theme";
  * `design-system/primitives/provider`, which also keeps `defaultTheme="system"` — the OS
  * preference wins on the very first visit, the explicit choice sticks after.
  */
-export const COLOR_MODE_STORAGE_KEY = "pingo-color-mode";
+export const COLOR_MODE_STORAGE_KEY = "kacto-color-mode";
 
 // Every form label reads the same: a small, medium-weight caption, one step
 // under the field's own text — never a second headline in the card.
@@ -102,4 +102,4 @@ const config = defineConfig({
   },
 });
 
-export const system = createSystem(defaultConfig, pingoThemeConfig, config);
+export const system = createSystem(defaultConfig, kactoThemeConfig, config);

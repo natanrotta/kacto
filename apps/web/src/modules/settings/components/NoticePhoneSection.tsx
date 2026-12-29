@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
-import { AI_NOTICE_CODE_LENGTH } from "@pingo/shared-types";
+import { AI_NOTICE_CODE_LENGTH } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
 import { Notice } from "@/design-system/feedback/Notice";

@@ -9,7 +9,7 @@ import type {
   ContactDealDTO,
   DealNoteDTO,
   AccountHistoryDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type AssigneeTarget,
   userOrigin,

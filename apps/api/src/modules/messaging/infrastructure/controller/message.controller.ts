@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { SentMessageResponseDTO } from "@pingo/shared-types";
+import type { SentMessageResponseDTO } from "@kacto/shared-types";
 import { readUpload } from "@core/http/helpers/file-transfer";
 import {
   GetSentMessageUseCase,

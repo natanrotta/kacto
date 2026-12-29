@@ -4,7 +4,7 @@ import type {
   OperationPreview,
   OperationInput,
   OperationConfig,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   Agent,
   AgentWorksPage,

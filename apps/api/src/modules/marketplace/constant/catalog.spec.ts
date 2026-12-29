@@ -12,7 +12,7 @@ import {
   type MarketplaceAgentProfile,
   type MarketplaceKind,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
 import { CreateAgentDTOSchema } from "@modules/ai-actions/application/dto/agent.dto";
 import { assertPolicyAllowed } from "@modules/ai-actions/application/use-case/agents/agent-settings";

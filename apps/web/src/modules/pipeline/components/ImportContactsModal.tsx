@@ -5,7 +5,7 @@ import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 
 import { Box, chakra, Flex, Stack, Text } from "@chakra-ui/react";
 
-import { MAX_CONTACTS_PER_BATCH } from "@pingo/shared-types";
+import { MAX_CONTACTS_PER_BATCH } from "@kacto/shared-types";
 import { Checkbox } from "@/design-system/primitives/checkbox";
 import { TagChip, TagDot, TagsFilterMenu } from "@/modules/contacts";
 

@@ -7,7 +7,7 @@ import {
   renderEmailHtml,
   renderEmailSubject,
   renderEmailText,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const ANA = {
   name: "Ana Souza",

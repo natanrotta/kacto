@@ -1,7 +1,7 @@
 /**
  * The OAuth authorizations of the account: who connected to the MCP server
  * without a pasted token, and the consent that lets them. The wire contract is
- * declared once in `@pingo/shared-types`.
+ * declared once in `@kacto/shared-types`.
  */
 import type {
   OAuthAuthorizationParamsDTO,
@@ -10,7 +10,7 @@ import type {
   OAuthConsentDecisionResponseDTO,
   OAuthConsentPreviewDTO,
   OAuthGrantDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type OAuthAuthorizationParams = OAuthAuthorizationParamsDTO;
 export type OAuthConsentPreview = OAuthConsentPreviewDTO;

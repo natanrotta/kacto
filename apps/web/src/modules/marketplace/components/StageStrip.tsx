@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Box, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { MarketplaceStageDTO } from "@pingo/shared-types";
+import type { MarketplaceStageDTO } from "@kacto/shared-types";
 import { tagColorToken } from "@/modules/contacts";
 
 interface StageStripProps {

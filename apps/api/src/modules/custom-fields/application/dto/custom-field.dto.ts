@@ -8,7 +8,7 @@ import {
   MAX_CUSTOM_TEMPLATE_DESCRIPTION_LENGTH,
   MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** Every answer a record can have. */
 const MAX_VALUES =

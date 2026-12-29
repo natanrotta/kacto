@@ -234,7 +234,7 @@ export const SAMPLE_MESSAGES: readonly SampleMessage[] = [
       template: {
         name: "confirmacao_horario",
         header: "Horário confirmado",
-        footer: "Pingo",
+        footer: "Kacto CRM",
         buttons: ["Remarcar"],
       },
     },

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useFeature } from "@/core/access/FeatureContext";

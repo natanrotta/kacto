@@ -15,7 +15,7 @@ import {
   readableEventTypes,
   channelsFor,
   normalizeSeatFeatures,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError, ConflictError, ForbiddenError } from "@shared/error";
 import type { OperationCommand } from "../../dto/operation.dto";
 import {

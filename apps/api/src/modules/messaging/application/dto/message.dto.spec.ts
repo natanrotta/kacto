@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { SendDeviceMessageRequestDTO } from "@pingo/shared-types";
+import type { SendDeviceMessageRequestDTO } from "@kacto/shared-types";
 import { SendDeviceMessageDTOSchema } from "./message.dto";
 
 const UPLOAD = "3f2b8c1e-8f5e-4b8a-9b51-6f3c2d1e0a9b";
@@ -19,7 +19,7 @@ describe("SendDeviceMessageDTOSchema", () => {
       to: { phone: "+5548999999999" },
       message: {
         type: "location",
-        location: { latitude: -27.6, longitude: -48.5, name: "Pingo" },
+        location: { latitude: -27.6, longitude: -48.5, name: "Kacto CRM" },
       },
     },
     { to: { chatId: UPLOAD }, message: { type: "heart" } },
@@ -43,7 +43,7 @@ describe("SendDeviceMessageDTOSchema", () => {
     { to: { phone: "5548999999999" }, message: { type: "text", text: " " } },
     { to: { phone: "5548999999999" }, message: { type: "image", media: {} } },
     { to: { phone: "5548999999999" }, message: { type: "reaction" } },
-    // A quote is a message of Pingo, by its id.
+    // A quote is a message of Kacto CRM, by its id.
     {
       to: { chatId: UPLOAD },
       message: { type: "text", text: "a" },

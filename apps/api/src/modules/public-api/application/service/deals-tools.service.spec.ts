@@ -1,4 +1,4 @@
-import type { DealCardDTO } from "@pingo/shared-types";
+import type { DealCardDTO } from "@kacto/shared-types";
 import {
   type CrmWorld,
   crmWorld,

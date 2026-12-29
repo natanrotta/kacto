@@ -1,4 +1,4 @@
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { MAX_AGENTS_PER_ACCOUNT } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/design-system/feedback/Notice";
 

@@ -5,7 +5,7 @@ import { Box, chakra, Flex, Grid, Icon, Stack, Text } from "@chakra-ui/react";
 import {
   PIPELINE_WEBHOOK_LIMITS,
   PIPELINE_WEBHOOK_MODES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
 import { TagDot, TagPicker } from "@/modules/contacts";
 import type { PipelineWebhookMode } from "@/modules/pipeline/domain/entities/Pipeline";

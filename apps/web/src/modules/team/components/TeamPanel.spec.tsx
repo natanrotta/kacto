@@ -1,4 +1,4 @@
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";

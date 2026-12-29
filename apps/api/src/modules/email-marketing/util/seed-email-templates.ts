@@ -22,7 +22,7 @@ const layout = (content: string): string =>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pingo</title>
+    <title>Kacto CRM</title>
   </head>
   <body style="margin:0;padding:0;background-color:#f4f4f7">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f7">
@@ -70,7 +70,7 @@ export const SEED_WELCOME_TEMPLATE: SeedEmailTemplate = {
 </tr>
 <tr>
   <td style="padding:24px 32px 32px;${FONT};font-size:14px;line-height:20px;color:#6b7280">
-    <p style="margin:0">Até breve,<br>Equipe Pingo</p>
+    <p style="margin:0">Até breve,<br>Equipe Kacto CRM</p>
   </td>
 </tr>`),
 };

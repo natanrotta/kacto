@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type {
   EventDecisionTrace,
   EventOperationRow,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { StatusBadge } from "@/design-system/data/StatusBadge";
 

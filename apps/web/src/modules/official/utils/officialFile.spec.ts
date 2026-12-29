@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OFFICIAL_MEDIA } from "@pingo/shared-types";
+import { OFFICIAL_MEDIA } from "@kacto/shared-types";
 import { acceptOf, checkFile } from "./officialFile";
 
 const ALL = ["image", "document", "audio"] as const;

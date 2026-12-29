@@ -1,8 +1,8 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
-import type { DeviceWebhooks } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { WebhookDelivery } from "../entity/webhook-delivery.entity";
 import type { WebhookEvent } from "../entity/webhook-event";
 import type {

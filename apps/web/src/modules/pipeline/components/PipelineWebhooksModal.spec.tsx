@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import type {
   PipelineDetail,
@@ -472,7 +472,7 @@ describe("PipelineWebhooksModal", () => {
 
   describe("custom fields", () => {
     const fieldOf = (n: number) =>
-      screen.getByRole("button", { name: `Campo no Pingo, linha ${n}` });
+      screen.getByRole("button", { name: `Campo no Kacto CRM, linha ${n}` });
 
     it("maps a field of the contact and one of the deal", async () => {
       pipeline.createWebhook.mockResolvedValue(site);
@@ -487,7 +487,7 @@ describe("PipelineWebhooksModal", () => {
       await userEvent.click(add);
       await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
       expect(
-        await screen.findByText("Escolha o campo do Pingo."),
+        await screen.findByText("Escolha o campo do Kacto CRM."),
       ).toBeInTheDocument();
       expect(pipeline.createWebhook).not.toHaveBeenCalled();
 

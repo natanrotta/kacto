@@ -16,7 +16,7 @@ export interface AgentQueueTabProps {
 export function useAgentQueueTabController({ agent }: AgentQueueTabProps) {
   const { t } = useTranslation("aiActions");
   const { showSuccess } = useNotify();
-  // The modal holds the agent it opened with; Pingo can pause it meanwhile.
+  // The modal holds the agent it opened with; Kacto CRM can pause it meanwhile.
   const { data: agents } = useAgentsListQuery({ watchQueue: true });
   const { active, queuePaused } =
     agents?.find(({ id }) => id === agent.id) ?? agent;

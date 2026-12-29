@@ -9,7 +9,7 @@ import type {
   StoredContent,
   StoredMessageSource,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

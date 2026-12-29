@@ -1,12 +1,12 @@
 import { cursorScope, checkCursorScope } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import {
   CONTACT_DEAL_PAGE_SIZE,
   type ContactDealPageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export const CONTACT_DEALS_DEFAULT_LIMIT = CONTACT_DEAL_PAGE_SIZE;
 export const CONTACT_DEALS_MAX_LIMIT = 50;

@@ -1,7 +1,7 @@
 import { recoverPages } from "@shared/util/recovery";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
-import { type AccountEventType, sampleAccountEvent } from "@pingo/shared-types";
+import { type AccountEventType, sampleAccountEvent } from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";

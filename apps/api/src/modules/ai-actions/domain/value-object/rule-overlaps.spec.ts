@@ -1,5 +1,5 @@
 import { ruleOverlaps } from "./operation";
-import type { RoutingRule } from "@pingo/shared-types";
+import type { RoutingRule } from "@kacto/shared-types";
 const base: RoutingRule = {
   agentId: "a",
   priority: 1,

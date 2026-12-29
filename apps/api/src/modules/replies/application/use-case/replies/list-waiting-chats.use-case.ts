@@ -3,7 +3,7 @@ import type {
   WaitingChatDTO,
   WaitingChatsDTO,
   WaitingMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChatMessage } from "@modules/conversations/domain/entity/chat-message.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

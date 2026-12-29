@@ -5,7 +5,7 @@ import {
   type CreateContactRequestDTO,
   type ListContactsRequestDTO,
   type UpdateContactRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   BulkContactsDTOSchema,
   CreateContactDTOSchema,

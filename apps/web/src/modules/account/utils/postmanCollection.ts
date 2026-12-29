@@ -1,5 +1,5 @@
 /**
- * Builds a Postman Collection v2.1 for the public Pingo API (`/api/v1`) — the
+ * Builds a Postman Collection v2.1 for the public Kacto CRM API (`/api/v1`) — the
  * surface an external integration drives with its `pgo_` token. Every request
  * inherits collection-level Bearer auth (`{{token}}`) and uses `{{baseUrl}}`,
  * `{{deviceId}}` and `{{phone}}` variables so the file is import-and-run.
@@ -125,11 +125,11 @@ function toItem(endpoint: RestEndpoint): PostmanItem {
 export function buildPostmanCollection(baseUrl: string): PostmanCollection {
   return {
     info: {
-      name: "Pingo API",
+      name: "Kacto CRM API",
       schema:
         "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
       description:
-        'Public Pingo API (/api/v1), the same for WhatsApp, WhatsApp Official and Instagram devices. Set the `token` variable to your `pgo_` API token and `deviceId` to a device id. A chat is named by its `chatId` (any device) or, on WhatsApp, by its `chatJid`; a new conversation by a `phone` (E.164, e.g. 5548999999999). "List devices" says what each device can send and do (`capabilities`): anything else is refused with CHANNEL_NOT_SUPPORTED. A file is sent by uploading it first ("Upload a file") and putting its `id` in `media`. The same `Idempotency-Key` never sends twice.',
+        'Public Kacto CRM API (/api/v1), the same for WhatsApp, WhatsApp Official and Instagram devices. Set the `token` variable to your `pgo_` API token and `deviceId` to a device id. A chat is named by its `chatId` (any device) or, on WhatsApp, by its `chatJid`; a new conversation by a `phone` (E.164, e.g. 5548999999999). "List devices" says what each device can send and do (`capabilities`): anything else is refused with CHANNEL_NOT_SUPPORTED. A file is sent by uploading it first ("Upload a file") and putting its `id` in `media`. The same `Idempotency-Key` never sends twice.',
     },
     auth: {
       type: "bearer",

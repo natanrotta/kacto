@@ -8,7 +8,7 @@ import {
   PLATFORM_FEATURES,
   type PlatformFeature,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 
 /** An agent of the catalog, as it is written. */

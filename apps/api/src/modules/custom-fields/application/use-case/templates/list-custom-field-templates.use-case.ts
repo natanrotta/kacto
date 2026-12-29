@@ -9,7 +9,7 @@ import {
   PAGE_SIZE,
   type CursorPage,
   type CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
 

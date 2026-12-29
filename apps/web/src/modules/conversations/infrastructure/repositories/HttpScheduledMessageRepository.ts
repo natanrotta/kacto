@@ -5,7 +5,7 @@ import type {
   ScheduledMessagesResponseDTO,
   ScheduledMessagesPage,
   UpdateScheduledMessageRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { ScheduledMessageRepository } from "@/modules/conversations/domain/repositories/ScheduledMessageRepository";
 import type {

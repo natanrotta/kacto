@@ -1,4 +1,4 @@
-import { ACCOUNT_EVENT_TYPES, DEVICE_TYPES } from "@pingo/shared-types";
+import { ACCOUNT_EVENT_TYPES, DEVICE_TYPES } from "@kacto/shared-types";
 import { Request, Response } from "express";
 import { ContactsController } from "./contacts.controller";
 

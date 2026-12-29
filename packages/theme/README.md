@@ -1,6 +1,6 @@
-# @pingo/theme
+# @kacto/theme
 
-The Pingo design system as a Chakra UI v3 config fragment: palettes, semantic tokens, type, radii, elevation, motion and component recipes. It says what the brand looks like and nothing about a specific app: the only `globalCss` is the typography baseline and the reduced-motion switch, and there is no color-mode wiring.
+The Kacto design system as a Chakra UI v3 config fragment: palettes, semantic tokens, type, radii, elevation, motion and component recipes. It says what the brand looks like and nothing about a specific app: the only `globalCss` is the typography baseline and the reduced-motion switch, and there is no color-mode wiring.
 
 Source-only: `main` points at `src/index.ts`, so consumers compile it like their own code and there is no build step.
 
@@ -8,14 +8,14 @@ Source-only: `main` points at `src/index.ts`, so consumers compile it like their
 
 ```ts
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
-import { pingoThemeConfig } from "@pingo/theme";
+import { kactoThemeConfig } from "@kacto/theme";
 
 const appConfig = defineConfig({ globalCss: { /* app-only */ } });
 
-export const system = createSystem(defaultConfig, pingoThemeConfig, appConfig);
+export const system = createSystem(defaultConfig, kactoThemeConfig, appConfig);
 ```
 
-Import the font once, at the app's entry: `import "@pingo/theme/fonts";`
+Import the font once, at the app's entry: `import "@kacto/theme/fonts";`
 
 `createSystem` merges left to right, so the app layers its own config over the foundations without forking them. `apps/web/src/app/theme/index.ts` is the reference consumer.
 
@@ -29,9 +29,9 @@ Import the font once, at the app's entry: `import "@pingo/theme/fonts";`
 | `src/foundations/radii.ts` · `animations.ts` | Radii · easings, keyframes and the motion of floating layers, dialogs and drawers |
 | `src/foundations/recipes.ts` | `button`, `badge` (the pill), `heading`, `input`, `textarea`, `skeleton` and the shared `fieldBase` / `FIELD_HEIGHT` |
 | `src/foundations/slot-recipes.ts` | `card`, `combobox`, `dialog`, `drawer`, `hoverCard`, `menu`, `numberInput`, `popover`, `select`, `tabs`, `tooltip` |
-| `src/brand/` | Channel logos (`@pingo/theme/channels`) |
-| `src/fonts.ts` | The self-hosted Inter (variable, optical sizing) and Geist Mono (400, 500) files (`@pingo/theme/fonts`) |
-| `src/index.ts` | `pingoThemeConfig` plus the individual foundations |
+| `src/brand/` | Channel logos (`@kacto/theme/channels`) |
+| `src/fonts.ts` | The self-hosted Inter (variable, optical sizing) and Geist Mono (400, 500) files (`@kacto/theme/fonts`) |
+| `src/index.ts` | `kactoThemeConfig` plus the individual foundations |
 
 ## Rules
 

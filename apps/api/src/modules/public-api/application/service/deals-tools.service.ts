@@ -17,7 +17,7 @@ import {
   channelsFor,
   DEAL_SORTS,
   DEAL_STATUSES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ListContactChatsUseCase } from "@modules/conversations/application/use-case/conversations";
 import {
   GetDealHistoryUseCase,

@@ -1,11 +1,11 @@
 import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { withBulkItem, retryDeadlock } from "@core/database/transaction";
-import type { ImportContactKeptField } from "@pingo/shared-types";
+import type { ImportContactKeptField } from "@kacto/shared-types";
 import { injectable } from "tsyringe";
 import type {
   ContactImportMappingDTO,
   ContactImportStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import {

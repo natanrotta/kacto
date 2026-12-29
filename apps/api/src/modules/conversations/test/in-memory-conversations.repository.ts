@@ -1,5 +1,5 @@
 import type { AssigneeWindow } from "@shared/util/assignee-page";
-import type { DeviceType, UserAvatarRef } from "@pingo/shared-types";
+import type { DeviceType, UserAvatarRef } from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import {
   agentOrigin,

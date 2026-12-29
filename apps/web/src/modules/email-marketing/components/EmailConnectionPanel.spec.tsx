@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { renderWithProviders } from "@/test/render";
 import type {
@@ -41,7 +41,7 @@ const CONNECTION: EmailConnection = {
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
   webhook: {
-    url: "https://api.pingo.app/api/webhooks/millionsend/conn-1",
+    url: "https://api.kacto.app/api/webhooks/millionsend/conn-1",
     registeredAt: "2026-12-01T10:00:00.000Z",
     lastEventAt: null,
     problem: null,
@@ -300,7 +300,7 @@ describe("EmailConnectionPanel", () => {
         document.querySelector<HTMLElement>('[data-cy="email-webhook-card"]')!,
       );
       expect(
-        scope.getByText("https://api.pingo.app/api/webhooks/millionsend/conn-1"),
+        scope.getByText("https://api.kacto.app/api/webhooks/millionsend/conn-1"),
       ).toBeInTheDocument();
       expect(scope.getByText(/^Registrado em/)).toBeInTheDocument();
       expect(scope.getByText("email.clicked")).toBeInTheDocument();
@@ -331,7 +331,7 @@ describe("EmailConnectionPanel", () => {
       await userEvent.click(screen.getByRole("button", { name: "Registrar de novo" }));
       await waitFor(() => expect(emailConnection.registerWebhook).toHaveBeenCalled());
       expect(
-        await screen.findByText("https://api.pingo.app/api/webhooks/millionsend/conn-1"),
+        await screen.findByText("https://api.kacto.app/api/webhooks/millionsend/conn-1"),
       ).toBeInTheDocument();
     });
 

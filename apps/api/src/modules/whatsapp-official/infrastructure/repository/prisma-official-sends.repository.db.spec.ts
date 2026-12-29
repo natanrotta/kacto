@@ -480,7 +480,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialSendsRepository", () => {
       messageId: message.id,
       chatId: message.chatId,
       messageType: "text",
-      origin: "pingo",
+      origin: "kacto",
       outboxId: message.id,
     });
   });

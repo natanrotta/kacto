@@ -1,10 +1,10 @@
-# Operar o Pingo pelo MCP
+# Operar o Kacto pelo MCP
 
-O Pingo escolhe quem pode agir, reserva a responsabilidade e confere a autorização em cada ação. O agente interpreta o pedido, escolhe uma das opções disponíveis e verifica o resultado antes de concluir o trabalho. O executor pode informar o consumo medido pelo provedor.
+O Kacto escolhe quem pode agir, reserva a responsabilidade e confere a autorização em cada ação. O agente interpreta o pedido, escolhe uma das opções disponíveis e verifica o resultado antes de concluir o trabalho. O executor pode informar o consumo medido pelo provedor.
 
 ```mermaid
 flowchart TD
-    A[Evento de atendimento, funil ou campanha] --> B{Distribuição do Pingo}
+    A[Evento de atendimento, funil ou campanha] --> B{Distribuição do Kacto}
     B -->|Empate ou falta de cobertura| C[Histórico e revisão]
     B -->|Trabalho entregue| D[Webhook ou retirada]
     D --> E[context_get por workId]
@@ -12,7 +12,7 @@ flowchart TD
     F -->|Sim| G[actions true]
     F -->|Não| H[Agente decide]
     G --> H
-    H --> I{Pingo valida a ação}
+    H --> I{Kacto valida a ação}
     I -->|Contexto mudou| E
     I -->|Transferido ou expirado| C
     I -->|Aprovação| J[Acompanhar a solicitação]
@@ -65,7 +65,7 @@ Envie os IDs da opção escolhida para `deals_move` e copie a versão que fundam
 }
 ```
 
-A autorização é conferida novamente no Pingo. Se a movimentação transferir a responsabilidade, o agente anterior deixa o próximo atendimento para o novo responsável. A execução de uma proposta, por si só, não demonstra aceite comercial.
+A autorização é conferida novamente no Kacto. Se a movimentação transferir a responsabilidade, o agente anterior deixa o próximo atendimento para o novo responsável. A execução de uma proposta, por si só, não demonstra aceite comercial.
 
 ### Conversa de suporte
 
@@ -109,13 +109,13 @@ Envie a proposta a `operation_preview`.
 }
 ```
 
-Revise o antes e depois em `diff`, os conflitos e os eventos que mudariam na amostra. Para aplicar, passe os mesmos argumentos e o `previewId` retornado a `operation_patch`. O Pingo repete a validação e a simulação. A prévia vincula a proposta, a conta, o token e os avisos de conflito. A amostra pode variar com novas mensagens. A conferência da revisão é repetida durante a gravação.
+Revise o antes e depois em `diff`, os conflitos e os eventos que mudariam na amostra. Para aplicar, passe os mesmos argumentos e o `previewId` retornado a `operation_patch`. O Kacto repete a validação e a simulação. A prévia vincula a proposta, a conta, o token e os avisos de conflito. A amostra pode variar com novas mensagens. A conferência da revisão é repetida durante a gravação.
 
 Uma alteração pode incluir até 50 operações. Use `add` com `rule` completa, `update` com `index` e `fields`, ou `remove` com `index`. Valor nulo remove um filtro opcional. Cada índice pode aparecer uma vez. A troca de modo continua disponível pela configuração completa com `operation_simulate` e `operation_apply`. A restauração por `operation_rollback` grava outra revisão.
 
 ## Consumo e eficiência
 
-O Pingo conta as chamadas de trabalho que trazem `workId` explícito e estima o volume dos argumentos e do conteúdo devolvido. A aproximação divide por quatro o comprimento do JSON de cada parte e arredonda para cima. As ferramentas de medição e a consulta administrativa de histórico ficam fora desse contador. A telemetria automática é de melhor esforço. Uma falha na coleta não deve repetir uma ação de negócio.
+O Kacto conta as chamadas de trabalho que trazem `workId` explícito e estima o volume dos argumentos e do conteúdo devolvido. A aproximação divide por quatro o comprimento do JSON de cada parte e arredonda para cima. As ferramentas de medição e a consulta administrativa de histórico ficam fora desse contador. A telemetria automática é de melhor esforço. Uma falha na coleta não deve repetir uma ação de negócio.
 
 Quando o executor receber a medição do provedor, chame `work_record_usage` uma vez por solicitação ao modelo. Use um identificador opaco estável e nunca inclua o texto da conversa.
 
@@ -128,7 +128,7 @@ Quando o executor receber a medição do provedor, chame `work_record_usage` uma
 }
 ```
 
-Repetir a mesma medição preserva os totais. Informar números diferentes para a mesma solicitação gera conflito. Os contadores pertencem ao trabalho e são removidos com ele. O Pingo não verifica valores declarados contra a fatura do provedor.
+Repetir a mesma medição preserva os totais. Informar números diferentes para a mesma solicitação gera conflito. Os contadores pertencem ao trabalho e são removidos com ele. O Kacto não verifica valores declarados contra a fatura do provedor.
 
 - `work_evaluation` mostra confirmação, tempo decorrido, tentativas, resultados, sinais de revisão e consumo do trabalho. Ausência de medição aparece como `reported: null`.
 - `reports_efficiency` agrupa trabalhos pela data de criação e pelo agente autorizado. Envie `from` inclusivo e `to` exclusivo, com fuso horário, em intervalos de até 31 dias. O filtro `agentId` é opcional. Confira `worksWithReportedUsage` antes de comparar médias.

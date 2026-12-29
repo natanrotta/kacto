@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
@@ -758,7 +758,7 @@ describe("ChatConversation", () => {
         name: "Apagar esta mensagem?",
       });
       expect(
-        within(dialog).getByText(/Ela some só para a sua equipe no Pingo/),
+        within(dialog).getByText(/Ela some só para a sua equipe no Kacto CRM/),
       ).toBeInTheDocument();
       expect(conversations.deleteMessage).not.toHaveBeenCalled();
 

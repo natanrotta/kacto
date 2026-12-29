@@ -3,7 +3,7 @@ name: start-task
 description: First step of EVERY code task in this repo. Creates a git worktree + branch from develop (or reopens an existing branch for a follow-up, or uses the worktree the session already runs in), then continues the whole task in the SAME session — /triage → specialist → /finish-task, which opens the PR and removes the worktree. Use whenever the user describes a change, a bug or a feature, unless they explicitly ask to stay on the current branch.
 ---
 
-# Start Task — Pingo Orchestrator
+# Start Task — Kacto Orchestrator
 
 You start a new task in **worktree mode**. Your job is **Phase 0** of the task lifecycle: create an isolated git worktree + branch from `develop`, prepare it for work (env files + deps + Prisma client), and then **continue the entire task in the current Claude Code session** with the worktree as the working directory. Do NOT open a new editor window. Do NOT write a handoff file. There is no handoff — it's the same conversation from `/start-task` all the way to the PR.
 
@@ -63,10 +63,10 @@ Parse `$ARGUMENTS`. Keep the **full original text** as the `TASK_BRIEF` variable
 
 ### 4. Create the worktree
 
-Worktree path convention (fixed): a `pingo-worktrees` folder beside the main checkout, whatever the checkout's own folder is called:
+Worktree path convention (fixed): a `kacto-worktrees` folder beside the main checkout, whatever the checkout's own folder is called:
 
 ```
-<parent of the main checkout>/pingo-worktrees/<branch-name-sanitized>
+<parent of the main checkout>/kacto-worktrees/<branch-name-sanitized>
 ```
 
 Where `<branch-name-sanitized>` replaces `/` with `+` (e.g. `feature/DEVEL-1234-foo` → `feature+DEVEL-1234-foo`).
@@ -75,7 +75,7 @@ Create the parent directory if it doesn't exist. Shell variables don't survive b
 
 ```bash
 MAIN="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
-WORKTREES="$(dirname "$MAIN")/pingo-worktrees"
+WORKTREES="$(dirname "$MAIN")/kacto-worktrees"
 mkdir -p "$WORKTREES"
 ```
 

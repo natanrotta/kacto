@@ -1,5 +1,5 @@
 import { Flex, Link, Stack, Text } from "@chakra-ui/react";
-import { MARKETPLACE_PART_KINDS } from "@pingo/shared-types";
+import { MARKETPLACE_PART_KINDS } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { useFeature } from "@/core/access/FeatureContext";

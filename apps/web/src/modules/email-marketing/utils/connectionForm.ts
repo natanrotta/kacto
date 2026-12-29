@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   ErrorCodes,
   type ValidationErrorDetails,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import type {
   EmailDailyLimitAbovePlanDetails,

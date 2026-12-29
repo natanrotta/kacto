@@ -4,7 +4,7 @@ import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { Fragment } from "react";
 import { Box, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 
 import {
   PopoverContent,

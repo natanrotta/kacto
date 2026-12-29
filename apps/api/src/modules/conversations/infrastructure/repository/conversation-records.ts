@@ -5,7 +5,7 @@ import {
   type MessageStatus,
   type StoredContent,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { Prisma } from "@generated/prisma/client";
 import type { message as PrismaMessage } from "@generated/prisma/client";

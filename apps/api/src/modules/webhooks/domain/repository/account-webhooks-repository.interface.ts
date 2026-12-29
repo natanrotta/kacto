@@ -3,7 +3,7 @@ import type { AccountAdmin } from "@modules/ai-actions/domain/repository/agents-
 import type {
   AccountEventType,
   AccountWebhookPauseReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AccountWebhook } from "../entity/account-webhook.entity";
 import type { AccountWebhookWork } from "../value-object/delivery-work";
 

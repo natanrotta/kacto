@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { API_TOKEN_AGENT_ACCESS } from "@pingo/shared-types";
+import { API_TOKEN_AGENT_ACCESS } from "@kacto/shared-types";
 
 export const CreateApiTokenDTOSchema = z
   .object({

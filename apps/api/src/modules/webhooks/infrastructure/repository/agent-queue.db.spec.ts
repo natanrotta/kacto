@@ -5,7 +5,7 @@ import {
   type AgentWorkMessage,
   MAX_WORK_EVENTS,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";

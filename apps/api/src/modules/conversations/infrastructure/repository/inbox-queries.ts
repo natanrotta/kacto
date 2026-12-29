@@ -3,7 +3,7 @@ import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { isWith } from "./conversation-reports";
-import { type UserAvatarRef } from "@pingo/shared-types";
+import { type UserAvatarRef } from "@kacto/shared-types";
 import { personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

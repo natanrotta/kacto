@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type {
   CreatePipelineRequestDTO,
   UpdatePipelineRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreatePipelineDTOSchema,
   UpdatePipelineDTOSchema,

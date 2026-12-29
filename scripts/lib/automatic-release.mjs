@@ -57,7 +57,7 @@ export function automaticAction(m, running) {
 }
 
 export function replaceConnector(image, sha) {
-  const commit = /^pingo-connector:v\d+\.\d+-([a-f0-9]{40})$/.exec(image)?.[1];
+  const commit = /^kacto-connector:v\d+\.\d+-([a-f0-9]{40})$/.exec(image)?.[1];
   if (!commit) return true;
   return Boolean(
     git("diff", "--name-only", commit, sha, "--", "apps/connector") ||

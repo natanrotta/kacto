@@ -1,11 +1,11 @@
-import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
+import { MAX_ACCOUNT_WEBHOOKS } from "@kacto/shared-types";
 import type { DeliveryClaim } from "@modules/webhooks/domain/repository/webhook-deliveries-repository.interface";
 import { currentClaim, replayable } from "./delivery-claim";
 import { injectable } from "tsyringe";
 import type {
   AccountEventType,
   AccountWebhookPauseReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { listAccountAdmins } from "@core/database/account-admins";
 import { hasModules } from "@core/database/account-features";
 import { prisma } from "@core/database/prisma/prisma-client";

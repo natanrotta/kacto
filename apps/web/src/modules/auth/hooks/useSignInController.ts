@@ -1,4 +1,4 @@
-import type { LoginChallengeDTO } from "@pingo/shared-types";
+import type { LoginChallengeDTO } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { useRef, useState, useEffect } from "react";
 

@@ -3,7 +3,7 @@ import type {
   ContactDTO,
   ContactSource,
   TagDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { Phone } from "../value-object/phone";
 
 export type ContactNameSource = "CHANNEL" | "USER";

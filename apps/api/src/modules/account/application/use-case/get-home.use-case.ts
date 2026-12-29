@@ -5,7 +5,7 @@ import {
   type HomeOverviewDTO,
   type HomeFilters,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { WorkCapacity } from "@shared/provider/work-capacity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

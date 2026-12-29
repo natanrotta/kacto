@@ -1,4 +1,4 @@
-import type { MarketplaceKind } from "@pingo/shared-types";
+import type { MarketplaceKind } from "@kacto/shared-types";
 import {
   FiBot,
   FiKanban,

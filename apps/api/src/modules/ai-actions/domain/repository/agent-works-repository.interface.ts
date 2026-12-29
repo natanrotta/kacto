@@ -4,7 +4,7 @@ import type {
   AgentExecutionsDTO,
   AgentWorkStop,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AgentWork } from "../entity/agent-work.entity";
 import type {
   AgentQueueState,
@@ -118,7 +118,7 @@ export interface IAgentWorksRepository {
     modules?: readonly PlatformFeature[],
   ): Promise<{
     ids: string[];
-    routing?: Record<string, import("@pingo/shared-types").WorkRouting>;
+    routing?: Record<string, import("@kacto/shared-types").WorkRouting>;
     nextAfter: number | null;
     incomplete: boolean;
     /** Number of visible rows after the cursor plus links no longer available. */

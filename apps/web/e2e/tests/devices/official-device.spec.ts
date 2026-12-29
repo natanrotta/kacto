@@ -16,7 +16,7 @@ const DEVICE = createMockOfficialDevice({
 });
 const SETUP = {
   enabled: true,
-  callbackUrl: "https://pingo.example.com/api/official/webhook",
+  callbackUrl: "https://kacto.example.com/api/official/webhook",
   verifyToken: "e2e-verify-token",
   fields: ["messages", "message_template_status_update"],
   login: {

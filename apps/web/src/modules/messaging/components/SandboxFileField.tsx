@@ -2,7 +2,7 @@ import { FieldError } from "@/design-system/forms/FieldError";
 import { memo } from "react";
 import { Box, Button, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { FiUploadCloud, type IconType } from "@/design-system/foundations/icons";
 import { ProgressBar } from "@/design-system/feedback/ProgressBar";
 import { formatFileSize } from "@/shared/utils/file/fileType";

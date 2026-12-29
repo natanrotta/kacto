@@ -10,7 +10,7 @@ import {
   MAX_CONTACTS_PER_BATCH,
   MAX_BULK_SELECTION,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { HISTORY_MAX_LIMIT } from "@modules/activity/domain/value-object/history-limit";
 import { NewRecordCustomFieldsDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
 

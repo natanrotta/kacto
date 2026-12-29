@@ -1,4 +1,4 @@
-import { OAUTH_SCOPE } from "@pingo/shared-types";
+import { OAUTH_SCOPE } from "@kacto/shared-types";
 import { isAgentKey } from "@modules/ai-actions/domain/value-object/agent-key";
 import {
   MAX_URI_LENGTH,

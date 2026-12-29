@@ -17,6 +17,7 @@ vi.mock("@shared/util/parse-expires-in", () => ({
 }));
 
 import {
+  readAuthCookie,
   setAuthCookies,
   setAccessTokenCookie,
   clearAuthCookies,
@@ -41,6 +42,24 @@ describe("auth-cookies helpers", () => {
     vi.clearAllMocks();
     envMock.NODE_ENV = "development";
     envMock.COOKIE_DOMAIN = undefined;
+  });
+
+  it("prefers the rotated credential and clears both cookie generations", () => {
+    const { res, clearCookie } = mockRes();
+    const cookies = { pingo_rt: "old", pingo_at: "token", pingo_csrf: "csrf" };
+    expect(readAuthCookie({ cookies }, ACCESS_TOKEN_COOKIE)).toBe("token");
+    expect(readAuthCookie({ cookies }, CSRF_TOKEN_COOKIE)).toBe("csrf");
+    expect(readAuthCookie({ cookies }, REFRESH_TOKEN_COOKIE)).toBe("old");
+    expect(
+      readAuthCookie(
+        { cookies: { ...cookies, kacto_rt: "new" } },
+        REFRESH_TOKEN_COOKIE,
+      ),
+    ).toBe("new");
+    clearAuthCookies(res);
+    expect(clearCookie).toHaveBeenCalledWith("pingo_rt", { path: "/api/auth" });
+    for (const key of ["pingo_at", "pingo_csrf"])
+      expect(clearCookie).toHaveBeenCalledWith(key, { path: "/" });
   });
 
   describe("setAuthCookies", () => {
@@ -102,7 +121,7 @@ describe("auth-cookies helpers", () => {
   });
 
   describe("setAccessTokenCookie", () => {
-    it("sets pingo_at as an httpOnly, path-/ cookie (JS can't read it)", () => {
+    it("sets kacto_at as an httpOnly, path-/ cookie (JS can't read it)", () => {
       const { cookie, res } = mockRes();
 
       setAccessTokenCookie(res, "jwt-access");

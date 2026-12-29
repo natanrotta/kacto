@@ -3,7 +3,7 @@ import { inject, injectable } from "tsyringe";
 import {
   OFFICIAL_MEDIA,
   type OfficialMediaUploadDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";
 import type { IMetaCloudApi } from "@modules/whatsapp-official/domain/provider/meta-cloud-api.interface";
@@ -29,7 +29,7 @@ const MAX_UPLOADS = 3;
 const uploads = new LimitPerKey(MAX_UPLOADS, "Too many uploads at once");
 
 /** Hands a file to Meta, which keeps it for 30 days. It passes through, and
- *  Pingo never stores it, nor a row about it: the id it answers with is
+ *  Kacto CRM never stores it, nor a row about it: the id it answers with is
  *  Meta's, signed for this device, which is what lets only it send the file. */
 @injectable()
 export class UploadOfficialMediaUseCase {

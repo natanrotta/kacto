@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { McpToolReferenceDTO } from "@pingo/shared-types";
+import type { McpToolReferenceDTO } from "@kacto/shared-types";
 import { mcpExampleCall, mcpGroupOf, mcpParams } from "./mcpReference";
 
 const tool: McpToolReferenceDTO = {

@@ -1,6 +1,6 @@
-# Pingo · Implementação do plano de arquitetura
+# Kacto · Implementação do plano de arquitetura
 
-Worktree `pingo-operacao`, branch `codex/pingo-operacao`, com base em `2889469e`. O [parecer](README.md) e as medições originais descrevem a situação anterior. Esta página registra as mudanças no código e o alcance dos novos testes locais. Não houve publicação em produção, ativação de regras de contas ou envio para destinatários reais.
+Worktree `kacto-operacao`, branch `codex/kacto-operacao`, com base em `2889469e`. O [parecer](README.md) e as medições originais descrevem a situação anterior. Esta página registra as mudanças no código e o alcance dos novos testes locais. Não houve publicação em produção, ativação de regras de contas ou envio para destinatários reais.
 
 ## Resultado da rodada
 
@@ -83,23 +83,23 @@ Use os serviços locais de [ensaios](ensaios.md). Reserve o banco `audit_2889` n
 
 ```sh
 yarn shared:build
-yarn workspace @pingo/api prisma migrate deploy
-yarn workspace @pingo/api build
+yarn workspace @kacto/api prisma migrate deploy
+yarn workspace @kacto/api build
 bash docs/auditoria-2889469e/ensaios/executar.sh
 bash docs/auditoria-2889469e/ensaios/redis.sh
 node scripts/benchmark-events.cjs
 (
   export DATABASE_URL="${DATABASE_URL%/*}/audit_roles"
-  yarn workspace @pingo/api prisma migrate deploy
+  yarn workspace @kacto/api prisma migrate deploy
   node docs/auditoria-2889469e/ensaios/queda.cjs
 )
 yarn type-check
 yarn lint
 yarn build:web
-API_TEST_DATABASE_URL="$DATABASE_URL" API_TEST_REDIS_PORT=6398 REDIS_PORT=6398 REDIS_HOST=127.0.0.1 REDIS_DB=6 JEV_API_KEY='' yarn workspace @pingo/api test --maxWorkers=1 --minWorkers=1
-yarn workspace @pingo/web test --maxWorkers=2 --minWorkers=1
-yarn workspace @pingo/web test:e2e
-E2E_PRODUCTION=1 yarn workspace @pingo/web test:e2e ai-actions/operation.spec pipeline/volume.spec conversations/inbox-reply.spec
+API_TEST_DATABASE_URL="$DATABASE_URL" API_TEST_REDIS_PORT=6398 REDIS_PORT=6398 REDIS_HOST=127.0.0.1 REDIS_DB=6 JEV_API_KEY='' yarn workspace @kacto/api test --maxWorkers=1 --minWorkers=1
+yarn workspace @kacto/web test --maxWorkers=2 --minWorkers=1
+yarn workspace @kacto/web test:e2e
+E2E_PRODUCTION=1 yarn workspace @kacto/web test:e2e ai-actions/operation.spec pipeline/volume.spec conversations/inbox-reply.spec
 ```
 
 O teste de restauração usa uma base descartável com as migrações aplicadas e um worker já encerrado. Após o teste de queda, carregue [trace.sql](ensaios/trace.sql) em \`audit_roles\` vazio e restaure a saída de \`pg_dump -Fc\` em um novo banco \`audit_restore\` com \`pg_restore --no-owner --exit-on-error\`. Mantenha os processos consumidores desligados no destino. Em cada base, execute [operation-health.sql](../../infra/operation-health.sql) com as variáveis do psql \`account_id=audit-only\` e \`event_id=event-lab\`. Só prossiga depois de conciliar os eventos pendentes e as tentativas incertas.

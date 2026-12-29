@@ -1,5 +1,5 @@
 import { deviceEventPayload } from "@modules/events/domain/value-object/device-event-contract";
-import type { DeviceEventPayloads, DeviceEventType } from "@pingo/shared-types";
+import type { DeviceEventPayloads, DeviceEventType } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 
 /** Postgres tells the jobs here, when the transaction commits. The connector

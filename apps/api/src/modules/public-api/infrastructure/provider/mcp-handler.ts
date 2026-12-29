@@ -10,7 +10,7 @@ import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
 import { ManageOperationUseCase } from "@modules/ai-actions/application/use-case/operations/manage-operation.use-case";
 import { localSimulatorTools } from "./local-simulator";
-import type { McpProfile } from "@pingo/shared-types";
+import type { McpProfile } from "@kacto/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
 import { allowsTool } from "../../application/service/tool-features";
 import {
@@ -255,7 +255,7 @@ async function executeTool(
       "mcp tool failed",
     );
     return failed(
-      "Something went wrong in Pingo. Check the current state before retrying.",
+      "Something went wrong in Kacto CRM. Check the current state before retrying.",
       "INTERNAL_ERROR",
     );
   }
@@ -288,7 +288,7 @@ export function createWhatsAppMcpHandler(
         : [];
       const names = new Set(offered.map((t) => t.name));
       const server = new McpServer(
-        { name: "pingo", title: "Pingo", version: "1.0.0" },
+        { name: "kacto", title: "Kacto CRM", version: "1.0.0" },
         {
           instructions: [
             identity?.profile &&

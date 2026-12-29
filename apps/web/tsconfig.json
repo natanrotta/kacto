@@ -17,7 +17,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@assets/*": ["./assets/*"],
-      "@pingo/shared-types": ["../../packages/shared-types/src/index.ts"]
+      "@kacto/shared-types": ["../../packages/shared-types/src/index.ts"]
     }
   },
   "include": ["src"],

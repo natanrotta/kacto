@@ -1,4 +1,4 @@
-/** What Pingo holds for later (an e-mail campaign, a message of a chat) is
+/** What Kacto holds for later (an e-mail campaign, a message of a chat) is
  *  scheduled at least 5 minutes and at most 90 days ahead. */
 export const SCHEDULE_WINDOW = { minMinutes: 5, maxDays: 90 } as const;
 

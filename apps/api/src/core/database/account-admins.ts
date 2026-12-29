@@ -1,7 +1,7 @@
 import { prisma } from "./prisma/prisma-client";
 import { mapPrismaError } from "./prisma/prisma-error-mapper";
 
-/** The ADMINs of an account who can sign in: whom Pingo writes to when
+/** The ADMINs of an account who can sign in: whom Kacto CRM writes to when
  *  something of the account stops. */
 export async function listAccountAdmins(
   accountId: string,

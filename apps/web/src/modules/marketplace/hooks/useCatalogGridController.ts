@@ -1,10 +1,10 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { useRef, useState } from "react";
 
 import {
   MARKETPLACE_AGENT_PROFILES,
   type MarketplaceKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import {

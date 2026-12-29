@@ -2,7 +2,7 @@ import { SearchEmptyState } from "@/design-system/feedback/EmptyState";
 import { memo, useMemo, useRef, useState } from "react";
 import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { AI_ACTION_KINDS, AI_ACTION_MODES } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, AI_ACTION_MODES } from "@kacto/shared-types";
 import { OptionGroupHeader } from "@/design-system/forms/OptionGroupHeader";
 import { CountBadge } from "@/design-system/data/CountBadge";
 import { FilterBar } from "@/design-system/navigation/FilterBar";

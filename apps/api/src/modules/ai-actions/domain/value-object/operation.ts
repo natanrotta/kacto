@@ -3,7 +3,7 @@ import type {
   OperationContext,
   OperationDecision,
   RoutingRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 export type RoutingInput = {
   eventId: string;
   context: OperationContext;
@@ -128,7 +128,7 @@ export function ruleOverlaps(
   stages: { id: string; pipelineId: string }[],
 ) {
   const overlaps: NonNullable<
-    import("@pingo/shared-types").OperationPreview["overlaps"]
+    import("@kacto/shared-types").OperationPreview["overlaps"]
   > = [];
   const owners = config.rules.filter((r) => r.role === "owner");
   for (const [i, a] of owners.entries())

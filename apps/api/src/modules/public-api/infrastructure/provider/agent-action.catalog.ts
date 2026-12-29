@@ -2,7 +2,7 @@ import { runApprovedAction } from "@modules/public-api/infrastructure/provider/m
 import { prisma } from "@core/database/prisma/prisma-client";
 import { allowsTool } from "../../application/service/tool-features";
 import { container, injectable } from "tsyringe";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { ContextService } from "../../application/service/context.service";
 import type {
   ApprovedActionCall,

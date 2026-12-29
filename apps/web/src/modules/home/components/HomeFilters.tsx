@@ -6,7 +6,7 @@ import {
   HOME_WAIT_DAYS,
   type HomeFilters,
   type HomeOverviewDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FormField } from "@/design-system/forms/FormField";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { AppDrawer } from "@/design-system/overlays/AppDrawer";

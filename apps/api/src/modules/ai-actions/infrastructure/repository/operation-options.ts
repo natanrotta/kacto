@@ -1,5 +1,5 @@
 import { prisma } from "@core/database/prisma/prisma-client";
-import { channelsFor, type OperationOption } from "@pingo/shared-types";
+import { channelsFor, type OperationOption } from "@kacto/shared-types";
 import { likeLiteral } from "@shared/util/search-terms";
 import type {
   OperationAccess,

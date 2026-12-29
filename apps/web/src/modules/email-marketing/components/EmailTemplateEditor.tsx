@@ -2,7 +2,7 @@ import { SaveButton } from "@/design-system/actions/SaveButton";
 
 import { Box, Flex, Grid, Separator, Stack, Text } from "@chakra-ui/react";
 
-import { EMAIL_FORMATS, EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_FORMATS, EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 import { FieldError } from "@/design-system/forms/FieldError";
 import { FormField } from "@/design-system/forms/FormField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";

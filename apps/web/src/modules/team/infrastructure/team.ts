@@ -1,7 +1,7 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { Role, Invite, Team } from "../domain/team";
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 export const team = {
   change: (input: {
     id: string;

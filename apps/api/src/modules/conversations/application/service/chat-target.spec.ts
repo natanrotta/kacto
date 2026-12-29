@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { InMemoryConversationsRepository } from "@modules/conversations/test/in-memory-conversations.repository";
 import { chatIdOf } from "@modules/conversations/test/chat.factory";
 import { ErrorCodes } from "@shared/error/error-codes";

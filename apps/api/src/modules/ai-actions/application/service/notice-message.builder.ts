@@ -3,11 +3,11 @@ import type {
   AiActionKindOrHandoff,
   AiNoticeType,
   AiNoticeVariable,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   AI_ACTION_HANDOFF_KIND,
   AI_ACTION_VALID_HOURS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   cleanNoticeReason,
@@ -46,7 +46,7 @@ const HISTORY_TAB = "tab=history";
 
 /**
  * Writes the WhatsApp notices (approval, handoff, failure) from the same
- * variables. Everything in them is Pingo's, from what the action stored, but
+ * variables. Everything in them is Kacto CRM's, from what the action stored, but
  * the agent's reason, which goes in cleaned and after the context.
  */
 @injectable()

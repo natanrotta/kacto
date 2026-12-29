@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EMAIL_WEBHOOK_EVENTS } from "@pingo/shared-types";
+import { EMAIL_WEBHOOK_EVENTS } from "@kacto/shared-types";
 import type { EmailWebhookEventInput } from "@modules/email-marketing/domain/value-object/email-webhook-change";
 
 /** Every event the webhook subscribes to has a schema below. */
@@ -30,7 +30,7 @@ const at = z.object({ created_at: instant });
 
 /**
  * The body of a delivery of MillionSend's webhook: `{type, created_at,
- * data}`, read only as far as Pingo uses it. Anything else is `other`.
+ * data}`, read only as far as Kacto CRM uses it. Anything else is `other`.
  */
 export const EmailWebhookPayloadSchema = z.discriminatedUnion("type", [
   at.extend({
@@ -91,7 +91,7 @@ export const EmailWebhookPayloadSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-/** The event of a body, `{ type: "other" }` for a type Pingo does not use,
+/** The event of a body, `{ type: "other" }` for a type Kacto CRM does not use,
  *  `null` for a body that is not one. */
 export function parseEmailWebhookPayload(
   body: unknown,

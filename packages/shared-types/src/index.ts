@@ -1,5 +1,5 @@
-// The wire contract shared by @pingo/api (which requires the CommonJS `dist`)
-// and @pingo/web (which compiles this TypeScript source directly). Keep the
+// The wire contract shared by @kacto/api (which requires the CommonJS `dist`)
+// and @kacto/web (which compiles this TypeScript source directly). Keep the
 // explicit `.js` specifiers: the package's own `node16` build requires them.
 export * from "./api.js";
 export * from "./pagination.js";

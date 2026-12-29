@@ -7,7 +7,7 @@ describe("DocumentTextProvider", () => {
   it.each(["doc", "docx", "pdf"])(
     "extracts the body of a real %s document",
     async (format) => {
-      const name = "pingo-kb." + format;
+      const name = "kacto-kb." + format;
       const bytes = readFileSync(join(__dirname, "../../test", name));
       await validateFile({ name, bytes, mime: "application/octet-stream" });
       expect(

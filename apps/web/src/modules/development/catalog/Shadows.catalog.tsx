@@ -1,5 +1,5 @@
 import { Box, SimpleGrid, Stack } from "@chakra-ui/react";
-import { semanticTokens } from "@pingo/theme";
+import { semanticTokens } from "@kacto/theme";
 import { StyleguideLabel } from "@/modules/development/catalog/StyleguideLabel";
 import type { CatalogEntry } from "@/modules/development/catalog/entry";
 

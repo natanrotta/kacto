@@ -1,4 +1,4 @@
-import { CONTACT_IMPORT_MAX_ROWS } from "@pingo/shared-types";
+import { CONTACT_IMPORT_MAX_ROWS } from "@kacto/shared-types";
 import { InMemoryContactImportsRepository } from "@modules/contacts/test/in-memory-contact-imports.repository";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { CreateContactImportUseCase } from "./create-contact-import.use-case";

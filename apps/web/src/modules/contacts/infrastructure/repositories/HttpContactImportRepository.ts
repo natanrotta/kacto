@@ -1,6 +1,6 @@
 import type {
   StartContactImportRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
   ContactImportRepository,

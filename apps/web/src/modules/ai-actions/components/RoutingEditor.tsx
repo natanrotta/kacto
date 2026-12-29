@@ -3,7 +3,7 @@ import {
   ROUTING_EVENTS,
   type OperationView,
   type OperationConfig,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { SelectField } from "@/design-system/forms/SelectField";
 
 import type { Agent } from "@/modules/ai-actions/domain/entities/Agent";

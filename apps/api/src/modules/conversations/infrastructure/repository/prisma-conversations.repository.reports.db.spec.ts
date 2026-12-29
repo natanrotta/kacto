@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AssigneeFilter } from "@pingo/shared-types";
+import type { AssigneeFilter } from "@kacto/shared-types";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { chat as PrismaChat, Prisma } from "@generated/prisma/client";

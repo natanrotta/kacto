@@ -543,7 +543,7 @@ describe("SendInstagramMessageUseCase", () => {
       ),
     ).rejects.toMatchObject({ code: ErrorCodes.MESSAGE_NOT_FOUND });
     // A deleted message cannot be quoted at Meta, nor a comment, a mention
-    // or a tap on a button, whose ids are Pingo's.
+    // or a tap on a button, whose ids are Kacto CRM's.
     for (const [key, overrides] of [
       ["key-5", { deletedAt: new Date() }],
       ["key-6", { type: "comment", waMessageId: "comment:178" }],

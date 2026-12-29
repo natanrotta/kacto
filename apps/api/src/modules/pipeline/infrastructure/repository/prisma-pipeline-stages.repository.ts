@@ -1,5 +1,5 @@
 import { injectable } from "tsyringe";
-import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
+import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 import { transferStageDeals } from "./transfer-stage-deals";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

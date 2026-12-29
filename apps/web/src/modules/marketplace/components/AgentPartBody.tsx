@@ -4,7 +4,7 @@ import {
   accountEventKind,
   AI_ACTION_KINDS,
   AI_ACTION_MODES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";

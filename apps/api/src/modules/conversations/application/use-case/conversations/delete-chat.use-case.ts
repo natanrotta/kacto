@@ -6,7 +6,7 @@ import { NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 /**
- * "Apagar conversa", in Pingo only: the chat leaves the inbox, its search and
+ * "Apagar conversa", in Kacto CRM only: the chat leaves the inbox, its search and
  * its counts, for good; its messages stay, and the person is told nothing.
  * What the person sends afterwards is dropped, and a conversation a user
  * starts with them is a new chat. Deleting it again changes nothing.

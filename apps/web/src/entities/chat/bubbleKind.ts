@@ -5,7 +5,7 @@ import type {
   StoredContent,
   StoredMedia,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a bubble needs of a message. The rest of `ChatMessageDTO` (ids, the
  *  file's row) belongs to whoever lists the messages. */

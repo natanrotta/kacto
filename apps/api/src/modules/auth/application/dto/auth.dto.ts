@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { isUserAvatarRef, type UserAvatarRef } from "@pingo/shared-types";
+import { isUserAvatarRef, type UserAvatarRef } from "@kacto/shared-types";
 import type {
   GoogleSignInResponseDTO,
   MeResponseDTO,
   SignUpResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type { MeResponseDTO };
 
 // Use-case results. They are NOT the wire bodies (those live in
-// `@pingo/shared-types`): a session-minting use case also hands the controller
-// the refresh token, which the controller puts in the `pingo_rt` cookie before
+// `@kacto/shared-types`): a session-minting use case also hands the controller
+// the refresh token, which the controller puts in the `kacto_rt` cookie before
 // writing `{ user, token, csrfToken }`.
 
 /** Output of every session-minting use case (sign-in, verify-email PIN). */
@@ -74,7 +74,7 @@ export const GoogleSignInDTOSchema = z.object({
 export type GoogleSignInDTO = z.infer<typeof GoogleSignInDTOSchema>;
 
 export const RefreshTokenDTOSchema = z.object({
-  // Optional: the web app sends the refresh token via the httpOnly `pingo_rt`
+  // Optional: the web app sends the refresh token via the httpOnly `kacto_rt`
   // cookie and posts an empty body. The controller reads the cookie first and
   // only falls back to this body field for non-browser/API clients.
   refreshToken: z.string().min(1, "Refresh token is required").optional(),

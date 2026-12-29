@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 
 import { useChannelFile } from "@/modules/messaging";
 

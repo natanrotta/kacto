@@ -6,7 +6,7 @@ import {
   type OperationView,
   type OperationChoice,
   type RoutingRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 
 import type { Agent } from "@/modules/ai-actions/domain/entities/Agent";

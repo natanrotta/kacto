@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import {
   cursorScope,
   scopedCursor,
@@ -6,7 +6,7 @@ import {
   decodeCursor,
 } from "@shared/util/page-cursor";
 import type { PageQuery } from "@shared/util/created-page";
-import type { AiActionDetailDTO } from "@pingo/shared-types";
+import type { AiActionDetailDTO } from "@kacto/shared-types";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import { aiActionNotFound } from "./ai-action-errors";
 

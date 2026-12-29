@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import { tagLabelTaken } from "@modules/contacts/application/service/contact-errors";
 import {
   Tag,

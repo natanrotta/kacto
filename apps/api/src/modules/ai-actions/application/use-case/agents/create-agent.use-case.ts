@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   type AgentSavedResponseDTO,
   MAX_AGENTS_PER_ACCOUNT,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { CreateAgentDTO } from "@modules/ai-actions/application/dto/agent.dto";
 import { agentWebhookSecretContext } from "@modules/ai-actions/domain/entity/agent.entity";

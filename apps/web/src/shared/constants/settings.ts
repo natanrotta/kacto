@@ -1,7 +1,6 @@
 export const SETTINGS_SECTIONS = [
   "profile",
   "preferences",
-  "account",
   "devices",
   "templates",
   "custom-fields",

@@ -65,7 +65,7 @@ export interface DeviceEventPayloads {
    *  the `messageId` returned by the send, which on every channel is also the
    *  id of the message in the chat (`messageId` here). */
   "message.sent": StoredMessageRef & {
-    origin: "pingo" | "phone";
+    origin: "kacto" | "phone";
     outboxId?: string;
   };
   "message.status": {
@@ -95,7 +95,7 @@ export interface DeviceEventPayloads {
     /** Who reacted: the JID, the phone or BSUID, the IGSID. `null` for ours. */
     sender: string | null;
     senderName: string | null;
-    /** Ours, sent through Pingo: the `messageId` returned by the send. */
+    /** Ours, sent through Kacto: the `messageId` returned by the send. */
     outboxId?: string;
   };
   "device.alert": {
@@ -109,7 +109,7 @@ export interface DeviceEventPayloads {
    *  Instagram). */
   "message.updated": StoredMessageRef & {
     change: "edited" | "deleted";
-    /** A delete for everyone asked through Pingo: the `messageId` returned by
+    /** A delete for everyone asked through Kacto: the `messageId` returned by
      *  the delete. */
     outboxId?: string;
   };

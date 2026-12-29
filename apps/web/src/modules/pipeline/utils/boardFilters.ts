@@ -1,4 +1,4 @@
-import { DEAL_SORTS, DEAL_STATUSES } from "@pingo/shared-types";
+import { DEAL_SORTS, DEAL_STATUSES } from "@kacto/shared-types";
 import type {
   DealAssigneeFilter,
   DealFilter,

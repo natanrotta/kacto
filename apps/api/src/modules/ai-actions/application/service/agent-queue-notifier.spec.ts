@@ -36,8 +36,8 @@ describe("AgentQueueNotifier", () => {
     expect(
       mail.send.mock.calls.map(([{ to, subject }]) => [to, subject]),
     ).toEqual([
-      ["bia@example.com", "A fila de um agente foi pausada — Pingo"],
-      ["joe@example.com", "The queue of an agent was paused — Pingo"],
+      ["bia@example.com", "A fila de um agente foi pausada — Kacto CRM"],
+      ["joe@example.com", "The queue of an agent was paused — Kacto CRM"],
     ]);
     expect(mail.send.mock.calls[0]![0].html).toContain(
       "https://app.example.com/ai-actions?tab=agents",

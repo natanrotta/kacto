@@ -6,7 +6,7 @@ export class FakeEmailWebhookEndpoint implements IEmailWebhookEndpoint {
 
   urlFor(connectionId: string): string | null {
     return this.usable
-      ? `https://api.pingo.test/api/webhooks/millionsend/${connectionId}`
+      ? `https://api.kacto.test/api/webhooks/millionsend/${connectionId}`
       : null;
   }
 }

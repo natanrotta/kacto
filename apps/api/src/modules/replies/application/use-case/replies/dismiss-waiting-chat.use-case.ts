@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { CHANNEL_CAPABILITIES } from "@pingo/shared-types";
+import { CHANNEL_CAPABILITIES } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import { isAllowedRecipient } from "@modules/conversations/domain/value-object/allowed-recipients";

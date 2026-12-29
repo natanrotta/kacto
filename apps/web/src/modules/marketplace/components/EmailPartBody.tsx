@@ -1,5 +1,5 @@
 import { chakra, Stack, Text } from "@chakra-ui/react";
-import { renderEmailSubject } from "@pingo/shared-types";
+import { renderEmailSubject } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { EmailPreview, useMyEmailData } from "@/modules/email-marketing";
 import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";

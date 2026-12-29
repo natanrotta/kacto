@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * `@` resolves every `@/app`, `@/core`, `@/design-system`, `@/entities`, `@/shared`, `@/modules` import because
  * Vite matches a string alias as a path prefix (`@/x` → `src/x`).
  *
- * `@pingo/shared-types` points at the package's TypeScript SOURCE, not its
+ * `@kacto/shared-types` points at the package's TypeScript SOURCE, not its
  * CommonJS `dist` (which exists for the API). A linked workspace package that
  * goes through Vite's dep pre-bundle is never re-optimized when it changes, so
  * a new runtime export (e.g. `ErrorCodes`) would be missing from the stale
@@ -17,13 +17,13 @@ import { fileURLToPath } from "node:url";
 export const aliases = {
   "@": fileURLToPath(new URL("./src", import.meta.url)),
   "@assets": fileURLToPath(new URL("./assets", import.meta.url)),
-  "@pingo/shared-types": fileURLToPath(
+  "@kacto/shared-types": fileURLToPath(
     new URL("../../packages/shared-types/src/index.ts", import.meta.url),
   ),
 };
 
 /**
- * `@pingo/theme` is compiled from source and renders components (channel marks).
+ * `@kacto/theme` is compiled from source and renders components (channel marks).
  * A second copy of any of these would render them without the app's contexts.
  */
 export const dedupe = ["react", "react-dom", "@chakra-ui/react", "@emotion/react"];

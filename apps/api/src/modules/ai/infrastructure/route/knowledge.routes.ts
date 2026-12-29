@@ -2,7 +2,7 @@ import { NumberedPageSchema } from "@shared/dto/common.dto";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import multer from "multer";
-import { KNOWLEDGE_MAX_BYTES } from "@pingo/shared-types";
+import { KNOWLEDGE_MAX_BYTES } from "@kacto/shared-types";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
 import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
 import { BadRequestError, ErrorCodes, ForbiddenError } from "@shared/error";

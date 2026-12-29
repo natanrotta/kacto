@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from "react";
 import { Box, chakra, Icon } from "@chakra-ui/react";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { Avatar } from "@/design-system/primitives/avatar";
 import { FiUser, FiUsers } from "@/design-system/foundations/icons";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { SignupNumberDTO, SignupNumbersDTO } from "@pingo/shared-types";
+import type { SignupNumberDTO, SignupNumbersDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListSignupNumbersDTO } from "@modules/whatsapp-official/application/dto/official-device.dto";
 import { MetaTokenService } from "@modules/whatsapp-official/application/service/meta-token.service";

@@ -32,7 +32,7 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    It updates the system and installs Docker and swap, creates the secrets, starts the database, the Redis and Caddy,
    opens 80/443 only to Cloudflare, and **turns the SSH password off**. It checks first that this session used a key.
    If you ever lose the key, use the terminal in the provider's panel.
-3. Store a copy of `/opt/pingo/app/infra/.env.prod` in your vault, away from the database backups. **Losing
+3. Store a copy of `/opt/kacto/app/infra/.env.prod` in your vault, away from the database backups. **Losing
    `MESSAGE_ENCRYPTION_KEY` makes the receivers' webhook secrets unreadable.** The messages are not encrypted.
 4. Fill in the optional integrations that you use (Resend, Cloudflare R2, Bugsnag, Google) in that file. Before the first deploy
    there is nothing else to do; after it, run `make apply-env`. **Without `RESEND_API_KEY` no e-mail is sent:** the
@@ -46,9 +46,9 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 3. **Origin certificate:** SSL/TLS → Origin Server → Create Certificate → *Use my private key and CSR*. Paste what this
    prints: `ssh root@<server> cat /etc/caddy/certs/origin.csr`. Save the certificate that Cloudflare shows as
    `/etc/caddy/certs/origin.crt` on the server, and then
-   `cd /opt/pingo/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
+   `cd /opt/kacto/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
 4. **SSL/TLS → Overview:** mode **Full (strict)**.
-5. **Web**. Keep the static Worker `pingo` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
+5. **Web**. Keep the static Worker `kacto` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
 
    Then add the custom domain in the Worker's settings: `WEB_URL`, which can be the domain itself or a subdomain such
    as `app.<domain>`. The login only works there: its cookies belong to `.<domain>`, so `*.workers.dev` cannot sign in.
@@ -80,7 +80,7 @@ The v1.12 API depends on `deal.description`. It cannot run against the new schem
 1. Verify the current tag, the candidate images and a tested encrypted backup. Check for non-null deal descriptions again under the final write freeze and stop if any exist. Preserve the full text before proceeding.
 2. Rehearse a logical restore in an isolated PG15 instance with vector available, no workers, connector or network access. Check database locale and encoding, migration history, account, deal, contact, chat, message and device counts and invalid indexes. Keep backup keys outside the server.
 3. During the approved window, block incoming requests, stop API, jobs and connector gracefully and preserve the previous images, configuration, Redis state and PostgreSQL volume. Restore the final consistent dump to a separate volume. Apply the release migrations there, check the counts, migrations, extensions and indexes again. Preserve the old volume intact.
-4. Set `PINGO_PG_VOLUME` in `infra/data/.env` to the exact Docker volume name of the restored database. If Redis also uses a separate volume, set `PINGO_REDIS_VOLUME` to its name. Check both mounts before starting the API. Keep these settings on subsequent host setups. Without them Compose selects the original project volumes.
+4. Set `KACTO_PG_VOLUME` in `infra/data/.env` to the exact Docker volume name of the restored database. If Redis also uses a separate volume, set `KACTO_REDIS_VOLUME` to its name. Check both mounts before starting the API. Keep these settings on subsequent host setups. Without them Compose selects the original project volumes.
 5. Before accepting traffic, verify readiness using the new API, the dedicated context cache, and the primary Redis configured for no eviction. A safe rollback to the original database requires that no new writes, worker effects or connector session changes have occurred. If this check fails, restore the previous configuration and services on the preserved volume.
 6. Once jobs, connector or writes have resumed, prefer a forward fix. Before any database switch reconcile changed messages, connector credentials, pending deliveries, idempotency records and external effects. Never replay all jobs or switch to the old image against the new schema. Confirm the connector and public health, then release the matching dashboard.
 
@@ -89,7 +89,7 @@ The v1.12 API depends on `deal.description`. It cannot run against the new schem
 **Historical baseline (20270109000000_baseline).**
 The migrations were squashed into a new baseline. It cannot upgrade the
 databases of an older version: follow **D) The rebuild: start on empty databases** before its first `yarn deploy`.
-What changes for whoever runs or uses Pingo:
+What changes for whoever runs or uses Kacto:
 
 - **Customers start over:** accounts, devices, API tokens and webhook secrets are created again, and every number is
   paired again. Tell them before.
@@ -120,19 +120,19 @@ in `infra/backup/README.md`.
    age-keygen -o backup-age.key    # on YOUR machine; "Public key: age1..." → AGE_RECIPIENT
    ```
    Store `backup-age.key` in a vault (1Password/etc). **Losing it = permanent data loss.**
-2. **Object storage:** create the `pingo-backups` bucket + an API token scoped to it with
+2. **Object storage:** create the `kacto-backups` bucket + an API token scoped to it with
    **Object Read & Write** → generates an **Access Key ID + Secret Access Key + endpoint**.
    On the server, `rclone config` (or write `/root/.config/rclone/rclone.conf` as **root**):
    type=s3, the access/secret, the endpoint, and **`no_check_bucket = true`**.
    - ⚠️ **`no_check_bucket = true` is required** for a bucket-scoped token — without it rclone tries to
      check/create the bucket and gets a **403**.
-   - ✅ Validate with `rclone lsf <remote>:pingo-backups/` (inside the bucket) — **not** `rclone lsd`
+   - ✅ Validate with `rclone lsf <remote>:kacto-backups/` (inside the bucket) — **not** `rclone lsd`
      (lists the whole account → 403 on a scoped token).
    - Confirm **egress** from the server to the storage endpoint (if `ufw` is `deny outgoing`, the upload
      fails silently — only the dead-man switch catches it).
 3. **Dead-man switch:** create a check at healthchecks.io → copy the ping URL. Set the check period to match
    the schedule + grace.
-4. **`/etc/pingo/backup.env`** (on the server): copy from `infra/backup/backup.env.example`, fill in
+4. **`/etc/kacto/backup.env`** (on the server): copy from `infra/backup/backup.env.example`, fill in
    `AGE_RECIPIENT` · `HC_PING_URL` · `RCLONE_*` (optional `DAILY_RETENTION_COUNT`), then `chmod 600`.
 5. **Activate (from your machine):**
    ```sh
@@ -164,7 +164,7 @@ Then `make app-status` (is the connector healthy? how many restarts?) and `make 
 | "Banned" | Nothing to do here: ask for a review in WhatsApp, on the phone. |
 | "Needs an update" | Update whatsmeow (below), deploy and replace the connector, then click Connect. The pairing is kept. |
 | "Needs attention" | Check the history and the logs before you click Connect. |
-| "The phone has been silent" | Open WhatsApp on that phone. It unlinks Pingo after about 14 days without it. |
+| "The phone has been silent" | Open WhatsApp on that phone. It unlinks Kacto after about 14 days without it. |
 | The connector container keeps restarting | `make logs-connector`. "Lock" = another connector uses this database (a local one, or an old container): stop that one. Otherwise, check the database (`make db-status`). |
 
 **Update whatsmeow** (pinned in `apps/connector/go.mod`): follow `.claude/patterns/connector.md` §7 — backup
@@ -178,7 +178,7 @@ longer accept them: messages fail to decrypt, or the number is unlinked. Two cop
 fight each other.
 
 1. **Never** start a connector on a restored copy while the real one runs. A drill only checks the data.
-2. In a real recovery, stop the connector first (`docker stop pingo-connector`), and then restore.
+2. In a real recovery, stop the connector first (`docker stop kacto-connector`), and then restore.
 3. **Before you start it again**, hold the messages that were still in the queue. They would be sent by
    themselves as soon as the number connects, and some of them may have left after the backup:
 
@@ -193,10 +193,10 @@ fight each other.
       AND m.status IN ('PENDING', 'SENDING');
    ```
 
-4. Start it: `docker start pingo-connector`.
+4. Start it: `docker start kacto-connector`.
 5. Test each number with a message in each direction. If one fails, use **Unlink** and pair it again. The
    device, its settings, its tokens and its history stay.
-6. Those messages stay `UNCERTAIN` until a late receipt settles them: Pingo never sends them again. Check the
+6. Those messages stay `UNCERTAIN` until a late receipt settles them: Kacto never sends them again. Check the
    chats in **Conversations**, and send as a new message only what did not arrive. A message that left after the
    backup is back in its earlier state too.
 
@@ -217,8 +217,8 @@ Do it in a quiet hour. No number works from step 3 to step 8.
 1. Write down what has to be created again: the names of the devices, their webhook URLs, and who uses each token.
 2. `make backup-now`, and check it with `make backup-check`. It is the only way back.
 3. Stop everything that uses the database, on the server:
-   `docker stop pingo-api pingo-connector`.
-4. On the phones, remove Pingo under **Linked devices**. The keys are about to be erased, and it would stay listed there.
+   `docker stop kacto-api kacto-connector`.
+4. On the phones, remove Kacto under **Linked devices**. The keys are about to be erased, and it would stay listed there.
 5. Run `make host-setup`, which starts the database and Redis. Check that nothing else is connected
    (`SELECT application_name, client_addr FROM pg_stat_activity WHERE datname = current_database()`). Then empty the
    database, the sessions included:
@@ -262,7 +262,7 @@ On your computer, `yarn docker:reset` empties the local database.
 
 ### Turn it on
 
-1. In [Meta's console](https://developers.facebook.com/apps), use **one** app for the whole Pingo, with the WhatsApp
+1. In [Meta's console](https://developers.facebook.com/apps), use **one** app for the whole Kacto, with the WhatsApp
    product and in **Live** mode: in Dev mode, some webhooks never arrive.
 2. Set `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `OFFICIAL_CREDENTIALS_KEY`, `API_PUBLIC_URL` and
    `WHATSAPP_OFFICIAL_ENABLED=true` in `.env.prod`. Keep the key in your vault, away from the backups. Deploy.
@@ -282,8 +282,8 @@ On your computer, `yarn docker:reset` empties the local database.
 |---|---|
 | "The token does not work any more" | Log in with Facebook again on the device page. It applies to every number of that account. What failed is not sent again. |
 | "Meta blocked the sends" | See the account, the number and the payment method in the WhatsApp Manager. Then press "Verificar agora" on the device page: nothing checks it by the clock. |
-| A message "not confirmed" | Meta did not answer, so nobody knows whether it left. Pingo never sends it again: a later status settles it. Check with the person before you write it again. |
-| A failed message | Its bubble says why, with Meta's code when Pingo does not know the reason. |
+| A message "not confirmed" | Meta did not answer, so nobody knows whether it left. Kacto never sends it again: a later status settles it. Check with the person before you write it again. |
+| A failed message | Its bubble says why, with Meta's code when Kacto does not know the reason. |
 | "(code N)" in a message | Meta has a new code. Add it to `packages/shared-types/src/meta-errors.ts`, with its reason. |
 | "Already in use" for an account that is the customer's | Whoever registers a WABA first with a valid token owns it here, and a token does not prove who the real owner is. Confirm it with Meta's Business Manager. Then whoever has it deletes its devices in the dashboard, which frees the WABA (and deletes their chats), and the real owner registers it. Never move a row in the database. |
 | A registration without an answer | The device may exist, and nobody saw its webhook secret. If it is in the list, delete it and register it again. |
@@ -334,9 +334,9 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
 | "Instagram blocked the messages of this account" | Usually "Allow access to messages" was turned off on the account. Turn it on; the next send that works brings the device back. |
 | Comments and DMs from the team arrive, the customers' do not | The app is not live, or it has no Advanced Access yet (step 5). |
 | DMs never arrive, even from the team, and comments do | Meta's known limitation: an account linked to a Facebook Page may need that Page in the login, with `pages_show_list`. |
-| The log says "an item of an Instagram webhook cannot be read" | Meta sent a shape that Pingo does not know: the line names the field. Meta got its 200 and will not send it again: fix the reader. |
-| A comment answer "not confirmed" | Meta did not answer. Pingo never posts it again: look at the post before you answer again. |
-| Where are the comments and mentions? | In the inbox, in the chat of who wrote them (there is no comments page): it is found by @username. Somebody who never wrote in a direct message has a chat with only the @username, which cannot be sent to; it joins their direct-message chat as soon as Pingo learns the username there (their first message, or our private answer). |
+| The log says "an item of an Instagram webhook cannot be read" | Meta sent a shape that Kacto does not know: the line names the field. Meta got its 200 and will not send it again: fix the reader. |
+| A comment answer "not confirmed" | Meta did not answer. Kacto never posts it again: look at the post before you answer again. |
+| Where are the comments and mentions? | In the inbox, in the chat of who wrote them (there is no comments page): it is found by @username. Somebody who never wrote in a direct message has a chat with only the @username, which cannot be sent to; it joins their direct-message chat as soon as Kacto learns the username there (their first message, or our private answer). |
 | A comment or a share shows "Meta no longer shows this picture" | Normal for a story that expired, or a post Meta does not show to the account. The text and the link to the post stay. |
 | A comment or a mention that is nowhere | Meta did not say who wrote it (no `from.username`), or refused the details of a mention. Without an author there is no chat to show it in and nothing to answer, so it is not kept: every interaction of the API and MCP (`instagram_interactions`) is a message of a chat. If Meta tells it again with the author, it is kept then. |
 
@@ -414,7 +414,7 @@ Run the concurrent index outside an enclosing transaction. Confirm the new index
   before SIGKILL and supervise the process with restart on failure. Restore a combined replica before
   retiring the last worker. Daily maintenance checks the last completed São Paulo business day on
   startup and on the hour. The PostgreSQL advisory lock and maintenance_checkpoint cover replicas.
-* Start redis-context on the private pingo network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
+* Start redis-context on the private kacto network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
   in all roles. It uses the same Redis credential and a separate memory budget. Without a host the
   development fallback uses the primary server. Inspect evicted_keys and context.active,
   context.wait_ms and context.requests with an OpenTelemetry metrics provider.

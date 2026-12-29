@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { durations, easings } from "@pingo/theme";
+import { durations, easings } from "@kacto/theme";
 import { EASE, MOTION } from "@/design-system/motion/presets/tokens";
 import { system } from "@/design-system/foundations/theme";
 

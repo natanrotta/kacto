@@ -6,9 +6,9 @@ import type {
   AccountEventSubjectDTO,
   AccountEventType,
   AssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-/** An event as it is read to leave Pingo: ids, and an agent's key and name. */
+/** An event as it is read to leave Kacto CRM: ids, and an agent's key and name. */
 export interface AccountEventRecord {
   id: string;
   /** `null` until the relay gives its position. */

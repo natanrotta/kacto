@@ -5,7 +5,7 @@ import {
   type CursorPage,
   type TagDTO,
   type TagWithCountDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { PageQuery } from "@shared/util/created-page";
 import { readTagPage } from "./list-tag-page.use-case";
 import { DI_TOKENS } from "@core/container/tokens";

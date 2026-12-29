@@ -1,4 +1,4 @@
-# Pingo — how work happens in this repo
+# Kacto — how work happens in this repo
 
 Loaded into every Claude Code session. It applies to direct requests and to every specialist skill
 (`/backend`, `/frontend`, `/fullstack`, `/ai-backend`).
@@ -125,7 +125,7 @@ the rules both cite. A skill never restates a pattern — it links the section.
 Classify the task yourself and announce the choice in one sentence before handing off. An explicit
 `/backend`, `/frontend`, `/fullstack` or `/ai-backend` from the user wins.
 
-1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (Pingo has no AI
+1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (Kacto has no AI
    infrastructure yet; this skill also builds the foundation)
 2. Only `apps/api/**` or `apps/connector/**` (endpoint, Prisma, migration, worker, queue, webhook, WhatsApp gateway, outbox, DI,
    DTO) → `/backend`

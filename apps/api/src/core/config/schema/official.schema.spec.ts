@@ -5,7 +5,7 @@ const BASE = {
   DATABASE_URL: "postgresql://localhost:5432/test",
   JWT_SECRET: "0123456789abcdef0123456789abcdef",
   MESSAGE_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
-  API_PUBLIC_URL: "https://api.pingo.example",
+  API_PUBLIC_URL: "https://api.kacto.example",
 };
 const OFFICIAL = {
   WHATSAPP_OFFICIAL_ENABLED: "true",

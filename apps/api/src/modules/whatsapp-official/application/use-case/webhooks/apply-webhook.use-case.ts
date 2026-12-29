@@ -20,7 +20,7 @@ import type {
  *  yet, and may be in a moment. */
 type Outcome = "done" | "unknown";
 type NumberItem = Extract<WebhookItem, { phoneNumberId: string }>;
-/** The device of a number of Meta's; null when it is not a number of Pingo's. */
+/** The device of a number of Meta's; null when it is not a number of Kacto CRM's. */
 type FindTarget = (phoneNumberId: string) => Promise<OfficialTarget | null>;
 
 /**
@@ -204,7 +204,7 @@ export class ApplyWebhookUseCase {
     find: FindTarget,
   ): Promise<Outcome> {
     const target = await find(item.phoneNumberId);
-    // Not a number of Pingo's.
+    // Not a number of Kacto CRM's.
     if (!target) return "done";
     switch (item.kind) {
       case "message":

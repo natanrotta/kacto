@@ -8,7 +8,7 @@ import {
   MAX_BULK_RECORDS,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
   MAX_CUSTOM_FIELD_OPTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { contactNotFound } from "@modules/contacts/application/service/contact-errors";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";

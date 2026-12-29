@@ -4,7 +4,7 @@
 
 ## O que foi testado
 
-Base local `codex/pingo-operacao` em `2889469e`, nove commits após o `develop` local em `8a1b14fb`. Node 26.13.0, Yarn 1.22.22, Go 1.27.4, PostgreSQL 15 com pgvector e Redis 8 em contêineres descartáveis. O runner do Playwright usa uma pilha própria com Redis 7. O conector usou outro banco separado do banco dos testes Node. As portas foram verificadas antes do runner de navegador, que limpa os recursos de E2E no início e no fim.
+Base local `codex/kacto-operacao` em `2889469e`, nove commits após o `develop` local em `8a1b14fb`. Node 26.13.0, Yarn 1.22.22, Go 1.27.4, PostgreSQL 15 com pgvector e Redis 8 em contêineres descartáveis. O runner do Playwright usa uma pilha própria com Redis 7. O conector usou outro banco separado do banco dos testes Node. As portas foram verificadas antes do runner de navegador, que limpa os recursos de E2E no início e no fim.
 
 | Verificação | Resultado | Interpretação |
 |---|---|---|

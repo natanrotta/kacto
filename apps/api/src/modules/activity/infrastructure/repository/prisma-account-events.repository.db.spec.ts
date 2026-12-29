@@ -3,7 +3,7 @@ import {
   ACCOUNT_EVENT_TYPES,
   DEVICE_TYPES,
   type DeviceType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { sqlStateOf } from "@core/database/prisma/prisma-error-mapper";

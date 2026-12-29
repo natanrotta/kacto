@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DeviceEventPayloads, DeviceEventType } from "@pingo/shared-types";
+import type { DeviceEventPayloads, DeviceEventType } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   SYSTEM_ORIGIN,
@@ -122,7 +122,7 @@ describe.skipIf(noTestDatabase)("what happens in a chat (Postgres)", () => {
         status: "SERVER_ACK",
         ...by,
       });
-      await tell("message.sent", { ...ref(id), origin: "pingo", outboxId: id });
+      await tell("message.sent", { ...ref(id), origin: "kacto", outboxId: id });
       for (const status of ["DELIVERY_ACK", "READ", "PLAYED"] as const)
         await tell("message.status", { outboxId: id, status });
       const [sent, delivered, read, ...rest] = await lines();

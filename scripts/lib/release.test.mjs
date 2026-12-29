@@ -40,7 +40,7 @@ const write = (path, text) => writeFileSync(path, text);
 function repo(t, init) {
   const cwd = process.cwd();
   const home = process.env.HOME;
-  const temp = mkdtempSync(join(tmpdir(), "pingo-test-"));
+  const temp = mkdtempSync(join(tmpdir(), "kacto-test-"));
   process.env.HOME = temp;
   process.chdir(temp);
   t.after(() => {
@@ -70,7 +70,7 @@ function repo(t, init) {
 test("prepare, deploy and restore preserve history using an isolated Git remote", async (t) => {
   const main = repo(t);
   const develop = git("rev-parse", "HEAD");
-  const folder = join(process.env.HOME, ".pingo/releases", target);
+  const folder = join(process.env.HOME, ".kacto/releases", target);
   await withCandidate({ target }, async (candidate) => {
     const { sha, reports } = candidate;
     assert.equal(git("rev-parse", "HEAD^1"), main);
@@ -110,7 +110,7 @@ test("prepare, deploy and restore preserve history using an isolated Git remote"
     assert.throws(() => automaticAction({ ...m, ...changed }, "v1.0"), /release normal/);
   assert.throws(() => automaticAction(m, null), /confirmar/);
   assert.throws(() => automaticAction(m, "v99.0"), /downgrade/);
-  assert.equal(replaceConnector("pingo-connector:v1.0-" + main, m.sha), false);
+  assert.equal(replaceConnector("kacto-connector:v1.0-" + main, m.sha), false);
   assert.equal(replaceConnector("", m.sha), true);
   assert.deepEqual(rollbackTags(), []);
   assert.throws(() => requireAvailable(main, remoteRefs(target), develop));
@@ -257,9 +257,9 @@ test("lock releases on failure, and existing lock prevents work", async () => {
 test("manual Worker on the intended domain is required", async () => {
   const request = async (path) =>
     path === "/workers/scripts"
-      ? [{ id: "pingo", tag: "abc" }]
+      ? [{ id: "kacto", tag: "abc" }]
       : path.startsWith("/workers/domains")
-        ? [{ hostname: "app.test", service: "pingo" }]
+        ? [{ hostname: "app.test", service: "kacto" }]
         : [];
   await checkWorker(request, "https://app.test");
   await assert.rejects(checkWorker(request, "https://other.test"), /domínio/);
@@ -367,7 +367,7 @@ test("automatic releases check immutable migrations, order, failed and extra row
   write("apps/connector/main.go", "changed");
   git("add", ".");
   git("commit", "-m", "next");
-  assert.equal(replaceConnector("pingo-connector:v1.9-" + main, "HEAD"), true);
+  assert.equal(replaceConnector("kacto-connector:v1.9-" + main, "HEAD"), true);
   const plan = await migrationPlan(main, "HEAD");
   const [first, second] = plan.history;
   assert.equal(checkHistory(plan, first), 1);
@@ -426,7 +426,7 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
     "ssh",
     `
     case "$*" in
-      *"docker ps"*) echo "pingo-connector:v1.0-$BASE" ;;
+      *"docker ps"*) echo "kacto-connector:v1.0-$BASE" ;;
       *"pg_dump"*) echo dump ;;
       *"SELECT migration_name"*) echo "$HISTORY" ;;
       *"cat > docker-compose"*) cat >/dev/null; touch "$HOME/compose" ;;
@@ -455,8 +455,8 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
     globalThis.fetch = async url => {
       if (url.includes('/api/health')) return Response.json({version:existsSync(process.env.HOME+'/api')?'v1.1':'v1.0'});
       if (url.includes('/version.json')) return Response.json({commit:process.env.COMMIT,branch:'release/v1.1'});
-      const result = url.endsWith('/scripts') ? [{id:'pingo',tag:'test'}] :
-        url.includes('/domains?') ? [{service:'pingo',hostname:'web.invalid'}] : [];
+      const result = url.endsWith('/scripts') ? [{id:'kacto',tag:'test'}] :
+        url.includes('/domains?') ? [{service:'kacto',hostname:'web.invalid'}] : [];
       return Response.json({success:true,result});
     };
   `

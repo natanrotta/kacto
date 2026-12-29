@@ -215,7 +215,7 @@
     "delete": {
       "title": "Apagar esta mensagem?",
       "everyone": "Ela some para você e para {{name}}.",
-      "me": "Ela some só para a sua equipe no {{brandName}}, com o arquivo. A pessoa continua vendo.",
+      "me": "Ela some só para a sua equipe no Kacto CRM, com o arquivo. A pessoa continua vendo.",
       "confirm": "Apagar"
     },
     "errors": {
@@ -249,7 +249,7 @@
   "deleteChat": {
     "action": "Apagar conversa",
     "title": "Apagar esta conversa?",
-    "description": "Apagar é definitivo e vale só no {{brandName}}; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
+    "description": "Apagar é definitivo e vale só no Kacto CRM; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
     "confirm": "Apagar conversa",
     "done": "Conversa apagada"
   },

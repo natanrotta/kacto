@@ -1,6 +1,6 @@
 import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
-import type { CursorPage, ApiTokenDTO } from "@pingo/shared-types";
+import type { CursorPage, ApiTokenDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IApiTokenRepository } from "@modules/account/domain/repository/api-token-repository.interface";
 

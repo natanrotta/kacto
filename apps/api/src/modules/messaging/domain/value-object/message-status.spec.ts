@@ -1,4 +1,4 @@
-import { MESSAGE_STATUSES, type MessageStatus } from "@pingo/shared-types";
+import { MESSAGE_STATUSES, type MessageStatus } from "@kacto/shared-types";
 import { message_status } from "@generated/prisma/enums";
 
 describe("MessageStatus wire contract", () => {

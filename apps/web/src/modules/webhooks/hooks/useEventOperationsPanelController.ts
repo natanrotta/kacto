@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { EventOperationsFilter } from "@pingo/shared-types";
+import type { EventOperationsFilter } from "@kacto/shared-types";
 
 import { useEventOperationsQuery } from "@/modules/webhooks/application/queries/useAccountWebhooks";
 

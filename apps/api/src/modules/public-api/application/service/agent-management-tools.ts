@@ -8,7 +8,7 @@ import {
   readableEventTypes,
   type OperationView,
   type AgentDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateAgentDTOSchema,
   UpdateAgentDTOSchema,
@@ -127,7 +127,7 @@ function saved(a: AgentDTO) {
 export const agentManagementTools: WhatsAppTool[] = [
   {
     name: "agents_create",
-    title: "Create a Pingo agent",
+    title: "Create a Kacto CRM agent",
     description:
       "Designated manager only. Provision a unique key, policy, event subscriptions and optional webhook. Starts inactive with confirmation required unless explicitly set. On key conflict read agents_get.",
     hints: ADDS,
@@ -161,7 +161,7 @@ export const agentManagementTools: WhatsAppTool[] = [
   },
   {
     name: "agents_update",
-    title: "Update a Pingo agent",
+    title: "Update a Kacto CRM agent",
     description:
       "Designated manager only. Change selected settings by agent UUID. Policy and hears merge. Reach replaces scope. Disabling cancels pending approvals. Pausing discards waiting work.",
     hints: { ...ADDS, destructive: true },

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailConnectionDTO } from "@pingo/shared-types";
+import type { EmailConnectionDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { connectionDTO } from "@modules/email-marketing/application/service/email-webhook.service";
 import type { IEmailWebhookEndpoint } from "@modules/email-marketing/domain/provider/email-webhook-endpoint.interface";

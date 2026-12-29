@@ -1,6 +1,6 @@
 import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
-import type { CursorPage, OAuthGrantDTO } from "@pingo/shared-types";
+import type { CursorPage, OAuthGrantDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type { IOAuthGrantsRepository } from "@modules/oauth/domain/repository/oauth-grants-repository.interface";

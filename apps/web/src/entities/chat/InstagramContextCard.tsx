@@ -1,5 +1,5 @@
 import { chakra, Icon } from "@chakra-ui/react";
-import type { InstagramPostRef } from "@pingo/shared-types";
+import type { InstagramPostRef } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import {
   InstagramTile,

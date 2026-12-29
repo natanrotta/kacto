@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { type TagColor } from "@pingo/shared-types";
+import { type TagColor } from "@kacto/shared-types";
 
 import type { PipelineDetail } from "@/modules/pipeline/domain/entities/Pipeline";
 import { useSavePipelineStagesMutation } from "@/modules/pipeline/application/mutations/usePipelineMutations";

@@ -200,7 +200,7 @@ describe("BubbleMedia", () => {
     expect(news()).toHaveTextContent("");
   });
 
-  it("waits for a file Pingo is still copying, and loads it once stored", () => {
+  it("waits for a file Kacto CRM is still copying, and loads it once stored", () => {
     const { rerender } = renderWithProviders(
       <BubbleMedia kind="image" src="/api/media/1" status="pending" />,
     );

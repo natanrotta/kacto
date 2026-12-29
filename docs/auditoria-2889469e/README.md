@@ -1,10 +1,10 @@
-# Pingo · Auditoria de arquitetura e operação
+# Kacto · Auditoria de arquitetura e operação
 
 > Este parecer registra a linha de base. Veja a [implementação dos 14 passos e os resultados da nova rodada](implementacao.md).
 
-Parecer sobre o commit **2889469e** da branch local `codex/pingo-operacao`. A análise inclui a orquestração da etapa 1, a base de conhecimento e o contexto modular. Usa o estado local que está em avaliação. Não presume que esse commit esteja publicado.
+Parecer sobre o commit **2889469e** da branch local `codex/kacto-operacao`. A análise inclui a orquestração da etapa 1, a base de conhecimento e o contexto modular. Usa o estado local que está em avaliação. Não presume que esse commit esteja publicado.
 
-**Minha decisão seria manter o monólito modular e limitar a expansão de ações automáticas até fechar três falhas de consistência.** O Pingo já resolve parte difícil do problema. Ele consegue selecionar um responsável, guardar a decisão e impedir boa parte das ações de um agente antigo. Ainda é possível que uma ação autorizada use fatos vencidos, grave só parte da intenção ou envie para alguém que acabou de sair de uma campanha.
+**Minha decisão seria manter o monólito modular e limitar a expansão de ações automáticas até fechar três falhas de consistência.** O Kacto já resolve parte difícil do problema. Ele consegue selecionar um responsável, guardar a decisão e impedir boa parte das ações de um agente antigo. Ainda é possível que uma ação autorizada use fatos vencidos, grave só parte da intenção ou envie para alguém que acabou de sair de uma campanha.
 
 | Preciso entender | Onde abrir |
 |---|---|
@@ -24,7 +24,7 @@ Na reprodução, reconsultar o contexto detectou a mudança. Continuar a execuç
 ```mermaid
 sequenceDiagram
     participant A as Agente
-    participant P as Pingo
+    participant P as Kacto
     participant B as PostgreSQL
     participant H as Pessoa
     A->>P: Ler negócio e decidir novo valor
@@ -76,7 +76,7 @@ A reprodução controlou a ordem das chamadas de serviço. O trabalho ativo reva
 - [Reserva](../../apps/api/src/core/database/reserve-operation.ts) bloqueia chat e negócio em ordem definida, protege o humano e trata repasse ambíguo. [Testes de operação](../../apps/api/src/modules/ai-actions/infrastructure/repository/operation.db.spec.ts) incluem disputa pelo mesmo chat, empate e transferência de volta.
 - [Controle de ações](../../apps/api/src/modules/ai-actions/application/use-case/actions/run-approved-action.use-case.ts) reavalia agente e política. [O agendamento](../../apps/api/src/modules/conversations/infrastructure/repository/prisma-scheduled-messages.repository.ts#L384) volta a verificar a autoridade antes da entrega.
 - A leitura modular usa revisões, filtros por conta e canal, tempo de ociosidade e idade máxima. O cache quente reduziu de 36 para uma as chamadas medidas. Vale manter a abordagem e corrigir a montagem fria.
-- O Pingo já tem filas persistentes, chaves de idempotência, observação de trabalhos, SSE, testes de arquitetura e virtualização em React. Uma troca generalizada de stack desviaria o esforço das falhas demonstradas.
+- O Kacto já tem filas persistentes, chaves de idempotência, observação de trabalhos, SSE, testes de arquitetura e virtualização em React. Uma troca generalizada de stack desviaria o esforço das falhas demonstradas.
 
 ## Limites do parecer
 

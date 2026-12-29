@@ -1,6 +1,6 @@
 import { invitationHash } from "@modules/team/domain/invitation";
 import { BadRequestError } from "@shared/error";
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import type {
   SignUpTransactionData,
   SignUpTransactionResult,

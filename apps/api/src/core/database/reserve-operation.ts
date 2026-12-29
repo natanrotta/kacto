@@ -1,4 +1,4 @@
-import type { OperationConfig, OperationDecision } from "@pingo/shared-types";
+import type { OperationConfig, OperationDecision } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import type {
   RoutingBatch,

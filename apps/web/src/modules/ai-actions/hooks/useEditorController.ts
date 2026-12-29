@@ -8,7 +8,7 @@ import {
   type OperationConfig,
   type RoutingRule,
   type OperationPreview,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { useOperationChangeMutation } from "@/modules/ai-actions/application/mutations/useOperationMutations";
 import type { Agent } from "@/modules/ai-actions/domain/entities/Agent";

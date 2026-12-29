@@ -1,6 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { API_BASE, verificationPath, retrySeconds } from "./apiUrl";
-import { ErrorCodes, type ApiErrorResponse } from "@pingo/shared-types";
+import { ErrorCodes, type ApiErrorResponse } from "@kacto/shared-types";
 import i18n from "@/shared/i18n";
 import { AppError } from "@/core/errors/AppError";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
@@ -20,13 +20,13 @@ declare module "axios" {
   }
 }
 
-const CSRF_COOKIE = "pingo_csrf";
+const CSRF_COOKIE = "kacto_csrf";
 
-/** Double-submit CSRF cookie reader (`pingo_csrf` → `X-CSRF-Token`). */
+/** Double-submit CSRF cookie reader (`kacto_csrf` → `X-CSRF-Token`). */
 function getCsrfToken(): string | null {
-  const match = document.cookie.match(
-    new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`),
-  );
+  const match =
+    document.cookie.match(new RegExp(`(?:^|; )${CSRF_COOKIE}=([^;]*)`)) ??
+    document.cookie.match(/(?:^|; )pingo_csrf=([^;]*)/);
   try {
     return match ? decodeURIComponent(match[1]) : null;
   } catch {
@@ -67,7 +67,7 @@ httpClient.interceptors.request.use((config) => {
   }
   if (accountId && !config.headers["X-Account-Id"])
     config.headers["X-Account-Id"] = accountId;
-  // The session JWT rides the httpOnly `pingo_at` cookie (sent automatically
+  // The session JWT rides the httpOnly `kacto_at` cookie (sent automatically
   // because `withCredentials` is true) — it is never read from JS. The only
   // Bearer we still attach is the scoped `email:verify` token during signup,
   // and ONLY on its own routes, so it can't shadow the session cookie elsewhere

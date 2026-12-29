@@ -11,7 +11,7 @@ import type { MediaLoadState } from "@/design-system/media/useMediaLoad";
 
 interface BubbleMediaStateProps {
   state: Exclude<MediaLoadState, "ready">;
-  /** Offered when the file did not load, and while Pingo is still getting
+  /** Offered when the file did not load, and while Kacto CRM is still getting
    *  it (in case the news that it is ready never comes). */
   onRetry: () => void;
   /** How it sits: over the box the picture would take (`box`), in a small
@@ -27,7 +27,7 @@ const ICONS = {
 } as const;
 
 /**
- * What a picture's box says when the picture is not there: Pingo is still
+ * What a picture's box says when the picture is not there: Kacto CRM is still
  * getting it, it did not load (with a retry), or the channel no longer has
  * it. Over a picture it fills the box the picture would have taken, so
  * nothing moves.

@@ -32,8 +32,8 @@ interface Copy {
 
 const COPY: Record<EmailLocale, Copy> = {
   "pt-BR": {
-    subject: "Um webhook da sua conta foi pausado — Pingo",
-    brandTagline: "Pingo · Seu gateway de mensagens",
+    subject: "Um webhook da sua conta foi pausado — Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Olá, ${name}`,
     why: {
       failures: (host, failures) =>
@@ -43,11 +43,12 @@ const COPY: Record<EmailLocale, Copy> = {
     },
     now: "Enquanto ele estiver pausado, o que acontece na conta não é enviado para esse endereço. As entregas que falharam ficam guardadas por 7 dias: corrija o endereço, retome o webhook e reenvie.",
     cta: "Ver webhooks",
-    footer: "Você recebeu este e-mail porque administra esta conta na Pingo.",
+    footer:
+      "Você recebeu este e-mail porque administra esta conta na Kacto CRM.",
   },
   en: {
-    subject: "A webhook of your account was paused — Pingo",
-    brandTagline: "Pingo · Your messaging gateway",
+    subject: "A webhook of your account was paused — Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hi ${name},`,
     why: {
       failures: (host, failures) =>
@@ -57,11 +58,11 @@ const COPY: Record<EmailLocale, Copy> = {
     },
     now: "While it is paused, what happens in the account is not sent to this address. The deliveries that failed are kept for 7 days: fix the address, resume the webhook and send them again.",
     cta: "See webhooks",
-    footer: "You got this email because you manage this account on Pingo.",
+    footer: "You got this email because you manage this account on Kacto CRM.",
   },
   es: {
-    subject: "Se pausó un webhook de tu cuenta — Pingo",
-    brandTagline: "Pingo · Tu gateway de mensajería",
+    subject: "Se pausó un webhook de tu cuenta — Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hola, ${name}`,
     why: {
       failures: (host, failures) =>
@@ -71,11 +72,12 @@ const COPY: Record<EmailLocale, Copy> = {
     },
     now: "Mientras esté pausado, lo que ocurre en la cuenta no se envía a esta dirección. Las entregas que fallaron se guardan 7 días: corrige la dirección, reanuda el webhook y vuelve a enviarlas.",
     cta: "Ver webhooks",
-    footer: "Recibiste este correo porque administras esta cuenta en Pingo.",
+    footer:
+      "Recibiste este correo porque administras esta cuenta en Kacto CRM.",
   },
 };
 
-/** What an ADMIN reads when Pingo paused a webhook of the account. */
+/** What an ADMIN reads when Kacto CRM paused a webhook of the account. */
 export function renderAccountWebhookPausedEmail(
   vars: AccountWebhookPausedEmailVars,
 ): { subject: string; html: string; text: string } {

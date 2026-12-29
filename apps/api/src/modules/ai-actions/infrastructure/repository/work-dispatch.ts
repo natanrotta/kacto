@@ -4,7 +4,7 @@ import {
   type AgentWorkStop,
   normalizeSeatFeatures,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { hasModules } from "@core/database/account-features";
 import { dropAgentDeliveries, queueAgentDelivery } from "./agent-deliveries";
 import { prisma } from "@core/database/prisma/prisma-client";

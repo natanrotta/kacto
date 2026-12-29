@@ -6,7 +6,7 @@ Execute os comandos a partir da raiz com as dependências do monorepo, Chromium 
 export FOUNDATION_OUT="$PWD/roadmaps/fundacao-web/execucao"
 export FOUNDATION_BASE="$PWD/roadmaps/fundacao-web/etapa-00"
 node apps/web/scripts/foundation/inventory.mjs
-yarn workspace @pingo/web architecture
+yarn workspace @kacto/web architecture
 bash apps/web/scripts/foundation/verify.sh unit
 bash apps/web/scripts/foundation/integration.sh
 bash apps/web/scripts/foundation/indexes.sh

@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { HISTORY_SYNC_DAYS } from "@pingo/shared-types";
+import { HISTORY_SYNC_DAYS } from "@kacto/shared-types";
 import { FiPower } from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { Panel } from "@/design-system/layout/Panel";

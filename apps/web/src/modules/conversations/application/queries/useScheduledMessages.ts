@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import type { LiveEventDTO, ScheduledMessagesPage } from "@pingo/shared-types";
+import type { LiveEventDTO, ScheduledMessagesPage } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 

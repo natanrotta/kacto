@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@kacto/shared-types";
 
 // ProtectedRoute always provides the server-resolved seat, including an empty set.
 // Standalone component previews can render without an authenticated router.

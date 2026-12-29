@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHANNEL_MEDIA } from "@pingo/shared-types";
+import { CHANNEL_MEDIA } from "@kacto/shared-types";
 import {
   acceptOfChannel,
   acceptOfSend,

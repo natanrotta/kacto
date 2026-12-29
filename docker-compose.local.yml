@@ -5,7 +5,7 @@
 #                        the host (tsx watch, :4444)
 #   yarn services:down   stop them (data kept in the named volumes)
 #   yarn docker:reset    stop them AND drop the volumes (fresh database)
-#   docker compose -f docker-compose.local.yml up api
+#   node scripts/local-compose.mjs up api
 #                        optional: the API itself in a container (Dockerfile
 #                        `dev` target, source bind-mounted, :4444) with its
 #                        own WhatsApp connector. Do not run it together with
@@ -18,12 +18,12 @@
 
 # Fixed project name: every worktree shares this one stack. Without it, each
 # checkout would fight over the fixed container names.
-name: pingo
+name: kacto
 
 services:
   db:
     image: pgvector/pgvector:pg15
-    container_name: pingo-db
+    container_name: ${COMPOSE_PROJECT_NAME}-db
     restart: unless-stopped
     ports:
       - "5442:5432"
@@ -41,7 +41,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: pingo-redis
+    container_name: ${COMPOSE_PROJECT_NAME}-redis
     restart: unless-stopped
     ports:
       - "6389:6379"
@@ -58,7 +58,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       target: dev
-    container_name: pingo-api
+    container_name: ${COMPOSE_PROJECT_NAME}-api
     ports:
       - "4444:4444"
     depends_on:
@@ -83,7 +83,7 @@ services:
   # migrations create its tables.
   connector:
     build: ./apps/connector
-    container_name: pingo-connector
+    container_name: ${COMPOSE_PROJECT_NAME}-connector
     restart: unless-stopped
     stop_grace_period: 45s
     depends_on:

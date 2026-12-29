@@ -167,7 +167,7 @@ export default {
     sample("Seletor de tema", () => <Mode shape="rounded" />),
     sample("Seleção em linha", () => <FormatExample />),
     sample("Botão salvar", () => <SaveAction />),
-    sample("Copiar", () => <Copy value="pingo" ariaLabel="Copiar nome" />),
+    sample("Copiar", () => <Copy value="kacto" ariaLabel="Copiar nome" />),
   ],
   states: [sample("Salvando", () => <SaveAction saving />)],
   id: "controls",

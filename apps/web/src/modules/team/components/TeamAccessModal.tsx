@@ -5,7 +5,7 @@ import {
   FEATURE_CATALOG,
   normalizeSeatFeatures,
   type AccountSeatDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
 import { FormField } from "@/design-system/forms/FormField";
 import { AppModal } from "@/design-system/overlays/AppModal";

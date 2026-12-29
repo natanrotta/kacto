@@ -2,7 +2,7 @@ import type {
   CustomFieldOptionDTO,
   CustomFieldType,
   CustomFieldValue,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { CustomField } from "../entity/custom-field-template.entity";
 import {
   customFieldNotFound,

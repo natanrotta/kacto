@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 
 import type { Contact } from "@/modules/contacts";
 

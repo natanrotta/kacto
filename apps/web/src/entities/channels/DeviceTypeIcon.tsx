@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { chakra, Icon } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import {
   InstagramTile,
   WhatsappOfficialTile,

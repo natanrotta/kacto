@@ -1,6 +1,6 @@
 import { Button, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 
 import { FiAlertTriangle, FiCheck } from "@/design-system/foundations/icons";
 import { AssigneeAvatar } from "@/entities/assignees/AssigneeAvatar";

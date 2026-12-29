@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiActionKind } from "@pingo/shared-types";
+import type { AiActionKind } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ActionDecidedNotifier } from "@modules/ai-actions/application/service/action-decided-notifier";
 import { ActionNoticeService } from "@modules/ai-actions/application/service/action-notice.service";

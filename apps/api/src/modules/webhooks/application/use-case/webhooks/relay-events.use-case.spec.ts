@@ -1,5 +1,5 @@
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { RelayEventsUseCase } from "./relay-events.use-case";
 import { InMemoryConversationsRepository } from "@modules/conversations/test/in-memory-conversations.repository";
 import { InMemoryDevicesRepository } from "@modules/devices/test/in-memory-devices.repository";
@@ -226,7 +226,7 @@ describe("RelayEventsUseCase", () => {
       chatId: "chat-bia@lid",
       chatJid: "bia@lid",
       messageType: "text",
-      origin: "pingo",
+      origin: "kacto",
     });
     events.append(deviceId, "message.reaction", {
       chatId: "chat-bia@lid",
@@ -303,7 +303,7 @@ describe("RelayEventsUseCase", () => {
       chatId: "chat-x@lid",
       chatJid: "x@lid",
       messageType: "text",
-      origin: "pingo",
+      origin: "kacto",
       outboxId: "o1",
     });
     events.append(deviceId, "message.sent", {
@@ -326,7 +326,7 @@ describe("RelayEventsUseCase", () => {
       "onMessageStatus",
     ]);
     expect(created.map(({ event }) => event.data)).toMatchObject([
-      { messageId: "o1", storedMessageId: "stored", origin: "pingo" },
+      { messageId: "o1", storedMessageId: "stored", origin: "kacto" },
       { messageId: null, storedMessageId: "typed", origin: "phone" },
       { messageId: "o1", status: "FAILED", reason: "expired" },
     ]);

@@ -115,8 +115,8 @@ export function SegmentedControl<T extends string>({
           bottom="2px"
           left={0}
           borderRadius="7px"
-          bg={outlined ? "bg.brand.subtle" : "bg.surface"}
-          boxShadow={outlined ? "none" : "shadow.segment"}
+          bg="bg.brand.solid"
+          boxShadow="none"
           pointerEvents="none"
         />
       ) : null}

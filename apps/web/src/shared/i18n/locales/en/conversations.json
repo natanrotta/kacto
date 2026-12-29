@@ -215,7 +215,7 @@
     "delete": {
       "title": "Delete this message?",
       "everyone": "It disappears for you and for {{name}}.",
-      "me": "It disappears only for your team in {{brandName}}, along with its file. The other person still sees it.",
+      "me": "It disappears only for your team in Kacto CRM, along with its file. The other person still sees it.",
       "confirm": "Delete"
     },
     "errors": {
@@ -249,7 +249,7 @@
   "deleteChat": {
     "action": "Delete chat",
     "title": "Delete this chat?",
-    "description": "Deleting is final, and in {{brandName}} only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
+    "description": "Deleting is final, and in Kacto CRM only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
     "confirm": "Delete chat",
     "done": "Chat deleted"
   },

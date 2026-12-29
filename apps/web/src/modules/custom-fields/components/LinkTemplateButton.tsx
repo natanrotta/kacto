@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Icon } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
+import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@kacto/shared-types";
 import type { RecordKind } from "@/modules/custom-fields/domain/entities/CustomField";
 import { LinkTemplateModal } from "@/modules/custom-fields/components/LinkTemplateModal";
 import { FiLink } from "@/design-system/foundations/icons";

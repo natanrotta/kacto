@@ -6,7 +6,7 @@ import {
   type AccountEventType,
   normalizeSeatFeatures,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -171,7 +171,7 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
     const rows = await prisma.$queryRaw<
       {
         action_id: string;
-        detail: import("@pingo/shared-types").OperationDecision;
+        detail: import("@kacto/shared-types").OperationDecision;
       }[]
     >`
       SELECT DISTINCT ON (a.id) a.id AS action_id, d.detail

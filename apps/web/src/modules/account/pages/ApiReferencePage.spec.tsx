@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { McpReferenceDTO } from "@pingo/shared-types";
+import type { McpReferenceDTO } from "@kacto/shared-types";
 import { renderWithProviders } from "@/test/render";
 import { REST_ENDPOINTS } from "@/modules/account/utils/publicApiReference";
 
@@ -13,7 +13,7 @@ vi.mock("@/core/di/repositories", () => ({ repositories }));
 const { ApiReferencePage } = await import("./ApiReferencePage");
 
 const REFERENCE: McpReferenceDTO = {
-  instructions: "Pingo",
+  instructions: "Kacto CRM",
   tools: [
     {
       name: "contacts_list",

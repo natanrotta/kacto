@@ -1,5 +1,5 @@
 import { fromJsonSchema } from "@modelcontextprotocol/server";
-import { AI_ACTION_KINDS, PLATFORM_FEATURES } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, PLATFORM_FEATURES } from "@kacto/shared-types";
 import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
 import {
   instructionsFor,
@@ -105,7 +105,7 @@ describe("the MCP catalog", () => {
     // Some clients keep only the start.
     expect(text.indexOf("my_instructions")).toBeLessThan(500);
     expect(text.endsWith(own)).toBe(true);
-    // Every rule of Pingo, and what the text is worth, come before it.
+    // Every rule of Kacto CRM, and what the text is worth, come before it.
     expect(text.indexOf("never bypass them")).toBeLessThan(
       text.indexOf("within the rules above and your policy"),
     );

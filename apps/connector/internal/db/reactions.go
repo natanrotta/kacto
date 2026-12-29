@@ -11,7 +11,7 @@ import (
 )
 
 // OwnReactor is who reacted when it was the number itself, from the phone or
-// through Pingo.
+// through Kacto CRM.
 const OwnReactor = "me"
 
 // Reaction is a reaction to a message. It is not a message of the chat: it is
@@ -20,7 +20,7 @@ const OwnReactor = "me"
 type Reaction struct {
 	Chat Chat
 	// WaID is WhatsApp's id of the reaction itself: a redelivery stores
-	// nothing. Empty for one that Pingo sent, whose row the API created.
+	// nothing. Empty for one that Kacto CRM sent, whose row the API created.
 	WaID string
 	// TargetWaID is WhatsApp's id of the message it reacts to.
 	TargetWaID string

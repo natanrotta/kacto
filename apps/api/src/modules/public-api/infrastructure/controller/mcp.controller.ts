@@ -1,4 +1,4 @@
-import { MCP_PROFILES } from "@pingo/shared-types";
+import { MCP_PROFILES } from "@kacto/shared-types";
 import { BadRequestError } from "@shared/error";
 import { z } from "zod";
 import { Readable } from "node:stream";
@@ -36,7 +36,8 @@ export class McpController {
     const { agentKey } = req.params;
     // Profiles narrow discovery and calls. OAuth clients can keep the canonical
     // resource URL and send a header. Do this before resolving an agent.
-    const header = req.header("x-pingo-mcp-profile");
+    const header =
+      req.header("x-kacto-mcp-profile") ?? req.header("x-pingo-mcp-profile");
     const requested = req.query?.["profile"];
     const profile = z
       .enum(MCP_PROFILES)
@@ -68,7 +69,7 @@ export class McpController {
     }
     const response = await this.handler.fetch(
       // The host is fixed on purpose: the Host header is the client's word.
-      new globalThis.Request("http://pingo.internal/api/mcp", {
+      new globalThis.Request("http://kacto.internal/api/mcp", {
         method: req.method,
         headers,
         signal: gone.signal,

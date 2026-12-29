@@ -1,6 +1,6 @@
 import { clearSessionScopedStorage } from "@/core/security/sessionStorageCleanup";
 
-const changeKey = "pingo:account-change";
+const changeKey = "kacto:account-change";
 
 // The marker carries no user, account, token or feature data.
 export function publishSessionChange() {

@@ -1,4 +1,4 @@
-import { SAMPLE_MESSAGES, type StoredContent } from "@pingo/shared-types";
+import { SAMPLE_MESSAGES, type StoredContent } from "@kacto/shared-types";
 import { makeChatMessage } from "@modules/conversations/test/chat.factory";
 import {
   type ChatMessage,

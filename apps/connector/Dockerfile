@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # apps/connector/Dockerfile — the WhatsApp connector. Build context = this folder.
 #
-#   docker build -t pingo-connector apps/connector
+#   docker build -t kacto-connector apps/connector
 #
 # The binary is static and runs as PID 1, so SIGTERM reaches its shutdown: it
 # waits for the send in progress and closes the sockets without logging out

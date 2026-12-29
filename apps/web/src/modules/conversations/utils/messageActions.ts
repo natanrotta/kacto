@@ -1,4 +1,4 @@
-import type { DeviceType, MessageReactionDTO } from "@pingo/shared-types";
+import type { DeviceType, MessageReactionDTO } from "@kacto/shared-types";
 import { canSendNow, type Device } from "@/modules/devices";
 import type {
   ChatMessage,
@@ -56,7 +56,7 @@ export interface MessageActionSet {
 }
 
 /** Meta's id of a direct message: a comment, a mention or a tap on a button
- *  carries Pingo's own (`comment:…`), which nothing quotes or reacts to. */
+ *  carries Kacto CRM's own (`comment:…`), which nothing quotes or reacts to. */
 const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
   waMessageId !== null && !waMessageId.includes(":");
 
@@ -69,7 +69,7 @@ const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
  *   inside the 24 h window.
  * - Instagram: a heart only to theirs, and quotes, inside the window, never
  *   to a comment, a mention or a postback.
- * Any message is deleted for me, only in Pingo, with its file (D9). A deleted
+ * Any message is deleted for me, only in Kacto CRM, with its file (D9). A deleted
  * message offers nothing; a text or a caption can be copied.
  */
 export function messageActionsOf(

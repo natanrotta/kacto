@@ -47,7 +47,7 @@ const ART = {
 /** Each part rises in after the one before (`.es-t`, `.es-d`, `.es-a`). */
 function riseIn(delayMs: number) {
   return {
-    animation: `pingo-es-in 500ms var(--chakra-easings-out) ${delayMs}ms backwards`,
+    animation: `kacto-es-in 500ms var(--chakra-easings-out) ${delayMs}ms backwards`,
   } as const;
 }
 
@@ -105,7 +105,7 @@ function EmptyStateComponent({
           inset="6px"
           borderRadius="full"
           bgImage="radial-gradient(closest-side, {colors.brand.muted}, transparent)"
-          animation="pingo-es-breath 4.4s ease-in-out infinite"
+          animation="kacto-es-breath 4.4s ease-in-out infinite"
           {...STILL}
         />
         <Box
@@ -115,7 +115,7 @@ function EmptyStateComponent({
           borderWidth="1px"
           borderStyle="dashed"
           borderColor="border.strong"
-          animation="pingo-spin 28s linear infinite"
+          animation="kacto-spin 28s linear infinite"
           {...STILL}
         />
         <Box
@@ -125,13 +125,13 @@ function EmptyStateComponent({
           borderWidth="1px"
           borderColor="brand.emphasized"
           opacity={0}
-          animation="pingo-es-pulse 3.4s var(--chakra-easings-out) infinite"
+          animation="kacto-es-pulse 3.4s var(--chakra-easings-out) infinite"
           _motionReduce={{ animation: "none", opacity: 0.6 }}
         />
         <Box
           position="absolute"
           inset={art.inset}
-          animation="pingo-spin 10s linear infinite"
+          animation="kacto-spin 10s linear infinite"
           {...STILL}
         >
           <Box
@@ -172,7 +172,7 @@ function EmptyStateComponent({
           bgImage="linear-gradient(180deg, {colors.bg.surface}, {colors.bg.hover})"
           boxShadow="shadow.emptyTile"
           color="text.brand"
-          animation="pingo-es-float 4.4s ease-in-out infinite"
+          animation="kacto-es-float 4.4s ease-in-out infinite"
           {...STILL}
           _after={{
             content: '""',
@@ -181,7 +181,7 @@ function EmptyStateComponent({
             bgImage:
               "linear-gradient(115deg, transparent 40%, {colors.bg.shine} 50%, transparent 60%)",
             transform: "translateX(-120%)",
-            animation: "pingo-es-shine 5.5s ease-in-out infinite",
+            animation: "kacto-es-shine 5.5s ease-in-out infinite",
             pointerEvents: "none",
             _motionReduce: { animation: "none", display: "none" },
           }}

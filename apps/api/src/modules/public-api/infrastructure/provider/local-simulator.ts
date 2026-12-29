@@ -120,7 +120,7 @@ export async function simulateChat(input: Simulation) {
     if (reply)
       await appendDeviceEvent(tx, deviceId, "message.sent", {
         ...ref,
-        origin: "pingo",
+        origin: "kacto",
         outboxId: message.id,
       });
     else await appendDeviceEvent(tx, deviceId, "message.received", ref);

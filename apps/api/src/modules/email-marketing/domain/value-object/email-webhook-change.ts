@@ -1,4 +1,4 @@
-import type { EmailDeliverabilityAlertDTO } from "@pingo/shared-types";
+import type { EmailDeliverabilityAlertDTO } from "@kacto/shared-types";
 import type { EmailSuppressionReason } from "../repository/email-suppressions-repository.interface";
 
 /** A problem status of a recipient. A higher rank wins: a later event of a
@@ -53,14 +53,14 @@ export type EmailWebhookChange =
 /** The public path of the unsubscribe links; `app.ts` mounts its routes there. */
 export const EMAIL_UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 
-/** MillionSend's suppression reason that is Pingo's list too. */
+/** MillionSend's suppression reason that is Kacto CRM's list too. */
 const SUPPRESSED_BY_LIST = "recipient_suppressed";
 /** Before the kind of a bounce, in the recipient's `error`. */
 export const BOUNCE_PREFIX = "bounce_";
 /** Only a hard bounce suppresses; a transient one may deliver next time. */
 const PERMANENT_BOUNCE = "permanent";
 
-/** An event as `parseEmailWebhookPayload` reads it (or one Pingo ignores). */
+/** An event as `parseEmailWebhookPayload` reads it (or one Kacto CRM ignores). */
 export type EmailWebhookEventInput =
   | {
       type: "email.sent" | "email.delivered" | "email.complained";
@@ -126,7 +126,7 @@ function linkOf(link: string | null): string | null {
   return `${protocol}//${host}${pathname}`.slice(0, MAX_LINK_LENGTH);
 }
 
-/** What Pingo does with an event (Padrões E and F of the roadmap). */
+/** What Kacto CRM does with an event (Padrões E and F of the roadmap). */
 export function webhookChangeOf(
   event: EmailWebhookEventInput,
 ): EmailWebhookChange {

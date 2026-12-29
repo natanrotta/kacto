@@ -1,4 +1,4 @@
-import { WAITING_LIMITS, type WaitingSettings } from "@pingo/shared-types";
+import { WAITING_LIMITS, type WaitingSettings } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Device } from "@modules/devices/domain/entity/device.entity";
 import { OfficialDevice } from "@modules/devices/domain/entity/official-device.entity";

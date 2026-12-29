@@ -1,16 +1,16 @@
 /* eslint-disable no-console -- CLI script: console output is the intended UX */
 /**
  * Local seed of example messages: one of each kind the chat can show
- * (`SAMPLE_MESSAGES` in @pingo/shared-types), in a WhatsApp device of the demo
+ * (`SAMPLE_MESSAGES` in @kacto/shared-types), in a WhatsApp device of the demo
  * user called "Exemplos de mensagens", plus a group. Run it with
- * `yarn workspace @pingo/api seed:samples` after `yarn seed`.
+ * `yarn workspace @kacto/api seed:samples` after `yarn seed`.
  *
  * It only adds: a second run finds the device and changes nothing. It refuses
  * any database that is not local (see src/core/database/local-database-guard.ts).
  */
 import "dotenv/config";
 import { randomBytes, randomUUID } from "node:crypto";
-import { SAMPLE_MESSAGES } from "@pingo/shared-types";
+import { SAMPLE_MESSAGES } from "@kacto/shared-types";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { recordChatActivity } from "../src/core/database/chat-activity";

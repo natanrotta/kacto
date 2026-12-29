@@ -3,7 +3,7 @@ import { cursorList } from "@core/http/helpers/cursor-list";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
-import { type SentMessageResponseDTO } from "@pingo/shared-types";
+import { type SentMessageResponseDTO } from "@kacto/shared-types";
 import { streamDownload } from "@core/http/helpers/file-transfer";
 import {
   DeleteMessageUseCase,

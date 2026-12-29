@@ -398,7 +398,7 @@ describe("ApplyInstagramWebhookUseCase", () => {
     );
   });
 
-  it("an answer that Pingo posted is ours too", async () => {
+  it("an answer that Kacto CRM posted is ours too", async () => {
     const { execute, interactions } = setup(
       items([
         {

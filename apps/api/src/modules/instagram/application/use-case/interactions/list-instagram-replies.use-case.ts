@@ -3,7 +3,7 @@ import {
   PAGE_SIZE,
   type CursorPage,
   type InstagramReplyDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { decodeCursor } from "@shared/util/page-cursor";
 import { replyCursor } from "@modules/instagram/domain/entity/instagram-interaction.entity";
 import { DI_TOKENS } from "@core/container/tokens";

@@ -1,4 +1,4 @@
-import { FIELD_HEIGHT } from "@pingo/theme";
+import { FIELD_HEIGHT } from "@kacto/theme";
 import { memo, useId, useMemo, useRef, useState } from "react";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";

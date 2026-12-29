@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { LostReasonDTO } from "@pingo/shared-types";
+import type { LostReasonDTO } from "@kacto/shared-types";
 import type { CreateLostReasonDTO } from "@modules/pipeline/application/dto/lost-reason.dto";
 import type { ILostReasonsRepository } from "@modules/pipeline/domain/repository/lost-reasons-repository.interface";
 

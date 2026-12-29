@@ -1,4 +1,4 @@
-import type { AccountEventType, DeviceType } from "@pingo/shared-types";
+import type { AccountEventType, DeviceType } from "@kacto/shared-types";
 import type { AccountEvent } from "../entity/account-event.entity";
 
 /** How many deals went from one stage to another, with the names the stages

@@ -1,4 +1,4 @@
-import type { ContactEmailDTO } from "@pingo/shared-types";
+import type { ContactEmailDTO } from "@kacto/shared-types";
 import type {
   CreateEmailCampaignInput,
   EmailAudiencePreview,

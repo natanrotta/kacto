@@ -1,4 +1,4 @@
-import type { DeviceEventPayloads, DeviceType } from "@pingo/shared-types";
+import type { DeviceEventPayloads, DeviceType } from "@kacto/shared-types";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 
 /** When to look, and from when a message counts. Each type of device has its own
@@ -53,7 +53,7 @@ export interface WaitingChatsPage {
  * other side sent it, nobody dismissed it, and nothing of ours covers it (a
  * reaction is not a message, so it never waits):
  * - something typed on the phone covers what was sent before it;
- * - a Pingo message covers what was stored before it was ACCEPTED, not before it
+ * - a Kacto CRM message covers what was stored before it was ACCEPTED, not before it
  *   left: whoever wrote it had seen nothing newer. It counts while it waits for
  *   its turn, and stops counting if it fails or expires.
  *

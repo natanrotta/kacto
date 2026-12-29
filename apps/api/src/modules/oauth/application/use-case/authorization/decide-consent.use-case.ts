@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { OAuthConsentDecisionResponseDTO } from "@pingo/shared-types";
+import type { OAuthConsentDecisionResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import { OAUTH_CODE_TTL_MS } from "@modules/oauth/constant/oauth";

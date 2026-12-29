@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PropsWithChildren } from "react";
-import { LIVE_HEARTBEAT_MS } from "@pingo/shared-types";
+import { LIVE_HEARTBEAT_MS } from "@kacto/shared-types";
 import { openEventStream } from "@/core/http/eventStream";
 import {
   LiveEventsContext,

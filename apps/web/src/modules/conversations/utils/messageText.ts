@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { ChatMessage } from "@/modules/conversations/domain/entities/Conversation";
 
 type Translate = (key: string, options?: Record<string, string>) => string;

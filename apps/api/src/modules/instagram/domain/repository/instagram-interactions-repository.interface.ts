@@ -1,7 +1,7 @@
 import type {
   InstagramInteractionKind,
   MessageSource,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   InstagramInteraction,
   InstagramReplyProps,
@@ -131,6 +131,6 @@ export interface IInstagramInteractionsRepository {
     kind: InstagramInteractionKind,
     externalId: string,
   ): Promise<boolean>;
-  /** Whether the account itself posted this comment through Pingo. */
+  /** Whether the account itself posted this comment through Kacto CRM. */
   isOurReplyInternal(deviceId: string, commentId: string): Promise<boolean>;
 }

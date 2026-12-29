@@ -20,9 +20,9 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/session"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/session"
+	"kacto/connector/internal/wa"
 )
 
 func TestEveryPrivateRouteNeedsTheToken(t *testing.T) {

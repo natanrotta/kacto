@@ -1,4 +1,4 @@
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { WebhookEvent } from "@modules/webhooks/domain/entity/webhook-event";
 import { noTestDatabase, seedDevice, type SeededDevice } from "@test/database";

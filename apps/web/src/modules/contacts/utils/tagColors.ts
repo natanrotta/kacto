@@ -1,4 +1,4 @@
-import { TAG_COLORS, type TagColor } from "@pingo/shared-types";
+import { TAG_COLORS, type TagColor } from "@kacto/shared-types";
 
 /** The color a new tag starts with. */
 export const DEFAULT_TAG_COLOR: TagColor = "blue";

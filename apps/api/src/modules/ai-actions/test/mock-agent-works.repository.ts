@@ -1,4 +1,4 @@
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import type { AgentQueuePlan } from "@modules/ai-actions/application/service/agent-queue-planner";
 import { AgentWork } from "@modules/ai-actions/domain/entity/agent-work.entity";
 import type { IAgentQueueJobs } from "@modules/ai-actions/domain/provider/agent-queue-jobs.interface";

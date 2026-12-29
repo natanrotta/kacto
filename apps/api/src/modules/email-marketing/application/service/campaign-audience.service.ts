@@ -1,4 +1,4 @@
-import { EMAIL_CAMPAIGN_LIMITS } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_LIMITS } from "@kacto/shared-types";
 import type { EmailAudience } from "@modules/email-marketing/application/dto/email-campaign.dto";
 import type { EmailCampaignCopy } from "@modules/email-marketing/domain/entity/email-campaign.entity";
 import type { EmailTemplate } from "@modules/email-marketing/domain/entity/email-template.entity";

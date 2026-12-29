@@ -1,4 +1,4 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 

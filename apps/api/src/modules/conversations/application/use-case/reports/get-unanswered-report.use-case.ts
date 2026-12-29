@@ -4,7 +4,7 @@ import type {
   AssigneeDTO,
   AssigneeFilter,
   DeviceType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   IConversationsRepository,

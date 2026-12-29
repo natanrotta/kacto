@@ -13,9 +13,9 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"google.golang.org/protobuf/proto"
 
-	"pingo/connector/internal/crypt"
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/crypt"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 func TestAnUnknownCommandStartsNothing(t *testing.T) {

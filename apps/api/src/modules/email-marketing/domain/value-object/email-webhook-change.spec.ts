@@ -45,7 +45,7 @@ describe("webhookChangeOf", () => {
     ["https://loja.com/oferta?email=ana@x.com#top", "https://loja.com/oferta"],
     ["https://ana:segredo@loja.com:8443/a", "https://loja.com:8443/a"],
     // Signed for one person: it is none.
-    ["https://api.pingo.com/api/email/unsubscribe/v1.r.sig", null],
+    ["https://api.kacto.com/api/email/unsubscribe/v1.r.sig", null],
     ["mailto:ana@x.com", null],
     ["x", null],
     [

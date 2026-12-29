@@ -1,5 +1,5 @@
 import { chakra, Icon } from "@chakra-ui/react";
-import type { StoredContactCard, StoredContent } from "@pingo/shared-types";
+import type { StoredContactCard, StoredContent } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FiUser } from "@/design-system/foundations/icons";
 import { formatPhoneDisplay } from "@/shared/utils/phone/phone";

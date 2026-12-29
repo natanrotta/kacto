@@ -3,7 +3,7 @@ import { inject, injectable } from "tsyringe";
 import {
   AI_NOTICE_CODE_LENGTH,
   type AiNoticeSettingsDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";
 import {

@@ -1,7 +1,7 @@
 import type { TemplatePage } from "../domain/repository/email-templates-repository.interface";
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { randomUUID } from "node:crypto";
-import type { EmailFormat } from "@pingo/shared-types";
+import type { EmailFormat } from "@kacto/shared-types";
 import {
   EmailTemplate,
   type EmailTemplateProps,

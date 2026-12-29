@@ -1,8 +1,8 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
-import type { AccountEventType } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import type { AccountEventType } from "@kacto/shared-types";
 import type {
   AccountWebhook,
   AccountWebhookCreated,

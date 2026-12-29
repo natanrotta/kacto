@@ -1,4 +1,4 @@
-import type { EmailConnectionStatus } from "@pingo/shared-types";
+import type { EmailConnectionStatus } from "@kacto/shared-types";
 import type { EmailConnection } from "../entity/email-connection.entity";
 
 export interface SaveEmailConnectionData {

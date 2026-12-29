@@ -3,7 +3,7 @@ import { PrismaPasswordResetTokenRepository } from "./prisma-password-reset-toke
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase } from "@test/database";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { PrismaLoginChallenge } from "./prisma-login-challenge";
 describe.skipIf(noTestDatabase)("Login codes", () => {
   const store = new PrismaLoginChallenge();

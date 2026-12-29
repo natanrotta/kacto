@@ -1,4 +1,4 @@
-import type { EmailBodyDTO, EmailTemplateDTO } from "@pingo/shared-types";
+import type { EmailBodyDTO, EmailTemplateDTO } from "@kacto/shared-types";
 
 export type EmailTemplateProps = EmailBodyDTO & {
   id: string;

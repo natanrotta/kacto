@@ -1,4 +1,4 @@
-import type { CursorPage, InstagramReplyDTO } from "@pingo/shared-types";
+import type { CursorPage, InstagramReplyDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { InstagramRepository } from "@/modules/instagram/domain/repositories/InstagramRepository";
 import type {

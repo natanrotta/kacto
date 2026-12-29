@@ -1,4 +1,4 @@
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 
 /** One open live stream of the dashboard. */
 export interface LiveStream {

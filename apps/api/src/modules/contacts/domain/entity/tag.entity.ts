@@ -1,4 +1,4 @@
-import type { TagColor, TagDTO, TagWithCountDTO } from "@pingo/shared-types";
+import type { TagColor, TagDTO, TagWithCountDTO } from "@kacto/shared-types";
 
 export interface TagProps {
   id: string;

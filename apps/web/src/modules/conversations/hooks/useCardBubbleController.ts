@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 
-import { type DeviceType } from "@pingo/shared-types";
+import { type DeviceType } from "@kacto/shared-types";
 
 import type { BubbleQuoteData } from "@/entities/chat/BubbleQuote";
 

@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { ApiSuccessResponse } from "@pingo/shared-types";
+import type { ApiSuccessResponse } from "@kacto/shared-types";
 import type { TestWebhookResponseDTO } from "@modules/webhooks/application/dto/webhook-test.dto";
 import {
   ListDeadDeliveriesUseCase,

@@ -1,4 +1,4 @@
-import { isUserAvatarRef } from "@pingo/shared-types";
+import { isUserAvatarRef } from "@kacto/shared-types";
 
 const FILES = import.meta.glob<string>("@/assets/user-avatars/*.webp", {
   query: "?url",

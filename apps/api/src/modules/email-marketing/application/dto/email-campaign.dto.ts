@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { z } from "zod";
 import {
   EMAIL_CAMPAIGN_ACTIONS,
@@ -7,7 +7,7 @@ import {
   EMAIL_RECIPIENT_EVENT_TYPES,
   EMAIL_RECIPIENT_STATUSES,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { emailField, fromNameField } from "./email-connection.dto";
 import { ContactCampaignFilterSchema } from "@modules/contacts/application/dto/contact.dto";
 

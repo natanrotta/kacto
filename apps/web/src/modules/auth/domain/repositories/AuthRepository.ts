@@ -1,6 +1,6 @@
-import type { LoginChallengeDTO } from "@pingo/shared-types";
+import type { LoginChallengeDTO } from "@kacto/shared-types";
 import type { SignInInput } from "@/modules/auth/domain/entities/AuthUser";
-import type { VerifyLoginDTO } from "@pingo/shared-types";
+import type { VerifyLoginDTO } from "@kacto/shared-types";
 import type {
   AuthSession,
   AuthUser,
