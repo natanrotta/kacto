@@ -1,5 +1,6 @@
 import { LoadMoreButton } from "@/design-system/feedback/LoadMoreButton";
-import { forwardRef, type HTMLAttributes } from "react";
+import { MOTION, useEnterOnMount } from "@/design-system/motion";
+import { forwardRef, useRef, type HTMLAttributes } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 
 import { Virtuoso } from "react-virtuoso";
@@ -71,8 +72,11 @@ export function ChatListView(props: ChatListViewProps) {
     setSize,
   } = useChatListViewController(props);
 
+  // Virtuoso recycles rows. Reveal the list once per filter instead.
+  const root = useRef<HTMLDivElement>(null);
+  useEnterOnMount(root, { opacity: 0.55, y: 4, durationMs: MOTION.base });
   return (
-    <Flex direction="column" flex="1" minH={0}>
+    <Flex ref={root} direction="column" flex="1" minH={0}>
       <Box
         role="listbox"
         tabIndex={0}

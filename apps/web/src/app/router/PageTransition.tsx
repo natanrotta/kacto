@@ -1,14 +1,18 @@
-import { useReducedMotion } from "@/design-system/motion";
 import { useLayoutEffect, useRef } from "react";
 import { Flex } from "@chakra-ui/react";
 import { useLocation, useOutlet } from "react-router-dom";
-import { MOTION, cancelAll, playEnter } from "@/design-system/motion";
+import {
+  EASE,
+  MOTION,
+  cancelAll,
+  playComposite,
+  useReducedMotion,
+} from "@/design-system/motion";
 
 /**
- * The page under the shell, keyed by pathname: a new page replaces the old one
- * at once and rises 6px into place (220ms, on the compositor), while its header
- * plays its own entrance (`PageHeader`). `pageOf` names one page for the
- * pathnames that swap in place, without an entrance.
+ * Keep cached pages readable from the first frame. Moving the entire page
+ * would also move sticky headers and skew measurements of the board and
+ * virtual lists. The individual sections own their travel.
  *
  * The shell's scroll root outlives the routes, so it goes back to the top with
  * each new page. The box is a flex column that grows, so a page can fill the
@@ -36,7 +40,15 @@ export function PageTransition({
     if (!root) return;
     const animations = reduced
       ? []
-      : playEnter(root, { y: 6, durationMs: MOTION.base });
+      : playComposite(
+          root,
+          { opacity: 0.65 },
+          { opacity: 1 },
+          {
+            durationMs: MOTION.fast,
+            easing: EASE.soft,
+          },
+        );
     return () => cancelAll(animations);
   }, [page, reduced]);
 

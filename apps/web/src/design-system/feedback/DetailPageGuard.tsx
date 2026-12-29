@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "./DelayedSkeleton";
 import { Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,11 @@ export function DetailPageGuard({
 }: DetailPageGuardProps) {
   const { t } = useTranslation("common");
   if (isLoading) {
-    return <DetailPageSkeleton variant={skeletonVariant} />;
+    return (
+      <DelayedSkeleton>
+        <DetailPageSkeleton variant={skeletonVariant} />
+      </DelayedSkeleton>
+    );
   }
 
   if (error) {

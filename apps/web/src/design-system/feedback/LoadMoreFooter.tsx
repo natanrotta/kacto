@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "./DelayedSkeleton";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { useInfiniteScroll } from "./useInfiniteScroll";
@@ -38,9 +39,18 @@ export const LoadMoreFooter = memo(function LoadMoreFooter({
   }
 
   return (
-    <Flex ref={ref} justify="center" py="3" data-cy="contacts-load-more">
+    <Flex
+      ref={ref}
+      justify="center"
+      align="center"
+      minH="50px"
+      py="3"
+      data-cy="contacts-load-more"
+    >
       {isLoading ? (
-        <LoadingIndicator size="sm" muted />
+        <DelayedSkeleton>
+          <LoadingIndicator size="sm" muted />
+        </DelayedSkeleton>
       ) : (
         <LoadMoreButton
           variant="ghost"

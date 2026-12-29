@@ -43,6 +43,12 @@ export const MetricCard = memo(function MetricCard({
       borderRadius="2xl"
       minW={0}
       focusRing="outside"
+      _motionSafe={{
+        transition:
+          "transform var(--chakra-durations-fast) var(--chakra-easings-soft)",
+        _hover: { transform: "translateY(-2px)" },
+        _active: { transform: "scale(0.99)" },
+      }}
     >
       <Panel
         p={{ base: 4, lg: 5, "2xl": 6 }}

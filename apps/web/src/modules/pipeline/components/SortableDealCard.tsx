@@ -1,6 +1,7 @@
 import { type KeyboardEvent, memo, type MouseEvent, useCallback, useLayoutEffect, useRef } from "react";
 import { Box } from "@chakra-ui/react";
 import { useSortable } from "@dnd-kit/sortable";
+import { MOTION, prefersReducedMotion } from "@/design-system/motion";
 import { gsap } from "@/design-system/motion/runtime/gsapRuntime";
 import type { DealCard } from "@/modules/pipeline/domain/entities/Pipeline";
 import { type DealActions, DealCardView } from "./DealCardView";
@@ -54,7 +55,7 @@ export const SortableDealCard = memo(function SortableDealCard({
       height: 0,
       opacity: 0,
       marginBottom: -GAP_PX,
-      duration: 0.22,
+      duration: prefersReducedMotion() ? 0 : MOTION.base / 1000,
       ease: "power2.inOut",
     });
     return () => {
@@ -76,6 +77,10 @@ export const SortableDealCard = memo(function SortableDealCard({
     if (!element || !hasLanded || !landing) return;
     isFolded.current = false;
     gsap.set(element, { clearProps: "height,opacity,marginBottom,transform" });
+    if (prefersReducedMotion()) {
+      onLanded(deal.id);
+      return;
+    }
     const box = element.getBoundingClientRect();
     gsap.fromTo(
       element,
@@ -91,7 +96,7 @@ export const SortableDealCard = memo(function SortableDealCard({
         y: 0,
         rotate: 0,
         scale: 1,
-        duration: 0.45,
+        duration: MOTION.enter / 1000,
         ease: "power3.out",
         clearProps: "transform,zIndex",
       },

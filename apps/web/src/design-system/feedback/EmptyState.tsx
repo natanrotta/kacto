@@ -1,3 +1,4 @@
+import { MOTION } from "@/design-system/motion";
 import { memo } from "react";
 import { Box, Button, Flex, Icon, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -47,7 +48,7 @@ const ART = {
 /** Each part rises in after the one before (`.es-t`, `.es-d`, `.es-a`). */
 function riseIn(delayMs: number) {
   return {
-    animation: `kacto-es-in 500ms var(--chakra-easings-out) ${delayMs}ms backwards`,
+    animation: `kacto-es-in ${MOTION.base}ms var(--chakra-easings-out) ${delayMs}ms backwards`,
   } as const;
 }
 
@@ -194,7 +195,7 @@ function EmptyStateComponent({
       <Text
         textStyle={compact ? "label" : "title"}
         color={compact ? "text.muted" : "text.primary"}
-        {...riseIn(60)}
+        {...riseIn(2 * MOTION.stagger)}
         {...STILL}
       >
         {title}
@@ -206,7 +207,7 @@ function EmptyStateComponent({
           maxW="340px"
           mt="1.5"
           lineHeight="1.55"
-          {...riseIn(120)}
+          {...riseIn(4 * MOTION.stagger)}
           {...STILL}
         >
           {description}
@@ -219,7 +220,7 @@ function EmptyStateComponent({
           wrap="wrap"
           gap={2}
           mt={isSmall ? 3 : "4.5"}
-          {...riseIn(180)}
+          {...riseIn(6 * MOTION.stagger)}
           {...STILL}
         >
           {/* A filter that matched nothing (`sm`) gets the small outline action

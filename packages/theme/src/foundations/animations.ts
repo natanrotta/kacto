@@ -76,6 +76,10 @@ export const keyframes = defineKeyframes({
     from: { transform: "translateX(0)" },
     to: { transform: "translateX(100%)" },
   },
+  "kacto-progress": {
+    from: { transform: "translateX(-100%)" },
+    to: { transform: "translateX(280%)" },
+  },
   "kacto-fade-in": {
     from: { opacity: 0 },
     to: { opacity: 1 },

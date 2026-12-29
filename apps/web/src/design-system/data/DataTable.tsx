@@ -36,7 +36,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     minWidth,
     t,
     viewport,
-    setViewport,
+    attach,
     scroller,
     focused,
     windowed,
@@ -163,7 +163,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   );
   return (
     <Box
-      ref={setViewport}
+      ref={attach}
       maxH={windowed ? "75dvh" : undefined}
       aria-rowcount={windowed ? items.length + 1 + (footer ? 1 : 0) : undefined}
       role="table"

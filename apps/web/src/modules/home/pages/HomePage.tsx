@@ -1,3 +1,6 @@
+import { useRef } from "react";
+import { MOTION, refreshFeedback, useCascade } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import {
   Box,
   Button,
@@ -68,6 +71,13 @@ export function HomePage() {
     hasFilters,
   } = useHomePageController();
 
+  const sections = useRef<HTMLDivElement>(null);
+  const ready = !!data && hasContent;
+  useCascade(sections, ready, (root) => (ready ? root.children : []), {
+    y: 6,
+    opacity: 0.45,
+  });
+
   return (
     <>
       <PageHeader
@@ -117,7 +127,17 @@ export function HomePage() {
               disabled={isFetching}
               onClick={refresh}
             >
-              <FiRefreshCw />
+              <Box
+                as="span"
+                display="inline-flex"
+                _motionSafe={{
+                  animation: isFetching
+                    ? `kacto-spin 1s linear ${MOTION.pendingDelay}ms infinite`
+                    : undefined,
+                }}
+              >
+                <FiRefreshCw />
+              </Box>
             </IconButton>
           </>
         }
@@ -129,8 +149,9 @@ export function HomePage() {
         pt={{ xl: 2 }}
         gap={{ base: 4, md: 5, xl: 6 }}
         data-cy="home"
+        ref={sections}
+        {...refreshFeedback(overview.isPlaceholderData)}
         aria-busy={isFetching}
-        opacity={overview.isPlaceholderData ? 0.6 : 1}
       >
         {error && (
           <RetryNotice
@@ -147,10 +168,12 @@ export function HomePage() {
           </Button>
         )}
         {(overview.isPending || (data && !hasContent && waitingForCounts)) && (
-          <>
-            <Skeleton h="150px" borderRadius="2xl" />
-            <Skeleton h="368px" borderRadius="2xl" />
-          </>
+          <DelayedSkeleton>
+            <Stack gap={5}>
+              <Skeleton h="150px" borderRadius="2xl" />
+              <Skeleton h="368px" borderRadius="2xl" />
+            </Stack>
+          </DelayedSkeleton>
         )}
         {data && (
           <>

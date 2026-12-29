@@ -26,6 +26,7 @@ export {
   type EnterOptions,
   type Frame,
 } from "./presets/composite";
+export { refreshFeedback } from "./presets/refresh";
 export { useReducedMotion } from "./hooks/useReducedMotion";
 export {
   originOf,

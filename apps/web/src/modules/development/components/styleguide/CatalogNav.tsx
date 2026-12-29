@@ -1,7 +1,8 @@
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { useGuideGroup } from "@/modules/development/hooks/useGuideGroup";
 import { memo, useCallback, useRef, useState, type RefObject } from "react";
-import { Box, Flex, Icon, Image, Kbd, Text, chakra } from "@chakra-ui/react";
+import { BrandMark } from "@/design-system/media/BrandMark";
+import { Box, Flex, Icon, Kbd, Text, chakra } from "@chakra-ui/react";
 import { Link, useNavigate } from "react-router-dom";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
@@ -167,7 +168,7 @@ export function CatalogNav({ active, inputRef, onSelect }: SidebarProps) {
       <Flex align="center" px={5} h={20} flexShrink={0}>
         <Flex asChild gap={3} align="center" borderRadius="md">
           <Link to={ROUTE_PATHS.home} aria-label={t("back")} title={t("back")}>
-            <Image src="/kacto-icon.svg" alt="" boxSize={9} />
+            <BrandMark decorative />
             <Box>
               <Text fontSize="lg" fontWeight="semibold">
                 Kacto CRM

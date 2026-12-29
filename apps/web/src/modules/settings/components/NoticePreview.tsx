@@ -1,3 +1,4 @@
+import { refreshFeedback } from "@/design-system/motion";
 import { Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
 
 import { ChatBubble } from "@/entities/chat/ChatBubble";
@@ -113,7 +114,7 @@ export function NoticePreview(props: NoticePreviewProps) {
               {preview.error instanceof Error ? preview.error.message : null}
             </Notice>
           ) : preview.data ? (
-            <Stack gap="3" opacity={preview.isPlaceholderData ? 0.6 : 1}>
+            <Stack gap="3" {...refreshFeedback(preview.isPlaceholderData)}>
               <ChatBubble
                 message={bubbleOf(preview.data.text, false, sentAt)}
                 compact

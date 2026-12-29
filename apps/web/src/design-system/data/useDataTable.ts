@@ -1,7 +1,9 @@
+import { useCascade } from "@/design-system/motion";
 import { useTableFocus } from "./useTableFocus";
 import {
   useCallback,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
@@ -86,6 +88,28 @@ export function useDataTable<Row>({
   const { t } = useTranslation("common");
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const windowed = virtualize && rows.length > 100;
+  // Only Virtuoso needs a second render with its scroll parent. A plain
+  // table can paint once and keep the DOM reference out of React state.
+  const root = useRef<HTMLDivElement>(null);
+  const attach = useCallback(
+    (node: HTMLDivElement | null) => {
+      root.current = node;
+      if (windowed) setViewport(node);
+    },
+    [windowed],
+  );
+  // Pagination, selection and live edits keep their rows still. Never animate
+  // recycled rows, including when a growing table switches to Virtuoso.
+  const reveal = !windowed && rows.length > 0;
+  useCascade(
+    root,
+    reveal,
+    (table) => (reveal ? table.querySelectorAll("[data-row-id]") : []),
+    {
+      opacity: 0.5,
+      y: 4,
+    },
+  );
   type Entry =
     | { kind: "header"; group: DataTableGroup<Row> }
     | { kind: "row"; row: Row; label?: string };
@@ -107,7 +131,13 @@ export function useDataTable<Row>({
         : rows.findIndex((r) => getRowId(r) === id),
     [windowed, items, rows, getRowId],
   );
-  const { scroller, focused } = useTableFocus(viewport, windowed, indexOf);
+  // Restore focus only once Virtuoso has mounted and can scroll to a row
+  // that is not in the initial window.
+  const { scroller, focused } = useTableFocus(
+    root,
+    windowed && viewport !== null,
+    indexOf,
+  );
   const template = [
     ...columns.map((column) => column.width ?? "minmax(0, 1fr)"),
     ...(renderRowActions ? [actionsWidth] : []),
@@ -145,7 +175,7 @@ export function useDataTable<Row>({
     minWidth,
     t,
     viewport,
-    setViewport,
+    attach,
     scroller,
     focused,
     windowed,

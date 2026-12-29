@@ -55,6 +55,13 @@ describe("CustomFieldInput", () => {
     vi.restoreAllMocks();
   });
 
+  it("loads the rich editor in place and preserves the saved text", async () => {
+    const { onChange } = setup("RICH_TEXT", "<p>Registro anterior</p>");
+    const field = await screen.findByRole("textbox", { name: "Campo" });
+    expect(field).toHaveTextContent("Registro anterior");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["TEXT", "Digite aqui…"],
     ["NUMBER", "Digite um número…"],
