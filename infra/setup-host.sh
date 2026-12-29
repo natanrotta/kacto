@@ -194,7 +194,7 @@ create_secrets() {
 
   touch "$INFRA/app/.env"
   set_env "$INFRA/app/.env" API_DOMAIN "$API_DOMAIN"
-  # Sem segredo: só o domínio e as imagens no ar. O runner do Actions precisa ler.
+  # Sem segredo: só o domínio e as imagens no ar.
   chmod 644 "$INFRA/app/.env"
   umask 022
 }

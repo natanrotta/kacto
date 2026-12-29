@@ -48,7 +48,6 @@ import {
   IContentCipher,
   IDatabaseStatusProvider,
   INodeExporterMetricsProvider,
-  ICiProvider,
 } from "@shared/provider";
 import { AesGcmContentCipher } from "@core/provider/cipher/aes-gcm-content-cipher";
 import { IWhatsAppGateway } from "@modules/devices/domain/provider/whatsapp-gateway.interface";
@@ -64,7 +63,6 @@ import {
 import { PgBossJobQueue } from "@core/provider/queue";
 import { PrismaDatabaseStatusProvider } from "@core/database/prisma/prisma-database-status-provider";
 import { NodeExporterMetricsProvider } from "@core/provider/metrics/node-exporter-metrics.provider";
-import { GitHubActionsCiProvider } from "@core/provider/ci/github-actions-ci.provider";
 import { PinoLoggerProvider } from "@core/provider/logger/pino-logger-provider";
 
 // ── Modules ──
@@ -107,10 +105,6 @@ container.registerSingleton<IDatabaseStatusProvider>(
 container.registerSingleton<INodeExporterMetricsProvider>(
   DI_TOKENS.NodeExporterMetricsProvider,
   NodeExporterMetricsProvider,
-);
-container.registerSingleton<ICiProvider>(
-  DI_TOKENS.CiProvider,
-  GitHubActionsCiProvider,
 );
 container.registerSingleton<IHashProvider>(
   DI_TOKENS.HashProvider,

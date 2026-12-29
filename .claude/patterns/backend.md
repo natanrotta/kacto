@@ -461,7 +461,7 @@ Before creating anything new, check this table.
 | `LoggerProvider` | `ILoggerProvider` | `core/provider/logger` (Pino) | Structured logging; every line is also a Bugsnag breadcrumb |
 | `MailProvider` | `IMailProvider` | `core/provider/mail` (Resend, or the console without `RESEND_API_KEY`) | Transactional e-mail |
 | `SecretCipher` | `IContentCipher` | `core/provider/cipher` (AES-256-GCM) | Seals the receivers' webhook secrets, each bound to its device and hook, and fingerprints the sends (`request_hash`). Message content is **not** encrypted |
-| `DatabaseStatusProvider` / `NodeExporterMetricsProvider` / `CiProvider` | `I*Provider` | Postgres probe / node_exporter / GitHub Actions | Status data (registered, no route serves them yet) |
+| `DatabaseStatusProvider` / `NodeExporterMetricsProvider` | `I*Provider` | Postgres probe / node_exporter | Status data (registered, no route serves them yet) |
 | `WhatsAppGateway` | `IWhatsAppGateway` (`modules/devices/domain/provider`) | `ConnectorWhatsAppGateway` or `DisabledWhatsAppGateway` (by `WHATSAPP_ENABLED`) | What needs the live connection |
 | `WebhookSender` | port in `modules/webhooks/domain/provider` | `HttpWebhookSender` | One signed attempt (HMAC-SHA256). Retries belong to `webhook_delivery` in Postgres |
 | `AppConfig` | `AppConfig` (`shared/provider/app-config.interface.ts`) | the parsed env | Config for application code |

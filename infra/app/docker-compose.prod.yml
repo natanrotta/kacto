@@ -1,7 +1,7 @@
 # infra/app/docker-compose.prod.yml — API + conector do WhatsApp
 # (em /opt/pingo/app/infra/app)
 #
-# Roda as imagens do GHCR geradas pelo `yarn make-tag`. Quem faz o cutover é o
+# Roda as imagens locais geradas pelo `yarn make-tag`. Quem faz o cutover é o
 # `yarn deploy` / `yarn rollback`, por SSH, e ele também envia ESTE arquivo, como
 # está no tag que sobe: editar à mão no servidor não dura. Ver DEPLOY.md.
 #
@@ -29,10 +29,11 @@ name: pingo-app
 
 services:
   api:
-    # ghcr.io/<owner>/pingo-api:vX.Y, SEM default: um `up -d` solto com uma
+    # pingo-api:vX.Y-<sha>, SEM default: um `up -d` solto com uma
     # :latest antiga rodaria outra história de migrations. O deploy exporta a
     # variável e, depois do cutover, grava a versão no .env ao lado.
     image: ${API_IMAGE:?set API_IMAGE to your published API image}
+    pull_policy: never
     container_name: pingo-api
     restart: unless-stopped
     env_file:
@@ -57,10 +58,11 @@ services:
         max-file: "3"
 
   connector:
-    # ghcr.io/<owner>/pingo-connector:vX.Y, exportado só quando o conector vai ser
+    # pingo-connector:vX.Y-<sha>, exportado só quando o conector vai ser
     # trocado; depois, o .env ao lado guarda a versão que está no ar. O padrão
     # existe para os comandos da API funcionarem antes disso: nunca é baixado.
     image: ${CONNECTOR_IMAGE:-pingo-connector:not-set}
+    pull_policy: never
     container_name: pingo-connector
     restart: unless-stopped
     env_file:

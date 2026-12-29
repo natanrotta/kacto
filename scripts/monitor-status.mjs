@@ -264,8 +264,8 @@ async function main() {
     const ln = verNum(localLatest);
     let drift = "";
     if (rn !== null && ln !== null) {
-      if (rn >= ln) drift = c.dim(" · última publicada");
-      else drift = c.yellow(` · desatualizada (última: ${localLatest})`);
+      if (rn >= ln) drift = c.dim(" · última gerada");
+      else drift = c.yellow(` · versão gerada mais recente: ${localLatest}`);
     }
     row("versão", `${c.cyan(running)}${drift}`);
     row("estável", c.green("sim"));

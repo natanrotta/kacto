@@ -21,7 +21,7 @@ apps/api/
     │   ├── container/          # tsyringe DI container + DI_TOKENS
     │   ├── database/           # Prisma client, error mapper, DB status
     │   ├── http/               # Express app, routes, middlewares, logger
-    │   ├── provider/           # cache, ci, cipher, hash, jwt, logger, mail, metrics, queue (pg-boss), storage
+    │   ├── provider/           # cache, cipher, hash, jwt, logger, mail, metrics, queue (pg-boss), storage
     │   └── service/            # error-reporter, lifecycle (graceful shutdown), background (starts the pg-boss jobs of the modules, and the daily tasks)
     ├── shared/                 # pure kernel: errors, i18n, DTOs, provider ports, utils
     ├── test/                   # cross-cutting test kit (mocks, factories)
@@ -55,7 +55,7 @@ The routes are read from the code: each module mounts its own router, and `src/c
 
 ```
 GET  /healthz                        liveness — plain "ok", no DB
-GET  /api/health                     { ok, version, uptimeSeconds, gateway? } — version stamped by CI
+GET  /api/health                     { ok, version, uptimeSeconds, gateway? } — version stamped by the local build
 
 /api/auth, /api/dev, /api/account    session, profile, local quick login, API tokens
 /api/devices, /api/official, /api/instagram   the devices of each type, their webhooks, templates, comments

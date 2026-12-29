@@ -19,7 +19,7 @@ Authoritative source for Playwright end-to-end tests in this project. Specialist
 | API client (test) | `fetch`-based, authenticated as the seed user | `apps/web/e2e/fixtures/api-client.ts` |
 | Reports | HTML reporter, trace `on-first-retry`, screenshot `only-on-failure`, all under `apps/web/.playwright/` (gitignored) | `playwright.config.ts` |
 | Retries | 2 (`E2E_RETRIES=0` while writing a spec, so a flake shows at once) | `playwright.config.ts` |
-| CI | the `e2e-web` job runs `yarn test:e2e` on every PR and uploads the HTML report | `.github/workflows/ci.yml` |
+| Local releases | `yarn make-tag` and `yarn release:check` run Chromium locally | `scripts/lib/release-tests.mjs` |
 | i18n | `pt-BR` (default), `en`, `es` — assertions match both pt-BR **and** en | `apps/web/src/shared/i18n/locales/` |
 
 **Single worker by design** — `playwright.config.ts` sets `workers: 1` and `fullyParallel: false`. Tests share `e2e/.auth/user.json` storage state and the same backend account. Do not flip this on a per-module basis — design tests assuming a serial execution model.

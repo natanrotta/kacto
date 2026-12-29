@@ -11,6 +11,7 @@ import { createWriteStream, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stdout } from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
 import { c, log } from "./deploy-cli.mjs";
 
 const SPIN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -27,7 +28,19 @@ export const fmtDuration = (ms) => {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`;
 };
 
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export { sleep };
+
+/** Impede o Mac de dormir por inatividade enquanto as etapas rodam (a tampa fechada ainda dorme). */
+export function keepAwake(platform = process.platform) {
+  if (platform !== "darwin") return () => {};
+  // -w: se este processo morrer sem limpar, o caffeinate sai junto.
+  const child = spawn("caffeinate", ["-i", "-w", String(process.pid)], {
+    stdio: "ignore",
+  });
+  child.on("error", () => {});
+  child.unref();
+  return () => child.kill();
+}
 
 /** Arquivo de log da execução (fora do repo, por rodada). */
 export function createRunLog(name) {
@@ -35,7 +48,10 @@ export function createRunLog(name) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const path = join(dir, `${name}-${stamp}.log`);
-  return { path, stream: createWriteStream(path, { flags: "a", mode: 0o600 }) };
+  return {
+    path,
+    stream: createWriteStream(path, { flags: "wx", mode: 0o600 }),
+  };
 }
 
 /**
@@ -50,15 +66,17 @@ export async function runSteps(steps, { logFile }) {
   const total = steps.length;
   const width = String(total).length;
   const children = new Set();
-  let interrupted = false;
+  const controller = new AbortController();
+  const { signal } = controller;
 
   // Ctrl-C: o SIGINT chega também nos filhos (mesmo grupo de processo); não
   // saímos na hora para os `finally` das etapas limparem shadow DB/smoke.
   const onSigint = () => {
-    interrupted = true;
+    controller.abort();
     for (const child of children) child.kill("SIGINT");
   };
   process.on("SIGINT", onSigint);
+  const allowSleep = keepAwake();
 
   const write = (text) => logFile.stream.write(text);
 
@@ -71,9 +89,11 @@ export async function runSteps(steps, { logFile }) {
         write(text);
         out = (out + text).slice(-MAX_KEPT);
       };
+      const env = { ...(opts.env ?? process.env), TURBO_CACHE: "local:rw" };
+      if (cmd !== "wrangler" || args.includes("--dry-run")) delete env.CLOUDFLARE_API_TOKEN;
       const child = spawn(cmd, args, {
         cwd: opts.cwd,
-        env: opts.env ?? process.env,
+        env,
         stdio: [opts.input == null ? "ignore" : "pipe", "pipe", "pipe"],
       });
       children.add(child);
@@ -92,6 +112,7 @@ export async function runSteps(steps, { logFile }) {
 
   let lastOut = "";
   const ctx = {
+    signal,
     run: async (cmd, args, opts) => {
       const res = await run(cmd, args, opts);
       lastOut = res.out;
@@ -132,11 +153,11 @@ export async function runSteps(steps, { logFile }) {
       let detail;
       let failure = null;
       try {
-        if (interrupted) throw new StepFailure("Interrompido (Ctrl-C).");
+        if (signal.aborted) throw new StepFailure("Interrompido (Ctrl-C).");
         detail = await step.run(ctx);
-        if (interrupted) failure = new StepFailure("Interrompido (Ctrl-C).");
+        if (signal.aborted) failure = new StepFailure("Interrompido (Ctrl-C).");
       } catch (error) {
-        failure = interrupted ? new StepFailure("Interrompido (Ctrl-C).") : error;
+        failure = signal.aborted ? new StepFailure("Interrompido (Ctrl-C).") : error;
       } finally {
         if (timer) clearInterval(timer);
         clear();
@@ -154,7 +175,7 @@ export async function runSteps(steps, { logFile }) {
           ? failure.message
           : `Erro inesperado: ${failure?.message ?? failure}`;
       write(`FALHOU: ${reason}\n`);
-      if (step.optional && !interrupted) {
+      if (step.optional && !signal.aborted) {
         log(`  ${c.yellow("!")} ${label} ${took}`);
         log(`      ${c.yellow(reason)}`);
         continue;
@@ -199,6 +220,7 @@ export async function runSteps(steps, { logFile }) {
     log(c.dim(`${total} etapas em ${fmtDuration(Date.now() - started)} · log: ${logFile.path}`));
     return true;
   } finally {
+    allowSleep();
     process.removeListener("SIGINT", onSigint);
     await new Promise((r) => logFile.stream.end(r));
   }

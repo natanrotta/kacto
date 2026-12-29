@@ -58,7 +58,10 @@ test("finds an example, edits it, compares themes and reads actual module usage 
     main.getByRole("button", { name: "Copiar código" }),
   ).toBeVisible();
   await expect(main.locator("pre")).toContainText("buttonRecipe");
-  await page.getByRole("link", { name: "Voltar ao Pingo" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Voltar ao Pingo" })
+    .click();
   await expect(page).toHaveURL("/");
 });
 
@@ -162,7 +165,9 @@ test("uses the full guide panel with the same gutters as the toolbar", async ({
 test("returns to the app from the guide logo and the mobile brand text", async ({
   page,
 }) => {
-  const brand = page.getByRole("link", { name: "Pingo Style guide" });
+  const brand = page
+    .getByRole("link", { name: "Voltar ao Pingo" })
+    .filter({ hasText: "Style guide" });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/dev/styleguide/fundamentos/colors");
   await brand.locator("img").click();

@@ -1,0 +1,148 @@
+import { createHash } from "node:crypto";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  createReadStream,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { git, remoteRefs, releases } from "./release-candidate.mjs";
+
+export function hashDirectory(root) {
+  const hash = createHash("sha256");
+  if (!lstatSync(root).isDirectory()) throw new Error("Artefato inválido");
+  for (const path of readdirSync(root, { recursive: true }).sort()) {
+    const file = join(root, path);
+    const stat = lstatSync(file);
+    if (stat.isDirectory()) continue;
+    if (!stat.isFile() || path.endsWith(".map") || path.includes(".env"))
+      throw new Error("Arquivo impróprio para publicação: " + path);
+    hash.update(JSON.stringify([path, stat.size])).update(readFileSync(file));
+  }
+  return hash.digest("hex");
+}
+
+export const imagesFor = (target, sha) => ({
+  api: "pingo-api:" + target + "-" + sha,
+  connector: "pingo-connector:" + target + "-" + sha,
+});
+
+export function validateWeb(root, sha, target) {
+  const version = JSON.parse(readFileSync(join(root, "version.json"), "utf8"));
+  if (
+    !existsSync(join(root, "index.html")) ||
+    version.commit !== sha ||
+    version.branch !== "release/" + target
+  )
+    throw new Error("Web sem identificação correta.");
+  return hashDirectory(root);
+}
+
+export async function checksum(path) {
+  if (!lstatSync(path).isFile()) throw new Error("Arquivo de release inválido.");
+  const hash = createHash("sha256");
+  for await (const data of createReadStream(path)) hash.update(data);
+  return hash.digest("hex");
+}
+
+export async function captureAssets(
+  ctx,
+  { target, sha, base, source, hotfix, skipTests, reports }
+) {
+  const folder = join(releases(), target);
+  mkdirSync(folder, { mode: 0o700 });
+  try {
+    const web = join(folder, "apps/web/dist");
+    cpSync("apps/web/dist", web, { recursive: true });
+    cpSync("wrangler.jsonc", join(folder, "wrangler.jsonc"));
+    const assets = {
+      web: validateWeb(web, sha, target),
+      config: await checksum(join(folder, "wrangler.jsonc")),
+    };
+    for (const [name, image] of Object.entries(imagesFor(target, sha))) {
+      const file = join(folder, name + ".tar.gz");
+      await ctx.must("Falha ao salvar " + name, "bash", [
+        "-o",
+        "pipefail",
+        "-c",
+        'docker save "$1" | gzip -1 > "$2"',
+        "save",
+        image,
+        file,
+      ]);
+      assets[name] = await checksum(file);
+    }
+    cpSync(join(reports, "results.json"), join(folder, "results.json"));
+    assets.results = await checksum(join(folder, "results.json"));
+    const manifest = {
+      schema: 1,
+      target,
+      sha,
+      base,
+      source,
+      hotfix,
+      testsSkipped: skipTests,
+      assets,
+    };
+    writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest) + "\n", { mode: 0o600 });
+    return manifest;
+  } catch (error) {
+    rmSync(folder, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export async function verifyManifest(m, target, refs, folder) {
+  if (
+    m.schema !== 1 ||
+    m.target !== target ||
+    !/^[a-f0-9]{40}$/.test(m.sha) ||
+    refs.release !== m.sha ||
+    refs.commit !== m.sha ||
+    (m.testsSkipped && !m.hotfix)
+  )
+    throw new Error("Branch, tag ou manifesto de release divergente.");
+  if (
+    JSON.stringify(JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"))) !==
+    JSON.stringify(m)
+  )
+    throw new Error("Manifesto local divergente.");
+  const web = validateWeb(join(folder, "apps/web/dist"), m.sha, target);
+  if (web !== m.assets.web) throw new Error("Web divergente.");
+  for (const [key, path] of Object.entries({
+    config: "wrangler.jsonc",
+    api: "api.tar.gz",
+    connector: "connector.tar.gz",
+    results: "results.json",
+  })) {
+    if ((await checksum(join(folder, path))) !== m.assets[key])
+      throw new Error("Artefato divergente: " + key);
+  }
+  const results = JSON.parse(readFileSync(join(folder, "results.json"), "utf8"));
+  if (results.sha !== m.sha || results.testsSkipped !== m.testsSkipped || !results.passed)
+    throw new Error("Relatório de testes divergente.");
+}
+
+export async function loadApproved(target) {
+  const refs = remoteRefs(target);
+  const ref = "refs/tags/" + target;
+  if (!refs.tag || git("rev-parse", ref) !== refs.tag)
+    throw new Error("Tag local diferente da remota.");
+  if (!refs.commit || !refs.release)
+    throw new Error("Tag legada ou incompleta. Consulte DEPLOY.md.");
+  const m = JSON.parse(git("for-each-ref", "--format=%(contents)", ref));
+  await verifyManifest(m, target, refs, join(releases(), target));
+  const rollback = refs.main !== m.sha && git("merge-base", refs.main, m.sha) === m.sha;
+  if (
+    !rollback &&
+    refs.main !== m.sha &&
+    (refs.main !== m.base || git("merge-base", refs.main, m.sha) !== refs.main)
+  )
+    throw new Error("A main mudou. Gere outra candidata.");
+  return { ...m, tagId: refs.tag, previous: refs.main, rollback };
+}

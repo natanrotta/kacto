@@ -20,7 +20,6 @@ infra/
   app/docker-compose.caddy.yml     Caddy (80/443, host network)
   app/Caddyfile                    <API_DOMAIN> → localhost:3333 (origin cert · body untouched · no buffering)
   app/.env                         server only, no secret: API_DOMAIN and the images that are live
-  app/setup-github-runner.sh       optional deploy runner, only for `yarn deploy:actions` (`make runner-setup`)
   data/docker-compose.data.yml     Postgres 15 + Redis (cache and rate limits) + node-exporter
   data/secrets/ + data/.env        server only: the passwords of Postgres and of Redis
   backup/                          encrypted dump → R2, GFS promotion, retention check, restore drill, installer
@@ -33,9 +32,9 @@ infra/
 ## Day-to-day operations
 
 ```bash
-yarn make-tag          # build vX.Y (tests + boot-smoke → GHCR + git tag; nothing builds on push)
+yarn make-tag          # local archives, annotated tag and release/vX.Y
 yarn deploy            # ship a version (pick among the 3 most recent / latest) and verify
-yarn rollback          # re-ship a previous version (images stay in GHCR, no rebuild)
+yarn rollback          # restore a compatible local release
 yarn monitor-status    # Backend · Banco · App · Site on one screen
 
 make host-setup        # prepare the server, or apply a change made to infra/ (safe to repeat)
@@ -193,7 +192,6 @@ replacement or a deletion is best-effort. An outage can leave orphaned objects t
 
 ## Operator decisions / secrets
 
-- **Production branch:** `main` — `yarn make-tag` only builds what is published there (`DEPLOY_REF` overrides).
-- **GitHub:** only for the `:actions` commands, the repository **variable** `API_URL` (external verification). No secret beyond the automatic `GITHUB_TOKEN` (GHCR push in `build-api.yml`, pull in `deploy-api.yml` — logged out at the end of every job).
+- **Production branch**. The [local deploy CLI](../DEPLOY.md) advances `main` after verifying the API and Worker. Generate candidates from `develop` and urgent fixes from `hotfix/*` based on `origin/main`.
 - **Server secrets:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/`, `infra/data/.env`, `/etc/pingo/backup.env` and `/etc/caddy/certs/`. None of them is ever committed.
 - **PITR (tier 2):** deferred — enable when the data justifies it.
