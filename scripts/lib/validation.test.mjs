@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { watchHealth } from "./processes.mts";
+import { terminateGroup, watchHealth } from "./processes.mts";
 import { classify, closure, reverseGraph } from "./impact.mjs";
 import { browserSummary, vitestSummary } from "./test-results.mjs";
 import { receipts, reuse, result, TTL, verifyUsed, stable } from "./evidence.mjs";
@@ -258,4 +258,138 @@ test("diff covers committed, indexed, unstaged, renamed and untracked files", as
   } finally {
     process.chdir(cwd);
   }
+});
+
+test("named re-exports isolate unrelated consumers, while a barrel edit reaches both", () => {
+  const root = "apps/web/src/modules/pipeline/";
+  const files = new Map([
+    [root + "page.ts", ""],
+    [root + "query.ts", ""],
+    [root + "index.ts", 'export {Page} from "./page"; export {list as query} from "./query";'],
+    [root + "a.ts", 'import {Page as Board} from "@/modules/pipeline";'],
+    [root + "b.ts", 'import {query} from "@/modules/pipeline";'],
+    [root + "all.ts", 'import * as api from "@/modules/pipeline";'],
+  ]);
+  const graph = reverseGraph(files);
+  const consumers = (name) =>
+    closure([root + name + ".ts"], graph).map((f) => f.slice(root.length));
+  assert.deepEqual(consumers("page"), ["page.ts", "a.ts", "all.ts"]);
+  assert.deepEqual(consumers("query"), ["query.ts", "b.ts", "all.ts"]);
+  assert.deepEqual(consumers("index"), ["index.ts", "a.ts", "b.ts", "all.ts"]);
+});
+
+test("telemetry separates executed and reused tests and never approves truncated runs", async () => {
+  const { summarize } = await import("../validation-stats.mjs");
+  const events = [
+    { type: "start", index: 1, total: 2, step: "API" },
+    {
+      type: "end",
+      step: "API",
+      ok: true,
+      summary: { passed: 3, retries: 0, reused: true },
+      durationMs: 2,
+    },
+    { type: "start", index: 2, total: 2, step: "Chromium" },
+  ];
+  assert.equal(summarize(events).complete, false);
+  events.push({
+    type: "end",
+    step: "Chromium",
+    ok: true,
+    summary: { passed: 5, retries: 1 },
+    durationMs: 3000,
+  });
+  assert.deepEqual(summarize(events), {
+    complete: true,
+    executed: 5,
+    reused: 3,
+    retries: 1,
+    failedSteps: 0,
+    ms: 3002,
+  });
+  events[3].ok = false;
+  assert.equal(summarize(events).complete, false);
+});
+
+test("parallelism leaves headroom on busy and small machines", async () => {
+  const { workers } = await import("./release-tests.mjs");
+  const idle = { cores: 12, load: 0, free: 3 * 1024 ** 3, memory: 24 * 1024 ** 3 };
+  assert.equal(workers(idle), 5);
+  assert.equal(workers({ ...idle, cores: 2 }), 1);
+  assert.equal(workers({ ...idle, load: 25 }), 2);
+  assert.equal(workers({ ...idle, load: 45 }), 1);
+  assert.equal(workers({ ...idle, free: 64 * 1024 ** 2 }), 2);
+});
+
+test("a changed environment before signing leaves no reusable result", async (t) => {
+  const store = receipts("one", { dir: temp(t) });
+  const ctx = { signal: new AbortController().signal };
+  const step = { block: "db", run: async () => result(["id"]) };
+  const [guarded] = reuse([step], store, [], false, () => {
+    throw new Error("changed");
+  });
+  await assert.rejects(guarded.run(ctx), /changed/);
+  assert.equal(store.read("db"), undefined);
+});
+
+test("local Compose refuses foreign checkouts, override flags, remote contexts and external volumes", async (t) => {
+  const { spawnSync } = await import("node:child_process");
+  const dir = temp(t);
+  writeFileSync(
+    join(dir, "docker"),
+    `#!/bin/sh
+case "$1 $2" in
+  "context inspect") echo unix:///docker.sock ;;
+  "volume ls") echo kacto_postgres_data ;;
+  "volume inspect") echo "$VOLUME" ;;
+  "ps -aq") echo cid ;;
+  "inspect --format") echo "$FILE" ;;
+  "compose -p") echo "$*" ;;
+  *) exit 1 ;;
+esac
+`,
+    { mode: 0o700 }
+  );
+  const env = {
+    PATH: dir,
+    FILE: join(process.cwd(), "docker-compose.local.yml"),
+    VOLUME: "kacto/postgres_data",
+  };
+  const run = (extra = {}, args = ["down"]) =>
+    spawnSync(process.execPath, ["scripts/local-compose.mjs", ...args], {
+      encoding: "utf8",
+      env: { ...env, ...extra },
+    });
+  const safe = run();
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.equal(safe.stdout.trim(), "compose -p kacto -f docker-compose.local.yml down");
+  for (const rejected of [
+    run({ FILE: join(process.cwd(), "package.json") }),
+    run({ VOLUME: "foreign/postgres_data" }, ["down", "-v"]),
+    run({ DOCKER_HOST: "tcp://remote" }),
+    run({ KACTO_LOCAL_PROJECT: "kacto-e2e-abcd" }),
+    run({}, ["down", "--project-name=other"]),
+  ]) {
+    assert.notEqual(rejected.status, 0);
+    assert.equal(rejected.stdout, "");
+  }
+});
+
+test("a denied final signal preserves the primary failure and the cleanup path", async (t) => {
+  const { EventEmitter } = await import("node:events");
+  const child = Object.assign(new EventEmitter(), { pid: 1234, exitCode: null, signalCode: null });
+  const signals = [];
+  const warnings = [];
+  t.mock.method(process, "kill", (group, name) => {
+    signals.push([group, name]);
+    if (name === "SIGKILL") throw Object.assign(new Error("being reaped"), { code: "EPERM" });
+  });
+  t.mock.method(process, "emitWarning", (message) => warnings.push(message));
+  terminateGroup(child);
+  child.emit("close");
+  assert.deepEqual(signals, [
+    [-1234, "SIGTERM"],
+    [-1234, "SIGKILL"],
+  ]);
+  assert.match(warnings[0], /EPERM/);
 });

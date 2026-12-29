@@ -273,6 +273,7 @@ test("manual Worker on the intended domain is required", async () => {
 test("step failure shows the failed command even after cleanup", async (t) => {
   const logFile = createRunLog("test-cleanup-" + process.pid);
   t.after(() => rmSync(logFile.path, { force: true }));
+  t.after(() => rmSync(logFile.events, { force: true }));
   const lines = [];
   t.mock.method(console, "log", (line) => lines.push(line));
   const step = {

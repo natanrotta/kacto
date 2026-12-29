@@ -151,7 +151,7 @@ For each step, follow the canonical example in `.claude/patterns/backend.md`. Do
 
 ---
 
-## Step N — Self-Audit Loop (BABYSIT)
+## Step N — Verify changes and hand off for review
 
 Before declaring done, run this tight loop. The goal is to catch drift while context is hot — not at PR review three days later.
 

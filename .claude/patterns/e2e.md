@@ -480,7 +480,7 @@ yarn test:e2e:keep device-crud         # narrow by filename
 yarn test:e2e:keep -g "rejects"        # narrow by test title
 ```
 
-The runner passes every other argument on to Playwright. A bare `npx playwright test` needs the stack already up (`yarn test:e2e:keep` first).
+Pass Playwright arguments to the runner to receive its private ports and authentication paths.
 
 When iterating, prefer `yarn test:e2e:ui` — it gives you the locator picker, time-travel, and a watch loop.
 

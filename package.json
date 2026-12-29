@@ -71,6 +71,7 @@
     "release:test": "node --env-file=apps/api/.env.e2e.example --test scripts/lib/*.test.mjs scripts/*.test.mjs",
     "deploy:token": "node scripts/deploy-token.mjs",
     "monitor-status": "node scripts/monitor-status.mjs",
+    "validate:stats": "node scripts/validation-stats.mjs",
     "validate:plan": "node scripts/validate.mjs plan",
     "validate:dev": "node scripts/validate.mjs dev",
     "validate:pr": "node scripts/validate.mjs pr",

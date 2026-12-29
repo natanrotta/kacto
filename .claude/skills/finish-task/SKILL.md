@@ -35,9 +35,9 @@ Every command below runs inside the task's worktree (`cd <worktree> && …`) —
 
 ## Phase 4.5 — Test coverage gate (blocking)
 
-Backend unit tests are **mandatory** in this project (R24; see `.claude/patterns/backend.md` § Tests). Every new or modified `*.use-case.ts`, `*.entity.ts`, `*.dto.ts`, or `*.controller.ts` must have a co-located `*.spec.ts`. This gate runs **before** code review so that the reviewer sees a complete artifact.
+Backend unit tests are **mandatory** in this project (R24; see `.claude/patterns/backend.md` § Tests). Every new or modified `*.use-case.ts`, `*.entity.ts`, `*.dto.ts`, or `*.controller.ts` must have a co-located `*.spec.ts`. Use the mandatory gate in `yarn validate:pr` for the final revision. The checks below explain its results. Run standalone for an early diagnosis only.
 
-1. Run the coverage script (it compares committed, uncommitted AND untracked changes against `origin/develop` and exits 2 with a stderr report on failure). Run the worktree's own copy, from the worktree:
+1. For an early diagnosis run the coverage script (it compares committed, uncommitted AND untracked changes against `origin/develop` and exits 2 with a stderr report on failure). Run the worktree's own copy, from the worktree:
 
    ```bash
    cd <worktree> && bash .claude/hooks/check-test-coverage.sh
@@ -76,7 +76,7 @@ This project follows Spec-Driven Development (`.claude/patterns/spec.md`): the d
 
 ## Phase 4.7 — BE↔FE contract sync (advisory)
 
-Cross-layer contract drift (rota BE sem consumidor FE, chamada FE sem rota BE correspondente — `X-H1` / `X-C1`) is a recurring bug class. This phase runs a heuristic check to surface candidates **before** the reviewer has to find them by hand.
+Cross-layer contract drift (rota BE sem consumidor FE, chamada FE sem rota BE correspondente — `X-H1` / `X-C1`) is a recurring bug class. Use the advisory check from the PR command. Run it separately only for an early diagnosis.
 
 1. Run the script from the worktree:
 

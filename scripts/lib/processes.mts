@@ -12,7 +12,20 @@ export function terminateGroup(child: ChildProcess, grace = 3000) {
     try {
       process.kill(group, name);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "ESRCH") throw err;
+      // Darwin may return EPERM while the last worker is being reaped.
+      // A close/timer callback must never bypass the caller's cleanup.
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "ESRCH") {
+        process.emitWarning(
+          "Could not signal owned group " +
+            -group +
+            " (" +
+            name +
+            ", " +
+            code +
+            "). Check for remaining workers.",
+        );
+      }
     }
   }
   signal("SIGTERM");

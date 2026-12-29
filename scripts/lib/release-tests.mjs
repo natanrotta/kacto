@@ -3,21 +3,41 @@ import { join, resolve, dirname, relative } from "node:path";
 import { randomUUID } from "node:crypto";
 import { sleep, StepFailure } from "./steps.mjs";
 
-import { tmpdir, availableParallelism, freemem } from "node:os";
+import { tmpdir, availableParallelism, freemem, loadavg, totalmem } from "node:os";
 import { testEnvironment, result } from "./evidence.mjs";
 import { browserSummary, vitestSummary } from "./test-results.mjs";
 import { watchHealth, databaseProbes } from "./processes.mts";
 
+// Leave headroom for the OS, Docker and other worktrees. Avoid extra jsdom
+// workers under pressure rather than changing assertion or test timeouts.
+export function workers({
+  cores = availableParallelism(),
+  load = loadavg()[0],
+  free = freemem(),
+  memory = totalmem(),
+} = {}) {
+  const cap = Math.min(
+    5,
+    Math.max(1, Math.floor(cores / 2)),
+    Math.max(1, Math.floor(memory / (3 * 1024 ** 3)))
+  );
+  if (load > cores * 3) return 1;
+  if (load > cores * 1.5 || free < 128 * 1024 ** 2) return Math.min(2, cap);
+  if (load > cores || free < 512 * 1024 ** 2) return Math.min(3, cap);
+  return cap;
+}
 async function vitest(ctx, profile, env = testEnvironment()) {
   const dir = mkdtempSync(join(tmpdir(), "kacto-vitest-"));
   const output = join(dir, "inventory.json");
   const service = profile === "db" || profile === "redis";
+  const count = service ? 1 : workers();
+  ctx.log("Vitest " + profile + " · workers=" + count);
   const filters =
     profile === "db"
       ? [".db.spec.ts"]
       : profile === "redis"
         ? ["redis-load.spec.ts", "counter-replicas.spec.ts"]
-        : ["--minWorkers=1", "--maxWorkers=" + Math.min(5, availableParallelism())];
+        : ["--minWorkers=1", "--maxWorkers=" + count];
   try {
     await ctx.must(
       "Vitest " + profile + " falhou.",
@@ -33,7 +53,7 @@ async function vitest(ctx, profile, env = testEnvironment()) {
         env: { ...env, KACTO_VITEST_REPORT: output },
       }
     );
-    return vitestSummary(profile, JSON.parse(readFileSync(output, "utf8")));
+    return { ...vitestSummary(profile, JSON.parse(readFileSync(output, "utf8"))), workers: count };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -148,6 +168,7 @@ export async function integrationTests(ctx) {
           .code === 0
       )
         break;
+      ctx.signal.throwIfAborted();
       if (i === 29) throw new StepFailure("Postgres indisponível.");
       await sleep(1000);
     }
@@ -265,7 +286,8 @@ export function validationSteps(skipTests, reports) {
 
 // Only overlap checks with disjoint outputs, before the timing-sensitive suites.
 export function parallelChecks(steps) {
-  if (availableParallelism() < 6 || freemem() < 2 * 1024 ** 3) return steps;
+  if (workers() < 3 || freemem() < 2 * 1024 ** 3 || loadavg()[0] > availableParallelism() * 0.75)
+    return steps;
   const [types, lint, ...rest] = steps;
   return [
     {

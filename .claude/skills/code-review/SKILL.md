@@ -11,11 +11,13 @@ The heavy lifting — checklist walks, severity rubric, design-observations, pro
 
 ---
 
-## Why this is a wrapper
+## Scope
 
-- **Isolated context.** The subagent reads `.claude/patterns/code-review-checklist.md`, `backend.md`, `backend-modules.md`, `frontend.md`, `frontend-modules.md`, `BASELINE.md`, and the Task Spec once, in its own window. The orchestrator's context stays clean.
-- **Composability.** `/code-review` can be invoked standalone, from `/finish-task` Phase 5, or as level 2 of the BABYSIT loop in every specialist — all routes hit the same subagent.
-- **Pairs with `code-auditor`.** The auditor is mechanical (grep-able patterns); the reviewer is semantic (judgment). Both subagents share the checklist but cover different layers.
+Use one independent semantic review for the final diff. Share the impact
+plan and existing results. Read only relevant checklist sections and skip
+mechanical checks already covered by hooks. Retain specialist review of
+security, tenant isolation and migrations. Review only affected areas after
+a correction.
 
 ---
 

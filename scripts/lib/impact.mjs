@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
@@ -60,29 +61,92 @@ export function classify(files) {
   return { risk: "médio", reason: "módulos conhecidos" };
 }
 
-// Include consumers across barrels and aliases. Unmapped code and ambiguous
-// scopes widen to a workspace or a full PR, never a zero-test success.
+// Resolve only the aliases declared by the Web and API workspaces.
+function resolveSource(sources, file, specifier) {
+  const root = file.startsWith("apps/api/") ? "apps/api/src" : "apps/web/src";
+  const name = specifier.replace(/\.js$/, "");
+  const path = name.startsWith(".")
+    ? join(dirname(file), name)
+    : name.startsWith("@/")
+      ? join(root, name.slice(2))
+      : /^@(modules|core|test|shared|integrations)\//.test(name)
+        ? join(root, name.slice(1))
+        : null;
+  if (!path) return;
+  for (const suffix of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+    const src = normalize(path + suffix);
+    if (sources.has(src)) return src;
+  }
+}
+
+// PipelinePage and usePipelineGroupsQuery share an index. Only narrow a
+// *pure* named re-export. A direct edit to the index, wildcard, side effect,
+// namespace, dynamic or ambiguous import keeps all consumers.
 export function reverseGraph(sources) {
-  const edges = new Map();
+  const ts = createRequire(import.meta.url)("typescript");
+  const edges = new Map(),
+    barrels = new Map(),
+    consumers = new Map();
+  function connect(src, consumer) {
+    if (!edges.has(src)) edges.set(src, new Set());
+    edges.get(src).add(consumer);
+  }
+  const parse = (file) => ts.createSourceFile(file, sources.get(file), ts.ScriptTarget.Latest);
   for (const [file, body] of sources) {
-    const root = file.startsWith("apps/api/") ? "apps/api/src" : "apps/web/src";
-    for (const match of body.matchAll(
-      /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["']([^"']+)["']/g
-    )) {
-      const name = match[1].replace(/\.js$/, "");
-      const path = name.startsWith(".")
-        ? join(dirname(file), name)
-        : name.startsWith("@/")
-          ? join(root, name.slice(2))
-          : /^@(modules|core|test|shared|integrations)\//.test(name)
-            ? join(root, name.slice(1))
-            : null;
-      if (!path) continue;
-      for (const suffix of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
-        const src = normalize(path + suffix);
-        if (!sources.has(src)) continue;
-        if (!edges.has(src)) edges.set(src, new Set());
-        edges.get(src).add(file);
+    if (!/^apps\/web\/src\/modules\/[^/]+\/index\.ts$/.test(file)) continue;
+    const ast = parse(file);
+    if (ast.parseDiagnostics.length || !ast.statements.length) continue;
+    const symbols = new Map();
+    let pure = true;
+    for (const stmt of ast.statements) {
+      if (
+        !ts.isExportDeclaration(stmt) ||
+        !stmt.exportClause ||
+        !ts.isNamedExports(stmt.exportClause) ||
+        !stmt.moduleSpecifier ||
+        !stmt.exportClause.elements.length
+      ) {
+        pure = false;
+        break;
+      }
+      const src = resolveSource(sources, file, stmt.moduleSpecifier.text);
+      if (!src || src.endsWith("/index.ts")) {
+        pure = false;
+        break;
+      }
+      for (const item of stmt.exportClause.elements) symbols.set(item.name.text, src);
+    }
+    if (pure) barrels.set(file, symbols);
+  }
+  for (const [file, body] of sources) {
+    if (barrels.has(file)) continue;
+    for (const { fileName } of ts.preProcessFile(body, true, true).importedFiles) {
+      const src = resolveSource(sources, file, fileName);
+      if (!src) continue;
+      connect(src, file);
+      const symbols = barrels.get(src);
+      if (!symbols) continue;
+      if (!consumers.has(file)) consumers.set(file, parse(file));
+      const ast = consumers.get(file);
+      const names = [];
+      let uncertain = ast.parseDiagnostics.length > 0 || /\b(import|require)\s*\(/.test(body);
+      for (const stmt of ast.statements) {
+        if (
+          !stmt.moduleSpecifier ||
+          resolveSource(sources, file, stmt.moduleSpecifier.text) !== src
+        )
+          continue;
+        const bindings = stmt.importClause?.namedBindings;
+        if (!bindings || stmt.importClause.name || !ts.isNamedImports(bindings)) {
+          uncertain = true;
+          break;
+        }
+        for (const item of bindings.elements) names.push((item.propertyName ?? item.name).text);
+      }
+      if (uncertain || !names.length || names.some((name) => !symbols.has(name))) {
+        for (const origin of symbols.values()) connect(origin, file);
+      } else {
+        for (const name of names) connect(symbols.get(name), file);
       }
     }
   }

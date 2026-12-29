@@ -7,6 +7,7 @@ import {
   integrationTests,
   parallelChecks,
   validationSteps,
+  workers,
 } from "./lib/release-tests.mjs";
 import { testEnvironment } from "./lib/evidence.mjs";
 import { createRunLog, runSteps } from "./lib/steps.mjs";
@@ -84,7 +85,7 @@ if (full) {
     command(
       "Vitest " + app,
       "node_modules/.bin/vitest",
-      ["run", "--minWorkers=1", "--maxWorkers=4", ...specs],
+      ["run", "--minWorkers=1", "--maxWorkers=" + workers(), ...specs],
       "apps/" + app
     );
   }

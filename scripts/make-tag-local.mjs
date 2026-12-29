@@ -98,7 +98,7 @@ export function buildSteps(candidate) {
       : {
           ...step,
           run: (ctx) => {
-            const task = store ? reuse([step], store, used, forceFull)[0] : step;
+            const task = store ? reuse([step], store, used, forceFull, verify)[0] : step;
             return task.run(ctx);
           },
         }

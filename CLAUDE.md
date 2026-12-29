@@ -56,7 +56,7 @@ atual", "sem PR").
 |---|---|
 | A. A code task in the main checkout | `/start-task "<message verbatim>"`, then keep going in the same session: `/triage` → specialist → `/finish-task`. |
 | B. Already in a worktree (a `/start-task` one or one the app opened) | Use it; same lifecycle through `/finish-task`. Never a second worktree for the same task. |
-| C. **Inline mode** — the user opted out of the worktree | Edit the current branch; the spec and BABYSIT still run (`/triage` optional); no commit, push or PR unless asked. |
+| C. **Inline mode** — the user opted out of the worktree | Edit the current branch; the spec and risk-based review still apply (`/triage` optional); no commit, push or PR unless asked. |
 | D. Question, research, meta-work (CLAUDE.md, skills, hooks, settings) | Answer or edit directly; no specialist, no `/finish-task`. |
 | E. Trivial explicit fix (typo, one line) | Just do it on the current branch. |
 
@@ -157,7 +157,7 @@ Ask only when two specialists have genuinely equal signal ("melhorar a performan
 ## 8. Enforcement
 
 - **Pattern docs** (`.claude/patterns/`) are the authority; specialists activate the BASELINE rule IDs
-  in scope at task start and re-check them in the BABYSIT loop.
+  in scope at task start and verify them in the task review.
 - **Live hooks** (`.claude/settings.json` → `PostToolUse`): `.claude/hooks/post-edit-backend.sh`
   (`apps/api/src/**`), `.claude/hooks/post-edit-frontend.sh` (`apps/web/src/**`) and
   `.claude/hooks/post-edit-e2e.sh` (`apps/web/e2e/**`) grep the edited file for the common anti-patterns

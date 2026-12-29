@@ -11,7 +11,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, release } from "node:os";
+import { homedir, release, availableParallelism } from "node:os";
 import { join } from "node:path";
 import { git, cleanAt } from "./release-candidate.mjs";
 
@@ -91,7 +91,13 @@ export function identity({ sha, base, source, target }) {
       source,
       target,
       tree: git("rev-parse", "HEAD^{tree}"),
-      system: [process.platform, release(), process.arch, Intl.DateTimeFormat().resolvedOptions()],
+      system: [
+        process.platform,
+        release(),
+        process.arch,
+        availableParallelism(),
+        Intl.DateTimeFormat().resolvedOptions(),
+      ],
       tools,
       images,
       environment: {
@@ -155,10 +161,10 @@ export function receipts(
   function discard(id) {
     rmSync(file(id), { force: true });
   }
-  function save(id, summary) {
+  function save(id, summary, finished = now()) {
     discard(id);
     if (!stable(summary)) return;
-    const data = { id, fingerprint, finished: now(), summary };
+    const data = { id, fingerprint, finished, summary };
     const tmp = file(id) + "." + randomBytes(8).toString("hex");
     writeFileSync(tmp, JSON.stringify({ data, mac: sign(data).toString("hex") }), {
       flag: "wx",
@@ -197,7 +203,7 @@ export function result(ids) {
 
 // Each receipt is a whole, fixed invocation. Invalidate before starting, even
 // for a forced re-run. A killed or failing replacement cannot revive an old pass.
-export function reuse(steps, store, used, force = false) {
+export function reuse(steps, store, used, force = false, verify = () => {}) {
   return steps.map((step) =>
     !step.block
       ? step
@@ -217,10 +223,13 @@ export function reuse(steps, store, used, force = false) {
             store.discard(id);
             const started = Date.now();
             const summary = await step.run(ctx);
-            summary.durationMs = Date.now() - started;
+            const finished = Date.now();
+            summary.durationMs = finished - started;
             ctx.signal.throwIfAborted();
             if (stable(summary)) {
-              const receipt = store.save(id, summary);
+              verify();
+              ctx.signal.throwIfAborted();
+              const receipt = store.save(id, summary, finished);
               if (!receipt) throw new Error("Não foi possível conferir " + id);
               used.push(receipt);
             }

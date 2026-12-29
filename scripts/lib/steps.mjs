@@ -7,9 +7,8 @@
 // saída dela e o caminho do log completo.
 
 import { terminateGroup } from "./processes.mts";
-import { appendFileSync } from "node:fs";
 import { spawn } from "node:child_process";
-import { createWriteStream, mkdirSync } from "node:fs";
+import { appendFileSync, createWriteStream, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stdout } from "node:process";
@@ -54,7 +53,7 @@ export function createRunLog(name) {
   const dir = join(tmpdir(), "kacto-release");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  const path = join(dir, `${name}-${stamp}.log`);
+  const path = join(dir, `${name}-${stamp}-${process.pid}.log`);
   return {
     events: path + ".jsonl",
     path,
