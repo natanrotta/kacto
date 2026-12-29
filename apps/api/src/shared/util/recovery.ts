@@ -1,3 +1,5 @@
+export const RECOVERY_BATCH = 100;
+
 /** Page by line, never by offset: successful asks may disappear as we scan.
  * Finish both scans before surfacing a queue outage to the scheduler. */
 export async function recoverBoth(first: Promise<void>, second: Promise<void>) {

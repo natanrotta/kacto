@@ -18,7 +18,7 @@ describe("DescribeAgentsUseCase", () => {
   const sut = new DescribeAgentsUseCase(agents);
 
   it("lists the account's agents with the mode and the tools of every action", async () => {
-    const [agent, ...rest] = await sut.execute("a");
+    const [agent, ...rest] = (await sut.execute("a")).items;
 
     expect(rest).toHaveLength(0);
     expect(agent).toMatchObject({

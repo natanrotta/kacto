@@ -1,4 +1,5 @@
-import { selectedTags, selectedTagsQuery } from "../repository/selected-tags";
+import { selectedTagsQuery } from "../../application/dto/selected-tags.dto";
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
 import { container } from "tsyringe";
 import {
@@ -10,7 +11,11 @@ import {
   CreateTagDTOSchema,
   UpdateTagDTOSchema,
 } from "@modules/contacts/application/dto/tag.dto";
-import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
+import {
+  PickerPageQuerySchema,
+  LegacyPickerPageSchema,
+  UuidParamSchema,
+} from "@shared/dto/common.dto";
 import { TagsController } from "../controller/tags.controller";
 
 const tagRoutes = Router();
@@ -18,22 +23,25 @@ const controller = container.resolve(TagsController);
 
 tagRoutes.use(authMiddleware());
 
-tagRoutes.get("/", asyncHandler(controller.list.bind(controller)));
+tagRoutes.get(
+  "/",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(controller.list.bind(controller)),
+);
 
 tagRoutes.get(
   "/selected",
   validateRequest({ query: selectedTagsQuery }),
-  asyncHandler(async (req, res) => {
-    const { ids } = req.query as { ids: string };
-    const data = await selectedTags(req.auth.accountId, ids.split(","));
-    res.json({ ok: true, data });
-  }),
+  asyncHandler(controller.selectedTags.bind(controller)),
 );
 
 // Before any `/:id` route.
 tagRoutes.get(
   "/page",
-  validateRequest({ query: PickerPageQuerySchema }),
+  validatePageRequest(
+    { query: PickerPageQuerySchema },
+    { query: LegacyPickerPageSchema },
+  ),
   asyncHandler(controller.page.bind(controller)),
 );
 

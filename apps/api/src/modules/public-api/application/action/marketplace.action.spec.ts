@@ -14,7 +14,7 @@ import { modelContents } from "@modules/marketplace/test/model-contents.factory"
 import { crmWorld, dataOf } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { mockLoggerProvider } from "@test/mocks";
-import { MARKETPLACE_ACTIONS } from "./marketplace.action";
+import { MARKETPLACE_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock("tsyringe", async (original) => ({
@@ -157,7 +157,9 @@ describe("marketplace_models_apply", () => {
     const first = await approve(pack.actionId);
     expect(first.parts.every(({ isNew }) => isNew)).toBe(true);
     expect(await approve(pack.actionId)).toEqual(first);
-    expect(await tags.list(account)).toHaveLength(first.parts.length);
+    expect((await tags.page(account, { limit: 100 })).tags).toHaveLength(
+      first.parts.length,
+    );
 
     const fields = await ask({ key: "customFields-qualificacao-rapida" });
     const made = await approve(fields.actionId);
@@ -193,7 +195,7 @@ describe("marketplace_models_apply", () => {
     expect(new Set(parts.map(({ type }) => type))).toEqual(
       new Set(["pipeline", "fieldTemplate", "lostReason"]),
     );
-    expect(await tags.list(account)).toEqual([]);
+    expect((await tags.page(account, { limit: 100 })).tags).toEqual([]);
   });
 
   it("reuses what the account has and leaves out what was asked", async () => {

@@ -1,3 +1,4 @@
+import type { CursorPage, AiActionEventDTO } from "@pingo/shared-types";
 import type {
   AiActionDetail,
   AiActionPage,
@@ -8,6 +9,11 @@ import type {
 export interface AiActionRepository {
   /** A page of Pendentes or of Histórico, the newest first. */
   list(input: ListAiActionsInput, signal?: AbortSignal): Promise<AiActionPage>;
+  events(
+    id: string,
+    cursor: string,
+    signal?: AbortSignal,
+  ): Promise<CursorPage<AiActionEventDTO>>;
   getById(id: string, signal?: AbortSignal): Promise<AiActionDetail>;
   /** How many approvals and handoffs wait for the user. */
   summary(signal?: AbortSignal): Promise<AiActionsSummary>;

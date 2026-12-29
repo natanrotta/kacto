@@ -117,6 +117,7 @@ const responseFields = {
   ),
 };
 const responseTimeReport = record({
+  nextCursor: optional(text),
   ...responseFields,
   comparison: optional(record({ ...responseFields, delta: responseTimeStats })),
 });
@@ -236,6 +237,7 @@ const deviceActivityDay = record({
   outbound: number,
 });
 const deviceActivityReport = record({
+  nextCursor: optional(text),
   from: text,
   to: text,
   timeZone: text,
@@ -279,18 +281,21 @@ export const emailCampaignsGetOutput = record({
   campaign: emailCampaignDetail,
   quota: emailQuota,
 });
-export const emailTemplatesListOutput = list(
-  record({
-    id: text,
-    name: text,
-    subject: text,
-    format: text,
-    /** The contact's data it uses: `contato.nome`. */
-    variables: list(text),
-    campaignCount: number,
-    updatedAt: text,
-  }),
-);
+export const emailTemplatesListOutput = {
+  cursorPage: true as const,
+  ...list(
+    record({
+      id: text,
+      name: text,
+      subject: text,
+      format: text,
+      /** The contact's data it uses: `contato.nome`. */
+      variables: list(text),
+      campaignCount: number,
+      updatedAt: text,
+    }),
+  ),
+};
 const outcomeFields = {
   created: number,
   open: number,

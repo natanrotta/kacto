@@ -1,3 +1,4 @@
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
 import { appendDealsRemoved } from "@core/database/append-deals-removed";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -17,7 +18,6 @@ import type {
   CreatePipelineData,
   IPipelinesRepository,
   MiddleStages,
-  PipelineSummary,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import {
   pipelineGroupNotFound,
@@ -53,10 +53,15 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
-  async listNames(accountId: string): Promise<{ id: string; name: string }[]> {
+  async listNames(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]> {
     try {
       const rows = await bulkClient().pipeline.findMany({
-        where: { account_id: accountId },
+        take: CATALOG_BATCH,
+        orderBy: { id: "asc" },
+        where: { ...(after && { id: { gt: after } }), account_id: accountId },
         select: { id: true, name: true },
       });
       return rows;
@@ -65,18 +70,28 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
-  async listSummaries(accountId: string): Promise<PipelineSummary[]> {
+  async countOwned(accountId: string, ids: string[]) {
     try {
-      const rows = await prisma.pipeline.findMany({
-        where: { account_id: accountId },
-        orderBy: [{ position: "asc" }, { created_at: "asc" }, { id: "asc" }],
-        include: { _count: { select: { deals: true, stages: true } } },
+      return await prisma.pipeline.count({
+        where: { account_id: accountId, id: { in: ids } },
       });
-      return rows.map(({ _count, ...row }) => ({
-        pipeline: this.toEntity(row),
-        dealCount: _count.deals,
-        stageCount: _count.stages,
-      }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async reportPipelines(accountId: string, take: number) {
+    try {
+      const rows = await prisma.$queryRaw<
+        { id: string; name: string; total: number }[]
+      >`
+        SELECT id, name, count(*) OVER ()::int AS total
+        FROM pipeline WHERE account_id = ${accountId}
+        ORDER BY position, created_at, id LIMIT ${take}`;
+      return {
+        items: rows.map(({ id, name }) => ({ id, name })),
+        total: rows[0]?.total ?? 0,
+      };
     } catch (error) {
       throw mapPrismaError(error);
     }

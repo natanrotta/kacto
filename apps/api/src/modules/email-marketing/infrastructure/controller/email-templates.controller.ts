@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -12,10 +13,12 @@ import {
 /** The account's e-mail templates. */
 export class EmailTemplatesController {
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListEmailTemplatesUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(ListEmailTemplatesUseCase);
+    return cursorList(req, res, (query, current) =>
+      current
+        ? list.summaries(req.auth.accountId, query)
+        : list.execute(req.auth.accountId, query),
+    );
   }
 
   async get(req: Request, res: Response): Promise<Response> {

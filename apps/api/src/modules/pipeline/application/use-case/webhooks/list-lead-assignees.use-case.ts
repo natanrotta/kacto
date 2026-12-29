@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineWebhookAssigneesDTO } from "@pingo/shared-types";
+import { assigneePage, type AssigneeQuery } from "@shared/util/assignee-page";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ILeadAssigneesRepository } from "@modules/pipeline/domain/repository/lead-assignees-repository.interface";
 
@@ -11,7 +11,9 @@ export class ListLeadAssigneesUseCase {
     private readonly assignees: ILeadAssigneesRepository,
   ) {}
 
-  async execute(accountId: string): Promise<PipelineWebhookAssigneesDTO> {
-    return { assignees: await this.assignees.list(accountId) };
+  execute(accountId: string, query: AssigneeQuery = {}) {
+    return assigneePage(["lead", accountId], query, (win) =>
+      this.assignees.list(accountId, win),
+    );
   }
 }

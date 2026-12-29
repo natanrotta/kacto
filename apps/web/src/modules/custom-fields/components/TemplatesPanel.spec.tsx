@@ -5,7 +5,7 @@ import { makeCustomTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
 const customFields = vi.hoisted(() => ({
-  listTemplates: vi.fn(),
+  templatePage: vi.fn(),
   getTemplate: vi.fn(),
   deleteTemplate: vi.fn(),
   archiveTemplate: vi.fn(),
@@ -36,13 +36,39 @@ const act = async (item: string) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  customFields.listTemplates.mockResolvedValue([template]);
+  customFields.templatePage.mockResolvedValue([template]);
   customFields.getTemplate.mockResolvedValue(detail);
   customFields.deleteTemplate.mockResolvedValue(undefined);
   customFields.archiveTemplate.mockResolvedValue(detail);
 });
 
 describe("TemplatesPanel", () => {
+  it("continues the archived list with its own cursor", async () => {
+    const old = { ...template, id: "old", name: "Arquivo", isArchived: true };
+    customFields.templatePage.mockImplementation(
+      async (_signal, { state, cursor }) =>
+        state === "active"
+          ? { items: [template], meta: { nextCursor: null } }
+          : cursor
+            ? { items: [old], meta: { nextCursor: null } }
+            : {
+                items: [{ ...old, id: "first", name: "Anterior" }],
+                meta: { nextCursor: "next" },
+              },
+    );
+    renderWithProviders(<TemplatesPanel />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Carregar mais" }),
+    );
+    expect(
+      await screen.findByRole("link", { name: "Arquivo" }),
+    ).toBeInTheDocument();
+    expect(customFields.templatePage).toHaveBeenCalledWith(expect.anything(), {
+      state: "archived",
+      cursor: "next",
+    });
+  });
+
   it("leads to the editor, of a new one and of each", async () => {
     renderWithProviders(<TemplatesPanel />);
     expect(
@@ -60,7 +86,7 @@ describe("TemplatesPanel", () => {
       name: "Empresa",
       fields: [{ id: "f2", label: "Razão social" }],
     });
-    customFields.listTemplates.mockResolvedValue([template, company]);
+    customFields.templatePage.mockResolvedValue([template, company]);
     renderWithProviders(<TemplatesPanel />);
     await userEvent.type(await screen.findByRole("textbox"), "razao");
     expect(screen.getByRole("link", { name: "Empresa" })).toBeInTheDocument();
@@ -91,9 +117,7 @@ describe("TemplatesPanel", () => {
 
   it("deletes an archived one the same way, with no archiving to offer", async () => {
     const archived = { isArchived: true };
-    customFields.listTemplates.mockResolvedValue([
-      { ...template, ...archived },
-    ]);
+    customFields.templatePage.mockResolvedValue([{ ...template, ...archived }]);
     customFields.getTemplate.mockResolvedValue({ ...detail, ...archived });
     renderWithProviders(<TemplatesPanel />);
     await act("Excluir");
@@ -144,7 +168,7 @@ describe("TemplatesPanel", () => {
   });
 
   it("shows the archived ones last, to reactivate", async () => {
-    customFields.listTemplates.mockResolvedValue([
+    customFields.templatePage.mockResolvedValue([
       { ...template, isArchived: true },
       makeCustomTemplate({ id: "t2", name: "Empresa" }),
     ]);

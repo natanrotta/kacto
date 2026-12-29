@@ -1,3 +1,7 @@
+import { matchingTemplateIds } from "./matching-template-ids";
+import { holdAccount } from "@core/database/hold-account";
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { injectable } from "tsyringe";
 import {
   type CustomFieldOptionDTO,
@@ -15,6 +19,7 @@ import {
   versionFieldOf,
 } from "@modules/custom-fields/domain/entity/custom-field-template.entity";
 import type {
+  CustomTemplateWindow,
   CustomFieldTemplateData,
   CustomFieldTemplateSummary,
   ErasureTurn,
@@ -103,9 +108,6 @@ const keepVersion = (
     },
   });
 
-const holdAccount = (tx: Prisma.TransactionClient, accountId: string) =>
-  tx.$queryRaw`SELECT 1 FROM account WHERE id = ${accountId} FOR NO KEY UPDATE`;
-
 /** `custom_field_template_name_key` is the only unique a write can break. */
 const mapWriteError = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -115,12 +117,79 @@ const mapWriteError = (error: unknown) =>
 
 @injectable()
 export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplatesRepository {
-  async list(accountId: string): Promise<CustomFieldTemplate[]> {
+  async list(
+    accountId: string,
+    { take, after, state, search, include: saved }: CustomTemplateWindow,
+  ): Promise<CustomFieldTemplate[]> {
     try {
       const rows = await prisma.custom_field_template.findMany({
-        where: { account_id: accountId, deleted_at: null },
+        take,
+        where: {
+          account_id: accountId,
+          deleted_at: null,
+          ...(state === "active" && {
+            AND: [
+              {
+                OR: [
+                  { archived_at: null },
+                  ...(saved?.length ? [{ id: { in: saved } }] : []),
+                ],
+              },
+            ],
+          }),
+          ...(state === "archived" && { archived_at: { not: null } }),
+          ...(after && {
+            OR: [
+              { name: { gt: after.label } },
+              { name: after.label, id: { gt: after.id } },
+            ],
+          }),
+          ...(search && {
+            id: {
+              in: await matchingTemplateIds(accountId, {
+                take,
+                after,
+                state,
+                search,
+              }),
+            },
+          }),
+        },
         orderBy: [{ name: "asc" }, { id: "asc" }],
-        include,
+        include: {
+          fields: {
+            ...include.fields,
+            where: { account_id: accountId, deleted_at: null },
+          },
+        },
+      });
+      return rows.map(toTemplate);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async forPreview(accountId: string, ids: string[], kind: "contact" | "deal") {
+    try {
+      const rows = await prisma.custom_field_template.findMany({
+        take: ids.length + MAX_CUSTOM_TEMPLATES_PER_RECORD,
+        where: {
+          account_id: accountId,
+          deleted_at: null,
+          archived_at: null,
+          OR: [
+            { id: { in: ids } },
+            kind === "contact"
+              ? { applies_to_contacts: true }
+              : { applies_to_deals: true },
+          ],
+        },
+        include: {
+          fields: {
+            ...include.fields,
+            where: { account_id: accountId, deleted_at: null },
+          },
+        },
       });
       return rows.map(toTemplate);
     } catch (error) {
@@ -130,13 +199,22 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
 
   async summaries(
     accountId: string,
-    { forWrite = false }: { forWrite?: boolean } = {},
+    {
+      forWrite = false,
+      after,
+    }: { forWrite?: boolean; after?: string | undefined } = {},
   ): Promise<CustomFieldTemplateSummary[]> {
     const db = bulkClient();
     try {
       if (forWrite) await holdAccount(db, accountId);
       const rows = await db.custom_field_template.findMany({
-        where: { account_id: accountId, deleted_at: null },
+        take: CATALOG_BATCH,
+        orderBy: { id: "asc" },
+        where: {
+          account_id: accountId,
+          deleted_at: null,
+          ...(after && { id: { gt: after } }),
+        },
         select: {
           id: true,
           name: true,
@@ -408,10 +486,17 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     }
   }
 
-  async erasuresInternal(): Promise<{ accountId: string; id: string }[]> {
+  async erasuresInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]> {
     try {
       const rows = await prisma.custom_field_template.findMany({
-        where: { deleted_at: { not: null } },
+        where: {
+          deleted_at: { not: null },
+          ...(after && { id: { gt: after } }),
+        },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
         select: { id: true, account_id: true },
       });
       return rows.map(({ id, account_id }) => ({ id, accountId: account_id }));
@@ -528,10 +613,18 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     }
   }
 
-  async rolloutsInternal(): Promise<{ accountId: string; id: string }[]> {
+  async rolloutsInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]> {
     try {
       const rows = await prisma.custom_field_template.findMany({
-        where: { rollout_version: { not: null }, rollout_failed: false },
+        where: {
+          rollout_version: { not: null },
+          rollout_failed: false,
+          ...(after && { id: { gt: after } }),
+        },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
         select: { id: true, account_id: true },
       });
       return rows.map(({ id, account_id }) => ({ id, accountId: account_id }));
@@ -549,6 +642,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   ) {
     await holdAccount(tx, accountId);
     return tx.custom_field_template.findMany({
+      take: MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
       where: {
         account_id: accountId,
         deleted_at: null,

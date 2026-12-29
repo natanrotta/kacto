@@ -33,8 +33,7 @@ export function EmailCampaignCreateModal(props: EmailCampaignCreateModalProps) {
     state,
     index,
     setIndex,
-    templates,
-    templatesPending,
+    templatesFetching,
     create,
     step,
     template,
@@ -93,8 +92,8 @@ export function EmailCampaignCreateModal(props: EmailCampaignCreateModalProps) {
         {step === "config" ? (
           <ConfigStep
             state={state}
-            templates={templates}
-            templatesPending={templatesPending}
+            template={template}
+            templatesPending={templatesFetching}
             onChange={patch}
             errors={{
               name: errorText(errorsOf("config").name),
@@ -127,7 +126,7 @@ export function EmailCampaignCreateModal(props: EmailCampaignCreateModalProps) {
 
 function ConfigStep(props: {
   state: NewCampaignState;
-  templates: EmailTemplate[];
+  template: EmailTemplate | null;
   templatesPending: boolean;
   onChange: (next: Partial<NewCampaignState>) => void;
   errors: {
@@ -140,7 +139,7 @@ function ConfigStep(props: {
 }) {
   const {
     state,
-    templates,
+    template,
     templatesPending,
     onChange,
     errors,
@@ -165,7 +164,7 @@ function ConfigStep(props: {
           {t("newCampaign.template")}
         </Text>
         <EmailTemplateSelect
-          templates={templates}
+          selected={template}
           value={state.templateId}
           onChange={(templateId) => onChange({ templateId })}
           label={t("newCampaign.template")}

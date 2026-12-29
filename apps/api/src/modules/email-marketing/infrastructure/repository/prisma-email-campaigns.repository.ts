@@ -1,3 +1,4 @@
+import { campaignOptions } from "./campaign-options";
 import { injectable } from "tsyringe";
 import {
   EMAIL_RECIPIENT_STATUSES,
@@ -56,6 +57,7 @@ const copyColumns = (copy: EmailCampaignCopy | null) => ({
 
 @injectable()
 export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository {
+  campaignOptions = campaignOptions;
   private toEntity(
     row: CampaignRow,
     counts = emptyCampaignCounts(),
@@ -167,6 +169,16 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
     }
   }
 
+  async exists(accountId: string, id: string) {
+    try {
+      return !!(await prisma.email_campaign.findFirst({
+        where: { id, account_id: accountId },
+        select: { id: true },
+      }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
   async findById(accountId: string, id: string): Promise<EmailCampaign | null> {
     try {
       const row = await prisma.email_campaign.findFirst({
@@ -430,6 +442,8 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
   async recipientContactIds(
     accountId: string,
     campaignId: string,
+    limit: number,
+    after?: string,
   ): Promise<string[]> {
     try {
       const rows = await prisma.email_campaign_recipient.findMany({
@@ -437,7 +451,10 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
           account_id: accountId,
           campaign_id: campaignId,
           status: "QUEUED",
+          ...(after && { contact_id: { gt: after } }),
         },
+        orderBy: { contact_id: "asc" },
+        take: limit,
         select: { contact_id: true },
       });
       return rows.map(({ contact_id }) => contact_id);
@@ -598,15 +615,15 @@ type TallyRow = {
   clicked: bigint;
   unsubscribed: bigint;
   last_activity_at: Date | null;
-} & Record<`status_${string}`, bigint>;
+  status_counts: bigint[];
+};
 
-/** `count(*) FILTER (WHERE status = '<S>') AS "status_<S>"` for each status:
- *  built from the enum's constants only. */
-const STATUS_COUNTS = Prisma.raw(
+/** Stable array order avoids generating SQL identifiers from enum values. */
+const STATUS_COUNTS = Prisma.join(
   EMAIL_RECIPIENT_STATUSES.map(
     (status) =>
-      `count(*) FILTER (WHERE status = '${status}') AS "status_${status}"`,
-  ).join(", "),
+      Prisma.sql`count(*) FILTER (WHERE status = ${status}::email_recipient_status)`,
+  ),
 );
 
 /**
@@ -623,7 +640,7 @@ export async function campaignTallies(
   const rows = await prisma.$queryRaw<TallyRow[]>`
     SELECT campaign_id,
       count(*) AS total,
-      ${STATUS_COUNTS},
+      ARRAY[${STATUS_COUNTS}] AS status_counts,
       count(*) FILTER (WHERE sent_at IS NOT NULL) AS sent,
       count(*) FILTER (WHERE delivered_at IS NOT NULL) AS delivered,
       count(*) FILTER (WHERE opened_at IS NOT NULL) AS opened,
@@ -637,8 +654,8 @@ export async function campaignTallies(
   return new Map(
     rows.map((row) => {
       const counts = emptyCampaignCounts();
-      for (const status of EMAIL_RECIPIENT_STATUSES) {
-        counts[status] = Number(row[`status_${status}`] ?? 0);
+      for (const [index, status] of EMAIL_RECIPIENT_STATUSES.entries()) {
+        counts[status] = Number(row.status_counts[index] ?? 0);
       }
       counts.total = Number(row.total);
       return [

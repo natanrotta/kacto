@@ -1,3 +1,8 @@
+import {
+  toTool,
+  CONVERSATIONS_ACTIONS,
+  WHATSAPP_TOOLS,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { noHandoffs } from "@modules/ai-actions/test/no-handoffs";
 import { Readable } from "node:stream";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
@@ -65,11 +70,9 @@ import {
 } from "@modules/ai-actions/application/use-case/actions";
 import { setupActions } from "@modules/ai-actions/test/actions-harness";
 import { ClaimChatForAgentUseCase } from "@modules/conversations/application/use-case/conversations";
-import { toTool } from "@modules/public-api/application/action/agent-action";
-import { CONVERSATIONS_ACTIONS } from "@modules/public-api/application/action/conversations.action";
+
 import { AccountLanguageService } from "./account-language.service";
 import type { ToolContent } from "./tool-answer";
-import { WHATSAPP_TOOLS } from "./whatsapp-tools.service";
 
 /** The reads, and the writes as the MCP serves them: through the policy. */
 const TOOLS = [...WHATSAPP_TOOLS, ...CONVERSATIONS_ACTIONS.map(toTool)];
@@ -160,6 +163,21 @@ describe("WHATSAPP_TOOLS", () => {
     vi.clearAllMocks();
     executes.clear();
     executes.set("default", execute).set(ListDevicesUseCase, listDevices);
+    instances.set(ListDevicesUseCase, {
+      execute: listDevices,
+      page: async (
+        accountId: string,
+        _query: unknown,
+        ids?: string[],
+        types?: DeviceType[],
+      ) => ({
+        items: (await listDevices(accountId)).filter(
+          (d: { id: string; type: DeviceType }) =>
+            (!ids || ids.includes(d.id)) && (!types || types.includes(d.type)),
+        ),
+        meta: { mode: "cursor", nextCursor: null, limit: 20 },
+      }),
+    });
     execute.mockResolvedValue([]);
     listDevices.mockResolvedValue([makeDevice({ id: D1 }).toJSON()]);
 
@@ -237,7 +255,7 @@ describe("WHATSAPP_TOOLS", () => {
     expect(execute).toHaveBeenCalledTimes(2);
   });
 
-  it("has eleven chat and channel tools", () => {
+  it("has twelve chat and channel tools", () => {
     expect(
       WHATSAPP_TOOLS.map(({ name, readOnly }) => [name, readOnly]),
     ).toEqual([
@@ -251,6 +269,7 @@ describe("WHATSAPP_TOOLS", () => {
       ["chats_waiting", true],
       ["messages_status", true],
       ["media_download", true],
+      ["instagram_replies", true],
       ["instagram_interactions", true],
     ]);
   });
@@ -866,16 +885,28 @@ describe("WHATSAPP_TOOLS", () => {
       );
     });
 
+    it("reads reply 21 on the selected device using the interaction cursor", async () => {
+      execute.mockResolvedValueOnce({
+        items: [{ id: "reply-21" }],
+        meta: { mode: "cursor", limit: 20, nextCursor: null },
+      });
+      const page = await call("instagram_replies", {
+        interactionId: CHAT,
+        cursor: "after-20",
+      });
+      expect(execute).toHaveBeenCalledWith("a", D1, CHAT, {
+        cursor: "after-20",
+        limit: 20,
+      });
+      expect(JSON.stringify(page)).toContain("reply-21");
+    });
+
     it("lists the interactions of the device, whichever it is", async () => {
       await call("instagram_interactions", { kind: "COMMENT" });
-      const [accountId, query, canUse] = execute.mock.calls[0] as [
-        string,
-        object,
-        (deviceId: string) => boolean,
-      ];
-      expect(accountId).toBe("a");
-      expect(query).toMatchObject({ deviceId: D1, kind: "COMMENT" });
-      expect(canUse(D2)).toBe(true);
+      expect(execute).toHaveBeenCalledWith(
+        "a",
+        expect.objectContaining({ deviceId: D1, kind: "COMMENT" }),
+      );
     });
 
     it("marks as read with Meta", async () => {
@@ -1046,6 +1077,7 @@ describe("WHATSAPP_TOOLS", () => {
           tab: "unread",
           search: "ana",
           cursor: "abc",
+          allowLegacyCursor: true,
           limit: 5,
         }),
       );

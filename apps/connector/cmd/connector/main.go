@@ -37,7 +37,7 @@ func main() {
 		start = func() error { return runCommand(args, os.Stdout) }
 	}
 	if err := start(); err != nil {
-		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("connector stopped", "error", err.Error())
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("connector stopped", "errorType", fmt.Sprintf("%T", err))
 		os.Exit(1)
 	}
 }
@@ -149,5 +149,13 @@ func newLogger(level string) *slog.Logger {
 	parsed := slog.LevelInfo
 	// The API's extra levels (trace, fatal) fall back to info.
 	_ = parsed.UnmarshalText([]byte(level))
-	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: parsed}))
+	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: parsed, ReplaceAttr: safeAttribute}))
+}
+
+// Driver and transport errors can contain customer data and DSNs.
+func safeAttribute(_ []string, attr slog.Attr) slog.Attr {
+	if attr.Key == "error" || attr.Key == "err" {
+		return slog.String("errorType", fmt.Sprintf("%T", attr.Value.Any()))
+	}
+	return attr
 }

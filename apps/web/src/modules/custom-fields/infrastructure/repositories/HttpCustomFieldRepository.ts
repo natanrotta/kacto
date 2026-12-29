@@ -1,4 +1,5 @@
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import { pageHeaders } from "@/core/http/page";
+import type { BulkOperationDTO, CursorPage } from "@pingo/shared-types";
 import type { SaveCustomFieldValuesRequestDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
@@ -33,8 +34,26 @@ export class HttpCustomFieldRepository implements CustomFieldRepository {
     );
   }
 
-  listTemplates(signal?: AbortSignal): Promise<CustomFieldTemplate[]> {
-    return httpClient.get<never, CustomFieldTemplate[]>(TEMPLATES, { signal });
+  listTemplates(
+    signal?: AbortSignal,
+    include?: string[],
+  ): Promise<CustomFieldTemplate[]> {
+    return httpClient.get<never, CustomFieldTemplate[]>(TEMPLATES, {
+      signal,
+      params: {
+        state: "active",
+        ...(include?.length && { include: include.join(",") }),
+      },
+    });
+  }
+  templatePage(
+    signal: AbortSignal,
+    query: { state: "active" | "archived"; search?: string; cursor?: string },
+  ) {
+    return httpClient.get<
+      never,
+      CursorPage<CustomFieldTemplate> | CustomFieldTemplate[]
+    >(TEMPLATES, { signal, params: query, headers: pageHeaders });
   }
 
   getTemplate(

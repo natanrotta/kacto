@@ -1,3 +1,4 @@
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
 import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
@@ -11,6 +12,7 @@ import {
   ContactHistoryQuerySchema,
   CreateContactDTOSchema,
   ListContactsDTOSchema,
+  LegacyListContactsSchema,
   UpdateContactDTOSchema,
 } from "@modules/contacts/application/dto/contact.dto";
 import { UuidParamSchema } from "@shared/dto/common.dto";
@@ -24,7 +26,10 @@ contactRoutes.use(authMiddleware());
 // A POST: the filter carries lists of ids, too long for a query string.
 contactRoutes.post(
   "/list",
-  validateRequest({ body: ListContactsDTOSchema }),
+  validatePageRequest(
+    { body: ListContactsDTOSchema },
+    { body: LegacyListContactsSchema },
+  ),
   requireFieldAccess,
   asyncHandler(controller.list.bind(controller)),
 );

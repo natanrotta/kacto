@@ -108,6 +108,24 @@ describe("ResendMailProvider", () => {
     ).rejects.toThrow("Failed to send email");
   });
 
+  it.each([
+    [422, "permanent"],
+    [429, "transient"],
+    [408, "uncertain"],
+    [503, "uncertain"],
+  ])(
+    "classifies status %s without copying upstream content",
+    async (statusCode, failure) => {
+      sendMock.mockResolvedValue({
+        data: null,
+        error: { statusCode, message: "private" },
+      });
+      await expect(
+        new ResendMailProvider(makeLogger()).submit(input, "k"),
+      ).rejects.toMatchObject({ details: { failure } });
+    },
+  );
+
   it("logs and throws when Resend returns an error", async () => {
     sendMock.mockResolvedValue({ data: null, error: { message: "rejected" } });
     const logger = makeLogger();

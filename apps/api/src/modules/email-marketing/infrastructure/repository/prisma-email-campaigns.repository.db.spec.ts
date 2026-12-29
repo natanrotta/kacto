@@ -1,4 +1,5 @@
-import { campaignOptions, campaignOptionsQuery } from "./campaign-options";
+import { campaignOptionsQuery } from "../../application/dto/campaign-options.dto";
+import { ListCampaignOptionsUseCase } from "../../application/use-case/campaigns/list-campaign-options.use-case";
 import { selectedTags } from "@modules/contacts/infrastructure/repository/selected-tags";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -13,6 +14,10 @@ import { mockLoggerProvider } from "@test/mocks/providers.mock";
 import { ContactsEmailAudience } from "../provider/contacts-email-audience.provider";
 import { HmacUnsubscribeLinks } from "../provider/hmac-unsubscribe-links.provider";
 import { PrismaEmailCampaignsRepository } from "./prisma-email-campaigns.repository";
+const optionsUseCase = new ListCampaignOptionsUseCase(
+  new PrismaEmailCampaignsRepository(),
+);
+const campaignOptions = optionsUseCase.execute.bind(optionsUseCase);
 import { PrismaEmailConnectionsRepository } from "./prisma-email-connections.repository";
 import { PrismaEmailSendsRepository } from "./prisma-email-sends.repository";
 import { PrismaEmailSuppressionsRepository } from "./prisma-email-suppressions.repository";
@@ -214,15 +219,20 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
         templateId: template.id,
       }),
     ).toBe(true);
-    expect(await sends.sendingCampaignsInternal(accountId)).toEqual([
-      {
-        id: draft.id,
-        name: "Campanha",
-        fromName: null,
-        replyTo: "bia@cuidda.digital",
-        copy: rawCopy,
-      },
-    ]);
+    expect(
+      await sends.sendingCampaignsInternal(accountId, [randomUUID()]),
+    ).toEqual([]);
+    expect(await sends.sendingCampaignsInternal(accountId, [draft.id])).toEqual(
+      [
+        {
+          id: draft.id,
+          name: "Campanha",
+          fromName: null,
+          replyTo: "bia@cuidda.digital",
+          copy: rawCopy,
+        },
+      ],
+    );
   });
 
   it("cancels a draft, which never had a copy", async () => {
@@ -417,7 +427,9 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
       templateDeleted: true,
       subject: copy.subject,
     });
-    expect(await sends.sendingCampaignsInternal(accountId)).toHaveLength(1);
+    expect(
+      await sends.sendingCampaignsInternal(accountId, [campaign.id]),
+    ).toHaveLength(1);
   });
 
   it("starts a due schedule once, from any fresh instance, and names its account (AC-4)", async () => {
@@ -445,6 +457,31 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     });
     expect(row).toMatchObject({ status: "SENDING", started_at: runAt });
     expect(await sends.startDueInternal(randomUUID(), runAt)).toBeNull();
+  });
+
+  it("rechecks the account grant for each admission in an already selected batch", async () => {
+    await campaigns.create(
+      accountId,
+      base({
+        status: "SENDING",
+        copy,
+        startedAt: new Date(),
+        recipients: await contacts(2),
+      }),
+    );
+    const [first, second] = await sends.claimableInternal(accountId, 2);
+    expect(await sends.admitInternal(accountId, first!)).not.toBeNull();
+    const removed = await prisma.account_feature.deleteMany({
+      where: { account_id: accountId, key: "EMAIL_MARKETING" },
+    });
+    expect(removed.count).toBe(1);
+    expect(await sends.admitInternal(accountId, second!)).toBeNull();
+    expect(
+      await prisma.email_campaign_recipient.findUniqueOrThrow({
+        where: { id: second!.id },
+        select: { status: true, attempts: true },
+      }),
+    ).toEqual({ status: "QUEUED", attempts: 0 });
   });
 
   it("claims stale sends first, then the queue in turns, and completes", async () => {
@@ -569,13 +606,19 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
       base({ status: "SCHEDULED", copy, scheduledAt: at, recipients: [b!] }),
     );
     await campaigns.create(accountId, base());
-    const pending = await sends.pendingInternal();
-    expect(pending.accountIds.filter((id) => id === accountId)).toEqual([
+    const accountIds = await sends.sendingAccountsInternal();
+    const pending = await sends.scheduledInternal();
+    expect(await sends.sendingAccountsInternal(accountId)).not.toContain(
       accountId,
+    );
+    expect(await sends.scheduledInternal(scheduled.id)).not.toContainEqual({
+      campaignId: scheduled.id,
+      scheduledAt: at,
+    });
+    expect(accountIds.filter((id) => id === accountId)).toEqual([accountId]);
+    expect(pending.filter((s) => s.campaignId === scheduled.id)).toEqual([
+      { campaignId: scheduled.id, scheduledAt: at },
     ]);
-    expect(
-      pending.scheduled.filter((s) => s.campaignId === scheduled.id),
-    ).toEqual([{ campaignId: scheduled.id, scheduledAt: at }]);
   });
 
   it("holds one lease per account at a time, without a transaction", async () => {

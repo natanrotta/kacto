@@ -130,7 +130,10 @@ export const contactsGetOutput = record({
   chats: optional(list(contactChat)),
   deals: optional(list(contactDeal)),
 });
-export const tagsListOutput = list(tagWithCount);
+export const tagsListOutput = {
+  ...list(tagWithCount),
+  cursorPage: true as const,
+};
 export const bulkOperationsGetOutput = record({
   id: text,
   kind: text,
@@ -148,30 +151,34 @@ export const bulkOperationsGetOutput = record({
   /** Only of an import of contacts that is over. */
   report: optional(anything),
 });
-export const customFieldTemplatesListOutput = list(
-  record({ id: text, name: text, fields: list(text) }),
-);
-export const pipelinesListOutput = list(
-  record({
-    pipelines: list(
-      record({
-        stages: list(pipelineStageWithCount),
-        dealCount: number,
-        stageCount: number,
-        id: text,
-        groupId: text,
-        name: text,
-        position: number,
-      }),
-    ),
-    id: text,
-    name: text,
-    color: text,
-    emoji: text,
-    isDefault: flag,
-    position: number,
-  }),
-);
+export const customFieldTemplatesListOutput = {
+  cursorPage: true as const,
+  ...list(record({ id: text, name: text, fields: list(text) })),
+};
+export const pipelinesListOutput = {
+  cursorPage: true as const,
+  ...list(
+    record({
+      pipelines: list(
+        record({
+          stages: list(pipelineStageWithCount),
+          dealCount: number,
+          stageCount: number,
+          id: text,
+          groupId: text,
+          name: text,
+          position: number,
+        }),
+      ),
+      id: text,
+      name: text,
+      color: text,
+      emoji: text,
+      isDefault: flag,
+      position: number,
+    }),
+  ),
+};
 export const dealsListOutput = dealPage;
 export const dealsGetOutput = record({
   deal: dealCard,

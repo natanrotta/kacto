@@ -64,9 +64,11 @@ async function mockTemplates(
     }),
   );
   const catalog = { templates: TEMPLATES, sync, truncated: false };
-  const path = deviceId ? `${catalogPath}\\?deviceId=${deviceId}` : catalogPath;
-  await page.route(path, (route) =>
-    route.fulfill({ json: { ok: true, data: catalog } }),
+  await page.route(
+    (url) =>
+      url.pathname === "/api/official/templates" &&
+      url.searchParams.get("deviceId") === (deviceId ?? null),
+    (route) => route.fulfill({ json: { ok: true, data: catalog } }),
   );
   return catalog;
 }

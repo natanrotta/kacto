@@ -42,18 +42,35 @@ export interface CustomFieldTemplateSummary {
   isArchived: boolean;
 }
 
+export interface CustomTemplateWindow {
+  take: number;
+  after?: { label: string; id: string } | undefined;
+  state?: "active" | "archived" | undefined;
+  include?: string[] | undefined;
+  search?: string | undefined;
+}
+
 /** A name is one live template's per account, whatever its case (409
  *  `CUSTOM_FIELD_TEMPLATE_NAME_TAKEN`). Writes hold the account, so its limits
  *  (templates, and how many apply by themselves to each kind of record) hold
  *  too. */
 export interface ICustomFieldTemplatesRepository {
   /** The live ones, by name, the archived ones too. */
-  list(accountId: string): Promise<CustomFieldTemplate[]>;
+  list(
+    accountId: string,
+    window: CustomTemplateWindow,
+  ): Promise<CustomFieldTemplate[]>;
+  /** The mapped and automatic templates for a new record. */
+  forPreview(
+    accountId: string,
+    ids: string[],
+    kind: "contact" | "deal",
+  ): Promise<CustomFieldTemplate[]>;
   /** The same ones without their fields. Joins an ambient transaction;
    *  `forWrite` holds the account in it, so what it says is true to its end. */
   summaries(
     accountId: string,
-    options?: { forWrite?: boolean },
+    options?: { forWrite?: boolean; after?: string | undefined },
   ): Promise<CustomFieldTemplateSummary[]>;
   /** The live ones of the ids given. */
   findByIds(accountId: string, ids: string[]): Promise<CustomFieldTemplate[]>;
@@ -84,7 +101,9 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<ErasureTurn>;
   /** The deleted ones not erased yet, of every account, for the job that
    *  starts them again at boot. */
-  erasuresInternal(): Promise<{ accountId: string; id: string }[]>;
+  erasuresInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]>;
   /** Out of use, or back in it. An archived one no longer applies by itself.
    *  False when there is no such one. */
   setArchived(
@@ -105,5 +124,7 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<RolloutTurn>;
   failRollout(accountId: string, id: string): Promise<void>;
   /** Of every account, for the job that starts them again at boot. */
-  rolloutsInternal(): Promise<{ accountId: string; id: string }[]>;
+  rolloutsInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]>;
 }

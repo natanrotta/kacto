@@ -108,6 +108,33 @@ describe.skipIf(noTestDatabase)("PrismaMessageTemplatesRepository", () => {
     );
   });
 
+  it("searches visible text literally and continues after the first matching template", async () => {
+    await run([
+      template("1", {
+        name: "match_a",
+        components: [{ type: "BODY", text: "Promoção 10%" }],
+      }),
+      template("2", {
+        name: "match_b",
+        components: [{ type: "BODY", text: "Promoção 100" }],
+      }),
+    ]);
+    const id = device.officialAccountId;
+    const page = await sut.list(id, {
+      take: 1,
+      search: "promocao 10%",
+      approved: true,
+    });
+    expect(page.map((row) => row.toJSON().name)).toEqual(["match_a"]);
+    const first = page[0]!.toJSON();
+    const rest = await sut.list(id, {
+      take: 1,
+      after: [first.name, first.language, first.id],
+    });
+    expect(rest.map((row) => row.toJSON().name)).toEqual(["match_b"]);
+    expect(await sut.list(id, { take: 1, id: first.id })).toHaveLength(1);
+  });
+
   it("keeps templates read by a newer import when an older one finishes last", async () => {
     await run([template("new")], new Date(NOW.getTime() + 1));
     await run([template("old")], NOW);
@@ -229,12 +256,47 @@ describe.skipIf(noTestDatabase)("PrismaMessageTemplatesRepository", () => {
       expect(await namesOf(other.officialAccountId)).toEqual([]);
       expect(await namesOf(null, 2)).toEqual(["t_a", "t_b"]);
       const [first] = await sut.listByAccount(device.accountId, null, 1);
+      const row = first!.toJSON();
+      const more = await sut.listByAccount(device.accountId, null, 2, [
+        row.name,
+        row.language,
+        row.id,
+      ]);
+      expect(more.map((item) => item.toJSON().name)).toEqual(["t_b", "t_c"]);
       expect(first).toMatchObject({
         officialAccountId: device.officialAccountId,
         metaTemplateId: "a",
       });
     });
 
+    it("filters beyond the first 20 before taking the page and scopes language counts", async () => {
+      const account = device.accountId;
+      await importInto(device.officialAccountId, [
+        ...Array.from({ length: 20 }, (_, index) => template(String(index))),
+        template("zz", {
+          language: "es",
+          category: "MARKETING",
+          status: "PENDING",
+          components: [{ type: "BODY", text: "Promoção" }],
+        }),
+      ]);
+      await importInto(other.officialAccountId, [
+        template("other", { language: "fr" }),
+      ]);
+      const page = await sut.listByAccount(account, null, 20, undefined, {
+        search: "promocao",
+        category: "MARKETING",
+        language: "es",
+        statuses: ["PENDING", "IN_APPEAL"],
+      });
+      expect(page.map((t) => t.toJSON().name)).toEqual(["t_zz"]);
+      expect(await sut.facets(account, null)).toEqual({
+        languages: ["es", "pt_BR"],
+        utility: 20,
+        marketing: 1,
+        authentication: 0,
+      });
+    });
     it("leaves out what is not at Meta any more", async () => {
       await importInto(device.officialAccountId, [
         template("a"),

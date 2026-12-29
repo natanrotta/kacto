@@ -82,6 +82,34 @@ afterEach(() => {
 });
 
 describe("useScheduledMessages", () => {
+  it("uses the complete summary before requesting the next page", async () => {
+    const { wrapper } = setup();
+    const summary = { waiting: 1, failed: 20, nextAt: make().scheduledAt };
+    scheduledMessages.list
+      .mockResolvedValueOnce({
+        items: Array.from({ length: 20 }, (_, i) =>
+          make({ id: "failed-" + i, status: "FAILED" }),
+        ),
+        summary,
+        meta: { nextCursor: "more" },
+      })
+      .mockResolvedValueOnce({ items: [make()], meta: { nextCursor: null } });
+    const { result } = renderHook(() => useScheduledMessagesQuery("c1"), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.summary).toEqual(summary));
+    expect(result.current.items).toHaveLength(20);
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.items).toHaveLength(21));
+    expect(scheduledMessages.list).toHaveBeenLastCalledWith(
+      "c1",
+      expect.anything(),
+      "more",
+    );
+    expect(result.current.hasNextPage).toBe(false);
+  });
   it("reads the chat's scheduled messages", async () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useScheduledMessagesQuery("c1"), {

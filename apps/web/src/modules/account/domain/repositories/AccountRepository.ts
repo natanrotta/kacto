@@ -1,3 +1,4 @@
+import type { CursorPage } from "@pingo/shared-types";
 import type { AccountBrandingDTO, McpReferenceDTO } from "@pingo/shared-types";
 import type {
   ApiToken,
@@ -22,7 +23,10 @@ export interface AccountRepository {
     input: AccountBrandingDTO,
   ): Promise<AccountBrandingDTO>;
   /** The account's active tokens. */
-  listApiTokens(signal?: AbortSignal): Promise<ApiToken[]>;
+  listApiTokens(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<CursorPage<ApiToken> | ApiToken[]>;
   /** The clear token is returned exactly once. */
   createApiToken(input: CreateApiTokenInput): Promise<CreatedApiToken>;
   revokeApiToken(id: string): Promise<void>;
@@ -36,7 +40,10 @@ export interface AccountRepository {
     input: OAuthConsentDecisionInput,
   ): Promise<OAuthConsentDecisionResult>;
   /** The applications connected by OAuth, each as one agent. */
-  listOAuthGrants(signal?: AbortSignal): Promise<OAuthGrant[]>;
+  listOAuthGrants(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<CursorPage<OAuthGrant> | OAuthGrant[]>;
   /** Cuts the access at once: the access and the refresh token together. */
   revokeOAuthGrant(id: string): Promise<void>;
   /** What the MCP server offers: its tools and prompts, from the server. */

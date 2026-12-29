@@ -1,3 +1,4 @@
+import { checkImportMatch } from "../domain/value-object/import-match";
 import { randomUUID } from "node:crypto";
 import type {
   AccountEventFact,
@@ -222,6 +223,21 @@ export class InMemoryContactsRepository implements IContactsRepository {
     return row ? this.toEntity(row) : null;
   }
 
+  async findImportMatches(
+    accountId: string,
+    emails: string[],
+    phones: string[],
+  ) {
+    return [...this.rows.values()]
+      .filter(
+        (row) =>
+          row.accountId === accountId &&
+          !row.deletedAt &&
+          ((row.email && emails.includes(row.email)) ||
+            (row.phone && phones.includes(row.phone.e164))),
+      )
+      .map((row) => this.toEntity(row));
+  }
   async findForImport(
     accountId: string,
     email: string | null,
@@ -273,6 +289,7 @@ export class InMemoryContactsRepository implements IContactsRepository {
     if (!current || current.accountId !== accountId || current.deletedAt) {
       return null;
     }
+    checkImportMatch(this.toEntity(current), changes.expectedImport);
     const next: Row = {
       ...current,
       name: changes.name ?? current.name,

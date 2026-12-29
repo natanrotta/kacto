@@ -2,7 +2,11 @@ import { memo, useId, useState } from "react";
 import { Box, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { FiChevronDown } from "@/design-system/foundations/icons";
-import { replyPhase, type InstagramInteraction } from "@/modules/instagram";
+import {
+  useInteractionReplies,
+  replyPhase,
+  type InstagramInteraction,
+} from "@/modules/instagram";
 
 interface InteractionRepliesProps {
   interaction: InstagramInteraction;
@@ -20,7 +24,8 @@ export const InteractionReplies = memo(function InteractionReplies({
   const { t } = useTranslation("instagram");
   const [isOpen, setIsOpen] = useState(false);
   const listId = useId();
-  const { replies } = interaction;
+  const { replies, hasMore, loading, failed, load } =
+    useInteractionReplies(interaction);
   if (replies.length === 0) return null;
 
   return (
@@ -50,7 +55,9 @@ export const InteractionReplies = memo(function InteractionReplies({
               outlineOffset: "2px",
             }}
           >
-            {t("repliesCount", { count: replies.length })}
+            {hasMore
+              ? t("repliesAtLeast", { count: replies.length })
+              : t("repliesCount", { count: replies.length })}
             <Icon
               boxSize="3"
               aria-hidden
@@ -89,6 +96,21 @@ export const InteractionReplies = memo(function InteractionReplies({
             </Text>
           </Box>
         ))}
+        {hasMore && (
+          <Box as="li">
+            <chakra.button
+              type="button"
+              disabled={loading}
+              aria-busy={loading}
+              onClick={() => void load()}
+              fontSize="xs"
+              color="text.primary"
+              textDecoration="underline"
+            >
+              {failed ? t("common:actions.retry") : t("moreReplies")}
+            </chakra.button>
+          </Box>
+        )}
       </Stack>
     </Stack>
   );

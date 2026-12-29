@@ -4,7 +4,10 @@ import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useMemo } from "react";
 import { Box, Button, Flex, Icon, Text } from "@chakra-ui/react";
 
-import { ACCOUNT_TEMPLATES_LIMIT } from "@pingo/shared-types";
+import {
+  PICKER_SEARCH_MAX_LENGTH,
+  ACCOUNT_TEMPLATES_LIMIT,
+} from "@pingo/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   FiCircleDot,
@@ -58,6 +61,7 @@ export function TemplatesPage() {
     t,
     i18n,
     tc,
+    filters,
     tOfficial,
     navigate,
     admin,
@@ -119,21 +123,24 @@ export function TemplatesPage() {
         value,
         label: t("filter.withCount", {
           label: t(`category.${value}`),
-          count: all.filter((template) => template.category === value).length,
+          count:
+            catalog?.facets?.[
+              value.toLowerCase() as "marketing" | "utility" | "authentication"
+            ] ?? all.filter((template) => template.category === value).length,
         }),
       })),
     ],
-    [all, t],
+    [all, catalog, t],
   );
   const languageOptions = useMemo(
     () => [
       { value: ALL, label: t("filter.allLanguages") },
-      ...languagesOf(all).map((value) => ({
+      ...(catalog?.facets?.languages ?? languagesOf(all)).map((value) => ({
         value,
         label: `${languageName(value, i18n.language)} (${value})`,
       })),
     ],
-    [all, i18n.language, t],
+    [all, catalog, i18n.language, t],
   );
   const layoutOptions = useMemo(
     () => [
@@ -178,7 +185,7 @@ export function TemplatesPage() {
         <TableSkeleton rows={6} columns={5} />
       );
     }
-    if (all.length === 0) {
+    if (all.length === 0 && !Object.keys(filters).length) {
       return (
         <EmptyState
           icon={FiFileText}
@@ -237,6 +244,7 @@ export function TemplatesPage() {
     return (
       <>
         <PanelToolbar
+          maxLength={PICKER_SEARCH_MAX_LENGTH}
           searchValue={search}
           onSearchChange={setSearch}
           searchPlaceholder={t("searchPlaceholder")}
@@ -328,6 +336,20 @@ export function TemplatesPage() {
             >
               {t("truncated.description")}
             </Notice>
+          </Box>
+        )}
+        {catalogQuery.hasNextPage && (
+          <Box px="4" pt="3">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={catalogWait || catalogQuery.isFetching}
+              onClick={() => void catalogQuery.fetchNextPage()}
+            >
+              {catalogQuery.isFetchNextPageError
+                ? tc("actions.retry")
+                : tc("searchSelect.loadMore")}
+            </Button>
           </Box>
         )}
         {renderBody()}

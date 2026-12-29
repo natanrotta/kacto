@@ -74,6 +74,31 @@ describe("GetEmailCampaignUseCase", () => {
     expect(await missing(sending.id)).toEqual([]);
   });
 
+  it("totals missing values over bounded pages, ignoring addresses suppressed after drafting", async () => {
+    const world = emailCampaignWorld();
+    const recipients = world.audience.add(503, { name: "+55 11 99999-0000" });
+    const template = world.templates.seed({
+      accountId: ACCOUNT,
+      subject: "Olá",
+      html: "<p>{{contato.nome}}</p>",
+    });
+    const draft = await world.campaign({ templateId: template.id });
+    world.audience.suppress(ACCOUNT, recipients[250]!.email!);
+    const lookup = vi.spyOn(world.audience, "find");
+    const sut = new GetEmailCampaignUseCase(
+      world.campaigns,
+      world.connections,
+      world.templates,
+      world.audience,
+    );
+    expect((await sut.execute(ACCOUNT, draft.id)).missingVariables).toEqual([
+      { variable: "contato.nome", count: 502, hasFallback: false },
+    ]);
+    expect(lookup.mock.calls.map(([, , limit]) => limit)).toEqual([
+      250, 250, 3,
+    ]);
+  });
+
   it("404 for another account's campaign", async () => {
     const world = emailCampaignWorld();
     const draft = await world.campaign();

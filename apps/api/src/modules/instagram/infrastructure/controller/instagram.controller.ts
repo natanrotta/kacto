@@ -12,6 +12,7 @@ import {
 } from "@modules/instagram/application/use-case/devices";
 import {
   GetInstagramInteractionsByIdsUseCase,
+  ListInstagramRepliesUseCase,
   ReplyInstagramInteractionUseCase,
 } from "@modules/instagram/application/use-case/interactions";
 import {
@@ -121,6 +122,18 @@ export class InstagramController {
     const data = await container
       .resolve(GetInstagramInteractionsByIdsUseCase)
       .execute(req.auth.accountId, id, req.body.ids);
+    return res.status(200).json({ ok: true, data });
+  }
+
+  async replies(req: Request, res: Response): Promise<Response> {
+    const data = await container
+      .resolve(ListInstagramRepliesUseCase)
+      .execute(
+        req.auth.accountId,
+        (req.params as Params).id,
+        (req.params as { interactionId: string }).interactionId,
+        req.query as unknown as { cursor?: string; limit: number },
+      );
     return res.status(200).json({ ok: true, data });
   }
 

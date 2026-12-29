@@ -9,8 +9,14 @@ import type {
  */
 export interface IDeviceProfilesRepository {
   // ── Tenant-scoped (request-driven, R1) ──────────────────────────────────
-  /** Marks a refresh as asked for; false for a device of another account. */
-  request(accountId: string, deviceId: string, now: Date): Promise<boolean>;
+  /** Save a monotonic revision and enqueue it in the same database transaction.
+   * The callback must only enqueue work. A foreign device returns null. */
+  request(
+    accountId: string,
+    deviceId: string,
+    now: Date,
+    enqueue: (revision: Date) => Promise<void>,
+  ): Promise<Date | null>;
   /** The storage key of the device's photo; null when it has none, or when the
    *  device is of another account. */
   findAvatarKey(accountId: string, deviceId: string): Promise<string | null>;
@@ -38,8 +44,13 @@ export interface IDeviceProfilesRepository {
     deviceId: string,
     profile: SavedDeviceProfile | null,
     now: Date,
+    expected?: Date | null,
   ): Promise<boolean>;
   /** Ends a refresh that failed, keeping the old profile: a person asks
    *  again. */
-  endInternal(deviceId: string, now: Date): Promise<void>;
+  endInternal(
+    deviceId: string,
+    now: Date,
+    expected?: Date | null,
+  ): Promise<void>;
 }

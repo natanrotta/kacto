@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
+import { Button, Box, chakra, Flex, Icon } from "@chakra-ui/react";
 
 import {
   FiChevronDown,
@@ -32,6 +32,11 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
     showSuccess,
     listId,
     items,
+    summary,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
     cancel,
     isOpen,
     setIsOpen,
@@ -46,6 +51,9 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
   if (items.length === 0) return null;
 
   const { waiting, failed, next } = summarizeScheduled(items);
+  const waitingCount = summary?.waiting ?? waiting.length;
+  const failureCount = summary?.failed ?? failed.length;
+  const nextAt = summary ? summary.nextAt : next?.scheduledAt;
   const confirmCancel = () => {
     if (!canceling) return;
     cancel.mutate(canceling.id, {
@@ -59,7 +67,7 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
       borderRadius="lg"
       bg="bg.panel"
       borderWidth="1px"
-      borderColor={failed.length > 0 ? "status.error.border" : "border.default"}
+      borderColor={failureCount > 0 ? "status.error.border" : "border.default"}
       data-cy="scheduled-messages"
     >
       <chakra.button
@@ -89,20 +97,20 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
           <FiClock />
         </Icon>
         <Flex flex="1" minW={0} wrap="wrap" columnGap="2">
-          {waiting.length > 0 ? (
+          {waitingCount > 0 ? (
             <chakra.span data-cy="scheduled-messages-waiting">
-              {t("scheduled.summary.waiting", { count: waiting.length })}
-              {next
-                ? ` · ${t("scheduled.when", formatSchedule(next.scheduledAt))}`
+              {t("scheduled.summary.waiting", { count: waitingCount })}
+              {nextAt
+                ? ` · ${t("scheduled.when", formatSchedule(nextAt))}`
                 : ""}
             </chakra.span>
           ) : null}
-          {failed.length > 0 ? (
+          {failureCount > 0 ? (
             <chakra.span
               color="status.error.fg"
               data-cy="scheduled-messages-failed"
             >
-              {t("scheduled.summary.failed", { count: failed.length })}
+              {t("scheduled.summary.failed", { count: failureCount })}
             </chakra.span>
           ) : null}
         </Flex>
@@ -132,6 +140,19 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
               onCancel={setCanceling}
             />
           ))}
+          {hasNextPage && (
+            <Button
+              data-cy="scheduled-more"
+              size="sm"
+              variant="ghost"
+              loading={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+            >
+              {isFetchNextPageError
+                ? t("common:actions.retry")
+                : t("common:searchSelect.loadMore")}
+            </Button>
+          )}
         </Box>
       ) : null}
       {editing ? (

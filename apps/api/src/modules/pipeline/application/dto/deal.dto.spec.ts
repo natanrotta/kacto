@@ -38,13 +38,13 @@ describe("deal DTOs", () => {
     expect(DealFilterDTOSchema.safeParse({ extra: 1 }).success).toBe(false);
   });
 
-  it("pages a column 30 at a time in manual order unless told otherwise", () => {
+  it("pages a column 20 at a time in manual order unless told otherwise", () => {
     expect(ListDealsDTOSchema.parse({ stageId: id })).toMatchObject({
       sort: "manual",
-      limit: 30,
+      limit: 20,
     });
     expect(
-      ListDealsDTOSchema.safeParse({ stageId: id, limit: 31 }).success,
+      ListDealsDTOSchema.safeParse({ stageId: id, limit: 21 }).success,
     ).toBe(false);
     expect(
       ListDealsDTOSchema.safeParse({ stageId: id, sort: "newest" }).success,

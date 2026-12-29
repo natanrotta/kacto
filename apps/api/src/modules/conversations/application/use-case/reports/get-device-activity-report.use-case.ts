@@ -14,6 +14,7 @@ export interface DeviceActivityReportInput extends ReportPeriod {
   timeZone: string;
   types?: ReportScope["types"];
   deviceId?: string | undefined;
+  cursor?: string | undefined;
 }
 
 export interface DeviceActivityDay {
@@ -26,6 +27,7 @@ export interface DeviceActivityDay {
 }
 
 export interface DeviceActivityReport {
+  nextCursor?: string;
   from: string;
   to: string;
   timeZone: string;
@@ -59,22 +61,27 @@ export class GetDeviceActivityReportUseCase {
 
   private async perform(
     accountId: string,
-    { from, to, timeZone, deviceId, types }: DeviceActivityReportInput,
+    { from, to, timeZone, deviceId, types, cursor }: DeviceActivityReportInput,
   ): Promise<DeviceActivityReport> {
-    const devices = await reportDevices(
+    const { items: devices, nextCursor } = await reportDevices(
       this.devices,
       accountId,
       deviceId,
       types,
+      cursor,
     );
-    const rows = await this.conversations.dailyActivity(accountId, {
-      from,
-      to,
-      timeZone,
-      deviceId,
-      types,
-    });
+    const rows = devices.length
+      ? await this.conversations.dailyActivity(accountId, {
+          detailIds: devices.map((d) => d.deviceId),
+          from,
+          to,
+          timeZone,
+          deviceId,
+          types,
+        })
+      : [];
     return {
+      ...(nextCursor && { nextCursor }),
       from: from.toISOString(),
       to: to.toISOString(),
       timeZone,

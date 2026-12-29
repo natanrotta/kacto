@@ -17,7 +17,6 @@ function useStoreTemplate() {
     );
     return queryClient.invalidateQueries({
       queryKey: queryKeys.emailMarketing.templates(),
-      exact: true,
     });
   };
 }
@@ -33,7 +32,7 @@ export function useCreateEmailTemplateMutation() {
   });
 }
 
-/** No `onError`: the editor owns it, like `useCreateEmailTemplate`. */
+/** No `onError`: the editor owns it, like `useCreateEmailTemplateMutation`. */
 export function useUpdateEmailTemplateMutation() {
   const queryClient = useQueryClient();
   const store = useStoreTemplate();
@@ -66,7 +65,6 @@ export function useDeleteEmailTemplateMutation() {
       });
       return queryClient.invalidateQueries({
         queryKey: queryKeys.emailMarketing.templates(),
-        exact: true,
       });
     },
     onError: (error) => handleError(error),

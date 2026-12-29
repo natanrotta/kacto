@@ -1,3 +1,4 @@
+import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { Request, Response } from "express";
@@ -54,10 +55,13 @@ export class DealsController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(ListDealsUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, pipelineId: id });
-    return res.status(200).json({ ok: true, data });
+    const data = await container.resolve(ListDealsUseCase).execute({
+      ...req.body,
+      ...legacyPosition(req),
+      accountId: req.auth.accountId,
+      pipelineId: id,
+    });
+    return cursorResponse(req, res, data, "deals");
   }
 
   async create(req: Request, res: Response): Promise<Response> {

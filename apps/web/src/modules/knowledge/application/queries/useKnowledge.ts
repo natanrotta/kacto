@@ -2,7 +2,7 @@ import { useKnowledgeMutations } from "../mutations/useKnowledgeMutations";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { KnowledgeFile, NumberedPage } from "@pingo/shared-types";
+import type { KnowledgeFile, NumberedCollection } from "@pingo/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 
@@ -20,7 +20,7 @@ export function useKnowledgeQuery(account: string) {
     enabled: !!account && term === search.trim(),
     queryKey: [...queryKey, page, term],
     queryFn: ({ signal }) => repositories.knowledge.list(page, signal, term),
-    select: ({ data, meta }): NumberedPage<KnowledgeFile> => ({
+    select: ({ data, meta }): NumberedCollection<KnowledgeFile> => ({
       items: data,
       page: meta.page,
       pageSize: meta.limit,

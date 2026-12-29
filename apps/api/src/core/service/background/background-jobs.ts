@@ -1,5 +1,7 @@
+import { startTemplateImportJobs } from "@modules/whatsapp-official/infrastructure/job/template-import.job";
+import { startMailJobs } from "./mail-jobs";
 import { startInboxJobs } from "./event-inbox-jobs";
-import { startBulkJobs } from "@modules/bulk/infrastructure/bulk-worker";
+import { startBulkJobs } from "@modules/bulk/infrastructure/worker/bulk-worker";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { logger } from "@core/http/logger";
@@ -49,6 +51,8 @@ export function startBackgroundJobs(
     });
     await queue.schedule("maintenance-daily", "0 * * * *");
     await queue.enqueue("maintenance-daily", {}, { key: "maintenance-daily" });
+    await startMailJobs(queue);
+    await startTemplateImportJobs(queue);
     await startEmailSendJobs(queue, logger);
     await startInboxJobs(queue);
     stopListening.push(await startWebhookJobs(queue, logger));

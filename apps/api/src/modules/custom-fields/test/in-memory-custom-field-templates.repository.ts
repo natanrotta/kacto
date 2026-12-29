@@ -1,9 +1,12 @@
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import {
   type CustomFieldTemplate,
   type CustomFieldTemplateUsage,
 } from "@modules/custom-fields/domain/entity/custom-field-template.entity";
 import type {
+  CustomTemplateWindow,
   CustomFieldTemplateData,
   CustomFieldTemplateSummary,
   ErasureTurn,
@@ -45,12 +48,56 @@ export class InMemoryCustomFieldTemplatesRepository implements ICustomFieldTempl
       .map((row) => row.template);
   }
 
-  async list(accountId: string): Promise<CustomFieldTemplate[]> {
-    return this.of(accountId).sort((a, b) => a.name.localeCompare(b.name));
+  async list(
+    accountId: string,
+    { take, after, state, search, include }: CustomTemplateWindow,
+  ) {
+    const fold = (s: string) =>
+      s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+    return this.of(accountId)
+      .filter(
+        (t) =>
+          !state ||
+          t.isArchived === (state === "archived") ||
+          (state === "active" && include?.includes(t.id)),
+      )
+      .filter(
+        (t) =>
+          !search ||
+          [t.name, t.description, ...t.fields.map((f) => f.label)].some(
+            (v) => v && fold(v).includes(fold(search)),
+          ),
+      )
+      .filter(
+        (t) =>
+          !after ||
+          t.name.localeCompare(after.label) > 0 ||
+          (t.name === after.label && t.id > after.id),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      .slice(0, take);
   }
 
-  async summaries(accountId: string): Promise<CustomFieldTemplateSummary[]> {
-    return this.of(accountId).map((template) => template.toJSON());
+  async forPreview(accountId: string, ids: string[], kind: "contact" | "deal") {
+    return this.of(accountId).filter(
+      (t) =>
+        !t.isArchived &&
+        (ids.includes(t.id) ||
+          (kind === "contact"
+            ? t.toJSON().appliesToContacts
+            : t.toJSON().appliesToDeals)),
+    );
+  }
+
+  async summaries(
+    accountId: string,
+    { after }: { after?: string | undefined; forWrite?: boolean } = {},
+  ): Promise<CustomFieldTemplateSummary[]> {
+    return this.of(accountId)
+      .filter((row) => !after || row.id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, CATALOG_BATCH)
+      .map((template) => template.toJSON());
   }
 
   async findByIds(
@@ -137,8 +184,14 @@ export class InMemoryCustomFieldTemplatesRepository implements ICustomFieldTempl
     return { erased, isPending: false };
   }
 
-  async erasuresInternal(): Promise<{ accountId: string; id: string }[]> {
-    return [...this.erasures].map((id) => ({ accountId: "a", id }));
+  async erasuresInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]> {
+    return [...this.erasures]
+      .filter((id) => !after || id > after)
+      .sort()
+      .slice(0, RECOVERY_BATCH)
+      .map((id) => ({ accountId: "a", id }));
   }
 
   async setArchived(
@@ -180,7 +233,13 @@ export class InMemoryCustomFieldTemplatesRepository implements ICustomFieldTempl
     this.rollouts.delete(id);
   }
 
-  async rolloutsInternal(): Promise<{ accountId: string; id: string }[]> {
-    return [...this.rollouts].map((id) => ({ accountId: "a", id }));
+  async rolloutsInternal(
+    after?: string,
+  ): Promise<{ accountId: string; id: string }[]> {
+    return [...this.rollouts]
+      .filter((id) => !after || id > after)
+      .sort()
+      .slice(0, RECOVERY_BATCH)
+      .map((id) => ({ accountId: "a", id }));
   }
 }

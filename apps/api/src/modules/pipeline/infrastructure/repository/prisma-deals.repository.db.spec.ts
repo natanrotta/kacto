@@ -1,3 +1,4 @@
+import { stagePositions } from "@modules/pipeline/test/stage-positions";
 import {
   type AssigneeTarget,
   SYSTEM_ORIGIN,
@@ -361,7 +362,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
       kind: "EXIT",
       position: 1,
     });
-    const [group] = await groups.list(accountId);
+    const group = await groups.ensureDefault(accountId);
     const second = await pipelines.create(accountId, {
       groupId: group!.id,
       name: "Indicações",
@@ -374,7 +375,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     await expect(
       groups.create(accountId, { name: "GERAL", color: "red", emoji: "🔥" }),
     ).rejects.toMatchObject({ code: ErrorCodes.PIPELINE_GROUP_NAME_TAKEN });
-    const [group] = await groups.list(accountId);
+    const group = await groups.ensureDefault(accountId);
     await expect(
       pipelines.create(accountId, { groupId: group!.id, name: "inbound" }),
     ).rejects.toMatchObject({ code: ErrorCodes.PIPELINE_NAME_TAKEN });
@@ -439,7 +440,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
         },
       });
     }
-    const listed = await deals.listByStage(accountId, base.id);
+    const listed = await stagePositions(accountId, base.id);
     expect(listed.map((deal) => deal.position)).toEqual([
       "Zz",
       "a0",
@@ -456,7 +457,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
       },
     });
     expect(await sqlState(duplicate)).toBe("23505");
-    expect(await deals.listByStage(otherAccountId, base.id)).toEqual([]);
+    expect(await stagePositions(otherAccountId, base.id)).toEqual([]);
   });
 
   it("puts a new deal at the top, with its own tags, and two at once never collide", async () => {
@@ -467,7 +468,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     const created = await Promise.all(
       Array.from({ length: 5 }, () => newDeal(base)),
     );
-    const listed = await deals.listByStage(accountId, base.id);
+    const listed = await stagePositions(accountId, base.id);
     expect(listed).toHaveLength(6);
     expect(listed.at(-1)?.id).toBe(first.id);
     expect(new Set(listed.map((deal) => deal.position)).size).toBe(6);
@@ -506,7 +507,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     await expect(newDeal(done)).rejects.toMatchObject({
       code: ErrorCodes.DEAL_STATUS_STAGE_MISMATCH,
     });
-    const [group] = await groups.list(accountId);
+    const group = await groups.ensureDefault(accountId);
     const other = await pipelines.create(accountId, {
       groupId: group!.id,
       name: "Eventos",
@@ -547,7 +548,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     });
     expect(await sqlState(foreign)).toBe("23503");
 
-    const [group] = await groups.list(accountId);
+    const group = await groups.ensureDefault(accountId);
     const other = await pipelines.create(accountId, {
       groupId: group!.id,
       name: "Eventos",
@@ -737,6 +738,32 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     expect(await deals.findCard(otherAccountId, joaoDeal.id)).toBeNull();
   });
 
+  it("never replaces a partial view of legacy deal tags or accepts an oversized set", async () => {
+    const deal = await newDeal(base, contactId);
+    const tags = await prisma.tag.createManyAndReturn({
+      data: Array.from({ length: 51 }, (_, i) => ({
+        account_id: accountId,
+        label: "scope" + i,
+        color: "blue" as const,
+      })),
+      select: { id: true },
+    });
+    const ids = tags.map((t) => t.id);
+    await expect(deals.setTags(accountId, deal.id, ids)).rejects.toThrow(
+      "Too many deal tags",
+    );
+    await deals.setTags(accountId, deal.id, ids.slice(0, 50));
+    await prisma.deal_tag.create({
+      data: { account_id: accountId, deal_id: deal.id, tag_id: ids[50]! },
+    });
+    await expect(deals.setTags(accountId, deal.id, [])).rejects.toThrow(
+      "Too many deal tags",
+    );
+    expect(await prisma.deal_tag.count({ where: { deal_id: deal.id } })).toBe(
+      51,
+    );
+  });
+
   it("sets the deal's own tags", async () => {
     const [a, b] = await Promise.all(
       ["A", "B"].map((label) =>
@@ -837,7 +864,7 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
   });
 
   const order = async (stage: PipelineStage) =>
-    (await deals.listByStage(accountId, stage.id)).map((deal) => deal.id);
+    (await stagePositions(accountId, stage.id)).map((deal) => deal.id);
   const change = (
     id: string,
     stage: PipelineStage,
@@ -912,10 +939,47 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     expect(ids[0]).toBe(d.id);
     expect(new Set(ids.slice(1, 3))).toEqual(new Set([a.id, b.id]));
     expect(ids[3]).toBe(c.id);
-    const keys = (await deals.listByStage(accountId, base.id)).map(
+    const keys = (await stagePositions(accountId, base.id)).map(
       (deal) => deal.position,
     );
     expect(new Set(keys).size).toBe(4);
+  });
+
+  it("keeps the gap at a batch boundary and rewrites a column in bounded pages", async () => {
+    const moving = await newDeal(base);
+    const prefix = "a1" + "0".repeat(61);
+    // Two adjacent 64-character positions force a renumber at the drop.
+    const positions = [
+      ...Array.from(
+        { length: 499 },
+        (_, i) => "a0" + String(i + 1).padStart(4, "0") + "1",
+      ),
+      prefix + "1",
+      prefix + "2",
+      "a2",
+    ];
+    const inserted = await prisma.deal.createManyAndReturn({
+      data: positions.map((position) => ({
+        account_id: accountId,
+        stage_id: base.id,
+        pipeline_id: pipelineId,
+        contact_id: contactId,
+        position,
+      })),
+      select: { id: true, position: true },
+    });
+    const sorted = inserted
+      .sort((a, b) => (a.position < b.position ? -1 : 1))
+      .map((row) => row.id);
+    await move(moving.id, base, sorted[499]);
+    sorted.splice(500, 0, moving.id);
+    const result = await stagePositions(accountId, base.id);
+    expect(result.map((r) => r.id)).toEqual(sorted);
+    expect(
+      result.every(
+        (r) => r.position.length < 10 && !r.position.startsWith("~"),
+      ),
+    ).toBe(true);
   });
 
   it("renumbers a stage whose keys grew too long, in the same order", async () => {
@@ -923,12 +987,12 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     const b = await newDeal(base);
     const c = await newDeal(base);
     let longest = 0;
+    let column = await stagePositions(accountId, base.id);
     for (let i = 0; i < 400; i++) {
-      const [first, , third] = await order(base);
-      await move(third!, base, first!);
-      const keys = (await deals.listByStage(accountId, base.id)).map(
-        (deal) => deal.position,
-      );
+      const [first, , third] = column;
+      await move(third!.id, base, first!.id);
+      column = await stagePositions(accountId, base.id);
+      const keys = column.map((deal) => deal.position);
       longest = Math.max(longest, ...keys.map((key) => key.length));
     }
     expect(longest).toBeGreaterThan(30);
@@ -1079,20 +1143,44 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
       color: "gray",
       emoji: "🚀",
     });
-    for (let n = 1; n < 20; n++) {
-      const name = "Origin " + n;
-      const created = await pipelines.create(accountId, {
-        groupId: group.id,
+    const origins = Array.from({ length: 19 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      stageId: crypto.randomUUID(),
+      dealId: crypto.randomUUID(),
+      name: "Origin " + (i + 1),
+      position: i,
+    }));
+    await prisma.pipeline.createMany({
+      data: origins.map(({ id, name, position }) => ({
+        id,
         name,
-      });
-      const deal = await deals.create(accountId, {
-        pipelineId: created.pipeline.id,
-        stageId: created.stages[0]!.id,
-        contactId,
-        tagIds: [],
-      });
-      names.set(deal!.id, name);
-    }
+        position,
+        account_id: accountId,
+        group_id: group.id,
+      })),
+    });
+    await prisma.pipeline_stage.createMany({
+      data: origins.map(({ id, stageId }) => ({
+        id: stageId,
+        pipeline_id: id,
+        account_id: accountId,
+        kind: "ENTRY" as const,
+        position: 0,
+        color: "gray" as const,
+        name: base.name,
+      })),
+    });
+    await prisma.deal.createMany({
+      data: origins.map(({ id, stageId, dealId }) => ({
+        id: dealId,
+        account_id: accountId,
+        contact_id: contactId,
+        pipeline_id: id,
+        stage_id: stageId,
+        position: "a0",
+      })),
+    });
+    for (const origin of origins) names.set(origin.dealId, origin.name);
     await prisma.deal.updateMany({
       where: { account_id: accountId },
       data: { created_at: new Date("2026-01-01T00:00:00Z") },

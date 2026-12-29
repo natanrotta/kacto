@@ -1,3 +1,4 @@
+import type { CursorPage, InstagramReplyDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { InstagramRepository } from "@/modules/instagram/domain/repositories/InstagramRepository";
 import type {
@@ -14,6 +15,17 @@ const interactionPath = ({ id, deviceId }: InteractionRef) =>
   `/instagram/devices/${deviceId}/interactions/${id}`;
 
 export class HttpInstagramRepository implements InstagramRepository {
+  listReplies(
+    interaction: InteractionRef,
+    cursor: string,
+    signal?: AbortSignal,
+  ) {
+    return httpClient.get<never, CursorPage<InstagramReplyDTO>>(
+      interactionPath(interaction) + "/replies",
+      { params: { cursor }, signal },
+    );
+  }
+
   async getInteractions(
     deviceId: string,
     ids: string[],

@@ -17,6 +17,15 @@ export class InMemoryPipelineStagesRepository implements IPipelineStagesReposito
   readonly rows = new Map<string, PipelineStageProps>();
   deals?: InMemoryDealsRepository;
 
+  async stagePresence(accountId: string, pipelineId: string, stageId: string) {
+    const rows = [...this.rows.values()].filter(
+      (row) => row.accountId === accountId && row.pipelineId === pipelineId,
+    );
+    return {
+      pipeline: rows.length > 0,
+      stage: rows.some((row) => row.id === stageId),
+    };
+  }
   async listByPipeline(
     accountId: string,
     pipelineId: string,

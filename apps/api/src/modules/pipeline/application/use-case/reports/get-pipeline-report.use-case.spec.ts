@@ -79,6 +79,40 @@ const setup = async () => {
 };
 
 describe("GetPipelineReportUseCase", () => {
+  it("reports the full loss total without displaying the overflow as a reason", async () => {
+    const { sut, deals, pipelineId } = await setup();
+    const loss = {
+      pipelineId,
+      status: "LOST" as const,
+      deals: 1,
+      valueCents: 100,
+    };
+    vi.spyOn(deals, "report").mockResolvedValue({
+      open: [],
+      created: [],
+      closed: [
+        ...Array.from({ length: 20 }, (_, i) => ({
+          ...loss,
+          lostReason: String(i),
+        })),
+        {
+          ...loss,
+          lostReason: null,
+          overflow: true,
+          deals: 200,
+          valueCents: 20000,
+        },
+      ],
+    });
+    const report = await sut.execute("a", period);
+    expect(report.lost).toEqual({ deals: 220, valueCents: 22000 });
+    const first = report.pipelines[0]!;
+    expect(first.lost).toEqual(report.lost);
+    expect(first.lostReasonsTruncated).toBe(true);
+    expect(first.lostReasons).toHaveLength(20);
+    expect(first.lostReasons.every((row) => row.reason !== null)).toBe(true);
+  });
+
   it("describes the open deals per stage and what closed in the period", async () => {
     const { sut, deal, base, done, pipelineId } = await setup();
     await deal(10_000, day(2));

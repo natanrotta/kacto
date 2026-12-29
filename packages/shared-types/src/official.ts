@@ -267,7 +267,7 @@ export interface MessageTemplateDTO {
 /** How the last import of the templates of a WABA ended. An import runs in
  *  the request that asks for it (or in the background, after a webhook of
  *  Meta), so a running one is never read back. */
-export const TEMPLATE_SYNC_STATUSES = ["DONE", "FAILED"] as const;
+export const TEMPLATE_SYNC_STATUSES = ["PENDING", "DONE", "FAILED"] as const;
 
 export type TemplateSyncStatus = (typeof TEMPLATE_SYNC_STATUSES)[number];
 
@@ -320,7 +320,7 @@ export interface AccountTemplatesDTO {
 }
 
 /** `POST /official/templates/sync`: the WABA of one device, or every one.
- *  200 with the finished import as one, as in `AccountTemplatesDTO.sync`. */
+ *  202 with PENDING. Follow AccountTemplatesDTO.sync until completion. */
 export interface SyncAccountTemplatesRequestDTO {
   deviceId?: string;
 }

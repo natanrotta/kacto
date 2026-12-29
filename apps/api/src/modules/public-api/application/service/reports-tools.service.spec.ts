@@ -10,7 +10,7 @@ import {
 import { GetEmailCampaignsReportUseCase } from "@modules/email-marketing/application/use-case/reports";
 import { GetPipelineAnalyticsUseCase } from "@modules/pipeline/application/use-case/reports/get-pipeline-analytics.use-case";
 import { GetPipelineReportUseCase } from "@modules/pipeline/application/use-case/reports";
-import { REPORTS_TOOLS } from "./reports-tools.service";
+import { REPORTS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 import type { ToolContent } from "./tool-answer";
 
 const useCases = vi.hoisted(() => new Map<unknown, { execute: Mock }>());

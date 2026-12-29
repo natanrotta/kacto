@@ -5,8 +5,7 @@ import { ErrorCodes } from "@shared/error/error-codes";
 /**
  * The devices a dashboard read is filtered by, checked against the account:
  * `undefined` (every device) stays so, and an id the account does not own is
- * not found, never silently dropped. One cached ref per id, not the list: the
- * list carries the status of every device and is never cached.
+ * not found, never silently dropped. Resolve the set in one tenant-scoped read.
  */
 export async function accountDevices(
   devices: IDevicesRepository,
@@ -15,10 +14,9 @@ export async function accountDevices(
 ): Promise<string[] | undefined> {
   if (deviceIds === undefined) return undefined;
   const unique = [...new Set(deviceIds)];
-  const refs = await Promise.all(
-    unique.map((id) => devices.findRef(accountId, id)),
-  );
-  if (refs.some((ref) => ref === null)) {
+  if (!unique.length) return [];
+  const owned = await devices.ownedIds(accountId, unique);
+  if (owned.length !== unique.length) {
     throw new NotFoundError(
       "Device not found",
       undefined,

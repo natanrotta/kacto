@@ -41,7 +41,7 @@ describe("WebhookDeliveryController", () => {
       params: { id: "d1", deliveryId: "w1" },
     });
     await controller.resend(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1", "w1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1", "w1", "u-1");
     expect(status).toHaveBeenCalledWith(202);
   });
 

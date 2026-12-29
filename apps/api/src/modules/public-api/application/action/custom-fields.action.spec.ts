@@ -15,9 +15,9 @@ import { InMemoryCustomFieldTemplatesRepository } from "@modules/custom-fields/t
 import { InMemoryRecordCustomFieldsRepository } from "@modules/custom-fields/test/in-memory-record-custom-fields.repository";
 import { crmWorld, dataOf } from "@modules/public-api/test/crm-actions-harness";
 import { ForbiddenError } from "@shared/error";
-import { MCP_TOOLS } from "../service/mcp-catalog";
+import { MCP_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 import { allowsTool } from "../service/tool-features";
-import { AGENT_ACTIONS } from "./index";
+import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock("tsyringe", async (original) => ({

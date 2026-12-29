@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ACCOUNT_EVENT_SOURCES, ROUTING_EVENTS } from "@pingo/shared-types";
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
+import {
+  OPERATION_OPTIONS,
+  ACCOUNT_EVENT_SOURCES,
+  ROUTING_EVENTS,
+} from "@pingo/shared-types";
 const id = z.string().uuid();
 export const operationRule = z
   .object({
@@ -51,7 +56,13 @@ export const operationConfig = z
     rules: z.array(operationRule).max(200),
   })
   .strict();
+export const operationChoices = PickerPageQuerySchema.extend({
+  field: z.enum(OPERATION_OPTIONS),
+  pipelineId: id.optional(),
+  excludeId: id.optional(),
+});
 export const operationCommand = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("choices"), query: operationChoices }).strict(),
   z.object({ action: z.literal("resolve"), eventId: id, agentId: id }).strict(),
   z
     .object({
@@ -80,5 +91,6 @@ export const operationCommand = z.discriminatedUnion("action", [
 ]);
 // Internal read projections keep targeted MCP requests out of unrelated queries.
 export type OperationCommand = z.infer<typeof operationCommand> & {
-  projection?: "history" | "config" | "options";
+  reach?: { pipelineIds: string[]; deviceIds: string[] } | undefined;
+  projection?: "history" | "config" | "options" | "legacy";
 };

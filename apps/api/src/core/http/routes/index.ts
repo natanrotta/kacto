@@ -1,9 +1,9 @@
-import { bulkRoutes } from "@modules/bulk/infrastructure/bulk.routes";
+import { bulkRoutes } from "@modules/bulk/infrastructure/route/bulk.routes";
 import { actionPermissions } from "./action-permissions";
 import { channelPermissions } from "./channel-permissions";
-import { platformRoutes } from "@modules/platform/infrastructure/platform.routes";
+import { platformRoutes } from "@modules/platform/infrastructure/route/platform.routes";
 import { channelAccess } from "../middlewares/channel-access";
-import { teamRoutes } from "@modules/team/infrastructure/team.routes";
+import { teamRoutes } from "@modules/team/infrastructure/route/team.routes";
 import {
   activeAccount,
   requireFeature,

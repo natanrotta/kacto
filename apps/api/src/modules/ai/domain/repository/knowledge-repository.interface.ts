@@ -26,6 +26,7 @@ export interface IKnowledgeRepository {
     accountId: string,
     page: number,
     search?: string,
+    limit?: number,
   ): Promise<KnowledgePage>;
   hasVectors(accountId: string, model: string): Promise<boolean>;
   hybrid(

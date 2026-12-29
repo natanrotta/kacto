@@ -59,16 +59,15 @@ export async function webhookWorld() {
   const customTemplates = new InMemoryCustomFieldTemplatesRepository();
   const records = new InMemoryRecordCustomFieldsRepository(customTemplates);
   const addRecord = async (kind: RecordKind, accountId: string, id: string) => {
-    const applied = (await customTemplates.list(accountId)).filter(
-      (template) => {
-        const { appliesToContacts, appliesToDeals, isArchived } =
-          template.toJSON();
-        return (
-          !isArchived &&
-          (kind === "contact" ? appliesToContacts : appliesToDeals)
-        );
-      },
-    );
+    const applied = (
+      await customTemplates.forPreview(accountId, [], kind)
+    ).filter((template) => {
+      const { appliesToContacts, appliesToDeals, isArchived } =
+        template.toJSON();
+      return (
+        !isArchived && (kind === "contact" ? appliesToContacts : appliesToDeals)
+      );
+    });
     records.addRecord(
       { kind, accountId, id },
       applied.map((template) => template.id),

@@ -1,6 +1,8 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   DEVICE_WEBHOOK_HOOKS,
+  DEVICE_TYPES,
   type DeviceWebhookHook,
   isAllowedWebhookPort,
   WAITING_LIMITS,
@@ -9,7 +11,15 @@ import {
 
 export type { RegisterDeviceResponseDTO } from "@pingo/shared-types";
 
+export const DevicePageQuerySchema = PickerPageQuerySchema.extend({
+  channel: z.enum(DEVICE_TYPES).optional(),
+  status: z.enum(["connected", "disconnected"]).optional(),
+});
 const deviceNameField = z.string().trim().min(1).max(100);
+
+export const RefreshProfileQuerySchema = z
+  .object({ replaceAvatar: z.enum(["true", "false"]).optional() })
+  .strict();
 
 export const RegisterDeviceDTOSchema = z.object({
   name: deviceNameField,

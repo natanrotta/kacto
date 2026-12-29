@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import { useCallback, useEffect, useMemo } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import type { LiveEventDTO, ScheduledMessagesPage } from "@pingo/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 
@@ -16,6 +16,14 @@ const OVERDUE_POLL_MS = 15_000;
 const MAX_TIMER_MS = 6 * 3600_000;
 
 const EMPTY: readonly ScheduledMessage[] = [];
+// Old failures may occupy the entire first page while a scheduled send is due.
+function due(first: ScheduledMessagesPage | ScheduledMessage[] | undefined) {
+  if (Array.isArray(first)) return first;
+  if (!first?.summary) return first?.items ?? EMPTY;
+  return first.summary.nextAt
+    ? [{ scheduledAt: first.summary.nextAt, status: "SCHEDULED" as const }]
+    : EMPTY;
+}
 
 /** A scheduled message that is sent shows up as a new message of the chat, and
  *  the person's answer may call one off. */
@@ -32,16 +40,35 @@ const CHAT_EVENT: LiveEventDTO["type"] = "chat.updated";
 export function useScheduledMessagesQuery(chatId: string) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.conversations.scheduled(chatId);
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey,
-    queryFn: ({ signal }) =>
-      repositories.scheduledMessages.list(chatId, signal),
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) =>
+      pageParam
+        ? repositories.scheduledMessages.list(chatId, signal, pageParam)
+        : repositories.scheduledMessages.list(chatId, signal),
+    getNextPageParam: (page) =>
+      Array.isArray(page) ? null : page.meta.nextCursor,
     refetchInterval: ({ state }) =>
-      nextSettleDelay(state.data ?? EMPTY, Date.now()) === 0
+      nextSettleDelay(due(state.data?.pages[0]), Date.now()) === 0
         ? OVERDUE_POLL_MS
         : false,
   });
-  const items = query.data ?? EMPTY;
+  const first = query.data?.pages[0];
+  const summary = Array.isArray(first) ? undefined : first?.summary;
+  const items = useMemo(
+    () =>
+      query.data
+        ? [
+            ...new Map(
+              query.data.pages
+                .flatMap((page) => (Array.isArray(page) ? page : page.items))
+                .map((item) => [item.id, item]),
+            ).values(),
+          ]
+        : EMPTY,
+    [query.data],
+  );
 
   const refresh = useCallback(
     () =>
@@ -53,12 +80,12 @@ export function useScheduledMessagesQuery(chatId: string) {
   );
 
   useEffect(() => {
-    const delay = nextSettleDelay(items, Date.now());
+    const delay = nextSettleDelay(due(first), Date.now());
     // Past its time already: the poll above has it.
     if (delay === null || delay === 0) return;
     const timer = setTimeout(refresh, Math.min(delay, MAX_TIMER_MS));
     return () => clearTimeout(timer);
-  }, [items, refresh]);
+  }, [first, refresh]);
 
   const hasItems = items.length > 0;
   useLiveEvents({
@@ -75,5 +102,13 @@ export function useScheduledMessagesQuery(chatId: string) {
   });
   usePageReturn(refresh);
 
-  return { items, isLoading: query.isLoading };
+  return {
+    items,
+    summary,
+    isLoading: query.isLoading,
+    hasNextPage: query.hasNextPage,
+    fetchNextPage: query.fetchNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
+  };
 }

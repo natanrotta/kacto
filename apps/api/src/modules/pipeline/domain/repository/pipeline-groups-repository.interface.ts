@@ -1,5 +1,23 @@
-import type { TagColor } from "@pingo/shared-types";
+import type {
+  PipelineGroupDTO,
+  PipelineSummaryDTO,
+  TagColor,
+} from "@pingo/shared-types";
 import type { PipelineGroup } from "../entity/pipeline-group.entity";
+
+export interface NavigationRow {
+  group: PipelineGroupDTO;
+  pipeline: PipelineSummaryDTO | null;
+}
+export interface NavigationWindow {
+  search?: string | undefined;
+  take: number;
+  after?: { groupId: string; pipelineId: string | null } | undefined;
+}
+export interface NavigationResult {
+  revision: string;
+  rows: NavigationRow[];
+}
 
 export interface CreatePipelineGroupData {
   name: string;
@@ -18,7 +36,10 @@ export const DEFAULT_PIPELINE_GROUP: CreatePipelineGroupData = {
  *  `PIPELINE_GROUP_NAME_TAKEN`). */
 export interface IPipelineGroupsRepository {
   /** The default first, then by position. */
-  list(accountId: string): Promise<PipelineGroup[]>;
+  navigation(
+    accountId: string,
+    window: NavigationWindow,
+  ): Promise<NavigationResult>;
   findById(accountId: string, id: string): Promise<PipelineGroup | null>;
   /** The account's default group, made (`DEFAULT_PIPELINE_GROUP`) when it has
    *  none yet; safe to call at the same time. Joins an ambient

@@ -60,12 +60,6 @@ export class RequestPasswordResetUseCase {
       Date.now() + this.config.PASSWORD_RESET_TOKEN_TTL_MINUTES * 60 * 1000,
     );
 
-    const issued = await this.tokenRepository.create({
-      userId: user.id,
-      tokenHash,
-      expiresAt,
-    });
-
     const frontendBaseUrl = this.config.FRONTEND_URL.replace(/\/$/, "");
     const resetUrl = `${frontendBaseUrl}/reset-password?token=${rawToken}`;
 
@@ -77,13 +71,17 @@ export class RequestPasswordResetUseCase {
       locale: user.language,
     });
 
+    const mail = { to: user.email, subject, html, text };
+    const intent = this.mailProvider.deferred?.prepare(mail, user.tokenVersion);
+    const issued = await this.tokenRepository.create({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+      ...(intent && { intent }),
+    });
+    if (intent) return this.mailProvider.deferred!.wake(intent);
     try {
-      await this.mailProvider.send({
-        to: user.email,
-        subject,
-        html,
-        text,
-      });
+      await this.mailProvider.send(mail);
     } catch {
       await this.tokenRepository.markAsUsed(issued.id);
       this.logger.warn({ operation: "password-reset" }, "Mail delivery failed");

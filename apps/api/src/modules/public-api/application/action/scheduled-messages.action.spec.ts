@@ -1,3 +1,4 @@
+import { SCHEDULED_MESSAGES_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { CHANNEL_CAPABILITIES, type DeviceType } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
@@ -11,13 +12,13 @@ import { FakeScheduledMessageQueue } from "@modules/conversations/test/fake-sche
 import { InMemoryScheduledMessagesRepository } from "@modules/conversations/test/in-memory-scheduled-messages.repository";
 import { ListDevicesUseCase } from "@modules/devices/application/use-case/devices";
 import { makeDevice } from "@modules/devices/test/device.factory";
-import { SCHEDULED_MESSAGES_TOOLS } from "@modules/public-api/application/service/scheduled-messages-tools.service";
+
 import {
   type CrmWorld,
   crmWorld,
   dataOf,
 } from "@modules/public-api/test/crm-actions-harness";
-import { SCHEDULED_MESSAGES_ACTIONS } from "./scheduled-messages.action";
+import { SCHEDULED_MESSAGES_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

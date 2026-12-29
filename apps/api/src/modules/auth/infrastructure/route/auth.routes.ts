@@ -114,13 +114,13 @@ authRoutes.post(
 
 authRoutes.get(
   "/me",
-  authMiddleware(),
+  authMiddleware({ includeAccounts: true }),
   asyncHandler(authController.me.bind(authController)),
 );
 
 authRoutes.put(
   "/profile",
-  authMiddleware(),
+  authMiddleware({ includeAccounts: true }),
   validateRequest({ body: UpdateProfileDTOSchema }),
   asyncHandler(authController.updateProfile.bind(authController)),
 );

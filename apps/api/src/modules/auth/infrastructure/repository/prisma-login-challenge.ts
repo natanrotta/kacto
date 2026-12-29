@@ -1,3 +1,5 @@
+import { storeMail } from "@core/database/mail-outbox";
+import type { MailIntent } from "@shared/provider/mail-provider.interface";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   AppError,
@@ -40,6 +42,7 @@ export class PrismaLoginChallenge implements LoginChallengeStore {
     id: string,
     hash: string,
     resend: boolean,
+    intent?: MailIntent,
   ) {
     return prisma
       .$transaction(async (tx) => {
@@ -106,6 +109,7 @@ export class PrismaLoginChallenge implements LoginChallengeStore {
             },
           });
         }
+        await storeMail(tx, "login", id, data.expires_at, intent);
         return data.expires_at;
       })
       .catch(unavailable);

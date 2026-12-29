@@ -1,3 +1,5 @@
+import { usePipelineNavigation } from "../application/queries/usePipelineNavigation";
+import { useDebounce } from "@/shared/hooks/useDebounce";
 import { useCallback, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
@@ -54,7 +56,11 @@ export function usePipelinePageController() {
   const navigate = useNavigate();
   const invalidateGroups = useInvalidatePipelineGroups();
   const { pipelineId } = useParams<{ pipelineId?: string }>();
-  const groupsQuery = usePipelineGroupsQuery();
+  const [search, setSearch] = useState("");
+  const term = useDebounce(search.trim(), 250);
+  const groupsQuery = usePipelineNavigation();
+  const matching = usePipelineNavigation(term, !!term);
+  const visible = term ? matching : groupsQuery;
 
   const detailQuery = usePipelineDetailQuery(pipelineId);
   const deleteGroup = useDeletePipelineGroupMutation();
@@ -70,15 +76,27 @@ export function usePipelinePageController() {
       opened?.kind === "webhooks",
   );
   const groups = groupsQuery.data;
+  const editor = usePipelineGroupsQuery(
+    !!groupsQuery.hasNextPage &&
+      !!opened &&
+      ["origin", "deal", "webhooks"].includes(opened.kind),
+  );
+  const options = groupsQuery.hasNextPage ? editor.data : groups;
   const detail = detailQuery.data;
 
   // `/pipeline` opens an origin as soon as the groups are known. It waits
   // for a read in flight: an origin just deleted may still be in the cache.
   useEffect(() => {
     if (pipelineId || !groups || groupsQuery.isFetching) return;
-    const id = pickOrigin(groups, readLastPipelineId());
+    const last = readLastPipelineId();
+    const id =
+      groupsQuery.hasNextPage && last ? last : pickOrigin(groups, last);
+    if (!id && groupsQuery.hasNextPage && !groupsQuery.isError) {
+      void groupsQuery.loadMore();
+      return;
+    }
     if (id) navigate(pipelinePath(id), { replace: true });
-  }, [pipelineId, groups, groupsQuery.isFetching, navigate]);
+  }, [pipelineId, groups, groupsQuery, navigate]);
 
   useEffect(() => {
     if (detail) rememberPipelineId(detail.pipeline.id);
@@ -128,13 +146,16 @@ export function usePipelinePageController() {
   };
 
   const hasOrigins =
-    groups?.some((group) => group.pipelines.length > 0) ?? false;
+    !!detail || !!groups?.some((group) => group.pipelines.length > 0);
   return {
     t,
     isAdmin,
     navigate,
     pipelineId,
     groupsQuery,
+    setSearch,
+    visible,
+    options,
     tagsQuery,
     detailQuery,
     deleteGroup,

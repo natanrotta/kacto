@@ -1,3 +1,4 @@
+import type { AssigneeWindow } from "@shared/util/assignee-page";
 import type {
   InboxAssigneeFilter,
   InboxReply,
@@ -55,6 +56,7 @@ export interface ReportScope {
 }
 
 export interface ResponseTimeQuery extends ReportPeriod, ReportScope {
+  detailIds?: string[];
   assignee?: InboxAssigneeFilter | undefined;
   targetSeconds?: number | undefined;
 }
@@ -75,6 +77,7 @@ export interface UnansweredChats {
 }
 
 export interface DailyActivityQuery extends ReportPeriod, ReportScope {
+  detailIds?: string[];
   /** An IANA name: where each day begins. */
   timeZone: string;
 }
@@ -211,7 +214,8 @@ export interface IConversationsRepository {
   /** Distinct owners across the visible inbox, independent of pagination. */
   listInboxAssignees(
     accountId: string,
-    deviceIds?: string[],
+    deviceIds: string[] | undefined,
+    win: AssigneeWindow,
   ): Promise<ChatAssignee[]>;
   /** The chats of the account, with the newest message of each. It never
    *  reads the messages: each chat has a copy. */

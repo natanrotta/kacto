@@ -13,8 +13,7 @@ export interface RevokeApiTokenInput {
   tokenId: string;
 }
 
-/** Revokes a token and drops its cached access, so it stops at once. If Redis is
- *  down, it stops when the cache entry expires. */
+/** PostgreSQL is authoritative even when throttle cleanup fails. */
 @injectable()
 export class RevokeApiTokenUseCase {
   constructor(
@@ -40,7 +39,10 @@ export class RevokeApiTokenUseCase {
       );
     }
     this.logger.info({ accountId, userId, tokenId }, "api token revoked");
-    // If this fails, the cache logs it and the entry ends with its TTL.
-    await this.cache.delete(apiTokenCacheKey(tokenHash));
+    try {
+      await this.cache.delete(apiTokenCacheKey(tokenHash));
+    } catch {
+      this.logger.warn({ tokenId }, "api token throttle cleanup failed");
+    }
   }
 }

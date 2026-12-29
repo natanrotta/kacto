@@ -122,6 +122,50 @@ beforeEach(() => {
 afterEach(() => open.mockRestore());
 
 describe("TemplatesPage", () => {
+  it("continues the catalog on demand and merges by ID", async () => {
+    templates.listForAccount.mockResolvedValueOnce({
+      templates: [ORDER],
+      truncated: false,
+      sync: sync(),
+      nextCursor: "more",
+    });
+    render();
+    await table();
+    expect(templates.listForAccount).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Carregar mais/i }),
+    );
+    await waitFor(() =>
+      expect(templates.listForAccount).toHaveBeenLastCalledWith(
+        null,
+        expect.anything(),
+        "more",
+      ),
+    );
+    await waitFor(() => expect(rowOf("promo_natal")).toBeInTheDocument());
+    expect(screen.getAllByText("pedido_enviado")).toHaveLength(1);
+  });
+
+  it("searches the server when a matching template is beyond the loaded page", async () => {
+    templates.listForAccount.mockResolvedValueOnce({
+      templates: [ORDER],
+      truncated: false,
+      sync: sync(),
+      nextCursor: "more",
+    });
+    render();
+    await table();
+    await userEvent.type(screen.getByRole("textbox"), "promo");
+    await waitFor(() =>
+      expect(templates.listForAccount).toHaveBeenLastCalledWith(
+        null,
+        expect.anything(),
+        undefined,
+        { search: "promo" },
+      ),
+    );
+    await waitFor(() => expect(rowOf("promo_natal")).toBeInTheDocument());
+  });
   it("lists the templates of every official device, with their sends", async () => {
     render();
     await table();
@@ -271,6 +315,20 @@ describe("TemplatesPage", () => {
       expect(screen.getByText(/^Sincronizado em/)).toBeInTheDocument();
     });
 
+    it("keeps tracking an accepted import until the queue finishes", async () => {
+      templates.listForAccount
+        .mockResolvedValueOnce({
+          templates: [ORDER],
+          sync: sync({ status: "PENDING", finishedAt: null }),
+        })
+        .mockResolvedValue({ templates: [ORDER], sync: sync() });
+      render();
+      await table();
+      expect(await screen.findByText("Sincronizando…")).toBeInTheDocument();
+      expect(
+        await screen.findByText(/^Sincronizado em/, {}, { timeout: 5000 }),
+      ).toBeInTheDocument();
+    });
     it("syncs only the WABA of the device in view", async () => {
       templates.syncAccount.mockResolvedValue(sync());
       render("/templates?device=o2");
@@ -348,6 +406,31 @@ describe("TemplatesPage", () => {
     ).toBeInTheDocument();
     expect(templates.listForAccount).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { nextCursor: "more" },
+    { truncated: true },
+    { facets: { wabaId: null, languages: ["pt_BR"] } },
+  ])(
+    "does not infer a WhatsApp account from a partial list %#",
+    async (page) => {
+      templates.listForAccount.mockResolvedValue({
+        templates: [ORDER],
+        sync: sync(),
+        ...page,
+      });
+      render();
+      await table();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Novo modelo" }),
+      );
+      expect(open).toHaveBeenCalledWith(
+        expect.not.stringContaining("waba_id="),
+        "_blank",
+        "noopener,noreferrer",
+      );
+    },
+  );
 
   it("makes new templates in Meta's manager, in a new tab", async () => {
     render("/templates?device=o1");

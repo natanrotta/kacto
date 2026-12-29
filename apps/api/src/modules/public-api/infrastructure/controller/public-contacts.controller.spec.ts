@@ -76,8 +76,12 @@ describe("PublicContactsController", () => {
 
   it("lists the account's tags", async () => {
     const { req, res } = mockReqRes();
+    useCase.execute.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+    });
     await controller.listTags(req, res);
-    expect(useCase.execute).toHaveBeenCalledWith("acc-1");
+    expect(useCase.execute).toHaveBeenCalledWith("acc-1", undefined, {});
   });
 
   it("refuses a request without a token", async () => {

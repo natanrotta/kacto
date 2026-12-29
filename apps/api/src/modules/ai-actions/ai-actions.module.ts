@@ -1,3 +1,5 @@
+import type { IOperationRepository } from "./domain/repository/operation-repository.interface";
+import { PrismaOperationRepository } from "./infrastructure/repository/operation.repository";
 import type { DependencyContainer } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentQueueJobs } from "@modules/ai-actions/domain/provider/agent-queue-jobs.interface";
@@ -13,6 +15,10 @@ import { PrismaAiActionsRepository } from "@modules/ai-actions/infrastructure/re
 
 /** DI wiring of Ações da IA: the agents, and what they do and ask for. */
 export function registerAiActionsModule(container: DependencyContainer): void {
+  container.registerSingleton<IOperationRepository>(
+    DI_TOKENS.OperationRepository,
+    PrismaOperationRepository,
+  );
   container.registerSingleton<IAgentsRepository>(
     DI_TOKENS.AgentsRepository,
     PrismaAgentsRepository,

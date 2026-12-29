@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { HomeQuerySchema } from "@modules/account/application/dto/home.dto";
 import { requireAccountAdmin } from "@core/http/middlewares/account-access";
 import { BrandingSchema } from "@modules/account/application/dto/branding.dto";
@@ -35,6 +36,7 @@ accountRoutes.use(authMiddleware());
 
 accountRoutes.get(
   "/api-tokens",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
   asyncHandler(accountController.listApiTokens.bind(accountController)),
 );
 

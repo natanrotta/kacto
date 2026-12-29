@@ -1,3 +1,6 @@
+import { checkImportMatch } from "../../domain/value-object/import-match";
+import { bounded } from "@core/database/bounded-read";
+import { inOrderOf } from "@shared/util/in-order-of";
 import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
 import type { AvatarRef, DeviceType } from "@pingo/shared-types";
@@ -53,21 +56,6 @@ type ContactRow = Prisma.contactGetPayload<{ include: typeof include }>;
 /** A search typed as a number ("+55 (48) 9910") is also looked for in the
  *  phones, by its digits. */
 const PHONE_LIKE = /^[\d\s+().-]+$/;
-
-/** A search the client wrote can be made slow: it gives up instead of holding
- *  a connection. */
-const bounded = <T>(
-  query: (tx: Prisma.TransactionClient) => Promise<T>,
-): Promise<T> =>
-  prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SET LOCAL statement_timeout = '4s'`;
-    return query(tx);
-  });
-
-const inOrderOf = <T extends { id: string }>(ids: string[], rows: T[]): T[] => {
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  return ids.flatMap((id) => byId.get(id) ?? []);
-};
 
 /** The uniques a contact's write can break, by the name the driver gives. */
 const CONFLICTS: [string, () => AppError][] = [
@@ -292,6 +280,53 @@ export class PrismaContactsRepository implements IContactsRepository {
     }
   }
 
+  async findImportMatches(
+    accountId: string,
+    emails: string[],
+    phones: string[],
+  ) {
+    if (!emails.length && !phones.length) return [];
+    try {
+      const rows = await bulkClient().contact.findMany({
+        where: {
+          account_id: accountId,
+          deleted_at: null,
+          OR: [
+            ...(emails.length ? [{ email: { in: emails } }] : []),
+            ...(phones.length
+              ? [
+                  {
+                    phone: {
+                      is: {
+                        owner_type: "CONTACT" as const,
+                        e164: { in: phones },
+                      },
+                    },
+                  },
+                ]
+              : []),
+          ],
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          name_source: true,
+          phone: { select: { e164: true } },
+        },
+        take: emails.length + phones.length,
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        nameSource: row.name_source,
+        email: row.email,
+        phone: row.phone ? phoneFromE164(row.phone.e164) : null,
+      }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
   async findForImport(
     accountId: string,
     email: string | null,
@@ -304,14 +339,15 @@ export class PrismaContactsRepository implements IContactsRepository {
         : []),
     ];
     try {
-      for (const key of keys) {
-        const row = await bulkClient().contact.findFirst({
-          where: { ...key, account_id: accountId, deleted_at: null },
-          include,
-        });
-        if (row) return this.toEntity(row);
-      }
-      return null;
+      if (!keys.length) return null;
+      const matches = await bulkClient().contact.findMany({
+        where: { account_id: accountId, deleted_at: null, OR: keys },
+        include,
+        take: keys.length,
+      });
+      const row =
+        (email && matches.find((item) => item.email === email)) || matches[0];
+      return row ? this.toEntity(row) : null;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -436,6 +472,7 @@ export class PrismaContactsRepository implements IContactsRepository {
             await tx.contact.findUniqueOrThrow({ where: { id }, include }),
           );
         const before = await read();
+        checkImportMatch(before, changes.expectedImport);
 
         let phoneId: string | null | undefined;
         if (changes.phone !== undefined) {

@@ -73,6 +73,8 @@ Com Docker, dependências instaladas, contratos compilados (`yarn shared:build`)
 | `scripts/test-event-load.sh --ramp` | 30 min a 5 eventos/s, 15 min a 10, 1 min a 25 e 1 min a 5. |
 | `scripts/test-event-load.sh --soak` | Mesmas etapas da rampa, seguidas de 24 h a 5 eventos/s na mesma base. |
 
+Por padrão o roteiro inicia PostgreSQL 17 descartável. Para reproduzir o ensaio com PostgreSQL 15, execute `EVENTS_PG_MAJOR=15 bash scripts/test-event-load.sh --http`. O modo HTTP informa o tamanho dos corpos lidos, a contagem de chamadas Prisma por requisição e a memória residente do processo que executa a API e os workers. As sessões abertas são amostradas em `pg_stat_activity` após cada par de requisições e incluem o cliente da medição. A amostra inclui conexões ociosas e não mede espera por uma vaga no pool. Nenhum conteúdo da resposta entra no relatório.
+
 A rampa distribui eventos entre três contas (80%, 10% e 10%). Um receptor local idempotente simula 429, 503, timeout e perda de conexão. O relatório JSON inclui os percentis de publicação e espera, as tentativas, os efeitos únicos e o saldo de pendências. O comando falha se detectar uma quarta reserva, entrega fora de ordem, divergência de conta, falha de job ou diferença nos totais. Compare os tempos com as [metas de operação](analise-eventos.md). As taxas são sintéticas. Para certificar capacidade, ajuste o perfil às medições da réplica e reproduza o volume histórico em ambiente equivalente.
 
 Para rodar o teste de distribuição diretamente com PostgreSQL 17 descartável e migrado, configure `API_TEST_DATABASE_URL` para essa base. Para o ensaio ampliado, execute em `apps/api` o comando abaixo.

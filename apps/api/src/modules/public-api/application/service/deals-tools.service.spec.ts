@@ -6,7 +6,7 @@ import {
   textOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { DEALS_TOOLS } from "./deals-tools.service";
+import { DEALS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -290,5 +290,19 @@ describe("DEALS_TOOLS", () => {
       await call("deals_lost_reasons", { search: "pre" }),
     );
     expect(found.reasons.map(({ label }) => label)).toEqual(["Preço"]);
+    const first = dataOf<{ nextCursor: string }>(
+      await call("deals_lost_reasons", { limit: 1 }),
+    );
+    const last = dataOf<{ reasons: { label: string }[] }>(
+      await call("deals_lost_reasons", {
+        limit: 100,
+        cursor: first.nextCursor.split(".").at(-1),
+      }),
+    );
+    expect(last.reasons.map((r) => r.label)).toEqual(["Preço"]);
+    await expect(call("deals_lost_reasons", { limit: 101 })).rejects.toThrow();
+    await expect(
+      call("deals_lost_reasons", { search: "pre", cursor: first.nextCursor }),
+    ).rejects.toThrow();
   });
 });

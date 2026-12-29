@@ -43,7 +43,36 @@ describe("useApiTokens", () => {
     const { client, wrapper } = setup();
     const { result } = renderHook(() => useApiTokensQuery(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(client.getQueryData(LIST.queryKey)).toEqual([{ id: "t1" }]);
+    expect(client.getQueryData(LIST.queryKey)).toMatchObject({
+      pages: [[{ id: "t1" }]],
+    });
+    expect(result.current.data).toEqual([{ id: "t1" }]);
+  });
+
+  it("requests the next cursor only on demand and merges by ID", async () => {
+    account.listApiTokens
+      .mockResolvedValueOnce({
+        items: [{ id: "one" }],
+        meta: { nextCursor: "next" },
+      })
+      .mockResolvedValueOnce({
+        items: [{ id: "one" }, { id: "two" }],
+        meta: { nextCursor: null },
+      });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useApiTokensQuery(), { wrapper });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    await waitFor(() =>
+      expect(result.current.data).toEqual([{ id: "one" }, { id: "two" }]),
+    );
+    expect(account.listApiTokens).toHaveBeenLastCalledWith(
+      expect.anything(),
+      "next",
+    );
+    expect(result.current.hasNextPage).toBe(false);
   });
 
   it("drops the clear token from the cache when its screen closes", async () => {

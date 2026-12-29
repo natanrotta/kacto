@@ -29,6 +29,24 @@ describe("GetDeviceActivityReportUseCase", () => {
       sentAt: new Date(sentAt),
     });
 
+  it("continues after twenty devices, including those with no activity", async () => {
+    for (let i = 0; i < 19; i++)
+      devices.seed({ id: "new-" + i, accountId: ACCOUNT });
+    const first = await sut.execute(ACCOUNT, period);
+    expect(first.devices).toHaveLength(20);
+    expect(first.nextCursor).toBeTruthy();
+    const second = await sut.execute(ACCOUNT, {
+      ...period,
+      cursor: first.nextCursor,
+    });
+    expect(second.devices).toHaveLength(1);
+    expect(
+      new Set([...first.devices, ...second.devices].map((d) => d.deviceId))
+        .size,
+    ).toBe(21);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
   beforeEach(() => {
     devices = new InMemoryDevicesRepository();
     conversations = new InMemoryConversationsRepository(ACCOUNT);

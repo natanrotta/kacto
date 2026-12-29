@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   ROUTING_EVENTS,
   type OperationView,
+  type OperationChoice,
   type OperationConfig,
   type RoutingRule,
   type OperationPreview,
@@ -15,7 +16,7 @@ import { useNotify } from "@/shared/hooks/useNotify";
 
 export function useEditorController({
   agent,
-  view,
+  view: initial,
 }: {
   agent?: Agent;
   view: OperationView;
@@ -24,6 +25,19 @@ export function useEditorController({
     { showSuccess } = useNotify();
   const [draft, setDraft] = useState<OperationConfig | null>(null),
     [token, setToken] = useState<string | null | undefined>();
+  const [picked, setPicked] = useState<Record<string, OperationChoice[]>>({});
+  function remember(key: string, choice: OperationChoice) {
+    setPicked((current) => ({
+      ...current,
+      [key]: [
+        choice,
+        ...(current[key] ?? []).filter((item) => item.id !== choice.id),
+      ],
+    }));
+  }
+  const view = { ...initial, options: { ...initial.options } };
+  for (const [key, extra] of Object.entries(picked))
+    view.options[key] = [...(initial.options[key] ?? []), ...extra];
   const config = draft ?? view.config;
   const [preview, setPreview] = useState<OperationPreview>();
   const [target, setTarget] = useState("");
@@ -51,10 +65,12 @@ export function useEditorController({
     .map((rule, index) => ({ rule, index }))
     .filter((x) => x.rule.agentId === agent?.id);
   const byId = (id: string | null) =>
-    view.options.agentId?.find((a) => a.id === id)?.name ?? t("op.none");
+    view.options.agentId?.find((a) => a.id === id)?.name ??
+    (agent?.id === id ? agent.name : t("op.none"));
   return {
     agent,
     view,
+    remember,
     t,
     draft,
     setDraft,

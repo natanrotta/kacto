@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
 import { z } from "zod";
 import {
   EMAIL_CAMPAIGN_ACTIONS,
@@ -127,3 +128,17 @@ export const PreviewEmailAudienceDTOSchema = z
 export type PreviewEmailAudienceDTO = z.infer<
   typeof PreviewEmailAudienceDTOSchema
 >;
+
+export const DashboardRecipientPageSchema =
+  ListEmailRecipientsQuerySchema.extend({
+    cursor: z
+      .string()
+      .length(57)
+      .refine(
+        (value) =>
+          /^[0-9a-f]{20}\./.test(value) &&
+          z.string().uuid().safeParse(value.slice(21)).success,
+      )
+      .optional(),
+    limit: z.coerce.number().int().positive().max(PAGE_SIZE).default(PAGE_SIZE),
+  });

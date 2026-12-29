@@ -18,4 +18,20 @@ export type TemplateCatalog = MessageTemplatesDTO;
 export type TemplateSync = TemplateSyncDTO;
 /** A template of the whole account: its WABA, its devices and its sends. */
 export type AccountTemplate = AccountTemplateDTO;
-export type AccountTemplateCatalog = AccountTemplatesDTO;
+export type AccountTemplateCatalog = AccountTemplatesDTO & {
+  nextCursor?: string | null;
+  facets?: {
+    languages: string[];
+    marketing: number;
+    utility: number;
+    authentication: number;
+    wabaId: string | null;
+  };
+};
+
+export type TemplateFilters = {
+  search?: string;
+  language?: string;
+  status?: string;
+  category?: string;
+};

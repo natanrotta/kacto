@@ -135,7 +135,36 @@ export interface OperationPreview {
     reason: DecisionReason;
   }[];
 }
+export const OPERATION_OPTIONS = [
+  "agentId",
+  "authorAgentId",
+  "transferFrom",
+  "deviceId",
+  "pipelineId",
+  "stageId",
+  "fromStageId",
+  "campaignId",
+  "webhookId",
+  "tokens",
+] as const;
+export type OperationOption = (typeof OPERATION_OPTIONS)[number];
+export type OperationChoice = {
+  id: string;
+  name: string;
+  pipelineId?: string;
+  type?: string;
+};
+export type OperationChoices = {
+  field: OperationOption;
+  cursor?: string;
+  search?: string;
+  pipelineId?: string;
+  excludeId?: string;
+};
+export type OperationChoicePage =
+  import("./pagination.js").CursorPage<OperationChoice>;
 export type OperationInput =
+  | { action: "choices"; query: OperationChoices }
   | { action: "get"; cursor?: string; includeTraces?: boolean }
   | { action: "simulate"; config: OperationConfig }
   | { action: "apply"; config: OperationConfig; managerTokenId?: string | null }

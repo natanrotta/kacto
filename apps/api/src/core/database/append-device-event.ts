@@ -18,18 +18,30 @@ export async function appendDeviceEvent<T extends DeviceEventType>(
   type: T,
   payload: DeviceEventPayloads[T],
 ): Promise<void> {
-  const [stream] = await tx.$queryRaw<{ last_seq: number }[]>`
-    INSERT INTO device_event_stream (device_id, last_seq) VALUES (${deviceId}, 1)
-    ON CONFLICT (device_id) DO UPDATE SET last_seq = device_event_stream.last_seq + 1
-    RETURNING last_seq`;
-  await tx.device_event.create({
-    data: {
-      device_id: deviceId,
-      seq: stream!.last_seq,
-      type,
-      disposition: deviceEventPayload(type, payload) ? null : "quarantined",
-      payload: payload as unknown as Prisma.InputJsonObject,
-    },
-  });
-  await tx.$executeRaw`SELECT pg_notify(${DEVICE_EVENTS_CHANNEL}, ${deviceId})`;
+  return appendDeviceEvents(tx, [deviceId], type, payload);
+}
+
+/** Append one identical event to each distinct stream. Acquire the stream
+ * locks in device order and notify listeners only for the inserted rows. */
+export async function appendDeviceEvents<T extends DeviceEventType>(
+  tx: Prisma.TransactionClient,
+  deviceIds: string[],
+  type: T,
+  payload: DeviceEventPayloads[T],
+): Promise<void> {
+  if (!deviceIds.length) return;
+  const disposition = deviceEventPayload(type, payload) ? null : "quarantined";
+  await tx.$executeRaw`
+    WITH advanced AS (
+      INSERT INTO device_event_stream (device_id, last_seq)
+      SELECT DISTINCT id, 1 FROM unnest(${deviceIds}::text[]) AS ids(id) ORDER BY id
+      ON CONFLICT (device_id) DO UPDATE SET last_seq = device_event_stream.last_seq + 1
+      RETURNING device_id, last_seq
+    ), saved AS (
+      INSERT INTO device_event (device_id, seq, type, disposition, payload)
+      SELECT device_id, last_seq, ${type}, ${disposition}, ${JSON.stringify(payload)}::jsonb
+      FROM advanced
+      RETURNING device_id
+    )
+    SELECT pg_notify(${DEVICE_EVENTS_CHANNEL}, device_id) FROM saved`;
 }

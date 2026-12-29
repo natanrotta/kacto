@@ -1,3 +1,4 @@
+import type { ScheduledMessagesPage } from "@pingo/shared-types";
 import type {
   ScheduledMessage,
   ScheduledMessageDraft,
@@ -5,7 +6,11 @@ import type {
 
 export interface ScheduledMessageRepository {
   /** The ones of the chat that wait or that failed, the earliest first. */
-  list(chatId: string, signal?: AbortSignal): Promise<ScheduledMessage[]>;
+  list(
+    chatId: string,
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<ScheduledMessagesPage | ScheduledMessage[]>;
   /** Schedules a text for the chat, 5 minutes to 90 days ahead. */
   create(
     chatId: string,

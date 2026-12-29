@@ -1,12 +1,42 @@
 import type { Request, Response } from "express";
-import type { PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
 import { ForbiddenError } from "@shared/error";
 import {
+  activeAccount,
   requireAccountAdmin,
   requireFeature,
   requireFieldAccess,
   requireTagAccess,
 } from "./account-access";
+
+describe("activeAccount", () => {
+  it.each([
+    ["a", "a", undefined, true],
+    ["a", "a", "a", true],
+    ["a", "a", "b", false],
+    ["a", "b", "a", false],
+    ["a", "b", undefined, false],
+    ["b", undefined, "b", false],
+    ["a", "a", "", false],
+    ["", "", undefined, false],
+  ] as const)(
+    "account %s, seat %s, header %s",
+    (accountId, seat, header, allowed) => {
+      const next = vi.fn();
+      const request = {
+        auth: {
+          accountId,
+          active: seat === undefined ? undefined : { id: seat },
+        },
+        get: (name: string) => (name === "X-Account-Id" ? header : undefined),
+      };
+      void activeAccount(request as unknown as Request, {} as Response, next);
+      expect(next).toHaveBeenCalledTimes(1);
+      if (allowed) expect(next).toHaveBeenCalledWith();
+      else expect(next).toHaveBeenCalledWith(expect.any(ForbiddenError));
+    },
+  );
+});
 
 describe("requireFeature", () => {
   const refused = (
@@ -28,6 +58,22 @@ describe("requireFeature", () => {
       false,
     );
   });
+
+  it.each(PLATFORM_FEATURES)(
+    "enforces removal and admin scope for %s",
+    (key) => {
+      const features = PLATFORM_FEATURES.filter((feature) => feature !== key);
+      for (const role of ["ADMIN", "USER"] as const) {
+        expect(refused(requireFeature(key), { role, features })).toBe(true);
+        expect(refused(requireFeature(key), { role, features: [key] })).toBe(
+          false,
+        );
+        expect(
+          refused(requireFeature(key, true), { role, features: [key] }),
+        ).toBe(role !== "ADMIN");
+      }
+    },
+  );
 
   it("needs one of the modules", () => {
     const guard = requireFeature(["CONTACTS", "PIPELINE"]);

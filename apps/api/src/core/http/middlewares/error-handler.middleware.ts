@@ -1,4 +1,4 @@
-import { pathOnly } from "../path-only";
+import { registeredRoute } from "../registered-route";
 import { Request, Response, NextFunction } from "express";
 import type { ApiErrorResponse } from "@pingo/shared-types";
 import { AppError, BadRequestError, ErrorCodes } from "@shared/error";
@@ -60,7 +60,7 @@ export function errorHandlerMiddleware(
       statusCode: err.statusCode,
       // SEC-C7: strip the query string — it can carry PHI (`?search=<name>`)
       // and must not land in the pino log, same as the reporter below.
-      url: pathOnly(req.originalUrl),
+      url: registeredRoute(req),
       method: req.method,
     };
 
@@ -74,16 +74,16 @@ export function errorHandlerMiddleware(
         statusCode: String(err.statusCode),
       });
       event.addMetadata("request", {
-        url: pathOnly(req.originalUrl),
+        url: registeredRoute(req),
         method: req.method,
       });
     };
 
     if (err.statusCode >= 500) {
-      log.error(errorContext, err.message);
+      log.error(errorContext, "Request failed");
       errorReporter.notify(err, (event) => reportMetadata(event, "error"));
     } else {
-      log.warn(errorContext, err.message);
+      log.warn(errorContext, "Request failed");
       if (OPERATIONAL_REPORTED_STATUS_CODES.has(err.statusCode)) {
         errorReporter.notify(err, (event) => reportMetadata(event, "warning"));
       }
@@ -101,10 +101,13 @@ export function errorHandlerMiddleware(
     return;
   }
 
-  const errorMessage = err instanceof Error ? err.message : "Unknown error";
   // SEC-C7: query string stripped from the logged URL (PHI safety).
   log.error(
-    { url: pathOnly(req.originalUrl), method: req.method, error: errorMessage },
+    {
+      url: registeredRoute(req),
+      method: req.method,
+      errorCode: ErrorCodes.GENERIC_ERROR,
+    },
     "Unhandled error",
   );
 
@@ -113,7 +116,7 @@ export function errorHandlerMiddleware(
       event.severity = "error";
       event.addMetadata("error", { errorCode: ErrorCodes.GENERIC_ERROR });
       event.addMetadata("request", {
-        url: pathOnly(req.originalUrl),
+        url: registeredRoute(req),
         method: req.method,
       });
     });

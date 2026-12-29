@@ -1,14 +1,23 @@
-import type { FieldFilterDTO, HomeFilters, InboxQueryDTO } from "@pingo/shared-types";
+import type {
+  FieldFilterDTO,
+  HomeFilters,
+  InboxQueryDTO,
+} from "@pingo/shared-types";
 
 export const queryKeys = {
   home: {
     all: ["home"] as const,
-    overview: (account: string, features: readonly string[] | undefined, zone: string, filters: HomeFilters) =>
-      [...queryKeys.home.all, account, features, zone, filters] as const,
+    overview: (
+      account: string,
+      features: readonly string[] | undefined,
+      zone: string,
+      filters: HomeFilters,
+    ) => [...queryKeys.home.all, account, features, zone, filters] as const,
   },
   knowledge: {
     all: ["knowledge"] as const,
-    list: (account: string) => [...queryKeys.knowledge.all, "list", account] as const,
+    list: (account: string) =>
+      [...queryKeys.knowledge.all, "list", account] as const,
   },
   devices: {
     all: ["devices"] as const,
@@ -37,6 +46,14 @@ export const queryKeys = {
     /** The comments and mentions of the messages on screen. */
     interactions: (deviceId: string, ids: readonly string[]) =>
       [...queryKeys.instagram.allInteractions(), deviceId, ...ids] as const,
+    repliesForDevice: (deviceId: string) =>
+      [...queryKeys.instagram.all, "replies", deviceId] as const,
+    replies: (deviceId: string, interactionId: string, cursor: string | null) =>
+      [
+        ...queryKeys.instagram.repliesForDevice(deviceId),
+        interactionId,
+        cursor,
+      ] as const,
     /** The picture of a post, or of what a message shares. */
     preview: (deviceId: string, kind: "post" | "message", id: string) =>
       [...queryKeys.instagram.all, "preview", deviceId, kind, id] as const,
@@ -214,7 +231,8 @@ export const queryKeys = {
   },
   account: {
     all: ["account"] as const,
-    branding: (account: string) => [...queryKeys.account.all, "branding", account] as const,
+    branding: (account: string) =>
+      [...queryKeys.account.all, "branding", account] as const,
     apiTokens: () => [...queryKeys.account.all, "api-tokens"] as const,
     apiHealth: () => [...queryKeys.account.all, "api-health"] as const,
     /** The MCP server's tools and prompts: they change only with a deploy. */

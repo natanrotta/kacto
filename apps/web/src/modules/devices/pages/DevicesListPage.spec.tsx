@@ -143,6 +143,22 @@ beforeEach(() => {
 });
 
 describe("DevicesListPage", () => {
+  it("does not load the next device page before it is requested", async () => {
+    devices.list.mockResolvedValueOnce({
+      items: ALL.slice(0, 1),
+      meta: { nextCursor: "more" },
+    });
+    render();
+    await table();
+    expect(devices.list).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Carregar mais/i }),
+    );
+    expect(devices.list).toHaveBeenLastCalledWith(expect.anything(), {
+      cursor: "more",
+    });
+  });
+
   it("lists the devices in six columns", async () => {
     render();
     await table();
@@ -438,6 +454,19 @@ describe("DevicesListPage", () => {
     expect(
       await screen.findByRole("dialog", { name: "Novo dispositivo" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps the search editable after a failure and caps the input at the API limit", async () => {
+    render();
+    await table();
+    const input = screen.getByRole("textbox", { name: "Buscar dispositivo" });
+    expect(input).toHaveAttribute("maxlength", "200");
+    devices.list.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(input, { target: { value: "recep" } });
+    await screen.findByRole("button", { name: "Tentar novamente" });
+    expect(input).toBeInTheDocument();
+    await userEvent.clear(input);
+    await waitFor(() => expect(rowNames()).toContain("Vendas"));
   });
 
   it("says when the list could not load, and retries", async () => {

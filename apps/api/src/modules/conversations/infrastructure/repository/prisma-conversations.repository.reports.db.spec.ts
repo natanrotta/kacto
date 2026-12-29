@@ -81,6 +81,19 @@ describe.skipIf(noTestDatabase)(
     });
     it("filters message and backlog counts before aggregation, including explicit device ids", async () => {
       await said(await chatOf(device, "one@lid"), at(1));
+      const hidden = await sut.responseTimes(device.accountId, {
+        ...period,
+        detailIds: [],
+      });
+      expect(hidden.total.waiting).toBe(1);
+      expect(hidden.byDevice).toEqual([]);
+      expect(
+        await sut.dailyActivity(device.accountId, {
+          ...period,
+          detailIds: [],
+          timeZone: "UTC",
+        }),
+      ).toEqual([]);
       const restricted = {
         ...period,
         deviceId: device.deviceId,

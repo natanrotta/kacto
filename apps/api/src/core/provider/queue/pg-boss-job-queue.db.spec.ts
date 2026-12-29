@@ -21,6 +21,12 @@ it.skipIf(noTestDatabase)(
       for (let n = 0; n < 100; n++) await send("a", "job-" + n);
       await send("a", "job-0");
       await send("b", "other");
+      expect(
+        await producer.oldestPending(name, ["other", "job-0"]),
+      ).toBeInstanceOf(Date);
+      expect(
+        await producer.oldestPending(name, ["other-account-key"]),
+      ).toBeNull();
       await producer.stop();
       await worker.work<{ key: string; accountId: string }>(
         name,

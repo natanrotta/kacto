@@ -6,7 +6,7 @@ import {
 } from "@pingo/shared-types";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
-import { EVENTS_TOOLS } from "./events-tools.service";
+import { EVENTS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const feed = vi.hoisted(() => ({
   list: vi.fn<IAccountEventFeedRepository["list"]>(),

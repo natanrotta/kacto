@@ -50,9 +50,6 @@ export const mockOfficialAccountsRepository = () => ({
   recoverInternal: vi
     .fn<IOfficialAccountsRepository["recoverInternal"]>()
     .mockResolvedValue(undefined),
-  listSiblingsInternal: vi
-    .fn<IOfficialAccountsRepository["listSiblingsInternal"]>()
-    .mockResolvedValue(["device-1", "device-2"]),
   markWebhookReceivedInternal: vi
     .fn<IOfficialAccountsRepository["markWebhookReceivedInternal"]>()
     .mockResolvedValue(undefined),
@@ -108,6 +105,12 @@ export const mockMessageTemplatesRepository = () => ({
   lastSyncs: vi
     .fn<IMessageTemplatesRepository["lastSyncs"]>()
     .mockResolvedValue(new Map()),
+  facets: vi.fn<IMessageTemplatesRepository["facets"]>().mockResolvedValue({
+    languages: [],
+    marketing: 0,
+    utility: 0,
+    authentication: 0,
+  }),
   listByAccount: vi
     .fn<IMessageTemplatesRepository["listByAccount"]>()
     .mockResolvedValue([]),

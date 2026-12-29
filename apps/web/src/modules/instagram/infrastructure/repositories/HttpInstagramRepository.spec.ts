@@ -49,3 +49,12 @@ it("fetches the pictures of a post and of a shared message as files", async () =
     ["/instagram/devices/d1/media/m1/preview", { responseType: "blob" }],
   ]);
 });
+
+it("continues a reply page under the original device and interaction", async () => {
+  const signal = new AbortController().signal;
+  await repository.listReplies(interaction, "next", signal);
+  expect(http.get).toHaveBeenCalledWith(
+    "/instagram/devices/d1/interactions/ix1/replies",
+    { params: { cursor: "next" }, signal },
+  );
+});

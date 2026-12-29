@@ -1,3 +1,4 @@
+import { ListEmailTemplatesUseCase } from "@modules/email-marketing/application/use-case/templates/list-email-templates.use-case";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { CreateAgentUseCase } from "@modules/ai-actions/application/use-case/agents";
@@ -153,10 +154,9 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
     );
     for (const model of models) await apply(model);
     const made = new Map(
-      (await fieldTemplates.list(accountId)).map((each) => [
-        each.name,
-        each.toJSON(),
-      ]),
+      (await fieldTemplates.list(accountId, { take: models.length + 1 })).map(
+        (each) => [each.name, each.toJSON()],
+      ),
     );
     expect(made.size).toBe(models.length);
     for (const { name, fieldTemplates: [wanted] = [] } of models)
@@ -175,12 +175,17 @@ describe.skipIf(noTestDatabase)("ModelContentsService (Postgres)", () => {
   it("makes every e-mail of the catalog, with no connection to send", async () => {
     const models = MARKETPLACE_MODELS.filter(({ kind }) => kind === "emails");
     for (const model of models) await apply(model);
-    const made = new Map(
-      (await emails.list(accountId)).map((each) => {
-        const { name, subject, format, html, text } = each.toJSON();
-        return [name, { name, subject, format, html, text }];
-      }),
-    );
+    const reader = new ListEmailTemplatesUseCase(emails);
+    const made = new Map<string, unknown>();
+    let cursor: string | undefined;
+    do {
+      const page = await reader.execute(accountId, { cursor });
+      for (const { name, subject, format, html, text } of page.items) {
+        expect(made.has(name)).toBe(false);
+        made.set(name, { name, subject, format, html, text });
+      }
+      cursor = page.meta.nextCursor ?? undefined;
+    } while (cursor);
     const wanted = models.flatMap(({ emails: all = [] }) => all);
     expect(made.size).toBe(wanted.length);
     for (const { name, subject, format, html, text } of wanted)

@@ -1,3 +1,5 @@
+import { TooManyRequestsError, ErrorCodes } from "@shared/error";
+import { storeMail } from "@core/database/mail-outbox";
 import { BadRequestError } from "@shared/error";
 import { injectable } from "tsyringe";
 import {
@@ -28,14 +30,52 @@ export class PrismaEmailVerificationPinRepository implements IEmailVerificationP
     data: CreateEmailVerificationPinData,
   ): Promise<EmailVerificationPin> {
     try {
-      const created = await prisma.email_verification_pin.create({
-        data: {
-          user_id: data.userId,
-          pin_hash: data.pinHash,
-          expires_at: data.expiresAt,
-        },
+      return await prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "user" WHERE id=${data.userId} FOR UPDATE`;
+        // Both requests can pass the preflight before the first transaction commits.
+        if (data.cooldownSeconds) {
+          const now = Date.now();
+          const fresh = await tx.email_verification_pin.findFirst({
+            where: {
+              user_id: data.userId,
+              used_at: null,
+              expires_at: { gt: new Date(now) },
+              created_at: { gt: new Date(now - data.cooldownSeconds * 1000) },
+            },
+            select: { created_at: true },
+            orderBy: { created_at: "desc" },
+          });
+          if (fresh)
+            throw new TooManyRequestsError(
+              "Verification code just issued",
+              {
+                retryAfter: Math.ceil(
+                  data.cooldownSeconds -
+                    (now - fresh.created_at.getTime()) / 1000,
+                ),
+              },
+              ErrorCodes.AUTH_EMAIL_VERIFICATION_RATE_LIMITED,
+            );
+        }
+        await tx.email_verification_pin.deleteMany({
+          where: { user_id: data.userId, used_at: null },
+        });
+        const created = await tx.email_verification_pin.create({
+          data: {
+            user_id: data.userId,
+            pin_hash: data.pinHash,
+            expires_at: data.expiresAt,
+          },
+        });
+        await storeMail(
+          tx,
+          "verification",
+          created.id,
+          created.expires_at,
+          data.intent,
+        );
+        return this.toEntity(created);
       });
-      return this.toEntity(created);
     } catch (error) {
       throw mapPrismaError(error);
     }

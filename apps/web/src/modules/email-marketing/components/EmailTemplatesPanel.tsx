@@ -1,3 +1,5 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { useMemo } from "react";
 import { Box, Flex, Icon, Text } from "@chakra-ui/react";
 
@@ -15,7 +17,7 @@ import {
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { Panel } from "@/design-system/layout/Panel";
-import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
+import type { EmailTemplateSummaryDTO as EmailTemplate } from "@pingo/shared-types";
 
 import { shortDayTime } from "@/modules/email-marketing/utils/campaignDisplay";
 import { useEmailTemplatesPanelController } from "@/modules/email-marketing/hooks/useEmailTemplatesPanelController";
@@ -38,7 +40,6 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
     isPending,
     isError,
     refetch,
-    shown,
   } = useEmailTemplatesPanelController(props);
 
   const columns = useMemo<DataTableColumn<EmailTemplate>[]>(
@@ -135,19 +136,7 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
     [t],
   );
 
-  if (isError && !templates) {
-    return (
-      <EmptyState
-        icon={FiMail}
-        title={t("templates.loadError")}
-        description={t("templates.loadErrorDescription")}
-        actionLabel={t("campaigns.retry")}
-        actionDisabled={retryBlocked || listQuery.isFetching}
-        onAction={() => void refetch()}
-      />
-    );
-  }
-  if (!isPending && templates?.length === 0) {
+  if (!search && !isPending && templates?.length === 0) {
     return (
       <EmptyState
         icon={FiMail}
@@ -164,13 +153,16 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
       title={
         <Flex align="center" gap="2">
           {t("templates.all")}
-          <CountBadge count={templates?.length ?? 0} variant="subtle" />
+          {!listQuery.hasNextPage && !isPending && (
+            <CountBadge count={templates?.length ?? 0} variant="subtle" />
+          )}
         </Flex>
       }
       actions={
         <Box w={{ base: "full", md: "260px" }}>
           <FilterBar
             size="sm"
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
             searchValue={search}
             onSearchChange={setSearch}
             searchPlaceholder={t("templates.search")}
@@ -182,12 +174,30 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
       flexBasis="0px"
       minH="360px"
     >
-      {isPending ? (
+      {isError && !templates ? (
+        <EmptyState
+          icon={FiMail}
+          title={t("templates.loadError")}
+          description={t("templates.loadErrorDescription")}
+          actionLabel={t("campaigns.retry")}
+          actionDisabled={retryBlocked || listQuery.isFetching}
+          onAction={() => void refetch()}
+        />
+      ) : isPending ? (
         <TableSkeleton rows={4} columns={4} hasAvatar={false} />
       ) : (
         <DataTable
           columns={columns}
-          rows={shown}
+          rows={templates ?? []}
+          footer={
+            listQuery.hasNextPage ? (
+              <LoadMoreFooter
+                isLoading={listQuery.isFetching}
+                failed={listQuery.isFetchNextPageError}
+                onLoadMore={() => void listQuery.fetchNextPage()}
+              />
+            ) : undefined
+          }
           getRowId={getRowId}
           ariaLabel={t("templates.title")}
           onRowClick={onOpen}

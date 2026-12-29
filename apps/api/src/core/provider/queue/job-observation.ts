@@ -16,6 +16,13 @@ export async function observeJob(
   pool?: { activeAtStart: number; capacity: number },
 ) {
   const start = Date.now();
+  // Process-wide samples, shared by concurrent jobs. Never attribute the
+  // difference to one job or retain a reference to its payload.
+  const rssStartBytes = process.memoryUsage.rss();
+  const memory = () => ({
+    rssStartBytes,
+    rssEndBytes: process.memoryUsage.rss(),
+  });
   const metrics = {
     queue,
     ...pool,
@@ -40,6 +47,7 @@ export async function observeJob(
     logger.info(
       {
         ...metrics,
+        ...memory(),
         durationMs: Date.now() - start,
         outcome: context.rescheduled ? "rescheduled" : "completed",
       },
@@ -49,6 +57,7 @@ export async function observeJob(
     logger.warn(
       {
         ...metrics,
+        ...memory(),
         durationMs: Date.now() - start,
         outcome: attempt.retryCount >= attempt.retryLimit ? "failed" : "retry",
       },

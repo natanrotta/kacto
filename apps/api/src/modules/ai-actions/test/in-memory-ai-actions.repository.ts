@@ -1,3 +1,7 @@
+import type {
+  ActionEventWindow,
+  HandoffTarget,
+} from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import { randomUUID } from "node:crypto";
 import {
   AI_ACTION_OPEN_STATUSES,
@@ -187,8 +191,25 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
     );
   }
 
-  async findEvents(_accountId: string, id: string): Promise<AiActionEvent[]> {
-    return this.events.get(id) ?? [];
+  async findEvents(
+    accountId: string,
+    id: string,
+    { after, take }: ActionEventWindow = { take: 21 },
+  ): Promise<AiActionEvent[]> {
+    if (!this.of(accountId).some((row) => row.id === id)) return [];
+    return (this.events.get(id) ?? [])
+      .filter(
+        (e) =>
+          !after ||
+          e.createdAt > after.at ||
+          (e.createdAt.getTime() === after.at.getTime() && e.id > after.id),
+      )
+      .sort(
+        (a, b) =>
+          a.createdAt.getTime() - b.createdAt.getTime() ||
+          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      )
+      .slice(0, take);
   }
 
   async list(
@@ -351,15 +372,53 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
 
   async findOpenHandoffs(
     accountId: string,
-    target: { chatId: string } | { dealId: string },
-  ): Promise<AiAction[]> {
+    target: HandoffTarget,
+    {
+      after,
+      agentId,
+      take,
+    }: { agentId?: string; after?: string; take: number },
+  ) {
     return this.of(accountId)
-      .filter((row) => row.status === "handoff_open")
-      .filter((row) =>
-        "chatId" in target
-          ? row.chatId === target.chatId
-          : row.dealId === target.dealId,
+      .filter(
+        (row) =>
+          row.status === "handoff_open" &&
+          (!agentId || row.agent.id === agentId) &&
+          (!after || row.id > after) &&
+          ("chatId" in target
+            ? row.chatId === target.chatId
+            : row.dealId === target.dealId),
       )
-      .map((row) => new AiAction(row));
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, take)
+      .map(({ id, code }) => ({ id, code }));
+  }
+  async assumeHandoffs(
+    accountId: string,
+    target: HandoffTarget,
+    ids: string[],
+    userId: string,
+    via: import("@pingo/shared-types").AiActionVia,
+  ) {
+    let count = 0;
+    for (const row of this.of(accountId)) {
+      if (
+        !ids.includes(row.id) ||
+        ("chatId" in target
+          ? row.chatId !== target.chatId
+          : row.dealId !== target.dealId)
+      )
+        continue;
+      if (
+        await this.transition(accountId, row.id, ["handoff_open"], {
+          status: "handoff_assumed",
+          decidedVia: via,
+          decidedByUserId: userId,
+          event: { type: "assumed", detail: { via } },
+        })
+      )
+        count++;
+    }
+    return count;
   }
 }

@@ -8,7 +8,7 @@ import { UnconfirmedActionError } from "@modules/ai-actions/application/use-case
 import { ContextService } from "../../application/service/context.service";
 import { container } from "tsyringe";
 import { RetrieveKnowledgeUseCase } from "@modules/ai/application/use-case/retrieve-knowledge.use-case";
-import { operationRequest } from "@modules/ai-actions/infrastructure/repository/operation.repository";
+import { ManageOperationUseCase } from "@modules/ai-actions/application/use-case/operations/manage-operation.use-case";
 import { localSimulatorTools } from "./local-simulator";
 import type { McpProfile } from "@pingo/shared-types";
 import { inProfile } from "../../application/service/mcp-profile";
@@ -34,7 +34,7 @@ import {
 import {
   instructionsFor,
   MCP_TOOLS as TOOLS,
-} from "@modules/public-api/application/service/mcp-catalog";
+} from "@modules/public-api/infrastructure/provider/mcp-catalog";
 import { answerSchema } from "@modules/public-api/application/service/output-schema";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import { AppError } from "@shared/error";
@@ -189,7 +189,7 @@ async function executeTool(
         ...((tool.name.startsWith("operation_") ||
           ["agents_create", "agents_update"].includes(tool.name)) && {
           operation: (command) =>
-            operationRequest(
+            container.resolve(ManageOperationUseCase).execute(
               {
                 accountId: access.accountId,
                 tokenId: access.tokenId,

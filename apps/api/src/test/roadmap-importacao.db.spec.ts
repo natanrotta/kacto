@@ -1,3 +1,4 @@
+import { indexImport, openImport } from "@modules/contacts/util/import-batches";
 import "reflect-metadata";
 import { container } from "@core/container";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -51,4 +52,37 @@ it.skipIf(noTestDatabase)(
     }
   },
   30000,
+);
+
+it.skipIf(noTestDatabase)(
+  "reads only the requested CSV range and clears metadata with the file",
+  async () => {
+    const dev = await seedDevice();
+    try {
+      const repo = new PrismaContactImportsRepository();
+      const file = Buffer.from(
+        "Name,Email" +
+          "\n" +
+          "Ana,ana@example.org\n".repeat(100) +
+          "José,last@example.org",
+      );
+      const { layout, totalRows } = indexImport(file, 5);
+      const { id } = await repo.create({
+        accountId: dev.accountId,
+        fileName: "test.csv",
+        file,
+        layout,
+        totalRows,
+      });
+      const source = await openImport(repo, dev.accountId, id);
+      expect(await source!.read(100)).toEqual([["José", "last@example.org"]]);
+      expect(
+        await repo.findFile("other", id, { start: 0, end: 10 }),
+      ).toBeNull();
+      await repo.discardPending(dev.accountId);
+      expect(await repo.layout(dev.accountId, id)).toBeNull();
+    } finally {
+      await prisma.account.delete({ where: { id: dev.accountId } });
+    }
+  },
 );

@@ -5,7 +5,7 @@ import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
-  emailTemplates: { list: vi.fn() },
+  emailTemplates: { list: vi.fn(), getById: vi.fn() },
   emailCampaigns: { list: vi.fn(), create: vi.fn(), preview: vi.fn() },
   emailConnection: { get: vi.fn() },
   contacts: { list: vi.fn() },
@@ -40,14 +40,26 @@ const render = () => {
 };
 
 const fillConfig = async () => {
-  await userEvent.type(await screen.findByLabelText(/^Nome(?! do)/), "Black Friday");
+  await userEvent.type(
+    await screen.findByLabelText(/^Nome(?! do)/),
+    "Black Friday",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Template" }));
-  await userEvent.click(await screen.findByRole("option", { name: /Boas-vindas/ }));
+  await userEvent.click(
+    await screen.findByRole("option", { name: /Boas-vindas/ }),
+  );
   await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  repositories.emailTemplates.getById.mockImplementation(async (id: string) => {
+    const row = (await repositories.emailTemplates.list()).find(
+      (item: { id: string }) => item.id === id,
+    );
+    if (!row) throw new Error("Template not found");
+    return row;
+  });
   repositories.emailTemplates.list.mockResolvedValue([TEMPLATE]);
   repositories.emailCampaigns.list.mockResolvedValue([]);
   repositories.emailConnection.get.mockResolvedValue(null);
@@ -66,8 +78,12 @@ beforeEach(() => {
 describe("EmailCampaignCreateModal", () => {
   it("asks for a name and a template before going on", async () => {
     render();
-    await userEvent.click(await screen.findByRole("button", { name: "Continuar" }));
-    expect(await screen.findByText("Dê um nome à campanha.")).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Continuar" }),
+    );
+    expect(
+      await screen.findByText("Dê um nome à campanha."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Escolha um template.")).toBeInTheDocument();
   });
 
@@ -88,7 +104,9 @@ describe("EmailCampaignCreateModal", () => {
         action: "start",
       }),
     );
-    expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "new" }));
+    expect(onCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "new" }),
+    );
   });
 
   it("reviews the e-mail with the member's data and who has none", async () => {
@@ -96,7 +114,9 @@ describe("EmailCampaignCreateModal", () => {
       { ...TEMPLATE, subject: "Oi, {{contato.primeiro_nome | 'cliente'}}" },
     ]);
     repositories.emailCampaigns.preview.mockResolvedValue({
-      missingVariables: [{ variable: "contato.primeiro_nome", count: 2, hasFallback: true }],
+      missingVariables: [
+        { variable: "contato.primeiro_nome", count: 2, hasFallback: true },
+      ],
     });
     render();
     await fillConfig();
@@ -138,9 +158,13 @@ describe("EmailCampaignCreateModal", () => {
   it("sends every contact of the filter on select all, as a draft", async () => {
     render();
     await fillConfig();
-    await userEvent.click(await screen.findByRole("checkbox", { name: /Selecionar todos/ }));
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: /Selecionar todos/ }),
+    );
     expect(screen.getByText("2 selecionados")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar rascunho" }),
+    );
     await waitFor(() =>
       expect(repositories.emailCampaigns.create).toHaveBeenCalledWith({
         name: "Black Friday",
@@ -158,14 +182,19 @@ describe("EmailCampaignCreateModal", () => {
       await screen.findByLabelText("Nome do remetente"),
       " Ana, da Pingo ",
     );
-    await userEvent.type(screen.getByLabelText("Responder para"), "ana@pingo.com");
+    await userEvent.type(
+      screen.getByLabelText("Responder para"),
+      "ana@pingo.com",
+    );
     await fillConfig();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
     await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(
       await screen.findByText("De: Ana, da Pingo <oi@pingo.com>"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Responder para: ana@pingo.com")).toBeInTheDocument();
+    expect(
+      screen.getByText("Responder para: ana@pingo.com"),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Enviar agora" }));
     await waitFor(() =>
       expect(repositories.emailCampaigns.create).toHaveBeenCalledWith(
@@ -179,14 +208,19 @@ describe("EmailCampaignCreateModal", () => {
 
   it("refuses a sender the header cannot take, even in a draft", async () => {
     render();
-    await userEvent.type(await screen.findByLabelText("Nome do remetente"), "Ana <x>");
+    await userEvent.type(
+      await screen.findByLabelText("Nome do remetente"),
+      "Ana <x>",
+    );
     await userEvent.type(screen.getByLabelText("Responder para"), "ana");
     await fillConfig();
     expect(
       await screen.findByText(/^O nome não pode ter < > " nem quebra de linha/),
     ).toBeInTheDocument();
     expect(screen.getByText("Informe um e-mail válido.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Salvar rascunho" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar rascunho" }),
+    );
     expect(repositories.emailCampaigns.create).not.toHaveBeenCalled();
   });
 
@@ -204,6 +238,8 @@ describe("EmailCampaignCreateModal", () => {
     await fillConfig();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
     await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect((await screen.findByRole("document")).textContent).toMatch(/^Oi, Natan!\n/);
+    expect((await screen.findByRole("document")).textContent).toMatch(
+      /^Oi, Natan!\n/,
+    );
   });
 });

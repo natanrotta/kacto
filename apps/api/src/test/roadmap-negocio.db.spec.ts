@@ -1,12 +1,16 @@
+import {
+  runApprovedAction,
+  contextReaders,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { operationContext } from "@core/operation-context";
 import type { Request, Response } from "express";
 import { DealsController } from "@modules/pipeline/infrastructure/controller/deals.controller";
-import { runApprovedAction } from "@modules/public-api/application/action/agent-action";
+
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import { container } from "tsyringe";
 import "reflect-metadata";
 import "@core/container";
-import { DEALS_ACTIONS } from "@modules/public-api/application/action/deals.action";
+import { DEALS_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -50,9 +54,15 @@ describe.skipIf(noTestDatabase)("deal commands (Postgres)", () => {
     cache = new RedisCacheProvider(mockLoggerProvider());
     records = new PrismaRecordCustomFieldsRepository();
     messages.mockReset().mockResolvedValue({ messages: [] });
-    service = new ContextService(new PrismaContextSource(), cache, records, {
-      execute: messages,
-    });
+    service = new ContextService(
+      new PrismaContextSource(),
+      cache,
+      records,
+      {
+        execute: messages,
+      },
+      contextReaders,
+    );
   });
   afterEach(async () => {
     vi.restoreAllMocks();

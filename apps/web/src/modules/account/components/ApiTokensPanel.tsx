@@ -155,7 +155,7 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
         <DelayedSkeleton>
           <TableSkeleton rows={4} columns={3} hasAvatar={false} />
         </DelayedSkeleton>
-      ) : tokensQuery.isError ? (
+      ) : tokensQuery.isError && !tokensQuery.data ? (
         <Flex p="4">
           <Notice tone="error" title={t("apiToken.error.title")}>
             {t("apiToken.error.description")}
@@ -179,6 +179,19 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
         />
       )}
 
+      {tokensQuery.hasNextPage && (
+        <Button
+          data-cy="api-tokens-more"
+          variant="ghost"
+          size="sm"
+          loading={tokensQuery.isFetchingNextPage}
+          onClick={() => void tokensQuery.fetchNextPage()}
+        >
+          {tokensQuery.isFetchNextPageError
+            ? t("common:actions.retry")
+            : t("common:searchSelect.loadMore")}
+        </Button>
+      )}
       <ConfirmDialog
         isOpen={revoking !== null}
         onClose={closeRevoke}

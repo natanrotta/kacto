@@ -1,3 +1,4 @@
+import { navigationResponse } from "./navigation-response";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -10,10 +11,10 @@ import {
 /** The groups of origins, as the selector shows them. */
 export class PipelineGroupsController {
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListPipelineGroupsUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(ListPipelineGroupsUseCase);
+    return navigationResponse(req, res, (query) =>
+      list.execute(req.auth.accountId, query),
+    );
   }
 
   async create(req: Request, res: Response): Promise<Response> {

@@ -1,3 +1,4 @@
+import { RECOVERY_BATCH, recoverPages } from "@shared/util/recovery";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { runOrAskAgain, type JobWorkers } from "@core/provider/queue";
@@ -70,6 +71,10 @@ export async function startCustomFieldRolloutJobs(
           ),
       ),
   );
-  for (const { accountId, id } of await templates.rolloutsInternal())
-    await queue.run(accountId, id);
+  await recoverPages<{ accountId: string; id: string }>(
+    RECOVERY_BATCH,
+    (after) => templates.rolloutsInternal(after?.id),
+    ({ accountId, id }) => queue.run(accountId, id),
+    1,
+  );
 }

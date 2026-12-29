@@ -1,4 +1,4 @@
-import { Stack, Text } from "@chakra-ui/react";
+import { Button, Stack, Text } from "@chakra-ui/react";
 
 import { SelectField } from "@/design-system/forms/SelectField";
 import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
@@ -89,8 +89,17 @@ export function SandboxRecipientField(props: SandboxRecipientFieldProps) {
 /** One of the conversations of an Instagram account. The placeholder says
  *  whether the list is loading, empty or failed. */
 function ChatRecipientField(props: ChatRecipientFieldProps) {
-  const { value, onChange, error, t, options, placeholder } =
-    useChatRecipientFieldController(props);
+  const {
+    value,
+    onChange,
+    error,
+    t,
+    options,
+    placeholder,
+    isFetchingNextPage,
+    fetchNextPage,
+    hasNextPage,
+  } = useChatRecipientFieldController(props);
 
   return (
     <Stack gap="1.5">
@@ -102,6 +111,20 @@ function ChatRecipientField(props: ChatRecipientFieldProps) {
         onChange={onChange}
         error={error}
       />
+      <Text textStyle="caption" color="text.muted">
+        {t("recipient.chatHint")}
+      </Text>
+      {hasNextPage && (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          loading={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {t("recipient.moreChats")}
+        </Button>
+      )}
       <Text textStyle="caption" color="text.muted">
         {t("recipient.chatHint")}
       </Text>

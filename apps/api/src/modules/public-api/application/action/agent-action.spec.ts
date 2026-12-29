@@ -1,5 +1,9 @@
+import {
+  toTool,
+  runApprovedAction,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
-import { toTool, runApprovedAction } from "./agent-action";
+
 import { givenWork } from "@modules/ai-actions/test/mock-agent-works.repository";
 import {
   type CrmWorld,
@@ -7,7 +11,7 @@ import {
   dataOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { AGENT_ACTIONS } from "./index";
+import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock("tsyringe", async (original) => ({

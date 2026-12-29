@@ -1,3 +1,4 @@
+import { contextReaders } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { randomUUID } from "node:crypto";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { planFields } from "@modules/custom-fields/domain/value-object/custom-field-plan";
@@ -41,9 +42,15 @@ describe.skipIf(noTestDatabase)("modular context (Postgres)", () => {
     cache = new InMemoryCacheProvider();
     records = new PrismaRecordCustomFieldsRepository();
     messages.mockReset().mockResolvedValue({ messages: [] });
-    service = new ContextService(new PrismaContextSource(), cache, records, {
-      execute: messages,
-    });
+    service = new ContextService(
+      new PrismaContextSource(),
+      cache,
+      records,
+      {
+        execute: messages,
+      },
+      contextReaders,
+    );
   });
   afterEach(async () => {
     vi.restoreAllMocks();

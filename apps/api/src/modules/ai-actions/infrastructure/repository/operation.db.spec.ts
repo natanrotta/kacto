@@ -16,7 +16,14 @@ import { gatherAgentWork } from "@core/database/gather-agent-work";
 import { addWhatsAppChat } from "@test/chats";
 import { noTestDatabase, seedDevice, type SeededDevice } from "@test/database";
 import { checkOperation } from "./check-operation";
-import { operationRequest } from "./operation.repository";
+import { ManageOperationUseCase } from "@modules/ai-actions/application/use-case/operations/manage-operation.use-case";
+import { PrismaOperationRepository } from "./operation.repository";
+const manageOperation = new ManageOperationUseCase(
+  new PrismaOperationRepository(),
+  new PrismaAgentsRepository(),
+);
+const operationRequest = manageOperation.execute.bind(manageOperation);
+
 describe.skipIf(noTestDatabase)("operation reservation and history", () => {
   let device: SeededDevice;
   let accountId: string,

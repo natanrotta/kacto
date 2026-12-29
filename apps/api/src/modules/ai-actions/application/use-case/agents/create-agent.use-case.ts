@@ -58,13 +58,6 @@ export class CreateAgentUseCase {
         ErrorCodes.AGENT_KEY_INVALID,
       );
     }
-    if ((await this.agents.count(accountId)) >= MAX_AGENTS_PER_ACCOUNT) {
-      throw new ConflictError(
-        "The account reached its limit of agents",
-        undefined,
-        ErrorCodes.AGENT_LIMIT_REACHED,
-      );
-    }
 
     if (mcpKey && (await this.agents.findByKey(accountId, mcpKey)))
       throw new ConflictError(

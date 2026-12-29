@@ -17,7 +17,14 @@ export function useChatRecipientFieldController({
   error,
 }: ChatRecipientFieldProps) {
   const { t } = useTranslation("sandbox");
-  const { data = [], isLoading, isError } = useSandboxRecipientsQuery(deviceId);
+  const {
+    data = [],
+    isLoading,
+    isError,
+    isFetchingNextPage,
+    fetchNextPage,
+    hasNextPage,
+  } = useSandboxRecipientsQuery(deviceId);
   const options = useMemo(
     () =>
       data.map((chat) => ({
@@ -36,5 +43,15 @@ export function useChatRecipientFieldController({
       : options.length === 0
         ? t("recipient.chatEmpty")
         : t("recipient.chatPlaceholder");
-  return { value, onChange, error, t, options, placeholder };
+  return {
+    value,
+    onChange,
+    error,
+    t,
+    options,
+    placeholder,
+    isFetchingNextPage,
+    fetchNextPage,
+    hasNextPage,
+  };
 }

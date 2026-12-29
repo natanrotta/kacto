@@ -7,6 +7,15 @@ import type {
   OfficialDevice,
 } from "../entity/official-device.entity";
 
+export interface DeviceWindow {
+  search?: string | undefined;
+  online?: boolean | undefined;
+  take: number;
+  after?: { at: Date; id: string } | undefined;
+  ids?: readonly string[] | undefined;
+  types?: readonly DeviceType[] | undefined;
+}
+
 export interface CreateDeviceData {
   accountId: string;
   name: string;
@@ -61,7 +70,18 @@ export interface IDevicesRepository {
    *  their queries by the device. Cached. */
   findRef(accountId: string, id: string): Promise<DeviceRef | null>;
   findByName(accountId: string, name: string): Promise<AnyDevice | null>;
-  list(accountId: string): Promise<AnyDevice[]>;
+  /** At most two rows distinguish an implicit single choice from ambiguity. */
+  candidates(
+    accountId: string,
+    types: readonly DeviceType[],
+    ids?: readonly string[],
+  ): Promise<AnyDevice[]>;
+  reportPage(
+    accountId: string,
+    window: DeviceWindow,
+  ): Promise<{ id: string; name: string; type: DeviceType; createdAt: Date }[]>;
+  page(accountId: string, window: DeviceWindow): Promise<AnyDevice[]>;
+  ownedIds(accountId: string, ids: readonly string[]): Promise<string[]>;
   /** An unofficial one. `IOfficialAccountsRepository` creates the others. */
   create(data: CreateDeviceData): Promise<Device>;
   /** Setting `onWaiting` when it had no URL also starts `waitingSince`, and
@@ -93,11 +113,16 @@ export interface IDevicesRepository {
   /** The devices with `onWaiting` whose answers can leave now: the unofficial
    *  ones that connected before `connectedBefore`, and the active official and
    *  Instagram ones, which have no session. */
-  listWaitingInternal(connectedBefore: Date): Promise<AnyDevice[]>;
+  listWaitingInternal(
+    connectedBefore: Date,
+    after?: string,
+  ): Promise<AnyDevice[]>;
   /** The unofficial devices of every account, only counted, for `/health`. */
   countInternal(): Promise<{ total: number; connected: number }>;
   /** Every notifier, for the job that reads their answers after a restart. */
-  listNotifiersInternal(): Promise<{ deviceId: string; accountId: string }[]>;
+  listNotifiersInternal(
+    after?: string,
+  ): Promise<{ deviceId: string; accountId: string }[]>;
   /** The account a notifier answers for; null when the device is not one. */
   findNotifierAccountInternal(deviceId: string): Promise<string | null>;
 }

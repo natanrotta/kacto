@@ -50,6 +50,7 @@ const period =
 
 export const ReportsResponseTimeArgsSchema = z
   .object({
+    cursor: z.string().min(1).max(1000).optional(),
     from: instant,
     to: instant,
     deviceId: id.optional(),
@@ -124,6 +125,7 @@ export const ReportsEmailCampaignsArgsSchema = z
 
 export const DevicesStatsArgsSchema = z
   .object({
+    cursor: z.string().min(1).max(1000).optional(),
     from: instant,
     to: instant,
     timeZone: timeZone.default("UTC"),

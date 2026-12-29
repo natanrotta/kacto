@@ -41,6 +41,14 @@ describe("RefreshDeviceProfileUseCase", () => {
     return { devices, profiles, storage, sources, sut };
   }
 
+  it("skips an old manual job before it can call a provider or write a photo", async () => {
+    const { devices, profiles, sources, sut } = setup();
+    const device = devices.seed({ accountId: "a" });
+    await sut.execute({ deviceId: device.id, requestedAt: 1 });
+    expect(sources[0]!.fetchProfile).not.toHaveBeenCalled();
+    expect(profiles.saveInternal).not.toHaveBeenCalled();
+  });
+
   it("asks the source of the device's type and stores a new photo", async () => {
     const { devices, profiles, storage, sources, sut } = setup();
     const device = devices.seedOfficial({ accountId: "a" });
@@ -59,6 +67,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       device.id,
       { name: "Loja", about: "Doces", handle: "5511988887777", avatarKey: key },
       expect.any(Date),
+      null,
     );
   });
 
@@ -243,6 +252,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       device.id,
       null,
       expect.any(Date),
+      null,
     );
   });
 

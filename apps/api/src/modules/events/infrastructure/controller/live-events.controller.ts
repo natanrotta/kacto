@@ -85,7 +85,7 @@ export class LiveEventsController {
           try {
             const context = await container
               .resolve<SessionStore>("SessionStore")
-              .read(sessionId, userId, tokenVersion);
+              .read(sessionId, userId, tokenVersion, "active");
             if (
               !context?.active ||
               context.active.id !== active?.id ||

@@ -1,3 +1,4 @@
+import { ListInboxAssigneesUseCase } from "../../application/use-case/inbox/list-inbox-assignees.use-case";
 import {
   SYSTEM_ORIGIN,
   userOrigin,
@@ -298,6 +299,33 @@ describe.skipIf(noTestDatabase)(
           device.deviceId,
         ]);
         expect(owners.map(({ id }) => id)).toEqual([user.id, agent.id]);
+        const list = new ListInboxAssigneesUseCase(sut);
+        const first = await list.execute(
+          device.accountId,
+          user.id,
+          [device.deviceId],
+          { limit: 1 },
+        );
+        expect(first.items.map((row) => row.id)).toEqual([user.id]);
+        const cursor = first.meta.nextCursor!;
+        const second = await list.execute(
+          device.accountId,
+          user.id,
+          [device.deviceId],
+          { cursor },
+        );
+        expect(second.items.map((row) => row.id)).toEqual([agent.id]);
+        await expect(
+          list.execute(device.accountId, user.id, [], { cursor }),
+        ).rejects.toMatchObject({ statusCode: 400 });
+        expect(
+          (
+            await list.execute(device.accountId, user.id, [], {
+              kind: "agent",
+              id: agent.id,
+            })
+          ).items,
+        ).toEqual([]);
         expect(await sut.listInboxAssignees(device.accountId, [])).toEqual([]);
         expect(await sut.listInboxAssignees(other.accountId)).toEqual([]);
         expect(await inbox({ agentId: agent.id })).toEqual([withAgent.id]);

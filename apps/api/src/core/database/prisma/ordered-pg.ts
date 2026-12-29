@@ -1,3 +1,4 @@
+import { recordSqlCall } from "../../operation-context";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 // Prisma may fan out relation queries inside a transaction. Each transaction
@@ -5,6 +6,16 @@ import { PrismaPg } from "@prisma/adapter-pg";
 export class OrderedPg extends PrismaPg {
   override async connect(): ReturnType<PrismaPg["connect"]> {
     const adapter = await super.connect();
+    const read = adapter.queryRaw.bind(adapter);
+    const write = adapter.executeRaw.bind(adapter);
+    adapter.queryRaw = (sql) => {
+      recordSqlCall();
+      return read(sql);
+    };
+    adapter.executeRaw = (sql) => {
+      recordSqlCall();
+      return write(sql);
+    };
     const start = adapter.startTransaction.bind(adapter);
     adapter.startTransaction = async (isolation) => {
       const tx = await start(isolation);
@@ -21,8 +32,19 @@ export class OrderedPg extends PrismaPg {
       const execute = tx.executeRaw.bind(tx);
       const commit = tx.commit.bind(tx);
       const rollback = tx.rollback.bind(tx);
-      tx.queryRaw = (sql) => enqueue(() => query(sql));
-      tx.executeRaw = (sql) => enqueue(() => execute(sql));
+      tx.queryRaw = (sql) => {
+        recordSqlCall();
+        return enqueue(() => query(sql));
+      };
+      tx.executeRaw = (sql) => {
+        if (
+          !/^(?:BEGIN|ROLLBACK|COMMIT|SAVEPOINT|RELEASE SAVEPOINT|SET TRANSACTION)\b/i.test(
+            sql.sql,
+          )
+        )
+          recordSqlCall();
+        return enqueue(() => execute(sql));
+      };
       tx.commit = () => enqueue(commit);
       tx.rollback = () => enqueue(rollback);
       return tx;

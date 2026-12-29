@@ -90,7 +90,6 @@ function pending(accountId: string, now: Date, access: Scope) {
 function timeline(
   accountId: string,
   filter: EventOperationsFilter,
-  queue: Prisma.Sql,
   access: Scope,
 ) {
   switch (filter.view) {
@@ -101,7 +100,7 @@ function timeline(
      coalesce(device_id,agent_id,account_webhook_id) AS destination_id,id AS delivery_id,
      nullif(head,id) AS blocked_by,state,cycle,attempts AS attempt,last_status_code AS http_code,
      last_error AS error,at,NULL::timestamp AS finished_at,next_attempt_at AS next_at,NULL::timestamp AS confirmed_at
-   FROM (${queue}) q`;
+   FROM q`;
     case "changes":
       return Prisma.sql`
    SELECT lpad(id::text,20,'0') AS id,coalesce(operator_id,'system') AS event_id,hook AS event_type,destination,destination_id,
@@ -166,7 +165,7 @@ export async function readEventOperations(
 ): Promise<EventOperations> {
   const now = new Date();
   const since = new Date(now.getTime() - 86400000);
-  const [summary, rows, trace] = await prisma.$transaction(
+  const [result, trace] = await prisma.$transaction(
     async (tx) => {
       const access = scope(
         (
@@ -177,7 +176,7 @@ export async function readEventOperations(
         ).map((r) => r.key),
       );
       const queue = pending(accountId, now, access);
-      const source = timeline(accountId, filter, queue, access);
+      const source = timeline(accountId, filter, access);
       const oldestFirst = filter.view === "queue";
       const direction = oldestFirst ? Prisma.sql`ASC` : Prisma.sql`DESC`;
       const cursor =
@@ -206,8 +205,12 @@ export async function readEventOperations(
           ? Prisma.sql`AND (event_id=${filter.eventId} OR id=${filter.eventId} OR delivery_id=${filter.eventId} ${byWork} ${byBatch})`
           : Prisma.empty;
       return Promise.all([
-        tx.$queryRaw<(EventOperations["counts"] & { oldest: Date | null })[]>`
-   WITH q AS (${queue}), outcomes AS (
+        // Both aggregates and the FIFO page read the same queue. Compute the
+        // window and visibility predicates once, before any user filter.
+        tx.$queryRaw<
+          (Row & { counts: EventOperations["counts"]; oldest: Date | null })[]
+        >`
+   WITH q AS MATERIALIZED (${queue}), outcomes AS (
      SELECT count(*) FILTER(WHERE outcome='accepted')::int AS "accepted24h",
        count(*) FILTER(WHERE outcome IN ('failed','expired'))::int AS "failed24h",
        count(*) FILTER(WHERE outcome='interrupted')::int AS "interrupted24h"
@@ -222,7 +225,7 @@ export async function readEventOperations(
        count(*) FILTER(WHERE state='blocked')::int AS blocked,
        count(*) FILTER(WHERE state='suspended')::int AS suspended FROM q
    )
-   SELECT backlog.*,outcomes.*,
+   , summary AS (SELECT backlog.*,outcomes.*,
      (SELECT count(*)::int FROM event_inbox WHERE account_id=${accountId} AND ${access.input} AND finished_at IS NULL) AS "waitingInput",
      (SELECT count(*)::int FROM event_inbox WHERE account_id=${accountId} AND ${access.input} AND finished_at>=${since} AND state NOT IN ('applied','ignored')) AS "inboxFailures24h",
      (SELECT count(*)::int FROM account_event WHERE account_id=${accountId} AND ${access.fact} AND seq IS NULL) AS unpublished,
@@ -232,8 +235,7 @@ export async function readEventOperations(
       (SELECT count(*) FROM device_event e JOIN device d ON d.id=e.device_id WHERE d.account_id=${accountId} AND d.type::text=ANY(${access.channels}::text[]) AND disposition='quarantined' AND published_at>=${since}))::int AS "quarantined24h",
      (SELECT count(*)::int FROM agent_work w WHERE account_id=${accountId} AND ${access.work} AND status='delivered') AS "awaitingConfirmation",
      (SELECT count(*)::int FROM agent_work w WHERE account_id=${accountId} AND ${access.work} AND confirmed_at>=${since}) AS "confirmed24h"
-   FROM backlog CROSS JOIN outcomes`,
-        tx.$queryRaw<Row[]>`
+   FROM backlog CROSS JOIN outcomes), page AS (
     SELECT id,event_id AS "eventId",event_type AS "eventType",destination,destination_id AS "destinationId",
       delivery_id AS "deliveryId",blocked_by AS "blockedBy",state,cycle,attempt,http_code AS "httpCode",
       CASE WHEN error ~ '^[a-z_]{1,48}$' THEN error WHEN error IS NOT NULL THEN 'unknown' END AS error,
@@ -243,13 +245,21 @@ export async function readEventOperations(
     ${filter.state ? Prisma.sql`AND state=${filter.state}` : Prisma.empty}
     ${filter.httpCode ? Prisma.sql`AND http_code=${filter.httpCode}` : Prisma.empty}
     ${filter.eventType ? Prisma.sql`AND event_type=${filter.eventType}` : Prisma.empty}
-    ORDER BY at ${direction},id ${direction} LIMIT ${PAGE + 1}`,
+    ORDER BY at ${direction},id ${direction} LIMIT ${PAGE + 1})
+    SELECT (to_jsonb(summary)-'oldest') AS counts,summary.oldest,page.*
+    FROM summary LEFT JOIN page ON true
+    ORDER BY page.at ${direction},page.id ${direction}`,
         selected ? decisionTrace(tx, accountId, selected, access) : undefined,
       ]);
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
   );
-  const { oldest, ...counts } = summary[0]!;
+  const { oldest, counts } = result[0]!;
+  // For an empty page the left join retains the summary alone.
+  const rows = result.flatMap(
+    ({ counts: _counts, oldest: _oldest, ...item }) =>
+      item.id === null ? [] : [item],
+  );
   return {
     ...(trace && { trace }),
     observedAt: now.toISOString(),

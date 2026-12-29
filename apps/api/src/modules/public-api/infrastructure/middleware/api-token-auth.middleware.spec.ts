@@ -74,7 +74,7 @@ describe("apiTokenAuthMiddleware", () => {
     }
   });
 
-  it("gives the request who the token is, from the database and from the cache", async () => {
+  it("gives the request who the token is, from the database even on a cache hit", async () => {
     const find = vi.spyOn(tokens, "findActiveByHash");
     const expected = {
       tokenId,
@@ -84,7 +84,7 @@ describe("apiTokenAuthMiddleware", () => {
     };
     expect((await run(`Bearer ${TOKEN}`)).req.apiAuth).toEqual(expected);
     expect((await run(`Bearer ${TOKEN}`)).req.apiAuth).toEqual(expected);
-    expect(find).toHaveBeenCalledTimes(2); // both by the first request
+    expect(find).toHaveBeenCalledTimes(3); // revalidate after a cold write, once on a hit
     expect(tokens.touched).toEqual([tokenId]);
   });
 
@@ -103,8 +103,8 @@ describe("apiTokenAuthMiddleware", () => {
 
       expect(find).toHaveBeenCalled();
       expect(req.apiAuth).toEqual(access);
-      // And the entry is replaced by a complete one.
-      expect(await cache.get(key)).toEqual(access);
+      // The new entry contains no permissions.
+      expect(await cache.get(key)).toBe(true);
     },
   );
 
@@ -180,29 +180,34 @@ describe("apiTokenAuthMiddleware", () => {
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
       });
 
-    it("stops the token on the very next request, cached or not", async () => {
-      // Both answer, and the access is now in the cache.
-      expect((await rest()).status).toBe(200);
-      const listed = await mcp();
-      expect(listed.status).toBe(200);
-      expect(await listed.text()).toContain("chats_list");
-      expect(
-        await cache.get(apiTokenCacheKey(hashApiToken(TOKEN))),
-      ).toMatchObject({ tokenId });
+    it.each([false, true])(
+      "stops the token immediately, eviction fails = %s",
+      async (down) => {
+        // Both answer while the throttle marker is in the cache.
+        expect((await rest()).status).toBe(200);
+        const listed = await mcp();
+        expect(listed.status).toBe(200);
+        expect(await listed.text()).toContain("chats_list");
+        expect(await cache.get(apiTokenCacheKey(hashApiToken(TOKEN)))).toBe(
+          true,
+        );
 
-      await new RevokeApiTokenUseCase(
-        tokens,
-        cache,
-        mockLoggerProvider(),
-      ).execute({ accountId: "a", userId: "u", tokenId });
+        if (down)
+          vi.spyOn(cache, "delete").mockRejectedValue(new Error("offline"));
+        await new RevokeApiTokenUseCase(
+          tokens,
+          cache,
+          mockLoggerProvider(),
+        ).execute({ accountId: "a", userId: "u", tokenId });
 
-      for (const response of [await rest(), await mcp()]) {
-        expect(response.status).toBe(401);
-        expect(await response.json()).toEqual({
-          code: ErrorCodes.API_TOKEN_INVALID,
-        });
-      }
-    });
+        for (const response of [await rest(), await mcp()]) {
+          expect(response.status).toBe(401);
+          expect(await response.json()).toEqual({
+            code: ErrorCodes.API_TOKEN_INVALID,
+          });
+        }
+      },
+    );
   });
 });
 

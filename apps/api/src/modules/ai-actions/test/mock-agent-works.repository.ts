@@ -94,7 +94,7 @@ export const queueState = (
   modules: PLATFORM_FEATURES,
   due,
   nextDueAt: null,
-  out: [],
+  occupied: 0,
   given: [],
   ...overrides,
 });

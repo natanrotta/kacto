@@ -228,7 +228,7 @@ describe("GitHubActionsCiProvider", () => {
       );
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ workflow_runs: [run] }),
+        body: Response.json({ workflow_runs: [run] }).body,
       });
     });
 
@@ -278,7 +278,7 @@ describe("GitHubActionsCiProvider", () => {
       if (url.includes("build-api.yml")) {
         return Promise.resolve({
           ok: true,
-          json: () => Promise.resolve({ workflow_runs: [rawRun({ id: 10 })] }),
+          body: Response.json({ workflow_runs: [rawRun({ id: 10 })] }).body,
         });
       }
       return Promise.reject(new Error("deploy workflow blip"));
@@ -296,7 +296,7 @@ describe("GitHubActionsCiProvider", () => {
     it("fetches the run jobs with auth + UA and normalizes jobs+steps", async () => {
       fetchMock.mockResolvedValue({
         ok: true,
-        json: () => Promise.resolve({ jobs: [rawJob()] }),
+        body: Response.json({ jobs: [rawJob()] }).body,
       });
 
       const result = await sut.getRunSteps("123");
@@ -355,7 +355,7 @@ describe("GitHubActionsCiProvider", () => {
         .mockResolvedValueOnce({
           ok: true,
           status: 200,
-          text: () => Promise.resolve("linha a\nlinha b"),
+          body: new Response("linha a\nlinha b").body,
         });
 
       const result = await sut.getJobLogs("555");
@@ -372,7 +372,7 @@ describe("GitHubActionsCiProvider", () => {
         status: 200,
         ok: true,
         headers: { get: () => null },
-        text: () => Promise.resolve("direct logs"),
+        body: new Response("direct logs").body,
       });
       expect(await sut.getJobLogs("1")).toEqual({
         status: "ok",

@@ -23,16 +23,24 @@ describe("ListTemplatesUseCase", () => {
     templates.lastSync.mockResolvedValue(sync);
 
     await expect(sut.execute("account-1", "device-1")).resolves.toEqual({
-      templates: [template.toJSON()],
+      items: [template.toJSON()],
+      meta: { mode: "cursor", limit: 20, nextCursor: null },
       sync,
     });
-    expect(templates.list).toHaveBeenCalledWith("official-account-1");
+    expect(templates.list).toHaveBeenCalledWith(
+      "official-account-1",
+      expect.objectContaining({ take: 21 }),
+    );
     expect(templates.lastSync).toHaveBeenCalledWith("official-account-1");
   });
 
   it("is empty before the first import", async () => {
     await expect(setup().sut.execute("account-1", "device-1")).resolves.toEqual(
-      { templates: [], sync: null },
+      {
+        items: [],
+        meta: { mode: "cursor", limit: 20, nextCursor: null },
+        sync: null,
+      },
     );
   });
 

@@ -57,8 +57,7 @@ export function usePipelineWebhooksModalController({
   const formId = useId();
   const pipelineId = detail.pipeline.id;
   const query = usePipelineWebhooksQuery(pipelineId);
-  // A model made in another tab is offered when the user comes back.
-  const customTemplates = useCustomFieldTemplatesQuery({ isFresh: true });
+
   const create = useCreatePipelineWebhookMutation(pipelineId);
   const update = useUpdatePipelineWebhookMutation(pipelineId);
   const setActive = useSetPipelineWebhookActiveMutation(pipelineId);
@@ -84,6 +83,19 @@ export function usePipelineWebhooksModalController({
     view.kind === "list"
       ? undefined
       : webhooks?.find((webhook) => webhook.id === view.id);
+  // Keep labels of already mapped archived templates while editing.
+  const include = [
+    ...new Set(
+      current?.fields.flatMap((line) =>
+        "templateId" in line ? [line.templateId] : [],
+      ) ?? [],
+    ),
+  ].sort();
+  const customTemplates = useCustomFieldTemplatesQuery({
+    isFresh: true,
+    include,
+    enabled: view.kind !== "list",
+  });
   // A webhook gone (deleted, moved) leaves its view for the list.
   const shown: View =
     view.kind !== "list" && view.id !== null && webhooks && !current

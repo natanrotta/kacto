@@ -104,7 +104,15 @@ export class DevicesListPage {
   }
 
   async search(term: string): Promise<void> {
+    const results = this.page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/devices" &&
+        url.searchParams.get("search") === term.trim()
+      );
+    });
     await this.searchInput.fill(term);
+    expect((await results).ok()).toBe(true);
   }
 
   async clearSearch(): Promise<void> {

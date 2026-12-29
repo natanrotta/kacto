@@ -119,7 +119,7 @@ export function EmailMarketingPage() {
               />
             ) : tab === "templates" ? (
               <EmailTemplatesPanel
-                onOpen={setEditing}
+                onOpen={(row) => setEditing(row.id)}
                 onNew={openNewTemplate}
               />
             ) : (

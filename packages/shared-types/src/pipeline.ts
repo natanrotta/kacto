@@ -1,4 +1,4 @@
-import { INFINITE_PAGE_SIZE } from "./pagination";
+import { PAGE_SIZE } from "./pagination.js";
 // ------------------------------------------------------------------
 // Pipeline — groups of origins (pipelines), their stages and the deals
 // that put a contact in one of them.
@@ -69,7 +69,6 @@ export const PIPELINE_EMOJIS = [
   "🎪",
 ] as const;
 
-
 /** Base and Concluído included. */
 export const MAX_STAGES_PER_PIPELINE = 20;
 
@@ -81,7 +80,7 @@ export const MAX_STAGE_NAME_LENGTH = 30;
 export const MAX_DEAL_LOST_REASON_LENGTH = 120;
 
 /** Deals in one page of a column. */
-export const DEAL_PAGE_SIZE = 30;
+export const DEAL_PAGE_SIZE = PAGE_SIZE;
 
 /** A deal's value, in cents (R$ 99.999.999.999,99 at most). */
 export const MAX_DEAL_VALUE_CENTS = 9_999_999_999_999;
@@ -287,7 +286,7 @@ export interface DealCardDTO {
 /** A deal of a contact, with the names of where it is.
  *  `GET /pipeline/contacts/:id/deals` 200 is a list of them, the newest
  *  first. */
-export const CONTACT_DEAL_PAGE_SIZE = INFINITE_PAGE_SIZE;
+export const CONTACT_DEAL_PAGE_SIZE = PAGE_SIZE;
 
 export interface ContactDealPageDTO {
   deals: ContactDealDTO[];
@@ -381,7 +380,7 @@ export interface SetDealTagsRequestDTO {
 
 /** Items of a page of a picker's list (`GET` with `search`, `cursor`,
  *  `limit`): lost reasons, tags. */
-export const PICKER_PAGE_SIZE = INFINITE_PAGE_SIZE;
+export const PICKER_PAGE_SIZE = PAGE_SIZE;
 
 /** A reason a deal was lost: an option of the account, picked from a list. */
 export interface LostReasonDTO {
@@ -395,7 +394,7 @@ export interface ListLostReasonsQueryDTO {
   search?: string;
   /** `nextCursor` of the previous page. */
   cursor?: string;
-  /** 1–100; `PICKER_PAGE_SIZE` when not given. */
+  /** 1–20; `PICKER_PAGE_SIZE` when not given. */
   limit?: number;
 }
 

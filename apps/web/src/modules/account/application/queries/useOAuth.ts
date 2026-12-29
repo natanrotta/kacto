@@ -1,3 +1,4 @@
+import { useAccountList } from "./useAccountList";
 import { useQuery } from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
@@ -24,8 +25,7 @@ export function useOAuthConsentPreviewQuery(
 
 /** The applications connected by OAuth. */
 export function useOAuthGrantsQuery() {
-  return useQuery({
-    queryKey: queryKeys.account.oauthGrants(),
-    queryFn: ({ signal }) => repositories.account.listOAuthGrants(signal),
-  });
+  return useAccountList(queryKeys.account.oauthGrants(), (signal, cursor) =>
+    repositories.account.listOAuthGrants(signal, cursor),
+  );
 }

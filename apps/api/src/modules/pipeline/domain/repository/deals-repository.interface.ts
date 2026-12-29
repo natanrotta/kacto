@@ -142,18 +142,24 @@ export interface DealTotals {
 }
 
 /** The numbers of a pipeline report, by the ids of pipeline and stage. */
+/** Maximum number of named loss groups returned for one pipeline. */
+export const PIPELINE_REPORT_MAX_REASONS = 20;
+
+/** Null pipeline IDs aggregate the pipelines outside the detail window. */
 export interface DealsReport {
   /** The open deals as they are now, whatever the period. */
-  open: ({ pipelineId: string; stageId: string } & DealTotals)[];
+  open: ({ pipelineId: string | null; stageId: string | null } & DealTotals)[];
   /** The deals that are won or lost now and closed in the period; a lost
    *  one by its reason (null: none given). A deal reopened since is in none. */
   closed: ({
-    pipelineId: string;
+    pipelineId: string | null;
     status: Exclude<DealStatus, "OPEN">;
     lostReason: string | null;
+    /** Totals of the remaining reasons, separate from the actual null reason. */
+    overflow?: true;
   } & DealTotals)[];
   /** The deals created in the period that still exist. */
-  created: { pipelineId: string; deals: number }[];
+  created: { pipelineId: string | null; deals: number }[];
 }
 
 /**
@@ -172,8 +178,6 @@ export interface DealChange {
 export interface IDealsRepository {
   findById(accountId: string, id: string): Promise<Deal | null>;
   findCard(accountId: string, id: string): Promise<DealCard | null>;
-  /** In manual order: by position, byte by byte. */
-  listByStage(accountId: string, stageId: string): Promise<Deal[]>;
   /** The contact's deals in every pipeline of the account, the newest
    *  first, at most `limit`. */
   listByContact(
@@ -290,5 +294,7 @@ export interface IDealsRepository {
     accountId: string,
     period: { from: Date; to: Date },
     pipelineId?: string,
+    detailIds?: string[],
+    reasonLimit?: number,
   ): Promise<DealsReport>;
 }

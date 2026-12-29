@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
 import { likeLiteral } from "@shared/util/search-terms";
 import { createHash } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -61,7 +62,12 @@ function summary(row: Pick<knowledge_file, keyof typeof meta>): KnowledgeFile {
 
 @injectable()
 export class PrismaKnowledgeRepository implements IKnowledgeRepository {
-  async list(accountId: string, page = 1, search?: string) {
+  async list(
+    accountId: string,
+    page = 1,
+    search?: string,
+    limit: number = PAGE_SIZE,
+  ) {
     const where = {
       account_id: accountId,
       deleted_at: null,
@@ -74,7 +80,6 @@ export class PrismaKnowledgeRepository implements IKnowledgeRepository {
           }
         : {}),
     };
-    const limit = 25;
     const [rows, total] = await prisma
       .$transaction([
         prisma.knowledge_file.findMany({

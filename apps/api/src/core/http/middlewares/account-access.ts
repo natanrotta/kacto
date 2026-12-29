@@ -3,7 +3,12 @@ import type { FieldFilterDTO, PlatformFeature } from "@pingo/shared-types";
 import { ForbiddenError } from "@shared/error";
 export const activeAccount: RequestHandler = (req, _res, next) => {
   const expected = req.get("X-Account-Id");
-  if (!req.auth.active || (expected && expected !== req.auth.accountId))
+  if (
+    !req.auth.active ||
+    !req.auth.accountId ||
+    req.auth.active.id !== req.auth.accountId ||
+    (expected !== undefined && expected !== req.auth.accountId)
+  )
     return next(new ForbiddenError("Select an authorized account"));
   next();
 };
@@ -16,7 +21,7 @@ export function requireFeature(
   admin = false,
 ): RequestHandler {
   const keys = [key].flat();
-  return (req, _res, next) => {
+  return function featureGuard(req, _res, next) {
     const seat = req.auth.active;
     if (
       !seat ||

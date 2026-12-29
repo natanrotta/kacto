@@ -8,7 +8,7 @@ import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
-  emailTemplates: { list: vi.fn() },
+  emailTemplates: { list: vi.fn(), getById: vi.fn() },
   emailCampaigns: {
     list: vi.fn(),
     quota: vi.fn(),
@@ -52,6 +52,13 @@ const render = (search: string, queryClient?: QueryClient) =>
 beforeEach(() => {
   vi.resetAllMocks();
   active.role = "ADMIN";
+  repositories.emailTemplates.getById.mockImplementation(async (id: string) => {
+    const row = (await repositories.emailTemplates.list()).find(
+      (item: { id: string }) => item.id === id,
+    );
+    if (!row) throw new Error("Template not found");
+    return row;
+  });
   repositories.emailTemplates.list.mockResolvedValue([
     makeEmailTemplate({ id: "t-1", name: "Convite" }),
     makeEmailTemplate({ id: "t-2", name: "Clínicas" }),

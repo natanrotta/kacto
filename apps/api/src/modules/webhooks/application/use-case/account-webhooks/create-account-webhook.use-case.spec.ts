@@ -10,7 +10,9 @@ const setup = () => {
   const webhooks = mockAccountWebhooksRepository();
   webhooks.create.mockImplementation(async (data) => makeAccountWebhook(data));
   const pipelines = {
-    listSummaries: vi.fn(async () => [{ pipeline: { id: "p1" } }]),
+    countOwned: vi.fn(async (_accountId: string, ids: string[]) =>
+      Number(ids.includes("p1")),
+    ),
   };
   const cipher = fakeContentCipher();
   const logger = mockLoggerProvider();

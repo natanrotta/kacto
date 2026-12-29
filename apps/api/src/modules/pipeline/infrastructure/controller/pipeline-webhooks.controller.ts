@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -50,10 +51,13 @@ export class PipelineWebhooksController {
   }
 
   async listAssignees(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListLeadAssigneesUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(ListLeadAssigneesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query) => list.execute(req.auth.accountId, query),
+      "assignees",
+    );
   }
 
   async setAssignee(req: Request, res: Response): Promise<Response> {

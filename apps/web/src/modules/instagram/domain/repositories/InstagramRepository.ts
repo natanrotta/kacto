@@ -1,9 +1,15 @@
+import type { CursorPage, InstagramReplyDTO } from "@pingo/shared-types";
 import type {
   InstagramInteraction,
   ReplyInteractionInput,
 } from "@/modules/instagram/domain/entities/Instagram";
 
 export interface InstagramRepository {
+  listReplies(
+    interaction: Pick<InstagramInteraction, "id" | "deviceId">,
+    cursor: string,
+    signal?: AbortSignal,
+  ): Promise<CursorPage<InstagramReplyDTO>>;
   /** The ones of the device among `ids`; the others are left out. */
   getInteractions(
     deviceId: string,

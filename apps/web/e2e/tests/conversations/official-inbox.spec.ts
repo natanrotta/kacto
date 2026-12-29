@@ -74,7 +74,7 @@ async function mockOfficialChat(
       () => createMockMessagesPage(stored, { windowClosesAt }),
     ],
     [
-      `**/api/official/devices/${DEVICE.id}/templates`,
+      `**/api/official/devices/${DEVICE.id}/templates\\?approved=true`,
       () => ({
         templates: [
           createMockTemplate({ id: TEMPLATE_ID, name: "pedido_enviado" }),

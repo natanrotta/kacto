@@ -1,4 +1,5 @@
 import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import type { CursorPage, AiActionEventDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AiActionRepository } from "@/modules/ai-actions/domain/repositories/AiActionRepository";
 import type {
@@ -20,6 +21,16 @@ export class HttpAiActionRepository implements AiActionRepository {
     );
   }
 
+  events(
+    id: string,
+    cursor: string,
+    signal?: AbortSignal,
+  ): Promise<CursorPage<AiActionEventDTO>> {
+    return httpClient.get<never, CursorPage<AiActionEventDTO>>(
+      `/ai/actions/${id}/events`,
+      { signal, params: { cursor } },
+    );
+  }
   getById(id: string, signal?: AbortSignal): Promise<AiActionDetail> {
     return httpClient.get<never, AiActionDetail>(`/ai/actions/${id}`, {
       signal,

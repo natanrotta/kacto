@@ -690,6 +690,8 @@
     "send": "Enviar al agente"
   },
   "op": {
+    "search": "Buscar por nombre",
+    "noResults": "Sin resultados",
     "effective": "Modo actual",
     "compareHint": "La comparación conserva los destinatarios actuales. La selección es una previsión.",
     "activeHint": "En modo activo, actúa el responsable elegido. El colaborador puede añadir una nota al negocio y el observador solo recibe avisos.",

@@ -322,9 +322,22 @@ describe("ImportContactsUseCase", () => {
     expect(contacts.rows.size).toBe(0);
   });
 
+  it("resolves one hundred identities in a single lookup", async () => {
+    const batch = vi.spyOn(contacts, "findImportMatches");
+    const single = vi.spyOn(contacts, "findForImport");
+    const rows = Array.from({ length: 100 }, (_, i) => ({
+      email: "c" + i + "@x.com",
+    }));
+    await run(rows);
+    expect(batch).toHaveBeenCalledOnce();
+    expect(single).not.toHaveBeenCalled();
+    await run(rows);
+    expect(batch).toHaveBeenCalledTimes(2);
+    expect(single).not.toHaveBeenCalled();
+  });
   it("stops on an error that is not the line's, without looking again", async () => {
     vi.spyOn(contacts, "create").mockRejectedValueOnce(new Error("db down"));
-    const find = vi.spyOn(contacts, "findForImport");
+    const find = vi.spyOn(contacts, "findImportMatches");
     await expect(run([{ email: "ana@x.com" }])).rejects.toThrow("db down");
     expect(find).toHaveBeenCalledTimes(1);
   });

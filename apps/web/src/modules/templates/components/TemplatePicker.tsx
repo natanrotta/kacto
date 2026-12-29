@@ -1,3 +1,4 @@
+import { SectionCardSkeleton } from "@/design-system/feedback/SectionCardSkeleton";
 import { AppModal } from "@/design-system/overlays/AppModal";
 
 import { TemplateForm } from "@/modules/templates/components/TemplateForm";
@@ -15,6 +16,9 @@ export function TemplatePicker(props: TemplatePickerProps) {
     submitLabel,
     t,
     tc,
+    initial,
+    applied,
+    isError,
     filled,
     showErrors,
     handleSelect,
@@ -45,6 +49,8 @@ export function TemplatePicker(props: TemplatePickerProps) {
           onChangeVariable={handleChangeVariable}
           onChangeMedia={handleChangeMedia}
         />
+      ) : initial && !applied && !isError ? (
+        <SectionCardSkeleton lines={4} />
       ) : (
         <TemplatePickerList deviceId={deviceId} onSelect={handleSelect} />
       )}

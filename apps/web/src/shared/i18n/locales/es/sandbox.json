@@ -31,6 +31,7 @@
     "chatLoading": "Cargando conversaciones...",
     "chatEmpty": "Nadie le ha escrito a esta cuenta todavía",
     "chatError": "No se pudieron cargar las conversaciones",
+    "moreChats": "Cargar más conversaciones",
     "chatHint": "Instagram solo deja escribir a quien ya le envió un mensaje a la cuenta."
   },
   "fields": {

@@ -117,11 +117,38 @@ describe("AnnounceWaitingChatsUseCase", () => {
     ).toEqual([[id, [listens.id]]]);
   });
 
+  it("visits each eligible device once and looks up agents once per page", async () => {
+    const ids = Array.from({ length: 201 }, () => addDevice()).sort();
+    const lookup = vi.spyOn(agents, "listTakingWorkInternal");
+    await sut.execute();
+    expect(checked()).toEqual(ids);
+    expect(lookup).toHaveBeenCalledTimes(3);
+  });
+
+  it("pages through 201 listeners before announcing the device once", async () => {
+    addDevice();
+    const { accountId } = (await devices.listWaitingInternal(now))[0]!;
+    const ids = Array.from(
+      { length: 201 },
+      () =>
+        agents.seed({
+          accountId,
+          hearsSince: ago(1),
+          hears: { "chats.waiting": true },
+        }).id,
+    );
+    const lookup = vi.spyOn(agents, "listTakingWorkInternal");
+    await sut.execute();
+    expect(lookup).toHaveBeenCalledTimes(3);
+    expect(replies.announce).toHaveBeenCalledOnce();
+    expect(replies.announce.mock.calls[0]![2]).toEqual(ids.sort());
+  });
+
   it("a device that fails does not stop the others", async () => {
     const ids = [addDevice(), addDevice()];
     replies.announce.mockRejectedValueOnce(new Error("database"));
     await sut.execute();
-    expect(checked()).toEqual(ids);
+    expect(checked()).toEqual(ids.sort());
     expect(logger.error).toHaveBeenCalledTimes(1);
   });
 });

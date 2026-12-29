@@ -1,3 +1,4 @@
+import { stagePositions } from "@modules/pipeline/test/stage-positions";
 import {
   SYSTEM_ORIGIN,
   userOrigin,
@@ -112,12 +113,55 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     ))!;
 
     expect(saved.map((stage) => stage.name)).toEqual(["Base", "Concluído"]);
-    const column = await deals.listByStage(accountId, base.id);
+    const column = await stagePositions(accountId, base.id);
     expect(column.map((deal) => deal.id)).toEqual([inBase.id, a.id, b.id]);
     expect((await deals.findById(accountId, won.id))?.reopenStageId).toBeNull();
     const counts = await stages.countDeals(accountId, pipelineId);
     expect(counts.get(base.id)).toBe(3);
     expect(counts.get(done!.id)).toBe(1);
+  });
+
+  it("moves a full and a partial batch in stage order with a single audit batch", async () => {
+    const [, first, second] = (await stages.save(
+      accountId,
+      pipelineId,
+      [
+        { name: "First", color: "blue" },
+        { name: "Second", color: "pink" },
+      ],
+      SYSTEM_ORIGIN,
+    ))!;
+    const start = await newDeal(base);
+    const contact = await prisma.contact.create({
+      data: { account_id: accountId, name: "Batch", source: "MANUAL" },
+    });
+    const moved = await prisma.deal.createManyAndReturn({
+      data: Array.from({ length: 502 }, (_, i) => ({
+        account_id: accountId,
+        pipeline_id: pipelineId,
+        stage_id: i < 499 ? first!.id : second!.id,
+        contact_id: contact.id,
+        position: "a0" + String((i % 499) + 1).padStart(3, "0") + "1",
+      })),
+      select: { id: true, stage_id: true, position: true },
+    });
+    await stages.save(accountId, pipelineId, [], SYSTEM_ORIGIN);
+    const expected = moved.sort((a, b) =>
+      a.stage_id === b.stage_id
+        ? a.position.localeCompare(b.position)
+        : a.stage_id === first!.id
+          ? -1
+          : 1,
+    );
+    expect(
+      (await stagePositions(accountId, base.id)).map((row) => row.id),
+    ).toEqual([start.id, ...expected.map((row) => row.id)]);
+    const audits = await prisma.account_event.groupBy({
+      by: ["batch_id"],
+      where: { account_id: accountId, type: "deal.stage_moved" },
+      _count: true,
+    });
+    expect(audits).toEqual([{ batch_id: expect.any(String), _count: 502 }]);
   });
 
   it("runs two saves at the same time one after the other", async () => {

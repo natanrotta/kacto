@@ -15,12 +15,22 @@ export interface EmailTemplateChanges {
 }
 
 /** Live templates only: a deleted one is never read again. */
+export type TemplatePage = import("@shared/util/created-page").CreatedWindow & {
+  search?: string | undefined;
+};
 export interface IEmailTemplatesRepository {
   /** The most recently edited first. */
-  list(accountId: string): Promise<EmailTemplate[]>;
+  listSummaries(
+    accountId: string,
+    page: TemplatePage,
+  ): Promise<import("@pingo/shared-types").EmailTemplateSummaryDTO[]>;
+  list(accountId: string, page: TemplatePage): Promise<EmailTemplate[]>;
   findById(accountId: string, id: string): Promise<EmailTemplate | null>;
   /** Of every live template. */
-  names(accountId: string): Promise<{ id: string; name: string }[]>;
+  names(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]>;
   create(accountId: string, data: EmailTemplateData): Promise<EmailTemplate>;
   update(
     accountId: string,

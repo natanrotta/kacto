@@ -189,8 +189,9 @@ async function run() {
         writes: number[] = [],
         reads: number[] = [];
       let maxBacklog = 0;
-      const httpReads: number[] = [],
-        httpWrites: number[] = [];
+      const samples: Awaited<
+        ReturnType<NonNullable<typeof traffic>["sample"]>
+      >[] = [];
       for (let i = 0; i < duration; i++) {
         const now = Date.now();
         const events = Array.from({ length: rate }, () => {
@@ -209,9 +210,7 @@ async function run() {
           writes.push(Date.now() - now);
         }
         if (traffic) {
-          const sample = await traffic.sample();
-          httpReads.push(sample.read);
-          httpWrites.push(sample.write);
+          samples.push(await traffic.sample());
         }
         if (i % 5 === 0) {
           const t = Date.now();
@@ -242,8 +241,14 @@ async function run() {
         writes: summary(writes),
         reads: summary(reads),
         ...(traffic && {
-          httpReads: summary(httpReads),
-          httpWrites: summary(httpWrites),
+          httpReads: summary(samples.map((s) => s.read)),
+          httpWrites: summary(samples.map((s) => s.write)),
+          readSql: summary(samples.map((s) => s.readSql)),
+          writeSql: summary(samples.map((s) => s.writeSql)),
+          readBytes: summary(samples.map((s) => s.readBytes)),
+          writeBytes: summary(samples.map((s) => s.writeBytes)),
+          rssMiB: summary(samples.map((s) => s.rssMiB)),
+          databaseSessions: summary(samples.map((s) => s.sessions)),
         }),
       });
     }

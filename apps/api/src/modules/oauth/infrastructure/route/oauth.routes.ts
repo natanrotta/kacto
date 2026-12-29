@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import cors from "cors";
 import express, { Router } from "express";
 import {
@@ -100,6 +101,7 @@ oauthRoutes.post(
 );
 oauthRoutes.get(
   "/grants",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
   asyncHandler(consentController.listGrants.bind(consentController)),
 );
 oauthRoutes.delete(

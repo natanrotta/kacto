@@ -25,7 +25,7 @@ import { InMemoryConversationsRepository } from "@modules/conversations/test/in-
 import { InMemoryScheduledMessagesRepository } from "@modules/conversations/test/in-memory-scheduled-messages.repository";
 import { chatIdOf } from "@modules/conversations/test/chat.factory";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { AGENTS_TOOLS } from "./agents-tools.service";
+import { AGENTS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 import type { ToolContent } from "./tool-answer";
 
 const describeAgents = vi.hoisted(() => ({ execute: vi.fn(), one: vi.fn() }));
@@ -99,7 +99,10 @@ describe("AGENTS_TOOLS", () => {
   });
 
   it("agents_list describes the agents of the token's account", async () => {
-    describeAgents.execute.mockResolvedValue([{ key: "sdr-bot" }]);
+    describeAgents.execute.mockResolvedValue({
+      items: [{ key: "sdr-bot" }],
+      meta: { mode: "cursor", limit: 20, nextCursor: null },
+    });
 
     expect(jsonOf(await call("agents_list", {}))).toEqual([{ key: "sdr-bot" }]);
     expect(jsonOf(await call("agents_list", undefined))).toEqual([
@@ -107,8 +110,12 @@ describe("AGENTS_TOOLS", () => {
     ]);
 
     expect(resolve).toHaveBeenCalledWith(DescribeAgentsUseCase);
-    expect(describeAgents.execute).toHaveBeenNthCalledWith(1, "a");
-    expect(describeAgents.execute).toHaveBeenNthCalledWith(2, "a");
+    expect(describeAgents.execute).toHaveBeenNthCalledWith(1, "a", {
+      limit: 20,
+    });
+    expect(describeAgents.execute).toHaveBeenNthCalledWith(2, "a", {
+      limit: 20,
+    });
   });
 
   describe("agents_get", () => {

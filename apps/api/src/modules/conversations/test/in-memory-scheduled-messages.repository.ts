@@ -1,3 +1,7 @@
+import type {
+  ScheduleWindow,
+  OpenSummary,
+} from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   ScheduledMessage,
@@ -79,18 +83,42 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
     return row ? new ScheduledMessage({ ...row }) : null;
   }
 
+  async openSummary(accountId: string, chatId: string): Promise<OpenSummary> {
+    const rows = this.rows.filter(
+      (row) => row.accountId === accountId && row.chatId === chatId,
+    );
+    const waiting = rows
+      .filter((row) => row.status === "SCHEDULED")
+      .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime());
+    return {
+      waiting: waiting.length,
+      failed: rows.filter((row) => row.status === "FAILED").length,
+      nextAt: waiting[0]?.scheduledAt.toISOString() ?? null,
+    };
+  }
   async listOpenByChat(
     accountId: string,
     chatId: string,
+    { take, after, waitingOnly }: ScheduleWindow = { take: 21 },
   ): Promise<ScheduledMessage[]> {
     return this.rows
       .filter(
         (row) =>
           row.accountId === accountId &&
           row.chatId === chatId &&
-          (row.status === "SCHEDULED" || row.status === "FAILED"),
+          (row.status === "SCHEDULED" ||
+            (!waitingOnly && row.status === "FAILED")) &&
+          (!after ||
+            row.scheduledAt > after.at ||
+            (row.scheduledAt.getTime() === after.at.getTime() &&
+              row.id > after.id)),
       )
-      .sort((a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime())
+      .sort(
+        (a, b) =>
+          a.scheduledAt.getTime() - b.scheduledAt.getTime() ||
+          (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      )
+      .slice(0, take)
       .map((row) => new ScheduledMessage({ ...row }));
   }
 

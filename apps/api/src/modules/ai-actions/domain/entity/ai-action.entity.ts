@@ -228,13 +228,17 @@ export class AiAction {
       ...this.toJSON(),
       body: this.props.body,
       approvalEffect: this.props.status === "pending" ? approvalEffect : null,
-      events: events.map((event): AiActionEventDTO => ({
-        id: event.id,
-        type: event.type,
-        detail: event.detail,
-        by: event.by,
-        createdAt: event.createdAt.toISOString(),
-      })),
+      events: events.map(actionEventDTO),
     };
   }
+}
+
+export function actionEventDTO(event: AiActionEvent): AiActionEventDTO {
+  return {
+    id: event.id,
+    type: event.type,
+    detail: event.detail,
+    by: event.by,
+    createdAt: event.createdAt.toISOString(),
+  };
 }

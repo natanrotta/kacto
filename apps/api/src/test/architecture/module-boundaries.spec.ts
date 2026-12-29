@@ -9,9 +9,42 @@ const sources = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
     !file.endsWith(".spec.ts") &&
     !file.includes("/test/"),
 );
+// Cross-module writes may read operation authority only inside their transaction.
+const operationReaders: Record<string, string> = {
+  "public-api/infrastructure/provider/agent-work.gateway.ts": "check-operation",
+  "public-api/infrastructure/provider/local-simulator.ts": "check-operation",
+  "public-api/infrastructure/provider/mcp-work.ts": "check-operation",
+  "conversations/infrastructure/repository/prisma-scheduled-messages.repository.ts":
+    "check-operation",
+  "webhooks/infrastructure/repository/prisma-account-event-relay.repository.ts":
+    "operation-revision",
+};
+const transactionReaders: Record<string, string[]> = {
+  "active-member": ["conversations", "pipeline", "team", "user"],
+  "release-work": ["conversations", "pipeline"],
+  "chat-contact": ["instagram", "messaging", "whatsapp-official"],
+  "chat-person": ["conversations", "instagram", "replies", "whatsapp-official"],
+  "scheduled-message-events": ["conversations"],
+  "append-account-event": [
+    "ai-actions",
+    "contacts",
+    "conversations",
+    "custom-fields",
+    "email-marketing",
+    "pipeline",
+    "replies",
+  ],
+  "append-device-event": [
+    "events",
+    "instagram",
+    "public-api",
+    "replies",
+    "whatsapp-official",
+  ],
+};
 function inspect(file: string, text: string) {
   const errors: string[] = [];
-  const exceptions: string[] = [];
+
   const dependencies: string[] = [];
   const tree = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
   function visit(node: ts.Node) {
@@ -21,6 +54,18 @@ function inspect(file: string, text: string) {
         const name = spec.text.startsWith(".")
           ? path.posix.join(path.posix.dirname(file), spec.text)
           : spec.text.replace(/^@modules\//, "");
+        if (
+          (file.includes("/domain/") || file.includes("/application/")) &&
+          name.startsWith("@integrations/")
+        )
+          errors.push(name);
+        if (
+          (file.endsWith(".routes.ts") ||
+            (file.endsWith(".controller.ts") &&
+              !node.getText(tree).startsWith("import type "))) &&
+          /^@(?:core\/database|generated\/prisma)|\/repository\//.test(name)
+        )
+          errors.push(name);
         const clause = ts.isImportDeclaration(node)
           ? node.importClause
           : undefined;
@@ -43,6 +88,23 @@ function inspect(file: string, text: string) {
           /\/infrastructure\/|^@core\/database|^@generated\/prisma/.test(name)
         )
           errors.push(name);
+        const owner = file.split("/")[0]!;
+        const foreign = /^([a-z-]+)\/infrastructure\//.exec(name)?.[1];
+        if (
+          foreign &&
+          foreign !== owner &&
+          (!operationReaders[file] ||
+            name !==
+              "ai-actions/infrastructure/repository/" + operationReaders[file])
+        )
+          errors.push(name);
+        const helper = name.replace(/^@core\/database\//, "");
+        if (
+          helper !== name &&
+          transactionReaders[helper] &&
+          !transactionReaders[helper].includes(owner)
+        )
+          errors.push(name);
         if (!typeOnly) dependencies.push(name);
       }
     }
@@ -57,13 +119,13 @@ function inspect(file: string, text: string) {
         callee === "Prisma.raw" ||
         (file.includes("/application/") && callee === "container.resolve")
       ) {
-        exceptions.push(node.getText(tree).replace(/\s+/g, " "));
+        errors.push(callee);
       }
     }
     ts.forEachChild(node, visit);
   }
   visit(tree);
-  return { errors, dependencies, exceptions };
+  return { errors, dependencies };
 }
 describe("module boundaries", () => {
   it("rejects dependency inversions and unsafe raw queries", () => {
@@ -75,22 +137,48 @@ describe("module boundaries", () => {
     ).toHaveLength(2);
     expect(
       inspect("x/application/a.ts", 'import type {Item} from "../domain/b"'),
-    ).toEqual({ errors: [], dependencies: [], exceptions: [] });
+    ).toEqual({ errors: [], dependencies: [] });
   });
-  // Module owners remove entries as MCP actions receive explicit dependencies
-  // and SQL fragments become parameterized. Review each change, including
-  // substitutions within existing files, instead of increasing a global cap.
-  it("tracks service location in application code and raw SQL fragments", () => {
-    const exceptions = Object.fromEntries(
-      sources.sort().flatMap((file) => {
-        const { exceptions } = inspect(
-          file,
-          readFileSync(path.join(root, file), "utf8"),
-        );
-        return exceptions.length ? [[file, exceptions]] : [];
-      }),
-    );
-    expect(exceptions).toMatchSnapshot();
+  it("blocks a direct adapter import or an unauthorized transactional writer", () => {
+    expect(
+      inspect(
+        "x/infrastructure/repository/read.ts",
+        'import {db} from "@modules/team/infrastructure/repository/db"',
+      ).errors,
+    ).toHaveLength(1);
+    expect(
+      inspect(
+        "x/infrastructure/repository/write.ts",
+        'import {save} from "@core/database/append-account-event"',
+      ).errors,
+    ).toHaveLength(1);
+  });
+  it("keeps route registrations together and rejects direct data access", () => {
+    expect(
+      sources.filter(
+        (file) =>
+          file.endsWith(".routes.ts") &&
+          !file.includes("/infrastructure/route/"),
+      ),
+    ).toEqual([]);
+    expect(
+      inspect(
+        "x/infrastructure/route/x.routes.ts",
+        'import {prisma} from "@core/database/prisma/prisma-client"',
+      ).errors,
+    ).toHaveLength(1);
+    expect(
+      inspect(
+        "x/application/f.ts",
+        'import {adapter} from "@integrations/provider"',
+      ).errors,
+    ).toHaveLength(1);
+  });
+  it("requires injected application dependencies and bound SQL fragments", () => {
+    expect(
+      inspect("x/application/x.ts", "container.resolve(X); Prisma.raw(value)")
+        .errors,
+    ).toEqual(["container.resolve", "Prisma.raw"]);
   });
   it("keeps adapters outside the domain and application", () => {
     const violations = sources.flatMap((file) =>

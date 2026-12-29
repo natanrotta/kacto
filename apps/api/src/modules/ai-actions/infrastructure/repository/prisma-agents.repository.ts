@@ -1,3 +1,8 @@
+import type { AgentWindow } from "@modules/ai-actions/domain/repository/agents-repository.interface";
+import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { assertAgentCapacity } from "@modules/ai-actions/domain/value-object/agent-capacity";
+import { holdAccount } from "@core/database/hold-account";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { injectable } from "tsyringe";
 import type {
   AgentHears,
@@ -10,7 +15,7 @@ import { listAccountAdmins } from "@core/database/account-admins";
 import { hasModules } from "@core/database/account-features";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { bulkClient } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import type { agent as PrismaAgent } from "@generated/prisma/client";
 import { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import type {
@@ -62,13 +67,55 @@ export class PrismaAgentsRepository implements IAgentsRepository {
     });
   }
 
-  async list(accountId: string): Promise<Agent[]> {
+  private catalog(accountId: string, after: AgentWindow["after"]) {
+    return {
+      where: {
+        account_id: accountId,
+        deleted_at: null,
+        ...(after && {
+          OR: [
+            { created_at: { gt: after.at } },
+            { created_at: after.at, id: { gt: after.id } },
+          ],
+        }),
+      },
+      orderBy: [{ created_at: "asc" as const }, { id: "asc" as const }],
+    };
+  }
+
+  async list(
+    accountId: string,
+    { take, after }: AgentWindow = { take: MAX_AGENTS_PER_ACCOUNT },
+  ) {
     try {
       const rows = await bulkClient().agent.findMany({
-        where: { account_id: accountId, deleted_at: null },
-        orderBy: [{ created_at: "asc" }, { id: "asc" }],
+        ...this.catalog(accountId, after),
+        take,
       });
       return rows.map((row) => this.toEntity(row));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async choices(accountId: string, { take, after }: AgentWindow) {
+    try {
+      const rows = await bulkClient().agent.findMany({
+        ...this.catalog(accountId, after),
+        take,
+        select: {
+          id: true,
+          key: true,
+          name: true,
+          color: true,
+          active: true,
+          created_at: true,
+        },
+      });
+      return rows.map(({ created_at, ...choice }) => ({
+        ...choice,
+        createdAt: created_at,
+      }));
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -77,17 +124,21 @@ export class PrismaAgentsRepository implements IAgentsRepository {
   async listTakingWorkInternal(
     accountIds: string[],
     modules: readonly PlatformFeature[],
+    after?: string,
   ): Promise<Agent[]> {
     if (accountIds.length === 0) return [];
     try {
       const rows = await prisma.agent.findMany({
         where: {
+          ...(after && { id: { gt: after } }),
           account_id: { in: accountIds },
           deleted_at: null,
           active: true,
           queue_paused_at: null,
           account: hasModules(...modules),
         },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
       });
       return rows.map((row) => this.toEntity(row));
     } catch (error) {
@@ -141,27 +192,34 @@ export class PrismaAgentsRepository implements IAgentsRepository {
 
   async create(data: CreateAgentData): Promise<Agent> {
     try {
-      const now = new Date();
-      const row = await bulkClient().agent.create({
-        data: {
-          account_id: data.accountId,
-          key: data.key,
-          name: data.name,
-          color: data.color,
-          active: data.active,
-          source: data.source === "mcp" ? "MCP" : "DASHBOARD",
-          policy: data.policy,
-          response_webhook_url: data.responseWebhookUrl,
-          hears: data.hears ?? {},
-          ...(data.reach && reachColumns(data.reach)),
-          confirms_done: data.confirmsDone ?? false,
-          instructions: data.instructions ?? null,
-          hears_since: now,
-          ...(data.queuePaused && {
-            queue_paused_at: now,
-            queue_pause_reason: "manual",
-          }),
-        },
+      const row = await inTransaction(async (tx) => {
+        await holdAccount(tx, data.accountId);
+        const existing = await tx.agent.count({
+          where: { account_id: data.accountId, deleted_at: null },
+        });
+        assertAgentCapacity(existing);
+        const now = new Date();
+        return tx.agent.create({
+          data: {
+            account_id: data.accountId,
+            key: data.key,
+            name: data.name,
+            color: data.color,
+            active: data.active,
+            source: data.source === "mcp" ? "MCP" : "DASHBOARD",
+            policy: data.policy,
+            response_webhook_url: data.responseWebhookUrl,
+            hears: data.hears ?? {},
+            ...(data.reach && reachColumns(data.reach)),
+            confirms_done: data.confirmsDone ?? false,
+            instructions: data.instructions ?? null,
+            hears_since: now,
+            ...(data.queuePaused && {
+              queue_paused_at: now,
+              queue_pause_reason: "manual",
+            }),
+          },
+        });
       });
       return this.toEntity(row);
     } catch (error) {

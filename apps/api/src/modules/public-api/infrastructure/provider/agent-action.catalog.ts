@@ -1,3 +1,4 @@
+import { runApprovedAction } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { allowsTool } from "../../application/service/tool-features";
 import { container, injectable } from "tsyringe";
@@ -7,8 +8,7 @@ import type {
   ApprovedActionCall,
   IAgentActionCatalog,
 } from "@modules/ai-actions/domain/provider/agent-action-catalog.interface";
-import { AGENT_ACTIONS } from "@modules/public-api/application/action";
-import { runApprovedAction } from "@modules/public-api/application/action/agent-action";
+import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
 
 /** The catalog of Ações da IA, over the actions the MCP serves. */
 @injectable()

@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   operationCommand,
   operationConfig,
+  operationChoices,
 } from "@modules/ai-actions/application/dto/operation.dto";
 import { record, anything, list } from "./output-schema";
 import { wholeUntrusted } from "./tool-answer";
@@ -16,6 +17,7 @@ import type { WhatsAppTool } from "./whatsapp-tools.service";
 const schemas = {
   resolve: z.object({ eventId: z.string().uuid(), agentId: z.string().uuid() }),
   get: z.object({
+    choices: operationChoices.optional(),
     cursor: z.string().uuid().optional(),
     includeTraces: z.boolean().optional(),
   }),
@@ -29,7 +31,7 @@ const schemas = {
 const descriptions = {
   resolve:
     "Resolve a pending tie for an unchanged event. Select only a listed owner candidate.",
-  get: "Read agent routing rules, options and 50 recent decisions. Pass next as cursor for more.",
+  get: "Read agent routing rules, their referenced options and 50 recent decisions. For available options send choices with field, search and cursor. Follow options.meta.nextCursor until null. Pass next as cursor for more.",
   simulate:
     "Preview a complete replacement against recent decisions, without sending or saving.",
   apply:
@@ -75,6 +77,15 @@ export const operationTools: WhatsAppTool[] = (
         : {}),
     run: async (raw, { operation }) => {
       if (!operation) throw new Error("Missing operation service");
+      if (action === "get") {
+        const { choices } = schemas.get.strict().parse(raw);
+        if (choices)
+          return wholeUntrusted({
+            config: null,
+            traces: [],
+            options: await operation({ action: "choices", query: choices }),
+          });
+      }
       return wholeUntrusted(
         await operation(
           operationCommand.parse({
@@ -130,6 +141,22 @@ function schemasFor(action: keyof typeof schemas): {
   if (action === "get")
     return {
       properties: {
+        choices: {
+          type: "object",
+          additionalProperties: false,
+          required: ["field"],
+          properties: {
+            field: {
+              type: "string",
+              enum: operationChoices.shape.field.options,
+            },
+            cursor: { type: "string" },
+            search: { type: "string" },
+            limit: { type: "integer", minimum: 1, maximum: 20 },
+            pipelineId: id,
+            excludeId: id,
+          },
+        },
         cursor: id,
         includeTraces: {
           type: "boolean",

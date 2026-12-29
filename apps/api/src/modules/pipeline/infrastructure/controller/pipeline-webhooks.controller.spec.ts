@@ -102,10 +102,10 @@ describe("PipelineWebhooksController", () => {
   });
 
   it("listAssignees → 200 for the session's account", async () => {
-    mockExecute.mockResolvedValue({ assignees: [] });
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res, json } = mockReqRes();
     await controller.listAssignees(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", {});
     expect(json).toHaveBeenCalledWith({ ok: true, data: { assignees: [] } });
   });
 

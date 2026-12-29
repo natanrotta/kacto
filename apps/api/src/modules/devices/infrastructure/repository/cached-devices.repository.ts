@@ -111,8 +111,24 @@ export class CachedDevicesRepository implements IDevicesRepository {
     return this.inner.findByName(accountId, name);
   }
 
-  list(accountId: string): Promise<AnyDevice[]> {
-    return this.inner.list(accountId);
+  async ownedIds(accountId: string, ids: readonly string[]): Promise<string[]> {
+    return this.inner.ownedIds(accountId, ids);
+  }
+
+  page(...args: Parameters<IDevicesRepository["page"]>) {
+    return this.inner.page(...args);
+  }
+
+  async candidates(
+    accountId: string,
+    types: readonly DeviceType[],
+    ids?: readonly string[],
+  ): Promise<AnyDevice[]> {
+    return this.inner.candidates(accountId, types, ids);
+  }
+
+  reportPage(...args: Parameters<IDevicesRepository["reportPage"]>) {
+    return this.inner.reportPage(...args);
   }
 
   // A new id was never asked for, so nothing to evict.
@@ -145,8 +161,10 @@ export class CachedDevicesRepository implements IDevicesRepository {
     return this.inner.deleteNotifier(accountId);
   }
 
-  listNotifiersInternal(): Promise<{ deviceId: string; accountId: string }[]> {
-    return this.inner.listNotifiersInternal();
+  listNotifiersInternal(
+    after?: string,
+  ): Promise<{ deviceId: string; accountId: string }[]> {
+    return this.inner.listNotifiersInternal(after);
   }
 
   findNotifierAccountInternal(deviceId: string): Promise<string | null> {
@@ -157,8 +175,11 @@ export class CachedDevicesRepository implements IDevicesRepository {
     return this.inner.findByIdInternal(id);
   }
 
-  listWaitingInternal(connectedBefore: Date): Promise<AnyDevice[]> {
-    return this.inner.listWaitingInternal(connectedBefore);
+  listWaitingInternal(
+    connectedBefore: Date,
+    after?: string,
+  ): Promise<AnyDevice[]> {
+    return this.inner.listWaitingInternal(connectedBefore, after);
   }
 
   countInternal(): Promise<{ total: number; connected: number }> {

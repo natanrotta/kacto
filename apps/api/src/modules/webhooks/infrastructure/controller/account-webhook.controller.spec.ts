@@ -20,8 +20,8 @@ describe("AccountWebhookController", () => {
     ["update", { id: "w1" }, 200, ["acc", "w1", body, "u1"]],
     ["test", { id: "w1" }, 200, ["acc", "w1", body, "u1"]],
     ["listDead", { id: "w1" }, 200, ["acc", "w1"]],
-    ["resend", { id: "w1" }, 202, ["acc", "w1", undefined]],
-    ["resend", { id: "w1", deliveryId: "d1" }, 202, ["acc", "w1", "d1"]],
+    ["resend", { id: "w1" }, 202, ["acc", "w1", "u1", undefined]],
+    ["resend", { id: "w1", deliveryId: "d1" }, 202, ["acc", "w1", "u1", "d1"]],
   ] as const)(
     "%s of %o → %i, for the session's account",
     async (action, params, code, args) => {

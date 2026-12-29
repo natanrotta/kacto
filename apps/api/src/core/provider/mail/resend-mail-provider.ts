@@ -77,9 +77,20 @@ export class ResendMailProvider implements IMailProvider {
         { operation: "mail-send" },
         "[ResendMailProvider] Failed to send email",
       );
+      const status =
+        typeof error === "object" && error ? error.statusCode : null;
+      const failure =
+        status &&
+        status >= 400 &&
+        status < 500 &&
+        ![408, 409, 425, 429].includes(status)
+          ? "permanent"
+          : status === 429
+            ? "transient"
+            : "uncertain";
       throw new ServiceUnavailableError(
         "Failed to send email",
-        undefined,
+        { failure },
         ErrorCodes.MAIL_SEND_FAILED,
       );
     }

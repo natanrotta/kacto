@@ -1,3 +1,4 @@
+import { contextReaders } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import type { ContextGetArgs } from "../../application/dto/mcp-context-tool.dto";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -42,9 +43,15 @@ describe.skipIf(noTestDatabase)("modular context (Postgres)", () => {
     cache = new InMemoryCacheProvider();
     records = new PrismaRecordCustomFieldsRepository();
     messages.mockReset().mockResolvedValue({ messages: [] });
-    service = new ContextService(new PrismaContextSource(), cache, records, {
-      execute: messages,
-    });
+    service = new ContextService(
+      new PrismaContextSource(),
+      cache,
+      records,
+      {
+        execute: messages,
+      },
+      contextReaders,
+    );
   });
   afterEach(async () => {
     await device.remove();

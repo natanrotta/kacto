@@ -12,12 +12,6 @@ export interface CreatePipelineData {
 export type MiddleStages = { name: string; color: TagColor }[];
 
 /** A pipeline in the selector. */
-export interface PipelineSummary {
-  pipeline: Pipeline;
-  dealCount: number;
-  stageCount: number;
-}
-
 /** A name is one pipeline's per account, whatever its case (409
  *  `PIPELINE_NAME_TAKEN`). The group is the caller's to check is the
  *  account's. */
@@ -25,9 +19,18 @@ export interface IPipelinesRepository {
   findById(accountId: string, id: string): Promise<Pipeline | null>;
   /** The name of every pipeline of the account. Joins an ambient
    *  transaction. */
-  listNames(accountId: string): Promise<{ id: string; name: string }[]>;
-  /** Every pipeline of the account by position, with its counts. */
-  listSummaries(accountId: string): Promise<PipelineSummary[]>;
+  listNames(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]>;
+  countOwned(accountId: string, ids: string[]): Promise<number>;
+  reportPipelines(
+    accountId: string,
+    take: number,
+  ): Promise<{
+    items: { id: string; name: string }[];
+    total: number;
+  }>;
   /** After the group's last pipeline, born with `Pipeline.initialStages()`,
    *  in one transaction. */
   create(

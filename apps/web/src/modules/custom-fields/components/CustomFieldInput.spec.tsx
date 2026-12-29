@@ -139,11 +139,12 @@ describe("CustomFieldInput", () => {
   });
 
   it("picks a quarter hour from the list", async () => {
-    const { input, onChange } = setup("HOUR");
-    await userEvent.click(input());
+    const { onChange } = setup("HOUR");
+    const hour = () => screen.getByRole("combobox", { name: "Campo" });
+    await userEvent.click(hour());
     await userEvent.click(await screen.findByRole("option", { name: "00:15" }));
     expect(onChange).toHaveBeenLastCalledWith("00:15");
-    expect(input()).toHaveValue("00:15");
+    expect(hour()).toHaveValue("00:15");
   });
 
   it("opens the month of the answer and picks a new day", async () => {

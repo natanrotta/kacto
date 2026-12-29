@@ -57,6 +57,8 @@ export interface DeviceProfileWork {
   deviceId: string;
   /** Time of the explicit user action in milliseconds, absent on pairing. */
   replaceAvatarBefore?: number;
+  /** The persisted refresh revision. Unset on connection and older jobs. */
+  requestedAt?: number | null;
 }
 
 /** Where the device's own photo is stored. A new photo has a new version, so

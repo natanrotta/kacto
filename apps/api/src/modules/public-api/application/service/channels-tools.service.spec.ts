@@ -7,7 +7,7 @@ import {
 } from "@modules/public-api/test/channels-actions-harness";
 import { makeTemplate } from "@modules/whatsapp-official/test/official.factory";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { CHANNELS_TOOLS } from "./channels-tools.service";
+import { CHANNELS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -29,6 +29,7 @@ describe("CHANNELS_TOOLS", () => {
   /** An unofficial device with everything a settings screen would show. */
   const configured = async () => {
     const device = world.seedDevice({
+      createdAt: new Date("2020-01-01T00:00:00Z"),
       sealedReceiveSecret: "sealed:receive:whsec_abc",
       lastConnectedAt: new Date("2026-12-01T10:00:00Z"),
     });
@@ -60,6 +61,25 @@ describe("CHANNELS_TOOLS", () => {
         { name: "ZodError" },
       );
     }
+  });
+
+  it("continues the device overview in devices_list without duplicating tied rows", async () => {
+    const at = new Date("2026-01-01T00:00:00Z");
+    const ids = Array.from(
+      { length: 21 },
+      () => world.seedDevice({ createdAt: at }).id,
+    ).sort();
+    const { devices, devicesNextCursor } = dataOf<{
+      devices: { deviceId: string }[];
+      devicesNextCursor: string;
+    }>(await call("account_overview"));
+    expect(devices.map((d) => d.deviceId)).toEqual(ids.slice(0, 20));
+    expect(devicesNextCursor).toBeTruthy();
+    expect(
+      dataOf<{ deviceId: string }[]>(
+        await call("devices_list", { cursor: devicesNextCursor }),
+      ).map((d) => d.deviceId),
+    ).toEqual(ids.slice(20));
   });
 
   it("lists the devices with their connection, and none of their settings", async () => {

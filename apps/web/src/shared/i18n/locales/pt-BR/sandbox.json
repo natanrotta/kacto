@@ -31,6 +31,7 @@
     "chatLoading": "Carregando conversas...",
     "chatEmpty": "Ninguém escreveu para esta conta ainda",
     "chatError": "Não foi possível carregar as conversas",
+    "moreChats": "Carregar mais conversas",
     "chatHint": "O Instagram só deixa escrever para quem já mandou mensagem para a conta."
   },
   "fields": {

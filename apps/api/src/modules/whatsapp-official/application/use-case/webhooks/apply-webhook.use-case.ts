@@ -187,7 +187,7 @@ export class ApplyWebhookUseCase {
       case "template-content": {
         const id = await this.accounts.findAccountByWabaInternal(item.wabaId);
         // In the background: Meta waits for the answer, not for the import.
-        if (id) this.templateImport.importLater(id);
+        if (id) await this.templateImport.importLater(id);
         return "done";
       }
 

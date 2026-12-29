@@ -143,6 +143,24 @@ describe.skipIf(noTestDatabase)("Prisma e-mail marketing (Postgres)", () => {
     expect(
       (await templates.list(accountId)).map((t) => t.toJSON().name),
     ).toEqual(["A", "B"]);
+    const [summary] = await templates.listSummaries(accountId, {
+      search: "EDITA",
+      take: 1,
+    });
+    expect(summary?.id).toBe(first.id);
+    expect(summary).not.toHaveProperty("html");
+    expect(summary).not.toHaveProperty("text");
+    expect(
+      await templates.listSummaries(accountId, { take: 20, search: "%_" }),
+    ).toEqual([]);
+    expect(
+      (
+        await templates.listSummaries(accountId, {
+          take: 20,
+          before: { id: first.id, at: new Date(summary!.updatedAt) },
+        })
+      ).map((row) => row.id),
+    ).toEqual([second.id]);
     expect(await templates.findById(otherId, first.id)).toBeNull();
     expect(await templates.update(otherId, first.id, { name: "x" })).toBeNull();
     expect(await templates.softDelete(otherId, first.id)).toBe(false);

@@ -56,7 +56,13 @@ export interface CreateContactData {
 }
 
 /** What is absent stays; `null` clears. */
+export type ImportMatch = Pick<
+  Contact,
+  "id" | "name" | "nameSource" | "email" | "phone"
+>;
+
 export interface ContactChanges {
+  expectedImport?: ImportMatch;
   name?: string;
   nameSource?: ContactNameSource;
   email?: string | null;
@@ -108,6 +114,11 @@ export interface IContactsRepository {
   /** The live contact an import line is about: the one with the e-mail, else
    *  the one with the phone. A deleted one is nobody's: the line creates a new
    *  contact, which takes the phone. */
+  findImportMatches(
+    accountId: string,
+    emails: string[],
+    phones: string[],
+  ): Promise<ImportMatch[]>;
   findForImport(
     accountId: string,
     email: string | null,

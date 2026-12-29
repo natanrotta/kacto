@@ -13,7 +13,8 @@ export interface SessionStore {
     id: string,
     userId: string,
     version: number,
-  ): Promise<{ accounts: Seat[]; active?: Seat } | null>;
+    projection?: "active" | "accounts",
+  ): Promise<{ accounts: Seat[]; language?: string; active?: Seat } | null>;
   select(id: string, userId: string, accountId: string): Promise<boolean>;
   rotate(
     hash: string,

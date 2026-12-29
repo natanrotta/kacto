@@ -9,7 +9,7 @@ import {
   dataOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { DEALS_ACTIONS } from "./deals.action";
+import { DEALS_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

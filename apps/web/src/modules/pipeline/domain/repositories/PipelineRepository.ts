@@ -46,6 +46,12 @@ export interface PipelineRepository {
 
   /** Every group, the default first, each with its origins. */
   listGroups(signal?: AbortSignal): Promise<PipelineGroupWithPipelines[]>;
+  listGroups(
+    signal: AbortSignal,
+    query: { cursor?: string; search?: string },
+  ): Promise<
+    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+  >;
   createGroup(input: CreatePipelineGroupInput): Promise<PipelineGroup>;
   updateGroup(
     id: string,
@@ -137,7 +143,12 @@ export interface PipelineRepository {
     assignee: WebhookAssigneeTarget,
   ): Promise<PipelineWebhook>;
   /** Whom a webhook can give its leads to (ADMIN only). */
-  listWebhookAssignees(signal?: AbortSignal): Promise<AssigneeDTO[]>;
+  listWebhookAssignees(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<
+    AssigneeDTO[] | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+  >;
   deleteWebhook(id: string): Promise<void>;
   /** What this JSON would make, without making anything. */
   testWebhook(

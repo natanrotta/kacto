@@ -1,0 +1,83 @@
+{
+  "apiToken": [
+    "DELETE /api/v1/devices/:deviceId/messages/:messageId",
+    "GET /api/v1/agents",
+    "GET /api/v1/agents/:key",
+    "GET /api/v1/bulk-operations/:id",
+    "GET /api/v1/devices",
+    "GET /api/v1/devices/:deviceId/interactions/:interactionId",
+    "GET /api/v1/devices/:deviceId/interactions/:interactionId/replies",
+    "GET /api/v1/devices/:deviceId/messages/:messageId",
+    "GET /api/v1/devices/:deviceId/messages/:messageId/media",
+    "GET /api/v1/devices/:deviceId/templates",
+    "GET /api/v1/devices/:deviceId/updates",
+    "GET /api/v1/tags",
+    "POST /api/v1/contacts/import",
+    "POST /api/v1/contacts/list",
+    "POST /api/v1/contacts/tag",
+    "POST /api/v1/devices/:deviceId/chats/list",
+    "POST /api/v1/devices/:deviceId/chats/messages",
+    "POST /api/v1/devices/:deviceId/chats/read",
+    "POST /api/v1/devices/:deviceId/chats/search",
+    "POST /api/v1/devices/:deviceId/interactions/:interactionId/reply",
+    "POST /api/v1/devices/:deviceId/interactions/list",
+    "POST /api/v1/devices/:deviceId/messages",
+    "POST /api/v1/devices/:deviceId/messages/:messageId/reactions",
+    "POST /api/v1/devices/:deviceId/messages/:messageId/resend",
+    "POST /api/v1/media"
+  ],
+  "authentication": [
+    "POST /api/auth/google",
+    "POST /api/auth/password/request-reset",
+    "POST /api/auth/password/reset",
+    "POST /api/auth/sign-in",
+    "POST /api/auth/sign-in/resend",
+    "POST /api/auth/sign-in/verify",
+    "POST /api/auth/sign-up"
+  ],
+  "emailVerification": [
+    "POST /api/auth/email-verification/send",
+    "POST /api/auth/email-verification/verify"
+  ],
+  "emailWebhook": ["POST /api/webhooks/millionsend/:connectionId"],
+  "health": ["GET /api/health", "GET /healthz"],
+  "invitation": ["POST /api/team/accept", "POST /api/team/preview"],
+  "localOnly": ["GET /api/dev/users", "POST /api/dev/impersonate"],
+  "mcp": ["ALL /api/mcp", "ALL /api/mcp/a/:agentKey"],
+  "metaWebhook": [
+    "GET /api/webhooks/instagram",
+    "GET /api/webhooks/whatsapp-official",
+    "POST /api/webhooks/instagram",
+    "POST /api/webhooks/whatsapp-official"
+  ],
+  "oauthProtocol": [
+    "GET /.well-known/oauth-authorization-server",
+    "GET /.well-known/oauth-protected-resource/api/mcp",
+    "GET /.well-known/oauth-protected-resource/api/mcp/a/:agentKey",
+    "GET /oauth/authorize",
+    "OPTIONS /.well-known/oauth-authorization-server",
+    "OPTIONS /.well-known/oauth-protected-resource/api/mcp",
+    "OPTIONS /.well-known/oauth-protected-resource/api/mcp/a/:agentKey",
+    "OPTIONS /oauth/register",
+    "OPTIONS /oauth/token",
+    "POST /oauth/register",
+    "POST /oauth/token"
+  ],
+  "pipelineWebhook": ["POST /api/hooks/:publicId"],
+  "platform": [
+    "POST /api/platform/modules/:id/preview",
+    "PUT /api/platform/modules/:id"
+  ],
+  "refresh": ["POST /api/auth/refresh"],
+  "session": [
+    "DELETE /api/auth/account",
+    "GET /api/auth/me",
+    "POST /api/auth/select-account",
+    "POST /api/auth/sign-out",
+    "PUT /api/auth/profile"
+  ],
+  "unsubscribe": [
+    "GET /api/email/unsubscribe/:token",
+    "POST /api/email/unsubscribe/:token"
+  ]
+}

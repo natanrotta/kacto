@@ -2,12 +2,9 @@ import { z } from "zod";
 
 // Redis read-aside caches (pure optimization; fail-open).
 export const cacheSchema = z.object({
-  // TTL of the user cache (hot-read path). A backstop only: writes invalidate
-  // the key immediately, so freshness does not depend on it.
+  // Entity data only. Identity and session state are read from PostgreSQL.
   CACHE_ENTITY_TTL_SECONDS: z.coerce.number().int().positive().default(60),
-  // TTL of the API token lookup. Revoking evicts the entry, so this only bounds
-  // how long a token outlives its revocation when that eviction failed (Redis
-  // down). `.max(300)` keeps ops from stretching that window to hours.
+  // Interval between token usage stamps. Never grants access.
   CACHE_API_TOKEN_TTL_SECONDS: z.coerce
     .number()
     .int()

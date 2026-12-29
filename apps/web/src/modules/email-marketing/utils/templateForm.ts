@@ -36,7 +36,9 @@ export const bodyFieldOf = ({ format }: Pick<TemplateDraft, "format">) =>
 
 /** The body as the preview renders it. */
 export const bodyOf = ({ format, html, text }: TemplateDraft): EmailBody =>
-  format === "TEXT" ? { format, html: null, text } : { format, html, text: null };
+  format === "TEXT"
+    ? { format, html: null, text }
+    : { format, html, text: null };
 
 /** An i18n key of `emailMarketing`, with what its text names. */
 export interface TemplateError {
@@ -75,7 +77,10 @@ const variableErrors = ({
 
 /** Without what the API takes out before it reads the variables. */
 const withoutHidden = (html: string): string =>
-  html.replace(/<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)/gi, "");
+  html.replace(
+    /<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script\s*>|$)/gi,
+    "",
+  );
 
 /** What the editor can tell before saving (the API checks it again). A text
  *  not changed since `saved` may keep a `{{x}}` older than the variables. */
@@ -97,7 +102,10 @@ export function validateTemplate(
   if (!draft[body].trim()) errors[body] = required;
   else if (body === "text" && draft.text.length > EMAIL_TEMPLATE_LIMITS.text) {
     errors.text = { key: "editor.errors.textTooLong" };
-  } else if (body === "html" && htmlBytes(draft.html) > EMAIL_TEMPLATE_LIMITS.htmlBytes) {
+  } else if (
+    body === "html" &&
+    htmlBytes(draft.html) > EMAIL_TEMPLATE_LIMITS.htmlBytes
+  ) {
     errors.html = { key: "editor.errors.htmlTooBig" };
   }
   return errors;
@@ -127,7 +135,9 @@ export function changedInput(
 }
 
 export const isSameDraft = (a: TemplateDraft, b: TemplateDraft) =>
-  (Object.keys(a) as (keyof TemplateDraft)[]).every((field) => a[field] === b[field]);
+  (Object.keys(a) as (keyof TemplateDraft)[]).every(
+    (field) => a[field] === b[field],
+  );
 
 /** What the API refused, on its field, or `null` when the refusal is not
  *  about the subject or the body (a toast says it). */
@@ -138,12 +148,18 @@ export function templateFailure(error: unknown): TemplateErrors | null {
   }
   if (error.code !== ErrorCodes.EMAIL_TEMPLATE_HTML_REFUSED) return null;
   const reason = (error.details as { reason?: unknown } | undefined)?.reason;
-  const known = EMAIL_TEMPLATE_HTML_REFUSALS.includes(reason as EmailTemplateHtmlRefusal);
-  return { html: { key: `editor.errors.refused.${known ? String(reason) : "other"}` } };
+  const known = EMAIL_TEMPLATE_HTML_REFUSALS.includes(
+    reason as EmailTemplateHtmlRefusal,
+  );
+  return {
+    html: { key: `editor.errors.refused.${known ? String(reason) : "other"}` },
+  };
 }
 
 /** Filters templates by name or subject. */
-export function searchTemplates(templates: EmailTemplate[], search: string) {
+export function searchTemplates<
+  T extends Pick<EmailTemplate, "name" | "subject" | "id">,
+>(templates: T[], search: string) {
   const term = search.trim().toLocaleLowerCase();
   if (!term) return templates;
   return templates.filter(

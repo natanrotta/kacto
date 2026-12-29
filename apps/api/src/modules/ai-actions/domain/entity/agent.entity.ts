@@ -49,6 +49,10 @@ export class Agent {
     return this.props.id;
   }
 
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+
   get accountId(): string {
     return this.props.accountId;
   }

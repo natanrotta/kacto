@@ -1,9 +1,9 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type {
   ApiSuccessResponse,
   ScheduledMessageDTO,
-  ScheduledMessagesResponseDTO,
 } from "@pingo/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import {
@@ -38,13 +38,20 @@ export class ScheduledMessageController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(ListScheduledMessagesUseCase)
-      .execute(req.auth.accountId, id, languageOf(req));
-    return res.status(200).json({
-      ok: true,
-      data,
-    } satisfies ApiSuccessResponse<ScheduledMessagesResponseDTO>);
+    const messages = container.resolve(ListScheduledMessagesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query, current) =>
+        messages.execute(
+          req.auth.accountId,
+          id,
+          languageOf(req),
+          query,
+          current,
+        ),
+      "items",
+    );
   }
 
   async update(req: Request, res: Response): Promise<Response> {

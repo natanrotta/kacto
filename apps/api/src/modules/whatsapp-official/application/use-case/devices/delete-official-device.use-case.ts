@@ -66,7 +66,8 @@ export class DeleteOfficialDeviceUseCase {
   private async restore(wabaId: string): Promise<void> {
     const id = await this.accounts.findAccountByWabaInternal(wabaId);
     const credentials =
-      id && (await this.accounts.findAccountCredentialsInternal(id));
+      id &&
+      (await this.accounts.findAccountCredentialsInternal(id, "resubscribe"));
     if (!credentials || credentials.token === null) return;
     await this.meta.subscribe(credentials.token, wabaId);
   }

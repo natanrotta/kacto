@@ -1,3 +1,5 @@
+import { AssigneeQuerySchema } from "@shared/dto/common.dto";
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
 import { container } from "tsyringe";
 import { z } from "zod";
@@ -8,7 +10,10 @@ import {
 } from "@core/http/middlewares";
 import {
   DeleteChatMessageQuerySchema,
-  ListChatPreviewsDTOSchema,
+  LegacyChatPreviewsSchema,
+  LegacyInboxSearchSchema,
+  LegacyChatMessagesSchema,
+  DashboardInboxPageSchema,
   ListChatMessagesDTOSchema,
   MarkChatReadDTOSchema,
   ReactChatMessageDTOSchema,
@@ -20,7 +25,7 @@ import {
   CreateScheduledMessageDTOSchema,
   UpdateScheduledMessageDTOSchema,
 } from "@modules/conversations/application/dto/scheduled-message.dto";
-import { UuidParamSchema } from "@shared/dto/common.dto";
+import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
 import { ConversationController } from "../controller/conversation.controller";
 import { MediaController } from "../controller/media.controller";
 import { ScheduledMessageController } from "../controller/scheduled-message.controller";
@@ -37,13 +42,17 @@ const guard = authMiddleware();
 conversationRoutes.post(
   "/chats/list",
   guard,
-  validateRequest({ body: ListChatPreviewsDTOSchema }),
+  validatePageRequest(
+    { body: DashboardInboxPageSchema },
+    { body: LegacyChatPreviewsSchema },
+  ),
   asyncHandler(controller.listChats.bind(controller)),
 );
 
 conversationRoutes.get(
   "/chats/assignees",
   guard,
+  validateRequest({ query: AssigneeQuerySchema }),
   asyncHandler(controller.assignees.bind(controller)),
 );
 
@@ -56,7 +65,10 @@ conversationRoutes.get(
 conversationRoutes.post(
   "/chats/messages/search",
   guard,
-  validateRequest({ body: SearchInboxMessagesDTOSchema }),
+  validatePageRequest(
+    { body: SearchInboxMessagesDTOSchema },
+    { body: LegacyInboxSearchSchema },
+  ),
   asyncHandler(controller.searchMessages.bind(controller)),
 );
 
@@ -96,7 +108,10 @@ conversationRoutes.post(
 conversationRoutes.get(
   "/chats/:id/scheduled-messages",
   guard,
-  validateRequest({ params: UuidParamSchema }),
+  validateRequest({
+    params: UuidParamSchema,
+    query: PickerPageQuerySchema.omit({ search: true }),
+  }),
   asyncHandler(scheduled.list.bind(scheduled)),
 );
 
@@ -120,7 +135,10 @@ conversationRoutes.delete(
 conversationRoutes.post(
   "/devices/:id/chats/messages",
   guard,
-  validateRequest({ params: UuidParamSchema, body: ListChatMessagesDTOSchema }),
+  validatePageRequest(
+    { params: UuidParamSchema, body: ListChatMessagesDTOSchema },
+    { body: LegacyChatMessagesSchema },
+  ),
   asyncHandler(controller.listMessages.bind(controller)),
 );
 

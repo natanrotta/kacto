@@ -545,6 +545,11 @@ export interface UpdateScheduledMessageRequestDTO {
 
 /** `GET /chats/:id/scheduled-messages` 200: the SCHEDULED and FAILED ones of
  *  the chat, the earliest first. */
+export type ScheduledMessagesPage =
+  import("./pagination").CursorPage<ScheduledMessageDTO> & {
+    summary?: { waiting: number; failed: number; nextAt: string | null };
+  };
+
 export interface ScheduledMessagesResponseDTO {
   items: ScheduledMessageDTO[];
 }

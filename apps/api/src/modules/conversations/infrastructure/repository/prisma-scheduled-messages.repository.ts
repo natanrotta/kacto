@@ -1,3 +1,7 @@
+import type {
+  ScheduleWindow,
+  OpenSummary,
+} from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
 import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { ForbiddenError } from "@shared/error";
 import type { PlatformFeature } from "@pingo/shared-types";
@@ -178,19 +182,47 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     });
   }
 
+  openSummary(accountId: string, chatId: string): Promise<OpenSummary> {
+    return run(async () => {
+      const counts = await prisma.scheduled_message.groupBy({
+        by: ["status"],
+        where: {
+          account_id: accountId,
+          chat_id: chatId,
+          status: { in: ["SCHEDULED", "FAILED"] },
+        },
+        _count: { _all: true },
+        _min: { scheduled_at: true },
+      });
+      const waiting = counts.find((row) => row.status === "SCHEDULED");
+      return {
+        waiting: waiting?._count._all ?? 0,
+        failed: counts.find((row) => row.status === "FAILED")?._count._all ?? 0,
+        nextAt: waiting?._min.scheduled_at?.toISOString() ?? null,
+      };
+    });
+  }
   listOpenByChat(
     accountId: string,
     chatId: string,
+    { take, after, waitingOnly }: ScheduleWindow = { take: 21 },
   ): Promise<ScheduledMessage[]> {
     return run(async () => {
       const rows = await prisma.scheduled_message.findMany({
         where: {
           account_id: accountId,
           chat_id: chatId,
-          status: { in: ["SCHEDULED", "FAILED"] },
+          status: waitingOnly ? "SCHEDULED" : { in: ["SCHEDULED", "FAILED"] },
+          ...(after && {
+            OR: [
+              { scheduled_at: { gt: after.at } },
+              { scheduled_at: after.at, id: { gt: after.id } },
+            ],
+          }),
         },
         include: withAuthor,
         orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
+        take,
       });
       return rows.map(toEntity);
     });

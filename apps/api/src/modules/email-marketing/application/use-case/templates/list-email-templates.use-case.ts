@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailTemplateDTO } from "@pingo/shared-types";
+import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailTemplatesRepository } from "@modules/email-marketing/domain/repository/email-templates-repository.interface";
 
@@ -11,8 +11,34 @@ export class ListEmailTemplatesUseCase {
     private readonly templates: IEmailTemplatesRepository,
   ) {}
 
-  async execute(accountId: string): Promise<EmailTemplateDTO[]> {
-    const templates = await this.templates.list(accountId);
-    return templates.map((template) => template.toJSON());
+  async summaries(
+    accountId: string,
+    query: PageQuery & { search?: string | undefined } = {},
+  ) {
+    const page = createdPage("email-templates", accountId, query);
+    const items = await this.templates.listSummaries(accountId, {
+      ...page.window,
+      search: query.search,
+    });
+    return page.result(
+      items.slice(0, page.limit),
+      items.length > page.limit,
+      (item) => item.updatedAt,
+    );
+  }
+  async execute(
+    accountId: string,
+    query: PageQuery & { search?: string | undefined } = {},
+  ) {
+    const page = createdPage("email-templates", accountId, query);
+    const templates = await this.templates.list(accountId, {
+      ...page.window,
+      search: query.search,
+    });
+    return page.result(
+      templates.slice(0, page.limit).map((template) => template.toJSON()),
+      templates.length > page.limit,
+      (item) => item.updatedAt,
+    );
   }
 }

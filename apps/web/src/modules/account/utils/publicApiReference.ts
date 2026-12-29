@@ -264,7 +264,7 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     method: "GET",
     path: "/devices/{deviceId}/templates",
     description:
-      "Send only the ones with `canSend`, and fill in all of their `variables`.",
+      "Send only templates with `canSend`, filling all `variables`. For pages of 20, send Accept: application/vnd.pingo.page+json and pass meta.nextCursor as cursor. The search parameter matches names, headers and bodies.",
     capability: "templates",
   },
   {
@@ -283,7 +283,18 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     name: "Get one",
     method: "GET",
     path: "/devices/{deviceId}/interactions/{interactionId}",
-    description: "One comment or mention, with its replies.",
+    description:
+      "One comment or mention with its first 20 replies. Use repliesNextCursor to continue.",
+    capability: "comments",
+  },
+  {
+    id: "interactions-replies",
+    group: "interactions",
+    name: "List replies",
+    method: "GET",
+    path: "/devices/{deviceId}/interactions/{interactionId}/replies",
+    description:
+      "Send cursor and limit as query parameters. Returns up to 20 replies in creation order with the next cursor in meta.nextCursor.",
     capability: "comments",
   },
   {
@@ -355,7 +366,8 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     name: "List tags",
     method: "GET",
     path: "/tags",
-    description: "The account's tags, with how many contacts each has.",
+    description:
+      "The account's tags and live contact counts. For pages of 20, send Accept: application/vnd.pingo.page+json and use meta.nextCursor as the cursor query parameter until null.",
   },
   {
     id: "agents-list",

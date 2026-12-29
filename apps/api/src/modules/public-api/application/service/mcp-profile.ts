@@ -104,6 +104,7 @@ const profiles: Record<Exclude<McpProfile, "full">, Set<string>> = {
     "messages_delete",
     "media_download",
     "instagram_interactions",
+    "instagram_replies",
     "instagram_reply",
     "messages_schedule",
     "scheduled_messages_list",

@@ -1,3 +1,4 @@
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import type {
   AudienceContact,
   IEmailAudience,
@@ -32,7 +33,7 @@ import type {
   SendCandidate,
   SendSettlement,
   SendingCampaign,
-  PendingSends,
+  ScheduledSend,
   UnsubscribeTarget,
 } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
 import type { ConnectionRow } from "./in-memory-email-connections.repository";
@@ -167,6 +168,36 @@ export class InMemoryEmailCampaignsRepository
     }
   }
 
+  async campaignOptions(
+    accountId: string,
+    {
+      ids,
+      search,
+      cursor,
+      limit,
+    }: import("../domain/repository/email-campaigns-repository.interface").CampaignOptionInput,
+  ) {
+    return [...this.campaigns.values()]
+      .filter(
+        (t) =>
+          t.accountId === accountId &&
+          (t.startedAt ||
+            ["SENDING", "PAUSED", "COMPLETED"].includes(t.status)) &&
+          (!ids || ids.includes(t.id)) &&
+          (!search || t.name.toLowerCase().includes(search.toLowerCase())) &&
+          (!cursor ||
+            t.createdAt < new Date(cursor.at) ||
+            (t.createdAt.getTime() === Date.parse(cursor.at) &&
+              t.id < cursor.id)),
+      )
+      .sort(
+        (a, b) =>
+          b.createdAt.getTime() - a.createdAt.getTime() ||
+          b.id.localeCompare(a.id),
+      )
+      .slice(0, ids?.length ?? limit + 1)
+      .map(({ id, name, createdAt }) => ({ id, name, created_at: createdAt }));
+  }
   async list(
     accountId: string,
     filter: { status?: EmailCampaignStatus },
@@ -210,6 +241,9 @@ export class InMemoryEmailCampaignsRepository
       .map(({ row }) => this.toEntity(row));
   }
 
+  async exists(accountId: string, id: string) {
+    return !!this.of(accountId, id);
+  }
   async findById(accountId: string, id: string): Promise<EmailCampaign | null> {
     const row = this.of(accountId, id);
     return row ? this.toEntity(row) : null;
@@ -326,14 +360,20 @@ export class InMemoryEmailCampaignsRepository
   async recipientContactIds(
     accountId: string,
     campaignId: string,
+    limit: number,
+    after?: string,
   ): Promise<string[]> {
-    return [...this.recipients.values()].flatMap((r) =>
-      r.accountId === accountId &&
-      r.campaignId === campaignId &&
-      r.status === "QUEUED"
-        ? [r.contactId]
-        : [],
-    );
+    return [...this.recipients.values()]
+      .flatMap((r) =>
+        r.accountId === accountId &&
+        r.campaignId === campaignId &&
+        r.status === "QUEUED" &&
+        (!after || r.contactId > after)
+          ? [r.contactId]
+          : [],
+      )
+      .sort()
+      .slice(0, limit);
   }
 
   async listByContact(
@@ -462,21 +502,27 @@ export class InMemoryEmailCampaignsRepository
     return until[0] ?? null;
   }
 
-  async pendingInternal(): Promise<PendingSends> {
-    const rows = [...this.campaigns.values()];
-    return {
-      accountIds: [
-        ...new Set(
-          rows.filter((r) => r.status === "SENDING").map((r) => r.accountId),
-        ),
-      ],
-      scheduled: rows
-        .filter((r) => r.status === "SCHEDULED" && r.scheduledAt)
-        .map((r) => ({
-          campaignId: r.id,
-          scheduledAt: r.scheduledAt as Date,
-        })),
-    };
+  async sendingAccountsInternal(after?: string): Promise<string[]> {
+    const sending = [...this.campaigns.values()].filter(
+      (r) => r.status === "SENDING" && (!after || r.accountId > after),
+    );
+    return [...new Set(sending.map((r) => r.accountId))]
+      .sort()
+      .slice(0, RECOVERY_BATCH);
+  }
+
+  async scheduledInternal(after?: string): Promise<ScheduledSend[]> {
+    return [...this.campaigns.values()]
+      .filter(
+        (r) =>
+          r.status === "SCHEDULED" && r.scheduledAt && (!after || r.id > after),
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH)
+      .map((r) => ({
+        campaignId: r.id,
+        scheduledAt: r.scheduledAt as Date,
+      }));
   }
 
   async withAccountLeaseInternal<T>(
@@ -509,11 +555,14 @@ export class InMemoryEmailCampaignsRepository
 
   async sendingCampaignsInternal(
     accountId: string,
+    campaignIds: string[],
   ): Promise<SendingCampaign[]> {
-    return this.sendingOf(accountId).flatMap(
-      ({ id, name, fromName, replyTo, copy }) =>
+    const ids = new Set(campaignIds);
+    return this.sendingOf(accountId)
+      .filter(({ id }) => ids.has(id))
+      .flatMap(({ id, name, fromName, replyTo, copy }) =>
         copy ? [{ id, name, fromName, replyTo, copy }] : [],
-    );
+      );
   }
 
   async countSentSinceInternal(

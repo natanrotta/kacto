@@ -19,13 +19,15 @@ const verifiedSessions = new WeakSet<Request>();
  * `authMiddleware({ allowScopes: [scope] })`; every other route stays
  * fail-closed automatically.
  */
-export function authMiddleware(options: { allowScopes?: string[] } = {}) {
+export function authMiddleware(
+  options: { allowScopes?: string[]; includeAccounts?: boolean } = {},
+) {
   const allowScopes = options.allowScopes ?? [];
-  return async (
+  return async function sessionGuard(
     req: Request,
     _res: Response,
     next: NextFunction,
-  ): Promise<void> => {
+  ): Promise<void> {
     try {
       if (verifiedSessions.has(req)) return next();
       const token = extractRequestToken(req);
@@ -41,26 +43,6 @@ export function authMiddleware(options: { allowScopes?: string[] } = {}) {
       const jwtProvider = container.resolve<IJwtProvider>("JwtProvider");
       const payload = jwtProvider.verify(token);
 
-      const userRepository =
-        container.resolve<IUserRepository>("UserRepository");
-      const user = await userRepository.findById(payload.userId);
-
-      if (!user) {
-        throw new UnauthorizedError(
-          "User not found",
-          undefined,
-          ErrorCodes.AUTH_TOKEN_INVALID,
-        );
-      }
-
-      if (user.tokenVersion !== payload.tokenVersion) {
-        throw new UnauthorizedError(
-          "Token has been revoked",
-          undefined,
-          ErrorCodes.AUTH_TOKEN_REVOKED,
-        );
-      }
-
       // Scoped token on a route that didn't opt in (SEC-C1): reject fail-closed.
       if (payload.scope && !allowScopes.includes(payload.scope)) {
         throw new UnauthorizedError(
@@ -75,7 +57,12 @@ export function authMiddleware(options: { allowScopes?: string[] } = {}) {
             .resolve<
               import("@modules/auth/domain/repository/session-store").SessionStore
             >("SessionStore")
-            .read(payload.sessionId, payload.userId, payload.tokenVersion)
+            .read(
+              payload.sessionId,
+              payload.userId,
+              payload.tokenVersion,
+              options.includeAccounts ? "accounts" : "active",
+            )
         : null;
       if (!payload.scope && !context)
         throw new UnauthorizedError(
@@ -83,6 +70,32 @@ export function authMiddleware(options: { allowScopes?: string[] } = {}) {
           undefined,
           ErrorCodes.AUTH_TOKEN_REVOKED,
         );
+      // The session query checks active user, version, expiry and membership.
+      // Scoped credentials without a session still need a fresh identity read.
+      let language = context?.language;
+      if (!language) {
+        const userRepository =
+          container.resolve<IUserRepository>("UserRepository");
+        const user = await userRepository.findById(payload.userId);
+
+        if (!user) {
+          throw new UnauthorizedError(
+            "User not found",
+            undefined,
+            ErrorCodes.AUTH_TOKEN_INVALID,
+          );
+        }
+
+        if (user.tokenVersion !== payload.tokenVersion) {
+          throw new UnauthorizedError(
+            "Token has been revoked",
+            undefined,
+            ErrorCodes.AUTH_TOKEN_REVOKED,
+          );
+        }
+
+        language = user.language;
+      }
       req.auth = {
         sessionId: payload.sessionId,
         tokenVersion: payload.tokenVersion,
@@ -90,7 +103,7 @@ export function authMiddleware(options: { allowScopes?: string[] } = {}) {
         active: context?.active,
         userId: payload.userId,
         accountId: context?.active?.id ?? "",
-        language: user.language,
+        language,
         scope: payload.scope,
       };
 
@@ -108,11 +121,11 @@ export function authMiddleware(options: { allowScopes?: string[] } = {}) {
  * scope (minted by sign-up). Populates `req.emailVerifyAuth` with the user id.
  */
 export function emailVerificationAuthMiddleware() {
-  return async (
+  return async function verificationGuard(
     req: Request,
     _res: Response,
     next: NextFunction,
-  ): Promise<void> => {
+  ): Promise<void> {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith("Bearer ")) {

@@ -4,7 +4,6 @@ import { httpLogger } from "@core/http/logger";
 import { PipelineWebhookReceiverController } from "../controller/pipeline-webhook-receiver.controller";
 import {
   pipelineWebhookIpRateLimit,
-  pipelineWebhookPrivateBody,
   pipelineWebhookRateLimit,
   readPipelineWebhookBody,
 } from "../middleware/pipeline-webhook.middleware";
@@ -25,7 +24,6 @@ const controller = new PipelineWebhookReceiverController();
 
 pipelineWebhookReceiverRoutes.post(
   "/:publicId",
-  pipelineWebhookPrivateBody,
   httpLogger,
   pipelineWebhookIpRateLimit,
   pipelineWebhookRateLimit,

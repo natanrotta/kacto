@@ -1,3 +1,6 @@
+import { actionEvents } from "./ai-action-detail";
+import { actionEventDTO } from "@modules/ai-actions/domain/entity/ai-action.entity";
+import type { PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
 import type { AiActionDetailDTO, PlatformFeature } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -8,6 +11,7 @@ import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository
 import { aiActionNotFound } from "./ai-action-errors";
 
 export interface GetAiActionInput {
+  cursor?: string | undefined;
   accountId: string;
   actionId: string;
   /** Given by an agent: it reads only what it asked for itself. */
@@ -31,18 +35,26 @@ export class GetAiActionUseCase {
     private readonly works: IAgentWorksRepository,
   ) {}
 
+  async events(accountId: string, actionId: string, query: PageQuery) {
+    const page = await actionEvents(this.actions, accountId, actionId, query);
+    return { items: page.events.map(actionEventDTO), meta: page.meta };
+  }
+
   async execute({
     accountId,
     actionId,
     agentId,
     modules,
+    cursor,
   }: GetAiActionInput): Promise<AiActionDetailDTO> {
     const action = await this.actions.findById(accountId, actionId);
     // The same answer for "not yours" and "does not exist".
     if (!action || (agentId && action.agentId !== agentId)) {
       throw aiActionNotFound();
     }
-    const events = await this.actions.findEvents(accountId, actionId);
+    const page = await actionEvents(this.actions, accountId, actionId, {
+      cursor,
+    });
     // D22: the fixed line "Se você aprovar: …", the same text as the notice's.
     const effect =
       action.status === "pending"
@@ -59,7 +71,8 @@ export class GetAiActionUseCase {
         modules,
       ));
     return {
-      ...action.toDetailJSON(events, effect),
+      ...action.toDetailJSON(page.events, effect),
+      ...page.continuation,
       work: work ? work.toOriginJSON() : null,
     };
   }

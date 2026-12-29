@@ -110,6 +110,46 @@ describe.skipIf(noTestDatabase)("pipeline reports (Postgres)", () => {
     });
   });
 
+  it("caps loss reasons per pipeline and preserves null and overflow totals separately", async () => {
+    for (const reason of ["A", "B", "C", "D", "D"])
+      await deal(100, day(1), { status: "LOST", on: day(2), reason });
+    await deal(300, day(1), { status: "LOST", on: day(2) });
+    const { closed } = await deals.report(
+      accountId,
+      period,
+      undefined,
+      [pipelineId],
+      2,
+    );
+    expect(closed).toHaveLength(3);
+    expect(closed).toEqual(
+      expect.arrayContaining([
+        {
+          pipelineId,
+          status: "LOST",
+          lostReason: null,
+          deals: 1,
+          valueCents: 300,
+        },
+        {
+          pipelineId,
+          status: "LOST",
+          lostReason: "D",
+          deals: 2,
+          valueCents: 200,
+        },
+        {
+          pipelineId,
+          status: "LOST",
+          lostReason: null,
+          overflow: true,
+          deals: 3,
+          valueCents: 300,
+        },
+      ]),
+    );
+  });
+
   it("keeps cohort totals across overlapping tags and only includes visible deals", async () => {
     const analytics = new PrismaPipelineAnalytics();
     const won = await deal(100, day(1), { status: "WON", on: day(2) });
@@ -261,6 +301,33 @@ describe.skipIf(noTestDatabase)("pipeline reports (Postgres)", () => {
     });
 
     const report = await deals.report(accountId, period);
+    expect(
+      await pipelines.countOwned(accountId, [pipelineId, theirs.pipeline.id]),
+    ).toBe(1);
+    expect(await pipelines.reportPipelines(accountId, 1)).toEqual({
+      items: [{ id: pipelineId, name: "Inbound" }],
+      total: 1,
+    });
+    const compact = await deals.report(accountId, period, undefined, []);
+    expect(compact.open).toEqual([
+      { pipelineId: null, stageId: null, deals: 2, valueCents: 10000 },
+    ]);
+    expect(compact.created).toEqual([{ pipelineId: null, deals: 7 }]);
+    expect(compact.closed).toHaveLength(2);
+    expect(compact.closed).toContainEqual({
+      pipelineId: null,
+      status: "LOST",
+      lostReason: null,
+      deals: 3,
+      valueCents: 26000,
+    });
+    expect(
+      await deals.report(accountId, period, undefined, [pipelineId]),
+    ).toMatchObject({
+      open: report.open,
+      closed: expect.arrayContaining(report.closed),
+      created: report.created,
+    });
     const selected = await deals.report(accountId, period, pipelineId);
     expect(selected).toEqual({
       ...report,

@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -140,9 +141,47 @@ export function useMessageTimelineController({
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
 
+  // At the top the first message includes the date separator. Its old
+  // measured height overestimates the rows prepended from the same day.
+  // Keep the previous first row in view once Virtuoso measures the new page.
+  const scroller = useRef<HTMLElement | null>(null);
+  const scrollerRef = useCallback((element: HTMLElement | Window | null) => {
+    scroller.current = element instanceof HTMLElement ? element : null;
+  }, []);
+  const pinned = useRef<number | null>(null);
   const handleStartReached = () => {
-    if (hasOlder && !isLoadingOlder && !isOlderError) onLoadOlder();
+    if (!hasOlder || isLoadingOlder || isOlderError) return;
+    pinned.current =
+      scroller.current && scroller.current.scrollTop <= 1 ? firstIndex : null;
+    onLoadOlder();
   };
+  useLayoutEffect(() => {
+    const previous = pinned.current;
+    if (previous === null || previous <= firstIndex) return;
+    pinned.current = null;
+    const index = previous - firstIndex;
+    // The virtualizer offsets the list by an estimate, then removes that
+    // offset in the next animation frame. Align only after that correction.
+    const node = scroller.current;
+    if (!node) return;
+    let frame: number;
+    const cancel = () => {
+      cancelAnimationFrame(frame);
+      node.removeEventListener("wheel", cancel);
+      node.removeEventListener("touchmove", cancel);
+    };
+    node.addEventListener("wheel", cancel, { passive: true });
+    node.addEventListener("touchmove", cancel, { passive: true });
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          cancel();
+          virtuoso.current?.scrollToIndex({ index, align: "start" });
+        });
+      });
+    });
+    return cancel;
+  }, [firstIndex]);
   return {
     entries,
     label,
@@ -158,6 +197,7 @@ export function useMessageTimelineController({
     unseen,
     handleAtBottom,
     goToEnd,
+    scrollerRef,
     handleStartReached,
   };
 }

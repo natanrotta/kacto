@@ -1,3 +1,4 @@
+import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";
 import { inject, injectable } from "tsyringe";
 import type { OAuthConsentPreviewDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -30,17 +31,17 @@ export class PreviewConsentUseCase {
   }: PreviewConsentInput): Promise<OAuthConsentPreviewDTO> {
     const { client, redirectUri, resource } =
       await this.requests.require(params);
-    const agents = await this.agents.list(accountId);
+    const agents: OAuthConsentPreviewDTO["agents"] = [];
+    for await (const choices of agentBatches((window) =>
+      this.agents.choices(accountId, window),
+    )) {
+      for (const { id, key, name, color, active } of choices)
+        agents.push({ id, key, name, color, active });
+    }
     return {
       client: client.summary(redirectUri),
       resource: resource.url,
-      agents: agents.map(({ id, key, name, color, active }) => ({
-        id,
-        key,
-        name,
-        color,
-        active,
-      })),
+      agents,
       requestedAgentKey: resource.agentKey,
       lockedAgentId:
         agents.find(({ key }) => key === resource.agentKey)?.id ?? null,

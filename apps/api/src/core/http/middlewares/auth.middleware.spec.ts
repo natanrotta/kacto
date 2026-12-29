@@ -4,6 +4,7 @@ import { UnauthorizedError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 const mockJwtProvider = { verify: vi.fn() };
+const mockSessionRead = vi.fn();
 const mockUserRepository = { findById: vi.fn() };
 
 vi.mock("tsyringe", () => ({
@@ -11,8 +12,7 @@ vi.mock("tsyringe", () => ({
     resolve: vi.fn((token: string) => {
       if (token === "JwtProvider") return mockJwtProvider;
       if (token === "UserRepository") return mockUserRepository;
-      if (token === "SessionStore")
-        return { read: async () => ({ accounts: [] }) };
+      if (token === "SessionStore") return { read: mockSessionRead };
       return {};
     }),
   },
@@ -34,6 +34,7 @@ describe("authMiddleware", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSessionRead.mockResolvedValue({ accounts: [] });
     mockJwtProvider.verify.mockReturnValue({
       userId: "u1",
       tokenVersion: 0,
@@ -59,6 +60,17 @@ describe("authMiddleware", () => {
       scope: undefined,
     });
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it("uses the active session projection without fetching credentials", async () => {
+    mockSessionRead.mockResolvedValue({ accounts: [], language: "en" });
+    const { req, res, next } = mockReqResNext({
+      authorization: "Bearer valid-token",
+    });
+    await middleware(req, res, next);
+    expect(req.auth?.language).toBe("en");
+    expect(mockUserRepository.findById).not.toHaveBeenCalled();
+    expect(mockSessionRead).toHaveBeenCalledWith("s", "u1", 0, "active");
   });
 
   it("returns AUTH_NO_TOKEN when no authorization header", async () => {

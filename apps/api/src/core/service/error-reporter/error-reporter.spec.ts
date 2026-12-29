@@ -144,15 +144,7 @@ describe("error-reporter", () => {
       const result = onError(event);
 
       expect(result).toBe(true);
-      expect(event.request.headers).not.toHaveProperty("authorization");
-      expect(event.request.headers).not.toHaveProperty("cookie");
-      expect(event.request.headers).toHaveProperty("x-keep", "ok");
-      expect(event.request).not.toHaveProperty("body");
-      expect(event.request.headers).not.toHaveProperty("referer");
-      expect(event.request).not.toHaveProperty("referer");
-      expect(event.request.url).toBe(
-        "http://localhost/api/mcp%20Bearer%20[REDACTED]",
-      );
+      expect(event.request).toEqual({});
       // The plugin's copy of the request: its URL, query and headers.
       expect(event.clearMetadata).toHaveBeenCalledWith("request");
       // Only the opaque id is kept — email/name (a patient name risk) dropped.

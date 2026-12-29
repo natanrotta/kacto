@@ -6,7 +6,7 @@ const mockExecute = vi.fn();
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
   container: {
-    resolve: vi.fn(() => ({ execute: mockExecute })),
+    resolve: vi.fn(() => ({ execute: mockExecute, page: mockExecute })),
   },
 }));
 
@@ -47,7 +47,10 @@ describe("DeviceController", () => {
   });
 
   it("list → 200 { ok, data }", async () => {
-    mockExecute.mockResolvedValue([{ id: "d1" }]);
+    mockExecute.mockResolvedValue({
+      items: [{ id: "d1" }],
+      meta: { nextCursor: null },
+    });
     const { req, res, status, json } = mockReqRes();
 
     await controller.list(req, res);

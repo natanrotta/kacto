@@ -690,6 +690,8 @@
     "send": "Enviar ao agente"
   },
   "op": {
+    "search": "Buscar por nome",
+    "noResults": "Nenhum resultado",
     "effective": "Modo em vigor",
     "compareHint": "Em comparação, os destinatários atuais continuam recebendo. A escolha indicada é uma previsão.",
     "activeHint": "Na distribuição ativa, o responsável selecionado pode agir. O colaborador pode registrar uma nota no negócio e o observador só acompanha.",

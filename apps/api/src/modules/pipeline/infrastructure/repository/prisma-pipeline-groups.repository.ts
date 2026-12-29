@@ -1,3 +1,4 @@
+import { readNavigation } from "./pipeline-navigation";
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -18,13 +19,6 @@ const isNameTaken = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === "P2002";
 
-const ORDER = [
-  { is_default: "desc" },
-  { position: "asc" },
-  { created_at: "asc" },
-  { id: "asc" },
-] as const satisfies Prisma.pipeline_groupOrderByWithRelationInput[];
-
 @injectable()
 export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository {
   private toEntity(row: PrismaPipelineGroup): PipelineGroup {
@@ -41,17 +35,7 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
     });
   }
 
-  async list(accountId: string): Promise<PipelineGroup[]> {
-    try {
-      const rows = await prisma.pipeline_group.findMany({
-        where: { account_id: accountId },
-        orderBy: [...ORDER],
-      });
-      return rows.map((row) => this.toEntity(row));
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
-  }
+  navigation = readNavigation;
 
   async findById(accountId: string, id: string): Promise<PipelineGroup | null> {
     try {
@@ -154,22 +138,25 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
             AND id <> ${defaultGroupId}
           FOR UPDATE`;
         if (!group) return false;
-        const moving = await tx.pipeline.findMany({
-          where: { account_id: accountId, group_id: id },
-          orderBy: [{ position: "asc" }, { created_at: "asc" }, { id: "asc" }],
-          select: { id: true },
-        });
-        const last = await tx.pipeline.aggregate({
-          where: { account_id: accountId, group_id: defaultGroupId },
-          _max: { position: true },
-        });
-        const start = (last._max.position ?? -1) + 1;
-        for (const [index, pipeline] of moving.entries()) {
-          await tx.pipeline.update({
-            where: { id: pipeline.id },
-            data: { group_id: defaultGroupId, position: start + index },
-          });
-        }
+        // Serialize concurrent appends before reading the destination tail.
+        const [target] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM pipeline_group
+          WHERE account_id = ${accountId} AND id = ${defaultGroupId} AND is_default
+          FOR UPDATE`;
+        if (!target) return false;
+        await tx.$executeRaw`
+          WITH moving AS (
+            SELECT id, row_number() OVER (ORDER BY position, created_at, id) AS ordinal
+            FROM pipeline WHERE account_id = ${accountId} AND group_id = ${id}
+          ), tail AS (
+            SELECT coalesce(max(position), -1) AS last_position
+            FROM pipeline WHERE account_id = ${accountId} AND group_id = ${defaultGroupId}
+          )
+          UPDATE pipeline AS p
+          SET group_id = ${defaultGroupId}, updated_at = now(),
+              position = (tail.last_position + moving.ordinal)::int
+          FROM moving, tail
+          WHERE p.id = moving.id AND p.account_id = ${accountId} AND p.group_id = ${id}`;
         await tx.pipeline_group.delete({ where: { id } });
         return true;
       });

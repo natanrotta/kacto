@@ -31,6 +31,7 @@
     "chatLoading": "Loading conversations...",
     "chatEmpty": "Nobody has written to this account yet",
     "chatError": "Couldn't load the conversations",
+    "moreChats": "Load more conversations",
     "chatHint": "Instagram only lets you write to whoever has messaged the account."
   },
   "fields": {

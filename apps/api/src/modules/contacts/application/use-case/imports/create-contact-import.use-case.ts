@@ -1,3 +1,4 @@
+import { indexImport } from "@modules/contacts/util/import-batches";
 import { inject, injectable } from "tsyringe";
 import {
   CONTACT_IMPORT_MAX_ROWS,
@@ -10,10 +11,7 @@ import {
   contactImportTooManyRows,
 } from "@modules/contacts/application/service/contact-errors";
 import type { IContactImportsRepository } from "@modules/contacts/domain/repository/contact-imports-repository.interface";
-import {
-  guessContactImportMapping,
-  readContactImportFile,
-} from "@modules/contacts/util/contact-import-file";
+import { guessContactImportMapping } from "@modules/contacts/util/contact-import-file";
 
 /** The lines shown to map the columns. */
 export const PREVIEW_ROWS = 5;
@@ -45,10 +43,11 @@ export class CreateContactImportUseCase {
     fileName,
     file,
   }: CreateContactImportInput): Promise<ContactImportPreviewDTO> {
-    const { headers, rows } = readContactImportFile(file);
-    if (headers.length === 0 || rows.length === 0) throw contactImportEmpty();
-    if (rows.length > CONTACT_IMPORT_MAX_ROWS) {
-      throw contactImportTooManyRows(rows.length, CONTACT_IMPORT_MAX_ROWS);
+    const { layout, previewRows, totalRows } = indexImport(file, PREVIEW_ROWS);
+    const { headers } = layout;
+    if (headers.length === 0 || totalRows === 0) throw contactImportEmpty();
+    if (totalRows > CONTACT_IMPORT_MAX_ROWS) {
+      throw contactImportTooManyRows(totalRows, CONTACT_IMPORT_MAX_ROWS);
     }
     if (await this.imports.findProcessing(accountId)) {
       throw contactImportRunning();
@@ -59,12 +58,13 @@ export class CreateContactImportUseCase {
       accountId,
       fileName: fileName.trim().slice(0, MAX_FILE_NAME) || "contatos.csv",
       file,
-      totalRows: rows.length,
+      layout,
+      totalRows,
     });
     return {
       import: created.toJSON(),
       headers,
-      previewRows: rows.slice(0, PREVIEW_ROWS),
+      previewRows,
       detectedMapping: guessContactImportMapping(headers),
     };
   }

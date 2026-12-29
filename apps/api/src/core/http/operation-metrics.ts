@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { RequestHandler } from "express";
-import { operationContext } from "../operation-context";
+import { operationContext, measureRequest } from "../operation-context";
 import { logger } from "./logger";
 
 const resources = new Set([
@@ -57,6 +57,8 @@ export function routeTemplate(pattern: unknown): string {
 
 export const operationMetrics: RequestHandler = (req, res, next) => {
   const requestId = randomUUID();
+  const context = { requestId };
+  const counters = measureRequest(context);
   const labels = classifyOperation(req.path);
   const method = [
     "GET",
@@ -72,6 +74,9 @@ export const operationMetrics: RequestHandler = (req, res, next) => {
   const start = performance.now();
   res.setHeader("X-Request-Id", requestId);
   res.once("close", () => {
+    const length = Number(res.getHeader("content-length"));
+    const measured =
+      res.writableFinished && Number.isSafeInteger(length) && length >= 0;
     logger.info(
       {
         requestId,
@@ -79,11 +84,13 @@ export const operationMetrics: RequestHandler = (req, res, next) => {
         template: routeTemplate(req.route?.path),
         method,
         status: res.statusCode,
+        sqlCalls: counters.sqlCalls,
+        ...(measured && { responseBytes: length }),
         outcome: res.writableFinished ? "finished" : "aborted",
         durationMs: Math.round(performance.now() - start),
       },
       "http operation",
     );
   });
-  operationContext.run({ requestId }, next);
+  operationContext.run(context, next);
 };

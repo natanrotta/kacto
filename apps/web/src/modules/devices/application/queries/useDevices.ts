@@ -1,7 +1,10 @@
+import { devicePagesKey } from "../cache/deviceLists";
+import type { DeviceListQuery } from "../../domain/repositories/DeviceRepository";
 import { useCallback } from "react";
 import {
-  useIsMutating,
+  useMutationState,
   useQuery,
+  useInfiniteQuery,
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
@@ -12,6 +15,7 @@ import { STALE_TIMES } from "@/core/query/staleTimes";
 import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
 import type {
   Device,
+  DeviceRef,
   DeviceQr,
   DeviceStatus,
 } from "@/modules/devices/domain/entities/Device";
@@ -48,11 +52,13 @@ export function devicesPollInterval(
 
 export const DELETE_DEVICE_MUTATION_KEY = ["devices", "delete"] as const;
 
-/** The device list (GET /devices). Small, non-paginated per account. */
-export function useDevicesListQuery() {
+function useDeviceUpdates() {
   // A poll during a delete would bring back the device that just left the list.
-  const isDeleting =
-    useIsMutating({ mutationKey: DELETE_DEVICE_MUTATION_KEY }) > 0;
+  const deleting = useMutationState({
+    filters: { mutationKey: DELETE_DEVICE_MUTATION_KEY, status: "pending" },
+    select: (mutation) => (mutation.state.variables as DeviceRef).id,
+  });
+  const isDeleting = deleting.length > 0;
   const queryClient = useQueryClient();
   // A new photo or profile name shows without waiting for the poll.
   useLiveEvents({
@@ -63,6 +69,44 @@ export function useDevicesListQuery() {
       });
     },
   });
+  return deleting;
+}
+
+export function useDevicePages(filters: DeviceListQuery) {
+  const deleting = useDeviceUpdates();
+  const isDeleting = deleting.length > 0;
+  return useInfiniteQuery({
+    queryKey: [...devicePagesKey, filters],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }) => {
+      const response = await repositories.devices.list(signal, {
+        ...filters,
+        ...(pageParam && { cursor: pageParam }),
+      });
+      return Array.isArray(response)
+        ? { items: response, meta: { nextCursor: null } }
+        : response;
+    },
+    getNextPageParam: (page) => page.meta.nextCursor,
+    select: ({ pages }) => [
+      ...new Map(
+        pages
+          .flatMap((page) => page.items)
+          .filter((device) => !deleting.includes(device.id))
+          .map((device) => [device.id, device]),
+      ).values(),
+    ],
+    refetchInterval: (query) =>
+      isDeleting
+        ? false
+        : devicesPollInterval(
+            query.state.data?.pages.flatMap((page) => page.items),
+          ),
+  });
+}
+
+export function useDevicesListQuery() {
+  const isDeleting = useDeviceUpdates().length > 0;
   return useQuery({
     queryKey: queryKeys.devices.list(),
     queryFn: ({ signal }) => repositories.devices.list(signal),

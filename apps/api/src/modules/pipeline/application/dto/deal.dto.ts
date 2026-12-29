@@ -64,6 +64,15 @@ export const ListDealsDTOSchema = z
   })
   .strict();
 
+export const LEGACY_DEAL_LIMIT = 30;
+export const LegacyListDealsSchema = ListDealsDTOSchema.extend({
+  limit: z
+    .number()
+    .int()
+    .positive()
+    .max(LEGACY_DEAL_LIMIT)
+    .default(LEGACY_DEAL_LIMIT),
+});
 export type ListDealsDTO = z.infer<typeof ListDealsDTOSchema>;
 
 export const CreateDealDTOSchema = z

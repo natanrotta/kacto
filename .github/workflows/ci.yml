@@ -45,6 +45,14 @@ jobs:
       - name: Type-check
         run: yarn type-check
 
+      - name: Check HTTP and MCP inventory
+        run: |
+          node scripts/operation-inventory.mjs --check
+          node scripts/operation-inventory.mjs --access-matrix
+          node scripts/read-inventory.mjs --check
+          node scripts/job-inventory.mjs --check
+          node --test scripts/operation-cost.test.mjs scripts/operation-contracts.test.mjs
+
       - name: Lint
         run: yarn lint
 
@@ -153,7 +161,7 @@ jobs:
       - name: Redis load and recovery
         env:
           API_TEST_REDIS_PORT: "6379"
-        run: yarn workspace @pingo/api vitest run redis-load.spec.ts
+        run: yarn workspace @pingo/api vitest run redis-load.spec.ts counter-replicas.spec.ts
 
       # -p 1: the packages share this database and its one connector lock.
       - name: Tests

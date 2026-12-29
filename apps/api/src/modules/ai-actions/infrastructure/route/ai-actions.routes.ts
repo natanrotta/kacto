@@ -27,7 +27,7 @@ import {
   SendNoticeCodeDTOSchema,
   UpdateNoticeSettingsDTOSchema,
 } from "@modules/ai-actions/application/dto/notice-settings.dto";
-import { UuidParamSchema } from "@shared/dto/common.dto";
+import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
 import { AgentController } from "../controller/agent.controller";
 import { AiActionController } from "../controller/ai-action.controller";
 import { NoticeController } from "../controller/notice.controller";
@@ -51,6 +51,7 @@ aiActionsRoutes.post(
 
 aiActionsRoutes.get(
   "/agents",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
   asyncHandler(agentController.list.bind(agentController)),
 );
 aiActionsRoutes.post(
@@ -104,6 +105,14 @@ aiActionsRoutes.post(
   "/actions/list",
   validateRequest({ body: ListAiActionsDTOSchema }),
   asyncHandler(actionController.list.bind(actionController)),
+);
+aiActionsRoutes.get(
+  "/actions/:id/events",
+  validateRequest({
+    params: UuidParamSchema,
+    query: PickerPageQuerySchema.omit({ search: true }),
+  }),
+  asyncHandler(actionController.events.bind(actionController)),
 );
 aiActionsRoutes.get(
   "/actions/:id",

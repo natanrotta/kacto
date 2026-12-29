@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import { OAuth2Client } from "google-auth-library";
+import type { GoogleIdentity } from "../../../domain/provider/google-identity.interface";
 import { IUserRepository } from "@modules/user/domain/repository/user-repository.interface";
 import { IJwtProvider } from "@shared/provider";
 import { GoogleSignInDTO, GoogleSignInResult } from "../../dto/auth.dto";
@@ -18,9 +18,6 @@ import { AuthProfileBuilder } from "@modules/auth/application/service/auth-profi
  */
 @injectable()
 export class GoogleSignInUseCase {
-  private readonly googleClient: OAuth2Client;
-  private readonly googleClientId: string;
-
   constructor(
     @inject(DI_TOKENS.UserRepository)
     private readonly userRepository: IUserRepository,
@@ -31,12 +28,8 @@ export class GoogleSignInUseCase {
     @inject(DI_TOKENS.AuthProfileBuilder)
     private readonly profileBuilder: AuthProfileBuilder,
 
-    @inject(DI_TOKENS.GoogleClientId)
-    googleClientId: string,
-  ) {
-    this.googleClientId = googleClientId;
-    this.googleClient = new OAuth2Client(googleClientId);
-  }
+    @inject(DI_TOKENS.GoogleIdentity) private readonly google: GoogleIdentity,
+  ) {}
 
   async execute(data: GoogleSignInDTO): Promise<GoogleSignInResult> {
     const payload = await this.verifyGoogleToken(data.credential);
@@ -68,12 +61,7 @@ export class GoogleSignInUseCase {
 
   private async verifyGoogleToken(credential: string) {
     try {
-      const ticket = await this.googleClient.verifyIdToken({
-        idToken: credential,
-        audience: this.googleClientId,
-      });
-
-      const payload = ticket.getPayload();
+      const payload = await this.google.verify(credential);
 
       if (!payload?.email || !payload.email_verified || !payload.sub) {
         throw new UnauthorizedError(

@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from "express";
 import { container } from "tsyringe";
-import { API_TOKEN_AGENT_ACCESS } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   apiTokenCacheKey,
@@ -21,9 +20,8 @@ import { ErrorCodes } from "@shared/error/error-codes";
  *  - no Bearer header        → 401 API_TOKEN_MISSING
  *  - unknown OR revoked token → 401 API_TOKEN_INVALID (indistinguishable)
  *
- * The result is cached in Redis by the token's hash. Revoking evicts it; if that
- * eviction fails, `CACHE_API_TOKEN_TTL_SECONDS` bounds how long the token
- * survives. `last_used_at` is written only on a miss, so it lags by that much.
+ * Only the last-used throttle lives in Redis. Even a complete stale entry
+ * from an older deployment must never grant access.
  */
 export function apiTokenAuthMiddleware() {
   const cache = container.resolve<ICacheProvider>(DI_TOKENS.CacheProvider);
@@ -35,37 +33,24 @@ export function apiTokenAuthMiddleware() {
 
   const authenticate = async (tokenHash: string): Promise<ApiAccess> => {
     const key = apiTokenCacheKey(tokenHash);
-    // Every cache error counts as a miss.
-    const cached = await cache.get<ApiAccess>(key).catch(() => null);
-    // An entry in an older shape is read again, never trusted.
-    if (cached && isComplete(cached)) return cached;
-
+    const stamped = await cache.get<unknown>(key).catch(() => null);
     const token = await repository.findActiveByHash(tokenHash);
     if (!token) throw invalidToken();
+    if (stamped === true) return token.access;
+
     await cache
-      .set(
-        key,
-        JSON.stringify(token.access),
-        config.CACHE_API_TOKEN_TTL_SECONDS,
-      )
+      .set(key, "true", config.CACHE_API_TOKEN_TTL_SECONDS)
       .catch(() => {});
-    // A revoke may have evicted the entry just before it was written above.
-    // Checking again after the write leaves no order where it survives.
-    if (!(await repository.findActiveByHash(tokenHash))) {
+    // A revoke or a permission change may have raced the cache write.
+    const current = await repository.findActiveByHash(tokenHash);
+    if (!current) {
       await cache.delete(key).catch(() => {});
       throw invalidToken();
     }
-    // Never delays or fails the request.
-    void repository.touchLastUsed(token.id).catch((error: unknown) => {
-      logger.warn(
-        {
-          tokenId: token.id,
-          message: error instanceof Error ? error.message : String(error),
-        },
-        "api token last-used stamp failed",
-      );
+    void repository.touchLastUsed(current.id).catch(() => {
+      logger.warn({ tokenId: current.id }, "api token last-used stamp failed");
     });
-    return token.access;
+    return current.access;
   };
 
   return async (
@@ -91,12 +76,6 @@ export function apiTokenAuthMiddleware() {
     }
   };
 }
-
-/** What a cached access must carry to be trusted: an entry written before
- *  the agents existed has no list of them. */
-const isComplete = (access: ApiAccess): boolean =>
-  (API_TOKEN_AGENT_ACCESS as readonly unknown[]).includes(access.agentAccess) &&
-  Array.isArray(access.agentIds);
 
 const invalidToken = (): UnauthorizedError =>
   new UnauthorizedError(

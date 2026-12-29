@@ -20,9 +20,19 @@ export function useTemplatePickerListController({
   const { t } = useTranslation("templates");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
-  const { data, isLoading, isError, refetch } = useTemplatesQuery(deviceId);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch,
+
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useTemplatesQuery(deviceId, true, debouncedSearch.trim());
 
   const sendable = useMemo(
     () => (data?.templates ?? []).filter(({ canSend }) => canSend),
@@ -42,6 +52,11 @@ export function useTemplatePickerListController({
     isLoading,
     isError,
     refetch,
+    debouncedSearch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
     search,
     setSearch,
     sendable,

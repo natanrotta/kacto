@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import type { HomeQuery } from "@modules/account/application/dto/home.dto";
 import { GetHomeUseCase } from "@modules/account/application/use-case/get-home.use-case";
 import { Request, Response } from "express";
@@ -53,8 +54,9 @@ export class AccountController {
 
   async listApiTokens(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListApiTokensUseCase);
-    const data = await useCase.execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    return cursorList(req, res, (query) =>
+      useCase.execute(req.auth.accountId, query),
+    );
   }
 
   /** The only response that ever carries the clear token. */

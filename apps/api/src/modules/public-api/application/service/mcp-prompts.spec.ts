@@ -1,5 +1,5 @@
 import { MCP_PROMPT_TOOLS, MCP_PROMPTS } from "./mcp-prompts";
-import { REPORTS_TOOLS } from "./reports-tools.service";
+import { REPORTS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const textOf = (name: string, args?: Record<string, unknown>): string => {
   const { messages } = MCP_PROMPTS.find((prompt) => prompt.name === name)!.get(

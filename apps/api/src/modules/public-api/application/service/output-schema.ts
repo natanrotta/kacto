@@ -3,6 +3,7 @@ export interface Output<T> {
   readonly schema: Record<string, unknown>;
   /** The key may be absent. */
   readonly isOptional?: true;
+  readonly cursorPage?: true;
   /** Only for the compiler. */
   readonly is?: T;
 }
@@ -82,6 +83,17 @@ export const answerSchema = (
     properties: {
       notice: { type: "string" },
       data: output.schema,
+      ...(output.cursorPage && {
+        meta: {
+          type: "object",
+          properties: {
+            mode: { const: "cursor" },
+            limit: { type: "integer" },
+            nextCursor: { type: ["string", "null"] },
+          },
+          required: ["mode", "limit", "nextCursor"],
+        },
+      }),
       ...(output === writeOutput && receipt),
     },
     required:

@@ -5,6 +5,14 @@ import {
   type InstagramReplyDTO,
 } from "@pingo/shared-types";
 
+import {
+  cursorScope,
+  scopedCursor,
+  encodeCursor,
+} from "@shared/util/page-cursor";
+export const replyCursor = (deviceId: string, interactionId: string) =>
+  scopedCursor(cursorScope("instagram-replies", deviceId, interactionId));
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface InstagramReplyProps {
@@ -31,6 +39,8 @@ export interface InstagramInteractionProps {
   isOurs: boolean;
   occurredAt: Date;
   replies: InstagramReplyProps[];
+  moreReplies?: boolean;
+  privateSent?: boolean;
   /** Its message, and the chat it is in. */
   messageId: string | null;
   chatId: string | null;
@@ -91,12 +101,14 @@ export class InstagramInteraction {
     ) {
       return false;
     }
+    if (this.props.privateSent) return false;
     return !this.props.replies.some(
       (reply) => reply.kind === "PRIVATE" && reply.status !== "FAILED",
     );
   }
 
   public toJSON(now: Date): InstagramInteractionDTO {
+    const last = this.props.replies.at(-1);
     return {
       id: this.id,
       deviceId: this.deviceId,
@@ -110,6 +122,12 @@ export class InstagramInteraction {
       occurredAt: this.occurredAt.toISOString(),
       canReplyInPublic: this.canReplyInPublic,
       canReplyInPrivate: this.canReplyInPrivate(now),
+      ...(this.props.moreReplies &&
+        last && {
+          repliesNextCursor: replyCursor(this.deviceId, this.id).encode(
+            encodeCursor({ id: last.id, at: last.createdAt }),
+          ),
+        }),
       replies: this.props.replies.map((reply) => ({
         id: reply.id,
         kind: reply.kind,

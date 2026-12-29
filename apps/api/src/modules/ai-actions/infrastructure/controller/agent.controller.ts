@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -20,10 +21,11 @@ import {
 /** The agents of the account (Ações da IA › Agentes). */
 export class AgentController {
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListAgentsUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    return cursorList(
+      req,
+      res,
+      container.resolve(ListAgentsUseCase).reader(req.auth.accountId),
+    );
   }
 
   async create(req: Request, res: Response): Promise<Response> {

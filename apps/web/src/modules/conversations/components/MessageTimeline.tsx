@@ -9,8 +9,6 @@ import { useMessageTimelineController } from "@/modules/conversations/hooks/useM
 import type { MessageTimelineProps } from "@/modules/conversations/hooks/useMessageTimelineController";
 export type { MessageTimelineHandle } from "@/modules/conversations/hooks/useMessageTimelineController";
 
-/** A guess for the lines not measured yet; each one is measured once drawn. */
-const ESTIMATED_ROW_PX = 56;
 /** How far past the screen lines are drawn, so a fast scroll finds them. */
 const OVERSCAN = { top: 600, bottom: 400 };
 
@@ -99,6 +97,7 @@ export function MessageTimeline(props: MessageTimelineProps) {
     unseen,
     handleAtBottom,
     goToEnd,
+    scrollerRef,
     handleStartReached,
   } = useMessageTimelineController(props);
 
@@ -116,13 +115,13 @@ export function MessageTimeline(props: MessageTimelineProps) {
         }}
       >
         <Virtuoso<TimelineEntry, EdgeContext>
+          scrollerRef={scrollerRef}
           ref={virtuoso}
           style={{ height: "100%" }}
           data={entries}
           firstItemIndex={firstIndex}
           initialTopMostItemIndex={{ index: "LAST", align: "end" }}
           computeItemKey={(_, entry) => entry.key}
-          defaultItemHeight={ESTIMATED_ROW_PX}
           increaseViewportBy={OVERSCAN}
           alignToBottom
           followOutput={(atBottom) => (atBottom ? "auto" : false)}

@@ -47,14 +47,29 @@ export class RefreshDeviceProfileUseCase {
   async execute({
     deviceId,
     replaceAvatarBefore,
+    requestedAt,
   }: DeviceProfileWork): Promise<void> {
     const device = await this.devicesRepository.findByIdInternal(deviceId);
     if (!device) return;
+    const expected = device.profile.requestedAt;
+    // null marks a reconnect. Older deployments omitted this property.
+    if (
+      requestedAt !== undefined &&
+      (expected?.getTime() ?? null) !== requestedAt
+    )
+      return;
+    if (
+      requestedAt === undefined &&
+      expected &&
+      replaceAvatarBefore !== undefined &&
+      replaceAvatarBefore !== expected.getTime()
+    )
+      return;
     const source = this.sources.find(({ type }) => type === device.type);
     const fetched = source ? await source.fetchProfile(device) : null;
     const now = new Date();
     if (!fetched) {
-      await this.profiles.saveInternal(deviceId, null, now);
+      await this.profiles.saveInternal(deviceId, null, now, expected);
       return;
     }
 
@@ -93,6 +108,7 @@ export class RefreshDeviceProfileUseCase {
         ...(avatarKey && uploadedAt && { replaceUploadedAt: uploadedAt }),
       },
       now,
+      expected,
     );
     // The device went away, or the user uploaded a photo meanwhile: this one
     // has no row to be found by.

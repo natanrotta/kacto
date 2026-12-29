@@ -4,7 +4,7 @@ import {
   type ChangeOrigin,
   inBatch,
 } from "@modules/activity/domain/value-object/actor";
-import { releaseChats, releaseDeals } from "./release-work";
+import { RELEASE_BATCH, releaseChats, releaseDeals } from "./release-work";
 import { tellScheduledMessages } from "./scheduled-message-events";
 
 // Keep the seat until the assignment commits. Removal waits, then unassigns
@@ -45,36 +45,43 @@ export const lockAssignee = (
 
 export async function releaseMemberWork(
   tx: Prisma.TransactionClient,
-  account_id: string,
+  accounts: string | string[],
   user_id: string,
   origin: ChangeOrigin,
 ) {
   const holder = { type: "user", userId: user_id } as const;
-  const batch = inBatch(origin);
-  await releaseChats(tx, account_id, holder, batch);
-  await releaseDeals(tx, account_id, holder, batch, { status: "OPEN" });
+  const ids = Array.isArray(accounts) ? accounts : [accounts];
+  if (!ids.length) return;
+  const account_id = { in: ids };
+  const batch = new Map(ids.map((id) => [id, inBatch(origin)]));
+  await releaseChats(tx, ids, holder, batch);
+  await releaseDeals(tx, ids, holder, batch, { status: "OPEN" });
   await tx.account_invite.updateMany({
     where: { account_id, invited_by: user_id, status: "PENDING" },
     data: { status: "REVOKED" },
   });
   const reason = "MEMBERSHIP_REVOKED";
-  const unsent = await tx.scheduled_message.updateManyAndReturn({
-    where: {
-      account_id,
-      created_by_user_id: user_id,
-      status: "SCHEDULED",
-      claimed_at: null,
-    },
-    data: { status: "FAILED", error: reason },
-    select: { id: true },
-  });
-  await tellScheduledMessages(
-    tx,
-    account_id,
-    unsent.map(({ id }) => id),
-    { type: "scheduled_message.failed", reason },
-    batch,
-  );
+  for (;;) {
+    const unsent = await tx.scheduled_message.updateManyAndReturn({
+      limit: RELEASE_BATCH,
+      where: {
+        account_id,
+        created_by_user_id: user_id,
+        status: "SCHEDULED",
+        claimed_at: null,
+      },
+      data: { status: "FAILED", error: reason },
+      select: { id: true },
+    });
+    await tellScheduledMessages(
+      tx,
+      ids,
+      unsent.map(({ id }) => id),
+      { type: "scheduled_message.failed", reason },
+      batch,
+    );
+    if (unsent.length < RELEASE_BATCH) break;
+  }
   const scope = { account_id, user_id };
   await tx.oauth_code.deleteMany({ where: scope });
   await tx.oauth_grant.updateMany({

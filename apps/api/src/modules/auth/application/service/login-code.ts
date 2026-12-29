@@ -44,25 +44,27 @@ export class LoginCode {
       throw new BadRequestError("Confirm your email first");
     const challengeId = previous ?? randomUUID();
     const pin = String(randomInt(1000000)).padStart(6, "0");
-    const expiresAt = await this.store.issue(
-      { userId: user.id, version: user.tokenVersion },
-      challengeId,
-      this.hash(challengeId, pin),
-      !!previous,
-    );
+    const hash = this.hash(challengeId, pin);
     const subject =
       labels[user.language as keyof typeof labels] ?? labels["pt-BR"];
     const text = subject + " · " + pin;
-    try {
-      await this.mail.send({
-        to: user.email,
-        subject,
-        text,
-        html: "<p>" + text + "</p>",
-      });
-    } catch (error) {
-      await this.store.deliveryFailed(challengeId, this.hash(challengeId, pin));
-      throw error;
+    const mail = { to: user.email, subject, text, html: "<p>" + text + "</p>" };
+    const intent = this.mail.deferred?.prepare(mail, user.tokenVersion, hash);
+    const expiresAt = await this.store.issue(
+      { userId: user.id, version: user.tokenVersion },
+      challengeId,
+      hash,
+      !!previous,
+      ...(intent ? [intent] : []),
+    );
+    if (intent) await this.mail.deferred!.wake(intent);
+    else {
+      try {
+        await this.mail.send(mail);
+      } catch (error) {
+        await this.store.deliveryFailed(challengeId, hash);
+        throw error;
+      }
     }
     return {
       challengeId,

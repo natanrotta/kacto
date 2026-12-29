@@ -30,12 +30,15 @@ describe("PublicAgentsController", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("lists the agents of the token's account", async () => {
-    execute.mockResolvedValue([{ key: "sdr-bot" }]);
+    execute.mockResolvedValue({
+      items: [{ key: "sdr-bot" }],
+      meta: { nextCursor: null },
+    });
     const { req, res, json } = reqRes();
 
     await controller.list(req, res);
 
-    expect(execute).toHaveBeenCalledWith("acc-1");
+    expect(execute).toHaveBeenCalledWith("acc-1", {});
     expect(json).toHaveBeenCalledWith({ ok: true, data: [{ key: "sdr-bot" }] });
   });
 

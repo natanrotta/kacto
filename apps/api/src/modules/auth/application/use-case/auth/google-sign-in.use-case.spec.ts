@@ -1,3 +1,4 @@
+import { GoogleIdentityAdapter } from "@integrations/google/google-identity";
 import { GoogleSignInUseCase } from "./google-sign-in.use-case";
 import { mockUserRepository, mockJwtProvider } from "@test/mocks";
 import { makeUser } from "@test/factories";
@@ -33,7 +34,7 @@ describe("GoogleSignInUseCase", () => {
       userRepository,
       jwtProvider,
       builder,
-      "test-google-client-id",
+      new GoogleIdentityAdapter("test-google-client-id"),
     );
     jwtProvider.generateTokenPair.mockReturnValue(tokenPair);
   });

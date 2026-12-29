@@ -1,3 +1,4 @@
+import type { AssigneeWindow } from "@shared/util/assignee-page";
 import type { DeviceType, UserAvatarRef } from "@pingo/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import {
@@ -294,7 +295,8 @@ export class InMemoryConversationsRepository implements IConversationsRepository
 
   async listInboxAssignees(
     accountId: string,
-    deviceIds?: string[],
+    deviceIds: string[] | undefined = undefined,
+    win: AssigneeWindow = { take: 21 },
   ): Promise<ChatAssignee[]> {
     const owners = new Map<string, ChatAssignee>();
     for (const chat of this.chats) {
@@ -308,7 +310,25 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         owners.set(chat.assignee.type + chat.assignee.id, chat.assignee);
       }
     }
-    return [...owners.values()];
+    const compare = (
+      a: ChatAssignee,
+      b: Pick<ChatAssignee, "type" | "name" | "id">,
+    ) =>
+      a.type !== b.type
+        ? a.type === "user"
+          ? -1
+          : 1
+        : a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+    return [...owners.values()]
+      .filter(
+        (row) =>
+          (!win.kind || row.type === win.kind) &&
+          (!win.id || row.id === win.id) &&
+          (!win.after ||
+            compare(row, { ...win.after, name: win.after.label }) > 0),
+      )
+      .sort(compare)
+      .slice(0, win.take);
   }
 
   async listInbox(
@@ -824,7 +844,15 @@ export class InMemoryConversationsRepository implements IConversationsRepository
 
   async responseTimes(
     accountId: string,
-    { from, to, deviceId, types, targetSeconds, assignee }: ResponseTimeQuery,
+    {
+      from,
+      to,
+      deviceId,
+      types,
+      targetSeconds,
+      assignee,
+      detailIds,
+    }: ResponseTimeQuery,
   ): Promise<ResponseTimes> {
     const waits = new Map<string, (number | null)[]>();
     const open = new Map<
@@ -861,6 +889,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     return {
       total: statsOf([...waits.values()].flat(), targetSeconds),
       byDevice: [...waits]
+        .filter(([id]) => !detailIds || detailIds.includes(id))
         .sort(([a], [b]) => (a < b ? -1 : 1))
         .map(([id, list]) => ({
           deviceId: id,
@@ -909,7 +938,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
 
   async dailyActivity(
     accountId: string,
-    { from, to, timeZone, deviceId, types }: DailyActivityQuery,
+    { from, to, timeZone, deviceId, types, detailIds }: DailyActivityQuery,
   ): Promise<DailyActivity[]> {
     // `en-CA` writes a date as YYYY-MM-DD.
     const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone });
@@ -917,6 +946,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     for (const { message, chat } of this.reported(accountId, deviceId)) {
       if (types && !types.includes(chat.type)) continue;
       if (message.sentAt < from || message.sentAt >= to) continue;
+      if (detailIds && !detailIds.includes(message.deviceId)) continue;
       const day = dayOf.format(message.sentAt);
       const key = `${day} ${message.deviceId}`;
       const row = days.get(key) ?? {

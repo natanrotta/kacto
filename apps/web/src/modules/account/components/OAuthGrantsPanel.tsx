@@ -137,7 +137,7 @@ export function OAuthGrantsPanel() {
         <DelayedSkeleton>
           <TableSkeleton rows={3} columns={3} hasAvatar={false} />
         </DelayedSkeleton>
-      ) : grantsQuery.isError ? (
+      ) : grantsQuery.isError && !grantsQuery.data ? (
         <Flex p="4">
           <Notice tone="error" title={t("oauthGrant.error.title")}>
             {t("oauthGrant.error.description")}
@@ -161,6 +161,18 @@ export function OAuthGrantsPanel() {
         />
       )}
 
+      {grantsQuery.hasNextPage && (
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={grantsQuery.isFetchingNextPage}
+          onClick={() => void grantsQuery.fetchNextPage()}
+        >
+          {grantsQuery.isFetchNextPageError
+            ? t("common:actions.retry")
+            : t("common:searchSelect.loadMore")}
+        </Button>
+      )}
       <ConfirmDialog
         isOpen={revoking !== null}
         onClose={closeRevoke}

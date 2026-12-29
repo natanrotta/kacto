@@ -1,3 +1,17 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
+import { scopedCursor, cursorScope } from "@shared/util/page-cursor";
+import type { ListAccountTemplatesQuery } from "../../dto/template.dto";
+import type {
+  AccountTemplateFilter,
+  TemplateFacets,
+} from "../../../domain/repository/message-templates-repository.interface";
+const statuses = {
+  approved: ["APPROVED"],
+  pending: ["PENDING", "IN_APPEAL"],
+  rejected: ["REJECTED"],
+  paused: ["PAUSED", "DISABLED", "LIMIT_EXCEEDED"],
+};
+import { position, encodePosition } from "./template-position";
 import { inject, injectable } from "tsyringe";
 import {
   ACCOUNT_TEMPLATES_LIMIT,
@@ -10,9 +24,14 @@ import type {
   IOfficialAccountsRepository,
   OfficialAccountSummary,
 } from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
-import { summarizeSyncs } from "@modules/whatsapp-official/domain/value-object/template-sync-summary";
-import { NotFoundError } from "@shared/error";
-import { ErrorCodes } from "@shared/error/error-codes";
+import type { IJobStatus } from "@shared/provider";
+import { TEMPLATE_QUEUE } from "../../service/template-import.service";
+import {
+  pendingSync,
+  summarizeSyncs,
+} from "@modules/whatsapp-official/domain/value-object/template-sync-summary";
+import { officialAccountPages } from "./official-account-pages";
+import type { TemplateSyncDTO } from "@pingo/shared-types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,35 +45,160 @@ export class ListAccountTemplatesUseCase {
     private readonly accounts: IOfficialAccountsRepository,
     @inject(DI_TOKENS.MessageTemplatesRepository)
     private readonly templates: IMessageTemplatesRepository,
+    @inject(DI_TOKENS.JobQueue) private readonly jobs: IJobStatus,
   ) {}
+
+  async find(accountId: string, deviceId: string, id: string) {
+    for await (const accounts of officialAccountPages(
+      this.accounts,
+      accountId,
+      deviceId,
+    )) {
+      return (
+        await this.templates.find(accounts[0]!.officialAccountId, id)
+      )?.toJSON();
+    }
+    return undefined;
+  }
+
+  async page(
+    accountId: string,
+    deviceId: string | null,
+    {
+      limit = PAGE_SIZE,
+      cursor,
+      search,
+      status,
+      language,
+      category,
+    }: Partial<ListAccountTemplatesQuery> = {},
+    dashboard = false,
+  ) {
+    const scope = scopedCursor(
+      cursorScope(
+        "official-account-templates",
+        accountId,
+        deviceId,
+        search,
+        status,
+        language,
+        category,
+      ),
+    );
+    const after = cursor ? position(scope.decode(cursor)) : undefined;
+    const {
+      templates: items,
+      sync,
+      truncated,
+      facets,
+    } = await this.execute(
+      accountId,
+      deviceId,
+      new Date(),
+      limit,
+      after,
+      search || status || language || category
+        ? {
+            search,
+            category,
+            language,
+            ...(status && { statuses: statuses[status] }),
+          }
+        : undefined,
+      dashboard && !cursor,
+    );
+    const last = items.at(-1);
+    return {
+      items,
+      ...(facets && { facets }),
+      sync,
+      meta: {
+        mode: "cursor" as const,
+        limit,
+        nextCursor:
+          truncated && last ? scope.encode(encodePosition(last)) : null,
+      },
+    };
+  }
 
   async execute(
     accountId: string,
     deviceId: string | null,
     now = new Date(),
-  ): Promise<AccountTemplatesDTO> {
-    const wabas = await this.inView(accountId, deviceId);
-    if (wabas.length === 0) {
-      return { templates: [], truncated: false, sync: null };
+    limit = ACCOUNT_TEMPLATES_LIMIT,
+    after?: [string, string, string],
+    filters?: AccountTemplateFilter,
+    includeFacets = false,
+  ): Promise<
+    AccountTemplatesDTO & {
+      facets?: TemplateFacets & { wabaId: string | null };
     }
-
-    const scope = deviceId === null ? null : wabas[0]!.officialAccountId;
+  > {
+    let facets: TemplateFacets | undefined;
+    let only: string | null | undefined;
     const since = new Date(now.getTime() - TEMPLATE_SENDS_DAYS * DAY_MS);
-    // One more than shown says whether there are more.
-    const [found, sends, syncs] = await Promise.all([
-      this.templates.listByAccount(
-        accountId,
-        scope,
-        ACCOUNT_TEMPLATES_LIMIT + 1,
-      ),
-      this.templates.countSends(accountId, since, deviceId),
-      this.templates.lastSyncs(wabas.map((waba) => waba.officialAccountId)),
-    ]);
-
-    const truncated = found.length > ACCOUNT_TEMPLATES_LIMIT;
-    const templates = found.slice(0, ACCOUNT_TEMPLATES_LIMIT);
-    const byId = new Map(wabas.map((waba) => [waba.officialAccountId, waba]));
+    const byId = new Map<string, OfficialAccountSummary>();
+    let found:
+      | Awaited<ReturnType<IMessageTemplatesRepository["listByAccount"]>>
+      | undefined;
+    let wanted = new Set<string>();
+    let sync: TemplateSyncDTO | null = null;
+    let missing = false;
+    let pending: Date | null = null;
+    for await (const wabas of officialAccountPages(
+      this.accounts,
+      accountId,
+      deviceId,
+    )) {
+      const scope = deviceId === null ? null : wabas[0]!.officialAccountId;
+      const ids = wabas.map((waba) => waba.officialAccountId);
+      // Read pending work before the final state so that a job completing
+      // during this request cannot leave the client with a stale success.
+      pending ??= await this.jobs.oldestPending(TEMPLATE_QUEUE, ids);
+      for (const account of wabas)
+        only = only === undefined ? account.wabaId : null;
+      const [page, syncs, summary] = await Promise.all([
+        found ??
+          (filters || after
+            ? this.templates.listByAccount(
+                accountId,
+                scope,
+                limit + 1,
+                after,
+                filters,
+              )
+            : this.templates.listByAccount(accountId, scope, limit + 1)),
+        pending
+          ? new Map<string, TemplateSyncDTO>()
+          : this.templates.lastSyncs(ids),
+        includeFacets && !found
+          ? this.templates.facets(accountId, scope)
+          : undefined,
+      ]);
+      facets ??= summary;
+      if (!found) {
+        found = page;
+        wanted = new Set(page.map((item) => item.officialAccountId));
+      }
+      for (const waba of wabas)
+        if (wanted.has(waba.officialAccountId))
+          byId.set(waba.officialAccountId, waba);
+      if (syncs.size < wabas.length) missing = true;
+      sync = summarizeSyncs([...(sync ? [sync] : []), ...syncs.values()]);
+    }
+    if (!found) return { templates: [], truncated: false, sync: null };
+    const truncated = found.length > limit;
+    const templates = found.slice(0, limit);
+    const sends = templates.length
+      ? await this.templates.countSends(
+          accountId,
+          since,
+          deviceId,
+          templates.map((template) => template.id),
+        )
+      : new Map<string, number>();
     return {
+      ...(facets && { facets: { ...facets, wabaId: only ?? null } }),
       templates: templates.flatMap((template) => {
         const waba = byId.get(template.officialAccountId);
         if (!waba) return [];
@@ -69,22 +213,11 @@ export class ListAccountTemplatesUseCase {
         ];
       }),
       truncated,
-      sync: summarizeSyncs([...syncs.values()], wabas.length),
+      sync: pending
+        ? pendingSync(pending)
+        : missing && sync?.status !== "FAILED"
+          ? null
+          : sync,
     };
-  }
-
-  private async inView(
-    accountId: string,
-    deviceId: string | null,
-  ): Promise<OfficialAccountSummary[]> {
-    const wabas = await this.accounts.listAccounts(accountId);
-    if (deviceId === null) return wabas;
-    const waba = wabas.find((one) => one.deviceIds.includes(deviceId));
-    if (waba) return [waba];
-    throw new NotFoundError(
-      "Device not found",
-      undefined,
-      ErrorCodes.DEVICE_NOT_FOUND,
-    );
   }
 }

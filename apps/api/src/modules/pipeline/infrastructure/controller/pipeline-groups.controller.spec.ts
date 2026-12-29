@@ -32,9 +32,13 @@ describe("PipelineGroupsController", () => {
 
   it("list → 200 for the session's account", async () => {
     const { req, res, json } = mockReqRes();
+    mockExecute.mockResolvedValueOnce({
+      items: [{ id: "p1" }],
+      meta: { nextCursor: null },
+    });
     await controller.list(req, res);
     expect(mockExecute.mock.calls[0]?.[0]).toBe("acc-1");
-    expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "p1" } });
+    expect(json).toHaveBeenCalledWith({ ok: true, data: [{ id: "p1" }] });
   });
 
   it("create → 201, always for the session's account", async () => {

@@ -10,7 +10,7 @@ import {
   type ModelContents,
   pipelinePart,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { matchPart } from "@modules/marketplace/util/match-part";
+import { matchPart, matchingParts } from "@modules/marketplace/util/match-part";
 import { CreatePipelineUseCase } from "@modules/pipeline/application/use-case/pipelines";
 import { Pipeline } from "@modules/pipeline/domain/entity/pipeline.entity";
 import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
@@ -91,7 +91,13 @@ export class PipelinePartsService {
     chosen?: string,
   ) {
     if (pipelines.length === 0) return [];
-    const existing = await this.pipelines.listNames(accountId);
+    const existing = await matchingParts(
+      (after) => this.pipelines.listNames(accountId, after),
+      pipelines,
+      previous,
+      "pipeline",
+      chosen,
+    );
     return pipelines.map((pipeline) => {
       const found = matchPart(
         existing,

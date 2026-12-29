@@ -7,7 +7,7 @@ import {
   dataOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { MCP_TOOLS } from "../service/mcp-catalog";
+import { MCP_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock("tsyringe", async (original) => ({

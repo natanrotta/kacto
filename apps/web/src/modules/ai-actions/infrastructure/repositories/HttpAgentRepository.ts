@@ -1,4 +1,6 @@
 import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { collection } from "@/core/http/collection";
+import { pageHeaders } from "@/core/http/page";
 import type { OperationInput } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
@@ -18,10 +20,13 @@ export class HttpAgentRepository implements AgentRepository {
     return httpClient.post<
       never,
       Awaited<ReturnType<AgentRepository["operation"]>>
-    >("/ai/operation", input, { signal });
+    >("/ai/operation", input, {
+      signal,
+      ...(input.action === "get" && { headers: pageHeaders }),
+    });
   }
   list(signal?: AbortSignal): Promise<Agent[]> {
-    return httpClient.get<never, Agent[]>("/ai/agents", { signal });
+    return collection<Agent>("/ai/agents", signal);
   }
 
   create(input: CreateAgentInput): Promise<SavedAgent> {

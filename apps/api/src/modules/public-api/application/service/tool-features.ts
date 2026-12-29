@@ -45,7 +45,10 @@ allow(
 );
 allow(["PIPELINE", "CONTACTS"], "reports_conversion contacts_deals");
 allow(["TEMPLATES"], "templates_sync templates_list");
-allow(["INSTAGRAM_INTERACTIONS"], "instagram_interactions instagram_reply");
+allow(
+  ["INSTAGRAM_INTERACTIONS"],
+  "instagram_interactions instagram_replies instagram_reply",
+);
 allow(
   inbox,
   "chats_dismiss chats_handoff chats_mark_read chats_start chats_get chats_waiting messages_delete messages_send media_download updates_get",

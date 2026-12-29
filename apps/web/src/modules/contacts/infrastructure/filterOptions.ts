@@ -1,5 +1,5 @@
 import { httpClient } from "@/core/http/httpClient";
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorCollection } from "@pingo/shared-types";
 import type { CampaignOption } from "@/modules/contacts/domain/entities/Contact";
 
 export type CampaignCursor = { at: string; id: string };
@@ -16,10 +16,9 @@ export const filterOptions = {
       | { search?: string; cursor?: CampaignCursor; limit: number },
     signal: AbortSignal,
   ) {
-    return httpClient.post<unknown, CursorPage<CampaignOption, CampaignCursor>>(
-      "/email-marketing/campaigns/options",
-      input,
-      { signal },
-    );
+    return httpClient.post<
+      unknown,
+      CursorCollection<CampaignOption, CampaignCursor>
+    >("/email-marketing/campaigns/options", input, { signal });
   },
 };

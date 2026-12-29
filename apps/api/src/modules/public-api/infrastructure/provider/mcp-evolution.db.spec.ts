@@ -1,3 +1,4 @@
+import { contextReaders } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { recordRouting } from "@core/database/reserve-operation";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import { randomUUID } from "node:crypto";
@@ -10,7 +11,14 @@ import { fakeContentCipher, mockLoggerProvider } from "@test/mocks";
 import { InMemoryCacheProvider } from "@test/mocks/in-memory-cache.provider";
 import { PrismaRecordCustomFieldsRepository } from "@modules/custom-fields/infrastructure/repository/prisma-record-custom-fields.repository";
 import { PrismaAgentsRepository } from "@modules/ai-actions/infrastructure/repository/prisma-agents.repository";
-import { operationRequest } from "@modules/ai-actions/infrastructure/repository/operation.repository";
+import { ManageOperationUseCase } from "@modules/ai-actions/application/use-case/operations/manage-operation.use-case";
+import { PrismaOperationRepository } from "@modules/ai-actions/infrastructure/repository/operation.repository";
+const manageOperation = new ManageOperationUseCase(
+  new PrismaOperationRepository(),
+  new PrismaAgentsRepository(),
+);
+const operationRequest = manageOperation.execute.bind(manageOperation);
+
 import {
   CreateAgentUseCase,
   UpdateAgentUseCase,
@@ -18,7 +26,7 @@ import {
 import { AgentStatsService } from "@modules/ai-actions/application/service/agent-stats.service";
 import { CancelAgentRequestsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { setupAgents } from "@modules/ai-actions/test/agents-harness";
-import { MCP_TOOLS } from "../../application/service/mcp-catalog";
+import { MCP_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 import { ContextService } from "../../application/service/context.service";
 import { PrismaContextSource } from "./prisma-context-source";
 import {
@@ -111,6 +119,7 @@ describe.skipIf(noTestDatabase)("MCP work and management on PostgreSQL", () => {
       },
       agent,
     };
+    container.registerInstance(ManageOperationUseCase, manageOperation);
     container.registerInstance(
       ContextService,
       new ContextService(
@@ -118,6 +127,7 @@ describe.skipIf(noTestDatabase)("MCP work and management on PostgreSQL", () => {
         new InMemoryCacheProvider(),
         new PrismaRecordCustomFieldsRepository(),
         { execute: vi.fn().mockResolvedValue({ messages: [] }) },
+        contextReaders,
       ),
     );
   });

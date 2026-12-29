@@ -1,3 +1,4 @@
+import { RECOVERY_BATCH, recoverPages } from "@shared/util/recovery";
 import { TooManyRequestsError } from "@shared/error";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -81,6 +82,10 @@ export async function startContactImportJobs(
           ),
       ),
   );
-  const processing = await imports.processingInternal();
-  for (const { accountId, id } of processing) await queue.run(accountId, id);
+  await recoverPages<{ accountId: string; id: string }>(
+    RECOVERY_BATCH,
+    (after) => imports.processingInternal(after?.id),
+    ({ accountId, id }) => queue.run(accountId, id),
+    1,
+  );
 }

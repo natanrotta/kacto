@@ -19,17 +19,23 @@ describe("ListInstagramInteractionsUseCase", () => {
   it("lists every Instagram device of the account, and no other", async () => {
     const { sut, interactions } = setup();
     await sut.execute("account-1", { limit: 10 });
-    expect(interactions.list).toHaveBeenCalledWith(["ig-1", "ig-2"], {
-      kind: undefined,
-      before: undefined,
-      limit: 11,
-    });
+    expect(interactions.list).toHaveBeenCalledWith(
+      { accountId: "account-1", allowed: undefined },
+      {
+        kind: undefined,
+        before: undefined,
+        limit: 11,
+      },
+    );
   });
 
   it("only the devices a token reaches", async () => {
     const { sut, interactions } = setup();
-    await sut.execute("account-1", { limit: 10 }, (id) => id === "ig-2");
-    expect(interactions.list).toHaveBeenCalledWith(["ig-2"], expect.anything());
+    await sut.execute("account-1", { limit: 10 }, ["ig-2"]);
+    expect(interactions.list).toHaveBeenCalledWith(
+      { accountId: "account-1", allowed: ["ig-2"] },
+      expect.anything(),
+    );
   });
 
   it("pages by the last one shown", async () => {
@@ -72,7 +78,7 @@ describe("ListInstagramInteractionsUseCase", () => {
       sut.execute("account-1", { deviceId: "official-1", limit: 10 }),
     ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_TYPE_MISMATCH });
     await expect(
-      sut.execute("account-1", { deviceId: "ig-1", limit: 10 }, () => false),
+      sut.execute("account-1", { deviceId: "ig-1", limit: 10 }, []),
     ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
   });
 

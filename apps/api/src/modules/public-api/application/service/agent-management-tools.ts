@@ -83,6 +83,7 @@ async function manager(
   const { options } = (await operation({
     action: "get",
     projection: "options",
+    reach: input.reach,
     includeTraces: false,
   })) as OperationView;
   if (input.responseWebhookUrl && !input.responseWebhookReceiverSecret)

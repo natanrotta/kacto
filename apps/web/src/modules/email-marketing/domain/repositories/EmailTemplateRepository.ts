@@ -1,3 +1,4 @@
+import type { CursorPage, EmailTemplateSummaryDTO } from "@pingo/shared-types";
 import type {
   CreateEmailTemplateInput,
   EmailTemplate,
@@ -7,7 +8,10 @@ import type {
 
 export interface EmailTemplateRepository {
   /** The most recently edited first. */
-  list(signal?: AbortSignal): Promise<EmailTemplate[]>;
+  list(
+    signal?: AbortSignal,
+    query?: { cursor?: string; search?: string },
+  ): Promise<CursorPage<EmailTemplateSummaryDTO> | EmailTemplateSummaryDTO[]>;
   getById(id: string, signal?: AbortSignal): Promise<EmailTemplate>;
   create(input: CreateEmailTemplateInput): Promise<EmailTemplate>;
   update(id: string, input: UpdateEmailTemplateInput): Promise<EmailTemplate>;

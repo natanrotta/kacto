@@ -21,6 +21,29 @@ describe("GetAiActionUseCase", () => {
     ).rejects.toMatchObject({ code: ErrorCodes.AI_ACTION_NOT_FOUND });
   });
 
+  it("continues the history with the same scope after deleting its anchor", async () => {
+    const { run, get, actions } = setupActions();
+    const { actionId } = await run.execute(agentCall());
+    for (let n = 0; n < 22; n++)
+      await actions.addEvent(ACCOUNT, actionId, "requested");
+    const first = await get.execute({ accountId: ACCOUNT, actionId });
+    expect(first.events).toHaveLength(20);
+    const cursor = first.eventsNextCursor!;
+    const events = actions.events.get(actionId)!;
+    actions.events.set(
+      actionId,
+      events.filter((e) => e.id !== first.events.at(-1)!.id),
+    );
+    const rest = await get.events(ACCOUNT, actionId, { cursor });
+    expect(rest.items.map((e) => e.id)).toEqual(
+      events.slice(20).map((e) => e.id),
+    );
+    expect(rest.meta.nextCursor).toBeNull();
+    await expect(
+      get.events("other", actionId, { cursor }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    expect((await get.events("other", actionId, {})).items).toEqual([]);
+  });
   it("answers not found for another account", async () => {
     const { run, get } = setupActions();
     const { actionId } = await run.execute(agentCall());
