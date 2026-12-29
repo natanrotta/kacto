@@ -1,4 +1,5 @@
 import { test, expect } from "../../fixtures/auth.fixture";
+import { waitForSettledUi } from "../../fixtures/visual";
 
 test("previews and configures a pipeline before installing it on the account", async ({
   page,
@@ -99,6 +100,7 @@ test("keeps the banner and filters still when browsing the grid", async ({
   const grid = page.getByTestId("marketplace-list");
   const modules = page.getByRole("tablist", { name: "Módulos" });
   await expect(carousel).toBeVisible();
+  await waitForSettledUi(page);
   const bannerBox = await carousel.boundingBox();
   const moduleBox = await modules.boundingBox();
   const images = new Set<string>();
