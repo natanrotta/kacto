@@ -82,10 +82,10 @@ export class DeviceDetailPage {
       .getByRole("button", { name: /^reconectar$|^reconnect$/i });
     this.tokenRenewedToast = page.getByText(/^token renovado|^token renewed/i);
     this.accessLostTitle = page.getByText(
-      /o kacto perdeu o acesso à meta|kacto lost its access to meta/i,
+      /o kacto crm perdeu o acesso à meta|kacto crm lost its access to meta/i,
     );
     this.instagramAccessLostTitle = page.getByText(
-      /o kacto perdeu o acesso ao instagram|kacto lost access to instagram/i,
+      /o kacto crm perdeu o acesso ao instagram|kacto crm lost access to instagram/i,
     );
 
     this.qrGatewayDisabledTitle = page.getByText(

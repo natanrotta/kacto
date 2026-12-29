@@ -293,10 +293,17 @@ function SelectExample() {
   );
 }
 
+const MultipleSelect = editable(SelectControl, {
+  label: "text",
+  placeholder: "text",
+  clearable: true,
+  isDisabled: false,
+  options: { items: { label: "text" } },
+});
 function MultipleSelectExample() {
   const [selected, setSelected] = useState(["text"]);
   return (
-    <SelectControl
+    <MultipleSelect
       label="Tipos de mensagem"
       selected={selected}
       onChange={setSelected}
