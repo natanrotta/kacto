@@ -31,7 +31,7 @@ const gitSha = () => {
 const ciSha = process.env.WORKERS_CI_COMMIT_SHA ?? "";
 
 const version = {
-  // O Cloudflare Workers injeta WORKERS_CI_COMMIT_SHA/BRANCH no build. Fallback p/
+  // A CLI injeta WORKERS_CI_COMMIT_SHA/BRANCH no build local. Fallback p/
   // git (build local) ou "unknown".
   commit: /^[0-9a-f]{40}$/.test(ciSha) ? ciSha : gitSha(),
   branch: process.env.WORKERS_CI_BRANCH || "unknown",

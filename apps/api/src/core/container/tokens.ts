@@ -143,8 +143,6 @@ export const DI_TOKENS = {
   DatabaseStatusProvider: "DatabaseStatusProvider",
   /** node_exporter scrape adapter for host metrics. */
   NodeExporterMetricsProvider: "NodeExporterMetricsProvider",
-  /** GitHub Actions adapter (CI/CD runs). */
-  CiProvider: "CiProvider",
   HashProvider: "HashProvider",
   JwtProvider: "JwtProvider",
   StorageProvider: "StorageProvider",

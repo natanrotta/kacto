@@ -5,7 +5,7 @@ The artifacts are already in the repo; what's left is the **secret/registration 
 done by the operator). Full detail: `.claude/skills/devops/reference.md` · backup: `infra/backup/README.md`.
 
 > Recommended order: **0) targets** → **A) server, Cloudflare and first deploy** → **B) database backup**. All steps
-> are safe to repeat. The GitHub runner is optional.
+> are safe to repeat.
 
 ---
 
@@ -13,7 +13,7 @@ done by the operator). Full detail: `.claude/skills/devops/reference.md` · back
 
 ```sh
 cp infra/deploy.env.example infra/deploy.env   # gitignored
-# fill: API_URL · WEB_URL · APP_HOST · GH_REPO (owner/name) · optional SITE_URL / SSH_USER / IMAGE
+# fill API_URL, WEB_URL, APP_HOST, CLOUDFLARE_ACCOUNT_ID and public Web variables
 ```
 
 The same file feeds `yarn deploy|rollback|monitor-status` and every `make` target; a variable exported in the
@@ -48,35 +48,7 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    `/etc/caddy/certs/origin.crt` on the server, and then
    `cd /opt/pingo/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
 4. **SSL/TLS → Overview:** mode **Full (strict)**.
-5. **Web:** Workers & Pages → Create application → connect the repository. It becomes a Worker that only serves the
-   static files (`wrangler.jsonc`, at the root):
-
-   | Field | Value |
-   |---|---|
-   | Project name | `pingo` (the same as `name` in `wrangler.jsonc`) |
-   | Build command | `yarn build:web` |
-   | Deploy command | `npx wrangler deploy` |
-   | Preview command | `npx wrangler preview` |
-   | Enable Preview builds | on |
-   | Protect with Cloudflare Access | off |
-   | Advanced settings › build variable `VITE_API_URL` | `https://api.<domain>/api` |
-   | Optional build variables | `VITE_GOOGLE_CLIENT_ID`, `VITE_BUGSNAG_API_KEY` |
-
-   They have to be **build** variables: Vite reads them during the build, so a change needs a new build. The production
-   branch is `main`. Node comes from `.nvmrc`, and Yarn from `packageManager` in `package.json`.
-   Branch builds use [Wrangler Previews](https://developers.cloudflare.com/workers/previews/configuration/).
-   Keep `"previews": {}` in `wrangler.jsonc` even for this static site. The assets stay at the
-   top level. Keep `workers_dev` and `preview_urls` disabled. A successful branch build
-   does not require a public URL or a change to production traffic.
-
-   The GitHub Actions job checks the preview block and runs the version upload and
-   deployment in dry-run mode. Only Cloudflare runs the actual preview. If the separate
-   **Workers Builds: pingo** check fails, open its build log using the Cloudflare
-   account that owns the Worker. Check the commit and distinguish dependency
-   installation, `yarn build:web`, and the preview command. Review the preview
-   command, the build token and the Worker name in
-   **Settings → Builds**. Keep the production deploy command on `main` only.
-   Do not change the production domain or publish a preview URL just to test the bundle.
+5. **Web**. Keep the static Worker `pingo` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
 
    Then add the custom domain in the Worker's settings: `WEB_URL`, which can be the domain itself or a subdomain such
    as `app.<domain>`. The login only works there: its cookies belong to `.<domain>`, so `*.workers.dev` cannot sign in.
@@ -93,14 +65,13 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 ### First deploy
 
 ```sh
-git checkout main && git pull
+git switch develop && git pull --ff-only
 yarn make-tag        # v1.0
 yarn deploy          # the connector goes along, because the server has none yet
 yarn monitor-status
 ```
 
-Before the domain works, only the last step of `yarn deploy` fails (the check from outside). The version is live on the
-server: `make app-status` shows it.
+Configure the custom domain before deployment. If public verification fails, check `make app-status` and retry the same version after fixing the cause.
 
 ### Upgrade from v1.12 with existing data
 
@@ -114,8 +85,8 @@ The v1.12 API depends on `deal.description`. It cannot run against the new schem
 
 ### Release notes that change how to deploy
 
-**A schema reset (the first release with the migrations `20270109000000_baseline` onward, cut with
-`SCHEMA_RESET=1 yarn make-tag`).** The migrations were squashed into a new baseline. It cannot upgrade the
+**Historical baseline (20270109000000_baseline).**
+The migrations were squashed into a new baseline. It cannot upgrade the
 databases of an older version: follow **D) The rebuild: start on empty databases** before its first `yarn deploy`.
 What changes for whoever runs or uses Pingo:
 
@@ -134,33 +105,6 @@ What changes for whoever runs or uses Pingo:
   (it was `204`); a retried `Idempotency-Key` after its upload expired (24 h) answers `MEDIA_NOT_FOUND`. The outbound
   webhooks of Instagram comments and mentions (`onComment`, `onMention`) are delivered; `onAlert` is gone (alerts stay
   in the event log, read with `get_updates`).
-
-### Optional: the GitHub runner
-
-Only for `yarn deploy:actions`. Its cutover (`deploy-api.yml`) runs on a self-hosted runner on the server.
-
-1. **Register (once):**
-   ```sh
-   make runner-setup
-   ```
-   This installs the `actions/runner` as a systemd service (user `ghrunner`), registers it on `GH_REPO` with
-   the `pingo-app` label, **and grants `ghrunner` read access to `.env.prod` and `.env.connector`** (group `ghrunner`, `chmod 640`) —
-   the cutover's `docker compose` needs to read both `env_file`s, even when only the API changes.
-2. **Verify:** runner shows "Idle" in `Settings → Actions → Runners`.
-3. **Repository variable `API_URL`** (`Settings → Secrets and variables → Actions → Variables`): the public API base,
-   e.g. `https://api.your-domain.tld`. `deploy-api.yml` reads `vars.API_URL` for the external `/api/health` check and
-   aborts in pre-flight (**PRODUCTION UNTOUCHED**) when it is unset. No secret is needed by the workflows beyond the
-   automatic `GITHUB_TOKEN` (GHCR push in `build-api.yml`, GHCR pull in `deploy-api.yml`, logged out after the job).
-> ⚠️ **The grant is LOST if one of these files is recreated** (a new file inherits `root:root 600`). If you
-> recreate `.env.prod` or `.env.connector`, re-run `make runner-setup` (or `chgrp ghrunner .env.prod && chmod 640 .env.prod`). The
-> deploy **pre-flight** detects this and aborts with **PRODUCTION UNTOUCHED** + the fix, before touching the
-> container — it never boots a container without env.
-
-> 🔒 **Accepted risk (document it):** `ghrunner` is in the `docker` group (needed for `docker compose`), which
-> is equivalent to **root on the server** — any job on the runner can read every secret in `.env.prod`, not
-> just the ones it needs. The control is keeping the deploy trigger restricted (`workflow_dispatch`, controlled
-> repo write access). Future mitigation: rootless Docker or a socket-proxy that limits the runner to
-> `pull`/`up`/`logs`.
 
 ---
 
@@ -259,9 +203,7 @@ fight each other.
 
 ## D) The rebuild: start on empty databases (once)
 
-The same steps serve every **schema reset**: a release whose migrations were squashed into a new baseline (the
-latest, `20270109000000_baseline`). Cut it with `SCHEMA_RESET=1 yarn make-tag`: the append-only check is skipped and
-its boot-smoke starts from an empty database.
+Historical procedure for the baseline only. Do not reset an existing v1.12 installation.
 
 The rebuild starts from empty databases. It cannot upgrade an older one: on it, `prisma migrate deploy` fails at once,
 the new API does not start, and your data stays as it was. Still, **do the reset before its first deploy**: see

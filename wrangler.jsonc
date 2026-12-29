@@ -1,6 +1,5 @@
 // The web on Cloudflare Workers: static files only, with no Worker code.
-// Cloudflare runs `yarn build:web` and then `npx wrangler deploy`, from the
-// repository root, on every push to `main` (infra/RUNBOOK.md › A).
+// Published manually from the approved local release by yarn deploy.
 {
   // The same as the project name in the Cloudflare dashboard.
   "name": "pingo",
@@ -8,8 +7,6 @@
   // Only the custom domain, set in the dashboard: the login does not work elsewhere.
   "workers_dev": false,
   "preview_urls": false,
-  // Required by `wrangler preview` on branches. Static assets stay at the top level.
-  "previews": {},
   "assets": {
     "directory": "./apps/web/dist",
     // Every route of the app is served by index.html. A file that exists always wins.

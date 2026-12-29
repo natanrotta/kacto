@@ -18,7 +18,7 @@ All but the connector are yarn/Turborepo workspaces.
 
 ## Requirements
 
-- Node `>= 26.13` (pinned in `.nvmrc` — run `nvm use`; CI and the image use Node 26)
+- Node `>= 26.13` (pinned in `.nvmrc` — run `nvm use`; the image uses Node 26)
 - Yarn `1.x` (Classic)
 - Docker (local Postgres + Redis)
 - Go `>= 1.27`, only to connect real numbers (`brew install go`; without it, `yarn dev` runs everything else)
@@ -82,14 +82,14 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 |---|---|
 | `yarn build` | Build API + web + shared-types (Turborepo) |
 | `yarn build:web` | Web production build + `dist/version.json` |
-| `yarn type-check` · `yarn lint` · `yarn test` | The CI gate (`.github/workflows/ci.yml`) |
+| `yarn type-check` · `yarn lint` · `yarn test` | Local checks |
 | `cd apps/connector && go test ./...` | The connector's unit tests ([the database ones](./apps/connector/README.md#tests) need one more variable) |
 | `yarn workspace @pingo/web test:e2e` | Playwright against an ephemeral stack |
 | `yarn format` | Prettier write |
 
 ### Deploy / ops
 
-`yarn make-tag` · `yarn deploy` · `yarn rollback` · `yarn monitor-status` — the guided release flow. Targets live in `infra/deploy.env` (copy `infra/deploy.env.example`). See [`DEPLOY.md`](./DEPLOY.md) and [`infra/`](./infra).
+`yarn release:check` · `yarn make-tag` · `yarn deploy` · `yarn hotfix` · `yarn rollback` · `yarn monitor-status` — the guided release flow. Targets live in `infra/deploy.env` (copy `infra/deploy.env.example`). See [`DEPLOY.md`](./DEPLOY.md) and [`infra/`](./infra).
 
 ## Architecture
 

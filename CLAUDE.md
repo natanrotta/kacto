@@ -12,7 +12,7 @@ Loaded into every Claude Code session. It applies to direct requests and to ever
   same change.
 - Task contracts (`.claude/specs/`) and roadmaps (`roadmaps/`) are **local and gitignored**: written
   when useful, never committed, never linked from code or a PR.
-- Backend unit tests are mandatory. Playwright runs when `apps/web/**` changes (CI has its own e2e job).
+- Backend unit tests are mandatory. Playwright runs when `apps/web/**` changes (also covered by the local release checks).
 
 ## 2. Repo map
 

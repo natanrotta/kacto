@@ -1,17 +1,5 @@
 # Pingo — operações de infra de produção a partir da SUA máquina.
 #
-# A interface do dia a dia são QUATRO comandos guiados (perguntam, acompanham o
-# run e verificam /api/health) — NÃO precisa deste Makefile pro fluxo normal:
-#
-#   yarn make-tag         gera a versão vX.Y (testes + boot-smoke → GHCR + git tag)
-#   yarn deploy           sobe uma versão em produção e verifica /api/health
-#   yarn rollback         reverte para uma versão anterior (guiado)
-#   yarn monitor-status   saúde dos serviços (Backend · Banco · App · Site)
-#
-# Este Makefile é a camada AVANÇADA/rara por baixo deles: plano B do deploy (sem
-# runner), preparo do servidor, SSH/logs/status dos hosts e backup.
-#
-# Requisitos:  gh (GitHub CLI autenticado: `gh auth login`) · ssh nos hosts
 # Guia enxuto: DEPLOY.md · arquitetura + runbook: .claude/skills/devops/reference.md
 
 # ── Alvos (infra/deploy.env) ───────────────────────────────────────────────────
@@ -20,7 +8,7 @@
 # variável exportada no shell > infra/deploy.env. O repo não traz host real: um
 # alvo que precisa de host falha na hora se ele não estiver definido.
 DEPLOY_ENV  ?= infra/deploy.env
-DEPLOY_VARS := API_URL WEB_URL SITE_URL APP_HOST DATA_HOST SSH_USER GH_REPO IMAGE
+DEPLOY_VARS := API_URL WEB_URL SITE_URL APP_HOST DATA_HOST SSH_USER
 
 # KEY=value do arquivo (última ocorrência), sem aspas nem comentário no fim. Só
 # aceita [A-Za-z0-9._:/@-]: os valores entram em comandos de shell/ssh, então um
@@ -31,7 +19,6 @@ ifneq ($(wildcard $(DEPLOY_ENV)),)
 $(foreach v,$(DEPLOY_VARS),$(if $(filter environment% command%,$(origin $(v))),,$(eval $(v) := $(call deploy_env_value,$(v)))))
 endif
 
-TAG       ?=
 APP_DIR   ?= /opt/pingo/app/infra/app
 SSH_USER  := $(or $(strip $(SSH_USER)),root)
 API_URL   := $(patsubst %/,%,$(strip $(API_URL)))
@@ -39,27 +26,9 @@ APP_HOST  := $(strip $(APP_HOST))
 # O banco fica no mesmo servidor, a menos que DATA_HOST diga outro.
 DATA_HOST := $(or $(strip $(DATA_HOST)),$(APP_HOST))
 WEB_URL   := $(patsubst %/,%,$(strip $(WEB_URL)))
-GH_REPO   := $(strip $(GH_REPO))
-GH_OWNER  := $(shell printf '%s' '$(firstword $(subst /, ,$(GH_REPO)))' | tr '[:upper:]' '[:lower:]')
-# Mesma imagem que o build-api.yml publica: ghcr.io/<owner>/pingo-api.
-IMAGE     := $(or $(strip $(IMAGE)),$(if $(GH_OWNER),ghcr.io/$(GH_OWNER)/pingo-api))
-CONNECTOR_IMAGE ?= $(patsubst %/pingo-api,%/pingo-connector,$(IMAGE))
-# Usuário do `docker login` = o owner do caminho da imagem.
-IMAGE_OWNER := $(word 2,$(subst /, ,$(IMAGE)))
 
 # Aborta o alvo (antes de qualquer ssh) quando uma variável obrigatória está vazia.
 require = $(if $(strip $($(1))),,$(error $(1) não definido (ou inválido) — preencha $(DEPLOY_ENV) (modelo: infra/deploy.env.example) ou passe $(1)=…))
-# A imagem do conector nunca é a da API: com um IMAGE fora do padrão, ela não dá
-# para deduzir.
-require_connector = $(if $(filter-out $(IMAGE),$(strip $(CONNECTOR_IMAGE))),,$(error CONNECTOR_IMAGE não definido (ou igual ao IMAGE) — passe CONNECTOR_IMAGE=ghcr.io/…/pingo-connector))
-
-# Grava no .env ao lado do compose as imagens que estão no ar (o API_DOMAIN do
-# Caddy fica): um comando avulso do compose usa a versão vigente.
-RECORD_IMAGES = { grep -vE "^(API_IMAGE|CONNECTOR_IMAGE)=" .env || true; echo "API_IMAGE=$$(docker inspect -f "{{.Config.Image}}" pingo-api)"; echo "CONNECTOR_IMAGE=$$(docker inspect -f "{{.Config.Image}}" pingo-connector)"; } > .env.next; mv .env.next .env; chmod 644 .env
-
-# A versão vai para o .env do servidor: uma :latest ali viraria outra versão depois.
-require_version = $(if $(shell printf '%s' '$(TAG)' | grep -E '^v[0-9]+\.[0-9]+$$'),,$(error TAG inválido — passe TAG=vX.Y))
-
 .DEFAULT_GOAL := help
 
 # ── Redirecionamentos (memória muscular → comando guiado) ─────────────────────
@@ -88,54 +57,6 @@ host-setup: ## Prepara o servidor (pode repetir): Docker, firewall, SSH, segredo
 apply-env: ## Mudou o .env.prod? Recria a API com a MESMA imagem (restart não relê o arquivo).
 	$(call require,APP_HOST)
 	ssh $(SSH_USER)@$(APP_HOST) 'set -e; cd $(APP_DIR); API_IMAGE=$$(docker inspect -f "{{.Config.Image}}" pingo-api); export API_IMAGE; echo "imagem no ar: $$API_IMAGE"; docker compose -f docker-compose.prod.yml up -d --no-deps --force-recreate --wait --wait-timeout 300 api; curl -fsS http://127.0.0.1:3333/api/health; echo'
-
-.PHONY: sync-compose
-sync-compose: ## Copia o compose da API para o servidor (só para o deploy por Actions: o yarn deploy já envia).
-	$(call require,APP_HOST)
-	scp infra/app/docker-compose.prod.yml $(SSH_USER)@$(APP_HOST):$(APP_DIR)/docker-compose.prod.yml
-
-# ── Deploy — plano B (sem runner self-hosted) ─────────────────────────────────
-# Mesmo cutover do deploy-api.yml, via SSH: login no GHCR (token por stdin, nunca
-# em argv), pull + up --wait e logout no fim (trap), para a credencial não ficar
-# no host. Token: exporte GHCR_TOKEN com um PAT só de `read:packages` (preferido
-# — menor raio de estrago); sem ele, usa o `gh auth token` da sua sessão (que
-# precisa de read:packages: `gh auth refresh -s read:packages`).
-.PHONY: deploy-direct
-deploy-direct: ## Plano B: cutover DIRETO via SSH (TAG=vX.Y) + verify de fora. Prefira o yarn deploy.
-	$(call require,APP_HOST)
-	$(call require,IMAGE)
-	$(call require,API_URL)
-	$(call require_connector)
-	$(call require_version)
-	@echo "🚚 Cutover direto de $(IMAGE):$(TAG) no servidor ($(APP_HOST)) — sem GitHub Actions…"
-	@printf '%s' "$${GHCR_TOKEN:-$$(gh auth token)}" | ssh $(SSH_USER)@$(APP_HOST) 'set -e; cd $(APP_DIR); ! grep -q "^  worker:" docker-compose.prod.yml || { echo "❌ o docker-compose.prod.yml do host ainda tem o worker, que não existe mais: atualize-o antes com make sync-compose (PRODUÇÃO INTACTA)"; exit 1; }; docker login ghcr.io -u $(IMAGE_OWNER) --password-stdin >/dev/null; trap "docker logout ghcr.io >/dev/null 2>&1" EXIT; export API_IMAGE=$(IMAGE):$(TAG); docker manifest inspect $(CONNECTOR_IMAGE):$(TAG) >/dev/null || { echo "❌ $(CONNECTOR_IMAGE):$(TAG) não existe: uma versão anterior ao conector não roda neste banco (PRODUÇÃO INTACTA)"; exit 1; }; docker compose -f docker-compose.prod.yml pull api; docker compose -f docker-compose.prod.yml up -d --no-deps --wait --wait-timeout 300 api; docker rm -f pingo-worker >/dev/null 2>&1 || true; $(RECORD_IMAGES); docker image prune -f >/dev/null'
-	@echo "→ Verificando de fora ($(API_URL)/api/health)…"; sleep 3; \
-	BODY=$$(curl -fsS --max-time 8 $(API_URL)/api/health || true); echo "  $$BODY"; \
-	echo "$$BODY" | grep -q '"version":"$(TAG)"' \
-	  && echo "✅ Deploy direto confirmado." \
-	  || { echo "❌ /api/health não confirmou ($(TAG)) — veja: make logs"; exit 1; }
-
-# Separado de propósito: o deploy da API nunca troca o conector. Rode DEPOIS do
-# deploy-direct da mesma versão, que aplica as migrations. O API_IMAGE só existe
-# para o compose aceitar o arquivo: a API não muda.
-.PHONY: deploy-direct-connector
-deploy-direct-connector: ## Plano B: troca SÓ o conector do WhatsApp via SSH (TAG=…); as conexões caem por segundos.
-	$(call require,APP_HOST)
-	$(call require,IMAGE)
-	$(call require_connector)
-	$(call require_version)
-	@echo "🚚 Trocando o conector por $(CONNECTOR_IMAGE):$(TAG) no servidor ($(APP_HOST))…"
-	@printf '%s' "$${GHCR_TOKEN:-$$(gh auth token)}" | ssh $(SSH_USER)@$(APP_HOST) 'set -e; docker login ghcr.io -u $(IMAGE_OWNER) --password-stdin >/dev/null; trap "docker logout ghcr.io >/dev/null 2>&1" EXIT; cd $(APP_DIR); export API_IMAGE=unused CONNECTOR_IMAGE=$(CONNECTOR_IMAGE):$(TAG); docker compose -f docker-compose.prod.yml pull connector; docker compose -f docker-compose.prod.yml up -d --no-deps --wait --wait-timeout 180 connector; $(RECORD_IMAGES); docker image prune -f >/dev/null'
-	@echo "✅ Conector no ar. Confira os números em: make app-status"
-
-.PHONY: runner-setup
-runner-setup: ## Instala/registra o runner self-hosted do deploy no servidor (1x; token via gh).
-	$(call require,APP_HOST)
-	$(call require,GH_REPO)
-	@echo "🤖 Registrando o runner self-hosted (label pingo-app) em $(GH_REPO)…"
-	@TOKEN=$$(gh api -X POST repos/$(GH_REPO)/actions/runners/registration-token -q .token) && \
-	  { printf 'set -- %s %s\n' "$$TOKEN" "https://github.com/$(GH_REPO)"; cat infra/app/setup-github-runner.sh; } \
-	  | ssh $(SSH_USER)@$(APP_HOST) 'bash -s'
 
 # ── Status nos hosts (SSH — visão profunda; o `yarn monitor-status` é a visão rápida) ──
 .PHONY: app-status
@@ -210,7 +131,7 @@ restore-drill: ## Ensaio de restauração LOCAL (não toca prod). Uso: make rest
 .PHONY: help
 help: ## Lista os alvos disponíveis.
 	@echo "Pingo — infra de produção (camada avançada). O fluxo normal é o yarn:"; \
-	 echo "  yarn make-tag · yarn deploy · yarn rollback · yarn monitor-status"; echo
-	@echo "Alvos deste Makefile (SSH/backup/plano B) — hosts em $(DEPLOY_ENV):"
+	 echo "  yarn release:check · yarn hotfix · yarn make-tag · yarn deploy · yarn rollback · yarn monitor-status"; echo
+	@echo "Alvos deste Makefile (SSH/backup) — hosts em $(DEPLOY_ENV):"
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
