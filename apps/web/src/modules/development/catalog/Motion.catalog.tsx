@@ -1,13 +1,23 @@
 import { useRef, useState } from "react";
 import { Box, Button, Flex, SimpleGrid, Stack, Text } from "@chakra-ui/react";
 import { FiGrid, FiInbox } from "@/design-system/foundations/icons";
+import { NumberField } from "@/design-system/forms/NumberField";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { PageIconTile } from "@/design-system/layout/PageIconTile";
 import { useCascade } from "@/design-system/motion";
 import { StyleguideLabel } from "@/modules/development/catalog/StyleguideLabel";
 import type { CatalogEntry } from "@/modules/development/catalog/entry";
 
-const CASCADE_ITEMS = ["Primeiro", "Segundo", "Terceiro", "Quarto"];
+const CASCADE_ITEMS = [
+  "Primeiro",
+  "Segundo",
+  "Terceiro",
+  "Quarto",
+  "Quinto",
+  "Sexto",
+  "Sétimo",
+  "Oitavo",
+];
 
 /**
  * The motion of the system in one place: the page tile (pop, streak and
@@ -15,10 +25,10 @@ const CASCADE_ITEMS = ["Primeiro", "Segundo", "Terceiro", "Quarto"];
  * picture in both sizes. The sliding indicators live with their components
  * (tabs, segmented control). All of it stands still under reduced motion.
  */
-function MotionSection() {
+function MotionSection({ count = 4 }: { count?: number }) {
   const [round, setRound] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
-  useCascade(listRef, round, (root) => root.children);
+  useCascade(listRef, `${count}-${round}`, (root) => root.children);
 
   return (
     <>
@@ -41,7 +51,7 @@ function MotionSection() {
               </Button>
             </Flex>
             <Stack ref={listRef} gap={2}>
-              {CASCADE_ITEMS.map((item) => (
+              {CASCADE_ITEMS.slice(0, count).map((item) => (
                 <Box
                   key={item}
                   px={3}
@@ -78,7 +88,28 @@ function MotionSection() {
   );
 }
 
+function MotionDoc() {
+  const [count, setCount] = useState(4);
+  return (
+    <Stack gap={4}>
+      <NumberField
+        label="Itens na cascata"
+        min={1}
+        max={CASCADE_ITEMS.length}
+        value={count}
+        onChange={(value) =>
+          setCount(
+            Math.max(1, Math.min(CASCADE_ITEMS.length, Math.round(value))),
+          )
+        }
+      />
+      <MotionSection count={count} />
+    </Stack>
+  );
+}
+
 export default {
+  Doc: MotionDoc,
   id: "motion",
   title: "Movimento",
   group: "fundamentos",

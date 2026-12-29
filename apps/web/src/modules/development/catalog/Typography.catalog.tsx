@@ -1,4 +1,4 @@
-import { Code, Flex, Stack, Text } from "@chakra-ui/react";
+import { Code, Flex, Heading, Stack, Text } from "@chakra-ui/react";
 import { textStyles } from "@pingo/theme";
 import type { CatalogEntry } from "@/modules/development/catalog/entry";
 
@@ -18,6 +18,36 @@ function TypographySection() {
   );
 }
 
+const sizes = [
+  "2xs",
+  "xs",
+  "sm",
+  "md",
+  "lg",
+  "xl",
+  "2xl",
+  "3xl",
+  "4xl",
+] as const;
+function TypographyDoc() {
+  return (
+    <Stack gap={6}>
+      <TypographySection />
+      <Stack gap={2}>
+        <Heading as="h2" textStyle="title">
+          Escala de tamanhos
+        </Heading>
+        {sizes.map((size) => (
+          <Flex key={size} gap={4} align="baseline" wrap="wrap">
+            <Code minW="120px">{size}</Code>
+            <Text fontSize={size}>Conversas em atendimento</Text>
+          </Flex>
+        ))}
+      </Stack>
+    </Stack>
+  );
+}
+
 export default {
   id: "typography",
   title: "Tipografia",
@@ -28,5 +58,6 @@ export default {
   avoid:
     "Evite reduzir a fonte para acomodar uma tradução. Permita a quebra do texto e teste a ampliação.",
   order: 0,
+  Doc: TypographyDoc,
   Preview: TypographySection,
 } satisfies CatalogEntry;

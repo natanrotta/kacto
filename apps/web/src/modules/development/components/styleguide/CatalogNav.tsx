@@ -166,7 +166,7 @@ export function CatalogNav({ active, inputRef, onSelect }: SidebarProps) {
     <Flex direction="column" h="full" minH={0} bg="bg.subtle">
       <Flex align="center" px={5} h={20} flexShrink={0}>
         <Flex asChild gap={3} align="center" borderRadius="md">
-          <Link to={ROUTE_PATHS.home} title={t("back")}>
+          <Link to={ROUTE_PATHS.home} aria-label={t("back")} title={t("back")}>
             <Image src="/pingo-icon.svg" alt="" boxSize={9} />
             <Box>
               <Text fontSize="lg" fontWeight="semibold">

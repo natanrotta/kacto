@@ -9,9 +9,9 @@ import { screen, within } from "@testing-library/react";
 import { renderWithProviders } from "@/test/render";
 import { BUBBLE_SAMPLES } from "@/modules/development/catalog/bubbleSamples";
 
-// The language switch saves the choice on the signed-in user.
+const updateProfile = vi.fn();
 vi.mock("@/modules/auth/context/useAuth", () => ({
-  useAuth: () => ({ user: null, updateProfile: vi.fn() }),
+  useAuth: () => ({ user: { id: "viewer" }, updateProfile }),
 }));
 
 const { StyleguideGallery, StyleguidePage } = await import("./StyleguidePage");
@@ -137,6 +137,40 @@ describe("StyleguideGallery", () => {
 });
 
 describe("StyleguidePage", () => {
+  it("updates the spacing preview with independent gap and radius tokens", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StyleguidePage />, {
+      initialEntries: ["/dev/styleguide/fundamentos/spacing"],
+    });
+    const gap = screen.getByRole("button", { name: "Espaçamento 1.5" });
+    await user.click(gap);
+    await user.click(screen.getByRole("button", { name: "Raio xl" }));
+    expect(gap).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText('gap={1.5} borderRadius="xl"')).toBeVisible();
+  });
+
+  it("keeps language selection and nested label edits local to the example", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<StyleguidePage />, {
+      initialEntries: ["/dev/styleguide/acoes/controls"],
+    });
+    await user.click(screen.getByRole("button", { name: "Seletor de idioma" }));
+    const option = screen.getByRole("button", { name: "English" });
+    await user.click(option);
+    expect(option).toHaveAttribute("aria-pressed", "true");
+    expect(updateProfile).not.toHaveBeenCalled();
+    const label = screen.getByLabelText("languages[1].label");
+    await user.clear(label);
+    await user.type(label, "Inglês");
+    expect(option).toHaveAccessibleName("Inglês");
+    expect(screen.getByRole("button", { name: /^Português/ })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Reiniciar exemplo" }));
+    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
   it("resets edits on a new sample and keeps the comparison examples independent", async () => {
     const user = userEvent.setup();
     renderWithProviders(<StyleguidePage />, { initialEntries: [firstPage] });

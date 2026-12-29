@@ -69,7 +69,7 @@ function AvatarGalleryPreview() {
       <Button size="sm" variant="outline" onClick={() => setOpen("contact")}>
         Escolher avatar
       </Button>
-      <AvatarGalleryModal
+      <ContactGallery
         isOpen={open === "contact"}
         onClose={close}
         selectedRef={contactRef}
@@ -81,7 +81,7 @@ function AvatarGalleryPreview() {
       <Button size="sm" variant="outline" onClick={() => setOpen("user")}>
         Trocar avatar (usuário)
       </Button>
-      <UserAvatarGalleryModal
+      <UserGallery
         isOpen={open === "user"}
         onClose={close}
         selectedRef={userRef}
@@ -98,11 +98,34 @@ const Avatar = editable(ChatAvatar, {
   isGroup: false,
 });
 
+const Profile = editable(UserAvatar, {
+  name: "text",
+  size: { min: 16, max: 96 },
+  avatarRef: "text",
+});
+const Conversations = editable(ChatListSkeleton, { rows: { min: 1, max: 12 } });
+const ContactGallery = editable(
+  AvatarGalleryModal,
+  { selectedRef: "text" },
+  { bind: { selectedRef: "onSelect" } },
+);
+const UserGallery = editable(
+  UserAvatarGalleryModal,
+  { selectedRef: "text" },
+  { bind: { selectedRef: "onSelect" } },
+);
+
 export default {
   example: sample("ChatAvatar · props", () => (
     <Avatar name="Ana Souza" size="md" channel="WHATSAPP" />
   )),
   variants: [
+    sample("Avatar de usuário", () => (
+      <Profile name="Ana" size={36} avatarRef="user-14" />
+    )),
+    sample("Galerias de avatares", () => <AvatarGalleryPreview />),
+    sample("Carregando conversas", () => <Conversations rows={3} />),
+
     sample("Grupo", () => (
       <Avatar name="Equipe" isGroup groupSeed="Equipe" size="lg" />
     )),

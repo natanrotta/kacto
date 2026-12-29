@@ -53,10 +53,18 @@ function HeadingExample({ brand = false }: { brand?: boolean }) {
   );
 }
 
+const Counter = editable(NavCount, { count: { min: 1, max: 999 } });
+
 export default {
   preview: "block",
   example: sample("PageHeader · props", () => <HeadingExample />),
   variants: [
+    sample("Contador de navegação", () => (
+      <Box position="relative" boxSize="10" bg="bg.ink" borderRadius="lg">
+        <Counter count={4} />
+      </Box>
+    )),
+
     sample("Com marca", () => <HeadingExample brand />),
     sample("Marca no menu da conta", () => (
       <Box w="248px" borderTopRadius="xl" overflow="hidden">

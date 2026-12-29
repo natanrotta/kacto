@@ -1,4 +1,13 @@
-import { Flex, SimpleGrid, Stack, Text, Theme } from "@chakra-ui/react";
+import { useState } from "react";
+import {
+  Box,
+  Button,
+  Flex,
+  SimpleGrid,
+  Stack,
+  Text,
+  Theme,
+} from "@chakra-ui/react";
 import {
   FiEyeOff,
   FiInbox,
@@ -233,10 +242,77 @@ const deliveryStates = new Set([
   "delivered",
 ]);
 
+const Day = editable(ChatDaySeparator, { label: "text" });
+const MessageActions = editable(MessageActionBar, { fromMe: false });
+
+function MessageActionsExample({ fromMe = false }: { fromMe?: boolean }) {
+  const [action, setAction] = useState("");
+  const [reaction, setReaction] = useState<string | null>(null);
+  return (
+    <Box css={{ "& [data-cy=message-actions]": { opacity: 1 } }}>
+      <MessageActions
+        fromMe={fromMe}
+        reactions={["👍", "❤️", "😂"]}
+        myReaction={reaction}
+        onReact={(emoji) => setReaction(reaction === emoji ? null : emoji)}
+        onReply={() => setAction("Resposta")}
+        onCopy={() => setAction("Cópia")}
+      />
+      <output>
+        {action} {reaction}
+      </output>
+    </Box>
+  );
+}
+
+const Reply = editable(ReplyChip, {
+  author: "text",
+  text: "text",
+  fromMe: false,
+});
+
+function ReplyExample() {
+  const [active, setActive] = useState(true);
+  return active ? (
+    <Reply
+      author="Ana"
+      text="Abrem no sábado?"
+      fromMe={false}
+      onCancel={() => setActive(false)}
+    />
+  ) : (
+    <Button onClick={() => setActive(true)}>Responder</Button>
+  );
+}
+
+const Reactions = editable(
+  ReactionPicker,
+  { selected: REACTIONS, label: "text" },
+  { bind: { selected: "onPick" } },
+);
+
+function ReactionsExample() {
+  const [selected, setSelected] = useState<string | null>("👍");
+  return (
+    <Reactions
+      label="Reações"
+      options={REACTIONS}
+      selected={selected}
+      onPick={(emoji) => setSelected(emoji === selected ? null : emoji)}
+    />
+  );
+}
+
 export default {
   preview: "block",
   example: messages[0],
-  variants: messages.slice(1).filter((item) => !deliveryStates.has(item.id)),
+  variants: [
+    sample("Separador do dia", () => <Day label="Hoje" />),
+    sample("Ações da mensagem", () => <MessageActionsExample />),
+    sample("Reações", () => <ReactionsExample />),
+    sample("Resposta", () => <ReplyExample />),
+    ...messages.slice(1).filter((item) => !deliveryStates.has(item.id)),
+  ],
   states: messages.filter((item) => deliveryStates.has(item.id)),
   id: "bubbles",
   title: "Balões de mensagem",

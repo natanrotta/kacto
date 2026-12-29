@@ -1,7 +1,7 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { PageTabs } from "@/design-system/navigation/PageTabs";
 import { CopyButton } from "@/design-system/actions/CopyButton";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import {
   Theme,
   Heading,
@@ -20,7 +20,10 @@ import {
   FiMousePointer,
 } from "@/design-system/foundations/icons";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
-import type { GuideEntry } from "@/modules/development/hooks/useCatalog";
+import {
+  sampleId,
+  type GuideEntry,
+} from "@/modules/development/hooks/useCatalog";
 import { useGuideText } from "@/modules/development/hooks/useGuideText";
 import {
   loadUsage,
@@ -153,18 +156,20 @@ type InteractiveEntry = Extract<GuideEntry, { example: object }>;
 export function ComponentDoc({ entry }: { entry: GuideEntry }) {
   const t = useGuideText();
   const [tab, setTab] = useState("playground");
-  const { hash } = useLocation();
-  const [sample, setSample] = useState(() =>
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const sample =
     entry.group === "fundamentos"
       ? undefined
       : ([entry.example, ...entry.variants, ...(entry.states ?? [])].find(
-          (v) => v.id && v.id === hash.slice(1),
-        ) ?? entry.example),
-  );
-  const onChoose = useCallback((item: InteractiveEntry["example"]) => {
-    setSample(item);
+          (item) => sampleId(item) === hash.slice(1),
+        ) ?? entry.example);
+
+  function onChoose(item: InteractiveEntry["example"]) {
+    const next = item === entry.example ? "" : "#" + sampleId(item);
+    if (hash !== next) navigate({ pathname: entry.to, search, hash: next });
     setTab("playground");
-  }, []);
+  }
   const mode =
     entry.group === "fundamentos" ? "block" : (entry.preview ?? "inline");
   const tabs = [
@@ -207,7 +212,7 @@ export function ComponentDoc({ entry }: { entry: GuideEntry }) {
               <PreviewCanvas
                 entry={entry}
                 sample={sample ?? entry.example}
-                onSelect={setSample}
+                onSelect={onChoose}
               />
             ))}
           {tab === "compare" &&

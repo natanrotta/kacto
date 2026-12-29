@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalog } from "./useCatalog";
+import { catalog, sampleId } from "./useCatalog";
 
 describe("component catalog", () => {
   it("keeps one canonical entry for each shared component and a real example for each route", async () => {
@@ -48,13 +48,35 @@ describe("component catalog", () => {
     expect(new Set(catalog.map((entry) => entry.id)).size).toBe(catalog.length);
     expect(new Set(records).size).toBe(records.length);
     expect(records.sort()).toEqual(
-      [...names, "Button", "Tipografia", "Cores", "Sombras", "icons"].sort(),
+      [
+        ...names,
+        "Button",
+        "Tipografia",
+        "Cores",
+        "Sombras",
+        "icons",
+        "Espaçamento",
+        "Tema",
+        "Marca",
+      ].sort(),
     );
     for (const entry of catalog) {
       expect(entry.id).toMatch(/^[a-z0-9-]+$/);
       expect(entry.rule.trim()).not.toBe("");
       expect(entry.avoid?.trim(), entry.id).toBeTruthy();
       expect(await entry.loadSource()).toContain("Preview:");
+    }
+  });
+  it("keeps links to individual examples unique within each page", () => {
+    for (const entry of catalog) {
+      if (entry.group === "fundamentos") continue;
+      const ids = [
+        entry.example,
+        ...entry.variants,
+        ...(entry.states ?? []),
+      ].map(sampleId);
+      expect(new Set(ids).size, entry.id).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
     }
   });
   it("keeps reusable controls in shared and out of screen-local copies", () => {

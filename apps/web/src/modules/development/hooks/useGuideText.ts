@@ -4,6 +4,8 @@ import i18n from "@/shared/i18n";
 // Keep the guide controls in the development chunk, beside the catalog.
 const pt = {
   search: "Buscar na biblioteca",
+  space: "Espaçamento",
+  radius: "Raio",
   library: "Biblioteca",
   empty: "Nenhum resultado",
   clear: "Limpar busca",
@@ -49,6 +51,8 @@ const pt = {
 type Labels = Record<keyof typeof pt, string>;
 const en: Labels = {
   search: "Search library",
+  space: "Spacing",
+  radius: "Radius",
   library: "Library",
   empty: "No results",
   clear: "Clear search",
@@ -93,6 +97,8 @@ const en: Labels = {
 };
 const es: Labels = {
   search: "Buscar en la biblioteca",
+  space: "Espaciado",
+  radius: "Radio",
   library: "Biblioteca",
   empty: "Sin resultados",
   clear: "Borrar búsqueda",
