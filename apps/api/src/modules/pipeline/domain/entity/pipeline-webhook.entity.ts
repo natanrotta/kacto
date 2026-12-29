@@ -1,7 +1,14 @@
-import type {
-  PipelineWebhookDTO,
-  PipelineWebhookFieldMapDTO,
-  PipelineWebhookMode,
+import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
+import { assigneeTarget } from "@modules/activity/domain/value-object/assignment";
+import {
+  type AssigneeDTO,
+  isPipelineWebhookCustomLine,
+  MAX_CUSTOM_TEMPLATES_PER_RECORD,
+  PIPELINE_WEBHOOK_FIELDS,
+  type PipelineWebhookDTO,
+  type PipelineWebhookField,
+  type PipelineWebhookFieldMapDTO,
+  type PipelineWebhookMode,
 } from "@pingo/shared-types";
 import { pipelineWebhookInvalidMapping } from "../value-object/pipeline-errors";
 
@@ -12,6 +19,7 @@ export interface PipelineWebhookConfig {
   accountId: string;
   pipelineId: string;
   publicId: string;
+  name: string;
   mode: PipelineWebhookMode;
   /** Null in `CONTACT`, or when the stage was deleted. */
   stageId: string | null;
@@ -20,13 +28,20 @@ export interface PipelineWebhookConfig {
   dealTagIds: string[];
   reuseContact: boolean;
   isActive: boolean;
+  /** Who gets the leads, as chosen: it may not be available any more. */
+  assignee: AssigneeTarget;
   /** Sealed under `webhookTokenContext(publicId)`; null when the URL alone
    *  is enough. */
   sealedToken: string | null;
 }
 
-export interface PipelineWebhookProps extends PipelineWebhookConfig {
-  name: string;
+export interface PipelineWebhookProps extends Omit<
+  PipelineWebhookConfig,
+  "assignee"
+> {
+  /** By name, as its owner sees it. */
+  assignee: AssigneeDTO | null;
+  isAssigneeAvailable: boolean;
   receivedCount: number;
   lastReceivedAt: Date | null;
   createdAt: Date;
@@ -37,13 +52,51 @@ export interface PipelineWebhookProps extends PipelineWebhookConfig {
 export const webhookTokenContext = (publicId: string): string =>
   `pipeline-webhook:${publicId}`;
 
-/** Each field at most once, and the phone or the e-mail among them: a
- *  contact needs one of the two (422 `PIPELINE_WEBHOOK_INVALID_MAPPING`). */
+/** A line of the mapping as stored (the database, the cache), copied; null
+ *  when it has another shape. */
+export function webhookLineOf(
+  stored: unknown,
+): PipelineWebhookFieldMapDTO | null {
+  const { key, field, kind, templateId, fieldId } = (stored ?? {}) as Record<
+    string,
+    unknown
+  >;
+  if (typeof key !== "string") return null;
+  if (PIPELINE_WEBHOOK_FIELDS.includes(field as PipelineWebhookField)) {
+    return { key, field: field as PipelineWebhookField };
+  }
+  return (kind === "contact" || kind === "deal") &&
+    typeof templateId === "string" &&
+    typeof fieldId === "string"
+    ? { key, kind, templateId, fieldId }
+    : null;
+}
+
+/** Each field at most once, the phone or the e-mail among them (a contact
+ *  needs one of the two), and no more templates in a record than it takes
+ *  (422 `PIPELINE_WEBHOOK_INVALID_MAPPING`). */
 export function assertWebhookFields(
   fields: PipelineWebhookFieldMapDTO[],
 ): void {
-  const mapped = new Set(fields.map(({ field }) => field));
+  const custom = fields.filter(isPipelineWebhookCustomLine);
+  const mapped = new Set(
+    fields.map((line) =>
+      isPipelineWebhookCustomLine(line)
+        ? `${line.kind}:${line.fieldId}`
+        : line.field,
+    ),
+  );
   if (mapped.size !== fields.length) throw pipelineWebhookInvalidMapping();
+  for (const kind of ["contact", "deal"]) {
+    const templates = new Set(
+      custom
+        .filter((line) => line.kind === kind)
+        .map(({ templateId }) => templateId),
+    );
+    if (templates.size > MAX_CUSTOM_TEMPLATES_PER_RECORD) {
+      throw pipelineWebhookInvalidMapping();
+    }
+  }
   if (!mapped.has("phone") && !mapped.has("email")) {
     throw pipelineWebhookInvalidMapping();
   }
@@ -97,13 +150,15 @@ export class PipelineWebhook {
       accountId: props.accountId,
       pipelineId: props.pipelineId,
       publicId: props.publicId,
+      name: props.name,
       mode: props.mode,
       stageId: props.stageId,
-      fields: props.fields.map(({ key, field }) => ({ key, field })),
+      fields: props.fields.map((line) => ({ ...line })),
       contactTagIds: [...props.contactTagIds],
       dealTagIds: [...props.dealTagIds],
       reuseContact: props.reuseContact,
       isActive: props.isActive,
+      assignee: assigneeTarget(props.assignee),
       sealedToken: props.sealedToken,
     };
   }
@@ -117,11 +172,13 @@ export class PipelineWebhook {
       name: this.props.name,
       mode: this.props.mode,
       stageId: this.props.stageId,
-      fields: this.props.fields.map(({ key, field }) => ({ key, field })),
+      fields: this.props.fields.map((line) => ({ ...line })),
       contactTagIds: [...this.props.contactTagIds],
       dealTagIds: [...this.props.dealTagIds],
       reuseContact: this.props.reuseContact,
       isActive: this.props.isActive,
+      assignee: this.props.assignee,
+      isAssigneeAvailable: this.props.isAssigneeAvailable,
       token,
       receivedCount: this.props.receivedCount,
       lastReceivedAt: this.props.lastReceivedAt?.toISOString() ?? null,

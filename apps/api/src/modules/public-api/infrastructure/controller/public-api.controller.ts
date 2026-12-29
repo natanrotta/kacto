@@ -1,10 +1,9 @@
+import { publicDevicePage } from "../../application/service/public-device-page";
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
-import {
-  CHANNEL_CAPABILITIES,
-  type SentMessageResponseDTO,
-} from "@pingo/shared-types";
+import { type SentMessageResponseDTO } from "@pingo/shared-types";
 import { streamDownload } from "@core/http/helpers/file-transfer";
 import {
   DeleteMessageUseCase,
@@ -42,33 +41,10 @@ const idempotencyKeyOf = (req: Request): string =>
 export class PublicApiController {
   async listDevices(req: Request, res: Response): Promise<Response> {
     const access = requireAccess(req);
-    const devices = await container
-      .resolve(ListDevicesUseCase)
-      .execute(access.accountId);
-    // No webhook config or internal settings.
-    const data = devices
-      .filter(
-        (d) =>
-          !access.features ||
-          access.features.includes(
-            d.type === "WHATSAPP" ? "WHATSAPP_QR" : d.type,
-          ),
-      )
-      .map((device) => ({
-        id: device.id,
-        type: device.type,
-        name: device.name,
-        identifier: device.identifier,
-        status: device.status,
-        statusReason: device.statusReason,
-        capabilities: CHANNEL_CAPABILITIES[device.type],
-        ...(device.type === "WHATSAPP" && {
-          outreachPausedUntil: device.outreachPausedUntil,
-          lastConnectedAt: device.lastConnectedAt,
-        }),
-        createdAt: device.createdAt,
-      }));
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(ListDevicesUseCase);
+    return cursorList(req, res, (query) =>
+      publicDevicePage(list, access, query),
+    );
   }
 
   async getUpdates(req: Request, res: Response): Promise<Response> {
@@ -239,9 +215,14 @@ export class PublicApiController {
   }
 
   async listTemplates(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListTemplatesUseCase)
-      .execute(requireAccess(req).accountId, deviceOf(res).id);
-    return res.status(200).json({ ok: true, data });
+    const templates = container.resolve(ListTemplatesUseCase);
+    const accountId = requireAccess(req).accountId;
+    const deviceId = deviceOf(res).id;
+    return cursorList(
+      req,
+      res,
+      (query) => templates.execute(accountId, deviceId, query),
+      "templates",
+    );
   }
 }

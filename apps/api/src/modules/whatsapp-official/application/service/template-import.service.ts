@@ -10,7 +10,10 @@ import type {
 import type { IMessageTemplatesRepository } from "@modules/whatsapp-official/domain/repository/message-templates-repository.interface";
 import type { IOfficialAccountsRepository } from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
 import { MetaApiError } from "@modules/whatsapp-official/domain/value-object/meta-error";
-import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
+import type { IJobQueue } from "@shared/provider";
+import { ServiceUnavailableError } from "@shared/error";
+import { metaErrorRule, type MetaErrorReason } from "@pingo/shared-types";
+export const TEMPLATE_QUEUE = "meta-template-import";
 
 /** Far past what a WABA has (Meta's limit is in the hundreds, 100 a page):
  *  a cursor that never ends must not hold the request forever. */
@@ -18,17 +21,12 @@ export const MAX_TEMPLATE_PAGES = 50;
 
 /**
  * Imports every template of a WABA from Meta, page after page, and saves them
- * at once (`saveImport`): an import that stops halfway saves nothing. It runs
- * in the request that asks for it, or in the background after a webhook of
- * Meta. In this process one import runs at a time per WABA: who asks while
- * one runs gets that one. Nothing is tried again by itself: a refusal of Meta
- * is saved as the import's result (`failImport`), for who asked to see.
+ * at once (`saveImport`): an import that stops halfway saves nothing. Manual requests and webhooks both use the queue. In this process one import runs at a time per WABA: who asks while
+ * one runs gets that one. The worker retries transient refusals.
  */
 @injectable()
 export class TemplateImportService {
   private readonly running = new Map<string, Promise<TemplateSyncDTO | null>>();
-  /** A webhook came while an import ran, which may have read before it. */
-  private readonly again = new Set<string>();
 
   constructor(
     @inject(DI_TOKENS.MessageTemplatesRepository)
@@ -39,8 +37,8 @@ export class TemplateImportService {
     private readonly meta: IMetaCloudApi,
     @inject(DI_TOKENS.OfficialMetaService)
     private readonly official: OfficialMetaService,
-    @inject(DI_TOKENS.LoggerProvider)
-    private readonly logger: ILoggerProvider,
+    @inject(DI_TOKENS.JobQueue)
+    private readonly queue: IJobQueue,
   ) {}
 
   /** The finished import; null when the WABA is gone. An error that is not
@@ -50,36 +48,59 @@ export class TemplateImportService {
     if (current) return current;
     const run = this.run(officialAccountId).finally(() => {
       this.running.delete(officialAccountId);
-      if (this.again.delete(officialAccountId))
-        this.importLater(officialAccountId);
     });
     this.running.set(officialAccountId, run);
     return run;
   }
 
-  /** After a webhook: in the background, never failing the caller. One that
-   *  runs now is followed by another, which sees the change. */
-  importLater(officialAccountId: string): void {
-    if (this.running.has(officialAccountId)) {
-      this.again.add(officialAccountId);
-      return;
-    }
-    void this.import(officialAccountId).catch((error: unknown) => {
-      this.logger.error(
-        {
-          officialAccountId,
-          error: error instanceof Error ? error.name : "unknown",
-        },
-        "Could not import the templates",
+  /** Wait for durable acceptance before acknowledging the webhook. The queue
+   * coalesces repeated notifications and keeps one follow-up during a run. */
+  async importLater(officialAccountId: string): Promise<void> {
+    try {
+      await this.queue.enqueue(
+        TEMPLATE_QUEUE,
+        { officialAccountId },
+        { key: officialAccountId },
       );
-    });
+    } catch {
+      throw new ServiceUnavailableError("Template queue unavailable", {
+        retryAfter: 5,
+      });
+    }
+  }
+
+  async importQueued(officialAccountId: string): Promise<void> {
+    // A previous import may have read the old state before the event.
+    await this.running.get(officialAccountId)?.catch(() => undefined);
+    let result: TemplateSyncDTO | null;
+    try {
+      result = await this.import(officialAccountId);
+    } catch (error) {
+      // The prior DONE must not resurface when retries are exhausted.
+      // The catalog reports PENDING while another attempt is scheduled.
+      await this.templates.failImport(
+        officialAccountId,
+        "unknown_error",
+        new Date(),
+      );
+      throw error;
+    }
+    if (
+      result?.status === "FAILED" &&
+      result.errorReason &&
+      metaErrorRule(result.errorReason as MetaErrorReason).retry
+    ) {
+      throw new ServiceUnavailableError("Retry template import");
+    }
   }
 
   private async run(
     officialAccountId: string,
   ): Promise<TemplateSyncDTO | null> {
-    const credentials =
-      await this.accounts.findAccountCredentialsInternal(officialAccountId);
+    const credentials = await this.accounts.findAccountCredentialsInternal(
+      officialAccountId,
+      "templates",
+    );
     if (!credentials) return null; // deleted just now, with its templates
     const startedAt = new Date();
     const fetched: MetaTemplate[] = [];

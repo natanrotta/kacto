@@ -1,8 +1,10 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
+import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type { AssigneeResponseDTO } from "@pingo/shared-types";
-import { userOrigin } from "@modules/ai-actions/domain/value-object/actor";
+import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { SetChatAssigneeDTO } from "@modules/conversations/application/dto/conversation.dto";
 import {
   DeleteMessageUseCase,
@@ -19,6 +21,7 @@ import {
 } from "@modules/conversations/application/use-case/conversations";
 import {
   GetInboxSummaryUseCase,
+  ListInboxAssigneesUseCase,
   ListInboxUseCase,
   SearchInboxMessagesUseCase,
 } from "@modules/conversations/application/use-case/inbox";
@@ -47,10 +50,24 @@ function inboxFilter(req: Request) {
   };
 }
 export class ConversationController {
+  async assignees(req: Request, res: Response): Promise<Response> {
+    const { accountId, userId, deviceIds } = req.auth;
+    const list = container.resolve(ListInboxAssigneesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query) => list.execute(accountId, userId, deviceIds, query),
+      "assignees",
+    );
+  }
+
   async listChats(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListInboxUseCase);
-    const data = await useCase.execute(req.auth.accountId, inboxFilter(req));
-    return res.status(200).json({ ok: true, data });
+    const data = await useCase.execute(req.auth.accountId, {
+      ...inboxFilter(req),
+      ...legacyPosition(req),
+    });
+    return cursorResponse(req, res, data, "chats");
   }
 
   /** "Nova conversa": the chat of a number, found or created. */
@@ -64,7 +81,10 @@ export class ConversationController {
   /** "Apagar conversa": out of the inbox, in Pingo only. */
   async deleteChat(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    await container.resolve(DeleteChatUseCase).execute(req.auth.accountId, id);
+    const { accountId, userId } = req.auth;
+    await container
+      .resolve(DeleteChatUseCase)
+      .execute(accountId, id, userOrigin(userId));
     return res.status(204).send();
   }
 

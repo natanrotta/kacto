@@ -5,6 +5,36 @@ import {
 import { ListEmailCampaignRecipientsUseCase } from "./list-email-campaign-recipients.use-case";
 
 describe("ListEmailCampaignRecipientsUseCase", () => {
+  it("scopes dashboard positions and avoids loading campaign totals", async () => {
+    const world = emailCampaignWorld();
+    world.audience.add(3);
+    const draft = await world.campaign();
+    const sut = new ListEmailCampaignRecipientsUseCase(
+      world.campaigns,
+      world.audience,
+    );
+    const load = vi.spyOn(world.campaigns, "findById");
+    const query = { limit: 2, scoped: true };
+    const first = await sut.execute(ACCOUNT, draft.id, query);
+    const cursor = first.nextCursor!;
+    expect(cursor).not.toBe(first.recipients[1]?.id);
+    const second = await sut.execute(ACCOUNT, draft.id, { ...query, cursor });
+    expect(second.recipients).toHaveLength(1);
+    expect(load).not.toHaveBeenCalled();
+    for (const [account, campaign, search] of [
+      [ACCOUNT, draft.id, "changed"],
+      [ACCOUNT, "other", ""],
+      ["other", draft.id, ""],
+    ] as const) {
+      await expect(
+        sut.execute(account, campaign, {
+          ...query,
+          cursor,
+          search: search || undefined,
+        }),
+      ).rejects.toThrow("Cursor does not match");
+    }
+  });
   it("pages by id, with each contact's name now", async () => {
     const world = emailCampaignWorld();
     const [a] = world.audience.add(3);

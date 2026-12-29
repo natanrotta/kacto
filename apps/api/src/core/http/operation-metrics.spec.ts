@@ -4,6 +4,7 @@ import { observeJob } from "../provider/queue/job-observation";
 import { mockLoggerProvider } from "@test/mocks";
 
 it.each([
+  ["/api/account-webhooks/operations", "dashboard", "account-webhooks"],
   ["/api/contacts/private", "dashboard", "contacts"],
   ["/api/v1/contacts/private", "rest", "contacts"],
   ["/api/mcp", "mcp", "rpc"],
@@ -16,14 +17,15 @@ it.each([
 });
 
 it("isolates concurrent requests and attributes nested jobs to the right attempt", async () => {
-  const id = "675f3654-3196-4dce-b6b8-430b72390171";
   await Promise.all(
     ["a", "b"].map((requestId) =>
       operationContext.run({ requestId }, async () => {
         await Promise.resolve();
-        expect(
-          enqueueFields("crm-event", "job", { id, phone: "private" }),
-        ).toEqual({ requestId, queue: "crm-event", jobId: "job", eventId: id });
+        expect(enqueueFields("reply", "job")).toEqual({
+          requestId,
+          queue: "reply",
+          jobId: "job",
+        });
         await observeJob(
           "queue",
           {
@@ -35,12 +37,11 @@ it("isolates concurrent requests and attributes nested jobs to the right attempt
           },
           mockLoggerProvider(),
           async () => {
-            expect(
-              enqueueFields("crm-event", "child", { id: "private" }),
-            ).toEqual({
+            expect(enqueueFields("reply", "child")).toEqual({
+              traceId: "job",
               parentJobId: "job",
               parentAttempt: 2,
-              queue: "crm-event",
+              queue: "reply",
               jobId: "child",
             });
           },

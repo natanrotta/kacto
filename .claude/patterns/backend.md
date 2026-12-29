@@ -4,6 +4,16 @@
 
 Every backend skill (`/backend`, `/fullstack`, `/ai-backend`, `/architect`, `/code-review`, `/test`) MUST defer to this document. If a skill contradicts this file, this file wins. If you discover a divergence between this file and the actual code, update this file (PR + reviewer approval) — never let the skills drift.
 
+## Reference implementation
+
+Use `devices/application/use-case/devices/list-devices.use-case.ts` with the corresponding controller and repository as the reference for tenant-scoped lists. Pass the account and allowed resource IDs to the query. An empty allowlist returns no rows. Never load all tenants or filter permissions in an HTTP adapter. Register providers in the module composition root. Keep provider clients under `src/integrations/<provider>`. Never cache login credentials or authorization decisions.
+
+For a versioned write, follow `devices/application/use-case/device-profiles/request-device-profile-refresh.use-case.ts`. The existing HTTP contract returns the device and its refresh state with 202. The manual job carries a per-device revision from the database. Compare that revision on both success and failure. Keep the avatar replacement cutoff separate from the revision. Test same-millisecond requests and out-of-order replies in `prisma-device-profiles.repository.db.spec.ts`. For jobs in the same PostgreSQL database, the profile repository awaits the enqueue callback within `jobTransaction.run`. The queue binds pg-boss to that transaction. A failure rolls back both changes. Keep the callback limited to queue writes. For external mail, follow `mail_outbox` and the recovery sweep in the mail jobs.
+
+Run `node scripts/operation-inventory.mjs --check` and `node scripts/read-inventory.mjs --check` at the repository root. The first command checks mounted operations, dashboard guards and explicit alternative access mechanisms. The second checks Prisma reads that require a separate upper-bound review. See [the validation checklist](../../docs/padronizacao-backend.md).
+
+Dashboard responses use `{ok:true,data}` or `{ok:false,error:{code,message,details?}}`. Return 200 for reads and updates, 201 for creation, 202 with a tracking ID for new asynchronous operations and 204 for empty responses. Distinguish 400 malformed, 401 unauthenticated, 403 forbidden, 404 missing, 409 conflict, 422 validation, 429 quota and 503 unavailable. Follow protocol contracts for OAuth, MCP, streams, binary content and provider callbacks. Add colocated tests and validate with PostgreSQL for queries, locks and concurrent writes.
+
 > **Where a file goes is not in this doc.** Folder structure, file suffixes, module
 > list, `core/` and `shared/`, the dependency law and the comment policy live in
 > [`backend-modules.md`](./backend-modules.md), which wins on any path. This doc owns
@@ -19,7 +29,7 @@ Every backend skill (`/backend`, `/fullstack`, `/ai-backend`, `/architect`, `/co
 - **DB:** PostgreSQL + Prisma 7 (`@prisma/adapter-pg`)
 - **DI:** tsyringe, always with explicit `DI_TOKENS`
 - **Validation:** Zod 3
-- **Background work:** jobs on a queue in Postgres (pg-boss, schema `pgboss`), run by the API process (§ Background work). No worker, no broker
+- **Background work** uses pg-boss in PostgreSQL (schema `pgboss`). The `worker` and `combined` roles run jobs. The `http` role enqueues them.
 - **WhatsApp:** the Go connector (`apps/connector`, `connector.md`) behind `IWhatsAppGateway`, off unless `WHATSAPP_ENABLED=true`
 - **Logger:** Pino through `ILoggerProvider` — never `console.*`
 - **Errors:** `AppError` hierarchy; reporting through the error-reporter facade (Bugsnag behind it, see `bugsnag.md`)
@@ -164,7 +174,7 @@ export class GetDeviceUseCase {
 }
 ```
 
-**Rules:** one operation per use case, in this order: preconditions (typed errors with `ErrorCodes`) → mutation through the repository → side effects (event, row state and the job asked for, cache eviction, file cleanup) → response DTO, never the raw entity; `@injectable()` + `@inject(DI_TOKENS.X)` for **all** deps — including concrete classes (the dev runtime `tsx` does not emit `design:paramtypes`, see `backend-modules.md` §5); receives validated DTOs, returns response DTOs; **never** touches `Request`/`Response`; throws `AppError` subclass with `ErrorCodes`; hands background work to a job by writing its state in the same transaction as the mutation, then asking for the job through its module's queue port (§ Background work): the rows are the truth, so an ask that is lost is made again by the catch-up at boot; evicts caches immediately after writes; the write-before-send contract for anything that leaves the process (persist the outbox row, **then** call the gateway/webhook — the id in the 202 must already be committed); use CAS for state transitions with concurrent access; use `safeS3Delete()` for file cleanup (idempotent).
+**Rules:** one operation per use case, in this order: preconditions (typed errors with `ErrorCodes`) → mutation through the repository → side effects (event, row state and the job asked for, cache eviction, file cleanup) → response DTO, never the raw entity; `@injectable()` + `@inject(DI_TOKENS.X)` for **all** deps — including concrete classes (the dev runtime `tsx` does not emit `design:paramtypes`, see `backend-modules.md` §5); receives validated DTOs, returns response DTOs; **never** touches `Request`/`Response`; throws `AppError` subclass with `ErrorCodes`; hands background work to a job by writing its state in the same transaction as the mutation, then asking for the job through its module's queue port (§ Background work): the rows are the truth, so an ask that is lost is made again by the catch-up at boot; evicts caches immediately after writes; the write-before-send contract for anything that leaves the process (persist the outbox row, **then** call the gateway/webhook — the id in the 202 must already be committed); use CAS for state transitions with concurrent access; use `safeStorageDelete()` for file cleanup (idempotent).
 
 - **Mutually exclusive inputs are a discriminated union**, with `?: never` on the side that must be absent. Two optional fields plus a `!` let a caller pass neither.
 - **Many variants of one flow share one use case.** Every surface (dashboard, REST, MCP) sends through `SendMessageUseCase`, so a rule written there holds for all of them. A variant is one more member of `OutgoingMessage`; `toContent` maps it to the fields the connector reads.
@@ -279,7 +289,7 @@ Default. `delete()` = `update({ deleted_at: new Date() })`. Every read includes 
 throw new NotFoundError("Device not found", undefined, ErrorCodes.DEVICE_NOT_FOUND);
 throw new ConflictError("Email already in use", undefined, ErrorCodes.AUTH_EMAIL_ALREADY_EXISTS);
 throw new BadRequestError("Invalid image file type", undefined, ErrorCodes.FILE_INVALID_TYPE);
-throw new InternalError("S3 upload failed", originalError, ErrorCodes.FILE_UPLOAD_FAILED);
+throw new InternalError("R2 upload failed", originalError, ErrorCodes.FILE_UPLOAD_FAILED);
 ```
 
 | Error | HTTP | Use when |
@@ -304,14 +314,15 @@ When adding a new `ErrorCode`: (1) add it to `packages/shared-types/src/error-co
 // Success
 { ok: true, data: T }
 
-// Paginated
-{ ok: true, data: { data: T[], meta: { page, limit, total, totalPages } } }
+// Dashboard list representations
+{ ok: true, data: { items: T[], meta: { mode: "page", page, limit, total, totalPages } } }
+{ ok: true, data: { items: T[], meta: { mode: "cursor", limit, nextCursor } } }
 
 // Error
 { ok: false, error: { message: string, code: string, details?: unknown } }
 
-// 202 Accepted (async / queued)
-{ ok: true }
+// 202 Accepted for trackable work
+{ ok: true, data: { id, status } }
 
 // 204 No Content (sync delete)
 // (no body)
@@ -327,25 +338,30 @@ When adding a new `ErrorCode`: (1) add it to `packages/shared-types/src/error-co
 | POST create | 201 | envelope |
 | PUT/PATCH update | 200 | envelope |
 | DELETE sync | 204 | (none) |
-| DELETE async (queued) | 202 | `{ ok: true }` |
+| Asynchronous operation | 202 | Tracking ID and status for new operations |
 
 ### Pagination
 
-Every list is bounded: the device list is per-account and small, and the rest have a `limit` with a maximum. A list that grows while it is read uses a **cursor**, not an offset: an opaque position for messages (`nextBefore`, the time plus the id, because messages share a timestamp) and the `seq` of the event log. The first list that needs page numbers creates `PaginationQuerySchema` (`page`, `limit`, `search`, `sortBy`, `sortOrder`) in `shared/dto/common.dto.ts` and `buildPaginationMeta(total, limit, page)` in `shared/util/pagination.ts`, with `limit=20` by default and 100 at most.
+Use the shared `PAGE_SIZE`, `CursorPage` and `NumberedPage` definitions. A dashboard client opts into the common contract with `Accept: application/vnd.pingo.page+json`. Send `Vary: Accept` on both responses. Use `validatePageRequest` for a route with a previous contract. Keep legacy limits and response shapes while clients migrate. Treat MCP, OAuth, callbacks and live event sequences as distinct contracts.
+
+- For numbered pages use `NumberedPageSchema`, starting at 1 with 20 items by default and a maximum of 100.
+- For infinite lists use `CursorLimitSchema`, with 20 items by default and a maximum of 20. Query one extra row. Order by the business key and a unique ID. Carry the position in the cursor so a deleted anchor does not break the next read. Bind the position to the resource, account, visibility, filters and order. Recheck authorization independently on every read. End with `nextCursor: null`.
+- Preserve `nextBefore` and `nextAfter` for bidirectional chat history. Keep live reconciliation by bounded batches of IDs separate from browsing.
+- Record each HTTP operation and MCP tool. Review `node scripts/operation-inventory.mjs --check` and update the checked-in inventory only after confirming access, clients, schemas and tests.
 
 **A read that takes a phone, a chat id or a search is a `POST`** with the filter in the body: URLs end up in logs, proxies and browser history.
 
 ### Background work
 
-**Postgres keeps the work, and jobs on a queue do it, asked for by what changes it.** The queue is pg-boss
-(`core/provider/queue/pg-boss-job-queue.ts`, schema `pgboss`), run by the API process: there is no worker and no
-broker, and Redis is only the cache and the rate-limit store. `core/service/background/background-jobs.ts` starts the
-jobs of every module; each one lives in its module's `infrastructure/job/` and calls a use case. Nothing wakes on a
-clock to look at the tables, but the two things that are a clock themselves.
+The process role is `http`, `worker` or `combined`. PostgreSQL stores work, pg-boss runs it through IJobQueue, and Redis supports caching and rate limits. The worker and combined roles start background jobs. Commit durable intentions with the business write. Publish only identifiers and recover missing jobs from bounded sweeps.
+
+For transactional mail, retry submissions with the original idempotency key. Confirm the current resource before sending. Preserve uncertainty after a lost reply or expired lease. A permanent rejection may invalidate only the exact pending resource in the transaction that finalizes its outbox record. Never log provider bodies, authentication codes or recipient addresses.
 
 - **A job is asked for by the event that makes it due**: a use case asks through a port of its module
-  (`IEmailSendQueue`, `IScheduledMessageQueue`, `IWebhookQueue`, `IDeviceProfileQueue`; generic: `IJobQueue`), and a new event of a device
-  (`DeviceEventsListener`, Postgres `LISTEN`) asks for the jobs of that device. A time to come (a schedule, a retry,
+  (`IEmailSendQueue`, `IScheduledMessageQueue`, `IWebhookQueue`, `IDeviceProfileQueue`,
+  `ICustomFieldRolloutQueue`; generic: `IJobQueue`), and a new event of a device
+  (`DeviceEventsListener`, Postgres `LISTEN`) asks for the jobs of that device, as one of an account's log
+  (`AccountEventsListener`) asks for its relay. A time to come (a schedule, a retry,
   the end of a pause) is the job's `runAt`.
 - **Every queue is `stately` and every job has a key** (the account, the device, the URL): per key one job waits and one
   runs, so asking twice is harmless, and asking for an earlier time brings the waiting one forward.
@@ -363,7 +379,8 @@ clock to look at the tables, but the two things that are a clock themselves.
   each module asks for the work its rows show pending (`pendingInternal`, `pendingStreams`, `pendingDevicesInternal`).
 - **Work that keeps an order** (the deliveries of one URL) is one job per key, done one at a time; a slow key holds
   only itself (`webhooks/infrastructure/job/webhook.job.ts`).
-- **On a clock**: the waiting chats (`replies`, a pg-boss cron every minute, once for all processes) and **the daily
+- **On a clock**: the waiting chats (`replies`) and the sweep of the account's events (`webhooks`), each a pg-boss cron
+  every minute, once for all processes, and **the daily
   tasks** (`core/service/background/daily.ts`), at 03:00 São Paulo under `pg_try_advisory_xact_lock`: the retention
   purges (`RETENTION_DAYS`), the files of deleted messages and the renewal of Meta's tokens. Each may run twice harmlessly.
 - **A purge runs in batches** (`deleteInBatches`): a long delete holds back who writes.
@@ -385,7 +402,7 @@ A spec that needs the real database is named `*.db.spec.ts` (`API_TEST_DATABASE_
 | Scenario | Background? | Why |
 |----------|-------------|-----|
 | Webhook delivery to the customer's URL | **Yes** — a `webhook_delivery` row, delivered by the URL's `webhook-deliver` job | External, slow, can fail; each URL keeps its order |
-| Copying a message's file to S3 | **Yes** — a state on the row, copied by the device's `media-store` job, asked for by the message's event | Slow; a failure leaves the message, with its file FAILED |
+| Copying a message's file to R2 | **Yes** — a state on the row, copied by the device's `media-store` job, asked for by the message's event | Slow; a failure leaves the message, with its file FAILED |
 | A webhook of a provider (Meta) | **No** — applied in the request, before the 200 | Meta repeats what is not answered; a failure that may pass answers 5xx |
 | Sending an e-mail | **No** — in the request | Fast enough |
 | A campaign's e-mails to its contacts | **Yes** — recipient rows, sent by the account's `email-send` job in turns inside the daily quota (a lease on the connection row); a schedule is an `email-campaign-start` job at its time | Thousands of sends over days; quota and retries are rows |
@@ -402,7 +419,7 @@ A spec that needs the real database is named `*.db.spec.ts` (`API_TEST_DATABASE_
 | Multi-table signup (Account + User — `user-signup.transaction.ts`) | **Yes** | Atomic |
 | Cascading delete with relations | **Yes** | All-or-nothing |
 | Single-table CRUD | **No** | Prisma op already atomic |
-| Update + S3 cleanup | **No** | Cleanup is idempotent (use `safeS3Delete`) |
+| Update + R2 cleanup | **No** | Cleanup is idempotent (use `safeStorageDelete`) |
 
 ### Logging
 
@@ -434,7 +451,7 @@ Before creating anything new, check this table.
 | `JwtProvider` | `IJwtProvider` | `core/provider/jwt` | Sign/verify tokens, refresh pairs, scoped tokens |
 | `HashProvider` | `IHashProvider` | `core/provider/hash` (bcrypt) | Password hashing — never import `bcrypt` directly |
 | `CacheProvider` | `ICacheProvider` | `core/provider/cache` (Redis) | Generic caching |
-| `StorageProvider` | `IStorageProvider` | `core/provider/storage` (S3) | Upload / delete / signed URL |
+| `StorageProvider` | `IStorageProvider` | `core/provider/storage` (R2) | Upload / delete / signed URL |
 | `DeviceEventsListener` | port in `modules/events/domain/provider` | `PgDeviceEventsListener` | `LISTEN`: a device has new events, whoever wrote them |
 | `MetaCloudApi` | port in `modules/whatsapp-official/domain/provider` | `GraphMetaCloudApi` | Meta's Cloud API. Call it through `OfficialMetaService.call`, which saves what an error says about the device |
 | `CredentialsCipher` | `IContentCipher` | `core/provider/cipher` | Seals Meta's tokens, with a key that only the API has |
@@ -444,7 +461,7 @@ Before creating anything new, check this table.
 | `LoggerProvider` | `ILoggerProvider` | `core/provider/logger` (Pino) | Structured logging; every line is also a Bugsnag breadcrumb |
 | `MailProvider` | `IMailProvider` | `core/provider/mail` (Resend, or the console without `RESEND_API_KEY`) | Transactional e-mail |
 | `SecretCipher` | `IContentCipher` | `core/provider/cipher` (AES-256-GCM) | Seals the receivers' webhook secrets, each bound to its device and hook, and fingerprints the sends (`request_hash`). Message content is **not** encrypted |
-| `DatabaseStatusProvider` / `NodeExporterMetricsProvider` / `CiProvider` | `I*Provider` | Postgres probe / node_exporter / GitHub Actions | Status data (registered, no route serves them yet) |
+| `DatabaseStatusProvider` / `NodeExporterMetricsProvider` | `I*Provider` | Postgres probe / node_exporter | Status data (registered, no route serves them yet) |
 | `WhatsAppGateway` | `IWhatsAppGateway` (`modules/devices/domain/provider`) | `ConnectorWhatsAppGateway` or `DisabledWhatsAppGateway` (by `WHATSAPP_ENABLED`) | What needs the live connection |
 | `WebhookSender` | port in `modules/webhooks/domain/provider` | `HttpWebhookSender` | One signed attempt (HMAC-SHA256). Retries belong to `webhook_delivery` in Postgres |
 | `AppConfig` | `AppConfig` (`shared/provider/app-config.interface.ts`) | the parsed env | Config for application code |
@@ -462,8 +479,7 @@ Before creating anything new, check this table.
 
 | Utility | Location | Purpose |
 |---------|----------|---------|
-| `safeS3Delete()` | `shared/util/safe-s3-delete.ts` | Delete S3 object without throwing |
-| `extractS3Key()` | `shared/util/extract-s3-key.ts` | Extract object key from S3 URL |
+| `safeStorageDelete()` | `shared/util/safe-storage-delete.ts` | Delete R2 object without throwing |
 | `withCache()`, `invalidateCache()` | `shared/util/with-cache.ts` | Read-aside cache over `ICacheProvider`, fail-open |
 | `assertSafeOutboundUrl()` | `shared/util/ssrf-guard.ts` | Required before any fetch to a URL a customer typed (`SEC-C6`) |
 | `parseExpiresIn()` | `shared/util/parse-expires-in.ts` | `15m` / `30d` → milliseconds |

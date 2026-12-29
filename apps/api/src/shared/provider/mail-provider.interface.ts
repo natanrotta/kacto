@@ -20,6 +20,21 @@ export interface SendMailInput {
   attachments?: MailAttachment[];
 }
 
+export interface MailIntent {
+  id: string;
+  payload: string;
+}
+export interface DeferredMail {
+  prepare(
+    input: SendMailInput,
+    version?: number,
+    challengeHash?: string,
+  ): MailIntent;
+  wake(intent: MailIntent): Promise<void>;
+}
+
 export interface IMailProvider {
+  readonly deferred?: DeferredMail;
+  submit?(input: SendMailInput, idempotencyKey: string): Promise<string>;
   send(input: SendMailInput): Promise<void>;
 }

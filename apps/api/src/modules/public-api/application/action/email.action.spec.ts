@@ -1,4 +1,4 @@
-import { AI_ACTION_KINDS } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, type AiActionBodyDTO } from "@pingo/shared-types";
 import {
   actionTextKeys,
   type ChannelsWorld,
@@ -9,7 +9,8 @@ import {
 } from "@modules/public-api/test/channels-actions-harness";
 import { ACCOUNT } from "@modules/email-marketing/test/email-campaign-world";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { EMAIL_ACTIONS } from "./email.action";
+import { bodyForAgent } from "./action-body";
+import { EMAIL_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -190,6 +191,43 @@ describe("EMAIL_ACTIONS", () => {
 
     await world.approve(EMAIL_ACTIONS, asked.actionId);
     expect(await statusOf(campaignId)).toBe("SENDING");
+  });
+
+  it("tells who approves the sender the campaign has of its own", async () => {
+    const { id: campaignId } = await world.email.campaign({
+      fromName: "Bia da Cuidda",
+      replyTo: "bia@cuidda.digital",
+    });
+    await call("email_campaigns_start", { campaignId });
+    const body = JSON.stringify(world.lastAction()?.body);
+    expect(body).toContain("Nome do remetente");
+    expect(body).toContain("Bia da Cuidda");
+    expect(body).toContain("bia@cuidda.digital");
+    // The agent that asked reads the rest of it, never the sender.
+    const read = JSON.stringify(
+      bodyForAgent(world.lastAction()?.body as AiActionBodyDTO),
+    );
+    expect(read).toContain(world.email.template.subject);
+    expect(read).not.toMatch(/Bia da Cuidda|bia@cuidda|remetente/);
+  });
+
+  it("tells who approves how many get the e-mail without a variable", async () => {
+    const { id: templateId } = world.email.templates.seed({
+      accountId: ACCOUNT,
+      subject: 'Oi, {{contato.telefone | "você"}}',
+      html: "<p>{{contato.telefone}}</p>",
+    });
+    await call("email_campaigns_create", {
+      name: "Natal",
+      templateId,
+      audience: EVERYONE,
+    });
+    const missing = "contato.telefone vazia para 3";
+    expect(JSON.stringify(world.lastAction()?.body)).toContain(missing);
+
+    const { id: campaignId } = await world.email.campaign({ templateId });
+    await call("email_campaigns_start", { campaignId });
+    expect(JSON.stringify(world.lastAction()?.body)).toContain(missing);
   });
 
   it("fails the approved send of a campaign that changed status meanwhile", async () => {
@@ -411,6 +449,49 @@ describe("EMAIL_ACTIONS", () => {
     await expect(
       world.approve(EMAIL_ACTIONS, removed.actionId),
     ).rejects.toMatchObject({ code: ErrorCodes.EMAIL_TEMPLATE_NOT_FOUND });
+  });
+
+  it("creates and edits a raw text template, showing the text as it is", async () => {
+    const text = "Oi, {{contato.nome | 'tudo bem'}}?\n\n1 < 2 & pronto.";
+    const created = dataOf<Pending>(
+      await call("email_templates_create", {
+        name: "Informal",
+        subject: "Uma dúvida",
+        text,
+      }),
+    );
+    expect(world.lastAction()?.body?.blocks.at(-1)).toEqual({
+      type: "text",
+      text,
+    });
+    const saved = (await world.approve(EMAIL_ACTIONS, created.actionId)) as {
+      id: string;
+    };
+    expect(saved).toMatchObject({ format: "TEXT" });
+    expect(saved).not.toHaveProperty("text");
+    expect(world.email.templates.rows.get(saved.id)).toMatchObject({
+      format: "TEXT",
+      html: null,
+      text,
+    });
+
+    await call("email_templates_update", {
+      templateId: saved.id,
+      text: "Outro",
+    });
+    expect(world.lastAction()?.body?.blocks.at(-1)).toEqual({
+      type: "text",
+      text: "Outro",
+    });
+    // The other format is refused before anybody is asked.
+    const asked = world.ai.actions.rows.length;
+    await expect(
+      call("email_templates_update", {
+        templateId: saved.id,
+        html: "<p>Oi</p>",
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.EMAIL_TEMPLATE_FORMAT_FIXED });
+    expect(world.ai.actions.rows).toHaveLength(asked);
   });
 
   it("edits a template directly when the policy says so", async () => {

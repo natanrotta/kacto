@@ -1,4 +1,8 @@
 import type {
+  AudienceContact,
+  IEmailAudience,
+} from "@modules/email-marketing/domain/provider/email-audience.interface";
+import type {
   EmailCampaignPauseReason,
   EmailSkipReason,
 } from "@pingo/shared-types";
@@ -8,6 +12,9 @@ import type { EmailCampaignCopy } from "../entity/email-campaign.entity";
 export interface SendingCampaign {
   id: string;
   name: string;
+  /** Its own, or `null` for the connection's. */
+  fromName: string | null;
+  replyTo: string | null;
   copy: EmailCampaignCopy;
 }
 
@@ -26,11 +33,10 @@ export type SendSettlement =
   /** Nothing left: back in the queue. */
   | { status: "QUEUED" };
 
-/** What was left to send when the process started. */
-export interface PendingSends {
-  /** Accounts with SENDING campaigns. */
-  accountIds: string[];
-  scheduled: { campaignId: string; scheduledAt: Date }[];
+/** A scheduled campaign waiting for its start job. */
+export interface ScheduledSend {
+  campaignId: string;
+  scheduledAt: Date;
 }
 
 /** Who an unsubscribe link names. */
@@ -58,7 +64,8 @@ export interface IEmailSendsRepository {
   pausedUntilInternal(accountId: string, now: Date): Promise<Date | null>;
   /** Every SENDING account and SCHEDULED campaign: what the jobs must cover
    *  when the process starts. */
-  pendingInternal(): Promise<PendingSends>;
+  sendingAccountsInternal(after?: string): Promise<string[]>;
+  scheduledInternal(after?: string): Promise<ScheduledSend[]>;
   /**
    * Runs `run` holding the account's lease: a claim written on the
    * connection row until `leaseMs` from now, released after `run`; a dead process's lease runs
@@ -71,7 +78,10 @@ export interface IEmailSendsRepository {
     leaseMs: number,
     run: () => Promise<T>,
   ): Promise<{ acquired: true; value: T } | { acquired: false }>;
-  sendingCampaignsInternal(accountId: string): Promise<SendingCampaign[]>;
+  sendingCampaignsInternal(
+    accountId: string,
+    campaignIds: string[],
+  ): Promise<SendingCampaign[]>;
   /** E-mails the account's campaigns sent since `since`, the ones in flight
    *  since then included. */
   countSentSinceInternal(accountId: string, since: Date): Promise<number>;
@@ -79,6 +89,12 @@ export interface IEmailSendsRepository {
    *  interrupted turn left SENDING first, then the queue in turns, one of
    *  each campaign (the oldest started first). */
   claimableInternal(accountId: string, limit: number): Promise<SendCandidate[]>;
+  /** Admit exactly one address at the last database boundary before dispatch. */
+  admitInternal(
+    accountId: string,
+    recipient: SendCandidate,
+    audience: IEmailAudience,
+  ): Promise<(AudienceContact & { email: string }) | null>;
   /** QUEUED (or left SENDING) → SENDING while its campaign is SENDING, one
    *  more attempt; false otherwise. */
   markSendingInternal(accountId: string, recipientId: string): Promise<boolean>;

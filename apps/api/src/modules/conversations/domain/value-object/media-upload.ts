@@ -3,7 +3,7 @@ const HOUR_MS = 60 * 60 * 1000;
 /** An upload can be sent for this long after it arrives. */
 export const UPLOAD_USABLE_HOURS = 24;
 // Nothing here deletes an upload: the bucket's own lifecycle rule on
-// `uploads/` does, days later (infra/README.md, "Media in S3"). Each message
+// `uploads/` does, days later (infra/README.md, "Media in R2"). Each message
 // sent with it has its own copy from the moment it is accepted, so nothing
 // reads the upload after that.
 

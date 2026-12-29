@@ -1,3 +1,4 @@
+import { responseText } from "@shared/util/response-body";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
@@ -47,7 +48,7 @@ export class NodeExporterMetricsProvider implements INodeExporterMetricsProvider
       if (!response.ok) {
         return { reachable: false, reason: "unreachable" };
       }
-      const text = await response.text();
+      const text = await responseText(response);
       return parsePrometheusHostMetrics(text);
     } catch (error) {
       this.logger.warn(

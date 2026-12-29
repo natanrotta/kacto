@@ -1,18 +1,26 @@
 import type { WorkCapacity } from "@shared/provider/work-capacity";
 import { inject, injectable } from "tsyringe";
-import type { AssigneeDTO, DeviceType } from "@pingo/shared-types";
+import type {
+  AssigneeDTO,
+  AssigneeFilter,
+  DeviceType,
+} from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   IConversationsRepository,
+  ReportScope,
   ReportPeriod,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { reportDevices } from "./report-devices";
 
 export interface UnansweredReportInput {
+  types?: ReportScope["types"];
   deviceId?: string | undefined;
   /** Only who waits since a moment of this period. */
   since?: Partial<ReportPeriod> | undefined;
+  /** Who has them; without it, everyone. */
+  assignee?: AssigneeFilter | undefined;
   includeGroups: boolean;
   limit: number;
 }
@@ -65,12 +73,19 @@ export class GetUnansweredReportUseCase {
 
   private async perform(
     accountId: string,
-    { deviceId, since, includeGroups, limit }: UnansweredReportInput,
+    {
+      deviceId,
+      since,
+      assignee,
+      includeGroups,
+      limit,
+      types,
+    }: UnansweredReportInput,
   ): Promise<UnansweredReport> {
-    if (deviceId) await reportDevices(this.devices, accountId, deviceId);
+    if (deviceId) await reportDevices(this.devices, accountId, deviceId, types);
     const { total, chats } = await this.conversations.listUnanswered(
       accountId,
-      { deviceId, since, includeGroups, limit },
+      { deviceId, since, assignee, includeGroups, limit, types },
     );
     return {
       total,

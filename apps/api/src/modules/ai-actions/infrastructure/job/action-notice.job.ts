@@ -1,3 +1,4 @@
+import { RECOVERY_BATCH, recoverPages } from "@shared/util/recovery";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { runOrAskAgain, type JobWorkers } from "@core/provider/queue";
@@ -182,12 +183,11 @@ export async function startActionNoticeJobs(
       .catch(failed(deviceId));
   // What arrived while no process listened (a restart, a lost connection).
   const catchUp = (): void =>
-    void devices
-      .listNotifiersInternal()
-      .then((notifiers) =>
-        Promise.all(notifiers.map((job) => askReplies(queue, job))),
-      )
-      .catch(failed(null));
+    void recoverPages<NoticeRepliesJob>(
+      RECOVERY_BATCH,
+      (after) => devices.listNotifiersInternal(after?.deviceId),
+      (job) => askReplies(queue, job),
+    ).catch(failed(null));
   const unsubscribe = subscribe(onEvent, catchUp);
   catchUp();
   return unsubscribe;

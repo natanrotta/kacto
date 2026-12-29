@@ -39,12 +39,12 @@ export class ListInstagramInteractionsUseCase {
     accountId: string,
     { deviceId, kind, before, limit }: ListInstagramInteractionsDTO,
     /** Hides the devices that a token does not reach. */
-    canUse: (deviceId: string) => boolean = () => true,
+    allowed?: readonly string[],
   ): Promise<InstagramInteractionsPageDTO> {
-    const deviceIds = await this.resolveDevices(accountId, deviceId, canUse);
+    const deviceIds = await this.resolveDevices(accountId, deviceId, allowed);
     // One extra row tells whether there is another page.
     const found =
-      deviceIds.length === 0
+      allowed?.length === 0
         ? []
         : await this.interactions.list(deviceIds, {
             kind,
@@ -64,19 +64,14 @@ export class ListInstagramInteractionsUseCase {
   private async resolveDevices(
     accountId: string,
     deviceId: string | undefined,
-    canUse: (deviceId: string) => boolean,
-  ): Promise<string[]> {
-    if (deviceId === undefined) {
-      const devices = await this.devicesRepository.list(accountId);
-      return devices
-        .filter((device) => device.type === "INSTAGRAM" && canUse(device.id))
-        .map(({ id }) => id);
-    }
+    allowed?: readonly string[],
+  ) {
+    if (deviceId === undefined) return { accountId, allowed };
     const device = await this.devicesRepository.findInstagram(
       accountId,
       deviceId,
     );
-    if (!device || !canUse(device.id)) {
+    if (!device || (allowed && !allowed.includes(device.id))) {
       throw new NotFoundError(
         "Device not found",
         undefined,

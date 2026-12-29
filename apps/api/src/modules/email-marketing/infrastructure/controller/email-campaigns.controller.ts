@@ -1,14 +1,19 @@
+import { ListCampaignOptionsUseCase } from "../../application/use-case/campaigns/list-campaign-options.use-case";
+import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { cursorResponse } from "@core/http/page-response";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import type { EmailCampaignStatus } from "@pingo/shared-types";
+import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { ListEmailRecipientsQuery } from "@modules/email-marketing/application/dto/email-campaign.dto";
 import {
   CancelEmailCampaignUseCase,
   CreateEmailCampaignUseCase,
   GetEmailCampaignUseCase,
   GetEmailQuotaUseCase,
+  ListContactEmailsUseCase,
   ListEmailCampaignRecipientsUseCase,
   ListEmailCampaignsUseCase,
   PauseEmailCampaignUseCase,
@@ -39,6 +44,12 @@ function logAction(req: Request, campaignId: string, action: CampaignAction) {
 /** The account's campaigns and the day's quota. Every call is the session's
  *  account; the body never chooses it. */
 export class EmailCampaignsController {
+  async campaignOptions(req: Request, res: Response) {
+    const data = await container
+      .resolve(ListCampaignOptionsUseCase)
+      .execute(req.auth.accountId, req.body);
+    return res.status(200).json({ ok: true, data });
+  }
   async quota(req: Request, res: Response): Promise<Response> {
     const data = await container
       .resolve(GetEmailQuotaUseCase)
@@ -57,7 +68,7 @@ export class EmailCampaignsController {
   async create(req: Request, res: Response): Promise<Response> {
     const data = await container
       .resolve(CreateEmailCampaignUseCase)
-      .execute(req.auth.accountId, req.body);
+      .execute(req.auth.accountId, req.body, userOrigin(req.auth.userId));
     return res.status(201).json({ ok: true, data });
   }
 
@@ -88,11 +99,18 @@ export class EmailCampaignsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(ListEmailCampaignRecipientsUseCase)
-      .execute(
-        req.auth.accountId,
-        id,
-        req.query as unknown as ListEmailRecipientsQuery,
-      );
+      .execute(req.auth.accountId, id, {
+        ...(req.query as unknown as ListEmailRecipientsQuery),
+        ...(req.headers?.accept === PAGE_MEDIA_TYPE && { scoped: true }),
+      });
+    return cursorResponse(req, res, data, "recipients");
+  }
+
+  async contactEmails(req: Request, res: Response): Promise<Response> {
+    const { id } = req.params as { id: string };
+    const data = await container
+      .resolve(ListContactEmailsUseCase)
+      .execute(req.auth.accountId, id);
     return res.status(200).json({ ok: true, data });
   }
 
@@ -100,7 +118,7 @@ export class EmailCampaignsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(StartEmailCampaignUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, userOrigin(req.auth.userId));
     logAction(req, id, "start");
     return res.status(200).json({ ok: true, data });
   }
@@ -128,7 +146,7 @@ export class EmailCampaignsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(PauseEmailCampaignUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, userOrigin(req.auth.userId));
     logAction(req, id, "pause");
     return res.status(200).json({ ok: true, data });
   }
@@ -137,7 +155,7 @@ export class EmailCampaignsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(ResumeEmailCampaignUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, userOrigin(req.auth.userId));
     logAction(req, id, "resume");
     return res.status(200).json({ ok: true, data });
   }

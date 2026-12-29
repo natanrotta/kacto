@@ -41,6 +41,14 @@ describe("RefreshDeviceProfileUseCase", () => {
     return { devices, profiles, storage, sources, sut };
   }
 
+  it("skips an old manual job before it can call a provider or write a photo", async () => {
+    const { devices, profiles, sources, sut } = setup();
+    const device = devices.seed({ accountId: "a" });
+    await sut.execute({ deviceId: device.id, requestedAt: 1 });
+    expect(sources[0]!.fetchProfile).not.toHaveBeenCalled();
+    expect(profiles.saveInternal).not.toHaveBeenCalled();
+  });
+
   it("asks the source of the device's type and stores a new photo", async () => {
     const { devices, profiles, storage, sources, sut } = setup();
     const device = devices.seedOfficial({ accountId: "a" });
@@ -59,6 +67,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       device.id,
       { name: "Loja", about: "Doces", handle: "5511988887777", avatarKey: key },
       expect.any(Date),
+      null,
     );
   });
 
@@ -85,7 +94,7 @@ describe("RefreshDeviceProfileUseCase", () => {
     });
   });
 
-  it("keeps the photo as it was without a storage, and saves the rest", async () => {
+  it("stores the channel photo in Postgres without R2", async () => {
     const { devices, profiles, storage, sut } = setup();
     storage.isConfigured.mockReturnValue(false);
     const device = devices.seedInstagram({ accountId: "a" });
@@ -95,8 +104,57 @@ describe("RefreshDeviceProfileUseCase", () => {
       name: "Loja",
       about: "Doces",
       handle: "5511988887777",
-      avatarKey: undefined,
+      avatarKey: expect.stringMatching(/^db[/]/),
+      localPhoto: PROFILE.photo,
     });
+  });
+
+  it.each([true, false])(
+    "replaces an earlier manual upload on click (R2 %s)",
+    async (useR2) => {
+      const { devices, profiles, storage, sut } = setup();
+      storage.isConfigured.mockReturnValue(useR2);
+      storage.delete.mockResolvedValue(undefined);
+      const uploaded = new Date(1000);
+      const device = devices.seedOfficial({
+        accountId: "a",
+        profile: {
+          avatarKey: useR2 ? "avatars/old" : "db/old",
+          avatarUploadedAt: uploaded,
+          name: null,
+          about: null,
+          requestedAt: new Date(2000),
+          checkedAt: null,
+        },
+      });
+      await sut.execute({ deviceId: device.id, replaceAvatarBefore: 2000 });
+      const saved = profiles.saveInternal.mock.calls[0]![1];
+      expect(saved?.replaceUploadedAt).toEqual(uploaded);
+      expect(saved?.avatarKey).toMatch(useR2 ? /^avatars[/]/ : /^db[/]/);
+      if (useR2) expect(storage.delete).toHaveBeenCalledWith("avatars/old");
+      else expect(saved?.localPhoto).toEqual(PROFILE.photo);
+    },
+  );
+
+  it("keeps the current image when a manual refresh has no provider photo", async () => {
+    const { devices, profiles, storage, sut } = setup({
+      ...PROFILE,
+      photo: null,
+    });
+    const device = devices.seed({
+      accountId: "a",
+      profile: {
+        avatarKey: "avatars/old",
+        avatarUploadedAt: new Date(1000),
+        name: null,
+        about: null,
+        requestedAt: new Date(2000),
+        checkedAt: null,
+      },
+    });
+    await sut.execute({ deviceId: device.id, replaceAvatarBefore: 2000 });
+    expect(profiles.saveInternal.mock.calls[0]![1]?.avatarKey).toBeUndefined();
+    expect(storage.delete).not.toHaveBeenCalled();
   });
 
   it("keeps a photo the user uploaded, and saves the rest", async () => {
@@ -167,7 +225,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       expect(storage.delete.mock.calls).toEqual([[key]]);
     });
 
-    it("keeps it without a storage, which leaves the photo as it was", async () => {
+    it("does not try to delete an R2 object when storage is disabled", async () => {
       const { devices, storage, sut } = setup();
       storage.isConfigured.mockReturnValue(false);
       const device = withPhoto(devices);
@@ -177,7 +235,7 @@ describe("RefreshDeviceProfileUseCase", () => {
 
     it("a file that cannot be deleted does not fail the refresh", async () => {
       const { devices, storage, sut } = setup();
-      storage.delete.mockRejectedValue(new Error("s3 down"));
+      storage.delete.mockRejectedValue(new Error("R2 down"));
       const device = withPhoto(devices);
       await expect(
         sut.execute({ deviceId: device.id }),
@@ -194,6 +252,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       device.id,
       null,
       expect.any(Date),
+      null,
     );
   });
 

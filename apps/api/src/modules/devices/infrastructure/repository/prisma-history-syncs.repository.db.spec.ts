@@ -1,3 +1,5 @@
+import { HistorySyncTracker } from "@modules/devices/application/service/history-sync-tracker.service";
+import { mockLoggerProvider } from "@test/mocks";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";
@@ -38,6 +40,37 @@ describe.skipIf(noTestDatabase)(
     });
     afterEach(async () => {
       await Promise.all([device.remove(), other.remove()]);
+    });
+
+    it("admits one owner across replicas and honors remote cancellation and expiry", async () => {
+      const a = new HistorySyncTracker(sut, mockLoggerProvider());
+      const b = new HistorySyncTracker(
+        new PrismaHistorySyncsRepository(),
+        mockLoggerProvider(),
+      );
+      const { deviceId, accountId } = device;
+      const input = { accountId, deviceId, deviceName: "Lab" };
+      const starts = await Promise.all([
+        a.start(input, now),
+        b.start(input, now),
+      ]);
+      expect(starts.filter((s) => s.isNew)).toHaveLength(1);
+      const [owner, peer] = starts[0]!.isNew
+        ? ([a, b] as const)
+        : ([b, a] as const);
+      const id = starts[0]!.sync.id;
+      expect(starts[1]!.sync.id).toBe(id);
+      expect(await owner.begin(id, now)).toBe(true);
+      expect(await peer.cancel(other.accountId, id, now)).toBeNull();
+      expect((await peer.cancel(accountId, id, now))?.status).toBe("CANCELED");
+      expect(await owner.progress(id, { done: 1, total: 2 })).toBe(false);
+      const next = await peer.start(input, now);
+      await prisma.$executeRaw`UPDATE manual_history_sync SET expires_at=now() WHERE id=${next.sync.id}`;
+      expect((await owner.list(accountId, { active: false }))[0]?.status).toBe(
+        "FAILED",
+      );
+      expect((await owner.start(input, now)).isNew).toBe(true);
+      expect(await peer.begin(next.sync.id, now)).toBe(false);
     });
 
     it("tells where the pairing import is, by the device's id", async () => {

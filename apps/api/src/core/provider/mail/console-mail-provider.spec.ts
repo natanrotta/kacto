@@ -34,25 +34,20 @@ describe("ConsoleMailProvider", () => {
     await new ConsoleMailProvider(logger).send(input);
 
     expect(logger.info).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: "user@example.com",
-        subject: "Olá",
-        text: "hi",
-      }),
+      { attachmentCount: 0 },
       expect.stringContaining("not actually delivered"),
     );
   });
 
-  it("maps attachment metadata (filename + byte size) without logging the binary", async () => {
+  it("counts attachments without disclosing names or content", async () => {
     const logger = makeLogger();
     await new ConsoleMailProvider(logger).send({
       ...input,
       attachments: [{ filename: "a.pdf", content: Buffer.from("12345") }],
     });
 
-    expect(logger.info.mock.calls[0]![0].attachments).toEqual([
-      { filename: "a.pdf", sizeBytes: 5 },
-    ]);
+    expect(logger.info.mock.calls[0]![0]).toEqual({ attachmentCount: 1 });
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain("a.pdf");
   });
 
   it("fails loudly in production so emails are never silently dropped", async () => {

@@ -1,8 +1,9 @@
+import type { ILeadReceipts } from "@shared/provider/event-inbox.interface";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { inject, injectable } from "tsyringe";
 import type { PipelineWebhookReceiptDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { ChangeOrigin } from "@modules/ai-actions/domain/value-object/actor";
+import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   contactNotFound,
   contactPhoneTaken,
@@ -15,6 +16,7 @@ import {
   readWebhookContact,
   type WebhookContact,
 } from "@modules/pipeline/application/service/pipeline-webhook-contact.builder";
+import { PipelineWebhookCustomFields } from "@modules/pipeline/application/service/pipeline-webhook-custom-fields";
 import { isWebhookPublicId } from "@modules/pipeline/application/service/pipeline-webhook-key.generator";
 import {
   type PipelineWebhookConfig,
@@ -34,7 +36,8 @@ import { AppError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { IContentCipher } from "@shared/provider/content-cipher.interface";
 import { CreateDealUseCase } from "../deals/create-deal.use-case";
-import { webhookDealStage } from "./pipeline-webhook-form";
+import { LeadArrivalService } from "@modules/pipeline/application/service/lead-arrival.service";
+import { openDealOf, webhookDealStage } from "./pipeline-webhook-form";
 
 export interface ReceivePipelineWebhookInput {
   /** From the URL. */
@@ -43,6 +46,7 @@ export interface ReceivePipelineWebhookInput {
   token: string | null;
   /** The parsed body, whatever it is. */
   payload: unknown;
+  idempotencyKey?: string;
 }
 
 /** Nobody in particular wrote it: the sender of a form, through Pingo. */
@@ -78,8 +82,12 @@ const sameToken = (given: string, expected: string): boolean =>
  * usual 409. In `CONTACT_AND_DEAL`, a contact with an open deal in the
  * pipeline keeps it; else an open deal goes to the top of the stage picked
  * (the entry stage when that one is gone), its history saying `webhook`.
- * Tags deleted since the webhook was saved are skipped. Nothing of the body
- * is logged.
+ * Tags deleted since the webhook was saved are skipped. Custom fields come
+ * after the contact and after the deal (`PipelineWebhookCustomFields`), the
+ * ones of a deal kept included; the ones not taken only show in
+ * `skippedKeys`. The deal goes to who the webhook gives its leads to, and
+ * every submission taken leaves a `lead.received` (`LeadArrivalService`), even
+ * one that made nothing new. Nothing of the body is logged.
  */
 @injectable()
 export class ReceivePipelineWebhookUseCase {
@@ -98,12 +106,18 @@ export class ReceivePipelineWebhookUseCase {
     private readonly cipher: IContentCipher,
     @inject(CreateDealUseCase)
     private readonly createDeal: CreateDealUseCase,
+    @inject(PipelineWebhookCustomFields)
+    private readonly customFields: PipelineWebhookCustomFields,
+    @inject(LeadArrivalService)
+    private readonly arrivals: LeadArrivalService,
+    @inject(DI_TOKENS.EventInbox) private readonly receipts: ILeadReceipts,
   ) {}
 
   async execute({
     publicId,
     token,
     payload,
+    idempotencyKey,
   }: ReceivePipelineWebhookInput): Promise<PipelineWebhookReceiptDTO> {
     // A made-up id is not looked up: nothing to read, nothing to cache.
     const config = isWebhookPublicId(publicId)
@@ -116,6 +130,24 @@ export class ReceivePipelineWebhookUseCase {
     const read = readWebhookContact(config.fields, payload);
     if (!read.email && !read.phone) throw pipelineWebhookContactUnreachable();
 
+    const run = () => this.accept(config, publicId, read, payload);
+    if (idempotencyKey === undefined) return run();
+    if (!idempotencyKey.trim() || idempotencyKey.length > 200)
+      throw pipelineWebhookPayloadInvalid();
+    return this.receipts.once(
+      config.accountId,
+      publicId,
+      idempotencyKey,
+      payload,
+      run,
+    );
+  }
+  private async accept(
+    config: PipelineWebhookConfig,
+    publicId: string,
+    read: WebhookContact,
+    payload: Record<string, unknown>,
+  ): Promise<PipelineWebhookReceiptDTO> {
     const receipt = await this.webhooks.recordReceiptInternal(
       publicId,
       new Date(),
@@ -146,28 +178,60 @@ export class ReceivePipelineWebhookUseCase {
       read,
       config.contactTagIds.filter((id) => live.has(id)),
     );
-    const receiptOf = (dealId: string | null, dealCreated: boolean) => ({
-      contactId: contact.id,
-      contactCreated: created,
-      dealId,
-      dealCreated,
-    });
-    if (!stage) return receiptOf(null, false);
+    const fill = (kind: "contact" | "deal", id: string, isNew: boolean) =>
+      this.customFields.fill(
+        { kind, accountId, id },
+        isNew,
+        config.fields,
+        payload,
+        WEBHOOK_ORIGIN,
+      );
+    const assignee = await this.arrivals.assigneeFor(config);
+    if (!stage) {
+      const lead = {
+        contactId: contact.id,
+        contactCreated: created,
+        dealId: null,
+        dealCreated: false,
+      };
+      await this.arrivals.record(config, lead, assignee, WEBHOOK_ORIGIN);
+      return {
+        ...lead,
+        skippedKeys: await fill("contact", contact.id, created),
+      };
+    }
 
     const open = created
       ? null
-      : await this.openDealOf(accountId, pipelineId, contact.id);
-    if (open) return receiptOf(open, false);
-    const card = await this.createDeal.execute({
-      accountId,
-      pipelineId,
-      origin: WEBHOOK_ORIGIN,
+      : await openDealOf(this.deals, accountId, pipelineId, contact.id);
+    const dealId =
+      open ??
+      (
+        await this.createDeal.execute({
+          accountId,
+          pipelineId,
+          origin: WEBHOOK_ORIGIN,
+          contactId: contact.id,
+          stageId: stage.id,
+          status: "OPEN",
+          assignee,
+          tagIds: config.dealTagIds.filter((id) => live.has(id)),
+        })
+      ).id;
+    const lead = {
       contactId: contact.id,
-      stageId: stage.id,
-      status: "OPEN",
-      tagIds: config.dealTagIds.filter((id) => live.has(id)),
-    });
-    return receiptOf(card.id, true);
+      contactCreated: created,
+      dealId,
+      dealCreated: !open,
+    };
+    await this.arrivals.record(config, lead, assignee, WEBHOOK_ORIGIN);
+    // Last, so that a failure here never costs the deal: sent again, it finds
+    // both and goes on.
+    const skippedKeys = new Set([
+      ...(await fill("contact", contact.id, created)),
+      ...(await fill("deal", dealId, !open)),
+    ]);
+    return { ...lead, skippedKeys: [...skippedKeys] };
   }
 
   /** A webhook with a token takes only that one; a sealed token that no
@@ -225,6 +289,7 @@ export class ReceivePipelineWebhookUseCase {
         phone: read.phone,
         tagIds,
         source: "WEBHOOK",
+        origin: WEBHOOK_ORIGIN,
       });
       return { contact, created: true };
     } catch (error) {
@@ -253,28 +318,19 @@ export class ReceivePipelineWebhookUseCase {
       read.name !== null &&
       read.name !== match.name &&
       match.nameSource === "CHANNEL";
-    const updated = await this.contacts.update(accountId, match.id, {
-      ...(renamed ? { name: read.name!, nameSource: "USER" as const } : {}),
-      ...(read.email && !match.email ? { email: read.email } : {}),
-      ...(read.phone && !match.phone ? { phone: read.phone } : {}),
-      addTagIds: tagIds,
-    });
+    const updated = await this.contacts.update(
+      accountId,
+      match.id,
+      {
+        ...(renamed ? { name: read.name!, nameSource: "USER" as const } : {}),
+        ...(read.email && !match.email ? { email: read.email } : {}),
+        ...(read.phone && !match.phone ? { phone: read.phone } : {}),
+        addTagIds: tagIds,
+      },
+      WEBHOOK_ORIGIN,
+    );
     // Deleted between the read and the write.
     if (!updated) throw contactNotFound();
     return updated;
-  }
-
-  private async openDealOf(
-    accountId: string,
-    pipelineId: string,
-    contactId: string,
-  ): Promise<string | null> {
-    const { cards } = await this.deals.listColumn(accountId, {
-      pipelineId,
-      filter: { contactId, statuses: ["OPEN"] },
-      sort: "manual",
-      limit: 1,
-    });
-    return cards[0]?.id ?? null;
   }
 }

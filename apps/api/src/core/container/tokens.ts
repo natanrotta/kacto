@@ -10,7 +10,19 @@
  * do not need an entry here.
  */
 export const DI_TOKENS = {
+  LlmProvider: "LlmProvider",
+  ContextReaders: "ContextReaders",
+  ContextSource: "ContextSource",
+  KnowledgeRepository: "KnowledgeRepository",
+  AiUsageRepository: "AiUsageRepository",
+  DocumentTextProvider: "DocumentTextProvider",
+  EmbeddingService: "EmbeddingService",
+
   // ── Repositories ────────────────────────────────────────────────────────
+  TeamRepository: "TeamRepository",
+  PlatformRepository: "PlatformRepository",
+  BulkDashboard: "BulkDashboard",
+  BulkStore: "BulkStore",
   SessionStore: "SessionStore",
   LoginChallenge: "LoginChallenge",
   UserRepository: "UserRepository",
@@ -20,6 +32,8 @@ export const DI_TOKENS = {
   DevUserRepository: "DevUserRepository",
 
   // Account (tenancy + public-API credential)
+  HomeRepository: "HomeRepository",
+  BrandingRepository: "BrandingRepository",
   ApiTokenRepository: "ApiTokenRepository",
 
   // OAuth (the authorization server of the MCP connections)
@@ -32,33 +46,51 @@ export const DI_TOKENS = {
 
   // Ações da IA
   AgentsRepository: "AgentsRepository",
+  OperationRepository: "OperationRepository",
   AiActionsRepository: "AiActionsRepository",
   AgentWorkGateway: "AgentWorkGateway",
   AgentActionCatalog: "AgentActionCatalog",
-  ActionWebhookSender: "ActionWebhookSender",
+  /** What each agent has to work on. */
+  AgentWorksRepository: "AgentWorksRepository",
+  /** Asks for the queue of an agent to be looked at. */
+  AgentQueueJobs: "AgentQueueJobs",
+  /** The deliveries to an agent's own URL. */
+  AgentWorkLine: "AgentWorkLine",
   NoticeSettingsRepository: "NoticeSettingsRepository",
   NoticeChannel: "NoticeChannel",
 
   // Contacts
   ContactsRepository: "ContactsRepository",
   TagsRepository: "TagsRepository",
+  CustomFieldTemplatesRepository: "CustomFieldTemplatesRepository",
+  RecordCustomFieldsRepository: "RecordCustomFieldsRepository",
+  CustomFieldRolloutQueue: "CustomFieldRolloutQueue",
+  CustomFieldErasureQueue: "CustomFieldErasureQueue",
   ContactImportsRepository: "ContactImportsRepository",
   /** Asks the queue for the next turn of an import of contacts. */
   ContactImportQueue: "ContactImportQueue",
+
+  // Marketplace
+  MarketplaceApplicationsRepository: "MarketplaceApplicationsRepository",
+
+  // Activity
+  AccountEventsRepository: "AccountEventsRepository",
+  AccountEventFeedRepository: "AccountEventFeedRepository",
 
   // Pipeline
   PipelineGroupsRepository: "PipelineGroupsRepository",
   PipelinesRepository: "PipelinesRepository",
   PipelineStagesRepository: "PipelineStagesRepository",
+  PipelineAnalytics: "PipelineAnalytics",
   DealsRepository: "DealsRepository",
-  CrmEventsRepository: "CrmEventsRepository",
-  /** Writes the history of the deals: one `crm-event` job per event. */
-  DealTransaction: "DealTransaction",
-  CrmEventRecorder: "CrmEventRecorder",
+  /** Writes a deal and its events in one transaction. */
+  DealHistory: "DealHistory",
+  DealNotesRepository: "DealNotesRepository",
   LostReasonsRepository: "LostReasonsRepository",
   /** The inbound webhooks of the pipelines; resolves to the cache decorator
    *  (the public receiver reads the config by public id from Redis). */
   PipelineWebhooksRepository: "PipelineWebhooksRepository",
+  LeadAssigneesRepository: "LeadAssigneesRepository",
 
   // E-mail marketing
   EmailConnectionsRepository: "EmailConnectionsRepository",
@@ -88,6 +120,8 @@ export const DI_TOKENS = {
   DeviceEventsRepository: "DeviceEventsRepository",
   OutboxRepository: "OutboxRepository",
   WebhookDeliveriesRepository: "WebhookDeliveriesRepository",
+  AccountWebhooksRepository: "AccountWebhooksRepository",
+  AccountEventRelayRepository: "AccountEventRelayRepository",
   RepliesRepository: "RepliesRepository",
 
   // WhatsApp Official
@@ -109,8 +143,6 @@ export const DI_TOKENS = {
   DatabaseStatusProvider: "DatabaseStatusProvider",
   /** node_exporter scrape adapter for host metrics. */
   NodeExporterMetricsProvider: "NodeExporterMetricsProvider",
-  /** GitHub Actions adapter (CI/CD runs). */
-  CiProvider: "CiProvider",
   HashProvider: "HashProvider",
   JwtProvider: "JwtProvider",
   StorageProvider: "StorageProvider",
@@ -119,9 +151,8 @@ export const DI_TOKENS = {
   LoggerProvider: "LoggerProvider",
   /** Reports a failure that was handled, so that nobody else would see it. */
   ErrorReporter: "ErrorReporter",
-  /** Tries again in memory what a webhook of Meta's was early for
-   *  (`shared/util/retry-later`). One per process. */
-  RetryLater: "RetryLater",
+  /** Durable provider dependencies and lead receipts. */
+  EventInbox: "EventInbox",
   MailProvider: "MailProvider",
 
   /** Seals the receivers' webhook secrets, and fingerprints the sends. */
@@ -137,6 +168,8 @@ export const DI_TOKENS = {
   EmailSendQueue: "EmailSendQueue",
   /** Asks the queue for a device's relay and a URL's deliveries. */
   WebhookQueue: "WebhookQueue",
+  /** Asks the queue for an account's relay and a line's deliveries. */
+  EventDeliveryQueue: "EventDeliveryQueue",
   /** Asks the queue for a refresh of a device's profile. */
   DeviceProfileQueue: "DeviceProfileQueue",
   /** Meta's Cloud API. */
@@ -148,6 +181,8 @@ export const DI_TOKENS = {
   WhatsAppGateway: "WhatsAppGateway",
   /** Tells at once that a device has new events. */
   DeviceEventsListener: "DeviceEventsListener",
+  /** Tells at once that an account has new events in its log. */
+  AccountEventsListener: "AccountEventsListener",
   /** Tells the dashboard's live streams what changed, by account. */
   LiveEventsListener: "LiveEventsListener",
   /** Signs and POSTs one webhook. */
@@ -173,6 +208,7 @@ export const DI_TOKENS = {
    *  application code consumes config via DI instead of importing
    *  `@core/config` (BASELINE R8 / B-C10). */
   AppConfig: "AppConfig",
+  GoogleIdentity: "GoogleIdentity",
   GoogleClientId: "GoogleClientId",
   /** Public FE base URL used when application use cases compose links the user
    *  will click (password-reset emails). Injected as a string so the

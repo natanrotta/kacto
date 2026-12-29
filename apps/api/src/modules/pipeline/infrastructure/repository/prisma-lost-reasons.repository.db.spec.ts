@@ -44,6 +44,35 @@ describe.skipIf(noTestDatabase)("lost reasons (Postgres)", () => {
     expect(again.created).toBe(true);
   });
 
+  it("finds and makes many at once, and tells which ones are new", async () => {
+    await reasons.findOrCreate(accountId, "preço");
+    await reasons.findOrCreate(otherAccountId, "Prazo");
+    const wanted = ["Preço", "Prazo", "Concorrente"];
+    expect(
+      (await reasons.findByLabels(accountId, wanted)).map((r) => r.label),
+    ).toEqual(["preço"]);
+    const done = await reasons.findOrCreateByLabels(accountId, wanted);
+    expect(
+      Object.fromEntries(done.map((r) => [r.reason.label, r.created])),
+    ).toEqual({ preço: false, Prazo: true, Concorrente: true });
+    const again = await reasons.findOrCreateByLabels(accountId, wanted);
+    expect(again.every(({ created }) => !created)).toBe(true);
+    expect(await reasons.findOrCreateByLabels(accountId, [])).toEqual([]);
+  });
+
+  it.each(["ΟΔΟΣ", "İptal", "ŞİRKET"])(
+    "finds %s again, though JavaScript lowercases it another way",
+    async (label) => {
+      const first = await reasons.findOrCreate(accountId, label);
+      expect(first.created).toBe(true);
+      const again = await reasons.findOrCreate(accountId, label);
+      expect(again).toMatchObject({
+        created: false,
+        reason: { id: first.reason.id },
+      });
+    },
+  );
+
   it("pages by label, then id, and finds a piece of it with % and _ as themselves", async () => {
     for (const label of ["Prazo", "Concorrente", "100% caro", "Sem_retorno"]) {
       await reasons.findOrCreate(accountId, label);

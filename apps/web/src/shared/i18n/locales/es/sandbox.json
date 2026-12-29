@@ -31,6 +31,7 @@
     "chatLoading": "Cargando conversaciones...",
     "chatEmpty": "Nadie le ha escrito a esta cuenta todavía",
     "chatError": "No se pudieron cargar las conversaciones",
+    "moreChats": "Cargar más conversaciones",
     "chatHint": "Instagram solo deja escribir a quien ya le envió un mensaje a la cuenta."
   },
   "fields": {
@@ -102,7 +103,7 @@
       "long": "Texto largo"
     },
     "texts": {
-      "greeting": "¡Hola! Este es un mensaje de prueba de Pingo. 🐧",
+      "greeting": "¡Hola! Este es un mensaje de prueba de {{brandName}}. 🐧",
       "question": "Hola, ¿cómo estás? ¿Puedes confirmar que te llegó este mensaje?",
       "formatted": "*Negrita*, _cursiva_ y ~tachado~.\n\n- Primer elemento\n- Segundo elemento",
       "long": "Este es un mensaje de prueba más largo, para ver cómo se ve el texto en el teléfono.\n\nTiene más de un párrafo, acentos (acción, café, tú) y emojis 🎉✅.\n\nSi leíste hasta aquí, el envío de textos largos funciona."

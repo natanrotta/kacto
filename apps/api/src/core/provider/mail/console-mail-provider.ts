@@ -34,15 +34,7 @@ export class ConsoleMailProvider implements IMailProvider {
     }
 
     this.logger.info(
-      {
-        to: input.to,
-        subject: input.subject,
-        text: input.text,
-        attachments: input.attachments?.map((a) => ({
-          filename: a.filename,
-          sizeBytes: a.content.length,
-        })),
-      },
+      { attachmentCount: input.attachments?.length ?? 0 },
       "[ConsoleMailProvider] Outgoing email (not actually delivered)",
     );
   }

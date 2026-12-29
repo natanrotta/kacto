@@ -29,6 +29,24 @@ describe("GetDeviceActivityReportUseCase", () => {
       sentAt: new Date(sentAt),
     });
 
+  it("continues after twenty devices, including those with no activity", async () => {
+    for (let i = 0; i < 19; i++)
+      devices.seed({ id: "new-" + i, accountId: ACCOUNT });
+    const first = await sut.execute(ACCOUNT, period);
+    expect(first.devices).toHaveLength(20);
+    expect(first.nextCursor).toBeTruthy();
+    const second = await sut.execute(ACCOUNT, {
+      ...period,
+      cursor: first.nextCursor,
+    });
+    expect(second.devices).toHaveLength(1);
+    expect(
+      new Set([...first.devices, ...second.devices].map((d) => d.deviceId))
+        .size,
+    ).toBe(21);
+    expect(second.nextCursor).toBeUndefined();
+  });
+
   beforeEach(() => {
     devices = new InMemoryDevicesRepository();
     conversations = new InMemoryConversationsRepository(ACCOUNT);
@@ -44,6 +62,13 @@ describe("GetDeviceActivityReportUseCase", () => {
     );
   });
 
+  it("excludes unauthorized channels even by explicit id", async () => {
+    const args = { ...period, types: ["INSTAGRAM"] as const };
+    expect(await sut.execute(ACCOUNT, args)).toMatchObject({ devices: [] });
+    await expect(
+      sut.execute(ACCOUNT, { ...args, deviceId: "d1" }),
+    ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
+  });
   it("counts chats and messages per day of the time zone, per device", async () => {
     // 02:30 UTC of the 11th is still the 10th in São Paulo.
     said("ana@lid", "2026-01-10T15:00:00Z");

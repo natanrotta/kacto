@@ -3,7 +3,6 @@ import BugsnagPluginExpress from "@bugsnag/plugin-express";
 import type { RequestHandler } from "express";
 import { env } from "../../config";
 import { logger } from "@core/http/logger";
-import { pathOnly } from "@core/http/path-only";
 
 /**
  * Vendor-neutral alias for the reporter event passed to `notify` callbacks.
@@ -93,28 +92,14 @@ export function initErrorReporter(): void {
       "content",
     ],
     onError: (event: Event) => {
-      // Defense-in-depth on top of redactedKeys: physically drop the auth
-      // headers and the request body rather than only masking them.
-      if (event.request.headers) {
-        delete event.request.headers["authorization"];
-        delete event.request.headers["cookie"];
-        delete event.request.headers["referer"];
-      }
-      delete event.request["body"];
-      // The Express plugin runs first. It captures the full URLs, which can
-      // carry personal data or a token, and copies the whole request to the
-      // metadata. The error handler adds its own clean `request` after this.
-      delete event.request.referer;
-      if (event.request.url) event.request.url = pathOnly(event.request.url);
+      // The Express plugin also mirrors the original URL in context and metadata.
+      event.request = {};
+      event.context = undefined;
       event.clearMetadata("request");
-
-      // Keep only the opaque user id. Dropping email prevents patient names
-      // (a legitimate display name) from reaching Bugsnag.
-      const user = event.getUser();
-      if (user?.id) {
-        event.setUser(user.id);
+      for (const error of event.errors ?? []) {
+        error.errorMessage = "Application error";
       }
-
+      event.setUser(event.getUser()?.id);
       return true;
     },
     onBreadcrumb: (breadcrumb) => {

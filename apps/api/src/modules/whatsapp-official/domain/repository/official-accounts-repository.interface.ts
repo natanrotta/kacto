@@ -69,7 +69,14 @@ export interface IOfficialAccountsRepository {
    *  WABA is gone. */
   delete(accountId: string, deviceId: string): Promise<boolean>;
   /** Every WABA of the account. */
-  listAccounts(accountId: string): Promise<OfficialAccountSummary[]>;
+  listAccounts(
+    accountId: string,
+    window?: {
+      after?: string | undefined;
+      deviceId: string | null;
+      take: number;
+    },
+  ): Promise<OfficialAccountSummary[]>;
 
   // ── System-triggered (no tenant scope; never reachable from a request) ───
   findCredentialsInternal(
@@ -78,6 +85,7 @@ export interface IOfficialAccountsRepository {
   /** With any device of the WABA: they share the token. */
   findAccountCredentialsInternal(
     officialAccountId: string,
+    purpose: "templates" | "resubscribe",
   ): Promise<OfficialCredentials | null>;
   findByPhoneNumberInternal(
     phoneNumberId: string,
@@ -86,7 +94,7 @@ export interface IOfficialAccountsRepository {
   /** Only when it changes, and then the customer is told too (the device's
    *  event log). */
   setStatusInternal(
-    deviceIds: string[],
+    targets: string[] | { officialAccountId: string },
     status: OfficialDeviceStatus,
     reason: string | null,
   ): Promise<void>;
@@ -95,8 +103,6 @@ export interface IOfficialAccountsRepository {
   /** The devices whose WABA's token ended by `now` and that are not yet
    *  marked without access. One that never expires is never here. */
   listExpiredTokenDevicesInternal(now: Date, limit: number): Promise<string[]>;
-  /** The devices that use the same token. */
-  listSiblingsInternal(deviceId: string): Promise<string[]>;
   /** Meta called about this number: the webhook works. */
   markWebhookReceivedInternal(deviceId: string, now: Date): Promise<void>;
   saveHealthInternal(

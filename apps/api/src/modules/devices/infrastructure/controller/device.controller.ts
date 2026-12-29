@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -34,11 +35,9 @@ export class DeviceController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListDevicesUseCase);
-    const devices = await useCase.execute(req.auth.accountId);
-    const result = req.auth.deviceIds
-      ? devices.filter((d) => req.auth.deviceIds?.includes(d.id))
-      : devices;
-    return res.status(200).json({ ok: true, data: result });
+    return cursorList(req, res, (query) =>
+      useCase.page(req.auth.accountId, query, req.auth.deviceIds),
+    );
   }
 
   async getById(req: Request, res: Response): Promise<Response> {
@@ -109,18 +108,35 @@ export class DeviceController {
   async refreshProfile(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const useCase = container.resolve(RequestDeviceProfileRefreshUseCase);
-    const result = await useCase.execute(req.auth.accountId, id);
+    const result = await useCase.execute(
+      req.auth.accountId,
+      id,
+      req.query?.["replaceAvatar"] === "true",
+    );
     return res.status(202).json({ ok: true, data: result });
   }
 
-  /** The device's own photo: a redirect to a link of the storage that expires
-   *  in minutes, so an <img> can point here. */
+  /** Serve a tenant-scoped photo or redirect to a short-lived storage link. */
   async avatar(req: Request, res: Response): Promise<void> {
     const { id } = req.params as { id: string };
-    const url = await container
+    const photo = await container
       .resolve(ReadDeviceAvatarUseCase)
       .execute(req.auth.accountId, id);
-    res.set("Cache-Control", "private, no-store").redirect(302, url);
+    // A new photo has a new URL. A signed redirect can have only 60s left.
+    const maxAge = typeof photo === "string" ? 30 : 86400;
+    const response = res.set(
+      "Cache-Control",
+      req.query?.["v"] ? `private, max-age=${maxAge}` : "private, no-store",
+    );
+    if (typeof photo === "string") {
+      response.redirect(302, photo);
+      return;
+    }
+    response
+      .set("Cross-Origin-Resource-Policy", "same-site")
+      .set("X-Content-Type-Options", "nosniff")
+      .type(photo.mimeType)
+      .send(photo.data);
   }
 
   /** The user's own photo for the device; a profile refresh keeps it. */

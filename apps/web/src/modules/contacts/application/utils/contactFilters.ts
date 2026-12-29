@@ -9,7 +9,7 @@ import type {
   ContactFilter,
   ContactListQuery,
 } from "@/modules/contacts/domain/entities/Contact";
-import { dayRangeOf, parseDay } from "@/shared/utils/dayRange";
+import { dayRangeOf, parseDay } from "@/shared/utils/date/dayRange";
 
 /** The search params of the list: `?tag=…&tag=…&match=all&email=with&from=…&to=…&camp=…&nocamp=…`.
  *  Never the search: it is what somebody typed (a phone, an e-mail), so it
@@ -107,6 +107,7 @@ export function toListQuery(
 ): ContactListQuery {
   const campaigns = toCampaignQuery(filter.campaigns);
   return {
+    ...(filter.fields ? { fields: filter.fields } : {}),
     ...(filter.search ? { search: filter.search } : {}),
     ...(filter.tagIds.length > 0
       ? { tagIds: [...filter.tagIds], tagMatch: filter.tagMatch }
@@ -122,6 +123,7 @@ export function toListQuery(
 /** Anything narrower than every contact. */
 export function isFiltered(filter: ContactFilter): boolean {
   return (
+    !!filter.fields ||
     filter.search !== "" ||
     filter.tagIds.length > 0 ||
     filter.email !== "any" ||

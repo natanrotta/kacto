@@ -1,3 +1,4 @@
+import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { noHandoffs } from "@modules/ai-actions/test/no-handoffs";
 import { createHash } from "node:crypto";
 import {
@@ -64,7 +65,7 @@ describe("SendChannelMessageUseCase", () => {
     conversations.addChat({ deviceId: "qr-1", jid: "ana@lid" });
     media = mockMessageMediaRepository();
     storage = mockStorageProvider();
-    storage.getSignedUrl.mockResolvedValue("https://s3.example/signed");
+    storage.getSignedUrl.mockResolvedValue("https://r2.example/signed");
     whatsapp = fakeChannel("WHATSAPP");
     instagram = fakeChannel("INSTAGRAM");
     useCase = new SendChannelMessageUseCase(
@@ -140,10 +141,15 @@ describe("SendChannelMessageUseCase", () => {
         avatarRef: "user-01",
       });
 
-      await conversations.setAssignee("account-1", chatId, {
-        type: "agent",
-        agentId: "agent-1",
-      });
+      await conversations.setAssignee(
+        "account-1",
+        chatId,
+        {
+          type: "agent",
+          agentId: "agent-1",
+        },
+        SYSTEM_ORIGIN,
+      );
       await fromDashboard({ idempotencyKey: "another-1" });
       expect(conversations.assigneeOf(chatId)).toMatchObject({ type: "user" });
     });
@@ -229,7 +235,7 @@ describe("SendChannelMessageUseCase", () => {
             upload: {
               id: UPLOAD,
               key: copyKey("ig-1"),
-              link: "https://s3.example/signed",
+              link: "https://r2.example/signed",
               mimeType: "image/jpeg",
               sizeBytes: 1024,
               fileName: null,
@@ -297,7 +303,7 @@ describe("SendChannelMessageUseCase", () => {
           headerMedia: {
             upload: expect.objectContaining({
               key: copyKey("off-1"),
-              link: "https://s3.example/signed",
+              link: "https://r2.example/signed",
             }),
           },
         },
@@ -387,7 +393,7 @@ describe("SendChannelMessageUseCase", () => {
     });
 
     it("says the channel's error even when the copy cannot be deleted", async () => {
-      storage.delete.mockRejectedValue(new Error("s3 down"));
+      storage.delete.mockRejectedValue(new Error("R2 down"));
       await expect(send()).rejects.toBe(refused);
     });
 

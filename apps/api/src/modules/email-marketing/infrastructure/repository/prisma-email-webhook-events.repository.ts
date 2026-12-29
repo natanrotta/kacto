@@ -11,20 +11,29 @@ import type {
 } from "@modules/email-marketing/domain/repository/email-webhook-events-repository.interface";
 import {
   RECIPIENT_STATUS_RANK,
+  BOUNCE_PREFIX,
   type AccountChange,
   type RecipientChange,
 } from "@modules/email-marketing/domain/value-object/email-webhook-change";
 import { insertSuppression } from "./prisma-email-suppressions.repository";
+import {
+  type NewRecipientEvent,
+  recordRecipientEvent,
+  tellRecipientEvent,
+} from "./recipient-events";
+import { tellCampaigns } from "./campaign-events";
 
 type Tx = Prisma.TransactionClient;
 
 /** The rank of the row's status, as SQL (`RECIPIENT_STATUS_RANK`; any other
  *  status is 0). Built from constants only. */
-const STATUS_RANK = Prisma.raw(
-  `(CASE status ${Object.entries(RECIPIENT_STATUS_RANK)
-    .map(([status, rank]) => `WHEN '${status}' THEN ${rank}`)
-    .join(" ")} ELSE 0 END)`,
-);
+const STATUS_RANK = Prisma.sql`(CASE status ${Prisma.join(
+  Object.entries(RECIPIENT_STATUS_RANK).map(
+    ([status, rank]) =>
+      Prisma.sql`WHEN ${status}::email_recipient_status THEN ${rank}::int`,
+  ),
+  " ",
+)} ELSE 0 END)`;
 
 /** The connection's pause when MillionSend stops the team's sends. */
 const DELIVERABILITY_PAUSED = "deliverability_paused";
@@ -110,6 +119,44 @@ export class PrismaEmailWebhookEventsRepository implements IEmailWebhookEventsRe
     }
   }
 
+  async tellClickInternal(
+    accountId: string,
+    emailId: string,
+    at: Date,
+  ): Promise<void> {
+    try {
+      await prisma.$transaction(async (tx) => {
+        const recipient = await tx.email_campaign_recipient.findFirst({
+          where: { account_id: accountId, provider_email_id: emailId },
+          select: { id: true },
+        });
+        if (!recipient) return;
+        const [click] = await tx.email_recipient_event.updateManyAndReturn({
+          where: {
+            account_id: accountId,
+            recipient_id: recipient.id,
+            type: "CLICKED",
+            occurred_at: at,
+            told_at: null,
+          },
+          data: { told_at: new Date() },
+          select: { recipient_id: true, link: true },
+        });
+        if (!click) return;
+        await tellRecipientEvent(
+          tx,
+          accountId,
+          click.recipient_id,
+          "email.clicked",
+          at,
+          { link: click.link, reason: null },
+        );
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async purge(before: Date): Promise<number> {
     try {
       const { count } = await prisma.email_webhook_event.deleteMany({
@@ -122,8 +169,24 @@ export class PrismaEmailWebhookEventsRepository implements IEmailWebhookEventsRe
   }
 }
 
+/** The opens of a campaign in raw text are not measured, so none is written,
+ *  not even the one a click implies: no screen, filter or agent tells one. */
+async function isRawText(
+  tx: Tx,
+  accountId: string,
+  recipientId: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ is_text: boolean }[]>`
+    SELECT c.text IS NOT NULL AS is_text
+    FROM email_campaign_recipient r
+    JOIN email_campaign c ON c.id = r.campaign_id
+    WHERE r.id = ${recipientId} AND r.account_id = ${accountId}`;
+  return rows[0]?.is_text ?? false;
+}
+
 /** One guarded UPDATE per event: a date is set only while it is null, a
- *  status only goes up the rank. */
+ *  status only goes up the rank. What happened is also a row of its own
+ *  (`recordRecipientEvent`). */
 async function applyToRecipient(
   tx: Tx,
   accountId: string,
@@ -131,6 +194,8 @@ async function applyToRecipient(
   change: RecipientChange,
   now: Date,
 ): Promise<void> {
+  const record = (event: NewRecipientEvent) =>
+    recordRecipientEvent(tx, accountId, recipient.id, event);
   const where = Prisma.sql`WHERE id = ${recipient.id} AND account_id = ${accountId}`;
   switch (change.kind) {
     case "sent":
@@ -138,7 +203,7 @@ async function applyToRecipient(
         UPDATE email_campaign_recipient
         SET sent_at = COALESCE(sent_at, ${change.at}), updated_at = ${now}
         ${where} AND sent_at IS NULL`;
-      return;
+      return record({ type: "SENT", at: change.at });
     case "delivered":
       await tx.$executeRaw`
         UPDATE email_campaign_recipient
@@ -147,8 +212,9 @@ async function applyToRecipient(
             THEN 'DELIVERED'::email_recipient_status ELSE status END,
           updated_at = ${now}
         ${where}`;
-      return;
+      return record({ type: "DELIVERED", at: change.at });
     case "opened": {
+      if (await isRawText(tx, accountId, recipient.id)) return;
       // An open a retracted click implied never counts; the earliest open
       // wins, whatever the order of arrival.
       const fromRetracted = change.byClick
@@ -161,35 +227,67 @@ async function applyToRecipient(
           opened_at = LEAST(opened_at, ${change.at}),
           updated_at = ${now}
         ${where} ${fromRetracted}`;
-      return;
+      return record({
+        type: "OPENED",
+        at: change.at,
+        implied: change.byClick,
+        ...(change.byClick && { clickAt: clickOf(change.at) }),
+      });
     }
     case "clicked": {
       const open = openBefore(change.at);
+      const isText = await isRawText(tx, accountId, recipient.id);
+      const implied = isText
+        ? Prisma.empty
+        : Prisma.sql`
+          opened_by_click = CASE WHEN opened_at IS NULL OR ${open} < opened_at
+            THEN true ELSE opened_by_click END,
+          opened_at = LEAST(opened_at, ${open}),`;
       // A click a machine made (retracted before it arrived) never counts.
       await tx.$executeRaw`
         UPDATE email_campaign_recipient
-        SET clicked_at = LEAST(clicked_at, ${change.at}),
-          opened_by_click = CASE WHEN opened_at IS NULL OR ${open} < opened_at
-            THEN true ELSE opened_by_click END,
-          opened_at = LEAST(opened_at, ${open}),
+        SET clicked_at = LEAST(clicked_at, ${change.at}), ${implied}
           updated_at = ${now}
         ${where} AND click_retracted_at IS DISTINCT FROM ${change.at}`;
-      return;
+      const clickAt = change.at;
+      await record({
+        type: "CLICKED",
+        at: clickAt,
+        link: change.link,
+        clickAt,
+      });
+      if (isText) return;
+      return record({ type: "OPENED", at: open, implied: true, clickAt });
     }
     case "click_retracted": {
       const open = openBefore(change.clickAt);
-      // The tombstone first: the click may not have arrived yet.
+      const isIts = Prisma.sql`clicked_at = ${change.clickAt}
+        AND opened_by_click AND opened_at = ${open}`;
+      const rest = (type: "OPENED" | "CLICKED") =>
+        Prisma.sql`FROM email_recipient_event e
+          WHERE e.recipient_id = ${recipient.id} AND e.type = ${type}
+          ORDER BY e.occurred_at, e.implied LIMIT 1`;
+      // The click may be being written right now: what comes next has to see
+      // its rows, so it waits for that transaction first.
+      await tx.$queryRaw`
+        SELECT id FROM email_campaign_recipient ${where} FOR UPDATE`;
+      await tx.$executeRaw`
+        DELETE FROM email_recipient_event
+        WHERE recipient_id = ${recipient.id} AND account_id = ${accountId}
+          AND ((type = 'CLICKED' AND occurred_at = ${change.clickAt}::timestamp)
+            OR (type = 'OPENED' AND implied AND occurred_at = ${open}::timestamp))`;
+      // The tombstone: the click may not have arrived yet. A person who
+      // clicked or opened after the machine did still has.
       await tx.$executeRaw`
         UPDATE email_campaign_recipient
         SET click_retracted_at = ${change.clickAt},
           clicked_at = CASE WHEN clicked_at = ${change.clickAt}
-            THEN NULL ELSE clicked_at END,
-          opened_at = CASE WHEN clicked_at = ${change.clickAt}
-              AND opened_by_click AND opened_at = ${open}
-            THEN NULL ELSE opened_at END,
-          opened_by_click = CASE WHEN clicked_at = ${change.clickAt}
-              AND opened_by_click AND opened_at = ${open}
-            THEN false ELSE opened_by_click END,
+            THEN (SELECT e.occurred_at ${rest("CLICKED")}) ELSE clicked_at END,
+          opened_at = CASE WHEN ${isIts}
+            THEN (SELECT e.occurred_at ${rest("OPENED")}) ELSE opened_at END,
+          opened_by_click = CASE WHEN ${isIts}
+            THEN COALESCE((SELECT e.implied ${rest("OPENED")}), false)
+            ELSE opened_by_click END,
           updated_at = ${now}
         ${where}`;
       return;
@@ -219,6 +317,16 @@ async function applyToRecipient(
           change.suppress,
           recipient.id,
         );
+      }
+      if (change.status === "BOUNCED") {
+        return record({
+          type: "BOUNCED",
+          at: change.at,
+          reason: change.error?.replace(BOUNCE_PREFIX, "") ?? null,
+        });
+      }
+      if (change.status === "COMPLAINED") {
+        return record({ type: "COMPLAINED", at: change.at });
       }
       return;
     }
@@ -275,8 +383,13 @@ async function applyToAccount(
       AND (deliverability_alert_at IS NULL OR deliverability_alert_at <= ${change.at})
       AND (resumed_at IS NULL OR resumed_at < ${change.at})`;
   if (paused === 0) return;
-  await tx.email_campaign.updateMany({
+  const campaigns = await tx.email_campaign.updateManyAndReturn({
     where: { account_id: accountId, status: "SENDING" },
     data: { status: "PAUSED", paused_reason: CAMPAIGN_PAUSE },
+    select: { id: true, name: true },
+  });
+  await tellCampaigns(tx, accountId, campaigns, {
+    to: "paused",
+    reason: CAMPAIGN_PAUSE,
   });
 }

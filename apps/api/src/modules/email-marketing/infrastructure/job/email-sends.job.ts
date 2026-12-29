@@ -1,3 +1,8 @@
+import {
+  RECOVERY_BATCH,
+  recoverBoth,
+  recoverPages,
+} from "@shared/util/recovery";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { runOrAskAgain, type JobWorkers } from "@core/provider/queue";
@@ -6,11 +11,17 @@ import {
   StartScheduledEmailCampaignUseCase,
 } from "@modules/email-marketing/application/use-case/sends";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";
-import type { IEmailSendsRepository } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
+import type {
+  IEmailSendsRepository,
+  ScheduledSend,
+} from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
+import type { IEmailWebhookEventsRepository } from "@modules/email-marketing/domain/repository/email-webhook-events-repository.interface";
 import {
   EMAIL_CAMPAIGN_START_QUEUE,
+  EMAIL_CLICK_QUEUE,
   EMAIL_SEND_QUEUE,
   type EmailCampaignStartJob,
+  type EmailClickJob,
   type EmailSendJob,
 } from "@modules/email-marketing/infrastructure/provider/job-email-send-queue.provider";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
@@ -21,7 +32,8 @@ const SEND_CONCURRENCY = 4;
 /**
  * The jobs of the campaigns. `email-send` sends a turn of an account and asks
  * for the next one (now, at the end of a pause, or never); `email-campaign-
- * start` starts a scheduled campaign at its time. Nothing looks at the tables
+ * start` starts a scheduled campaign at its time; `email-click` tells of a
+ * click once a machine's would have been taken back, asking again like a turn. Nothing looks at the tables
  * on a clock: the jobs are asked for by what changes them. When the process
  * starts, what was left SENDING or SCHEDULED is asked for once (a job already
  * waiting stays as it is). A turn that fails asks for the account again a
@@ -64,11 +76,44 @@ export async function startEmailSendJobs(
         .execute(campaignId);
     },
   );
-  const pending = await container
-    .resolve<IEmailSendsRepository>(DI_TOKENS.EmailSendsRepository)
-    .pendingInternal();
-  for (const accountId of pending.accountIds) await queue.sendFor(accountId);
-  for (const { campaignId, scheduledAt } of pending.scheduled) {
-    await queue.startAt(campaignId, scheduledAt);
-  }
+  await workers.work<EmailClickJob>(
+    EMAIL_CLICK_QUEUE,
+    { concurrency: SEND_CONCURRENCY },
+    ({ accountId, emailId, at }) => {
+      const click = { accountId, emailId, at: new Date(at) };
+      return runOrAskAgain(
+        () =>
+          container
+            .resolve<IEmailWebhookEventsRepository>(
+              DI_TOKENS.EmailWebhookEventsRepository,
+            )
+            .tellClickInternal(accountId, emailId, click.at),
+        (runAt) => queue.tellClickAt(click, runAt),
+        (error) =>
+          logger.error(
+            {
+              job: EMAIL_CLICK_QUEUE,
+              accountId,
+              error: error instanceof Error ? error.name : "unknown",
+            },
+            "telling of a click failed",
+          ),
+      );
+    },
+  );
+  const sends = container.resolve<IEmailSendsRepository>(
+    DI_TOKENS.EmailSendsRepository,
+  );
+  await recoverBoth(
+    recoverPages<string>(
+      RECOVERY_BATCH,
+      (after) => sends.sendingAccountsInternal(after),
+      (accountId) => queue.sendFor(accountId),
+    ),
+    recoverPages<ScheduledSend>(
+      RECOVERY_BATCH,
+      (after) => sends.scheduledInternal(after?.campaignId),
+      ({ campaignId, scheduledAt }) => queue.startAt(campaignId, scheduledAt),
+    ),
+  );
 }

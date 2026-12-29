@@ -1,3 +1,6 @@
+import { operationController } from "../controller/operation.controller";
+import { operationCommand } from "../../application/dto/operation.dto";
+import { requireFeature } from "@core/http/middlewares/account-access";
 import { Router } from "express";
 import {
   asyncHandler,
@@ -8,14 +11,23 @@ import {
   CreateAgentDTOSchema,
   UpdateAgentDTOSchema,
 } from "@modules/ai-actions/application/dto/agent.dto";
-import { ListAiActionsDTOSchema } from "@modules/ai-actions/application/dto/ai-action.dto";
+import {
+  AgentWorkParamsSchema,
+  WorkEventsQuery,
+  WorkAttemptsQuery,
+  ListAgentWorksDTOSchema,
+} from "@modules/ai-actions/application/dto/agent-work.dto";
+import {
+  AdjustAiActionDTOSchema,
+  ListAiActionsDTOSchema,
+} from "@modules/ai-actions/application/dto/ai-action.dto";
 import {
   ConfirmNoticeCodeDTOSchema,
   PreviewNoticeDTOSchema,
   SendNoticeCodeDTOSchema,
   UpdateNoticeSettingsDTOSchema,
 } from "@modules/ai-actions/application/dto/notice-settings.dto";
-import { UuidParamSchema } from "@shared/dto/common.dto";
+import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
 import { AgentController } from "../controller/agent.controller";
 import { AiActionController } from "../controller/ai-action.controller";
 import { NoticeController } from "../controller/notice.controller";
@@ -30,9 +42,16 @@ const actionController = new AiActionController();
 const noticeController = new NoticeController();
 
 aiActionsRoutes.use(authMiddleware());
+aiActionsRoutes.post(
+  "/operation",
+  requireFeature("AI_ACTIONS", true),
+  validateRequest({ body: operationCommand }),
+  asyncHandler(operationController),
+);
 
 aiActionsRoutes.get(
   "/agents",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
   asyncHandler(agentController.list.bind(agentController)),
 );
 aiActionsRoutes.post(
@@ -52,6 +71,32 @@ aiActionsRoutes.delete(
 );
 
 aiActionsRoutes.get(
+  "/agents/:id/works",
+  validateRequest({ params: UuidParamSchema, query: ListAgentWorksDTOSchema }),
+  asyncHandler(agentController.works.bind(agentController)),
+);
+aiActionsRoutes.get(
+  "/agents/:id/works/:workId/events",
+  validateRequest({ params: AgentWorkParamsSchema, query: WorkEventsQuery }),
+  asyncHandler(agentController.events.bind(agentController)),
+);
+aiActionsRoutes.get(
+  "/agents/:id/works/:workId/executions",
+  validateRequest({ params: AgentWorkParamsSchema, query: WorkAttemptsQuery }),
+  asyncHandler(agentController.executions.bind(agentController)),
+);
+aiActionsRoutes.get(
+  "/agents/:id/works/:workId/attempts",
+  validateRequest({ params: AgentWorkParamsSchema, query: WorkAttemptsQuery }),
+  asyncHandler(agentController.attempts.bind(agentController)),
+);
+aiActionsRoutes.post(
+  "/agents/:id/works/:workId/resend",
+  validateRequest({ params: AgentWorkParamsSchema }),
+  asyncHandler(agentController.resendWork.bind(agentController)),
+);
+
+aiActionsRoutes.get(
   "/summary",
   asyncHandler(actionController.summary.bind(actionController)),
 );
@@ -60,6 +105,14 @@ aiActionsRoutes.post(
   "/actions/list",
   validateRequest({ body: ListAiActionsDTOSchema }),
   asyncHandler(actionController.list.bind(actionController)),
+);
+aiActionsRoutes.get(
+  "/actions/:id/events",
+  validateRequest({
+    params: UuidParamSchema,
+    query: PickerPageQuerySchema.omit({ search: true }),
+  }),
+  asyncHandler(actionController.events.bind(actionController)),
 );
 aiActionsRoutes.get(
   "/actions/:id",
@@ -80,6 +133,26 @@ aiActionsRoutes.post(
   "/actions/:id/refuse",
   validateRequest({ params: UuidParamSchema }),
   asyncHandler(actionController.refuse.bind(actionController)),
+);
+aiActionsRoutes.post(
+  "/actions/:id/adjust",
+  validateRequest({ params: UuidParamSchema, body: AdjustAiActionDTOSchema }),
+  asyncHandler(actionController.adjust.bind(actionController)),
+);
+aiActionsRoutes.post(
+  "/actions/:id/close",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(actionController.close.bind(actionController)),
+);
+aiActionsRoutes.post(
+  "/actions/:id/confirm",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(actionController.confirm.bind(actionController)),
+);
+aiActionsRoutes.post(
+  "/actions/:id/retry",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(actionController.retry.bind(actionController)),
 );
 
 aiActionsRoutes.get(

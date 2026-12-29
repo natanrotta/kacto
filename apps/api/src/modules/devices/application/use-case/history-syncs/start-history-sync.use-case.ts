@@ -55,13 +55,13 @@ export class StartHistorySyncUseCase {
       device.id,
       new Date(now.getTime() - PAIRING_IDLE_MS),
     );
-    const { sync, isNew } = this.tracker.start(
+    const { sync, isNew } = await this.tracker.start(
       { accountId, deviceId: device.id, deviceName: device.name },
       now,
     );
     if (isNew) {
-      void this.runner.execute(sync.id).catch((error: unknown) => {
-        this.tracker.finish(
+      void this.runner.execute(sync.id).catch(async (error: unknown) => {
+        await this.tracker.finish(
           sync.id,
           "FAILED",
           ErrorCodes.INTERNAL_ERROR,

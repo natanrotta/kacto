@@ -1,3 +1,4 @@
+import { pageHeaders, cursorPage } from "@/core/http/page";
 import type { ListTagPageQueryDTO, TagPageDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { TagRepository } from "@/modules/contacts/domain/repositories/TagRepository";
@@ -14,7 +15,13 @@ export class HttpTagRepository implements TagRepository {
   }
 
   page(query: ListTagPageQueryDTO, signal?: AbortSignal): Promise<TagPageDTO> {
-    return httpClient.get<never, TagPageDTO>("/tags/page", { params: query, signal });
+    return httpClient
+      .get<never, TagPageDTO>("/tags/page", {
+        headers: pageHeaders,
+        params: query,
+        signal,
+      })
+      .then(cursorPage<TagPageDTO>("tags"));
   }
 
   create(input: CreateTagInput): Promise<Tag> {

@@ -1,14 +1,17 @@
+import { selectionIds } from "@shared/util/bulk";
 import { z } from "zod";
+import { fieldFilterSchema } from "@shared/dto/field-filter.dto";
 import {
   DEAL_PAGE_SIZE,
   DEAL_SORTS,
   DEAL_STATUSES,
   MAX_CONTACTS_PER_BATCH,
-  MAX_DEAL_DESCRIPTION_LENGTH,
+  MAX_DEAL_NOTE_LENGTH,
   MAX_DEAL_TAGS,
   MAX_DEAL_VALUE_CENTS,
   TAG_MATCHES,
 } from "@pingo/shared-types";
+import { NewRecordCustomFieldsDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
@@ -26,27 +29,7 @@ const valueCentsField = z
   .int()
   .min(0)
   .max(MAX_DEAL_VALUE_CENTS)
-  .nullable()
-  .optional();
-
-/** What is left of the HTML without its tags and blank characters. */
-const textOf = (html: string): string =>
-  html
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;|&#160;|&#xa0;/gi, " ")
-    .trim();
-
-/** Rich text as HTML, kept as given: the web renders it only through its
- *  editor's schema. Blank (`""`, `<p></p>`) is none; null clears it. */
-const descriptionField = z
-  .string()
-  .trim()
-  .max(MAX_DEAL_DESCRIPTION_LENGTH)
-  .nullable()
-  .optional()
-  .transform((value) =>
-    value === undefined ? undefined : value && textOf(value) ? value : null,
-  );
+  .nullable();
 
 /** With any user, with nobody, or with one agent. */
 const assigneeFilterField = z.union([
@@ -56,6 +39,7 @@ const assigneeFilterField = z.union([
 ]);
 
 const filterFields = {
+  fields: fieldFilterSchema.optional(),
   search: z.string().trim().max(200).optional(),
   tagIds: tagIdsField.optional(),
   statuses: z
@@ -80,6 +64,15 @@ export const ListDealsDTOSchema = z
   })
   .strict();
 
+export const LEGACY_DEAL_LIMIT = 30;
+export const LegacyListDealsSchema = ListDealsDTOSchema.extend({
+  limit: z
+    .number()
+    .int()
+    .positive()
+    .max(LEGACY_DEAL_LIMIT)
+    .default(LEGACY_DEAL_LIMIT),
+});
 export type ListDealsDTO = z.infer<typeof ListDealsDTOSchema>;
 
 export const CreateDealDTOSchema = z
@@ -89,8 +82,8 @@ export const CreateDealDTOSchema = z
     status: statusField.default("OPEN"),
     lostReasonId: lostReasonIdField.optional(),
     tagIds: tagIdsField.default([]),
-    valueCents: valueCentsField,
-    description: descriptionField,
+    valueCents: valueCentsField.optional(),
+    customFields: NewRecordCustomFieldsDTOSchema.optional(),
   })
   .strict();
 
@@ -100,15 +93,34 @@ export const UpdateDealStatusDTOSchema = z
   .object({ status: statusField, lostReasonId: lostReasonIdField.optional() })
   .strict();
 
+export const BulkDealsDTOSchema = z.discriminatedUnion("action", [
+  z
+    .object({
+      ids: selectionIds,
+      action: z.enum(["tag", "untag"]),
+      tagId: z.string().uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      ids: selectionIds,
+      action: z.literal("move"),
+      stageId: z.string().uuid(),
+    })
+    .strict(),
+  UpdateDealStatusDTOSchema.extend({
+    ids: selectionIds,
+    action: z.literal("status"),
+  }),
+  z.object({ ids: selectionIds, action: z.literal("delete") }).strict(),
+]);
+export type BulkDealsDTO = z.infer<typeof BulkDealsDTOSchema>;
+
 export type UpdateDealStatusDTO = z.infer<typeof UpdateDealStatusDTOSchema>;
 
 export const UpdateDealDTOSchema = z
-  .object({ valueCents: valueCentsField, description: descriptionField })
-  .strict()
-  .refine(
-    (body) => body.valueCents !== undefined || body.description !== undefined,
-    { message: "Nothing to change" },
-  );
+  .object({ valueCents: valueCentsField, tagIds: tagIdsField.optional() })
+  .strict();
 
 export type UpdateDealDTO = z.infer<typeof UpdateDealDTOSchema>;
 
@@ -141,6 +153,13 @@ export type SetDealAssigneeDTO = z.infer<typeof SetDealAssigneeDTOSchema>;
 export const SetDealTagsDTOSchema = z.object({ tagIds: tagIdsField }).strict();
 
 export type SetDealTagsDTO = z.infer<typeof SetDealTagsDTOSchema>;
+
+/** Plain text: what is around it is not part of it. */
+export const CreateDealNoteDTOSchema = z
+  .object({ text: z.string().trim().min(1).max(MAX_DEAL_NOTE_LENGTH) })
+  .strict();
+
+export type CreateDealNoteDTO = z.infer<typeof CreateDealNoteDTOSchema>;
 
 const contactIdsField = z
   .array(z.string().uuid())

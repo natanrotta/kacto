@@ -1,6 +1,8 @@
 {
   "unknownUser": "Persona sin @",
   "replies": "Respuestas",
+  "moreReplies": "Cargar más respuestas",
+  "repliesAtLeast": "{{count}}+ respuestas",
   "repliesCount_one": "{{count}} respuesta",
   "repliesCount_other": "{{count}} respuestas",
   "replyKind": {

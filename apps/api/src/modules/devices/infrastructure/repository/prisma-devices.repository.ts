@@ -1,3 +1,5 @@
+import type { DeviceWindow } from "@modules/devices/domain/repository/devices-repository.interface";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
 import { DEVICE_WEBHOOK_HOOKS, type DeviceType } from "@pingo/shared-types";
@@ -219,12 +221,109 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     return this.findOne({ name, account_id: accountId, ...NOT_NOTIFIER });
   }
 
-  async list(accountId: string): Promise<AnyDevice[]> {
-    const rows = await this.findMany({
+  async ownedIds(accountId: string, ids: readonly string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const rows = await prisma.device
+      .findMany({
+        where: { account_id: accountId, id: { in: [...ids] }, ...NOT_NOTIFIER },
+        select: { id: true },
+        take: ids.length,
+      })
+      .catch((error: unknown) => {
+        throw mapPrismaError(error);
+      });
+    return rows.map((row) => row.id);
+  }
+
+  async candidates(
+    accountId: string,
+    types: readonly DeviceType[],
+    ids?: readonly string[],
+  ) {
+    return this.page(accountId, { take: 2, types, ids });
+  }
+
+  private scope(
+    accountId: string,
+    { after, types, ids, search, online }: DeviceWindow,
+  ): Prisma.deviceWhereInput {
+    const filters: Prisma.deviceWhereInput[] = [];
+    if (online !== undefined) {
+      const connected: Prisma.deviceWhereInput = {
+        OR: [
+          { whatsapp: { status: "CONNECTED" } },
+          { official: { status: "ACTIVE" } },
+          { instagram: { status: "ACTIVE" } },
+        ],
+      };
+      filters.push(online ? connected : { NOT: connected });
+    }
+    if (search) {
+      const literal = (value: string) => ({
+        contains: value.replace(/[\\%_]/g, "\\$&"),
+        mode: "insensitive" as const,
+      });
+      const digits = search.replace(/\D/g, "");
+      const candidates: Prisma.deviceWhereInput[] = [
+        { name: literal(search) },
+        { official: { display_phone_number: literal(search) } },
+        { instagram: { username: literal(search.replace(/^@/, "")) } },
+      ];
+      if (digits)
+        candidates.push(
+          { identifier: { contains: digits } },
+          {
+            official: {
+              display_phone_number: { contains: digits.split("").join("%") },
+            },
+          },
+        );
+      filters.push({ OR: candidates });
+    }
+    return {
+      AND: filters,
       account_id: accountId,
       ...NOT_NOTIFIER,
-    });
-    return rows.map((row) => this.toEntity(row));
+      ...(types && { type: { in: [...types] } }),
+      ...(ids && { id: { in: [...ids] } }),
+      ...(after && {
+        OR: [
+          { created_at: { gt: after.at } },
+          { created_at: after.at, id: { gt: after.id } },
+        ],
+      }),
+    };
+  }
+  async page(accountId: string, window: DeviceWindow) {
+    if (window.types?.length === 0 || window.ids?.length === 0) return [];
+    try {
+      const rows = await prisma.device.findMany({
+        where: this.scope(accountId, window),
+        take: window.take,
+        include: WITH_DETAILS,
+        orderBy: [{ created_at: "asc" }, { id: "asc" }],
+      });
+      return rows.map((row) => this.toEntity(row));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+  async reportPage(accountId: string, window: DeviceWindow) {
+    if (window.types?.length === 0 || window.ids?.length === 0) return [];
+    try {
+      const rows = await prisma.device.findMany({
+        where: this.scope(accountId, window),
+        take: window.take,
+        select: { id: true, type: true, name: true, created_at: true },
+        orderBy: [{ created_at: "asc" }, { id: "asc" }],
+      });
+      return rows.map(({ created_at, ...row }) => ({
+        ...row,
+        createdAt: created_at,
+      }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
   }
 
   async findByIdInternal(id: string): Promise<AnyDevice | null> {
@@ -233,27 +332,40 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     return this.findOne({ id });
   }
 
-  async listWaitingInternal(connectedBefore: Date): Promise<AnyDevice[]> {
-    const rows = await this.findMany({
-      ...NOT_NOTIFIER,
-      OR: [
-        {
-          whatsapp: {
-            status: "CONNECTED",
-            last_connected_at: { lte: connectedBefore },
+  async listWaitingInternal(
+    connectedBefore: Date,
+    after?: string,
+  ): Promise<AnyDevice[]> {
+    const rows = await prisma.device
+      .findMany({
+        where: {
+          ...(after && { id: { gt: after } }),
+          ...NOT_NOTIFIER,
+          OR: [
+            {
+              whatsapp: {
+                status: "CONNECTED",
+                last_connected_at: { lte: connectedBefore },
+              },
+            },
+            { official: { status: "ACTIVE" } },
+            { instagram: { status: "ACTIVE" } },
+          ],
+          webhooks: {
+            some: {
+              hook: "onWaiting",
+              url: { not: null },
+              enabled_at: { not: null },
+            },
           },
         },
-        { official: { status: "ACTIVE" } },
-        { instagram: { status: "ACTIVE" } },
-      ],
-      webhooks: {
-        some: {
-          hook: "onWaiting",
-          url: { not: null },
-          enabled_at: { not: null },
-        },
-      },
-    });
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
+        include: WITH_DETAILS,
+      })
+      .catch((error: unknown) => {
+        throw mapPrismaError(error);
+      });
     return rows.map((row) => this.toEntity(row));
   }
 
@@ -295,6 +407,7 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     accountId: string,
     id: string,
     webhooks: UpdateDeviceWebhooksData,
+    operatorId?: string,
   ): Promise<AnyDevice> {
     const { waiting, sealedReceiveSecret, sealedWaitingSecret } = webhooks;
     const secrets: Partial<Record<keyof DeviceWebhooks, string | null>> = {
@@ -307,6 +420,8 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     };
     try {
       return await prisma.$transaction(async (tx) => {
+        if (operatorId)
+          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
         // The scope (R1) and the lock: whatever follows is about a device that
         // this account owns, and that nobody is deleting.
         const { count } = await tx.device.updateMany({
@@ -464,12 +579,14 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     }
   }
 
-  async listNotifiersInternal(): Promise<
-    { deviceId: string; accountId: string }[]
-  > {
+  async listNotifiersInternal(
+    after?: string,
+  ): Promise<{ deviceId: string; accountId: string }[]> {
     try {
       const rows = await prisma.device.findMany({
-        where: { is_notifier: true },
+        where: { is_notifier: true, ...(after && { id: { gt: after } }) },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
         select: { id: true, account_id: true },
       });
       return rows.map((row) => ({
@@ -502,18 +619,6 @@ export class PrismaDevicesRepository implements IDevicesRepository {
         throw mapPrismaError(error);
       });
     return row && this.toEntity(row);
-  }
-
-  private async findMany(where: Prisma.deviceWhereInput): Promise<DeviceRow[]> {
-    try {
-      return await prisma.device.findMany({
-        where,
-        include: WITH_DETAILS,
-        orderBy: { created_at: "asc" },
-      });
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
   }
 
   private wrongType(): ConflictError {

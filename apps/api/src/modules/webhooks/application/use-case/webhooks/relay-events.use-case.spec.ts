@@ -1,3 +1,4 @@
+import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import type { DeviceWebhooks } from "@pingo/shared-types";
 import { RelayEventsUseCase } from "./relay-events.use-case";
 import { InMemoryConversationsRepository } from "@modules/conversations/test/in-memory-conversations.repository";
@@ -68,6 +69,17 @@ describe("RelayEventsUseCase", () => {
       webhookSecret: "secret",
       webhooks: ALL_HOOKS,
     }).id;
+  });
+
+  it("quarantines an incompatible device event without blocking the following delivery", async () => {
+    events.append(deviceId, "session.status", { status: "FUTURE" } as never);
+    session("CONNECTED");
+    const batch = await relay();
+    expect(batch.publications).toEqual([
+      { seq: 1, disposition: "quarantined" },
+      { seq: 2, disposition: "routed" },
+    ]);
+    expect(batch.deliveries.map((d) => d.event.seq)).toEqual([2]);
   });
 
   it.each([
@@ -179,14 +191,24 @@ describe("RelayEventsUseCase", () => {
       name: "Vendas",
       color: 3,
     });
-    await conversations.setAssignee("a", "chat-ana@lid", {
-      type: "user",
-      userId: "user-1",
-    });
-    await conversations.setAssignee("a", "chat-bia@lid", {
-      type: "agent",
-      agentId: "agent-1",
-    });
+    await conversations.setAssignee(
+      "a",
+      "chat-ana@lid",
+      {
+        type: "user",
+        userId: "user-1",
+      },
+      SYSTEM_ORIGIN,
+    );
+    await conversations.setAssignee(
+      "a",
+      "chat-bia@lid",
+      {
+        type: "agent",
+        agentId: "agent-1",
+      },
+      SYSTEM_ORIGIN,
+    );
     const agent = {
       type: "agent",
       id: "agent-1",

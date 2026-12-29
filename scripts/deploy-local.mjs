@@ -2,25 +2,23 @@
 // `yarn deploy` (e `yarn rollback`) — sobe uma versão JÁ GERADA (`yarn make-tag`)
 // em produção, SEM GitHub Actions.
 //
-// Mostra a versão que está no ar, deixa SELECIONAR a tag (versão mais antiga que
-// a de produção = rollback), pergunta se o conector do WhatsApp também troca e
-// faz o cutover por SSH da sua máquina, uma etapa por vez: pré-flight → compose
-// da versão → pull → migrate → API → conector (só se pedido) →
-// registra a versão → confere o /api/health no servidor e de fora.
-//
-// O deploy nunca derruba as conexões do WhatsApp por conta própria: o conector
-// só é trocado quando pedido, ou quando ainda não existe no servidor.
-//
-// A tela mostra só o progresso (✔ por etapa). A saída remota vai para um
-// arquivo de log; se uma etapa quebra, o script mostra qual, o motivo, o final
-// da saída dela e se a produção foi ou não tocada.
-
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { imagesFor, loadApproved } from "./lib/release-artifacts.mjs";
+import {
+  confirmRefs,
+  remoteRefs,
+  git,
+  releases,
+  locked,
+  withDeploymentLock,
+  mergeMainIntoDevelop,
+} from "./lib/release-candidate.mjs";
+import { connectWorker, checkWorker, promotionSteps } from "./lib/release-worker.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   requireInteractive,
-  requireGh,
-  requireDeployTarget,
-  imageNames,
+  assertProductionTargets,
   prodVersion,
   fetchTags,
   recentTags,
@@ -30,7 +28,6 @@ import {
   choose,
   confirmChoice,
   askConnector,
-  capture,
   askClose,
   TAG_PICK_LIMIT,
   HEALTH_URL,
@@ -67,9 +64,13 @@ function composeAt(tag) {
 
 /** Há um conector no servidor? Falha aqui = sem SSH, e nada foi tocado. */
 function connectorIsRunning() {
-  const res = spawnSync("ssh", [...SSH, "docker ps --format '{{.Names}}'"], { encoding: "utf8" });
+  const res = spawnSync("ssh", [...SSH, "docker ps --format '{{.Names}}'"], {
+    encoding: "utf8",
+  });
   if (res.status !== 0) {
-    fail(`Não consegui falar com o Docker em ${SSH_USER}@${APP_HOST}:\n  ${res.stderr.trim()}`);
+    throw new Error(
+      `Não consegui falar com o Docker em ${SSH_USER}@${APP_HOST}:\n  ${res.stderr.trim()}`
+    );
   }
   return res.stdout.split("\n").includes("pingo-connector");
 }
@@ -86,19 +87,21 @@ const COMPOSE_SWAPPED = c.green(
   "Containers INTOCADOS. Só o docker-compose.prod.yml do servidor já é o desta versão (o anterior está em .prev); o próximo deploy o substitui."
 );
 
-function deploySteps({ tag, running, images, withConnector }) {
+export function deploySteps({ manifest, running, withConnector }) {
+  const tag = manifest.target;
+  const images = imagesFor(tag, manifest.sha);
   const remote = (ctx, reason, script, opts) =>
     ctx.must(
       reason,
       "ssh",
       [
         ...SSH,
-        `set -e; cd ${APP_DIR}; export API_IMAGE=${images.api}:${tag}` +
-          `${withConnector ? ` CONNECTOR_IMAGE=${images.connector}:${tag}` : ""}; ${script}`,
+        `set -e; cd ${APP_DIR}; export API_IMAGE=${images.api}` +
+          `${withConnector ? ` CONNECTOR_IMAGE=${images.connector}` : ""}; ${script}`,
       ],
       opts
     );
-  const compose = composeAt(tag);
+  const compose = composeAt(manifest.sha);
   const backHint = () =>
     running && running !== tag
       ? c.yellow(
@@ -129,6 +132,8 @@ function deploySteps({ tag, running, images, withConnector }) {
     {
       title: "Conectar no servidor e conferir o ambiente",
       run: async (ctx) => {
+        confirmRefs(manifest, remoteRefs(tag));
+        await checkWorker();
         await remote(
           ctx,
           `SSH em ${SSH_USER}@${APP_HOST} falhou, ou o servidor não está pronto (rode make host-setup).`,
@@ -137,6 +142,15 @@ function deploySteps({ tag, running, images, withConnector }) {
             `for s in db redis; do ` +
             `[ "$(docker inspect -f "{{.State.Health.Status}}" pingo-$s)" = healthy ] ` +
             `|| { echo "pingo-$s não está saudável"; exit 1; }; done`
+        );
+        // The old API cannot run while deal.description is being dropped (RUNBOOK).
+        const expected = git("ls-tree", "-r", "--name-only", manifest.sha, "--", cutoverPath)
+          ? "1"
+          : "0";
+        await remote(
+          ctx,
+          "Banco incompatível com a candidata. Siga a transição da v1.12 em infra/RUNBOOK.md.",
+          schemaCheck(expected)
         );
         return APP_HOST;
       },
@@ -161,25 +175,33 @@ function deploySteps({ tag, running, images, withConnector }) {
       onFail: UNTOUCHED,
     },
     {
-      // As imagens são privadas. O token vai por stdin para uma configuração
-      // temporária do Docker, apagada no fim: nenhuma credencial fica no servidor.
-      title: `Baixar as imagens ${tag}`,
+      title: "Transferir e conferir as imagens por SSH",
       run: async (ctx) => {
-        await remote(
-          ctx,
-          `Não consegui baixar as imagens ${tag} no servidor.`,
-          `export DOCKER_CONFIG=$(mktemp -d); trap 'rm -rf "$DOCKER_CONFIG"' EXIT; ` +
-            `docker login ghcr.io -u ${images.owner} --password-stdin >/dev/null; ` +
-            `${COMPOSE} pull --quiet api${withConnector ? " connector" : ""}`,
-          { input: process.env.GHCR_TOKEN || capture("gh", ["auth", "token"]) }
-        );
-        return withConnector ? "API + conector" : "só a API";
+        for (const name of withConnector ? ["api", "connector"] : ["api"]) {
+          const file = join(releases(), tag, name + ".tar.gz");
+          const remoteFile = ".pingo-deploy.lock/" + name + ".tar.gz";
+          try {
+            await ctx.must("Falha na transferência de " + name, "scp", [
+              ...SSH.slice(0, -1),
+              file,
+              SSH.at(-1) + ":" + APP_DIR + "/" + remoteFile,
+            ]);
+            await remote(
+              ctx,
+              "Arquivo ou imagem divergente: " + name,
+              `echo "${manifest.assets[name]}  ${remoteFile}" | sha256sum -c -; docker load -i ${remoteFile}; docker image inspect ${images[name]} >/dev/null`
+            );
+          } finally {
+            await remote(ctx, "Falha ao limpar arquivo temporário.", "rm -f " + remoteFile);
+          }
+        }
       },
       onFail: COMPOSE_SWAPPED,
     },
     {
       title: "Aplicar migrations (prisma migrate deploy)",
       run: async (ctx) => {
+        confirmRefs(manifest, remoteRefs(tag));
         const { out } = await remote(
           ctx,
           "A migration falhou.",
@@ -218,10 +240,9 @@ function deploySteps({ tag, running, images, withConnector }) {
         ]
       : []),
     {
-      // Não-fatal: os containers novos já estão no ar. O .env também guarda o
+      // O .env também guarda o
       // API_DOMAIN do Caddy, então só as linhas das imagens são trocadas.
-      title: "Registrar a versão no servidor e limpar imagens antigas",
-      optional: true,
+      title: "Registrar a versão no servidor",
       run: async (ctx) => {
         await remote(
           ctx,
@@ -229,7 +250,7 @@ function deploySteps({ tag, running, images, withConnector }) {
           `touch .env; { grep -vE "^(API_IMAGE|CONNECTOR_IMAGE)=" .env || true; ` +
             `echo "API_IMAGE=$API_IMAGE"; ` +
             `echo "CONNECTOR_IMAGE=$(docker inspect -f "{{.Config.Image}}" pingo-connector)"; } > .env.next; ` +
-            `mv .env.next .env; chmod 644 .env; docker image prune -af --filter "until=168h" >/dev/null`
+            `mv .env.next .env; chmod 644 .env`
         );
       },
     },
@@ -247,7 +268,11 @@ function deploySteps({ tag, running, images, withConnector }) {
           last = out.trim();
           const version = last.match(/"version":"([^"]*)"/)?.[1];
           const connector = last.match(/"connector":"([^"]*)"/)?.[1];
-          if (code === 0 && version === tag && (connector === "up" || !last.includes('"gateway"'))) {
+          if (
+            code === 0 &&
+            version === tag &&
+            (connector === "up" || !last.includes('"gateway"'))
+          ) {
             return connector ? `${tag} · conector ${connector}` : `${tag} · WhatsApp desligado`;
           }
           await sleep(3000);
@@ -265,7 +290,9 @@ function deploySteps({ tag, running, images, withConnector }) {
         let last = "";
         for (let i = 0; i < 10; i++) {
           try {
-            const res = await fetch(HEALTH_URL, { signal: AbortSignal.timeout(8000) });
+            const res = await fetch(HEALTH_URL, {
+              signal: AbortSignal.timeout(8000),
+            });
             last = await res.text();
             ctx.log(`GET ${HEALTH_URL} → ${res.status} ${last}`);
             if (res.ok && JSON.parse(last)?.version === tag) return `${HEALTH_URL} → ${tag}`;
@@ -283,15 +310,119 @@ function deploySteps({ tag, running, images, withConnector }) {
         `A ${tag} ESTÁ NO AR no servidor (etapa anterior). O problema é o caminho público: DNS, Cloudflare, certificado ou Caddy (make logs-caddy).`
       ),
     },
+    ...promotionSteps(manifest),
   ];
+}
+
+const cutoverPath =
+  "apps/api/prisma/migrations/20270131000000_remove_deal_description/migration.sql";
+export function requiresCutover(previous, next) {
+  const change = git("diff", "--name-status", previous, next, "--", cutoverPath);
+  if (change.startsWith("D"))
+    throw new Error("Rollback incompatível com a remoção de deal.description.");
+  return change.startsWith("A");
+}
+
+export async function chooseConnector(start, end) {
+  if (!connectorIsRunning()) {
+    info("Conector ausente. Ele sobe junto.");
+    return true;
+  }
+  if (git("diff", "--name-only", start, end, "--", "apps/connector"))
+    warn("Há alterações em apps/connector. Confira se precisa trocar o conector.");
+  return askConnector();
+}
+
+export async function deployTag(
+  tag,
+  running,
+  { confirmed = false, connector, rollbackOnly = false } = {}
+) {
+  if (!/^\/[a-zA-Z0-9_./-]+$/.test(APP_DIR)) throw new Error("APP_DIR inválido.");
+  git("fetch", "--tags", "origin", "main");
+  const manifest = await loadApproved(tag);
+  const { previous, sha, rollback } = manifest;
+  if (rollbackOnly && !rollback) throw new Error("A versão não é uma restauração da main.");
+  if (confirmed && (!manifest.hotfix || rollback)) throw new Error("Hotfix divergente.");
+  if (requiresCutover(previous, sha))
+    warn("A promoção exige o corte da v1.12 em infra/RUNBOOK.md.");
+  if (manifest.testsSkipped) warn("Hotfix gerada SEM testes.");
+  if (rollback) warn("ROLLBACK. As migrations permanecem aplicadas.");
+  await connectWorker();
+  const withConnector = connector ?? (await chooseConnector(previous, sha));
+  info(
+    (running ?? "?") +
+      " → " +
+      tag +
+      " · " +
+      sha +
+      " · API + Web · conector " +
+      (withConnector ? "atualizado" : "mantido")
+  );
+  if (!confirmed && !(await confirmChoice("Subir " + tag + " em PRODUÇÃO?", "Subir " + tag))) {
+    warn("Cancelado.");
+    return false;
+  }
+  askClose();
+  const lock = (cmd) =>
+    execFileSync("ssh", [...SSH, "cd " + APP_DIR + " && " + cmd], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  const passed = await locked(() =>
+    withDeploymentLock(lock, async () => {
+      const steps = deploySteps({ manifest, running, withConnector });
+      return runSteps(steps, { logFile: createRunLog("deploy-" + tag) });
+    })
+  );
+  if (!passed) return false;
+  ok(tag + " no ar.");
+  if (manifest.hotfix && !rollback) {
+    try {
+      const conflicts = mergeMainIntoDevelop(tag, sha);
+      if (conflicts.length) throw new Error(conflicts.join(", "));
+      ok("Hotfix integrada em develop.");
+    } catch (error) {
+      warn(
+        "Produção atualizada. Integre manualmente com git switch develop && git pull && git merge origin/main. " +
+          error.message
+      );
+    }
+  }
+  return true;
+}
+
+export function rollbackTags(running) {
+  const current = git("rev-parse", "origin/main");
+  return git(
+    "for-each-ref",
+    "--merged=origin/main",
+    "--format=%(refname:strip=2) %(*objectname)",
+    "--sort=-v:refname",
+    "refs/tags"
+  )
+    .split("\n")
+    .map((line) => line.split(" "))
+    .filter(
+      ([tag, commit]) =>
+        commit &&
+        commit !== current &&
+        tag !== running &&
+        isValidVersion(tag) &&
+        [
+          "manifest.json",
+          "api.tar.gz",
+          "connector.tar.gz",
+          "results.json",
+          "wrangler.jsonc",
+          "apps/web/dist/index.html",
+        ].every((file) => existsSync(join(releases(), tag, file)))
+    )
+    .map(([tag]) => tag);
 }
 
 async function main() {
   requireInteractive();
-  requireDeployTarget();
-  if (!APP_HOST) fail("APP_HOST vazio. Preencha infra/deploy.env (modelo: infra/deploy.env.example).");
-  const images = imageNames(requireGh());
-
+  assertProductionTargets();
   log(c.bold("\n🚀 Deploy em produção — direto, sem GitHub Actions\n"));
 
   fetchTags();
@@ -301,6 +432,18 @@ async function main() {
     warn(
       "Produção NÃO está respondendo /api/health: é o primeiro deploy, ou ela já está fora do ar."
     );
+  }
+
+  if (process.argv[2] === "--rollback") {
+    const available = rollbackTags(running);
+    if (!available.length)
+      fail("Nenhuma versão anterior com artefatos locais. Consulte DEPLOY.md.");
+    const tag = await choose(
+      "Qual versão restaurar?",
+      available.map((value) => ({ value, label: value }))
+    );
+    if (!(await deployTag(tag, running, { rollbackOnly: true }))) process.exitCode = 1;
+    return;
   }
 
   const tags = recentTags();
@@ -320,7 +463,10 @@ async function main() {
       hint: i === 0 ? "(padrão)" : undefined,
     };
   });
-  choices.push({ value: "specific", label: "Outra versão (vX.Y) — digitar manualmente" });
+  choices.push({
+    value: "specific",
+    label: "Outra versão (vX.Y) — digitar manualmente",
+  });
 
   let tag = await choose("Qual versão subir?", choices);
   if (tag === "specific") {
@@ -331,37 +477,25 @@ async function main() {
   if (!tagExists(tag)) fail(`O tag ${tag} não existe: gere a versão antes com \`yarn make-tag\`.`);
   if (tag === running) warn(`${tag} já está no ar.`);
 
-  let withConnector = true;
-  if (connectorIsRunning()) withConnector = await askConnector();
-  else info("O conector do WhatsApp ainda não está no servidor: ele sobe junto.");
-
-  hr();
-  const rollback = running && isValidVersion(running) && isOlder(tag, running);
-  log(
-    `${c.bold(running ?? "?")} → ${c.bold(c.green(tag))}` +
-      (rollback ? c.yellow("  (ROLLBACK — as migrations NÃO são revertidas)") : "")
-  );
-  log(c.dim(`  Conector do WhatsApp: ${withConnector ? `sobe na ${tag}` : "mantido"}.`));
-  log(c.dim('  Os containers só são trocados a partir de "Subir a API".'));
-  log("");
-  if (!(await confirmChoice(`Subir ${tag} em PRODUÇÃO?`, `Subir ${tag}`))) {
-    warn("Cancelado — produção não foi tocada.");
-    askClose();
-    process.exit(1);
-  }
-  askClose();
-
-  hr();
-  const logFile = createRunLog(`deploy-${tag}`);
-  const passed = await runSteps(deploySteps({ tag, running, images, withConnector }), { logFile });
-  hr();
-  if (passed) ok(`${c.bold(tag)} no ar.`);
-  else err(`O deploy de ${tag} não foi concluído.`);
-  process.exit(passed ? 0 : 1);
+  if (!(await deployTag(tag, running))) process.exitCode = 1;
 }
 
-main().catch((error) => {
-  askClose();
-  err(`Erro inesperado: ${error?.message ?? error}`);
-  process.exit(1);
-});
+if (import.meta.main)
+  main()
+    .catch((error) => {
+      err(error.message);
+      process.exitCode = 1;
+    })
+    .finally(askClose);
+
+export function schemaCheck(expected) {
+  return String.raw`state=$(docker exec -i pingo-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
+SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS initialized \gset
+\if :initialized
+SELECT count(*) FROM "_prisma_migrations" WHERE migration_name = '20270131000000_remove_deal_description' AND finished_at IS NOT NULL AND rolled_back_at IS NULL;
+\else
+SELECT CASE WHEN to_regclass('public.deal') IS NULL THEN 'empty' ELSE 'unknown' END;
+\endif
+SQL
+); test "$state" = ${expected} || test "$state" = empty`;
+}

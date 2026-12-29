@@ -1,12 +1,14 @@
+import { PAGE_SIZE } from "./pagination.js";
 // ------------------------------------------------------------------
 // Pipeline — groups of origins (pipelines), their stages and the deals
 // that put a contact in one of them.
 // ------------------------------------------------------------------
 
+import type { FieldFilterDTO } from "./field-filters.js";
+import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { AssigneeDTO, AssigneeFilter } from "./assignee.js";
 import type { AvatarRef } from "./avatars.js";
 import type { TagColor, TagDTO, TagMatch } from "./contacts.js";
-import type { DeviceType } from "./devices.js";
 
 /** ENTRY is Base (fixed, first), EXIT is Concluído (fixed, last). */
 export const PIPELINE_STAGE_KINDS = ["ENTRY", "CUSTOM", "EXIT"] as const;
@@ -19,19 +21,53 @@ export const DEAL_STATUSES = ["OPEN", "WON", "LOST"] as const;
 export type DealStatus = (typeof DEAL_STATUSES)[number];
 
 /** Manual order, or by the time in the stage (longest or shortest first). */
-export const DEAL_SORTS = ["manual", "longestInStage", "shortestInStage"] as const;
+export const DEAL_SORTS = [
+  "manual",
+  "longestInStage",
+  "shortestInStage",
+] as const;
 
 export type DealSort = (typeof DEAL_SORTS)[number];
 
-/** The emojis a group can have. The database keeps the character, so one is
- *  never taken out of this list. */
+/** Quick choices. A group may use any single emoji. */
 export const PIPELINE_EMOJIS = [
-  "🗂️", "🚀", "🏆", "🎯", "💼", "🤝", "📣", "📈", "💡", "⭐", "🔥", "💎",
-  "🏥", "🩺", "🦷", "💊", "🧠", "❤️", "🌱", "🎓", "📅", "📞", "✉️", "💬",
-  "🌐", "📱", "🛒", "🎁", "🏷️", "🧩", "⚡", "🔔", "🏢", "🏠", "✈️", "🎪",
+  "🗂️",
+  "🚀",
+  "🏆",
+  "🎯",
+  "💼",
+  "🤝",
+  "📣",
+  "📈",
+  "💡",
+  "⭐",
+  "🔥",
+  "💎",
+  "🏥",
+  "🩺",
+  "🦷",
+  "💊",
+  "🧠",
+  "❤️",
+  "🌱",
+  "🎓",
+  "📅",
+  "📞",
+  "✉️",
+  "💬",
+  "🌐",
+  "📱",
+  "🛒",
+  "🎁",
+  "🏷️",
+  "🧩",
+  "⚡",
+  "🔔",
+  "🏢",
+  "🏠",
+  "✈️",
+  "🎪",
 ] as const;
-
-export type PipelineEmoji = (typeof PIPELINE_EMOJIS)[number];
 
 /** Base and Concluído included. */
 export const MAX_STAGES_PER_PIPELINE = 20;
@@ -44,13 +80,11 @@ export const MAX_STAGE_NAME_LENGTH = 30;
 export const MAX_DEAL_LOST_REASON_LENGTH = 120;
 
 /** Deals in one page of a column. */
-export const DEAL_PAGE_SIZE = 30;
+export const DEAL_PAGE_SIZE = PAGE_SIZE;
 
 /** A deal's value, in cents (R$ 99.999.999.999,99 at most). */
 export const MAX_DEAL_VALUE_CENTS = 9_999_999_999_999;
-
-/** A deal's description: rich text as HTML, this many characters at most. */
-export const MAX_DEAL_DESCRIPTION_LENGTH = 20_000;
+export const MAX_DEAL_NOTE_LENGTH = 2000;
 
 /** The most tags a deal has of its own. */
 export const MAX_DEAL_TAGS = 50;
@@ -119,14 +153,14 @@ export interface SavePipelineStagesRequestDTO {
 export interface CreatePipelineGroupRequestDTO {
   name: string;
   color: TagColor;
-  emoji: PipelineEmoji;
+  emoji: string;
 }
 
 /** `PATCH /pipeline/groups/:id` body. */
 export interface UpdatePipelineGroupRequestDTO {
   name?: string;
   color?: TagColor;
-  emoji?: PipelineEmoji;
+  emoji?: string;
 }
 
 /** `POST /pipeline/pipelines` body: with no group, the default one. */
@@ -174,6 +208,7 @@ export interface DealDTO {
  *  deal with any of them, on the contact or on the deal; no `statuses` (or
  *  an empty list) is every status. */
 export interface DealFilterDTO {
+  fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
   statuses?: DealStatus[];
@@ -211,6 +246,22 @@ export interface DealContactDTO {
   avatarRef: AvatarRef;
 }
 
+/** What somebody wrote about a deal, in plain text. It is never edited nor
+ *  deleted: another note corrects it. */
+export interface DealNoteDTO {
+  id: string;
+  dealId: string;
+  text: string;
+  /** Null when the member who wrote it has no account any more. */
+  author: AssigneeDTO | null;
+  createdAt: string;
+}
+
+/** `POST /pipeline/deals/:id/notes` body; answers the `DealNoteDTO` (201). */
+export interface CreateDealNoteRequestDTO {
+  text: string;
+}
+
 /** A deal on the board and in the drawer. */
 export interface DealCardDTO {
   id: string;
@@ -222,9 +273,6 @@ export interface DealCardDTO {
   closedAt: string | null;
   /** What the deal is worth, in cents; `null` when not told. */
   valueCents: number | null;
-  /** Rich text as HTML (paragraphs, bold, italic, lists, links); `null` when
-   *  empty. */
-  description: string | null;
   contact: DealContactDTO;
   /** The contact's tags: read only here. */
   contactTags: TagDTO[];
@@ -238,7 +286,7 @@ export interface DealCardDTO {
 /** A deal of a contact, with the names of where it is.
  *  `GET /pipeline/contacts/:id/deals` 200 is a list of them, the newest
  *  first. */
-export const CONTACT_DEAL_PAGE_SIZE = 20;
+export const CONTACT_DEAL_PAGE_SIZE = PAGE_SIZE;
 
 export interface ContactDealPageDTO {
   deals: ContactDealDTO[];
@@ -254,6 +302,7 @@ export interface ContactDealDTO {
   stageName: string;
   stageColor: TagColor;
   status: DealStatus;
+  valueCents: number | null;
   /** Since when it is in its stage. */
   stageEnteredAt: string;
   assignee: AssigneeDTO | null;
@@ -277,14 +326,14 @@ export interface CreateDealRequestDTO {
   lostReasonId?: string;
   tagIds?: string[];
   valueCents?: number | null;
-  description?: string | null;
+  customFields?: NewRecordCustomFieldsDTO;
 }
 
-/** `PATCH /pipeline/deals/:id` body: the deal's own fields, at least one;
- *  `null` clears it. Answers the `DealCardDTO`. */
+/** `PATCH /pipeline/deals/:id` sets the value or clears it with `null`. */
 export interface UpdateDealRequestDTO {
-  valueCents?: number | null;
-  description?: string | null;
+  /** When supplied, replace labels in the same transaction as the value. */
+  tagIds?: string[];
+  valueCents: number | null;
 }
 
 /** `PATCH /pipeline/deals/:id/status` body. Answers the `DealCardDTO`. */
@@ -317,12 +366,11 @@ export type ImportDealsRequestDTO =
       filter: { search?: string; tagIds?: string[]; tagMatch?: TagMatch };
     };
 
-/** `POST /pipeline/pipelines/:id/deals/import` 200. */
+/** Internal result of a deal import. */
 export interface ImportDealsResultDTO {
   /** Deals made: one per live contact of the account the selection reached. */
   created: number;
 }
-
 
 /** `PUT /pipeline/deals/:id/tags` body: the deal's own tags, all of them.
  *  Answers the `DealCardDTO`. */
@@ -332,7 +380,7 @@ export interface SetDealTagsRequestDTO {
 
 /** Items of a page of a picker's list (`GET` with `search`, `cursor`,
  *  `limit`): lost reasons, tags. */
-export const PICKER_PAGE_SIZE = 20;
+export const PICKER_PAGE_SIZE = PAGE_SIZE;
 
 /** A reason a deal was lost: an option of the account, picked from a list. */
 export interface LostReasonDTO {
@@ -346,7 +394,7 @@ export interface ListLostReasonsQueryDTO {
   search?: string;
   /** `nextCursor` of the previous page. */
   cursor?: string;
-  /** 1–100; `PICKER_PAGE_SIZE` when not given. */
+  /** 1–20; `PICKER_PAGE_SIZE` when not given. */
   limit?: number;
 }
 
@@ -361,92 +409,4 @@ export interface LostReasonPageDTO {
  *  answered instead of a second one (200; 201 when made). */
 export interface CreateLostReasonRequestDTO {
   label: string;
-}
-
-/** What can happen to a deal, in its history. */
-export const DEAL_EVENT_TYPES = [
-  "deal_created",
-  "assigned",
-  "passed_on",
-  "chat_started",
-  "stage_moved",
-  "won",
-  "lost",
-  "reopened",
-  "action_required",
-  "action_resolved",
-  "action_failed",
-  "removed",
-] as const;
-
-export type DealEventType = (typeof DEAL_EVENT_TYPES)[number];
-
-export const CRM_EVENT_SOURCES = [
-  "dashboard",
-  "mcp",
-  "api",
-  "import",
-  "webhook",
-  "system",
-] as const;
-
-export type CrmEventSource = (typeof CRM_EVENT_SOURCES)[number];
-
-/**
- * The data of each event, with the names of the moment: nothing is read back
- * to draw a line. An assignee here is who it went to or came from.
- */
-export interface DealEventPayloads {
-  deal_created: {
-    pipelineId: string;
-    pipelineName: string;
-    stageId: string;
-    stageName: string;
-  };
-  /** Someone took it (`to`), from whoever had it (`from`). */
-  assigned: { to: AssigneeDTO; from: AssigneeDTO | null };
-  /** Handed on: to another agent, to the user, or to nobody (`to: null`). */
-  passed_on: { to: AssigneeDTO | null; from: AssigneeDTO | null };
-  chat_started: {
-    by: "contact" | "user" | "agent" | "device";
-    channel: DeviceType;
-    chatId: string;
-  };
-  stage_moved: {
-    fromStageId: string;
-    fromStageName: string;
-    toStageId: string;
-    toStageName: string;
-  };
-  won: Record<string, never>;
-  lost: { reason: string | null };
-  reopened: { stageId: string; stageName: string };
-  action_required: { kind: string; mode: "approval" | "handoff"; title: string };
-  action_resolved: {
-    kind: string;
-    outcome: "approved" | "refused" | "assumed";
-    via: "dashboard" | "whatsapp";
-  };
-  action_failed: { kind: string; title: string; error: string | null };
-  removed: { pipelineName: string; stageName: string };
-}
-
-/** One line of a deal's history. The text is written by the dashboard. */
-export type DealEventDTO = {
-  [Type in DealEventType]: {
-    id: string;
-    type: Type;
-    /** Who did it; `null` is Pingo or the contact. */
-    actor: AssigneeDTO | null;
-    source: CrmEventSource;
-    /** The agent's action it came from: the line opens it. */
-    aiActionId: string | null;
-    payload: DealEventPayloads[Type];
-    occurredAt: string;
-  };
-}[DealEventType];
-
-/** `GET /deals/:id/history` 200: the newest first. */
-export interface DealHistoryDTO {
-  events: DealEventDTO[];
 }

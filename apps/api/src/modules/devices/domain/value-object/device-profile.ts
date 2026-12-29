@@ -2,7 +2,7 @@
 export interface DeviceProfileState {
   /** The photo in the storage. Null: none, or not fetched yet. */
   avatarKey: string | null;
-  /** When the user uploaded that photo: a refresh then never replaces it.
+  /** When the user uploaded that photo: only an explicit refresh can replace it.
    *  Null: the photo, if any, is the provider's. */
   avatarUploadedAt: Date | null;
   name: string | null;
@@ -48,10 +48,17 @@ export interface SavedDeviceProfile {
   about: string | null;
   handle: string | null;
   avatarKey: string | null | undefined;
+  localPhoto?: ProfilePhoto;
+  /** Compare and swap only the manual upload observed before fetching. */
+  replaceUploadedAt?: Date;
 }
 
 export interface DeviceProfileWork {
   deviceId: string;
+  /** Time of the explicit user action in milliseconds, absent on pairing. */
+  replaceAvatarBefore?: number;
+  /** The persisted refresh revision. Unset on connection and older jobs. */
+  requestedAt?: number | null;
 }
 
 /** Where the device's own photo is stored. A new photo has a new version, so

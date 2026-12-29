@@ -94,6 +94,7 @@ describe("GetEmailCampaignsReportUseCase", () => {
       id: first.id,
       name: "Primeira",
       subject: first.subject,
+      format: "HTML",
       status: "SENDING",
       startedAt: day(5).toISOString(),
       completedAt: null,
@@ -134,11 +135,81 @@ describe("GetEmailCampaignsReportUseCase", () => {
     });
   });
 
+  it("leaves the campaigns in raw text out of what they do not measure", async () => {
+    const { sut, audience, campaign, happened, templates } = setup();
+    audience.add(2);
+    const html = await campaign({ name: "HTML", action: "start" }, day(5));
+    const template = templates.seed({
+      accountId: ACCOUNT,
+      format: "TEXT",
+      html: null,
+      text: "Oi",
+    });
+    const text = await campaign(
+      { name: "Texto", action: "start", templateId: template.id },
+      day(6),
+    );
+    const at = day(7);
+    const delivered = { status: "DELIVERED", sentAt: at, deliveredAt: at };
+    happened(html.id, [
+      { ...delivered, openedAt: at, clickedAt: at },
+      delivered,
+    ] as Partial<RecipientRow>[]);
+    happened(text.id, [delivered, delivered] as Partial<RecipientRow>[]);
+
+    const before = await sut.execute(ACCOUNT, period);
+    expect(before.totals).toMatchObject({
+      sent: 4,
+      delivered: 4,
+      opened: 1,
+      clicked: 1,
+      rates: { delivered: 1, opened: 0.5, clicked: 0.5, clickedOfOpened: 1 },
+    });
+    expect(before.results[0]).toMatchObject({
+      name: "Texto",
+      format: "TEXT",
+      opened: null,
+      clicked: null,
+      rates: { opened: null, clicked: null, clickedOfOpened: null },
+    });
+
+    // Once one is told, it is the campaign's own: the totals stay the same.
+    happened(text.id, [{ clickedAt: at }]);
+    const after = await sut.execute(ACCOUNT, period);
+    expect(after.totals).toEqual(before.totals);
+    expect(after.results[0]).toMatchObject({
+      opened: null,
+      clicked: 1,
+      rates: { opened: null, clicked: 0.5, clickedOfOpened: null },
+    });
+  });
+
+  it("has no open count when every campaign is in raw text", async () => {
+    const { sut, audience, campaign, templates } = setup();
+    audience.add(1);
+    const template = templates.seed({
+      accountId: ACCOUNT,
+      format: "TEXT",
+      html: null,
+      text: "Oi",
+    });
+    await campaign({ action: "start", templateId: template.id }, day(5));
+
+    expect((await sut.execute(ACCOUNT, period)).totals).toMatchObject({
+      audience: 1,
+      opened: null,
+      clicked: null,
+      rates: { opened: null, clicked: null, clickedOfOpened: null },
+    });
+  });
+
   it("never reads another account's campaigns", async () => {
     const { sut, campaigns, template } = setup();
     await campaigns.create("account-2", {
       name: "Outra conta",
       templateId: template.id,
+      fromName: null,
+      replyTo: null,
       status: "SENDING",
       copy: null,
       scheduledAt: null,
@@ -155,6 +226,8 @@ describe("GetEmailCampaignsReportUseCase", () => {
       await campaigns.create(ACCOUNT, {
         name: `Campanha ${i}`,
         templateId: template.id,
+        fromName: null,
+        replyTo: null,
         status: "SENDING",
         copy: null,
         scheduledAt: null,
@@ -167,5 +240,26 @@ describe("GetEmailCampaignsReportUseCase", () => {
 
     expect(report.campaigns).toBe(EMAIL_REPORT_MAX_CAMPAIGNS);
     expect(report.hasMore).toBe(true);
+    expect(report.totalsScope).toBe("page");
+    const next = await sut.execute(ACCOUNT, {
+      ...period,
+      cursor: report.nextCursor!,
+    });
+    expect(next).toMatchObject({
+      campaigns: 1,
+      hasMore: false,
+      nextCursor: null,
+      totalsScope: "page",
+    });
+    expect(
+      new Set([...report.results, ...next.results].map((c) => c.id)).size,
+    ).toBe(EMAIL_REPORT_MAX_CAMPAIGNS + 1);
+    await expect(
+      sut.execute(ACCOUNT, {
+        ...period,
+        to: day(20),
+        cursor: report.nextCursor!,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

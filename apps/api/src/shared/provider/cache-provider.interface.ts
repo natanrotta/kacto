@@ -13,6 +13,12 @@ export interface ICacheProvider {
   reserveFill?(
     key: string,
   ): Promise<((value: string, ttl: number) => Promise<void>) | null>;
+  /** Extend an idle TTL only if this value is still current. */
+  renewIfUnchanged?(
+    key: string,
+    value: string,
+    ttlSeconds: number,
+  ): Promise<void>;
   get<T = string>(key: string): Promise<T | null>;
   set(key: string, value: string, ttlSeconds?: number): Promise<void>;
   delete(key: string): Promise<void>;

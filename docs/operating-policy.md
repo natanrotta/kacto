@@ -24,9 +24,9 @@ Prioritize authentication and essential events (P0), messages (P1), schedules, a
 
 ## 07 · Cache and dashboard
 
-Use 60 seconds for user and device metadata, 300 seconds for integration settings and cached catalogs with invalidation. Verify permissions against current grants. Read the source on data cache failures. Preserve only non-sensitive display preferences on the browser. Clear tenant state on identity changes. Keep credentials, message content and customer records out of persistent browser storage.
+Use 60 seconds for non-sensitive device metadata, 300 seconds for integration settings and cached catalogs with invalidation. Read session identity and personal API token grants directly from PostgreSQL. Redis stores only a throttle marker for last use. Verify permissions against current grants. Read the source on data cache failures. Preserve only non-sensitive display preferences on the browser. Clear tenant state on identity changes. Keep credentials, message content and customer records out of persistent browser storage.
 
-Use TanStack Query, scoped keys, cancellation, 300 ms search debounce, stable cursors, optional totals and 50 rows by default (100 maximum). Virtualize above 100 rows. Keep 30 deals per board column, 20 per contact and bidirectional message history.
+Use TanStack Query, scoped keys, cancellation, 300 ms search debounce, stable cursors, optional totals and 20 rows per infinite page. Numbered pages start at 1 and accept 1–100 rows, default 20. Virtualize above 100 rows. Preserve bidirectional message history.
 
 ## 08 · Initial service objectives
 

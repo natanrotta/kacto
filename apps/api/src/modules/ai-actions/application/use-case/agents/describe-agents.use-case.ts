@@ -1,5 +1,9 @@
+import { agentPage } from "../../service/agent-catalog";
+import type { PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
 import {
+  AGENT_EVENT_TYPES,
+  type AgentEventType,
   AI_ACTION_KINDS,
   type AiActionGroup,
   type AiActionKind,
@@ -24,8 +28,10 @@ export interface AgentPolicyView {
   key: string;
   name: string;
   active: boolean;
-  /** Whether `action.decided` is sent to it. The URL and the secret stay out. */
+  /** Whether its queue is sent to it. The URL and the secret stay out. */
   hasResponseWebhook: boolean;
+  /** What wakes it. */
+  hears: AgentEventType[];
   actions: AgentActionView[];
 }
 
@@ -35,6 +41,7 @@ const describe = (agent: Agent): AgentPolicyView => ({
   name: agent.name,
   active: agent.active,
   hasResponseWebhook: agent.responseWebhookUrl !== null,
+  hears: AGENT_EVENT_TYPES.filter((type) => agent.hears[type]),
   actions: AI_ACTION_KINDS.map(({ key, group, tools }) => ({
     action: key,
     group,
@@ -52,8 +59,9 @@ export class DescribeAgentsUseCase {
     private readonly agents: IAgentsRepository,
   ) {}
 
-  async execute(accountId: string): Promise<AgentPolicyView[]> {
-    return (await this.agents.list(accountId)).map(describe);
+  async execute(accountId: string, query: PageQuery = {}) {
+    const { items, meta } = await agentPage(this.agents, accountId, query);
+    return { items: items.map(describe), meta };
   }
 
   async one(accountId: string, key: string): Promise<AgentPolicyView> {

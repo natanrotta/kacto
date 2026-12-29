@@ -1,4 +1,22 @@
 {
+  "queue": {
+    "contact": "Contacts",
+    "deal": "Deals",
+    "tag": "Add tag",
+    "untag": "Remove tag",
+    "link": "Link template",
+    "unlink": "Unlink template",
+    "import": "Import",
+    "delete": "Delete",
+    "status": "Update status",
+    "move": "Move stage",
+    "partial": "{{failed}} of {{total}} records failed",
+    "done": "Completed ({{total}})",
+    "retrying": "Retry {{attempt}} of 3 scheduled",
+    "queued": "Queued",
+    "running": "Running in the background",
+    "waiting": "{{total}} more queued"
+  },
   "title": "Contacts",
   "description": "The people of the account, with e-mail, phone and tags.",
   "searchPlaceholder": "Search name, e-mail or phone",
@@ -53,6 +71,10 @@
     "label": "Actions on the selected contacts",
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
+    "deals": "Selected deal actions",
+    "partial": "{{failed}} of {{total}} records failed. Review the selected items.",
+    "success_one": "{{count}} record updated",
+    "success_other": "{{count}} records updated",
     "addTag": "Apply tag",
     "removeTag": "Remove tag",
     "delete": "Delete",
@@ -101,7 +123,11 @@
     "tabs": {
       "label": "Contact and deals",
       "contact": "Contact",
-      "deals": "Deals"
+      "deals": "Deals",
+      "emails": "E-mails",
+      "fields": "Custom fields",
+      "fieldsMissing": "some required fields are blank",
+      "history": "History"
     }
   },
   "source": {
@@ -147,6 +173,14 @@
     "newPlaceholder": "E.g.: Congress 2026"
   },
   "colors": {
+    "indigo": "Indigo",
+    "petrol": "Petrol blue",
+    "mint": "Mint",
+    "lime": "Lime",
+    "violet": "Violet",
+    "fuchsia": "Fuchsia",
+    "wine": "Wine",
+    "slate": "Slate",
     "blue": "Blue",
     "sky": "Sky",
     "teal": "Teal",
@@ -172,14 +206,6 @@
   },
   "chat": {
     "title": "Chat contact"
-  },
-  "phone": {
-    "country": "Phone country: {{country}}",
-    "countries": "Countries",
-    "search": "Search country…",
-    "searchLabel": "Search country",
-    "noResults": "No country found",
-    "numberPlaceholder": "Number"
   },
   "tagSelect": {
     "placeholder": "Select tags for the contact",
@@ -386,5 +412,28 @@
       "description": "Try again in a moment.",
       "retry": "Try again"
     }
-  }
+  },
+  "emails": {
+    "events": {
+      "SENT": "Sent on {{date}}",
+      "DELIVERED": "Delivered on {{date}}",
+      "OPENED_one": "Opened on {{date}}",
+      "OPENED_other": "Opened {{count}} times, last on {{date}}",
+      "CLICKED_one": "Clicked on {{date}}",
+      "CLICKED_other": "Clicked {{count}} times, last on {{date}}",
+      "BOUNCED": "Bounced on {{date}}",
+      "COMPLAINED": "Marked as spam on {{date}}",
+      "UNSUBSCRIBED": "Unsubscribed on {{date}}"
+    },
+    "empty": {
+      "title": "No e-mails yet",
+      "description": "The campaign e-mails sent to this contact appear here."
+    },
+    "error": {
+      "title": "Could not load the e-mails",
+      "description": "Try again in a moment.",
+      "retry": "Try again"
+    }
+  },
+  "historyEmpty": "What happens to this contact and its deals shows up here."
 }

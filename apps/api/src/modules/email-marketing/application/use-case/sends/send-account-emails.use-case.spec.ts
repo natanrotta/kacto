@@ -72,6 +72,16 @@ describe("SendAccountEmailsUseCase", () => {
     vi.useRealTimers();
   });
 
+  it("loads a campaign body once for the selected recipients and none for an empty turn", async () => {
+    const { at, campaign, audience, campaigns } = setup();
+    audience.add(3);
+    const sending = await campaign({ action: "start" });
+    const copies = vi.spyOn(campaigns, "sendingCampaignsInternal");
+    expect((await at(NOW)).sent).toBe(3);
+    expect((await at(NOW)).next).toBeNull();
+    expect(copies).toHaveBeenCalledExactlyOnceWith(ACCOUNT, [sending.id]);
+  });
+
   it("sends the template as it is, with its own unsubscribe footer, keyed by the recipient", async () => {
     const { at, campaign, audience, provider, recipientsOf, statusOf } =
       setup();
@@ -94,13 +104,14 @@ describe("SendAccountEmailsUseCase", () => {
       idempotencyKey: recipient!.id,
       tags: { pingo_campaign: sending.id, pingo_recipient: recipient!.id },
     });
-    expect(email.html).toMatch(
+    const html = "html" in email ? email.html : "";
+    expect(html).toMatch(
       /^<p>Oi<\/p><a href="https:\/\/cuidda\.digital">Ir<\/a><div /,
     );
     // Its own unsubscribe link: in the footer and in the RFC 8058 headers.
     const link = `https://api.x/api/email/unsubscribe/${recipient!.id}.sig`;
     expect(email.unsubscribeUrl).toBe(link);
-    expect(email.html).toContain(`href="${link}"`);
+    expect(html).toContain(`href="${link}"`);
     expect(recipient).toMatchObject({
       status: "SENT",
       sentAt: NOW,
@@ -112,12 +123,86 @@ describe("SendAccountEmailsUseCase", () => {
     expect(statusOf(sending.id)).toBe("COMPLETED");
   });
 
-  it("never puts a contact's data in the e-mail (no variables)", async () => {
-    const { at, campaign, audience, provider } = setup();
-    audience.add(1, { name: "<script>x</script>" });
-    await campaign({ action: "start" });
+  it("puts each contact's data in its own e-mail, as text", async () => {
+    const { at, campaign, audience, provider, templates } = setup();
+    audience.add(1, { name: "Ana Souza" });
+    audience.add(1, { name: "<b>Bia</b> Lima" });
+    audience.add(1, { name: "" });
+    const template = templates.seed({
+      accountId: ACCOUNT,
+      subject: 'Oi, {{contato.primeiro_nome | "cliente"}}!',
+      html: '<p>{{contato.nome}}</p><a href="https://x.com?e={{contato.email}}">Ir</a>',
+    });
+    await campaign({ action: "start", templateId: template.id });
     await at(NOW);
-    expect(provider.sent[0]?.email.html).not.toContain("<script>");
+    const sent = provider.sent.map(({ email }) => email);
+    expect(sent.map(({ subject }) => subject).sort()).toEqual([
+      "Oi, <b>Bia</b>!",
+      "Oi, Ana!",
+      "Oi, cliente!",
+    ]);
+    const bia = sent.flatMap((email) =>
+      email.subject.includes("Bia") && "html" in email ? [email.html] : [],
+    )[0];
+    expect(bia).toContain("<p>&lt;b&gt;Bia&lt;/b&gt; Lima</p>");
+    expect(bia).toContain('href="https://x.com?e=p2%40x.com"');
+  });
+
+  it("sends raw text as text only, with each name as typed and the person's own link", async () => {
+    const { at, campaign, audience, provider, templates, recipientsOf } =
+      setup();
+    audience.add(1, { name: "Ana Souza", email: "ana@x.com" });
+    audience.add(1, { name: "Silva & Filhos", email: "silva@x.com" });
+    audience.add(1, { name: "", email: "sem@x.com" });
+    const template = templates.seed({
+      accountId: ACCOUNT,
+      format: "TEXT",
+      html: null,
+      text: 'Oi, {{contato.nome | "tudo bem"}}?\n\n1 < 2',
+    });
+    const sending = await campaign({
+      action: "start",
+      templateId: template.id,
+    });
+    await at(NOW);
+
+    const textTo = (address: string) => {
+      const { email } = provider.sent.find(
+        (sent) => sent.email.to === address,
+      )!;
+      expect(email).not.toHaveProperty("html");
+      return "text" in email ? email.text : "";
+    };
+    const linkOf = (address: string) =>
+      `https://api.x/api/email/unsubscribe/${
+        recipientsOf(sending.id).find(({ email }) => email === address)!.id
+      }.sig`;
+    for (const [address, name] of [
+      ["ana@x.com", "Ana Souza"],
+      ["silva@x.com", "Silva & Filhos"],
+      ["sem@x.com", "tudo bem"],
+    ] as const) {
+      expect(textTo(address)).toBe(
+        `Oi, ${name}?\n\n1 < 2\n\nNão quer mais receber estes e-mails? Descadastre-se: ${linkOf(address)}\n`,
+      );
+    }
+    expect(provider.sent[0]!.email.unsubscribeUrl).toMatch(/\.sig$/);
+  });
+
+  it("uses the campaign's own sender name and reply-to, at the connection's address", async () => {
+    const { at, campaign, audience, provider } = setup();
+    audience.add(1);
+    await campaign({
+      action: "start",
+      fromName: "Bia da Cuidda",
+      replyTo: "bia@cuidda.digital",
+    });
+    await at(NOW);
+    expect(provider.sent[0]!.email).toMatchObject({
+      fromName: "Bia da Cuidda",
+      replyTo: "bia@cuidda.digital",
+      fromEmail: "contato@cuidda.digital",
+    });
   });
 
   it("sends ≤ the daily limit per UTC day: 250 at 100/day end on the 3rd day (AC-2)", async () => {
@@ -497,8 +582,7 @@ describe("SendAccountEmailsUseCase", () => {
   });
 
   it("does not ask MillionSend's usage once Pingo's own count spends the day", async () => {
-    const { at, campaign, audience, campaigns, connections, provider } =
-      setup();
+    const { at, campaign, audience, connections, provider } = setup();
     audience.add(2);
     await campaign({ action: "start" });
     connections.rows.get(ACCOUNT)!.dailyLimit = 1;

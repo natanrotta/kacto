@@ -2,7 +2,7 @@ import { hasModules } from "@core/database/account-features";
 import { inject, injectable } from "tsyringe";
 import type { OfficialDeviceStatus } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import { appendDeviceEvent } from "@core/database/append-device-event";
+import { appendDeviceEvents } from "@core/database/append-device-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
@@ -17,6 +17,8 @@ import type {
 import { AppError, ConflictError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { IContentCipher } from "@shared/provider/content-cipher.interface";
+
+const STATUS_PAGE = 100;
 
 const WITH_ACCOUNT = {
   official_account: true,
@@ -131,8 +133,17 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
 
   async findAccountCredentialsInternal(
     officialAccountId: string,
+    purpose: "templates" | "resubscribe",
   ): Promise<OfficialCredentials | null> {
-    return this.findOne({ official_account_id: officialAccountId });
+    return this.findOne({
+      official_account_id: officialAccountId,
+      official_account: {
+        account:
+          purpose === "templates"
+            ? hasModules("WHATSAPP_OFFICIAL", "TEMPLATES")
+            : hasModules("WHATSAPP_OFFICIAL"),
+      },
+    });
   }
 
   async updateToken(
@@ -188,10 +199,26 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
     }
   }
 
-  async listAccounts(accountId: string): Promise<OfficialAccountSummary[]> {
+  async listAccounts(
+    accountId: string,
+    window?: {
+      after?: string | undefined;
+      deviceId: string | null;
+      take: number;
+    },
+  ): Promise<OfficialAccountSummary[]> {
     try {
       const rows = await prisma.whatsapp_official_account.findMany({
-        where: { account_id: accountId },
+        where: {
+          account_id: accountId,
+          ...(window?.after && { id: { gt: window.after } }),
+          ...(window?.deviceId && {
+            devices: {
+              some: { account_id: accountId, device_id: window.deviceId },
+            },
+          }),
+        },
+        take: window?.take ?? 100,
         select: {
           id: true,
           waba_id: true,
@@ -201,7 +228,9 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
             orderBy: { device: { created_at: "asc" } },
           },
         },
-        orderBy: { created_at: "asc" },
+        orderBy: window
+          ? { id: "asc" }
+          : [{ created_at: "asc" }, { id: "asc" }],
       });
       return rows.map((row) => ({
         officialAccountId: row.id,
@@ -250,39 +279,44 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
   }
 
   async setStatusInternal(
-    deviceIds: string[],
+    targets: string[] | { officialAccountId: string },
     status: OfficialDeviceStatus,
     reason: string | null,
   ): Promise<void> {
+    const scope = Array.isArray(targets)
+      ? Prisma.sql`d.device_id = ANY(${targets}::text[])`
+      : Prisma.sql`d.official_account_id = ${targets.officialAccountId}`;
     try {
-      for (const deviceId of deviceIds) {
-        await prisma.$transaction(async (tx) => {
-          const { count } = await tx.device_whatsapp_official.updateMany({
-            where: {
-              device_id: deviceId,
-              OR: [
-                { status: { not: status } },
-                // `not` alone would also drop the rows with no reason.
-                ...(reason === null
-                  ? [{ status_reason: { not: null } }]
-                  : [
-                      { status_reason: null },
-                      { status_reason: { not: reason } },
-                    ]),
-              ],
-            },
-            data: {
-              status,
-              status_reason: reason,
-              status_changed_at: new Date(),
-            },
-          });
-          if (count === 0) return;
-          await appendDeviceEvent(tx, deviceId, "official.status", {
+      let after: string | undefined;
+      for (;;) {
+        const cursor =
+          after == null ? Prisma.empty : Prisma.sql`AND d.device_id > ${after}`;
+        const page: string[] = await prisma.$transaction(async (tx) => {
+          // Acquire locks in the same order across concurrent health checks.
+          const rows = await tx.$queryRaw<{ device_id: string }[]>`
+            WITH targets AS (
+              SELECT d.device_id FROM device_whatsapp_official d
+              WHERE ${scope} ${cursor}
+                AND (d.status IS DISTINCT FROM ${status}::official_device_status
+                  OR d.status_reason IS DISTINCT FROM ${reason}::text)
+              ORDER BY d.device_id LIMIT ${STATUS_PAGE} FOR UPDATE
+            ), changed AS (
+              UPDATE device_whatsapp_official d
+              SET status=${status}::official_device_status, status_reason=${reason},
+                  status_changed_at=now(), updated_at=now()
+              FROM targets t WHERE d.device_id=t.device_id
+              RETURNING d.device_id
+            )
+            SELECT device_id FROM changed ORDER BY device_id`;
+          const ids = rows.map(({ device_id }) => device_id);
+          await appendDeviceEvents(tx, ids, "official.status", {
             status,
             ...(reason === null ? {} : { reason }),
           });
+          return ids;
         });
+        if (page.length < STATUS_PAGE) return;
+        after = page.at(-1);
       }
     } catch (error) {
       throw mapPrismaError(error);
@@ -321,21 +355,6 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
         take: limit,
       });
       return rows.map(({ device_id }) => device_id);
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
-  }
-
-  async listSiblingsInternal(deviceId: string): Promise<string[]> {
-    try {
-      const rows = await prisma.device_whatsapp_official.findMany({
-        where: {
-          official_account: { devices: { some: { device_id: deviceId } } },
-        },
-        select: { device_id: true },
-        orderBy: { device_id: "asc" },
-      });
-      return rows.map((row) => row.device_id);
     } catch (error) {
       throw mapPrismaError(error);
     }

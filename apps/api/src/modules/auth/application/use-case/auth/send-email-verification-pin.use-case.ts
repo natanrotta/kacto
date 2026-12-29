@@ -83,25 +83,20 @@ export class SendEmailVerificationPinUseCase {
       if (elapsedMs < EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000) {
         throw new TooManyRequestsError(
           "A verification code was just sent. Please wait before requesting another.",
-          undefined,
+          {
+            retryAfter: Math.ceil(
+              EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS - elapsedMs / 1000,
+            ),
+          },
           ErrorCodes.AUTH_EMAIL_VERIFICATION_RATE_LIMITED,
         );
       }
     }
 
-    // Only the newest code is ever valid.
-    await this.pinRepository.deleteUnusedForUser(user.id);
-
     const pin = generatePin();
     const expiresAt = new Date(
       Date.now() + this.config.EMAIL_VERIFICATION_PIN_TTL_MINUTES * 60 * 1000,
     );
-
-    await this.pinRepository.create({
-      userId: user.id,
-      pinHash: hashPin(pin),
-      expiresAt,
-    });
 
     const { subject, html, text } = renderEmailVerificationPinEmail({
       userName: user.name,
@@ -111,8 +106,18 @@ export class SendEmailVerificationPinUseCase {
       locale: user.language,
     });
 
-    await this.mailProvider.send({ to: user.email, subject, html, text });
+    const mail = { to: user.email, subject, html, text };
+    const intent = this.mailProvider.deferred?.prepare(mail, user.tokenVersion);
+    await this.pinRepository.create({
+      userId: user.id,
+      pinHash: hashPin(pin),
+      expiresAt,
+      cooldownSeconds: EMAIL_VERIFICATION_RESEND_COOLDOWN_SECONDS,
+      ...(intent && { intent }),
+    });
+    if (intent) await this.mailProvider.deferred!.wake(intent);
+    else await this.mailProvider.send(mail);
 
-    this.logger.info({ userId: user.id }, "Email verification PIN sent");
+    this.logger.info({ userId: user.id }, "Email verification PIN issued");
   }
 }

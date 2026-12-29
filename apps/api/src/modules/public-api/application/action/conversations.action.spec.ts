@@ -1,3 +1,10 @@
+import {
+  runApprovedAction,
+  toTool,
+  CONVERSATIONS_ACTIONS,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
+import { FindWorkCallUseCase } from "@modules/ai-actions/application/use-case/actions";
+import { givenWork } from "@modules/ai-actions/test/mock-agent-works.repository";
 import { CHANNEL_CAPABILITIES, type DeviceType } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
@@ -31,13 +38,11 @@ import {
   ReplyInstagramInteractionUseCase,
 } from "@modules/instagram/application/use-case/interactions";
 import { AccountLanguageService } from "@modules/public-api/application/service/account-language.service";
-import type { ToolContent } from "@modules/public-api/application/service/whatsapp-tools.service";
+import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
 import { ListAccountTemplatesUseCase } from "@modules/whatsapp-official/application/use-case/templates";
 import { DismissWaitingChatUseCase } from "@modules/replies/application/use-case/replies";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { mockLoggerProvider } from "@test/mocks";
-import { runApprovedAction, toTool } from "./agent-action";
-import { CONVERSATIONS_ACTIONS } from "./conversations.action";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -125,6 +130,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
           params ? `${name} ${JSON.stringify(params)}` : name,
       })
       .set(RunAgentActionUseCase, harness.run)
+      .set(FindWorkCallUseCase, harness.findWorkCall)
       .set(OpenHandoffUseCase, harness.handoff)
       .set(SendChannelMessageUseCase, { execute: send })
       .set(MarkChannelChatReadUseCase, { execute: markRead })
@@ -133,7 +139,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
       .set(ReplyInstagramInteractionUseCase, { execute: reply })
       .set(AssignChatUseCase, { execute: assign })
       .set(DeleteMessageUseCase, { execute: remove })
-      .set(ListAccountTemplatesUseCase, { execute: templates })
+      .set(ListAccountTemplatesUseCase, { find: templates })
       .set(
         ClaimChatForAgentUseCase,
         new ClaimChatForAgentUseCase(conversations),
@@ -170,6 +176,48 @@ describe("CONVERSATIONS_ACTIONS", () => {
       ).rejects.toMatchObject({ code: ErrorCodes.AGENT_REQUIRED });
     }
     expect(history()).toEqual([]);
+  });
+
+  describe("for a work of the queue", () => {
+    const workId = "0b0f1c1e-6f0a-4c55-9d3e-3f1a1e6f7a11";
+    beforeEach(() => {
+      harness.works.findById.mockResolvedValue(givenWork(workId));
+      conversations.addChat({
+        deviceId: D1,
+        jid: "ana@lid",
+        name: "Ana",
+        id: chatIdOf("ana@lid"),
+      });
+    });
+
+    it("sends the same message once, whatever the key of each try", async () => {
+      const message = { to: "ana@lid", text: "Olá", workId };
+      await call("messages_send", { ...message, idempotencyKey: "first-try" });
+      await call("messages_send", { ...message, idempotencyKey: "second-try" });
+      expect(send).toHaveBeenCalledTimes(1);
+      await call("messages_send", { ...message, ...key, text: "Tudo bem?" });
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it("passes the chat on once, even after the user gave it back", async () => {
+      const handoff = {
+        chatJid: "ana@lid",
+        to: "user",
+        reason: "Pediu um humano",
+        workId,
+      };
+      const first = await call("chats_handoff", handoff);
+      expect(last()).toMatchObject({ workId, status: "handoff_open" });
+      harness.actions.rows[0]!.status = "handoff_closed";
+
+      expect(await call("chats_handoff", handoff)).toEqual({
+        status: "handoff_closed",
+        actionId: first["actionId"],
+        message: "work.handoff",
+      });
+      expect(history()).toHaveLength(1);
+      expect(harness.noticed).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("messages_send", () => {
@@ -494,18 +542,14 @@ describe("CONVERSATIONS_ACTIONS", () => {
     beforeEach(() => {
       listDevices.mockResolvedValue([makeOfficialDevice({ id: D1 }).toJSON()]);
       templates.mockResolvedValue({
-        templates: [
-          {
-            id: TEMPLATE,
-            name: "retorno",
-            language: "pt_BR",
-            body: "Olá {{1}}, falamos {{2}}? {{3}}",
-            variables: [
-              { key: "body.1", label: "1" },
-              { key: "body.2", label: "2" },
-              { key: "body.3", label: "3" },
-            ],
-          },
+        id: TEMPLATE,
+        name: "retorno",
+        language: "pt_BR",
+        body: "Olá {{1}}, falamos {{2}}? {{3}}",
+        variables: [
+          { key: "body.1", label: "1" },
+          { key: "body.2", label: "2" },
+          { key: "body.3", label: "3" },
         ],
       });
     });
@@ -515,7 +559,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
 
       expect(asked).toMatchObject({ status: "pending_approval" });
       expect(send).not.toHaveBeenCalled();
-      expect(templates).toHaveBeenCalledWith(ACCOUNT, D1);
+      expect(templates).toHaveBeenCalledWith(ACCOUNT, D1, TEMPLATE);
       expect(last()).toMatchObject({
         kind: "send_wa_template",
         mode: "approval",
@@ -578,7 +622,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
     });
 
     it("names a template it does not find by its id", async () => {
-      templates.mockResolvedValue({ templates: [] });
+      templates.mockResolvedValue(undefined);
       await call("messages_send", { ...args, variables: undefined });
       expect(last()).toMatchObject({ summary: TEMPLATE });
       expect(last().body).toMatchObject({
@@ -926,22 +970,51 @@ describe("CONVERSATIONS_ACTIONS", () => {
       ]);
     });
 
-    it("refuses an agent that does not exist, and the agent itself", async () => {
+    it("refuses an agent that does not exist", async () => {
       await expect(
         call("chats_handoff", {
           chatJid: "ana@lid",
           to: { agentId: OTHER_AGENT },
         }),
       ).rejects.toMatchObject({ code: ErrorCodes.AGENT_NOT_FOUND });
-      const self = makeAgent({ id: OTHER_AGENT });
-      await expect(
-        call(
-          "chats_handoff",
-          { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } },
-          self,
-        ),
-      ).rejects.toMatchObject({ statusCode: 400 });
       expect(history()).toEqual([]);
+    });
+
+    it("claims an unassigned chat once, including a repeat, without replacing another owner", async () => {
+      const self = agents.seed({ id: OTHER_AGENT, accountId: ACCOUNT });
+      const args = { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } };
+      for (let i = 0; i < 2; i++) {
+        expect(await call("chats_handoff", args, self)).toMatchObject({
+          chatId: chatIdOf("ana@lid"),
+          assignee: { type: "agent", id: OTHER_AGENT },
+        });
+      }
+      expect(conversations.assigneeWrites).toBe(1);
+      conversations.addChat({
+        deviceId: D1,
+        jid: "bia@lid",
+        assignee: { type: "user", id: "u", name: "User", avatarRef: "user-01" },
+      });
+      await expect(
+        call("chats_handoff", { ...args, chatJid: "bia@lid" }, self),
+      ).rejects.toMatchObject({ code: ErrorCodes.AGENT_NOT_ASSIGNEE });
+      expect(assign).not.toHaveBeenCalled();
+    });
+
+    it("leaves a self-claim unassigned while waiting for approval", async () => {
+      const self = agents.seed({
+        id: OTHER_AGENT,
+        accountId: ACCOUNT,
+        policy: { chat_owner: "approval" },
+      });
+      const result = await call(
+        "chats_handoff",
+        { chatJid: "ana@lid", to: { agentId: OTHER_AGENT } },
+        self,
+      );
+      expect(result["status"]).toBe("pending_approval");
+      expect(harness.work.chats.size).toBe(0);
+      expect(conversations.assigneeWrites).toBe(0);
     });
 
     it("is one tool, with the arguments of both ways", () => {

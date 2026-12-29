@@ -25,3 +25,13 @@ export function summarizeSyncs(
   if (syncs.length < wabaCount) return null;
   return { ...sorted[0]!, savedTemplates };
 }
+
+export function pendingSync(startedAt: Date): TemplateSyncDTO {
+  return {
+    status: "PENDING",
+    savedTemplates: 0,
+    errorReason: null,
+    startedAt: startedAt.toISOString(),
+    finishedAt: null,
+  };
+}

@@ -1,3 +1,7 @@
+import {
+  SYSTEM_ORIGIN,
+  userOrigin,
+} from "@modules/activity/domain/value-object/actor";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { env } from "@core/config";
@@ -124,6 +128,56 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
   afterEach(async () => {
     await Promise.all(replicas.map((replica) => replica.shutdown()));
     await Promise.all([device.remove(), other.remove()]);
+  });
+
+  it("streams committed AI changes without content, scoped to the account", async () => {
+    const tab = heard(),
+      outsider = heard();
+    replicas[0].subscribe(device.accountId, tab);
+    replicas[0].subscribe(other.accountId, outsider);
+    await listening(1);
+    const account_id = device.accountId;
+    const agent = await prisma.agent.create({
+      data: { account_id, key: randomUUID(), source: "MCP", name: "Test" },
+    });
+    const data = {
+      account_id,
+      agent_id: agent.id,
+      kind: "send_message",
+      mode: "APPROVAL" as const,
+      status: "PENDING" as const,
+      title: "Never in the stream",
+      code: "1234",
+    };
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.ai_action.create({ data });
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+    const { id } = await prisma.ai_action.create({ data });
+    await until(() => expect(tab.events).toHaveLength(1), 1000);
+    for (const status of [
+      "PENDING",
+      "APPROVED",
+      "EXECUTING",
+      "UNCONFIRMED",
+    ] as const) {
+      await prisma.ai_action.update({ where: { id }, data: { status } });
+    }
+    await prisma.ai_action.delete({ where: { id } });
+    await settle(tab);
+    expect(tab.events).toEqual(
+      ["entered", "left", "none", "entered", "left"].map((pendingChange) => ({
+        type: "ai_action.updated",
+        deviceId: null,
+        chatId: null,
+        messageId: null,
+        actionId: id,
+        pendingChange,
+      })),
+    );
+    expect(outsider.events).toEqual([]);
   });
 
   it("a message reaches the tabs of the account on every replica in under a second", async () => {
@@ -440,9 +494,19 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     });
     const toAgent = { type: "agent", agentId: agent.id } as const;
 
-    await conversations.setAssignee(device.accountId, chat.id, toAgent);
+    await conversations.setAssignee(
+      device.accountId,
+      chat.id,
+      toAgent,
+      SYSTEM_ORIGIN,
+    );
     // Already so: nothing to tell.
-    await conversations.setAssignee(device.accountId, chat.id, toAgent);
+    await conversations.setAssignee(
+      device.accountId,
+      chat.id,
+      toAgent,
+      SYSTEM_ORIGIN,
+    );
     await conversations.claimChatForAgent(device.accountId, chat.id, agent.id);
     await settle(tab);
     expect(tab.events).toEqual([updated(chat.id)]);
@@ -457,7 +521,11 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     expect(tab.events).toEqual([updated(second.id)]);
 
     tab.events = [];
-    await conversations.reassignAgentChats(device.accountId, agent.id, user.id);
+    await conversations.releaseAgentChats(
+      device.accountId,
+      agent.id,
+      userOrigin(user.id),
+    );
     await settle(tab);
     expect(tab.events).toHaveLength(2);
     expect(tab.events).toEqual(
@@ -808,6 +876,17 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     });
     await settle(tab);
     expect(ofPipeline()).toBe(2);
+    expect(tab.events.at(-1)?.stageIds).toEqual([stage.id]);
+
+    // One statement, two ends, only one notice.
+    const target = stages[1]!;
+    await prisma.deal.updateMany({
+      where: { pipeline_id: pipeline.id },
+      data: { stage_id: target.id },
+    });
+    await settle(tab);
+    expect(ofPipeline()).toBe(3);
+    expect(tab.events.at(-1)?.stageIds).toEqual([stage.id, target.id].sort());
 
     // The contact's delete (the `contact_deals` trigger) takes its deal.
     await prisma.contact.update({
@@ -815,7 +894,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
       data: { deleted_at: new Date() },
     });
     await settle(tab);
-    expect(ofPipeline()).toBe(3);
+    expect(ofPipeline()).toBe(4);
     expect(
       await prisma.deal.count({ where: { pipeline_id: pipeline.id } }),
     ).toBe(2);

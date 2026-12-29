@@ -1,60 +1,65 @@
 import { prisma } from "@core/database/prisma/prisma-client";
 import { canReadFeatureOptions, effectiveFeatures } from "@pingo/shared-types";
-import type { SessionStore } from "../../domain/repository/session-store";
+import type { SessionStore, Seat } from "../../domain/repository/session-store";
 export class PrismaSessionStore implements SessionStore {
   async revoke(id: string, userId: string) {
     await prisma.auth_session.deleteMany({ where: { id, user_id: userId } });
   }
-  async read(id: string, userId: string, version: number) {
-    const row = await prisma.auth_session.findFirst({
-      where: {
-        id,
-        user_id: userId,
-        token_version: version,
-        expires_at: { gt: new Date() },
-        user: { deleted_at: null, status: "ACTIVE", token_version: version },
-      },
-      select: {
-        account_id: true,
-        user: {
-          select: {
-            memberships: {
-              where: { deleted_at: null, account: { deleted_at: null } },
-              orderBy: { account_id: "asc" },
-              select: {
-                role: true,
-                is_owner: true,
-                features: { select: { key: true } },
-                account: {
-                  select: {
-                    id: true,
-                    name: true,
-                    features: { select: { key: true } },
-                  },
-                },
-              },
-            },
+  async read(
+    id: string,
+    userId: string,
+    version: number,
+    projection: "active" | "accounts" = "accounts",
+  ) {
+    // A single statement observes session, user and grants in one snapshot.
+    // Keep the session row when an authenticated user still has to choose a seat.
+    type Grant = {
+      id: string | null;
+      name: string;
+      role: Seat["role"];
+      owner: boolean;
+      account: string[];
+      membership: string[];
+      language: string;
+      selected: string | null;
+    };
+    const rows = await prisma.$queryRaw<Grant[]>`
+      SELECT u.language,s.account_id AS selected, a.id,a.name,m.role::text AS role,m.is_owner AS owner,
+        ARRAY(SELECT f.key FROM account_feature f WHERE f.account_id=a.id ORDER BY f.key) AS account,
+        ARRAY(SELECT g.key FROM account_membership_feature g
+          WHERE g.account_id=a.id AND g.membership_id=m.id ORDER BY g.key) AS membership
+      FROM auth_session s
+      JOIN "user" u ON u.id=s.user_id
+      LEFT JOIN account_membership m ON m.user_id=s.user_id AND m.deleted_at IS NULL
+        AND (${projection === "accounts"} OR m.account_id=s.account_id)
+      LEFT JOIN account a ON a.id=m.account_id AND a.deleted_at IS NULL
+      WHERE s.id=${id} AND s.user_id=${userId} AND s.token_version=${version}
+        AND s.expires_at>${new Date()} AND u.deleted_at IS NULL AND u.status='ACTIVE'
+        AND u.token_version=${version}
+      ORDER BY m.account_id`;
+    const first = rows[0];
+    if (!first) return null;
+    const accounts = rows.flatMap(
+      ({ id, name, role, owner, account, membership }) => {
+        if (!id) return [];
+        const access = { role, account, membership };
+        return [
+          {
+            id,
+            name,
+            role,
+            owner,
+            features: effectiveFeatures(access),
+            tagOptions: canReadFeatureOptions(access, "TAGS"),
           },
-        },
+        ];
       },
-    });
-    if (!row) return null;
-    const accounts = row.user.memberships.map((m) => {
-      const access = {
-        role: m.role,
-        account: m.account.features.map((f) => f.key),
-        membership: m.features.map((f) => f.key),
-      };
-      return {
-        id: m.account.id,
-        name: m.account.name,
-        role: m.role,
-        owner: m.is_owner,
-        features: effectiveFeatures(access),
-        tagOptions: canReadFeatureOptions(access, "TAGS"),
-      };
-    });
-    return { accounts, active: accounts.find((a) => a.id === row.account_id) };
+    );
+    return {
+      language: first.language,
+      accounts,
+      active: accounts.find((seat) => seat.id === first.selected),
+    };
   }
   async select(id: string, userId: string, accountId: string) {
     const result = await prisma.auth_session.updateMany({

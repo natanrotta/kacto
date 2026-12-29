@@ -45,7 +45,9 @@ export const MarkChatReadPublicDTOSchema = chatTarget;
 
 export const ListChatMessagesPublicDTOSchema = z.union([
   ListMessagesDTOSchema,
-  ListChatMessagesDTOSchema,
+  ListChatMessagesDTOSchema.extend({
+    limit: ListMessagesDTOSchema.shape.limit,
+  }),
 ]);
 
 export const SearchMessagesPublicDTOSchema = SearchMessagesDTOSchema.extend({

@@ -16,51 +16,53 @@ describe("HistorySyncTracker", () => {
     };
   };
 
-  it("keeps one active import per device", () => {
+  it("keeps one active import per device", async () => {
     const { sut } = setup();
-    const first = sut.start(device, now);
-    const second = sut.start(device, now);
+    const first = await sut.start(device, now);
+    const second = await sut.start(device, now);
     expect(first.isNew).toBe(true);
     expect(second).toMatchObject({ isNew: false, sync: { id: first.sync.id } });
 
-    sut.finish(first.sync.id, "DONE", null, now);
-    const third = sut.start(device, now);
+    await sut.finish(first.sync.id, "DONE", null, now);
+    const third = await sut.start(device, now);
     expect(third.isNew).toBe(true);
     // Only the last one of a device stays.
-    expect(sut.list("acc-1", { active: false }).map(({ id }) => id)).toEqual([
-      third.sync.id,
-    ]);
+    expect(
+      (await sut.list("acc-1", { active: false })).map(({ id }) => id),
+    ).toEqual([third.sync.id]);
   });
 
-  it("moves only while active, and stops once canceled", () => {
+  it("moves only while active, and stops once canceled", async () => {
     const { sut } = setup();
-    const { id } = sut.start(device, now).sync;
-    expect(sut.begin(id, now)).toBe(true);
-    expect(sut.progress(id, { done: 1, total: 2 })).toBe(true);
-    expect(sut.cancel("acc-1", id, now)?.status).toBe("CANCELED");
-    expect(sut.progress(id, { done: 2, total: 2 })).toBe(false);
-    expect(sut.finish(id, "DONE", null, now)).toBe(false);
+    const { id } = (await sut.start(device, now)).sync;
+    expect(await sut.begin(id, now)).toBe(true);
+    expect(await sut.progress(id, { done: 1, total: 2 })).toBe(true);
+    expect((await sut.cancel("acc-1", id, now))?.status).toBe("CANCELED");
+    expect(await sut.progress(id, { done: 2, total: 2 })).toBe(false);
+    expect(await sut.finish(id, "DONE", null, now)).toBe(false);
     expect(sut.findActive(id)).toBeNull();
-    expect(sut.list("acc-1", { active: false })[0]?.toJSON()).toMatchObject({
+    expect(
+      (await sut.list("acc-1", { active: false }))[0]?.toJSON(),
+    ).toMatchObject({
       status: "CANCELED",
       done: 1,
       total: 2,
     });
   });
 
-  it("never gives the import of another account (R1)", () => {
+  it("never gives the import of another account (R1)", async () => {
     const { sut } = setup();
-    const { id } = sut.start(device, now).sync;
-    expect(sut.cancel("acc-2", id, now)).toBeNull();
-    expect(sut.list("acc-2", { active: false })).toEqual([]);
+    const { id } = (await sut.start(device, now)).sync;
+    expect(await sut.cancel("acc-2", id, now)).toBeNull();
+    expect(await sut.list("acc-2", { active: false })).toEqual([]);
     expect(sut.findActive(id)?.status).toBe("QUEUED");
   });
 
   it("tells each change, and a notice that fails never fails the import", async () => {
     const { sut, repository, logger } = setup();
     repository.notifyInternal.mockRejectedValueOnce(new TypeError("down"));
-    const { id } = sut.start(device, now).sync;
-    expect(sut.begin(id, now)).toBe(true);
+    const { id } = (await sut.start(device, now)).sync;
+    expect(await sut.begin(id, now)).toBe(true);
     expect(repository.notifyInternal).toHaveBeenLastCalledWith("acc-1", "d-1", {
       id,
       status: "RUNNING",
@@ -76,12 +78,14 @@ describe("HistorySyncTracker", () => {
     );
   });
 
-  it("ends every active one when the process stops", () => {
+  it("ends every active one when the process stops", async () => {
     const { sut } = setup();
-    const { id } = sut.start(device, now).sync;
-    sut.stopAll("SHUTTING_DOWN", now);
+    const { id } = (await sut.start(device, now)).sync;
+    await sut.stopAll("SHUTTING_DOWN", now);
     expect(sut.findActive(id)).toBeNull();
-    expect(sut.list("acc-1", { active: false })[0]?.toJSON()).toMatchObject({
+    expect(
+      (await sut.list("acc-1", { active: false }))[0]?.toJSON(),
+    ).toMatchObject({
       status: "FAILED",
       errorCode: "SHUTTING_DOWN",
     });

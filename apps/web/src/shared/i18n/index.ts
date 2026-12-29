@@ -1,8 +1,12 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { resolveLazyLanguageBase, type LazyLanguageBase } from "./lazyLanguageBase";
+import {
+  resolveLazyLanguageBase,
+  type LazyLanguageBase,
+} from "./lazyLanguageBase";
 
+import homePtBR from "./locales/pt-BR/home.json";
 import commonPtBR from "./locales/pt-BR/common.json";
 import authPtBR from "./locales/pt-BR/auth.json";
 import settingsPtBR from "./locales/pt-BR/settings.json";
@@ -14,10 +18,15 @@ import templatesPtBR from "./locales/pt-BR/templates.json";
 import instagramPtBR from "./locales/pt-BR/instagram.json";
 import contactsPtBR from "./locales/pt-BR/contacts.json";
 import emailMarketingPtBR from "./locales/pt-BR/emailMarketing.json";
+import customFieldsPtBR from "./locales/pt-BR/customFields.json";
 import pipelinePtBR from "./locales/pt-BR/pipeline.json";
 import aiActionsPtBR from "./locales/pt-BR/aiActions.json";
+import activityPtBR from "./locales/pt-BR/activity.json";
+import webhooksPtBR from "./locales/pt-BR/webhooks.json";
+import marketplacePtBR from "./locales/pt-BR/marketplace.json";
 
 const NAMESPACES = [
+  "home",
   "common",
   "auth",
   "settings",
@@ -29,8 +38,12 @@ const NAMESPACES = [
   "instagram",
   "contacts",
   "emailMarketing",
+  "customFields",
   "pipeline",
   "aiActions",
+  "activity",
+  "webhooks",
+  "marketplace",
 ] as const;
 
 i18n
@@ -42,6 +55,7 @@ i18n
     partialBundledLanguages: true,
     resources: {
       "pt-BR": {
+        home: homePtBR,
         common: commonPtBR,
         auth: authPtBR,
         settings: settingsPtBR,
@@ -53,15 +67,21 @@ i18n
         instagram: instagramPtBR,
         contacts: contactsPtBR,
         emailMarketing: emailMarketingPtBR,
+        customFields: customFieldsPtBR,
         pipeline: pipelinePtBR,
         aiActions: aiActionsPtBR,
+        activity: activityPtBR,
+        webhooks: webhooksPtBR,
+        marketplace: marketplacePtBR,
       },
     },
     fallbackLng: "pt-BR",
     supportedLngs: ["en", "pt-BR", "es"],
     ns: NAMESPACES as unknown as string[],
     defaultNS: "common",
+    react: { bindI18n: "languageChanged brandChanged" },
     interpolation: {
+      defaultVariables: { brandName: "Pingo" },
       escapeValue: false,
     },
     detection: {
@@ -90,7 +110,9 @@ const LAZY_BUNDLES: Record<
 };
 const loadedLanguages = new Set<string>();
 
-async function ensureLanguageResources(language: string | undefined): Promise<void> {
+async function ensureLanguageResources(
+  language: string | undefined,
+): Promise<void> {
   const base = resolveLazyLanguageBase(language);
   if (!base || loadedLanguages.has(base)) return;
   loadedLanguages.add(base); // set first so concurrent calls dedupe
@@ -115,9 +137,22 @@ async function ensureLanguageResources(language: string | undefined): Promise<vo
 // fire and their bundle would never load (they'd be stuck on Portuguese).
 // The initial `languageChanged` already fired synchronously inside init(),
 // before the listener below was attached, so this explicit call is required.
-void ensureLanguageResources(i18n.language);
-i18n.on("languageChanged", (language) => {
+function applyLanguage(language: string) {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = resolveLazyLanguageBase(language) ?? "pt-BR";
+  }
   void ensureLanguageResources(language);
-});
+}
+applyLanguage(i18n.language);
+i18n.on("languageChanged", applyLanguage);
+
+/** Only translated copy uses this variable. Never replace text typed by a user. */
+export function setBrandName(name: string | null) {
+  const variables = i18n.options.interpolation?.defaultVariables;
+  const brandName = name ?? "Pingo";
+  if (!variables || variables.brandName === brandName) return;
+  variables.brandName = brandName;
+  i18n.emit("brandChanged");
+}
 
 export default i18n;

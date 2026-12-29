@@ -59,7 +59,7 @@ describe("DeleteDeviceUseCase", () => {
 
   it("is deleted even when its files cannot be", async () => {
     const device = devices.seed({ accountId: "a" });
-    storage.deletePrefix.mockRejectedValue(new Error("s3 down"));
+    storage.deletePrefix.mockRejectedValue(new Error("R2 down"));
 
     await expect(sut.execute("a", device.id, "u")).resolves.toBeUndefined();
     expect(await devices.findById("a", device.id)).toBeNull();

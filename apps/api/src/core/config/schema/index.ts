@@ -4,7 +4,7 @@ import { databaseSchema } from "./database.schema";
 import { redisSchema } from "./redis.schema";
 import { authSchema } from "./auth.schema";
 import { mailSchema } from "./mail.schema";
-import { storageSchema } from "./storage.schema";
+import { storageSchema, refineStorage } from "./storage.schema";
 import { observabilitySchema } from "./observability.schema";
 import { rateLimitSchema } from "./rate-limit.schema";
 import { whatsAppSchema, refineWhatsApp } from "./whatsapp.schema";
@@ -39,9 +39,23 @@ export const envObjectSchema = z.object({
 
 export const envSchema = envObjectSchema
   .superRefine(refineCore)
+  .superRefine(refineStorage)
   .superRefine(refineWhatsApp)
   .superRefine(refineOfficial)
   .superRefine(refineEmailMarketing)
+  .refine(
+    (env) =>
+      !env.DEV_SIMULATOR_DEVICE_ID ||
+      (env.NODE_ENV === "local" &&
+        URL.canParse(env.DATABASE_URL) &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(
+          new URL(env.DATABASE_URL).hostname,
+        )),
+    {
+      path: ["DEV_SIMULATOR_DEVICE_ID"],
+      message: "The simulator requires local mode and a local database",
+    },
+  )
   // Fail closed: a deployed API must not even boot with the passwordless login
   // on. `test` is allowed because the unit tests load `.env.example`; the routes
   // themselves still need `local`.

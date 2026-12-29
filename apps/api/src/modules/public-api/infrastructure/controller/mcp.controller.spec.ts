@@ -89,6 +89,26 @@ describe("McpController", () => {
     expect(body).toBe('{"ok":1}');
   });
 
+  it("keeps a catalog profile out of the OAuth resource and rejects invalid selections before agent resolution", async () => {
+    handle.mockImplementation(async () => answer());
+    await run({ query: { profile: "analytics" } });
+    expect(handle.mock.calls[0]![1]?.authInfo?.extra).toMatchObject({
+      identity: { profile: "analytics" },
+    });
+    await run({
+      header: (key: string) =>
+        key === "x-pingo-mcp-profile" ? "queue" : undefined,
+    } as Partial<Request>);
+    expect(handle.mock.calls[1]![1]?.authInfo?.extra).toMatchObject({
+      identity: { profile: "queue" },
+    });
+    for (const profile of ["unknown", ["crm", "inbox"]])
+      await expect(
+        run({ params: { agentKey: "bot" }, query: { profile } }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    expect(resolveAgent).not.toHaveBeenCalled();
+  });
+
   it("connects as the agent named by the URL", async () => {
     const agent = makeAgent({ accountId: "a" });
     resolveAgent.mockResolvedValue(agent);
@@ -141,6 +161,7 @@ describe("McpController", () => {
     await expect(
       controller.handle(
         {
+          header: () => undefined,
           params: { agentKey: "other" },
           apiAuth: access,
         } as unknown as Request,

@@ -1,4 +1,6 @@
+import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
 import type {
+  AssigneeDTO,
   ContactDealPageDTO,
   ListLostReasonsQueryDTO,
   LostReasonDTO,
@@ -14,6 +16,7 @@ import type {
   DealCard,
   DealFilter,
   DealHistory,
+  DealNote,
   DealPage,
   ListDealsInput,
   Pipeline,
@@ -31,11 +34,24 @@ import type {
   PipelineWebhook,
   PipelineWebhookTestResult,
   SavePipelineWebhookInput,
+  WebhookAssigneeTarget,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 
 export interface PipelineRepository {
+  bulkDeals(
+    pipelineId: string,
+    input: BulkDealActionDTO,
+    ids: string[],
+  ): Promise<BulkOperationDTO>;
+
   /** Every group, the default first, each with its origins. */
   listGroups(signal?: AbortSignal): Promise<PipelineGroupWithPipelines[]>;
+  listGroups(
+    signal: AbortSignal,
+    query: { cursor?: string; search?: string },
+  ): Promise<
+    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+  >;
   createGroup(input: CreatePipelineGroupInput): Promise<PipelineGroup>;
   updateGroup(
     id: string,
@@ -79,7 +95,7 @@ export interface PipelineRepository {
   ): Promise<ImportDealsResult>;
   /** The deal's own tags, all of them. */
   setDealTags(id: string, tagIds: string[]): Promise<DealCard>;
-  /** The deal's own fields: its value, its description. */
+  /** Set or clear the deal's value. */
   updateDeal(id: string, input: UpdateDealInput): Promise<DealCard>;
   /** Hands the deal over; answers who it is with now (`null`: nobody). */
   setDealAssignee(
@@ -94,6 +110,8 @@ export interface PipelineRepository {
   ): Promise<ContactDealPageDTO>;
   /** What happened to the deal, the newest first. */
   getDealHistory(id: string, signal?: AbortSignal): Promise<DealHistory>;
+  /** Writes in the deal, as the user of the session. */
+  addDealNote(id: string, text: string): Promise<DealNote>;
   /** Out of the origin; the contact stays. */
   deleteDeal(id: string): Promise<void>;
   /** The account's lost reasons by label, a page at a time. */
@@ -119,6 +137,18 @@ export interface PipelineRepository {
   ): Promise<PipelineWebhook>;
   /** Paused, a webhook refuses what is sent to it. */
   setWebhookActive(id: string, isActive: boolean): Promise<PipelineWebhook>;
+  /** Who gets the deal of each lead (ADMIN only). */
+  setWebhookAssignee(
+    id: string,
+    assignee: WebhookAssigneeTarget,
+  ): Promise<PipelineWebhook>;
+  /** Whom a webhook can give its leads to (ADMIN only). */
+  listWebhookAssignees(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<
+    AssigneeDTO[] | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+  >;
   deleteWebhook(id: string): Promise<void>;
   /** What this JSON would make, without making anything. */
   testWebhook(

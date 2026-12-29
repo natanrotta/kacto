@@ -1,5 +1,6 @@
 import {
   DeleteMessageArgsSchema,
+  MessageByIdArgsSchema,
   GetActionArgsSchema,
   GetChatArgsSchema,
   MAX_TRANSCRIPT_MESSAGES,
@@ -9,6 +10,8 @@ import {
   ListActionsArgsSchema,
   MCP_START_TYPES,
   MyWorkArgsSchema,
+  ScheduleMessageArgsSchema,
+  UpdateScheduledMessageArgsSchema,
   StartChatArgsSchema,
   GetUpdatesArgsSchema,
   InstagramInteractionsArgsSchema,
@@ -21,6 +24,18 @@ const key = { idempotencyKey: "12345678" };
 const id = "3f1c2f0e-0000-4000-8000-000000000001";
 
 describe("MCP tool arguments", () => {
+  it("looks up one message by Pingo id", () => {
+    expect(MessageByIdArgsSchema.parse({ messageId: id })).toEqual({
+      messageId: id,
+    });
+    expect(
+      MessageByIdArgsSchema.safeParse({ messageId: "provider" }).success,
+    ).toBe(false);
+    expect(
+      MessageByIdArgsSchema.safeParse({ messageId: id, accountId: "other" })
+        .success,
+    ).toBe(false);
+  });
   it("a text is the default, to a chat or to a phone in any mask", () => {
     expect(
       SendArgsSchema.parse({ to: "99@lid", text: "oi", ...key }),
@@ -371,5 +386,41 @@ describe("the arguments of what an agent reads of its work", () => {
   it("my_work takes nothing", () => {
     expect(MyWorkArgsSchema.parse({})).toEqual({});
     expect(MyWorkArgsSchema.safeParse({ agentId: id }).success).toBe(false);
+  });
+});
+
+describe("the scheduled messages' arguments", () => {
+  const scheduledMessageId = "3f1c2f0e-0000-4000-8000-000000000001";
+  const scheduledAt = "2027-01-05T09:00:00-03:00";
+
+  it("an answer calls it off by default; the time has its offset", () => {
+    const args = { chatJid: "ana@lid", text: " Oi ", scheduledAt };
+    expect(ScheduleMessageArgsSchema.parse(args)).toEqual({
+      chatJid: "ana@lid",
+      text: "Oi",
+      scheduledAt: new Date(scheduledAt),
+      cancelOnReply: true,
+    });
+    for (const wrong of [
+      { scheduledAt: "2027-01-05T09:00:00" },
+      { text: " " },
+      { text: "a".repeat(4097) },
+      { agentId: scheduledMessageId },
+    ]) {
+      expect(
+        ScheduleMessageArgsSchema.safeParse({ ...args, ...wrong }).success,
+      ).toBe(false);
+    }
+  });
+
+  it("a change says what changes", () => {
+    const parse = (args: object) =>
+      UpdateScheduledMessageArgsSchema.safeParse({
+        scheduledMessageId,
+        ...args,
+      }).success;
+    expect(parse({})).toBe(false);
+    expect(parse({ cancelOnReply: false })).toBe(true);
+    expect(parse({ scheduledAt })).toBe(true);
   });
 });

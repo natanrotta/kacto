@@ -23,22 +23,8 @@ export {
   IStorageProvider,
   SignedUrlOptions,
   StoredFileInfo,
-  UploadResult,
 } from "./storage-provider.interface";
 export { ExternalDependencyHealth } from "./health.interface";
 export { IMailProvider, SendMailInput } from "./mail-provider.interface";
 export { IContentCipher } from "./content-cipher.interface";
-export { IJobQueue, EnqueueOptions } from "./job-queue.interface";
-export {
-  ICiProvider,
-  CiRun,
-  CiRunsResult,
-  CiWorkflow,
-  CiRunStatus,
-  CiRunConclusion,
-  CiRunsStatus,
-  CiStep,
-  CiJob,
-  CiRunDetailResult,
-  CiJobLogsResult,
-} from "./ci-provider.interface";
+export { IJobQueue, IJobStatus, EnqueueOptions } from "./job-queue.interface";

@@ -6,7 +6,7 @@ const mockExecute = vi.fn();
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
   container: {
-    resolve: vi.fn(() => ({ execute: mockExecute })),
+    resolve: vi.fn(() => ({ execute: mockExecute, page: mockExecute })),
   },
 }));
 
@@ -47,7 +47,10 @@ describe("DeviceController", () => {
   });
 
   it("list → 200 { ok, data }", async () => {
-    mockExecute.mockResolvedValue([{ id: "d1" }]);
+    mockExecute.mockResolvedValue({
+      items: [{ id: "d1" }],
+      meta: { nextCursor: null },
+    });
     const { req, res, status, json } = mockReqRes();
 
     await controller.list(req, res);
@@ -151,12 +154,21 @@ describe("DeviceController", () => {
 
     await controller.refreshProfile(req, res);
 
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1", false);
     expect(status).toHaveBeenCalledWith(202);
     expect(json).toHaveBeenCalledWith({
       ok: true,
       data: { id: "d1", profile: { refreshing: true } },
     });
+  });
+
+  it("forwards an explicit avatar replacement", async () => {
+    const { req, res } = mockReqRes({
+      params: { id: "d1" },
+      query: { replaceAvatar: "true" },
+    });
+    await controller.refreshProfile(req, res);
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1", true);
   });
 
   it("uploadAvatar → 200 with the device, passing the uploaded file", async () => {
@@ -180,24 +192,55 @@ describe("DeviceController", () => {
     });
   });
 
-  it("avatar redirects to a link that no cache keeps", async () => {
-    mockExecute.mockResolvedValue("https://storage.test/photo?sig=1");
-    const redirect = vi.fn();
-    const set = vi.fn().mockReturnValue({ redirect });
-    const req = {
-      params: { id: "d1" },
-      auth: { userId: "u-1", accountId: "acc-1" },
-    } as unknown as Request;
-
-    await controller.avatar(req, { set } as unknown as Response);
-
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1");
-    expect(set).toHaveBeenCalledWith("Cache-Control", "private, no-store");
-    expect(redirect).toHaveBeenCalledWith(
-      302,
-      "https://storage.test/photo?sig=1",
+  it("serves local photos with the stored content type", async () => {
+    const data = Buffer.from("photo");
+    mockExecute.mockResolvedValue({ data, mimeType: "image/webp" });
+    const res = {
+      set: vi.fn().mockReturnThis(),
+      type: vi.fn().mockReturnThis(),
+      send: vi.fn(),
+    };
+    await controller.avatar(
+      {
+        params: { id: "d" },
+        query: { v: "v2" },
+        auth: { accountId: "a" },
+      } as unknown as Request,
+      res as unknown as Response,
     );
+    expect(res.set).toHaveBeenCalledWith(
+      "Cache-Control",
+      "private, max-age=86400",
+    );
+    expect(res.type).toHaveBeenCalledWith("image/webp");
+    expect(res.send).toHaveBeenCalledWith(data);
   });
+
+  it.each([
+    ["v1", "private, max-age=30"],
+    [undefined, "private, no-store"],
+  ])(
+    "caches a signed redirect briefly only for a versioned photo (%s)",
+    async (v, policy) => {
+      mockExecute.mockResolvedValue("https://storage.test/photo?sig=1");
+      const redirect = vi.fn();
+      const set = vi.fn().mockReturnValue({ redirect });
+      const req = {
+        query: { v },
+        params: { id: "d1" },
+        auth: { userId: "u-1", accountId: "acc-1" },
+      } as unknown as Request;
+
+      await controller.avatar(req, { set } as unknown as Response);
+
+      expect(mockExecute).toHaveBeenCalledWith("acc-1", "d1");
+      expect(set).toHaveBeenCalledWith("Cache-Control", policy);
+      expect(redirect).toHaveBeenCalledWith(
+        302,
+        "https://storage.test/photo?sig=1",
+      );
+    },
+  );
 
   it("disconnect and unlink → 200 with the status", async () => {
     mockExecute.mockResolvedValue({ id: "d1", status: "DISCONNECTED" });

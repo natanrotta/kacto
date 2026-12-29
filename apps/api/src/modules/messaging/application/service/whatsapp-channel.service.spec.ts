@@ -84,7 +84,7 @@ describe("WhatsAppChannel", () => {
             upload: {
               id: "u-1",
               key: "media/account-1/device-1/copy-1",
-              link: "https://s3.test/u-1?sig",
+              link: "https://r2.test/u-1?sig",
               mimeType: "application/pdf",
               sizeBytes: 10,
               fileName: "a.pdf",
@@ -98,7 +98,7 @@ describe("WhatsAppChannel", () => {
       expect.objectContaining({
         message: {
           type: "document",
-          media: "https://s3.test/u-1?sig",
+          media: "https://r2.test/u-1?sig",
           uploadId: "u-1",
           // The copy of the upload that the message keeps.
           file: {

@@ -75,7 +75,7 @@ setup("authenticate", async ({ page }) => {
   // an app that crashes on load keeps the URL but renders nothing.
   await page.goto("/devices");
   await expect(page).toHaveURL(/\/devices$/, { timeout: 10000 });
-  await expect(page.getByRole("heading", { level: 1, name: /dispositivos|devices/i })).toBeVisible({
+  await expect(page.getByRole("heading", { level: 2, name: /dispositivos|devices/i })).toBeVisible({
     timeout: 15000,
   });
 

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { AssigneeFilter } from "@pingo/shared-types";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { chat as PrismaChat, Prisma } from "@generated/prisma/client";
@@ -57,6 +58,82 @@ describe.skipIf(noTestDatabase)(
     });
     afterEach(() => Promise.all([device.remove(), other.remove()]));
 
+    it("filters the same portfolio by current assignee in the database", async () => {
+      const chat = await chatOf(device, "filtered@lid");
+      await said(chat, at(1));
+      expect(
+        (
+          await sut.responseTimes(device.accountId, {
+            ...period,
+            assignee: "none",
+          })
+        ).total.waiting,
+      ).toBe(1);
+      for (const assignee of [
+        "agent",
+        { agentId: randomUUID() },
+        { userId: randomUUID() },
+      ] as const)
+        expect(
+          (await sut.responseTimes(device.accountId, { ...period, assignee }))
+            .total.waiting,
+        ).toBe(0);
+    });
+    it("filters message and backlog counts before aggregation, including explicit device ids", async () => {
+      await said(await chatOf(device, "one@lid"), at(1));
+      const hidden = await sut.responseTimes(device.accountId, {
+        ...period,
+        detailIds: [],
+      });
+      expect(hidden.total.waiting).toBe(1);
+      expect(hidden.byDevice).toEqual([]);
+      expect(
+        await sut.dailyActivity(device.accountId, {
+          ...period,
+          detailIds: [],
+          timeZone: "UTC",
+        }),
+      ).toEqual([]);
+      const restricted = {
+        ...period,
+        deviceId: device.deviceId,
+        types: ["INSTAGRAM"] as const,
+      };
+      expect(
+        (await sut.responseTimes(device.accountId, restricted)).total.waiting,
+      ).toBe(0);
+      expect(
+        await sut.dailyActivity(device.accountId, {
+          ...restricted,
+          timeZone: "UTC",
+        }),
+      ).toEqual([]);
+      expect(
+        (
+          await sut.listUnanswered(device.accountId, {
+            ...restricted,
+            includeGroups: false,
+            limit: 5,
+          })
+        ).total,
+      ).toBe(0);
+      expect(
+        (
+          await sut.responseTimes(device.accountId, {
+            ...restricted,
+            types: ["WHATSAPP"],
+          })
+        ).total.waiting,
+      ).toBe(1);
+      await prisma.device.update({
+        where: { id: device.deviceId },
+        data: { is_notifier: true },
+      });
+      expect(
+        (await sut.responseTimes(device.accountId, period)).total.waiting,
+      ).toBe(0);
+    });
+
     describe("responseTimes", () => {
       it("measures each wait to our next message, per device and in total", async () => {
         const ana = await chatOf(device, "1@lid");
@@ -75,6 +152,8 @@ describe.skipIf(noTestDatabase)(
             waiting: 1,
             averageSeconds: 360,
             medianSeconds: 360,
+            p90Seconds: 552,
+            withinTarget: null,
           },
           byDevice: [
             {
@@ -83,6 +162,8 @@ describe.skipIf(noTestDatabase)(
               waiting: 1,
               averageSeconds: 360,
               medianSeconds: 360,
+              p90Seconds: 552,
+              withinTarget: null,
             },
           ],
         });
@@ -116,6 +197,36 @@ describe.skipIf(noTestDatabase)(
           waiting: 0,
           averageSeconds: 480,
           medianSeconds: 480,
+          p90Seconds: 480,
+          withinTarget: null,
+        });
+      });
+
+      it("checks both period edges against the nearest qualifying message", async () => {
+        const ana = await chatOf(device, "1@lid");
+        const bia = await chatOf(device, "2@lid");
+        await said(ana, at(-2));
+        await said(ana, at(-1), "OUTBOUND", { status: "FAILED" });
+        await said(ana, at(0));
+        await said(ana, at(1), "OUTBOUND");
+        await said(ana, at(59));
+        await said(ana, at(60), "OUTBOUND", { content_type: "reaction" });
+        await said(ana, at(61), "OUTBOUND");
+        await said(bia, at(-1), "OUTBOUND");
+        await said(bia, at(0));
+        await said(bia, at(1), "OUTBOUND");
+        await said(bia, at(60));
+        const { total } = await sut.responseTimes(device.accountId, {
+          ...period,
+          targetSeconds: 60,
+        });
+        expect(total).toEqual({
+          answered: 2,
+          waiting: 0,
+          averageSeconds: 90,
+          medianSeconds: 90,
+          p90Seconds: 114,
+          withinTarget: 1,
         });
       });
 
@@ -129,6 +240,8 @@ describe.skipIf(noTestDatabase)(
             waiting: 0,
             averageSeconds: null,
             medianSeconds: null,
+            p90Seconds: null,
+            withinTarget: null,
           },
           byDevice: [],
         };
@@ -195,6 +308,27 @@ describe.skipIf(noTestDatabase)(
             deviceId: other.deviceId,
           }),
         ).toEqual({ total: 0, chats: [] });
+
+        const agent = await prisma.agent.create({
+          data: {
+            account_id: device.accountId,
+            key: "sdr",
+            name: "SDR",
+            color: 0,
+            source: "DASHBOARD",
+          },
+        });
+        await prisma.chat.update({
+          where: { id: ana.id },
+          data: { assignee_agent_id: agent.id },
+        });
+        const of = async (assignee: AssigneeFilter) =>
+          (
+            await sut.listUnanswered(device.accountId, { ...filter, assignee })
+          ).chats.map(({ id }) => id);
+        expect(await of({ agentId: agent.id })).toEqual([ana.id]);
+        expect(await of("none")).toEqual([bia.id]);
+        expect(await of("user")).toEqual([]);
       });
     });
 

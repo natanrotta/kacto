@@ -1,7 +1,18 @@
-import type { AssigneeFilter, DeviceType, InboxTab } from "@pingo/shared-types";
-import type { AssigneeTarget } from "@modules/ai-actions/domain/value-object/actor";
+import type { AssigneeWindow } from "@shared/util/assignee-page";
+import type {
+  InboxAssigneeFilter,
+  InboxReply,
+  InboxWindow,
+  AssigneeFilter,
+  DeviceType,
+  InboxTab,
+} from "@pingo/shared-types";
+import type {
+  AssigneeTarget,
+  ChangeOrigin,
+} from "@modules/activity/domain/value-object/actor";
 import type { ReadReceiptTarget } from "../provider/channel.interface";
-import { Chat } from "../entity/chat.entity";
+import { Chat, type ChatAssignee } from "../entity/chat.entity";
 import { ChatMessage } from "../entity/chat-message.entity";
 import { ChatPreview } from "../entity/chat-preview.entity";
 import type { PagePosition } from "@shared/util/page-cursor";
@@ -27,6 +38,9 @@ export interface ResponseTimeStats {
   waiting: number;
   averageSeconds: number | null;
   medianSeconds: number | null;
+  p90Seconds: number | null;
+  /** Answered at or below the requested threshold, null without a target. */
+  withinTarget: number | null;
 }
 
 export interface ResponseTimes {
@@ -35,10 +49,22 @@ export interface ResponseTimes {
   byDevice: (ResponseTimeStats & { deviceId: string })[];
 }
 
-export interface UnansweredFilter {
+export interface ReportScope {
   deviceId?: string | undefined;
+  /** Supplied by the connection, never a tool argument. Empty means none. */
+  types?: readonly DeviceType[] | undefined;
+}
+
+export interface ResponseTimeQuery extends ReportPeriod, ReportScope {
+  detailIds?: string[];
+  assignee?: InboxAssigneeFilter | undefined;
+  targetSeconds?: number | undefined;
+}
+
+export interface UnansweredFilter extends ReportScope {
   /** Only the chats that wait since a moment of this period. */
   since?: Partial<ReportPeriod> | undefined;
+  assignee?: AssigneeFilter | undefined;
   includeGroups: boolean;
   limit: number;
 }
@@ -50,10 +76,10 @@ export interface UnansweredChats {
   chats: ChatPreview[];
 }
 
-export interface DailyActivityQuery extends ReportPeriod {
+export interface DailyActivityQuery extends ReportPeriod, ReportScope {
+  detailIds?: string[];
   /** An IANA name: where each day begins. */
   timeZone: string;
-  deviceId?: string | undefined;
 }
 
 /** One day of one device. A day with no message has no row. */
@@ -100,8 +126,9 @@ export interface InboxFilter {
    *  id, a chat with no message yet ("Nova conversa") is found too; no list
    *  has it until its first message. */
   chatIds?: string[] | undefined;
-  /** Only the chats of the user, of one agent, or with nobody. */
-  assignee?: AssigneeFilter | undefined;
+  assignee?: InboxAssigneeFilter | undefined;
+  reply?: InboxReply | undefined;
+  window?: InboxWindow | undefined;
   /** Only chats after this one in the list. */
   after?: PagePosition | undefined;
   limit: number;
@@ -169,6 +196,8 @@ export interface IConversationsRepository {
     accountId: string,
     contactId: string,
     limit: number,
+    types?: readonly DeviceType[],
+    before?: { at: Date | null; id: string },
   ): Promise<Chat[]>;
   /** `phone` is digits only. */
   findChatByPhone(
@@ -182,6 +211,12 @@ export interface IConversationsRepository {
     deviceId: string,
     filter: ListChatsFilter,
   ): Promise<Chat[]>;
+  /** Distinct owners across the visible inbox, independent of pagination. */
+  listInboxAssignees(
+    accountId: string,
+    deviceIds: string[] | undefined,
+    win: AssigneeWindow,
+  ): Promise<ChatAssignee[]>;
   /** The chats of the account, with the newest message of each. It never
    *  reads the messages: each chat has a copy. */
   listInbox(accountId: string, filter: InboxFilter): Promise<InboxPage>;
@@ -200,7 +235,12 @@ export interface IConversationsRepository {
    * the chat stays (true). False when the account has no such chat; one
    * already deleted stays as it was (true).
    */
-  deleteChat(accountId: string, chatId: string, now: Date): Promise<boolean>;
+  deleteChat(
+    accountId: string,
+    chatId: string,
+    now: Date,
+    origin: ChangeOrigin,
+  ): Promise<boolean>;
   /** Only of a live chat: what was in a deleted one is gone for the user. */
   findMessage(
     accountId: string,
@@ -255,8 +295,8 @@ export interface IConversationsRepository {
   ): Promise<ChatMessage[]>;
   /**
    * Gives a live chat of the account to the user, to an agent or to nobody
-   * (`null`). It writes, and tells the dashboard (`chat.updated`), only when
-   * that changes who the chat is with. A user is checked to be the account's
+   * (`null`). It writes, tells the dashboard (`chat.updated`) and logs the
+   * event, only when that changes who the chat is with. A user is checked to be the account's
    * here; an agent is the caller's to check (the database only refuses one of
    * another account).
    */
@@ -264,6 +304,7 @@ export interface IConversationsRepository {
     accountId: string,
     chatId: string,
     assignee: AssigneeTarget,
+    origin: ChangeOrigin,
   ): Promise<SetAssigneeResult>;
   /**
    * An agent is about to write in the chat: one with nobody becomes its own,
@@ -275,12 +316,12 @@ export interface IConversationsRepository {
     chatId: string,
     agentId: string,
   ): Promise<ChatClaim>;
-  /** Every chat of the agent, the deleted ones too, goes to the account's
-   *  user, or to nobody with `null` (an agent that is deleted leaves none behind). Returns how many. */
-  reassignAgentChats(
+  /** Every live chat of the agent is left with nobody, each with its event.
+   *  Returns how many. */
+  releaseAgentChats(
     accountId: string,
     agentId: string,
-    userId: string | null,
+    origin: ChangeOrigin,
   ): Promise<number>;
   /** How many live chats each agent of the account has; one with none is
    *  absent. */
@@ -289,15 +330,14 @@ export interface IConversationsRepository {
   /**
    * The time to the first answer, in the chats with a person (no group, no
    * deleted chat). A wait begins at the first message a person sends after
-   * one of ours, or with none before it in the period, and ends at our next
+   * one of ours, or the first stored inbound, and ends at our next
    * message, sent by anyone (dashboard, agent, phone) and not failed. A
    * reaction, a system notice and a comment or a mention of a post neither
-   * wait nor answer. Only what was stored since `from` is read: a wait that
-   * began before the period counts from its first message inside it.
+   * wait nor answer. A wait that began before the period is excluded.
    */
   responseTimes(
     accountId: string,
-    query: ReportPeriod & { deviceId?: string | undefined },
+    query: ResponseTimeQuery,
   ): Promise<ResponseTimes>;
   /** The live chats where a person waits for an answer (`chat.waiting_since`,
    *  as the "waiting" tab of the inbox), the longest wait first. */

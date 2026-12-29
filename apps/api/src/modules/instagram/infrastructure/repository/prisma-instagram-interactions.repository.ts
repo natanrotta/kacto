@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -27,6 +28,7 @@ import type { InstagramTarget } from "@modules/instagram/domain/repository/insta
 import type {
   IInstagramInteractionsRepository,
   InteractionPosition,
+  ReplyPageInput,
   SaveInteractionData,
   SentReply,
   StartReplyData,
@@ -70,7 +72,8 @@ const AN_ANSWER = {
 @injectable()
 export class PrismaInstagramInteractionsRepository implements IInstagramInteractionsRepository {
   async list(
-    deviceIds: string[],
+    deviceIds:
+      string[] | { accountId: string; allowed?: readonly string[] | undefined },
     filter: {
       kind?: InstagramInteractionKind | undefined;
       before?: InteractionPosition | undefined;
@@ -83,7 +86,22 @@ export class PrismaInstagramInteractionsRepository implements IInstagramInteract
         where: {
           AND: [
             OF_A_POST,
-            { device_id: { in: deviceIds }, type: "INBOUND" },
+            { type: "INBOUND" },
+            Array.isArray(deviceIds)
+              ? { device_id: { in: deviceIds } }
+              : {
+                  account_id: deviceIds.accountId,
+                  ...(deviceIds.allowed && {
+                    device_id: { in: [...deviceIds.allowed] },
+                  }),
+                  chat: {
+                    device: {
+                      account_id: deviceIds.accountId,
+                      type: "INSTAGRAM",
+                      is_notifier: false,
+                    },
+                  },
+                },
             // Its kind is in what it says, written by `save`: a text of the
             // person cannot look like it, since JSON escapes its quotes.
             kind === undefined
@@ -112,21 +130,23 @@ export class PrismaInstagramInteractionsRepository implements IInstagramInteract
   async find(
     deviceId: string,
     id: string,
+    page?: ReplyPageInput,
   ): Promise<InstagramInteraction | null> {
-    const [found] = await this.findMany(deviceId, [id]);
+    const [found] = await this.findMany(deviceId, [id], page);
     return found ?? null;
   }
 
   async findMany(
     deviceId: string,
     ids: string[],
+    page?: ReplyPageInput,
   ): Promise<InstagramInteraction[]> {
     if (ids.length === 0) return [];
     try {
       const rows = await prisma.message.findMany({
         where: { AND: [OF_A_POST, { id: { in: ids }, device_id: deviceId }] },
       });
-      return await withReplies(rows);
+      return await withReplies(rows, page);
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -334,13 +354,18 @@ export class PrismaInstagramInteractionsRepository implements IInstagramInteract
     try {
       await inTransaction(async (tx) => {
         if (!(await lockChatOf(tx, deviceId, id))) return;
-        await tx.message.updateMany({
+        const reason = errorReason ?? "unknown_error";
+        const [failed] = await tx.message.updateManyAndReturn({
           where: { id, device_id: deviceId, status: "PENDING" },
-          data: {
-            status: "FAILED",
-            failed_at: now,
-            error_reason: errorReason ?? "unknown_error",
-          },
+          data: { status: "FAILED", failed_at: now, error_reason: reason },
+          select: { content_type: true },
+        });
+        // As `completeReply`: one in public is not of the conversation.
+        if (failed?.content_type !== "text") return;
+        await appendDeviceEvent(tx, deviceId, "message.status", {
+          outboxId: id,
+          status: "FAILED",
+          reason,
         });
       });
     } catch (error) {
@@ -567,7 +592,21 @@ const contentOf = (content: string): StoredContent => {
 const postOf = (row: Pick<Row, "content">): InstagramPostRef =>
   contentOf(row.content).instagram?.post ?? {};
 
-const toReply = (row: Row): Reply => ({
+type Answer = Pick<
+  Row,
+  | "id"
+  | "type"
+  | "content_type"
+  | "content"
+  | "source"
+  | "status"
+  | "request_hash"
+  | "error_reason"
+  | "created_at"
+  | "outgoing"
+  | "reply_to_message_id"
+>;
+const toReply = (row: Answer): Reply => ({
   id: row.id,
   kind: row.content_type === "comment" ? "PUBLIC" : "PRIVATE",
   text: contentOf(row.content).text ?? "",
@@ -586,7 +625,12 @@ const toReply = (row: Row): Reply => ({
       : null,
 });
 
-const toEntity = (row: Row, replies: Row[]): InstagramInteraction => {
+const toEntity = (
+  row: Row,
+  replies: Answer[],
+  moreReplies: boolean,
+  privateSent: boolean,
+): InstagramInteraction => {
   const content = contentOf(row.content);
   const post = content.instagram?.post ?? {};
   return new InstagramInteraction({
@@ -601,29 +645,56 @@ const toEntity = (row: Row, replies: Row[]): InstagramInteraction => {
     permalink: post.permalink ?? null,
     isOurs: row.type === "OUTBOUND",
     occurredAt: row.occurred_at,
+    moreReplies,
+    privateSent,
     replies: replies.map(toReply),
     messageId: row.id,
     chatId: row.chat_id,
   });
 };
 
-/** Each with the answers Pingo sent to it, oldest first. */
-async function withReplies(rows: Row[]): Promise<InstagramInteraction[]> {
-  if (rows.length === 0) return [];
-  const replies = await prisma.message.findMany({
-    where: {
-      ...AN_ANSWER,
-      device_id: { in: [...new Set(rows.map((row) => row.device_id))] },
-      reply_to_message_id: { in: rows.map((row) => row.id) },
-    },
-    orderBy: [{ created_at: "asc" }, { id: "asc" }],
-  });
-  return rows.map((row) =>
-    toEntity(
+/** One indexed seek per parent in a single round trip. A private answer
+ * outside the visible page still disables another private send. */
+async function withReplies(
+  rows: Row[],
+  page?: ReplyPageInput,
+): Promise<InstagramInteraction[]> {
+  if (!rows.length) return [];
+  const limit = page?.limit ?? PAGE_SIZE;
+  const after = page?.after;
+  const later = after
+    ? Prisma.sql`AND (r.created_at,r.id)>(${after.at}::timestamp,${after.id})`
+    : Prisma.empty;
+  type Hit = Answer & { parent: string; private_sent: boolean };
+  const matches = await prisma.$queryRaw<Hit[]>`
+    SELECT p.id AS parent, r.*,
+      EXISTS(SELECT 1 FROM message m WHERE m.device_id=p.device AND m.reply_to_message_id=p.id
+        AND m.type='OUTBOUND' AND m.content_type='text' AND m.idempotency_key IS NOT NULL
+        AND m.status IS DISTINCT FROM 'FAILED') AS private_sent
+    FROM unnest(${rows.map((r) => r.id)}::text[],${rows.map((r) => r.device_id)}::text[]) AS p(id,device)
+    CROSS JOIN LATERAL (
+      SELECT r.id,r.type::text,r.content_type::text,r.content,r.source::text,r.status::text,
+        r.request_hash,r.error_reason,r.created_at,NULL::text AS outgoing,r.reply_to_message_id
+      FROM message r
+      WHERE r.device_id=p.device AND r.reply_to_message_id=p.id AND r.type='OUTBOUND'
+        AND r.content_type IN ('comment','text') AND r.idempotency_key IS NOT NULL ${later}
+      ORDER BY r.created_at,r.id LIMIT ${limit + 1}
+    ) r ORDER BY p.id,r.created_at,r.id`;
+  const grouped = new Map<string, Hit[]>();
+  for (const hit of matches) {
+    const list = grouped.get(hit.parent) ?? [];
+    list.push(hit);
+    grouped.set(hit.parent, list);
+  }
+  return rows.map((row) => {
+    const hits = grouped.get(row.id) ?? [];
+    return toEntity(
       row,
-      replies.filter((reply) => reply.reply_to_message_id === row.id),
-    ),
-  );
+      hits.slice(0, limit),
+      hits.length > limit,
+      hits[0]?.private_sent ?? false,
+    );
+  });
 }
 
 /** Whether the device already has this comment or mention, in any chat. */

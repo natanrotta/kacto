@@ -1,21 +1,17 @@
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import {
-  Prisma,
-  type deal_lost_reason as PrismaLostReason,
-} from "@generated/prisma/client";
+import { bulkClient } from "@core/database/transaction";
+import type { deal_lost_reason as PrismaLostReason } from "@generated/prisma/client";
 import { LostReason } from "@modules/pipeline/domain/entity/lost-reason.entity";
 import type {
+  FoundOrCreatedReason,
   ILostReasonsRepository,
   LostReasonPage,
   LostReasonPageQuery,
 } from "@modules/pipeline/domain/repository/lost-reasons-repository.interface";
+import { InternalError } from "@shared/error";
 import { likeLiteral } from "@shared/util/search-terms";
-
-const isLabelTaken = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === "P2002";
 
 @injectable()
 export class PrismaLostReasonsRepository implements ILostReasonsRepository {
@@ -78,40 +74,55 @@ export class PrismaLostReasonsRepository implements ILostReasonsRepository {
     }
   }
 
-  private async findByLabel(
+  async findByLabels(
     accountId: string,
-    label: string,
-  ): Promise<PrismaLostReason | null> {
-    // The same expression as `deal_lost_reason_label_key`.
-    const [row] = await prisma.$queryRaw<PrismaLostReason[]>`
-      SELECT * FROM deal_lost_reason
-      WHERE account_id = ${accountId} AND deleted_at IS NULL
-        AND lower(label) = lower(${label})
-      LIMIT 1`;
-    return row ?? null;
+    labels: string[],
+  ): Promise<LostReason[]> {
+    if (labels.length === 0) return [];
+    try {
+      // The same expression as `deal_lost_reason_label_key`, on both sides:
+      // JavaScript lowercases some alphabets another way.
+      const rows = await bulkClient().$queryRaw<PrismaLostReason[]>`
+        SELECT * FROM deal_lost_reason
+        WHERE account_id = ${accountId} AND deleted_at IS NULL
+          AND lower(label) IN (
+            SELECT lower(wanted) FROM unnest(${labels}::text[]) AS wanted)`;
+      return rows.map((row) => this.toEntity(row));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findOrCreateByLabels(
+    accountId: string,
+    labels: string[],
+  ): Promise<FoundOrCreatedReason[]> {
+    const existing = await this.findByLabels(accountId, labels);
+    const have = new Set(existing.map(({ label }) => label.toLowerCase()));
+    const missing = labels.filter((label) => !have.has(label.toLowerCase()));
+    if (missing.length === 0)
+      return existing.map((reason) => ({ reason, created: false }));
+    try {
+      // Another request may make the same label meanwhile: theirs stays.
+      const made = await bulkClient().deal_lost_reason.createManyAndReturn({
+        data: missing.map((label) => ({ account_id: accountId, label })),
+        skipDuplicates: true,
+        select: { id: true },
+      });
+      const ours = new Set(made.map(({ id }) => id));
+      const all = await this.findByLabels(accountId, labels);
+      return all.map((reason) => ({ reason, created: ours.has(reason.id) }));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
   }
 
   async findOrCreate(
     accountId: string,
     label: string,
-  ): Promise<{ reason: LostReason; created: boolean }> {
-    try {
-      const found = await this.findByLabel(accountId, label);
-      if (found) return { reason: this.toEntity(found), created: false };
-      try {
-        const row = await prisma.deal_lost_reason.create({
-          data: { account_id: accountId, label },
-        });
-        return { reason: this.toEntity(row), created: true };
-      } catch (error) {
-        // Another request made the same label meanwhile: answer theirs.
-        if (!isLabelTaken(error)) throw error;
-        const winner = await this.findByLabel(accountId, label);
-        if (!winner) throw error;
-        return { reason: this.toEntity(winner), created: false };
-      }
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
+  ): Promise<FoundOrCreatedReason> {
+    const [found] = await this.findOrCreateByLabels(accountId, [label]);
+    if (!found) throw new InternalError("Lost reason gone while it was made");
+    return found;
   }
 }

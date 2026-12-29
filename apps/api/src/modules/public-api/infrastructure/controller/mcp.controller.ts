@@ -1,3 +1,6 @@
+import { MCP_PROFILES } from "@pingo/shared-types";
+import { BadRequestError } from "@shared/error";
+import { z } from "zod";
 import { Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
 import { Request, Response } from "express";
@@ -31,7 +34,21 @@ export class McpController {
   async handle(req: Request, res: Response): Promise<void> {
     const access = requireAccess(req);
     const { agentKey } = req.params;
+    // Profiles narrow discovery and calls. OAuth clients can keep the canonical
+    // resource URL and send a header. Do this before resolving an agent.
+    const header = req.header("x-pingo-mcp-profile");
+    const requested = req.query?.["profile"];
+    const profile = z
+      .enum(MCP_PROFILES)
+      .optional()
+      .safeParse(requested ?? header);
+    if (
+      !profile.success ||
+      (header !== undefined && requested !== undefined && header !== requested)
+    )
+      throw new BadRequestError("Invalid or conflicting MCP profile");
     const identity: McpIdentity = {
+      ...(profile.data && { profile: profile.data }),
       access,
       agent:
         boundAgent(res) ??

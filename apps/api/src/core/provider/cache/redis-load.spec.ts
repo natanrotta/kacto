@@ -101,3 +101,22 @@ it.skipIf(!process.env["API_TEST_REDIS_PORT"])(
     }
   },
 );
+
+it.skipIf(!process.env["API_TEST_REDIS_PORT"])(
+  "renews only a matching value and never revives an evicted key",
+  async () => {
+    const cache = new RedisCacheProvider(mockLoggerProvider());
+    const key = randomUUID();
+    try {
+      await vi.waitFor(() => expect(cache.isAvailable()).toBe(true));
+      await cache.set(key, "1", 60);
+      await cache.renewIfUnchanged(key, "old", 0);
+      expect(await cache.get(key)).toBe(1);
+      await cache.renewIfUnchanged(key, "1", 0);
+      await cache.renewIfUnchanged(key, "1", 60);
+      expect(await cache.get(key)).toBeNull();
+    } finally {
+      await cache.disconnect();
+    }
+  },
+);

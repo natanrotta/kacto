@@ -12,6 +12,25 @@
     "groups": "Grupos"
   },
   "filters": {
+    "reply": "Último mensaje",
+    "waiting": "Por responder",
+    "sent": "Envié el último",
+    "window": "Ventana de 24 horas",
+    "inside": "Dentro de la ventana",
+    "outside": "Fuera de la ventana",
+    "ownerType": {
+      "label": "Por tipo",
+      "user": "Usuarios",
+      "agent": "Agentes",
+      "both": "Ambos",
+      "assigned": "Usuarios y agentes",
+      "byName": "Por nombre"
+    },
+    "allOwners": "Todos",
+    "allDevices": "Todos",
+    "deviceCount": "{{count}} seleccionados",
+    "dateHint": "Selecciona las fechas de inicio y fin del último mensaje.",
+    "done": "Listo",
     "open": "Filtros",
     "openActive": "Filtros (hay un filtro activo)",
     "channel": "Canal",
@@ -196,7 +215,7 @@
     "delete": {
       "title": "¿Eliminar este mensaje?",
       "everyone": "Desaparece para ti y para {{name}}.",
-      "me": "Desaparece solo para tu equipo en Pingo, con el archivo. La persona lo sigue viendo.",
+      "me": "Desaparece solo para tu equipo en {{brandName}}, con el archivo. La persona lo sigue viendo.",
       "confirm": "Eliminar"
     },
     "errors": {
@@ -230,7 +249,7 @@
   "deleteChat": {
     "action": "Eliminar conversación",
     "title": "¿Eliminar esta conversación?",
-    "description": "Eliminar es definitivo y solo en Pingo; la persona no recibe aviso. Sus mensajes nuevos se descartan, y solo una conversación que inicies la trae de vuelta, como una conversación nueva.",
+    "description": "Eliminar es definitivo y solo en {{brandName}}; la persona no recibe aviso. Sus mensajes nuevos se descartan, y solo una conversación que inicies la trae de vuelta, como una conversación nueva.",
     "confirm": "Eliminar conversación",
     "done": "Conversación eliminada"
   },
@@ -259,6 +278,7 @@
     "edit": "Editar mensaje programado",
     "reschedule": "Reprogramar mensaje",
     "cancel": "Cancelar programación",
+    "cancelsOnReply": "Se cancela si la persona responde antes",
     "cancelTitle": "¿Cancelar la programación?",
     "cancelDescription": "El mensaje no se enviará. No se puede deshacer.",
     "cancelConfirm": "Cancelar programación",
@@ -267,6 +287,8 @@
       "editTitle": "Editar mensaje programado",
       "description": "El mensaje se envía en esta conversación a la hora elegida, con las mismas reglas de un envío hecho al momento.",
       "body": "Mensaje",
+      "cancelOnReply": "Cancelar si la persona responde antes",
+      "cancelOnReplyHint": "El primer mensaje que llegue a la conversación cancela el envío.",
       "confirm": "Programar",
       "save": "Guardar"
     },

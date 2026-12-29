@@ -36,12 +36,40 @@ describe("the device-profile job", () => {
     expect(profiles.endInternal).not.toHaveBeenCalled();
   });
 
-  it("a refresh that fails ends with the old profile, and is not raised (no retry)", async () => {
+  it("retries a manual request twice with the same revision and settles only that revision", async () => {
+    const enqueue = vi.fn().mockResolvedValue(undefined);
+    registry.set(DI_TOKENS.JobQueue, { enqueue });
+    refresh.execute.mockRejectedValue(new Error("offline"));
+    const job = { deviceId: "d", requestedAt: 42, replaceAvatarBefore: 40 };
+    await runDeviceProfile(job, logger);
+    await runDeviceProfile({ ...job, failures: 1 }, logger);
+    expect(enqueue.mock.calls).toEqual(
+      [1, 2].map((failures) => [
+        DEVICE_PROFILE_QUEUE,
+        { ...job, failures },
+        { key: "d:42", runAt: new Date(now.getTime() + 60000) },
+      ]),
+    );
+    expect(profiles.endInternal).not.toHaveBeenCalled();
+    await runDeviceProfile({ ...job, failures: 2 }, logger);
+    expect(profiles.endInternal).toHaveBeenCalledExactlyOnceWith(
+      "d",
+      now,
+      new Date(42),
+    );
+    expect(enqueue).toHaveBeenCalledTimes(2);
+  });
+
+  it("an unversioned refresh that fails ends with the old profile", async () => {
     refresh.execute.mockRejectedValueOnce(new TypeError("offline"));
     await expect(
       runDeviceProfile({ deviceId: "d-1" }, logger),
     ).resolves.toBeUndefined();
-    expect(profiles.endInternal).toHaveBeenCalledExactlyOnceWith("d-1", now);
+    expect(profiles.endInternal).toHaveBeenCalledExactlyOnceWith(
+      "d-1",
+      now,
+      null,
+    );
     expect(logger.warn).toHaveBeenCalledWith(
       { deviceId: "d-1", error: "TypeError" },
       expect.any(String),

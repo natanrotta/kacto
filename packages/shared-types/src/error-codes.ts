@@ -169,6 +169,10 @@ export const ErrorCodes = {
   /** Never thrown: why a scheduled message is FAILED when what refused it
    *  has no code of its own. */
   SCHEDULED_MESSAGE_SEND_FAILED: "SCHEDULED_MESSAGE_SEND_FAILED",
+  /** Never thrown: at its time, a module it needs was off. */
+  SCHEDULED_MESSAGE_MODULE_OFF: "SCHEDULED_MESSAGE_MODULE_OFF",
+  /** The person answered while its approval waited. */
+  SCHEDULED_MESSAGE_REPLIED: "SCHEDULED_MESSAGE_REPLIED",
   /** The message has no media, or WhatsApp no longer has it. */
   MEDIA_UNAVAILABLE: "MEDIA_UNAVAILABLE",
   MEDIA_NOT_FOUND: "MEDIA_NOT_FOUND",
@@ -193,6 +197,9 @@ export const ErrorCodes = {
   WEBHOOK_NOT_AVAILABLE: "WEBHOOK_NOT_AVAILABLE",
   /** A webhook test for a hook with no saved URL. */
   WEBHOOK_URL_MISSING: "WEBHOOK_URL_MISSING",
+  ACCOUNT_WEBHOOK_NOT_FOUND: "ACCOUNT_WEBHOOK_NOT_FOUND",
+  /** The account has `MAX_ACCOUNT_WEBHOOKS` already. */
+  ACCOUNT_WEBHOOK_LIMIT: "ACCOUNT_WEBHOOK_LIMIT",
 
   // WhatsApp Gateway — API tokens (Authorization: Bearer pgo_…)
   /** No `Authorization: Bearer` API token on `/api/v1` or `/api/mcp`. */
@@ -219,13 +226,22 @@ export const ErrorCodes = {
   /** An action that always needs an approval was set to direct. */
   AGENT_POLICY_DIRECT_NOT_ALLOWED: "AGENT_POLICY_DIRECT_NOT_ALLOWED",
   /** The chat or the deal is with the user or with another agent. */
+  CONTEXT_STALE: "CONTEXT_STALE",
+  INTENT_CONFLICT: "INTENT_CONFLICT",
   AGENT_NOT_ASSIGNEE: "AGENT_NOT_ASSIGNEE",
+  /** No such work in the queue of the agent. */
+  AGENT_WORK_NOT_FOUND: "AGENT_WORK_NOT_FOUND",
+  /** The agent is off, or its queue is paused: it takes no work. */
+  AGENT_QUEUE_PAUSED: "AGENT_QUEUE_PAUSED",
+  /** The agent finishes only what it was given. */
+  AGENT_WORK_NOT_GIVEN: "AGENT_WORK_NOT_GIVEN",
   /** The agent's policy does not allow the action. */
   AGENT_ACTION_BLOCKED: "AGENT_ACTION_BLOCKED",
   /** No such action in the account. */
   AI_ACTION_NOT_FOUND: "AI_ACTION_NOT_FOUND",
   /** The action was already decided. */
   AI_ACTION_NOT_PENDING: "AI_ACTION_NOT_PENDING",
+  AI_ACTION_EXPIRED: "AI_ACTION_EXPIRED",
   /** The WhatsApp of notices is not connected: nothing can be sent from it. */
   AI_NOTIFIER_NOT_CONNECTED: "AI_NOTIFIER_NOT_CONNECTED",
   /** The number typed is the notifier's own. */
@@ -313,6 +329,27 @@ export const ErrorCodes = {
   /** The pipeline already has the most webhooks it can. */
   PIPELINE_WEBHOOK_LIMIT: "PIPELINE_WEBHOOK_LIMIT",
 
+  // Custom fields
+  /** No live model of the account has this id. */
+  CUSTOM_FIELD_TEMPLATE_NOT_FOUND: "CUSTOM_FIELD_TEMPLATE_NOT_FOUND",
+  CUSTOM_FIELD_TEMPLATE_NAME_TAKEN: "CUSTOM_FIELD_TEMPLATE_NAME_TAKEN",
+  /** 409: the model changed since it was read. */
+  CUSTOM_FIELD_TEMPLATE_CHANGED: "CUSTOM_FIELD_TEMPLATE_CHANGED",
+  /** 409: the account has its most models (`details.max`). */
+  CUSTOM_FIELD_TEMPLATE_LIMIT: "CUSTOM_FIELD_TEMPLATE_LIMIT",
+  /** 409: the record has its most models, or that many already apply by
+   *  themselves to new ones (`details.max`). */
+  CUSTOM_FIELD_RECORD_LIMIT: "CUSTOM_FIELD_RECORD_LIMIT",
+  /** The field is not one of a model linked to the record. */
+  CUSTOM_FIELD_NOT_FOUND: "CUSTOM_FIELD_NOT_FOUND",
+  /** 409: an archived model is brought back before it is changed or linked. */
+  CUSTOM_FIELD_TEMPLATE_ARCHIVED: "CUSTOM_FIELD_TEMPLATE_ARCHIVED",
+  /** 422: an answer or a default value does not fit the field
+   *  (`details.fields`: their labels). */
+  CUSTOM_FIELD_VALUE_INVALID: "CUSTOM_FIELD_VALUE_INVALID",
+  /** 422: required fields left blank on a new record (`details.fields`). */
+  CUSTOM_FIELD_REQUIRED: "CUSTOM_FIELD_REQUIRED",
+
   // E-mail marketing
   /** MillionSend refused the API key. */
   EMAIL_PROVIDER_KEY_INVALID: "EMAIL_PROVIDER_KEY_INVALID",
@@ -329,6 +366,10 @@ export const ErrorCodes = {
   /** 422: the template's HTML cannot be saved; `details.reason` says why
    *  (`EmailTemplateHtmlRefusal`). */
   EMAIL_TEMPLATE_HTML_REFUSED: "EMAIL_TEMPLATE_HTML_REFUSED",
+  /** Its subject or body has a variable Pingo does not know. */
+  EMAIL_TEMPLATE_VARIABLE_REFUSED: "EMAIL_TEMPLATE_VARIABLE_REFUSED",
+  /** 422: HTML for a raw text template, or the other way around. */
+  EMAIL_TEMPLATE_FORMAT_FIXED: "EMAIL_TEMPLATE_FORMAT_FIXED",
   /** 503: the saved MillionSend key could not be read here (the API's own
    *  cipher), not a key MillionSend refused. */
   EMAIL_CONNECTION_KEY_UNREADABLE: "EMAIL_CONNECTION_KEY_UNREADABLE",
@@ -364,6 +405,13 @@ export const ErrorCodes = {
    *  or is not the one the MCP URL names. */
   OAUTH_AGENT_UNAVAILABLE: "OAUTH_AGENT_UNAVAILABLE",
   OAUTH_GRANT_NOT_FOUND: "OAUTH_GRANT_NOT_FOUND",
+
+  // Marketplace
+  MARKETPLACE_MODEL_NOT_FOUND: "MARKETPLACE_MODEL_NOT_FOUND",
+  MARKETPLACE_NOTHING_TO_APPLY: "MARKETPLACE_NOTHING_TO_APPLY",
+  MARKETPLACE_ALREADY_INSTALLED: "MARKETPLACE_ALREADY_INSTALLED",
+  EMAIL_TEMPLATE_NAME_TAKEN: "EMAIL_TEMPLATE_NAME_TAKEN",
+  AGENT_NAME_TAKEN: "AGENT_NAME_TAKEN",
 
   // Transport-level (HTTP status defaults). Used by AppError subclasses and by
   // middleware that responds outside of a thrown AppError (rate-limit, 404

@@ -5,7 +5,7 @@ The artifacts are already in the repo; what's left is the **secret/registration 
 done by the operator). Full detail: `.claude/skills/devops/reference.md` · backup: `infra/backup/README.md`.
 
 > Recommended order: **0) targets** → **A) server, Cloudflare and first deploy** → **B) database backup**. All steps
-> are safe to repeat. The GitHub runner is optional.
+> are safe to repeat.
 
 ---
 
@@ -13,7 +13,7 @@ done by the operator). Full detail: `.claude/skills/devops/reference.md` · back
 
 ```sh
 cp infra/deploy.env.example infra/deploy.env   # gitignored
-# fill: API_URL · WEB_URL · APP_HOST · GH_REPO (owner/name) · optional SITE_URL / SSH_USER / IMAGE
+# fill API_URL, WEB_URL, APP_HOST, CLOUDFLARE_ACCOUNT_ID and public Web variables
 ```
 
 The same file feeds `yarn deploy|rollback|monitor-status` and every `make` target; a variable exported in the
@@ -34,7 +34,7 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    If you ever lose the key, use the terminal in the provider's panel.
 3. Store a copy of `/opt/pingo/app/infra/.env.prod` in your vault, away from the database backups. **Losing
    `MESSAGE_ENCRYPTION_KEY` makes the receivers' webhook secrets unreadable.** The messages are not encrypted.
-4. Fill in the optional integrations that you use (Resend, S3, Bugsnag, Google) in that file. Before the first deploy
+4. Fill in the optional integrations that you use (Resend, Cloudflare R2, Bugsnag, Google) in that file. Before the first deploy
    there is nothing else to do; after it, run `make apply-env`. **Without `RESEND_API_KEY` no e-mail is sent:** the
    sign-up PIN only appears in `make logs`.
 
@@ -48,22 +48,8 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    `/etc/caddy/certs/origin.crt` on the server, and then
    `cd /opt/pingo/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
 4. **SSL/TLS → Overview:** mode **Full (strict)**.
-5. **Web:** Workers & Pages → Create application → connect the repository. It becomes a Worker that only serves the
-   static files (`wrangler.jsonc`, at the root):
+5. **Web**. Keep the static Worker `pingo` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
 
-   | Field | Value |
-   |---|---|
-   | Project name | `pingo` (the same as `name` in `wrangler.jsonc`) |
-   | Build command | `yarn build:web` |
-   | Deploy command | `npx wrangler deploy` |
-   | Preview command | `npx wrangler preview` (not used) |
-   | Enable Preview builds | off |
-   | Protect with Cloudflare Access | off |
-   | Advanced settings › build variable `VITE_API_URL` | `https://api.<domain>/api` |
-   | Optional build variables | `VITE_GOOGLE_CLIENT_ID`, `VITE_BUGSNAG_API_KEY` |
-
-   They have to be **build** variables: Vite reads them during the build, so a change needs a new build. The production
-   branch is `main`. Node comes from `.nvmrc`, and Yarn from `packageManager` in `package.json`.
    Then add the custom domain in the Worker's settings: `WEB_URL`, which can be the domain itself or a subdomain such
    as `app.<domain>`. The login only works there: its cookies belong to `.<domain>`, so `*.workers.dev` cannot sign in.
 
@@ -79,30 +65,38 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 ### First deploy
 
 ```sh
-git checkout main && git pull
+git switch develop && git pull --ff-only
 yarn make-tag        # v1.0
 yarn deploy          # the connector goes along, because the server has none yet
 yarn monitor-status
 ```
 
-Before the domain works, only the last step of `yarn deploy` fails (the check from outside). The version is live on the
-server: `make app-status` shows it.
+Configure the custom domain before deployment. If public verification fails, check `make app-status` and retry the same version after fixing the cause.
+
+### Upgrade from v1.12 with existing data
+
+The v1.12 API depends on `deal.description`. It cannot run against the new schema. Do not use the ordinary migrate-before-stop sequence or reset the database for this upgrade.
+
+1. Verify the current tag, the candidate images and a tested encrypted backup. Check for non-null deal descriptions again under the final write freeze and stop if any exist. Preserve the full text before proceeding.
+2. Rehearse a logical restore in an isolated PG15 instance with vector available, no workers, connector or network access. Check database locale and encoding, migration history, account, deal, contact, chat, message and device counts and invalid indexes. Keep backup keys outside the server.
+3. During the approved window, block incoming requests, stop API, jobs and connector gracefully and preserve the previous images, configuration, Redis state and PostgreSQL volume. Restore the final consistent dump to a separate volume. Apply the release migrations there, check the counts, migrations, extensions and indexes again. Preserve the old volume intact.
+4. Before accepting traffic, verify readiness using the new API, the dedicated context cache, and the primary Redis configured for no eviction. A safe rollback to the original database requires that no new writes, worker effects or connector session changes have occurred. If this check fails, restore the previous configuration and services on the preserved volume.
+5. Once jobs, connector or writes have resumed, prefer a forward fix. Before any database switch reconcile changed messages, connector credentials, pending deliveries, idempotency records and external effects. Never replay all jobs or switch to the old image against the new schema. Confirm the connector and public health, then release the matching dashboard.
 
 ### Release notes that change how to deploy
 
-**A schema reset (the first release with the migrations `20270109000000_baseline` onward, cut with
-`SCHEMA_RESET=1 yarn make-tag`).** The migrations were squashed into a new baseline. It cannot upgrade the
+**Historical baseline (20270109000000_baseline).**
+The migrations were squashed into a new baseline. It cannot upgrade the
 databases of an older version: follow **D) The rebuild: start on empty databases** before its first `yarn deploy`.
 What changes for whoever runs or uses Pingo:
 
 - **Customers start over:** accounts, devices, API tokens and webhook secrets are created again, and every number is
   paired again. Tell them before.
 - **New `.env.prod` keys:** compare with `infra/.env.prod.example` (the env spec fails the build when they drift).
-- **S3:** one lifecycle rule, `uploads/` after 7 days (`infra/README.md` › "Media in S3"). The old `instagram/`
-  prefix and its rule go.
-- **No worker:** the API runs every background job, on a pg-boss queue in Postgres (schema `pgboss`, created at boot;
-  `infra/README.md` › "Background work"). The operator problem e-mails (`ALERT_*`) are gone: remove those keys.
-  An old `pingo-worker` container is removed by the deploy. The second Redis (the queues) is no longer read: remove its container and volume.
+- **Cloudflare R2** — verify the production bucket, scoped credentials, web origin and the seven-day expiration
+  of `uploads/` using [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
+- **Process roles** use a single API image and pg-boss in Postgres. Default to combined for a single replica.
+  Use the deployment procedure under [Process roles](#process-roles) for a split deployment.
   The templates are imported when a customer presses "Sincronizar" and when Meta's template webhook arrives.
 - **The live stream** (`GET /api/events/live`) needs the proxy as in `infra/README.md` › "Live stream (SSE)": no
   buffering, HTTP/2 to the browser, CORS with credentials, and an eye on `pg_notification_queue_usage()`.
@@ -111,33 +105,6 @@ What changes for whoever runs or uses Pingo:
   (it was `204`); a retried `Idempotency-Key` after its upload expired (24 h) answers `MEDIA_NOT_FOUND`. The outbound
   webhooks of Instagram comments and mentions (`onComment`, `onMention`) are delivered; `onAlert` is gone (alerts stay
   in the event log, read with `get_updates`).
-
-### Optional: the GitHub runner
-
-Only for `yarn deploy:actions`. Its cutover (`deploy-api.yml`) runs on a self-hosted runner on the server.
-
-1. **Register (once):**
-   ```sh
-   make runner-setup
-   ```
-   This installs the `actions/runner` as a systemd service (user `ghrunner`), registers it on `GH_REPO` with
-   the `pingo-app` label, **and grants `ghrunner` read access to `.env.prod` and `.env.connector`** (group `ghrunner`, `chmod 640`) —
-   the cutover's `docker compose` needs to read both `env_file`s, even when only the API changes.
-2. **Verify:** runner shows "Idle" in `Settings → Actions → Runners`.
-3. **Repository variable `API_URL`** (`Settings → Secrets and variables → Actions → Variables`): the public API base,
-   e.g. `https://api.your-domain.tld`. `deploy-api.yml` reads `vars.API_URL` for the external `/api/health` check and
-   aborts in pre-flight (**PRODUCTION UNTOUCHED**) when it is unset. No secret is needed by the workflows beyond the
-   automatic `GITHUB_TOKEN` (GHCR push in `build-api.yml`, GHCR pull in `deploy-api.yml`, logged out after the job).
-> ⚠️ **The grant is LOST if one of these files is recreated** (a new file inherits `root:root 600`). If you
-> recreate `.env.prod` or `.env.connector`, re-run `make runner-setup` (or `chgrp ghrunner .env.prod && chmod 640 .env.prod`). The
-> deploy **pre-flight** detects this and aborts with **PRODUCTION UNTOUCHED** + the fix, before touching the
-> container — it never boots a container without env.
-
-> 🔒 **Accepted risk (document it):** `ghrunner` is in the `docker` group (needed for `docker compose`), which
-> is equivalent to **root on the server** — any job on the runner can read every secret in `.env.prod`, not
-> just the ones it needs. The control is keeping the deploy trigger restricted (`workflow_dispatch`, controlled
-> repo write access). Future mitigation: rootless Docker or a socket-proxy that limits the runner to
-> `pull`/`up`/`logs`.
 
 ---
 
@@ -236,9 +203,7 @@ fight each other.
 
 ## D) The rebuild: start on empty databases (once)
 
-The same steps serve every **schema reset**: a release whose migrations were squashed into a new baseline (the
-latest, `20270109000000_baseline`). Cut it with `SCHEMA_RESET=1 yarn make-tag`: the append-only check is skipped and
-its boot-smoke starts from an empty database.
+Historical procedure for the baseline only. Do not reset an existing v1.12 installation.
 
 The rebuild starts from empty databases. It cannot upgrade an older one: on it, `prisma migrate deploy` fails at once,
 the new API does not start, and your data stays as it was. Still, **do the reset before its first deploy**: see
@@ -267,10 +232,11 @@ Do it in a quiet hour. No number works from step 3 to step 8.
    `btree_gin`, and the schema `whatsmeow` belongs to the connector, which creates and migrates it at start (Prisma never
    touches it).
 
-   Empty Redis too: the cache still has the old sessions and tokens:
-   `docker exec pingo-redis sh -c 'redis-cli -a "$REDIS_PASSWORD" FLUSHALL'`.
-6. **S3:** delete the old objects (the bucket is not in the dump) and set the lifecycle rule of `infra/README.md` ›
-   "Media in S3". Remove the old rule on `instagram/`.
+   During a full environment restore, invalidate stale sessions and tokens before serving traffic.
+   Preserve or rebuild usage controls before reopening admission. Recreate the disposable redis-context
+   instance to discard cached projections from the previous timeline.
+6. Verify the private production R2 bucket and its lifecycle rule in [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
+   A database reset leaves bucket contents untouched.
 7. Add the new variables to `.env.prod` on the server (`infra/.env.prod.example` has all of them). Deploy **with the
    connector**: `yarn deploy`, and answer yes. The order is fixed: the API applies the migrations
    (`prisma migrate deploy`) and starts, then the connector.
@@ -355,7 +321,7 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
    webhook" until somebody writes to the account. On the account, **Allow access to messages** must be on (Instagram app >
    Settings > Messages > Connected tools).
 7. An image sent from the dashboard is an upload (`POST /media`, under `uploads/` in the bucket), and Meta fetches it by
-   a signed link. The lifecycle rule of `infra/README.md` › "Media in S3" covers it. Without the bucket, only images by
+   a signed link. The lifecycle rule of `infra/README.md` › "Media in R2" covers it. Without the bucket, only images by
    URL can be sent (API and MCP).
 
 ### Day to day
@@ -380,21 +346,27 @@ a device or a chat of that type. Delete them in the dashboard first, or roll for
 
 ## F) Background jobs and webhook deliveries
 
-There is no worker and no broker: the API runs every job on a pg-boss queue in Postgres (schema `pgboss`;
-`infra/README.md` › "Background work"), and the state of the work is in the tables. A restart, or a second replica,
-loses nothing: pg-boss gives the job of a process that died to another (3 times, 30 s apart), and what was taken is
-taken again when its lease ends. Redis holds no work, so an empty Redis only costs the cache.
+Jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
+Use the persisted effect identity and reconcile ambiguous results before permitting more sends.
+Preserve the primary Redis because it stores usage controls. Only the separate context cache is disposable.
 
-**A customer's webhook** is tried again with a growing delay, up to `WEBHOOK_MAX_ATTEMPTS`. Then, or at once for an
-answer that is not worth repeating, the delivery is kept as failed in `webhook_delivery` for 7 days and the log says
-`webhook delivery gave up`; the next ones of that URL go on. The device page lists the failed ones and sends one again
+**A customer's webhook** has at most three reservations per cycle, including the initial one. `WEBHOOK_MAX_ATTEMPTS`
+can reduce that limit. HTTP and pull share the agent's budget. An expired final lease closes as `outcome_unknown`.
+Check the receiver's record of the event ID before replaying. The 7-day retention runs from creation. Active leases
+are protected during cleanup. Attempt metadata lasts 30 days. Account and device sweeps run every minute and
+the job log distinguishes `rescheduled` from `completed`. For rollout and diagnostics see
+[Event operations](../docs/eventos-p0.md). The device page lists the failed ones and sends one again
 on request (`GET /devices/:id/webhook-deliveries`, `POST …/:deliveryId/resend`).
 
 **A job that fails** logs it (`job` in the log) and settles its own rows (a file FAILED, a profile left as it was); the
 next event asks for it again, and a daily task runs the next day. `make logs` shows both.
 
-**Slow?** Every process uses up to `DATABASE_POOL_MAX` connections (20) plus 4 of the queue, and Postgres accepts 100 for all
-of them, the connector included. A second API replica (`RUN_MIGRATIONS=false`) shares the jobs and the webhooks.
+**Slow?** Production compose sets `max_connections=200`. Confirm with `SHOW max_connections` before scaling.
+Budget each process for Prisma (`DATABASE_POOL_MAX=20`), work admission (`WORK_CAPACITY_POOL_MAX=8`),
+pg-boss (4) and one dedicated connection per active LISTEN client. Count HTTP and worker replicas separately.
+Include connector pools and leave at least 20 slots for administration, migrations and recovery.
+Use `SELECT application_name,state,count(*) FROM pg_stat_activity GROUP BY 1,2` under load before adding replicas.
+Only one instance should run migrations. Check pg_index.indisvalid after interrupted concurrent index builds.
 
 **Load test**, only on your computer: `scripts/load-official-webhooks.mjs` explains how to run it.
 
@@ -420,4 +392,71 @@ A `raw` that starts with `pb:` has the exact bytes of a message that JSON could 
 
 - External uptime monitor — **GATE** before real traffic.
 - Edge access control on internal surfaces · rotate secrets.
-- PITR (tier 2, pgBackRest) — enable when the data justifies it · media versioning/lifecycle in S3.
+- PITR (tier 2, pgBackRest) — enable when the data justifies it · media backup and lifecycle in R2.
+
+### Event monitor
+
+After migrating the database and replacing the workers, follow the [event monitor procedure](../docs/eventos-p0.md#alertas-de-operação). The systemd timer runs independently of pg-boss. Check the service journal and verify delivery to the configured HTTPS receiver. Use [event-baseline.sql](event-baseline.sql) on a read replica to measure retained volume and latency before setting capacity targets.
+
+## Process roles
+
+Use one image and a shared migrated database. Apply all pending migrations with `prisma migrate deploy`. The routing and live event migrations share timestamp prefixes with other features, so use the complete directory names when checking migration history.
+Run the concurrent index outside an enclosing transaction. Confirm the new index is valid in
+`pg_index` before increasing load. Apply migrations before switching application versions.
+
+* `PROCESS_ROLE=combined` serves requests and consumes jobs. Keep this default in local development.
+* Start a private `PROCESS_ROLE=worker` replica first. Probe `/readyz` on its own API_PORT until HTTP 200.
+  Only probes are served on this port. Readiness requires consumer registration and a live database.
+  Check worker throughput separately. A stalled consumer after registration can still pass the probe.
+* Change the public replica to `PROCESS_ROLE=http` only when a worker is ready. Check `/readyz` on every rollout.
+  Use `/healthz` for liveness. Drain load balancers before SIGTERM, allow more than SHUTDOWN_TIMEOUT_MS
+  before SIGKILL and supervise the process with restart on failure. Restore a combined replica before
+  retiring the last worker. Daily maintenance checks the last completed São Paulo business day on
+  startup and on the hour. The PostgreSQL advisory lock and maintenance_checkpoint cover replicas.
+* Start redis-context on the private pingo network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
+  in all roles. It uses the same Redis credential and a separate memory budget. Without a host the
+  development fallback uses the primary server. Inspect evicted_keys and context.active,
+  context.wait_ms and context.requests with an OpenTelemetry metrics provider.
+  Capacity is six builds per process, two per account, including writes checking their preconditions.
+  Limits are per assembly and per replica. Size the pool for additional concurrent block reads.
+
+## Triage by account
+
+Run `psql -X -v account_id="$ACCOUNT" -v event_id="$EVENT" -f infra/operation-health.sql` against a replica
+with read access. Omit event_id for just the counts. Follow correlation_id as traceId in the job logs,
+then the event, decision revision, work and action IDs. Old records may have no correlation. A direct
+action outside work has no work link. Look it up by the action ID returned by MCP.
+The latency measures row creation, not the exact commit instant. Check intentional gathering time separately.
+
+| State | Owner and action |
+|---|---|
+| Overdue waiting, leased, queued or expired delivery | On-call checks the worker, pool and queue delay, then verifies lease recovery and current ownership. |
+| Quarantined, unreadable or exhausted | Integration owner checks schema and provider. Verify receipt identity before controlled replay. |
+| Held, conflict, changed assignment or no owner | Account administrator checks the effective routing mode and simulates scope in Agents. Review manually and make a new decision from current facts. |
+| No answer, failed or discarded | Operator checks work attempts and the receiver before resuming or reassigning. |
+| Executing too long or unconfirmed | Operator compares the provider receipt and action ID in History. Resolve the interrupted action only with evidence. Never automatically issue a fresh intent. |
+| Interrupted import or manual sync | On-call checks the import cursor and per-line receipts. A sync has a five-minute renewable lease. Verify cancellation or expiry before manual restart. |
+
+### Manual webhook reconciliation
+
+Use the authorized account and delivery identifiers from the operations view.
+Run the read-only query from the repository root in the intended database
+with `psql -v account_id="$ACCOUNT_ID" -v delivery_id="$DELIVERY_ID" -f scripts/reconcile-webhook.sql`.
+It returns up to 20 cycles and omits payloads, destinations and credentials.
+An empty result can mean a different tenant, a removed delivery or expiration.
+Stop and check scope and retention before taking action.
+
+1. Match the event ID against the receiver's receipt. If the outcome is uncertain,
+   obtain confirmation from the receiver before allowing a repeat. If already
+   accepted, do not request another send.
+2. Confirm the channel and account are active. Use the dashboard's single
+   delivery action for a confirmed failure. Use account-wide replay only
+   after reconciling every affected event. Never edit the queue rows by hand.
+3. Rerun the query. Expect the same delivery, one new cycle and a recorded actor.
+   A cycle can be pending before it has a reservation. Confirm a single effect
+   at the receiver. On divergence, suspend manual retries and investigate the
+   worker and receiver together. The original seven-day window still applies.
+
+The [job inventory](../scripts/job-inventory.json) lists the statically
+registered worker, producers, concurrency and UTC schedule for each queue.
+Run `node scripts/job-inventory.mjs --update` only after reviewing a change.

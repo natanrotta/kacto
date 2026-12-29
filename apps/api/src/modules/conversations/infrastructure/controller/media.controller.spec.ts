@@ -50,11 +50,14 @@ describe("MediaController", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("a stored file redirects to its short link, never cached", async () => {
-    reader.execute.mockResolvedValue({ kind: "link", url: "https://s3/x" });
+    reader.execute.mockResolvedValue({
+      kind: "link",
+      url: "https://r2.test/x",
+    });
     const { res } = mockRes();
     await controller.read(req({ id: "m" }), res);
     expect(reader.execute).toHaveBeenCalledWith("acc-1", "m");
-    expect(res.redirect).toHaveBeenCalledWith(302, "https://s3/x");
+    expect(res.redirect).toHaveBeenCalledWith(302, "https://r2.test/x");
     expect(res.headers["Cache-Control"]).toBe("private, no-store");
   });
 
@@ -89,10 +92,10 @@ describe("MediaController", () => {
   });
 
   it("the photo of a chat is of the session's account", async () => {
-    reader.avatar.mockResolvedValue({ kind: "link", url: "https://s3/p" });
+    reader.avatar.mockResolvedValue({ kind: "link", url: "https://r2.test/p" });
     const { res } = mockRes();
     await controller.avatar(req({ chatId: "c" }), res);
     expect(reader.avatar).toHaveBeenCalledWith("acc-1", "c");
-    expect(res.redirect).toHaveBeenCalledWith(302, "https://s3/p");
+    expect(res.redirect).toHaveBeenCalledWith(302, "https://r2.test/p");
   });
 });

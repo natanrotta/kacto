@@ -24,11 +24,13 @@ describe("ListHistorySyncsUseCase", () => {
 
   it("has the sync now ones of this process and the pairing ones, newest first, of the account only", async () => {
     const { repository, tracker, sut } = setup();
-    const mine = tracker.start(
-      { accountId: "acc-1", deviceId: "d-1", deviceName: "Phone" },
-      now,
+    const mine = (
+      await tracker.start(
+        { accountId: "acc-1", deviceId: "d-1", deviceName: "Phone" },
+        now,
+      )
     ).sync;
-    tracker.start(
+    await tracker.start(
       { accountId: "acc-2", deviceId: "d-2", deviceName: "Other" },
       now,
     );
@@ -52,11 +54,13 @@ describe("ListHistorySyncsUseCase", () => {
 
   it("active: only the ones still running", async () => {
     const { tracker, sut } = setup();
-    const ended = tracker.start(
-      { accountId: "acc-1", deviceId: "d-1", deviceName: "Phone" },
-      now,
+    const ended = (
+      await tracker.start(
+        { accountId: "acc-1", deviceId: "d-1", deviceName: "Phone" },
+        now,
+      )
     ).sync;
-    tracker.finish(ended.id, "DONE", null, now);
+    await tracker.finish(ended.id, "DONE", null, now);
     expect(await sut.execute("acc-1", { active: true })).toEqual([]);
     expect(await sut.execute("acc-1", { active: false })).toMatchObject([
       { id: ended.id, status: "DONE" },

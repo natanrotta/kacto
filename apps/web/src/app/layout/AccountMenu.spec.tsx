@@ -9,7 +9,7 @@ const auth = vi.hoisted(() => ({
   signOut: vi.fn(),
   updateProfile: vi.fn(),
 }));
-vi.mock("@/modules/auth/presentation/context/useAuth", () => ({
+vi.mock("@/modules/auth/context/useAuth", () => ({
   useAuth: () => ({
     user: {
       name: "Ana Teste",
@@ -22,7 +22,7 @@ vi.mock("@/modules/auth/presentation/context/useAuth", () => ({
 }));
 
 const colorMode = vi.hoisted(() => ({ toggleColorMode: vi.fn() }));
-vi.mock("@/components/ui/color-mode", async (importOriginal) => ({
+vi.mock("@/design-system/primitives/color-mode", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useColorMode: () => ({ colorMode: "light", ...colorMode }),
 }));
@@ -69,6 +69,7 @@ describe("AccountMenu", () => {
     renderMenu();
     await openMenu();
 
+    expect(screen.getByText("Pingo")).toBeInTheDocument();
     expect(screen.getByText("Ana Teste")).toBeInTheDocument();
     expect(screen.getByText("ana@teste.com")).toBeInTheDocument();
     // __APP_VERSION__ is "test" under Vitest.

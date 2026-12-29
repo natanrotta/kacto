@@ -1,10 +1,11 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type {
   ApiSuccessResponse,
   ScheduledMessageDTO,
-  ScheduledMessagesResponseDTO,
 } from "@pingo/shared-types";
+import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   CancelScheduledMessageUseCase,
   CreateScheduledMessageUseCase,
@@ -20,12 +21,15 @@ export class ScheduledMessageController {
   async create(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const { accountId, userId } = req.auth;
-    const data = await container
-      .resolve(CreateScheduledMessageUseCase)
-      .execute(
-        { accountId, userId, chatId: id, language: languageOf(req) },
-        req.body,
-      );
+    const data = await container.resolve(CreateScheduledMessageUseCase).execute(
+      {
+        accountId,
+        author: { type: "user", userId },
+        chatId: id,
+        language: languageOf(req),
+      },
+      req.body,
+    );
     return res.status(201).json({
       ok: true,
       data,
@@ -34,13 +38,20 @@ export class ScheduledMessageController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(ListScheduledMessagesUseCase)
-      .execute(req.auth.accountId, id, languageOf(req));
-    return res.status(200).json({
-      ok: true,
-      data,
-    } satisfies ApiSuccessResponse<ScheduledMessagesResponseDTO>);
+    const messages = container.resolve(ListScheduledMessagesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query, current) =>
+        messages.execute(
+          req.auth.accountId,
+          id,
+          languageOf(req),
+          query,
+          current,
+        ),
+      "items",
+    );
   }
 
   async update(req: Request, res: Response): Promise<Response> {
@@ -61,7 +72,7 @@ export class ScheduledMessageController {
     const { id } = req.params as { id: string };
     await container
       .resolve(CancelScheduledMessageUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, userOrigin(req.auth.userId));
     return res.status(204).send();
   }
 }

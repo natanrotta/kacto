@@ -51,18 +51,29 @@ describe("EmailAudienceSchema", () => {
     expect(
       EmailAudienceSchema.parse({
         kind: "filter",
-        campaigns: { participated: [ID, ID], notParticipated: [OTHER] },
+        campaigns: {
+          participated: [ID, ID],
+          notParticipated: [OTHER],
+          opened: [ID],
+          clicked: [ID, ID],
+        },
       }),
     ).toEqual({
       kind: "filter",
       tagMatch: "any",
-      campaigns: { participated: [ID], notParticipated: [OTHER] },
+      campaigns: {
+        participated: [ID],
+        notParticipated: [OTHER],
+        opened: [ID],
+        clicked: [ID],
+      },
     });
     for (const campaigns of [
       { participated: [] },
       { participated: ["x"] },
       { notParticipated: Array.from({ length: 21 }, () => ID) },
-      { opened: [ID] },
+      { opened: ["x"] },
+      { delivered: [ID] },
     ]) {
       expect(
         EmailAudienceSchema.safeParse({ kind: "filter", campaigns }).success,
@@ -172,6 +183,36 @@ describe("CreateEmailCampaignDTOSchema", () => {
 });
 
 describe("the other campaign schemas", () => {
+  it("takes a sender of its own, and null for the connection's", () => {
+    const own = { fromName: " Bia da Cuidda ", replyTo: "bia@cuidda.digital" };
+    expect(CreateEmailCampaignDTOSchema.parse({ ...valid, ...own })).toEqual(
+      expect.objectContaining({ ...own, fromName: "Bia da Cuidda" }),
+    );
+    const none = { fromName: null, replyTo: null };
+    expect(UpdateEmailCampaignDTOSchema.parse(none)).toEqual(none);
+    expect(UpdateEmailCampaignDTOSchema.parse({ name: "Só o nome" })).toEqual({
+      name: "Só o nome",
+    });
+  });
+
+  it.each([
+    ["a header break in the name", { fromName: "Bia\r\nBcc: x@evil.com" }],
+    ["an address in the name", { fromName: "Bia <x@evil.com>" }],
+    ["a control character in the name", { fromName: "Bia\u0000" }],
+    ["a blank name", { fromName: "  " }],
+    ["two addresses", { replyTo: "a@example.com, b@example.com" }],
+    [
+      "a header break in the address",
+      { replyTo: "a@example.com\nBcc: b@x.co" },
+    ],
+    ["no address", { replyTo: "bia" }],
+  ])("refuses a sender with %s", (_what, sender) => {
+    expect(
+      CreateEmailCampaignDTOSchema.safeParse({ ...valid, ...sender }).success,
+    ).toBe(false);
+    expect(UpdateEmailCampaignDTOSchema.safeParse(sender).success).toBe(false);
+  });
+
   it("updates what is given", () => {
     expect(UpdateEmailCampaignDTOSchema.parse({})).toEqual({});
     expect(UpdateEmailCampaignDTOSchema.parse({ name: " B " })).toEqual({
@@ -197,9 +238,10 @@ describe("the other campaign schemas", () => {
         limit: "20",
       }),
     ).toEqual({ status: "SKIPPED", cursor: ID, limit: 20 });
-    expect(
-      ListEmailRecipientsQuerySchema.parse({ engaged: "clicked" }),
-    ).toEqual({ engaged: "clicked", limit: 50 });
+    expect(ListEmailRecipientsQuerySchema.parse({ event: "CLICKED" })).toEqual({
+      event: "CLICKED",
+      limit: 50,
+    });
     expect(
       ListEmailRecipientsQuerySchema.parse({
         search: "  Ana ",
@@ -214,8 +256,7 @@ describe("the other campaign schemas", () => {
         .success,
     ).toBe(false);
     expect(
-      ListEmailRecipientsQuerySchema.safeParse({ engaged: "unsubscribed" })
-        .success,
+      ListEmailRecipientsQuerySchema.safeParse({ event: "clicked" }).success,
     ).toBe(false);
     expect(
       ListEmailRecipientsQuerySchema.safeParse({ limit: "101" }).success,

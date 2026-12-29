@@ -1,9 +1,14 @@
+import type { AgentWindow } from "@modules/ai-actions/domain/repository/agents-repository.interface";
+import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { assertAgentCapacity } from "@modules/ai-actions/domain/value-object/agent-capacity";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import {
   Agent,
   type AgentProps,
 } from "@modules/ai-actions/domain/entity/agent.entity";
 import type {
+  AccountAdmin,
   CreateAgentData,
   IAgentsRepository,
   UpdateAgentData,
@@ -14,6 +19,12 @@ import { ConflictError } from "@shared/error";
 export class InMemoryAgentsRepository implements IAgentsRepository {
   private readonly rows = new Map<string, AgentProps>();
   readonly secrets = new Map<string, string | null>();
+  readonly admins: AccountAdmin[] = [];
+  /** Given up in a row, by agent. */
+  readonly dead = new Map<string, number>();
+  /** With something the brake stopped. */
+  readonly looping = new Set<string>();
+  private readonly toldAt = new Map<string, Date>();
 
   seed(overrides: Partial<AgentProps> = {}): Agent {
     const props: AgentProps = {
@@ -26,6 +37,12 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
       source: "dashboard",
       policy: {},
       responseWebhookUrl: null,
+      hears: {},
+      reach: { unassigned: false, pipelineIds: [], deviceIds: [] },
+      hearsSince: new Date(Date.UTC(2026, 11, 1, 10)),
+      queuePaused: null,
+      confirmsDone: false,
+      instructions: null,
       createdAt: new Date(Date.UTC(2026, 11, 1, 10, 0, this.rows.size)),
       deletedAt: null,
       ...overrides,
@@ -40,8 +57,50 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
     );
   }
 
-  async list(accountId: string): Promise<Agent[]> {
-    return this.live(accountId).map((row) => new Agent(row));
+  async list(
+    accountId: string,
+    { take, after }: AgentWindow = { take: MAX_AGENTS_PER_ACCOUNT },
+  ) {
+    return this.live(accountId)
+      .filter(
+        (a) =>
+          !after ||
+          a.createdAt > after.at ||
+          (a.createdAt.getTime() === after.at.getTime() && a.id > after.id),
+      )
+      .sort(
+        (a, b) =>
+          a.createdAt.getTime() - b.createdAt.getTime() ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, take)
+      .map((row) => new Agent(row));
+  }
+  async choices(accountId: string, window: AgentWindow) {
+    return (await this.list(accountId, window)).map(
+      ({ id, key, name, color, active, createdAt }) => ({
+        id,
+        key,
+        name,
+        color,
+        active,
+        createdAt,
+      }),
+    );
+  }
+
+  /** Every module is on, for the accounts of a spec. */
+  async listTakingWorkInternal(
+    accountIds: string[],
+    _modules: readonly string[],
+    after?: string,
+  ): Promise<Agent[]> {
+    return accountIds
+      .flatMap((accountId) => this.live(accountId))
+      .map((row) => new Agent(row))
+      .filter((agent) => agent.takesWork && (!after || agent.id > after))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH);
   }
 
   async count(accountId: string): Promise<number> {
@@ -65,16 +124,29 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
   }
 
   async create(data: CreateAgentData): Promise<Agent> {
+    assertAgentCapacity(this.live(data.accountId).length);
     if (this.live(data.accountId).some((row) => row.key === data.key)) {
       throw new ConflictError("Unique constraint violation");
     }
-    return this.seed({ ...data, id: randomUUID() });
+    const { hears, reach, confirmsDone, instructions, queuePaused, ...rest } =
+      data;
+    return this.seed({
+      ...rest,
+      ...(hears && { hears }),
+      ...(reach && { reach }),
+      ...(confirmsDone !== undefined && { confirmsDone }),
+      ...(instructions !== undefined && { instructions }),
+      ...(queuePaused && {
+        queuePaused: { at: new Date(), reason: "manual" as const },
+      }),
+      id: randomUUID(),
+    });
   }
 
   async update(
     accountId: string,
     id: string,
-    { responseWebhookSecret, ...data }: UpdateAgentData,
+    { responseWebhookSecret, queuePaused, ...data }: UpdateAgentData,
   ): Promise<Agent | null> {
     const row = this.live(accountId).find((item) => item.id === id);
     if (!row) return null;
@@ -82,6 +154,11 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
       Object.entries(data).filter(([, value]) => value !== undefined),
     );
     const next = { ...row, ...changes };
+    if (queuePaused !== undefined) {
+      next.queuePaused = queuePaused
+        ? (row.queuePaused ?? { at: new Date(), reason: "manual" })
+        : null;
+    }
     this.rows.set(id, next);
     if (responseWebhookSecret !== undefined) {
       this.secrets.set(id, responseWebhookSecret);
@@ -89,19 +166,58 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
     return new Agent(next);
   }
 
-  async findWebhookSecret(
+  async findWebhookDestination(
     accountId: string,
     id: string,
-  ): Promise<string | null> {
-    const row = this.rows.get(id);
-    if (!row || row.accountId !== accountId) return null;
-    return this.secrets.get(id) ?? null;
+  ): Promise<{ url: string; sealedSecret: string } | null> {
+    const agent = await this.findById(accountId, id);
+    const sealedSecret = this.secrets.get(id);
+    return agent?.takesWork && agent.responseWebhookUrl && sealedSecret
+      ? { url: agent.responseWebhookUrl, sealedSecret }
+      : null;
   }
 
   async softDelete(accountId: string, id: string): Promise<boolean> {
     const row = this.live(accountId).find((item) => item.id === id);
     if (!row) return false;
-    this.rows.set(id, { ...row, deletedAt: new Date(), active: false });
+    this.rows.set(id, {
+      ...row,
+      deletedAt: new Date(),
+      active: false,
+      instructions: null,
+    });
     return true;
+  }
+
+  async recordAccepted(_accountId: string, id: string): Promise<void> {
+    this.dead.set(id, 0);
+  }
+
+  async recordDead(
+    accountId: string,
+    id: string,
+    { gone, max }: { gone: boolean; max: number },
+  ): Promise<"failures" | "gone" | null> {
+    const row = this.live(accountId).find((item) => item.id === id);
+    if (!row || row.queuePaused) return null;
+    const dead = (this.dead.get(id) ?? 0) + 1;
+    this.dead.set(id, dead);
+    const reason = gone ? "gone" : dead >= max ? "failures" : null;
+    if (reason) {
+      this.rows.set(id, { ...row, queuePaused: { at: new Date(), reason } });
+    }
+    return reason;
+  }
+
+  async claimLoopNotices(before: Date): Promise<Agent[]> {
+    const due = [...this.looping].filter(
+      (id) => (this.toldAt.get(id) ?? before) <= before,
+    );
+    for (const id of due) this.toldAt.set(id, new Date());
+    return due.map((id) => new Agent(this.rows.get(id)!));
+  }
+
+  async listAdmins(): Promise<AccountAdmin[]> {
+    return this.admins;
   }
 }

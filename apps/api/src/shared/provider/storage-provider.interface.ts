@@ -1,11 +1,6 @@
 import type { Readable } from "node:stream";
 import type { ExternalDependencyHealth } from "./health.interface";
 
-export interface UploadResult {
-  url: string;
-  key: string;
-}
-
 /** How the browser treats the file of a signed URL. */
 export interface SignedUrlOptions {
   /** `attachment` makes it a download, so an untrusted type never renders. */
@@ -14,6 +9,8 @@ export interface SignedUrlOptions {
   fileName?: string;
   /** The type it is served as, whatever the stored one says. */
   contentType?: string;
+  /** Browser-only reuse of a versioned image. */
+  privateMaxAgeSeconds?: number;
 }
 
 /** What the storage knows about a file. */
@@ -33,7 +30,7 @@ export interface IStorageProvider {
    * are set, else performs a cheap `HeadBucket` and reports `reachable`.
    */
   checkHealth(): Promise<ExternalDependencyHealth>;
-  upload(file: Buffer, key: string, mimeType: string): Promise<UploadResult>;
+  upload(file: Buffer, key: string, mimeType: string): Promise<void>;
   /** Without holding the file in memory. The body must have exactly
    *  `sizeBytes`, or the upload fails. */
   uploadStream(
@@ -55,19 +52,6 @@ export interface IStorageProvider {
     expiresInSeconds?: number,
     options?: SignedUrlOptions,
   ): Promise<string>;
-  getBuffer(key: string): Promise<Buffer>;
-  /**
-   * Presigned PUT URL the browser uploads directly to. Lets the API stay out
-   * of the byte path for large files (CSV imports, future bulk attachments).
-   */
-  getPresignedPutUrl(
-    key: string,
-    mimeType: string,
-    expiresInSeconds?: number,
-  ): Promise<string>;
-  /**
-   * Streams the object body without buffering it in memory. The import
-   * orchestrator and batch worker iterate large CSVs row-by-row through this.
-   */
+  /** Streams a private file through the authenticated API. */
   getDownloadStream(key: string): Promise<Readable>;
 }

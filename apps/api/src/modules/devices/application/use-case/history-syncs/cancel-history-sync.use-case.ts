@@ -24,7 +24,7 @@ export class CancelHistorySyncUseCase {
   async execute(accountId: string, id: string): Promise<HistorySyncDTO> {
     const now = new Date();
     const sync =
-      this.tracker.cancel(accountId, id, now) ??
+      (await this.tracker.cancel(accountId, id, now)) ??
       (await this.historySyncs.stopPairing(
         accountId,
         id,

@@ -13,6 +13,10 @@ import {
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
+  type ChangeOrigin,
+  inBatch,
+} from "@modules/activity/domain/value-object/actor";
+import {
   emailField,
   MAX_CONTACT_NAME,
 } from "@modules/contacts/application/dto/contact.dto";
@@ -22,7 +26,14 @@ import {
   contactPhoneTaken,
 } from "@modules/contacts/application/service/contact-errors";
 import type { Contact } from "@modules/contacts/domain/entity/contact.entity";
-import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
+import {
+  importIndex,
+  ImportMatchChanged,
+} from "../../../domain/value-object/import-match";
+import type {
+  IContactsRepository,
+  ImportMatch,
+} from "@modules/contacts/domain/repository/contacts-repository.interface";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import {
   type Phone,
@@ -32,9 +43,14 @@ import { AppError, ValidationError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 export interface ImportContactsInput {
+  receipt?: (
+    index: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ) => Promise<ImportContactKeptField[] | null>;
   accountId: string;
   rows: ImportContactRowDTO[];
   source: "MCP" | "API" | "IMPORT";
+  origin: ChangeOrigin;
 }
 
 /** A tag an import names and the account does not have yet. */
@@ -137,6 +153,36 @@ const merge = (into: ImportItem, line: ImportItem): void => {
   into.labels = labelsOf([...into.labels, ...line.labels]);
 };
 
+function planImport(rows: ImportContactRowDTO[]) {
+  const rejected: ImportContactRejectionDTO[] = [];
+  const items = new Map<string, ImportItem>();
+  rows.forEach((row, index) => {
+    const line = readLine(row, index);
+    if ("code" in line) {
+      rejected.push(line);
+      return;
+    }
+    const key = line.email ?? line.phone?.e164 ?? "";
+    const seen = items.get(key);
+    if (seen) merge(seen, line);
+    else items.set(key, line);
+  });
+
+  const labels = labelsOf([...items.values()].flatMap((item) => item.labels));
+  return { items, rejected, labels };
+}
+
+// Preserve the same duplicate grouping and per-import tag cap across worker turns.
+export function planQueuedContacts(rows: ImportContactRowDTO[]) {
+  const { items, rejected, labels } = planImport(rows);
+  const groups = [...items.values()].map((item) => ({
+    ...item,
+    dropped: [...item.dropped],
+  }));
+  return { groups, rejected, labels };
+}
+export type ContactPlan = ReturnType<typeof planQueuedContacts>;
+
 /**
  * Brings a list of contacts in (up to 500 lines). A line is matched by its
  * e-mail, else by its phone (when that contact has no other e-mail). It only
@@ -172,7 +218,9 @@ export class ImportContactsUseCase {
   private async perform({
     accountId,
     rows,
+    receipt,
     source,
+    origin,
   }: ImportContactsInput): Promise<ImportContactsResultDTO> {
     if (rows.length > MAX_CONTACTS_PER_BATCH) {
       throw new ValidationError(
@@ -180,21 +228,8 @@ export class ImportContactsUseCase {
       );
     }
 
-    const rejected: ImportContactRejectionDTO[] = [];
-    const items = new Map<string, ImportItem>();
-    rows.forEach((row, index) => {
-      const line = readLine(row, index);
-      if ("code" in line) {
-        rejected.push(line);
-        return;
-      }
-      const key = line.email ?? line.phone?.e164 ?? "";
-      const seen = items.get(key);
-      if (seen) merge(seen, line);
-      else items.set(key, line);
-    });
-
-    const labels = labelsOf([...items.values()].flatMap((item) => item.labels));
+    const { items, rejected, labels } = planImport(rows);
+    const by = { accountId, source, origin: inBatch(origin, items.size) };
     const tagIdOf = await this.tagIdsByLabel(accountId, labels);
     const ignoredTags = labels.filter(
       (label) => !tagIdOf.has(label.toLowerCase()),
@@ -204,6 +239,18 @@ export class ImportContactsUseCase {
       const all = [...new Set([...item.dropped, ...fields])].sort();
       if (all.length > 0) kept.push({ index: item.indexes[0]!, fields: all });
     };
+    const group = [...items.values()];
+    const match = importIndex(
+      await this.contacts.findImportMatches(
+        accountId,
+        [...new Set(group.flatMap((item) => (item.email ? [item.email] : [])))],
+        [
+          ...new Set(
+            group.flatMap((item) => (item.phone ? [item.phone.e164] : [])),
+          ),
+        ],
+      ),
+    );
     let created = 0;
     let updated = 0;
     for (const item of items.values()) {
@@ -211,7 +258,21 @@ export class ImportContactsUseCase {
         (label) => tagIdOf.get(label.toLowerCase()) ?? [],
       );
       try {
-        const fields = await this.upsert(accountId, source, item, tagIds);
+        const initial = match(item.email, item.phone?.e164 ?? null);
+        const write = () => this.upsert(by, item, tagIds, !!receipt, initial);
+        const refresh = () => this.upsert(by, item, tagIds, !!receipt);
+        const fields = receipt
+          ? await receipt(item.indexes[0]!, write).catch((error: unknown) => {
+              // The failed INSERT aborted the transaction. Re-read the winner
+              // in a fresh receipt transaction, once, under the same cursor.
+              if (!isTaken(error) && !(error instanceof ImportMatchChanged))
+                throw error;
+              return receipt(item.indexes[0]!, refresh);
+            })
+          : await write().catch((error: unknown) => {
+              if (error instanceof ImportMatchChanged) return refresh();
+              throw error;
+            });
         if (fields === null) {
           created += 1;
           report(item, []);
@@ -239,33 +300,51 @@ export class ImportContactsUseCase {
     };
   }
 
+  /** One contact of a queued import, written on its own. */
+  async writeGroup(
+    by: Omit<ImportContactsInput, "rows">,
+    group: ContactPlan["groups"][number],
+    tags: Map<string, string>,
+  ) {
+    const item = { ...group, dropped: new Set(group.dropped) };
+    const tagIds = item.labels.flatMap(
+      (label) => tags.get(label.toLowerCase()) ?? [],
+    );
+    return this.capacity.run(by.accountId, "imports", () =>
+      this.upsert(by, item, tagIds),
+    );
+  }
+
   /** By lower-case label; a label left out by the cap is missing. */
-  private async tagIdsByLabel(
+  async tagIdsByLabel(
     accountId: string,
     labels: string[],
   ): Promise<Map<string, string>> {
     if (labels.length === 0) return new Map();
     const tags = await this.tags.findOrCreateByLabels(
       accountId,
-      labels,
-      NEW_TAG_COLOR,
+      labels.map((label) => ({ label, color: NEW_TAG_COLOR })),
       MAX_NEW_TAGS_PER_IMPORT,
     );
-    return new Map(tags.map((tag) => [tag.label.toLowerCase(), tag.id]));
+    return new Map(tags.map(({ tag }) => [tag.label.toLowerCase(), tag.id]));
   }
 
   /** null when it created the contact; else the fields the contact kept. */
   private async upsert(
-    accountId: string,
-    source: ImportContactsInput["source"],
+    by: Omit<ImportContactsInput, "rows">,
     item: ImportItem,
     tagIds: string[],
+    transactional = false,
+    prefetched?: ImportMatch | null,
   ): Promise<ImportContactKeptField[] | null> {
-    const match = await this.find(accountId, item);
-    if (match) return this.fill(accountId, match, item, tagIds);
+    const match =
+      prefetched === undefined
+        ? await this.find(by.accountId, item)
+        : prefetched;
+    if (match) return this.fill(by, match, item, tagIds);
     try {
       await this.contacts.create({
-        accountId,
+        ...by,
         // A name made up of the e-mail or the number is a placeholder: the
         // channel may still give the real one.
         name: item.name ?? placeholderName(item),
@@ -273,16 +352,15 @@ export class ImportContactsUseCase {
         email: item.email,
         phone: item.phone,
         tagIds,
-        source,
       });
       return null;
     } catch (error) {
       // Only a unique conflict means another import created it meanwhile;
       // then this line updates it instead. Anything else is the import's.
-      if (!isTaken(error)) throw error;
-      const raced = await this.find(accountId, item);
+      if (transactional || !isTaken(error)) throw error;
+      const raced = await this.find(by.accountId, item);
       if (!raced) throw error;
-      return this.fill(accountId, raced, item, tagIds);
+      return this.fill(by, raced, item, tagIds);
     }
   }
 
@@ -295,8 +373,8 @@ export class ImportContactsUseCase {
   }
 
   private async fill(
-    accountId: string,
-    match: Contact,
+    { accountId, origin }: Omit<ImportContactsInput, "rows">,
+    match: ImportMatch,
     item: ImportItem,
     tagIds: string[],
   ): Promise<ImportContactKeptField[]> {
@@ -308,12 +386,18 @@ export class ImportContactsUseCase {
       item.name !== undefined &&
       item.name !== match.name &&
       match.nameSource === "CHANNEL";
-    const updated = await this.contacts.update(accountId, match.id, {
-      ...(renamed ? { name: item.name, nameSource: "USER" as const } : {}),
-      ...(item.email && !match.email ? { email: item.email } : {}),
-      ...(item.phone && !match.phone ? { phone: item.phone } : {}),
-      addTagIds: tagIds,
-    });
+    const updated = await this.contacts.update(
+      accountId,
+      match.id,
+      {
+        expectedImport: match,
+        ...(renamed ? { name: item.name, nameSource: "USER" as const } : {}),
+        ...(item.email && !match.email ? { email: item.email } : {}),
+        ...(item.phone && !match.phone ? { phone: item.phone } : {}),
+        addTagIds: tagIds,
+      },
+      origin,
+    );
     // Deleted between the read and the write.
     if (!updated) throw contactNotFound();
 

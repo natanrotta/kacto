@@ -1,3 +1,6 @@
+import { selectedTags } from "./selected-tags";
+import { bounded } from "@core/database/bounded-read";
+import { bulkClient } from "@core/database/transaction";
 import { injectable } from "tsyringe";
 import type { TagColor } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -9,6 +12,7 @@ import {
   type TagWithCount,
 } from "@modules/contacts/domain/entity/tag.entity";
 import type {
+  FoundOrCreatedTag,
   ITagsRepository,
   TagPage,
   TagPageQuery,
@@ -27,7 +31,10 @@ const LIVE_CONTACT_COUNT = {
 
 @injectable()
 export class PrismaTagsRepository implements ITagsRepository {
-  private toEntity(row: PrismaTag): Tag {
+  selectedTags = selectedTags;
+  private toEntity(
+    row: Pick<PrismaTag, "id" | "account_id" | "color" | "label">,
+  ): Tag {
     return new Tag({
       id: row.id,
       accountId: row.account_id,
@@ -36,17 +43,25 @@ export class PrismaTagsRepository implements ITagsRepository {
     });
   }
 
-  async list(accountId: string): Promise<TagWithCount[]> {
+  async count(accountId: string): Promise<number> {
     try {
-      const rows = await prisma.tag.findMany({
-        where: { account_id: accountId },
-        orderBy: { label: "asc" },
+      return await prisma.tag.count({ where: { account_id: accountId } });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+  async findWithCount(
+    accountId: string,
+    id: string,
+  ): Promise<TagWithCount | null> {
+    try {
+      const row = await prisma.tag.findFirst({
+        where: { account_id: accountId, id },
         include: LIVE_CONTACT_COUNT,
       });
-      return rows.map((row) => ({
-        tag: this.toEntity(row),
-        contactCount: row._count.contacts,
-      }));
+      return row
+        ? { tag: this.toEntity(row), contactCount: row._count.contacts }
+        : null;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -54,36 +69,39 @@ export class PrismaTagsRepository implements ITagsRepository {
 
   async page(
     accountId: string,
-    { search, after, limit }: TagPageQuery,
+    { search, after, limit, includeCount = true }: TagPageQuery,
   ): Promise<TagPage> {
     try {
-      // The order and the keyset compare with the same collation, so a page
-      // never skips or repeats a tag.
-      const rows = await prisma.tag.findMany({
-        where: {
-          account_id: accountId,
-          ...(search
-            ? { label: { contains: likeLiteral(search), mode: "insensitive" } }
-            : {}),
-          ...(after
-            ? {
-                OR: [
-                  { label: { gt: after.label } },
-                  { label: after.label, id: { gt: after.id } },
-                ],
-              }
-            : {}),
-        },
-        orderBy: [{ label: "asc" }, { id: "asc" }],
-        take: limit + 1,
-        include: LIVE_CONTACT_COUNT,
-      });
+      const comparison = after
+        ? Prisma.sql`AND (t.label,t.id) > (${after.label},${after.id})`
+        : Prisma.empty;
+      const term = search
+        ? Prisma.sql`AND t.label ILIKE ${"%" + likeLiteral(search) + "%"}`
+        : Prisma.empty;
+      const count = includeCount
+        ? Prisma.sql`,(SELECT count(*)::int FROM contact_tag ct
+        JOIN contact c ON c.account_id=ct.account_id AND c.id=ct.contact_id
+        WHERE ct.account_id=t.account_id AND ct.tag_id=t.id AND c.deleted_at IS NULL) AS "contactCount"`
+        : Prisma.empty;
+      const rows = await bounded(
+        (tx) => tx.$queryRaw<
+          (Pick<PrismaTag, "id" | "account_id" | "color" | "label"> & {
+            contactCount?: number;
+          })[]
+        >`
+         SELECT t.id,t.account_id,t.color,t.label ${count}
+         FROM tag t
+         WHERE t.account_id=${accountId} ${comparison} ${term}
+         ORDER BY t.label,t.id
+         LIMIT ${limit + 1}
+      `,
+      );
       const page = rows.slice(0, limit);
       const last = page.at(-1);
       return {
         tags: page.map((row) => ({
           tag: this.toEntity(row),
-          contactCount: row._count.contacts,
+          contactCount: row.contactCount,
         })),
         next:
           rows.length > limit && last
@@ -152,32 +170,48 @@ export class PrismaTagsRepository implements ITagsRepository {
     }
   }
 
+  async findByLabels(accountId: string, labels: string[]): Promise<Tag[]> {
+    if (labels.length === 0) return [];
+    try {
+      // The same expression as `tag_label_key`, on both sides: JavaScript
+      // lowercases some alphabets another way.
+      const rows = await bulkClient().$queryRaw<PrismaTag[]>`
+        SELECT * FROM tag
+        WHERE account_id = ${accountId} AND lower(label) IN (
+          SELECT lower(wanted) FROM unnest(${labels}::text[]) AS wanted)`;
+      return rows.map((row) => this.toEntity(row));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async findOrCreateByLabels(
     accountId: string,
-    labels: string[],
-    color: TagColor,
+    wanted: { label: string; color: TagColor }[],
     maxNew: number,
-  ): Promise<Tag[]> {
-    if (labels.length === 0) return [];
-    const keys = labels.map((label) => label.toLowerCase());
-    // The same expression as `tag_label_key`.
-    const find = () => prisma.$queryRaw<PrismaTag[]>`
-      SELECT * FROM tag
-      WHERE account_id = ${accountId} AND lower(label) = ANY(${keys}::text[])`;
+  ): Promise<FoundOrCreatedTag[]> {
+    const labels = wanted.map(({ label }) => label);
+    const existing = await this.findByLabels(accountId, labels);
+    const have = new Set(existing.map((tag) => tag.label.toLowerCase()));
+    const missing = wanted
+      .filter(({ label }) => !have.has(label.toLowerCase()))
+      .slice(0, maxNew);
+    if (missing.length === 0)
+      return existing.map((tag) => ({ tag, isNew: false }));
     try {
-      const existing = await find();
-      const have = new Set(existing.map((row) => row.label.toLowerCase()));
-      const missing = labels
-        .filter((label) => !have.has(label.toLowerCase()))
-        .slice(0, maxNew);
-      if (missing.length === 0)
-        return existing.map((row) => this.toEntity(row));
-      // Another import may create the same label meanwhile: theirs stays.
-      await prisma.tag.createMany({
-        data: missing.map((label) => ({ account_id: accountId, label, color })),
+      // Someone else may create the same label meanwhile: theirs stays.
+      const created = await bulkClient().tag.createManyAndReturn({
+        data: missing.map(({ label, color }) => ({
+          account_id: accountId,
+          label,
+          color,
+        })),
         skipDuplicates: true,
+        select: { id: true },
       });
-      return (await find()).map((row) => this.toEntity(row));
+      const ours = new Set(created.map(({ id }) => id));
+      const all = await this.findByLabels(accountId, labels);
+      return all.map((tag) => ({ tag, isNew: ours.has(tag.id) }));
     } catch (error) {
       throw mapPrismaError(error);
     }

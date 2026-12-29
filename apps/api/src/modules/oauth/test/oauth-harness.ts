@@ -58,7 +58,10 @@ export function makeOAuthHarness() {
     exchange: new ExchangeCodeUseCase(grants, config, logger),
     refresh: new RefreshTokenUseCase(grants, config, logger),
     authenticate: new AuthenticateAccessTokenUseCase(grants, agents, logger),
-    list: new ListGrantsUseCase(grants, agents),
+    list: {
+      execute: async (accountId: string) =>
+        (await new ListGrantsUseCase(grants, agents).execute(accountId)).items,
+    },
     revoke: new RevokeGrantUseCase(grants, logger),
   };
 

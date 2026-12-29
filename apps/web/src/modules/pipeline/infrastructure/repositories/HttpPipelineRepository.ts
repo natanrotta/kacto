@@ -1,15 +1,21 @@
+import { collection } from "@/core/http/collection";
+import { pageHeaders, cursorPage } from "@/core/http/page";
+import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { PipelineRepository } from "@/modules/pipeline/domain/repositories/PipelineRepository";
 import type {
+  AssigneeDTO,
   AssigneeResponseDTO,
   ContactDealPageDTO,
   CreateLostReasonRequestDTO,
   ListLostReasonsQueryDTO,
   LostReasonDTO,
   LostReasonPageDTO,
+  PipelineWebhookAssigneesDTO,
   PipelineWebhookListDTO,
   SetAssigneeRequestDTO,
   SetPipelineWebhookActiveRequestDTO,
+  SetPipelineWebhookAssigneeRequestDTO,
   TestPipelineWebhookRequestDTO,
 } from "@pingo/shared-types";
 import type {
@@ -22,6 +28,7 @@ import type {
   DealCard,
   DealFilter,
   DealHistory,
+  DealNote,
   DealPage,
   ListDealsInput,
   Pipeline,
@@ -39,13 +46,52 @@ import type {
   PipelineWebhook,
   PipelineWebhookTestResult,
   SavePipelineWebhookInput,
+  WebhookAssigneeTarget,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 
 export class HttpPipelineRepository implements PipelineRepository {
-  listGroups(signal?: AbortSignal): Promise<PipelineGroupWithPipelines[]> {
-    return httpClient.get<never, PipelineGroupWithPipelines[]>(
+  bulkDeals(
+    pipelineId: string,
+    input: BulkDealActionDTO,
+    ids: string[],
+  ): Promise<BulkOperationDTO> {
+    const data = { ...input, ids };
+    return httpClient.post<typeof data, BulkOperationDTO>(
+      `/pipeline/pipelines/${pipelineId}/deals/bulk`,
+      data,
+    );
+  }
+
+  listGroups(signal?: AbortSignal): Promise<PipelineGroupWithPipelines[]>;
+  listGroups(
+    signal: AbortSignal,
+    query: { cursor?: string; search?: string },
+  ): Promise<
+    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+  >;
+  async listGroups(
+    signal?: AbortSignal,
+    query?: { cursor?: string; search?: string },
+  ) {
+    if (query) {
+      const data = await httpClient.get<
+        never,
+        | import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+        | PipelineGroupWithPipelines[]
+      >("/pipeline/groups", { params: query, headers: pageHeaders, signal });
+      return Array.isArray(data)
+        ? {
+            items: data,
+            meta: { mode: "cursor" as const, limit: 20, nextCursor: null },
+          }
+        : data;
+    }
+    return collection<PipelineGroupWithPipelines>(
       "/pipeline/groups",
-      { signal },
+      signal,
+      (first, more) => {
+        first.pipelines.push(...more.pipelines);
+      },
     );
   }
 
@@ -121,11 +167,13 @@ export class HttpPipelineRepository implements PipelineRepository {
     input: ListDealsInput,
     signal?: AbortSignal,
   ): Promise<DealPage> {
-    return httpClient.post<ListDealsInput, DealPage>(
-      `/pipeline/pipelines/${pipelineId}/deals/list`,
-      input,
-      { signal },
-    );
+    return httpClient
+      .post<ListDealsInput, DealPage>(
+        `/pipeline/pipelines/${pipelineId}/deals/list`,
+        input,
+        { headers: pageHeaders, signal },
+      )
+      .then(cursorPage<DealPage>("deals"));
   }
 
   createDeal(pipelineId: string, input: CreateDealInput): Promise<DealCard> {
@@ -210,6 +258,12 @@ export class HttpPipelineRepository implements PipelineRepository {
     });
   }
 
+  addDealNote(id: string, text: string): Promise<DealNote> {
+    return httpClient.post<never, DealNote>(`/pipeline/deals/${id}/notes`, {
+      text,
+    });
+  }
+
   deleteDeal(id: string): Promise<void> {
     return httpClient.delete<never, void>(`/pipeline/deals/${id}`);
   }
@@ -218,10 +272,13 @@ export class HttpPipelineRepository implements PipelineRepository {
     query: ListLostReasonsQueryDTO,
     signal?: AbortSignal,
   ): Promise<LostReasonPageDTO> {
-    return httpClient.get<never, LostReasonPageDTO>("/pipeline/lost-reasons", {
-      params: query,
-      signal,
-    });
+    return httpClient
+      .get<never, LostReasonPageDTO>("/pipeline/lost-reasons", {
+        params: query,
+        headers: pageHeaders,
+        signal,
+      })
+      .then(cursorPage<LostReasonPageDTO>("reasons"));
   }
 
   createLostReason(label: string): Promise<LostReasonDTO> {
@@ -269,6 +326,29 @@ export class HttpPipelineRepository implements PipelineRepository {
       SetPipelineWebhookActiveRequestDTO,
       PipelineWebhook
     >(`/pipeline/webhooks/${id}/active`, { isActive });
+  }
+
+  setWebhookAssignee(
+    id: string,
+    assignee: WebhookAssigneeTarget,
+  ): Promise<PipelineWebhook> {
+    return httpClient.put<
+      SetPipelineWebhookAssigneeRequestDTO,
+      PipelineWebhook
+    >(`/pipeline/webhooks/${id}/assignee`, { assignee });
+  }
+
+  async listWebhookAssignees(signal?: AbortSignal, cursor?: string | null) {
+    const answer = await httpClient.get<
+      never,
+      | PipelineWebhookAssigneesDTO
+      | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+    >("/pipeline/webhooks/assignees", {
+      signal,
+      params: cursor ? { cursor } : {},
+      headers: pageHeaders,
+    });
+    return "assignees" in answer ? answer.assignees : answer;
   }
 
   deleteWebhook(id: string): Promise<void> {

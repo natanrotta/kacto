@@ -1,7 +1,8 @@
-import { userOrigin } from "@modules/ai-actions/domain/value-object/actor";
+import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import { InMemoryTagsRepository } from "@modules/contacts/test/in-memory-tags.repository";
+import { InMemoryCustomFieldTemplatesRepository } from "@modules/custom-fields/test/in-memory-custom-field-templates.repository";
 import { InMemoryLostReasonsRepository } from "@modules/pipeline/test/in-memory-lost-reasons.repository";
-import { fakeCrmEventRecorder } from "@modules/pipeline/test/fake-crm-event-recorder";
+import { fakeDealHistory } from "@modules/pipeline/test/fake-deal-history";
 import { boardWorld } from "@modules/pipeline/test/pipeline-world";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { CreateDealUseCase } from "./create-deal.use-case";
@@ -16,9 +17,11 @@ describe("CreateDealUseCase", () => {
     world.deals.tags.set(vip.id, { id: vip.id, label: "VIP", color: "pink" });
     const reasons = new InMemoryLostReasonsRepository();
     const price = reasons.seed({ label: "Preço" });
-    const recorder = fakeCrmEventRecorder();
+    const recorder = fakeDealHistory();
+    const templates = new InMemoryCustomFieldTemplatesRepository();
     return {
       ...world,
+      templates,
       tags,
       vip,
       reasons,
@@ -31,6 +34,7 @@ describe("CreateDealUseCase", () => {
         world.pipelines,
         world.stages,
         recorder.history,
+        templates,
       ),
     };
   };
@@ -55,7 +59,7 @@ describe("CreateDealUseCase", () => {
     });
   });
 
-  it("keeps the value and the description, none when not told", async () => {
+  it("returns the value in cents, or null if omitted", async () => {
     const { sut, pipelineId, base, deals } = await setup();
     const input = {
       accountId: "a",
@@ -69,16 +73,14 @@ describe("CreateDealUseCase", () => {
     const card = await sut.execute({
       ...input,
       valueCents: 150_000,
-      description: "<p><strong>Plano</strong> anual</p>",
     });
     expect(card).toMatchObject({
       valueCents: 150_000,
-      description: "<p><strong>Plano</strong> anual</p>",
     });
+    expect(card).not.toHaveProperty("description");
     expect((await deals.findById("a", card.id))?.valueCents).toBe(150_000);
     expect(await sut.execute(input)).toMatchObject({
       valueCents: null,
-      description: null,
     });
   });
 
@@ -206,16 +208,13 @@ describe("CreateDealUseCase", () => {
       status: "OPEN",
       tagIds: [],
     });
-    expect(recorder.jobs()).toEqual([
+    expect(recorder.events).toEqual([
       expect.objectContaining({
         accountId: "a",
         dealId: card.id,
         contactId: "c1",
-        type: "deal_created",
-        actorUserId: "u-1",
-        actorAgentId: null,
-        source: "dashboard",
-        aiActionId: null,
+        type: "deal.created",
+        origin,
         payload: {
           pipelineId,
           pipelineName: "Inbound",
@@ -226,7 +225,7 @@ describe("CreateDealUseCase", () => {
     ]);
   });
 
-  it("records a deal created lost as created and then lost, two jobs", async () => {
+  it("records a deal created lost as created and then lost, two events", async () => {
     const { sut, pipelineId, base, price, recorder } = await setup();
     await sut.execute({
       accountId: "a",
@@ -238,14 +237,37 @@ describe("CreateDealUseCase", () => {
       lostReasonId: price.id,
       tagIds: [],
     });
-    const [created, lost] = recorder.jobs();
-    expect(recorder.jobs()).toHaveLength(2);
-    expect(created).toMatchObject({ type: "deal_created" });
-    expect(lost).toMatchObject({ type: "lost", payload: { reason: "Preço" } });
-    expect(created!.id).not.toBe(lost!.id);
-    expect(new Date(lost!.occurredAt).getTime()).toBeGreaterThan(
-      new Date(created!.occurredAt).getTime(),
+    const [created, lost] = recorder.events;
+    expect(recorder.events).toHaveLength(2);
+    expect(created).toMatchObject({ type: "deal.created" });
+    expect(lost).toMatchObject({
+      type: "deal.lost",
+      payload: { reason: "Preço" },
+    });
+    expect(lost!.occurredAt!.getTime()).toBeGreaterThan(
+      created!.occurredAt!.getTime(),
     );
+  });
+
+  it("makes it already with who it was given to, and says so after it was made", async () => {
+    const { sut, pipelineId, base, recorder } = await setup();
+    await sut.execute({
+      accountId: "a",
+      origin,
+      pipelineId,
+      contactId: "c1",
+      stageId: base.id,
+      status: "OPEN",
+      tagIds: [],
+      assignee: { type: "agent", agentId: "g-1" },
+    });
+    expect(recorder.events).toMatchObject([
+      { type: "deal.created" },
+      {
+        type: "deal.assigned",
+        payload: { to: { type: "agent", id: "g-1" }, from: null },
+      },
+    ]);
   });
 
   it("records nothing for a deal that was not made", async () => {
@@ -261,6 +283,42 @@ describe("CreateDealUseCase", () => {
         tagIds: [],
       }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_NOT_FOUND });
-    expect(recorder.jobs()).toEqual([]);
+    expect(recorder.events).toEqual([]);
+  });
+
+  it("creates it with the templates picked, or not at all while a required field is blank", async () => {
+    const { sut, pipelineId, base, deals, templates } = await setup();
+    const template = templates.seed({
+      fields: [{ id: "due", label: "Prazo", type: "DATE", isRequired: true }],
+    });
+    const create = vi.spyOn(deals, "create");
+    const input = {
+      accountId: "a",
+      origin,
+      pipelineId,
+      contactId: "c1",
+      stageId: base.id,
+      status: "OPEN" as const,
+      tagIds: [],
+    };
+    const templateIds = [template.id];
+    await expect(
+      sut.execute({ ...input, customFields: { templateIds, values: {} } }),
+    ).rejects.toMatchObject({ code: ErrorCodes.CUSTOM_FIELD_REQUIRED });
+    expect(create).not.toHaveBeenCalled();
+
+    await sut.execute({
+      ...input,
+      customFields: { templateIds, values: { due: "2026-12-31" } },
+    });
+    expect(create).toHaveBeenCalledWith(
+      "a",
+      expect.objectContaining({
+        customFields: {
+          templateIds,
+          values: [{ fieldId: "due", value: "2026-12-31" }],
+        },
+      }),
+    );
   });
 });

@@ -12,6 +12,25 @@
     "groups": "Grupos"
   },
   "filters": {
+    "reply": "Última mensagem",
+    "waiting": "A responder",
+    "sent": "Enviei por último",
+    "window": "Janela de 24 horas",
+    "inside": "Dentro da janela",
+    "outside": "Fora da janela",
+    "ownerType": {
+      "label": "Por tipo",
+      "user": "Usuários",
+      "agent": "Agentes",
+      "both": "Ambos",
+      "assigned": "Usuários e agentes",
+      "byName": "Por nome"
+    },
+    "allOwners": "Todos",
+    "allDevices": "Todos",
+    "deviceCount": "{{count}} selecionados",
+    "dateHint": "Selecione o início e o fim do período da última mensagem.",
+    "done": "Concluir",
     "open": "Filtros",
     "openActive": "Filtros (com filtro ativo)",
     "channel": "Canal",
@@ -196,7 +215,7 @@
     "delete": {
       "title": "Apagar esta mensagem?",
       "everyone": "Ela some para você e para {{name}}.",
-      "me": "Ela some só para a sua equipe no Pingo, com o arquivo. A pessoa continua vendo.",
+      "me": "Ela some só para a sua equipe no {{brandName}}, com o arquivo. A pessoa continua vendo.",
       "confirm": "Apagar"
     },
     "errors": {
@@ -230,7 +249,7 @@
   "deleteChat": {
     "action": "Apagar conversa",
     "title": "Apagar esta conversa?",
-    "description": "Apagar é definitivo e vale só no Pingo; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
+    "description": "Apagar é definitivo e vale só no {{brandName}}; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
     "confirm": "Apagar conversa",
     "done": "Conversa apagada"
   },
@@ -259,6 +278,7 @@
     "edit": "Editar mensagem agendada",
     "reschedule": "Reagendar mensagem",
     "cancel": "Cancelar agendamento",
+    "cancelsOnReply": "Cancela se a pessoa responder antes",
     "cancelTitle": "Cancelar o agendamento?",
     "cancelDescription": "A mensagem não será enviada. Não dá para desfazer.",
     "cancelConfirm": "Cancelar agendamento",
@@ -267,6 +287,8 @@
       "editTitle": "Editar mensagem agendada",
       "description": "A mensagem é enviada nesta conversa no horário escolhido, com as mesmas regras de um envio feito na hora.",
       "body": "Mensagem",
+      "cancelOnReply": "Cancelar se a pessoa responder antes",
+      "cancelOnReplyHint": "A primeira mensagem que chegar na conversa cancela o envio.",
       "confirm": "Agendar",
       "save": "Salvar"
     },

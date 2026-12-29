@@ -1,3 +1,4 @@
+import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { availableCapacity } from "@test/work-capacity";
 import { parsePhone } from "@modules/contacts/domain/value-object/phone";
 import { InMemoryContactsRepository } from "@modules/contacts/test/in-memory-contacts.repository";
@@ -21,7 +22,7 @@ describe("ImportContactsUseCase", () => {
     return row;
   };
   const run = (rows: Parameters<ImportContactsUseCase["execute"]>[0]["rows"]) =>
-    sut.execute({ accountId: "a", rows, source: "MCP" });
+    sut.execute({ accountId: "a", rows, source: "MCP", origin: SYSTEM_ORIGIN });
 
   beforeEach(() => {
     tags = new InMemoryTagsRepository();
@@ -50,6 +51,31 @@ describe("ImportContactsUseCase", () => {
       ["Bia", null, "+5548991023381", "MCP"],
       ["caio", "caio@x.com", "+351912345678", "MCP"],
     ]);
+  });
+
+  it("logs what each line did, all as one mass operation", async () => {
+    await run([{ name: "Ana", email: "ana@x.com" }]);
+    contacts.events.length = 0;
+    await run([
+      { email: "ana@x.com", phone: "(48) 99102-3381", tags: ["VIP"] },
+      { name: "Bia", email: "bia@x.com" },
+      { email: "ana@x.com" },
+    ]);
+    expect(contacts.events.map(({ type, payload }) => [type, payload])).toEqual(
+      [
+        ["contact.updated", { fields: ["phone"] }],
+        [
+          "contact.tagged",
+          { tags: [{ id: expect.any(String), label: "VIP" }] },
+        ],
+        ["contact.created", { source: "MCP" }],
+      ],
+    );
+    const [batch, ...others] = contacts.events.map(
+      ({ origin }) => origin.batchId,
+    );
+    expect(batch).toEqual(expect.any(String));
+    expect(others).toEqual([batch, batch]);
   });
 
   it("rejects a bad line with its position and imports the rest", async () => {
@@ -84,6 +110,7 @@ describe("ImportContactsUseCase", () => {
       phone: parsePhone("48991023381"),
       tagIds: [lead.id],
       source: "CHANNEL",
+      origin: SYSTEM_ORIGIN,
     });
     await expect(
       run([{ phone: "+55 48 99102-3381", email: "ana@x.com", tags: ["VIP"] }]),
@@ -122,7 +149,7 @@ describe("ImportContactsUseCase", () => {
   it("creates a new contact for a deleted one, which gives up its phone", async () => {
     await run([{ email: "ana@x.com", name: "Ana", phone: "48991023381" }]);
     const deleted = only();
-    await contacts.bulkDelete("a", [deleted.id]);
+    await contacts.bulkDelete("a", [deleted.id], SYSTEM_ORIGIN);
     await expect(
       run([{ email: "ana@x.com", phone: "48991023381" }]),
     ).resolves.toMatchObject({ created: 1, updated: 0 });
@@ -295,9 +322,22 @@ describe("ImportContactsUseCase", () => {
     expect(contacts.rows.size).toBe(0);
   });
 
+  it("resolves one hundred identities in a single lookup", async () => {
+    const batch = vi.spyOn(contacts, "findImportMatches");
+    const single = vi.spyOn(contacts, "findForImport");
+    const rows = Array.from({ length: 100 }, (_, i) => ({
+      email: "c" + i + "@x.com",
+    }));
+    await run(rows);
+    expect(batch).toHaveBeenCalledOnce();
+    expect(single).not.toHaveBeenCalled();
+    await run(rows);
+    expect(batch).toHaveBeenCalledTimes(2);
+    expect(single).not.toHaveBeenCalled();
+  });
   it("stops on an error that is not the line's, without looking again", async () => {
     vi.spyOn(contacts, "create").mockRejectedValueOnce(new Error("db down"));
-    const find = vi.spyOn(contacts, "findForImport");
+    const find = vi.spyOn(contacts, "findImportMatches");
     await expect(run([{ email: "ana@x.com" }])).rejects.toThrow("db down");
     expect(find).toHaveBeenCalledTimes(1);
   });

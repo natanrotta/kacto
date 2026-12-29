@@ -376,7 +376,7 @@ describe("SendInstagramMessageUseCase", () => {
           outgoing: {
             kind: "file",
             type: "image",
-            source: { url: "https://s3.test/a?sig=1" },
+            source: { url: "https://r2.test/a?sig=1" },
           },
           contentType: "image",
           content: { media: {} },
@@ -388,7 +388,7 @@ describe("SendInstagramMessageUseCase", () => {
       expect(graph.send).toHaveBeenCalledWith(
         expect.anything(),
         IGSID,
-        { kind: "file", type: "image", url: "https://s3.test/a?sig=1" },
+        { kind: "file", type: "image", url: "https://r2.test/a?sig=1" },
         null,
       );
       expect(outbox.begin).toHaveBeenCalledWith(
@@ -441,7 +441,7 @@ describe("SendInstagramMessageUseCase", () => {
     const { sut, outbox } = setup();
     await sut.execute(
       input({
-        message: { type: "image", media: { url: "https://s3.test/a?sig=1" } },
+        message: { type: "image", media: { url: "https://r2.test/a?sig=1" } },
         mediaUploadId: "upload-1",
         mediaFile: FILE,
       }),
@@ -460,9 +460,9 @@ describe("SendInstagramMessageUseCase", () => {
           mediaUploadId,
         }),
       );
-    await send("https://s3.test/a?sig=1", "upload-1");
-    await send("https://s3.test/a?sig=2", "upload-1");
-    await send("https://s3.test/a?sig=1", "upload-2");
+    await send("https://r2.test/a?sig=1", "upload-1");
+    await send("https://r2.test/a?sig=2", "upload-1");
+    await send("https://r2.test/a?sig=1", "upload-2");
     const [first, again, other] = outbox.begin.mock.calls.map(
       ([data]) => data.requestHash,
     );

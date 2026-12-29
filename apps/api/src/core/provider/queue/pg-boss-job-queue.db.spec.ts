@@ -21,6 +21,12 @@ it.skipIf(noTestDatabase)(
       for (let n = 0; n < 100; n++) await send("a", "job-" + n);
       await send("a", "job-0");
       await send("b", "other");
+      expect(
+        await producer.oldestPending(name, ["other", "job-0"]),
+      ).toBeInstanceOf(Date);
+      expect(
+        await producer.oldestPending(name, ["other-account-key"]),
+      ).toBeNull();
       await producer.stop();
       await worker.work<{ key: string; accountId: string }>(
         name,
@@ -117,6 +123,48 @@ it.skipIf(noTestDatabase)(
         await cleanup.deleteQueue(name);
       } finally {
         await cleanup.stop();
+      }
+    }
+  },
+  40000,
+);
+
+it.skipIf(noTestDatabase)(
+  "brings forward the job that waits only when it is asked for sooner",
+  async () => {
+    const queue = new PgBossJobQueue(mockLoggerProvider());
+    const name = "test-" + randomUUID();
+    const { PgBoss } = await import("pg-boss");
+    const reader = new PgBoss({
+      connectionString: process.env["API_TEST_DATABASE_URL"]!,
+    });
+    await reader.start();
+    const HOUR = 3_600_000;
+    const now = Date.now();
+    const ask = (runAt?: Date) =>
+      queue.enqueue(name, { a: 1 }, { key: "line", runAt });
+    const waiting = async () => {
+      const jobs = await reader.findJobs<object>(name, { key: "line" });
+      expect(jobs).toHaveLength(1);
+      return new Date(
+        (jobs[0] as unknown as { startAfter: Date }).startAfter,
+      ).getTime();
+    };
+    try {
+      await ask(new Date(now + 2 * HOUR));
+      await ask();
+      await ask(new Date(now + 3 * HOUR));
+      expect(await waiting()).toBe(now + 2 * HOUR);
+      await ask(new Date(now + HOUR));
+      expect(await waiting()).toBe(now + HOUR);
+      await ask(new Date(now));
+      expect(await waiting()).toBe(now);
+    } finally {
+      await queue.stop();
+      try {
+        await reader.deleteQueue(name);
+      } finally {
+        await reader.stop();
       }
     }
   },

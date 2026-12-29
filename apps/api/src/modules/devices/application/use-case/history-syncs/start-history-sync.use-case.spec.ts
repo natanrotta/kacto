@@ -38,7 +38,7 @@ describe("StartHistorySyncUseCase", () => {
       status: "QUEUED",
     });
     expect(runner.execute).toHaveBeenCalledExactlyOnceWith(out.id);
-    expect(tracker.list("acc-1", { active: true })[0]?.id).toBe(out.id);
+    expect((await tracker.list("acc-1", { active: true }))[0]?.id).toBe(out.id);
   });
 
   it("takes the place of the pairing import", async () => {
@@ -63,9 +63,9 @@ describe("StartHistorySyncUseCase", () => {
     const { tracker, runner, logger, sut, device } = setup();
     runner.execute.mockRejectedValueOnce(new TypeError("boom"));
     const out = await sut.execute("acc-1", device.id);
-    await vi.waitFor(() =>
+    await vi.waitFor(async () =>
       expect(
-        tracker.list("acc-1", { active: false })[0]?.toJSON(),
+        (await tracker.list("acc-1", { active: false }))[0]?.toJSON(),
       ).toMatchObject({
         id: out.id,
         status: "FAILED",

@@ -1,5 +1,6 @@
+import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
-import type { ApiTokenDTO } from "@pingo/shared-types";
+import type { CursorPage, ApiTokenDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IApiTokenRepository } from "@modules/account/domain/repository/api-token-repository.interface";
 
@@ -11,8 +12,15 @@ export class ListApiTokensUseCase {
     private readonly apiTokenRepository: IApiTokenRepository,
   ) {}
 
-  async execute(accountId: string): Promise<ApiTokenDTO[]> {
-    const tokens = await this.apiTokenRepository.list(accountId);
-    return tokens.map((token) => token.toJSON());
+  async execute(
+    accountId: string,
+    query: PageQuery = {},
+  ): Promise<CursorPage<ApiTokenDTO>> {
+    const page = createdPage("api-tokens", accountId, query);
+    const tokens = await this.apiTokenRepository.list(accountId, page.window);
+    return page.result(
+      tokens.slice(0, page.limit).map((token) => token.toJSON()),
+      tokens.length > page.limit,
+    );
   }
 }

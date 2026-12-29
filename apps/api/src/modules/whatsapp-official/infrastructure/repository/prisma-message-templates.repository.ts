@@ -1,3 +1,8 @@
+import type {
+  AccountTemplateFilter,
+  TemplateFacets,
+  TemplateWindow,
+} from "@modules/whatsapp-official/domain/repository/message-templates-repository.interface";
 import { injectable } from "tsyringe";
 import type { TemplateSyncDTO } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -10,6 +15,37 @@ import type {
   IMessageTemplatesRepository,
   TemplateChange,
 } from "@modules/whatsapp-official/domain/repository/message-templates-repository.interface";
+
+function templateSearch(search?: string) {
+  // Keep literal %, _ and accents consistent with the picker. Search only
+  // the name and visible text, never examples or variable values.
+  return search
+    ? Prisma.sql`AND strpos(
+        lower(regexp_replace(normalize(
+          name||' '||coalesce(jsonb_path_query_first(components,'$[*] ? (@.type == "HEADER").text') #>> '{}','')||' '||
+          coalesce(jsonb_path_query_first(components,'$[*] ? (@.type == "BODY").text') #>> '{}',''),NFD),
+          ${"[\u0300-\u036f]"},'','g')),
+        ${search
+          .normalize("NFD")
+          .replace(/\p{Diacritic}/gu, "")
+          .toLowerCase()})>0`
+    : Prisma.empty;
+}
+type TemplateRecord = Pick<
+  PrismaTemplate,
+  | "id"
+  | "official_account_id"
+  | "meta_template_id"
+  | "name"
+  | "language"
+  | "category"
+  | "status"
+  | "quality"
+  | "rejected_reason"
+  | "parameter_format"
+  | "components"
+  | "updated_at"
+>;
 
 /** The columns of the last import, on the WABA. */
 const SYNC_COLUMNS = {
@@ -36,7 +72,7 @@ const toSync = (row: {
 
 @injectable()
 export class PrismaMessageTemplatesRepository implements IMessageTemplatesRepository {
-  private toEntity(row: PrismaTemplate): MessageTemplate {
+  private toEntity(row: TemplateRecord): MessageTemplate {
     return new MessageTemplate({
       id: row.id,
       officialAccountId: row.official_account_id,
@@ -53,12 +89,23 @@ export class PrismaMessageTemplatesRepository implements IMessageTemplatesReposi
     });
   }
 
-  async list(officialAccountId: string): Promise<MessageTemplate[]> {
+  async list(
+    officialAccountId: string,
+    { take, id, after, approved, search }: TemplateWindow = { take: 21 },
+  ): Promise<MessageTemplate[]> {
     try {
-      const rows = await prisma.message_template.findMany({
-        where: { official_account_id: officialAccountId, removed_at: null },
-        orderBy: [{ name: "asc" }, { language: "asc" }],
-      });
+      const position = after
+        ? Prisma.sql`AND (name,language,id)>(${after[0]},${after[1]},${after[2]})`
+        : Prisma.empty;
+      const single = id ? Prisma.sql`AND id=${id}` : Prisma.empty;
+      const status = approved
+        ? Prisma.sql`AND status='APPROVED'`
+        : Prisma.empty;
+      const filter = templateSearch(search);
+      const rows = await prisma.$queryRaw<TemplateRecord[]>`
+        SELECT id,official_account_id,meta_template_id,name,language,category,status,quality,rejected_reason,parameter_format,components,updated_at FROM message_template WHERE official_account_id=${officialAccountId} AND removed_at IS NULL
+        ${position} ${single} ${status} ${filter}
+        ORDER BY name,language,id LIMIT ${take}`;
       return rows.map((row) => this.toEntity(row));
     } catch (error) {
       throw mapPrismaError(error);
@@ -190,21 +237,42 @@ export class PrismaMessageTemplatesRepository implements IMessageTemplatesReposi
     }
   }
 
+  async facets(
+    accountId: string,
+    officialAccountId: string | null,
+  ): Promise<TemplateFacets> {
+    try {
+      const [summary] = await prisma.$queryRaw<TemplateFacets[]>`
+ WITH catalog AS (
+ SELECT language,category FROM message_template WHERE removed_at IS NULL AND official_account_id IN (SELECT id FROM whatsapp_official_account WHERE account_id=${accountId})
+ ${officialAccountId ? Prisma.sql`AND official_account_id=${officialAccountId}` : Prisma.empty}
+ )
+ SELECT ARRAY(SELECT DISTINCT language FROM catalog ORDER BY language LIMIT 256) languages,
+ count(*) FILTER(WHERE category='UTILITY')::int utility,count(*) FILTER(WHERE category='MARKETING')::int marketing,
+ count(*) FILTER(WHERE category='AUTHENTICATION')::int authentication FROM catalog`;
+      return summary!;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
   async listByAccount(
     accountId: string,
     officialAccountId: string | null,
     limit: number,
+    after?: [string, string, string],
+    filters: AccountTemplateFilter = {},
   ): Promise<MessageTemplate[]> {
     try {
-      const rows = await prisma.message_template.findMany({
-        where: {
-          removed_at: null,
-          official_account: { account_id: accountId },
-          ...(officialAccountId && { official_account_id: officialAccountId }),
-        },
-        orderBy: [{ name: "asc" }, { language: "asc" }, { id: "asc" }],
-        take: limit,
-      });
+      const rows = await prisma.$queryRaw<TemplateRecord[]>`
+ SELECT id,official_account_id,meta_template_id,name,language,category,status,quality,rejected_reason,parameter_format,components,updated_at
+ FROM message_template WHERE removed_at IS NULL AND official_account_id IN (SELECT id FROM whatsapp_official_account WHERE account_id=${accountId})
+ ${officialAccountId ? Prisma.sql`AND official_account_id=${officialAccountId}` : Prisma.empty}
+ ${after ? Prisma.sql`AND (name,language,id)>(${after[0]},${after[1]},${after[2]})` : Prisma.empty}
+ ${templateSearch(filters.search)}
+ ${filters.statuses ? Prisma.sql`AND status IN (${Prisma.join(filters.statuses)})` : Prisma.empty}
+ ${filters.language ? Prisma.sql`AND language=${filters.language}` : Prisma.empty}
+ ${filters.category ? Prisma.sql`AND category=${filters.category}` : Prisma.empty}
+ ORDER BY name,language,id LIMIT ${limit}`;
       return rows.map((row) => this.toEntity(row));
     } catch (error) {
       throw mapPrismaError(error);
@@ -215,7 +283,12 @@ export class PrismaMessageTemplatesRepository implements IMessageTemplatesReposi
     accountId: string,
     since: Date,
     deviceId: string | null,
+    templateIds?: string[],
   ): Promise<Map<string, number>> {
+    if (templateIds?.length === 0) return new Map();
+    const ofTemplates = templateIds
+      ? Prisma.sql`AND template_id IN (${Prisma.join(templateIds)})`
+      : Prisma.empty;
     const ofDevice = deviceId
       ? Prisma.sql`AND device_id = ${deviceId}`
       : Prisma.empty;
@@ -230,7 +303,7 @@ export class PrismaMessageTemplatesRepository implements IMessageTemplatesReposi
           AND template_id IS NOT NULL
           AND created_at >= ${since}
           AND status IS DISTINCT FROM 'FAILED'
-          ${ofDevice}
+          ${ofDevice} ${ofTemplates}
         GROUP BY template_id`;
       return new Map(rows.map((row) => [row.template_id, row.sends]));
     } catch (error) {

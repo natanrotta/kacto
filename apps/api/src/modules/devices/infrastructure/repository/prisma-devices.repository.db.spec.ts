@@ -36,6 +36,56 @@ describe.skipIf(noTestDatabase)("PrismaDevicesRepository (Postgres)", () => {
   });
   afterEach(() => Promise.all([device.remove(), official.remove()]));
 
+  it("seeks through equal creation dates after filtering account, channels and IDs", async () => {
+    const added = await sut.create({
+      accountId: device.accountId,
+      name: "Second",
+      webhookSecret: "secret",
+      syncHistory: false,
+    });
+    const at = new Date("2024-04-12T01:02:03Z");
+    await prisma.device.updateMany({
+      where: { account_id: device.accountId },
+      data: { created_at: at },
+    });
+    const [first, last] = [device.deviceId, added.id].sort();
+    expect(
+      (
+        await sut.page(device.accountId, {
+          take: 1,
+          search: "secOND",
+          online: false,
+        })
+      ).map((row) => row.id),
+    ).toEqual([added.id]);
+    expect(
+      await sut.page(device.accountId, {
+        take: 1,
+        search: "secOND",
+        online: true,
+      }),
+    ).toEqual([]);
+    expect(
+      await sut.page(official.accountId, { take: 1, search: "secOND" }),
+    ).toEqual([]);
+    const page = await sut.page(device.accountId, {
+      take: 1,
+      ids: [last!, official.deviceId],
+    });
+    expect(page.map((d) => d.id)).toEqual([last]);
+    expect(
+      await sut.page(device.accountId, {
+        take: 1,
+        types: ["WHATSAPP_OFFICIAL"],
+      }),
+    ).toEqual([]);
+    expect(
+      (
+        await sut.page(device.accountId, { take: 1, after: { at, id: first! } })
+      ).map((d) => d.id),
+    ).toEqual([last]);
+  });
+
   it("creates an unofficial device that the connector can see", async () => {
     const created = await sut.create({
       accountId: device.accountId,
@@ -124,7 +174,7 @@ describe.skipIf(noTestDatabase)("PrismaDevicesRepository (Postgres)", () => {
       for (const same of [
         await sut.findAny(official.accountId, official.deviceId),
         await sut.findByIdInternal(official.deviceId),
-        (await sut.list(official.accountId))[0],
+        (await sut.page(official.accountId, { take: 1 }))[0],
       ]) {
         expect(same).toEqual(found);
       }

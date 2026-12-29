@@ -192,12 +192,20 @@ describe("OfficialController", () => {
 
   it("listTemplates", async () => {
     const { req, res, response } = setup();
+    execute.mockResolvedValueOnce({
+      items: [],
+      meta: { nextCursor: null },
+      sync: null,
+    });
     await controller.listTemplates(req, response);
 
     expect(container.resolve).toHaveBeenCalledWith(ListTemplatesUseCase);
-    expect(execute).toHaveBeenCalledWith("account-1", "device-1");
+    expect(execute).toHaveBeenCalledWith("account-1", "device-1", {});
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ ok: true, data });
+    expect(res.json).toHaveBeenCalledWith({
+      ok: true,
+      data: { templates: [], sync: null },
+    });
   });
 
   describe("listAccountTemplates", () => {
@@ -230,7 +238,7 @@ describe("OfficialController", () => {
         SyncAccountTemplatesUseCase,
       );
       expect(execute).toHaveBeenCalledWith("account-1", deviceId);
-      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.status).toHaveBeenCalledWith(202);
       expect(res.json).toHaveBeenCalledWith({ ok: true, data });
     });
   });

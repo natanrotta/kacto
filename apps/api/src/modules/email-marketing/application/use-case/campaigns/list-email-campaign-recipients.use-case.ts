@@ -2,12 +2,13 @@ import { inject, injectable } from "tsyringe";
 import type { EmailRecipientPageDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListEmailRecipientsQuery } from "@modules/email-marketing/application/dto/email-campaign.dto";
-import { loadCampaign } from "@modules/email-marketing/application/service/campaign-lookup.service";
+import { emailCampaignNotFound } from "../../service/email-errors";
+import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import type { IEmailAudience } from "@modules/email-marketing/domain/provider/email-audience.interface";
 import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";
 
 /** A page of a campaign's recipients (keyset by id), filtered by status,
- *  engagement and a search on the e-mail or the contact's name, with each
+ *  event and a search on the e-mail or the contact's name, with each
  *  contact's name now; a deleted contact has none. */
 @injectable()
 export class ListEmailCampaignRecipientsUseCase {
@@ -21,20 +22,36 @@ export class ListEmailCampaignRecipientsUseCase {
   async execute(
     accountId: string,
     campaignId: string,
-    query: ListEmailRecipientsQuery,
+    query: ListEmailRecipientsQuery & { scoped?: boolean },
   ): Promise<EmailRecipientPageDTO> {
-    await loadCampaign(this.campaigns, accountId, campaignId);
+    const position = query.scoped
+      ? scopedCursor(
+          cursorScope(
+            "campaign-recipients",
+            accountId,
+            campaignId,
+            query.status,
+            query.event,
+            query.search,
+          ),
+        )
+      : undefined;
+    const after =
+      position && query.cursor ? position.decode(query.cursor) : query.cursor;
+    if (!(await this.campaigns.exists(accountId, campaignId)))
+      throw emailCampaignNotFound();
     const { recipients, next } = await this.campaigns.listRecipients(
       accountId,
       campaignId,
       {
         status: query.status,
-        engaged: query.engaged,
+        event: query.event,
         search: query.search,
-        after: query.cursor,
+        after,
         limit: query.limit,
       },
     );
+    if (!recipients.length) return { recipients: [], nextCursor: null };
     const contactIds = recipients.map((recipient) => recipient.contactId);
     const names = new Map(
       (
@@ -45,7 +62,7 @@ export class ListEmailCampaignRecipientsUseCase {
       recipients: recipients.map((recipient) =>
         recipient.toDTO(names.get(recipient.contactId) ?? null),
       ),
-      nextCursor: next,
+      nextCursor: next && position ? position.encode(next) : next,
     };
   }
 }

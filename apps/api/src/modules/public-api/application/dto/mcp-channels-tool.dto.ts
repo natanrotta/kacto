@@ -6,7 +6,10 @@ import {
   ListEmailCampaignsQuerySchema,
   ListEmailRecipientsQuerySchema,
 } from "@modules/email-marketing/application/dto/email-campaign.dto";
-import { CreateEmailTemplateDTOSchema } from "@modules/email-marketing/application/dto/email-template.dto";
+import {
+  CreateEmailTemplateDTOSchema,
+  EmailTemplateChangesSchema,
+} from "@modules/email-marketing/application/dto/email-template.dto";
 import {
   ListAccountTemplatesQuerySchema,
   SyncAccountTemplatesDTOSchema,
@@ -59,14 +62,13 @@ export const EmailTemplatesCreateArgsSchema = CreateEmailTemplateDTOSchema;
 
 export const EmailTemplateArgsSchema = z.object({ templateId: id }).strict();
 
-export const EmailTemplatesUpdateArgsSchema =
-  CreateEmailTemplateDTOSchema.partial()
-    .extend({ templateId: id })
-    .refine(
-      ({ templateId: _templateId, ...changes }) =>
-        Object.values(changes).some((value) => value !== undefined),
-      { message: "Nothing to change" },
-    );
+export const EmailTemplatesUpdateArgsSchema = EmailTemplateChangesSchema.extend(
+  { templateId: id },
+).refine(
+  ({ templateId: _templateId, ...changes }) =>
+    Object.values(changes).some((value) => value !== undefined),
+  { message: "Nothing to change" },
+);
 
 // ── Devices and WhatsApp templates ────────────────────────────────────────
 
@@ -74,7 +76,11 @@ export const DeviceArgsSchema = z.object({ deviceId: id }).strict();
 
 export const TemplatesSyncArgsSchema = SyncAccountTemplatesDTOSchema;
 
-export const TemplatesListArgsSchema = ListAccountTemplatesQuerySchema;
+export const TemplatesListArgsSchema = ListAccountTemplatesQuerySchema.pick({
+  deviceId: true,
+  limit: true,
+  cursor: true,
+});
 
 /**
  * The dashboard's webhook settings without the receivers' secrets: what an

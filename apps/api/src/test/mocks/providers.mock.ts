@@ -64,8 +64,6 @@ export function mockStorageProvider(): MockOf<IStorageProvider> {
     stat: vi.fn(),
     deletePrefix: vi.fn(),
     getSignedUrl: vi.fn(),
-    getBuffer: vi.fn(),
-    getPresignedPutUrl: vi.fn(),
     getDownloadStream: vi.fn(),
   };
 }
@@ -138,8 +136,12 @@ export function mockAppConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     FIRST_CONTACTS_PER_DAY: 5,
     DISCONNECT_DEBOUNCE_MS: 30000,
     WEBHOOK_TIMEOUT_MS: 5000,
-    WEBHOOK_MAX_ATTEMPTS: 4,
+    WEBHOOK_MAX_ATTEMPTS: 3,
     WEBHOOK_RETRY_BASE_DELAY_MS: 1000,
+    AGENT_QUEUE_QUIET_MS: 15000,
+    AGENT_QUEUE_MAX_WAIT_MS: 60000,
+    AGENT_QUEUE_PARALLEL: 5,
+    AGENT_QUEUE_BRAKE_PER_HOUR: 10,
     WHATSAPP_OFFICIAL_ENABLED: false,
     INSTAGRAM_ENABLED: true,
     META_GRAPH_API_VERSION: "v27.0",

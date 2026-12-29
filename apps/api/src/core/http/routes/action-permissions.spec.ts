@@ -27,9 +27,15 @@ it.each([
   ["POST", "/email-marketing/campaigns/a/resume", "EMAIL_MARKETING"],
   ["POST", "/email-marketing/campaigns/a/schedule", "EMAIL_MARKETING"],
   ["POST", "/ai/actions/a/approve", "AI_ACTIONS"],
+  ["POST", "/ai/actions/a/confirm", "AI_ACTIONS"],
+  ["POST", "/ai/actions/a/retry", "AI_ACTIONS"],
   ["PATCH", "/ai/agents/a", "AI_ACTIONS"],
+  ["GET", "/ai/agents/a/works", "AI_ACTIONS"],
+  ["POST", "/ai/agents/a/works/w/resend", "AI_ACTIONS"],
   ["POST", "/ai/notifications/phone/code", "AI_ACTIONS"],
   ["POST", "/official/templates/sync", "TEMPLATES"],
+  ["GET", "/pipeline/webhooks/assignees", "PIPELINE_WEBHOOKS"],
+  ["PUT", "/pipeline/webhooks/a/assignee", "PIPELINE_WEBHOOKS"],
 ])("requires an administrator for %s %s", async (method, url, key) => {
   expect(await check(method, url, [key, "CONTACTS"])).toBeInstanceOf(
     ForbiddenError,
@@ -42,7 +48,13 @@ it.each([
 
 it("separates audience access from stopping a campaign", async () => {
   const path = "/email-marketing/campaigns";
-  for (const suffix of ["/audience", "/a/start", "/a/resume", "/a/schedule"]) {
+  for (const suffix of [
+    "/options",
+    "/audience",
+    "/a/start",
+    "/a/resume",
+    "/a/schedule",
+  ]) {
     expect(
       await check("POST", path + suffix, ["EMAIL_MARKETING"], "ADMIN"),
     ).toBeInstanceOf(ForbiddenError);

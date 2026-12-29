@@ -1,4 +1,7 @@
+import { timeZone } from "@shared/dto/time-zone";
+import { DEVICE_TYPES } from "@pingo/shared-types";
 import { z } from "zod";
+import { assigneeField } from "./mcp-tool.dto";
 
 // The arguments of the MCP tools that report. A period is two ISO 8601
 // instants with their offset: `from` counts, `to` does not.
@@ -16,6 +19,7 @@ const id = z.string().uuid();
 const instant = z
   .string()
   .datetime({ offset: true })
+  .refine((value) => Number.isFinite(Date.parse(value)), "Invalid ISO instant")
   .transform((value) => new Date(value));
 
 interface Period {
@@ -44,25 +48,27 @@ const period =
     }
   };
 
-const isTimeZone = (value: string): boolean => {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** An IANA name, as Postgres and `Intl` know it. */
-const timeZone = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .refine(isTimeZone, "Not an IANA time zone (for example America/Sao_Paulo)");
-
 export const ReportsResponseTimeArgsSchema = z
-  .object({ from: instant, to: instant, deviceId: id.optional() })
+  .object({
+    cursor: z.string().min(1).max(1000).optional(),
+    from: instant,
+    to: instant,
+    deviceId: id.optional(),
+    channel: z.enum(DEVICE_TYPES).optional(),
+    assignee: z
+      .union([
+        assigneeField,
+        z.object({ userId: id }).strict(),
+        z.literal("agent"),
+      ])
+      .optional(),
+    compare: z
+      .object({ from: instant, to: instant })
+      .strict()
+      .superRefine(period(MAX_MESSAGES_REPORT_DAYS))
+      .optional(),
+    targetSeconds: z.number().int().min(1).max(604800).optional(),
+  })
   .strict()
   .superRefine(period(MAX_MESSAGES_REPORT_DAYS));
 
@@ -72,24 +78,54 @@ export const ReportsUnansweredArgsSchema = z
     from: instant.optional(),
     to: instant.optional(),
     deviceId: id.optional(),
+    assignee: assigneeField.optional(),
     includeGroups: z.boolean().default(false),
     limit: z.number().int().min(1).max(MAX_UNANSWERED_CHATS).default(20),
   })
   .strict()
   .superRefine(period(Number.POSITIVE_INFINITY));
 
+export const ReportsConversionArgsSchema = z
+  .object({
+    from: instant,
+    to: instant,
+    pipelineId: id.optional(),
+    groupBy: z.enum(["source", "contactTag", "dealTag"]).default("source"),
+    limit: z.number().int().min(1).max(100).default(30),
+    cursor: z
+      .string()
+      .regex(/^[a-f0-9]{20}_[a-zA-Z0-9_-]{1,64}$/)
+      .optional(),
+  })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+export const ReportsStageTimeArgsSchema = z
+  .object({ from: instant, to: instant, pipelineId: id })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+
 export const ReportsPipelineArgsSchema = z
   .object({ from: instant, to: instant, pipelineId: id.optional() })
   .strict()
   .superRefine(period(MAX_REPORT_DAYS));
 
-export const ReportsEmailCampaignsArgsSchema = z
+export const ReportsAgentWorkArgsSchema = z
   .object({ from: instant, to: instant })
+  .strict()
+  .superRefine(period(MAX_REPORT_DAYS));
+
+export const ReportsEmailCampaignsArgsSchema = z
+  .object({
+    from: instant,
+    to: instant,
+    cursor: z.string().min(1).max(128).optional(),
+  })
   .strict()
   .superRefine(period(MAX_REPORT_DAYS));
 
 export const DevicesStatsArgsSchema = z
   .object({
+    cursor: z.string().min(1).max(1000).optional(),
     from: instant,
     to: instant,
     timeZone: timeZone.default("UTC"),

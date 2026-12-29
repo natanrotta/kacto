@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
 import { isDeletedChatRefusal } from "@core/database/chat-contact";
-import { openWhatsAppChat } from "@core/database/open-whatsapp-chat";
+import { openWhatsAppChat } from "./open-whatsapp-chat";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { inTransaction } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

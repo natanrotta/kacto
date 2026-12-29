@@ -92,6 +92,7 @@ describe("DeleteOfficialDeviceUseCase", () => {
     await execute();
     expect(accounts.findAccountCredentialsInternal).toHaveBeenCalledWith(
       "official-2",
+      "resubscribe",
     );
     expect(meta.calls.map(({ method }) => method)).toEqual([
       "unsubscribe",
@@ -161,7 +162,7 @@ describe("DeleteOfficialDeviceUseCase", () => {
 
   it("is deleted even when its files cannot be", async () => {
     const { execute, storage } = setup();
-    storage.deletePrefix.mockRejectedValue(new Error("s3 down"));
+    storage.deletePrefix.mockRejectedValue(new Error("R2 down"));
     await expect(execute()).resolves.toBeUndefined();
   });
 });

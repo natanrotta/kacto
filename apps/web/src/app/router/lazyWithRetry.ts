@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { isChunkLoadError } from "@/shared/utils/chunkError";
-import { reloadForStaleChunk } from "@/shared/utils/chunkReload";
+import { isChunkLoadError } from "@/core/errors/chunkError";
+import { reloadForStaleChunk } from "@/app/router/chunkReload";
 
 /**
  * Drop-in replacement for `React.lazy` that survives a stale chunk.

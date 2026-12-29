@@ -24,7 +24,6 @@ vi.mock("@core/config", () => ({
     REDIS_HOST: "localhost",
     REDIS_PORT: 6379,
     REDIS_DB: 0,
-    AWS_REGION: "us-east-1",
     COOKIE_DOMAIN: undefined,
   },
 }));
@@ -83,9 +82,7 @@ describe("AuthController", () => {
   it("signIn starts a challenge without session cookies", async () => {
     const { req, res, status, json } = mockReqRes();
     const challenge = { challengeId: "challenge" };
-    vi.mocked(container.resolve)
-      .mockReturnValueOnce({ execute: mockExecute } as never)
-      .mockReturnValueOnce({ send: async () => challenge } as never);
+    mockExecute.mockResolvedValueOnce(challenge);
     await sut.signIn(req, res);
     expect(status).toHaveBeenCalledWith(202);
     expect(json).toHaveBeenCalledWith({ ok: true, data: challenge });

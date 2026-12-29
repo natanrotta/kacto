@@ -1,4 +1,7 @@
+import { AssigneeQuerySchema } from "@shared/dto/common.dto";
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
+import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
 import {
   asyncHandler,
@@ -15,11 +18,14 @@ import {
 } from "@modules/pipeline/application/dto/pipeline.dto";
 import { SavePipelineStagesDTOSchema } from "@modules/pipeline/application/dto/pipeline-stages.dto";
 import {
+  BulkDealsDTOSchema,
   CreateDealDTOSchema,
+  CreateDealNoteDTOSchema,
   ContactDealsQuery,
   DealFilterDTOSchema,
   ImportDealsDTOSchema,
   ListDealsDTOSchema,
+  LegacyListDealsSchema,
   MoveDealDTOSchema,
   SetDealAssigneeDTOSchema,
   SetDealTagsDTOSchema,
@@ -30,9 +36,14 @@ import { CreateLostReasonDTOSchema } from "@modules/pipeline/application/dto/los
 import {
   SavePipelineWebhookDTOSchema,
   SetPipelineWebhookActiveDTOSchema,
+  SetPipelineWebhookAssigneeDTOSchema,
   TestPipelineWebhookDTOSchema,
 } from "@modules/pipeline/application/dto/pipeline-webhook.dto";
-import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
+import {
+  PickerPageQuerySchema,
+  LegacyPickerPageSchema,
+  UuidParamSchema,
+} from "@shared/dto/common.dto";
 import { DealsController } from "../controller/deals.controller";
 import { LostReasonsController } from "../controller/lost-reasons.controller";
 import { PipelineGroupsController } from "../controller/pipeline-groups.controller";
@@ -48,7 +59,11 @@ const webhooks = container.resolve(PipelineWebhooksController);
 
 pipelineRoutes.use(authMiddleware());
 
-pipelineRoutes.get("/groups", asyncHandler(groups.list.bind(groups)));
+pipelineRoutes.get(
+  "/groups",
+  validateRequest({ query: PickerPageQuerySchema }),
+  asyncHandler(groups.list.bind(groups)),
+);
 pipelineRoutes.post(
   "/groups",
   validateRequest({ body: CreatePipelineGroupDTOSchema }),
@@ -101,11 +116,21 @@ pipelineRoutes.delete(
 pipelineRoutes.post(
   "/pipelines/:id/board",
   validateRequest({ params: UuidParamSchema, body: DealFilterDTOSchema }),
+  requireFieldAccess,
   asyncHandler(deals.board.bind(deals)),
 );
 pipelineRoutes.post(
+  "/pipelines/:id/deals/bulk",
+  validateRequest({ params: UuidParamSchema, body: BulkDealsDTOSchema }),
+  asyncHandler(deals.bulk.bind(deals)),
+);
+pipelineRoutes.post(
   "/pipelines/:id/deals/list",
-  validateRequest({ params: UuidParamSchema, body: ListDealsDTOSchema }),
+  validatePageRequest(
+    { params: UuidParamSchema, body: ListDealsDTOSchema },
+    { body: LegacyListDealsSchema },
+  ),
+  requireFieldAccess,
   asyncHandler(deals.list.bind(deals)),
 );
 pipelineRoutes.post(
@@ -147,6 +172,19 @@ pipelineRoutes.patch(
   }),
   asyncHandler(webhooks.setActive.bind(webhooks)),
 );
+pipelineRoutes.get(
+  "/webhooks/assignees",
+  validateRequest({ query: AssigneeQuerySchema }),
+  asyncHandler(webhooks.listAssignees.bind(webhooks)),
+);
+pipelineRoutes.put(
+  "/webhooks/:id/assignee",
+  validateRequest({
+    params: UuidParamSchema,
+    body: SetPipelineWebhookAssigneeDTOSchema,
+  }),
+  asyncHandler(webhooks.setAssignee.bind(webhooks)),
+);
 pipelineRoutes.post(
   "/webhooks/:id/test",
   validateRequest({
@@ -162,7 +200,10 @@ pipelineRoutes.delete(
 );
 pipelineRoutes.get(
   "/lost-reasons",
-  validateRequest({ query: PickerPageQuerySchema }),
+  validatePageRequest(
+    { query: PickerPageQuerySchema },
+    { query: LegacyPickerPageSchema },
+  ),
   asyncHandler(lostReasons.list.bind(lostReasons)),
 );
 pipelineRoutes.post(
@@ -209,6 +250,11 @@ pipelineRoutes.get(
   "/deals/:id/history",
   validateRequest({ params: UuidParamSchema }),
   asyncHandler(deals.history.bind(deals)),
+);
+pipelineRoutes.post(
+  "/deals/:id/notes",
+  validateRequest({ params: UuidParamSchema, body: CreateDealNoteDTOSchema }),
+  asyncHandler(deals.addNote.bind(deals)),
 );
 pipelineRoutes.delete(
   "/deals/:id",

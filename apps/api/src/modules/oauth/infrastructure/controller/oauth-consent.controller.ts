@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -30,10 +31,10 @@ export class OAuthConsentController {
   }
 
   async listGrants(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListGrantsUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    const useCase = container.resolve(ListGrantsUseCase);
+    return cursorList(req, res, (query) =>
+      useCase.execute(req.auth.accountId, query),
+    );
   }
 
   async revokeGrant(req: Request, res: Response): Promise<Response> {

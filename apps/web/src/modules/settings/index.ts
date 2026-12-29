@@ -1,1 +1,2 @@
-export { SettingsPage } from "@/modules/settings/presentation/pages/SettingsPage";
+export { SettingsPage } from "@/modules/settings/pages/SettingsPage";
+export { UserAvatarGalleryModal } from "./components/UserAvatarGalleryModal";

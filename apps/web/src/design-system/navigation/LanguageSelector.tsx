@@ -1,0 +1,41 @@
+import { Flex, Text } from "@chakra-ui/react";
+
+import {
+  segmentedItem,
+  segmentedTrack,
+} from "@/design-system/forms/segmented";
+
+export function LanguageSelector({language,languages,changeLanguage}:{language:string;languages:readonly {label:string;value:string;code:string;flag:string}[];changeLanguage:(language:string)=>Promise<void>}) {
+
+  return (
+    <Flex align="center" {...segmentedTrack}>
+      {languages.map((lang) => {
+        const isActive = language === lang.value;
+        return (
+          <Flex
+            key={lang.value}
+            as="button"
+            aria-label={lang.label}
+            aria-pressed={isActive}
+            data-cy={`language-option-${lang.value}`}
+            align="center"
+            justify="center"
+            gap={1.5}
+            {...segmentedItem(isActive)}
+            onClick={() => void changeLanguage(lang.value)}
+          >
+            <Text
+              as="span"
+              fontSize="sm"
+              lineHeight="1"
+              opacity={isActive ? 1 : 0.75}
+            >
+              {lang.flag}
+            </Text>
+            {lang.code}
+          </Flex>
+        );
+      })}
+    </Flex>
+  );
+}

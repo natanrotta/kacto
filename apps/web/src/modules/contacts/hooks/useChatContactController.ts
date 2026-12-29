@@ -1,0 +1,38 @@
+import { type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
+import { useContactQuery } from "@/modules/contacts/application/queries/useContacts";
+import { useTagsQuery } from "@/modules/contacts/application/queries/useTags";
+
+export interface ChatContactProps {
+  /** The contact the chat is with; `null` for a group, or a person not
+   *  linked to one yet. */
+  contactId: string | null;
+  isOpen: boolean;
+  onClose: () => void;
+  /** The chat's own tab ("Conversa"): its channel, device and window. */
+  conversation: ReactNode;
+  /** The tab's label. */
+  conversationLabel: string;
+}
+export function useChatContactController({
+  contactId,
+  isOpen,
+  onClose,
+  conversation,
+  conversationLabel,
+}: ChatContactProps) {
+  const { t } = useTranslation("contacts");
+  const contactQuery = useContactQuery(contactId, isOpen);
+  const tagsQuery = useTagsQuery(isOpen && contactId !== null);
+  const contact = contactQuery.data;
+  return {
+    isOpen,
+    onClose,
+    conversation,
+    conversationLabel,
+    t,
+    tagsQuery,
+    contact,
+  };
+}

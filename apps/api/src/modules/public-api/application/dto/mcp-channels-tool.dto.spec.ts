@@ -28,7 +28,13 @@ describe("MCP e-mail and channels tool arguments", () => {
       templateId: id,
       audience: { kind: "contacts", contactIds: [id] },
     });
-    for (const extra of [{ action: "start" }, { scheduledAt: "2027-01-01" }]) {
+    for (const extra of [
+      { action: "start" },
+      { scheduledAt: "2027-01-01" },
+      // Who the replies go to is the user's to choose.
+      { fromName: "Bia" },
+      { replyTo: "x@x.com" },
+    ]) {
       expect(
         EmailCampaignsCreateArgsSchema.safeParse({ ...draft, ...extra })
           .success,
@@ -86,25 +92,39 @@ describe("MCP e-mail and channels tool arguments", () => {
     expect(
       EmailCampaignsGetArgsSchema.parse({
         campaignId: id,
-        recipients: { engaged: "opened" },
+        recipients: { event: "OPENED" },
       }).recipients,
-    ).toEqual({ engaged: "opened", limit: 50 });
+    ).toEqual({ event: "OPENED", limit: 50 });
     expect(
       EmailCampaignsGetArgsSchema.safeParse({
         campaignId: id,
         recipients: { limit: 101 },
       }).success,
     ).toBe(false);
+    expect(TemplatesListArgsSchema.safeParse({ limit: 21 }).success).toBe(
+      false,
+    );
     for (const schema of [TemplatesListArgsSchema, TemplatesSyncArgsSchema]) {
-      expect(schema.parse({})).toEqual({});
-      expect(schema.parse({ deviceId: id })).toEqual({ deviceId: id });
+      const defaults = schema === TemplatesListArgsSchema ? { limit: 20 } : {};
+      expect(schema.parse({})).toEqual(defaults);
+      expect(schema.parse({ deviceId: id })).toEqual({
+        ...defaults,
+        deviceId: id,
+      });
       expect(schema.safeParse({ deviceId: "1" }).success).toBe(false);
     }
   });
 
   it("a template takes a one-line subject, and an update needs a change", () => {
     const template = { name: "Convite", subject: "Oi", html: "<p>Oi</p>" };
-    expect(EmailTemplatesCreateArgsSchema.parse(template)).toEqual(template);
+    expect(EmailTemplatesCreateArgsSchema.parse(template)).toEqual({
+      ...template,
+      format: "HTML",
+      text: null,
+    });
+    expect(
+      EmailTemplatesUpdateArgsSchema.parse({ templateId: id, text: "Oi" }),
+    ).toEqual({ templateId: id, text: "Oi" });
     expect(
       EmailTemplatesCreateArgsSchema.safeParse({
         ...template,

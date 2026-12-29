@@ -6,12 +6,11 @@ vi.mock("../config", () => ({
   env: { LOG_LEVEL: "info", NODE_ENV: "test" },
 }));
 
-import {
-  keepBodyOutOfLogs,
-  loggableBody,
-  redactPaths,
-  pathOnly,
-} from "./logger";
+import { loggerOptions, createHttpLogger, redactPaths } from "./logger";
+import express from "express";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import { pathOnly } from "./path-only";
 
 describe("logger redact paths", () => {
   it("mirrors every sensitive path under both req.* and request.*", () => {
@@ -55,12 +54,15 @@ describe("logger redact paths", () => {
       'request.headers["svix-signature"]',
       "request.body.signing_secret",
       "request.body.signingSecret",
+      // How an ADMIN wants an agent to work.
+      "req.body.instructions",
+      "request.body.instructions",
     ]) {
       expect(redactPaths).toContain(path);
     }
   });
 
-  it.each(DEVICE_WEBHOOK_HOOKS)("redacts the URL of %s", (hook) => {
+  it.each([...DEVICE_WEBHOOK_HOOKS, "url"])("redacts the URL of %s", (hook) => {
     expect(redactPaths).toContain(`req.body.${hook}`);
     expect(redactPaths).toContain(`request.body.${hook}`);
   });
@@ -110,6 +112,15 @@ describe("e-mail marketing bodies", () => {
     sink.warn({ request: { method: "PUT", url: "/x", headers: {}, body } });
     return line;
   };
+
+  it("never logs the answers of custom fields, nor their default values", () => {
+    const line = logRejected({
+      customFields: { templateIds: [], values: { f1: "111.222.333-44" } },
+      values: { f1: "555.666.777-88" },
+      fields: [{ label: "CPF", defaultValue: "999.000.111-22" }],
+    });
+    expect(line).not.toMatch(/111\.222|555\.666|999\.000/);
+  });
 
   it("never logs the MillionSend key or the sender of a refused connection", () => {
     const line = logRejected({
@@ -169,10 +180,6 @@ describe("pathOnly", () => {
     expect(pathOnly("/health")).toBe("/health");
   });
 
-  it("handles undefined", () => {
-    expect(pathOnly(undefined)).toBeUndefined();
-  });
-
   it("never logs the token of an unsubscribe link", () => {
     expect(pathOnly("/api/email/unsubscribe/v1.r-1.c2lnbmF0dXJl")).toBe(
       "/api/email/unsubscribe/[REDACTED]",
@@ -180,30 +187,77 @@ describe("pathOnly", () => {
   });
 });
 
-describe("loggableBody", () => {
-  it("logs only the size of a raw body, never its bytes", () => {
-    const raw = Buffer.from('{"from":"5511999990000","text":"segredo"}');
-    const logged = loggableBody(raw);
-    expect(logged).toEqual({ bytes: raw.length });
-    expect(JSON.stringify(logged)).not.toContain("segredo");
-  });
+describe("HTTP log isolation", () => {
+  it.each([200, 422, 500])(
+    "keeps only registered paths and metadata for %s",
+    async (status) => {
+      let logs = "";
+      const sink = pino(
+        { ...loggerOptions, level: "info" },
+        {
+          write: (line: string) => {
+            logs += line;
+          },
+        },
+      );
+      const app = express();
+      app.use(createHttpLogger(sink), express.json());
+      app.post("/contacts/:id", (_req, res) => res.sendStatus(status));
+      const server = app.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      try {
+        const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+        await fetch(base + "/contacts/PRIVATE_PATH?secret=PRIVATE_QUERY", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-extra": "PRIVATE_HEADER",
+          },
+          body: JSON.stringify({
+            name: "PRIVATE_NAME",
+            contacts: [{ email: "PRIVATE_EMAIL" }],
+          }),
+        });
+        await fetch(base + "/PRIVATE_UNKNOWN");
+        expect(logs).toContain("/contacts/:id");
+        expect(logs).toContain("[unmatched]");
+        expect(logs).not.toContain("PRIVATE");
+      } finally {
+        server.close();
+      }
+    },
+  );
+});
 
-  it("leaves a parsed body to the redact paths", () => {
-    const body = { name: "Loja" };
-    expect(loggableBody(body)).toBe(body);
-    expect(loggableBody(undefined)).toBeUndefined();
+it("preserves bounded operation and job metrics, omitting free text", () => {
+  let line = "";
+  const sink = pino(loggerOptions, {
+    write: (s: string) => {
+      line = s;
+    },
   });
-
-  it("logs nothing of a body marked private (a webhook's JSON of any shape)", () => {
-    const req = {};
-    const body = { lead: { telefone: "5548991023381" } };
-    expect(loggableBody(body, req)).toBe(body);
-    keepBodyOutOfLogs(req);
-    expect(loggableBody(body, req)).toBe("[REDACTED]");
-    expect(loggableBody(body, {})).toBe(body);
-  });
-
-  it("redacts the JSON a webhook's owner simulates", () => {
-    expect(redactPaths).toContain("request.body.payload");
-  });
+  const metrics = {
+    surface: "dashboard",
+    resource: "contacts",
+    template: "/contacts/:id",
+    outcome: "finished",
+    status: 200,
+    delayMs: 20,
+    ageMs: 40,
+    sqlCalls: 4,
+    responseBytes: 125,
+    activeAtStart: 1,
+    capacity: 3,
+  };
+  sink.info(
+    {
+      ...metrics,
+      headers: { custom: "private" },
+      payload: "private",
+      phone: 12345,
+    },
+    "http operation",
+  );
+  expect(JSON.parse(line)).toMatchObject(metrics);
+  expect(line).not.toMatch(/private|phone/);
 });

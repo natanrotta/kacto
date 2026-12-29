@@ -1,12 +1,18 @@
+import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
+import { fieldFilterSchema } from "@shared/dto/field-filter.dto";
 import {
+  HISTORY_EVENT_KINDS,
   AVATAR_REFS,
   CONTACT_BULK_ACTIONS,
   CONTACT_EMAIL_FILTERS,
   MAX_CONTACT_CAMPAIGN_FILTERS,
   MAX_CONTACTS_PER_BATCH,
+  MAX_BULK_SELECTION,
   TAG_MATCHES,
 } from "@pingo/shared-types";
+import { HISTORY_MAX_LIMIT } from "@modules/activity/domain/value-object/history-limit";
+import { NewRecordCustomFieldsDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 
@@ -44,10 +50,12 @@ export const ContactCampaignFilterSchema = z
   .object({
     participated: campaignIdsField.optional(),
     notParticipated: campaignIdsField.optional(),
+    opened: campaignIdsField.optional(),
+    clicked: campaignIdsField.optional(),
   })
   .strict();
 
-export const ListContactsDTOSchema = z
+export const PublicListContactsDTOSchema = z
   .object({
     search: z.string().trim().max(100).optional(),
     // Repeated ids would never match "all", which counts them.
@@ -68,6 +76,15 @@ export const ListContactsDTOSchema = z
   })
   .strict();
 
+// Cross-module field access is checked on the authenticated dashboard routes.
+export const ListContactsDTOSchema = PublicListContactsDTOSchema.extend({
+  limit: CursorLimitSchema,
+  fields: fieldFilterSchema.optional(),
+});
+
+export const LegacyListContactsSchema = ListContactsDTOSchema.extend({
+  limit: PublicListContactsDTOSchema.shape.limit,
+});
 export type ListContactsDTO = z.infer<typeof ListContactsDTOSchema>;
 
 export const CreateContactDTOSchema = z
@@ -76,6 +93,7 @@ export const CreateContactDTOSchema = z
     email: emailField.optional(),
     phone: phoneField.optional(),
     tagIds: tagIdsField.optional(),
+    customFields: NewRecordCustomFieldsDTOSchema.optional(),
   })
   .strict();
 
@@ -93,12 +111,21 @@ export const UpdateContactDTOSchema = z
 
 export type UpdateContactDTO = z.infer<typeof UpdateContactDTOSchema>;
 
+export const ContactHistoryQuerySchema = z
+  .object({
+    kind: z.enum(HISTORY_EVENT_KINDS).optional(),
+    limit: z.coerce.number().int().min(1).max(HISTORY_MAX_LIMIT).optional(),
+  })
+  .strict();
+
+export type ContactHistoryQuery = z.infer<typeof ContactHistoryQuerySchema>;
+
 export const BulkContactsDTOSchema = z
   .object({
     contactIds: z
       .array(z.string().uuid())
       .min(1)
-      .max(MAX_CONTACTS_PER_BATCH)
+      .max(MAX_BULK_SELECTION)
       .transform(unique),
     action: z.enum(CONTACT_BULK_ACTIONS),
     tagId: z.string().uuid().optional(),

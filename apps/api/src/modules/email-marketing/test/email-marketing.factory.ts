@@ -51,12 +51,14 @@ export const makeEmailTemplate = (
     accountId: "account-1",
     name: "Convite",
     subject: "Oi, tudo bem?",
+    format: "HTML",
+    text: null,
     html: '<p>Oi</p><a href="https://cuidda.digital/agenda">Agendar</a>',
     campaignCount: 0,
     createdAt: new Date("2026-01-01T12:00:00Z"),
     updatedAt: new Date("2026-01-02T12:00:00Z"),
     ...overrides,
-  });
+  } as EmailTemplateProps);
 
 /** A key whose own domain sends, and whose shared one only replies. */
 export const makeProviderAccount = (
@@ -82,9 +84,14 @@ export const makeEmailCampaign = (
     templateId: "template-1",
     templateName: "Convite",
     templateDeleted: false,
+    format: "HTML",
+    fromName: null,
+    replyTo: null,
     copy: {
       subject: "Oi, tudo bem?",
+      format: "HTML",
       html: "<p>Oi</p>",
+      text: null,
     },
     status: "SENDING",
     pausedReason: null,

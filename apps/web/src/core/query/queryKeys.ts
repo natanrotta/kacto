@@ -1,4 +1,24 @@
+import type {
+  FieldFilterDTO,
+  HomeFilters,
+  InboxQueryDTO,
+} from "@pingo/shared-types";
+
 export const queryKeys = {
+  home: {
+    all: ["home"] as const,
+    overview: (
+      account: string,
+      features: readonly string[] | undefined,
+      zone: string,
+      filters: HomeFilters,
+    ) => [...queryKeys.home.all, account, features, zone, filters] as const,
+  },
+  knowledge: {
+    all: ["knowledge"] as const,
+    list: (account: string) =>
+      [...queryKeys.knowledge.all, "list", account] as const,
+  },
   devices: {
     all: ["devices"] as const,
     list: () => [...queryKeys.devices.all, "list"] as const,
@@ -26,6 +46,14 @@ export const queryKeys = {
     /** The comments and mentions of the messages on screen. */
     interactions: (deviceId: string, ids: readonly string[]) =>
       [...queryKeys.instagram.allInteractions(), deviceId, ...ids] as const,
+    repliesForDevice: (deviceId: string) =>
+      [...queryKeys.instagram.all, "replies", deviceId] as const,
+    replies: (deviceId: string, interactionId: string, cursor: string | null) =>
+      [
+        ...queryKeys.instagram.repliesForDevice(deviceId),
+        interactionId,
+        cursor,
+      ] as const,
     /** The picture of a post, or of what a message shares. */
     preview: (deviceId: string, kind: "post" | "message", id: string) =>
       [...queryKeys.instagram.all, "preview", deviceId, kind, id] as const,
@@ -40,6 +68,7 @@ export const queryKeys = {
     account: (deviceId: string | null) =>
       [...queryKeys.templates.all, "account", deviceId ?? "all"] as const,
   },
+  bulkOperations: ["bulk-operations"] as const,
   contacts: {
     all: ["contacts"] as const,
     /** Every list, whatever its filter. */
@@ -48,9 +77,16 @@ export const queryKeys = {
     details: () => [...queryKeys.contacts.all, "detail"] as const,
     /** One contact, as a chat's header shows it. */
     detail: (id: string) => [...queryKeys.contacts.details(), id] as const,
+    /** What happened to it: under it, so a save reads it again. */
+    history: (id: string, kind: string | null) =>
+      [...queryKeys.contacts.detail(id), "history", kind ?? "all"] as const,
+    /** The campaign e-mails it was sent (`contacts` owns this read). */
+    emails: (id: string) =>
+      [...queryKeys.contacts.detail(id), "emails"] as const,
     /** One list, a page at a time. The tags are sorted by the caller, so the
      *  same choice is the same list. */
     list: (filter: {
+      fields?: FieldFilterDTO;
       search: string;
       tagIds: readonly string[];
       tagMatch: string;
@@ -72,6 +108,7 @@ export const queryKeys = {
         filter.createdTo ?? "",
         filter.campaigns.participated.join(","),
         filter.campaigns.notParticipated.join(","),
+        ...(filter.fields ? [filter.fields] : []),
       ] as const,
     /** The e-mail campaigns a contact can be filtered by (`contacts` owns
      *  this read of the campaigns: their id, name and status only). */
@@ -92,6 +129,29 @@ export const queryKeys = {
     list: () => [...queryKeys.tags.all, "list"] as const,
     /** A picker's pages, by its search. */
     page: (search: string) => [...queryKeys.tags.all, "page", search] as const,
+  },
+  marketplace: {
+    all: ["marketplace"] as const,
+    list: () => [...queryKeys.marketplace.all, "list"] as const,
+    /** A model and what applying it would do now. */
+    detail: (key: string) =>
+      [...queryKeys.marketplace.all, "detail", key] as const,
+  },
+  customFields: {
+    all: ["custom-fields"] as const,
+    /** Every template of the account, by name. */
+    templates: () => [...queryKeys.customFields.all, "templates"] as const,
+    /** One template with how much it is used. Not under the list: a save
+     *  leaves the open editor alone. */
+    template: (id: string) =>
+      [...queryKeys.customFields.all, "template", id] as const,
+    /** The same, while its last version goes to the records that have it. */
+    progress: (id: string) =>
+      [...queryKeys.customFields.all, "progress", id] as const,
+    records: () => [...queryKeys.customFields.all, "record"] as const,
+    /** What a contact or a deal answered. */
+    record: (kind: "contact" | "deal", id: string) =>
+      [...queryKeys.customFields.records(), kind, id] as const,
   },
   pipeline: {
     all: ["pipeline"] as const,
@@ -133,6 +193,9 @@ export const queryKeys = {
     /** An origin's inbound webhooks. */
     webhooks: (pipelineId: string) =>
       [...queryKeys.pipeline.all, "webhooks", pipelineId] as const,
+    /** Whom an inbound webhook can give its leads to. */
+    webhookAssignees: () =>
+      [...queryKeys.pipeline.all, "webhook-assignees"] as const,
     /** The lost reasons a picker shows, by its search. */
     lostReasonPage: (search: string) =>
       [...queryKeys.pipeline.lostReasons(), "page", search] as const,
@@ -168,6 +231,8 @@ export const queryKeys = {
   },
   account: {
     all: ["account"] as const,
+    branding: (account: string) =>
+      [...queryKeys.account.all, "branding", account] as const,
     apiTokens: () => [...queryKeys.account.all, "api-tokens"] as const,
     apiHealth: () => [...queryKeys.account.all, "api-health"] as const,
     /** The MCP server's tools and prompts: they change only with a deploy. */
@@ -178,10 +243,27 @@ export const queryKeys = {
     oauthConsent: (request: string) =>
       [...queryKeys.account.all, "oauth-consent", request] as const,
   },
+  accountWebhooks: {
+    all: ["account-webhooks"] as const,
+    operations: (account: string, filter: object) =>
+      [
+        ...queryKeys.accountWebhooks.all,
+        "operations",
+        account,
+        filter,
+      ] as const,
+    list: () => [...queryKeys.accountWebhooks.all, "list"] as const,
+    /** What one of them never took. */
+    failed: (id: string) =>
+      [...queryKeys.accountWebhooks.all, "failed", id] as const,
+  },
   aiActions: {
     all: ["ai-actions"] as const,
     /** The account's agents, with their policies. */
     agents: () => [...queryKeys.aiActions.all, "agents"] as const,
+    /** The queue of an agent, a page at a time. */
+    works: (agentId: string) =>
+      [...queryKeys.aiActions.all, "works", agentId] as const,
     /** Every list of actions, whatever its tab and its filter. */
     actionLists: () => [...queryKeys.aiActions.all, "actions"] as const,
     /** One list (Pendentes or Histórico), a page at a time. */
@@ -224,17 +306,20 @@ export const queryKeys = {
     all: ["conversations"] as const,
     /** Every list, whatever its filter. */
     allChats: () => [...queryKeys.conversations.all, "chats"] as const,
+    assignees: () => [...queryKeys.conversations.all, "assignees"] as const,
     /** One list of the inbox, a page at a time. The devices are sorted by the
      *  caller, so the same choice is the same list. */
-    inbox: (filter: {
-      tab: string;
-      channel: string | null;
-      deviceIds: readonly string[];
-      search: string;
-      /** The period, as instants; absent or null is open. */
-      from?: string | null;
-      to?: string | null;
-    }) =>
+    inbox: (
+      filter: Pick<InboxQueryDTO, "assignee" | "reply" | "window"> & {
+        tab: string;
+        channel: string | null;
+        deviceIds: readonly string[];
+        search: string;
+        /** The period, as instants; absent or null is open. */
+        from?: string | null;
+        to?: string | null;
+      },
+    ) =>
       [
         ...queryKeys.conversations.allChats(),
         "inbox",
@@ -244,6 +329,9 @@ export const queryKeys = {
         filter.search,
         filter.from ?? "",
         filter.to ?? "",
+        filter.assignee ?? null,
+        filter.reply ?? "",
+        filter.window ?? "",
       ] as const,
     /** Every chat read by its id. */
     chatsById: () => [...queryKeys.conversations.allChats(), "by-id"] as const,

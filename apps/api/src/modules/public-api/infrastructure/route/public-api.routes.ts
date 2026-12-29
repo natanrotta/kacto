@@ -1,10 +1,13 @@
+import { DeviceTemplatesQuerySchema } from "@modules/whatsapp-official/application/dto/template.dto";
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
+import { UuidParamSchema } from "@shared/dto/common.dto";
 import { publicFeatureGuard } from "../middleware/public-feature-guard";
 import { type RequestHandler, Router } from "express";
 import type { z } from "zod";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
 import {
   ImportContactsDTOSchema,
-  ListContactsDTOSchema,
+  PublicListContactsDTOSchema,
   TagContactsDTOSchema,
 } from "@modules/contacts/application/dto/contact.dto";
 import { ListChatsDTOSchema } from "@modules/conversations/application/dto/conversation.dto";
@@ -83,6 +86,12 @@ const device = ({
   );
 };
 
+publicApiRoutes.get(
+  "/bulk-operations/:id",
+  requireAccountToken(),
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(contacts.operation.bind(contacts)),
+);
 // The account's contacts: they name no device.
 publicApiRoutes.post(
   "/contacts/import",
@@ -92,7 +101,7 @@ publicApiRoutes.post(
 );
 publicApiRoutes.post(
   "/contacts/list",
-  validateRequest({ body: ListContactsDTOSchema }),
+  validateRequest({ body: PublicListContactsDTOSchema }),
   asyncHandler(contacts.list.bind(contacts)),
 );
 publicApiRoutes.post(
@@ -101,17 +110,29 @@ publicApiRoutes.post(
   validateRequest({ body: TagContactsDTOSchema }),
   asyncHandler(contacts.tag.bind(contacts)),
 );
-publicApiRoutes.get("/tags", asyncHandler(contacts.listTags.bind(contacts)));
+publicApiRoutes.get(
+  "/tags",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(contacts.listTags.bind(contacts)),
+);
 
 // What an orchestrator reads to give each agent only the tools it may use.
-publicApiRoutes.get("/agents", asyncHandler(agents.list.bind(agents)));
+publicApiRoutes.get(
+  "/agents",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(agents.list.bind(agents)),
+);
 publicApiRoutes.get(
   "/agents/:key",
   validateRequest({ params: PublicAgentKeyParamSchema }),
   asyncHandler(agents.get.bind(agents)),
 );
 
-publicApiRoutes.get("/devices", asyncHandler(api.listDevices.bind(api)));
+publicApiRoutes.get(
+  "/devices",
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(api.listDevices.bind(api)),
+);
 
 device({
   method: "get",
@@ -199,6 +220,7 @@ device({
 device({
   method: "get",
   path: "/templates",
+  query: DeviceTemplatesQuerySchema,
   feature: "templates",
   handler: asyncHandler(api.listTemplates.bind(api)),
 });
@@ -217,6 +239,14 @@ device({
   params: PublicInteractionParamSchema,
   feature: "comments",
   handler: asyncHandler(interactions.get.bind(interactions)),
+});
+device({
+  method: "get",
+  path: "/interactions/:interactionId/replies",
+  params: PublicInteractionParamSchema,
+  query: PickerPageQuerySchema.omit({ search: true }),
+  feature: "comments",
+  handler: asyncHandler(interactions.replies.bind(interactions)),
 });
 device({
   method: "post",

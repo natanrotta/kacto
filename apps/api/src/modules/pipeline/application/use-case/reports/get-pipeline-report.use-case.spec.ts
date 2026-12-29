@@ -1,5 +1,5 @@
 import { availableCapacity } from "@test/work-capacity";
-import { InMemoryCrmEventsRepository } from "@modules/pipeline/test/in-memory-crm-events.repository";
+import { InMemoryAccountEventsRepository } from "@modules/activity/test/in-memory-account-events.repository";
 import { boardWorld } from "@modules/pipeline/test/pipeline-world";
 import { ErrorCodes } from "@shared/error/error-codes";
 import {
@@ -12,7 +12,7 @@ const period = { from: day(1), to: day(31) };
 
 const setup = async () => {
   const world = await boardWorld();
-  const events = new InMemoryCrmEventsRepository();
+  const events = new InMemoryAccountEventsRepository();
   let sequence = 0;
   /** A deal of the pipeline, created on `createdOn`. */
   const deal = async (
@@ -53,9 +53,8 @@ const setup = async () => {
       accountId,
       dealId,
       contactId: "c1",
-      type: "stage_moved",
+      type: "deal.stage_moved",
       origin: { actor: null, source: "dashboard" },
-      aiActionId: null,
       payload: {
         fromStageId: from.id,
         fromStageName: from.name,
@@ -80,6 +79,40 @@ const setup = async () => {
 };
 
 describe("GetPipelineReportUseCase", () => {
+  it("reports the full loss total without displaying the overflow as a reason", async () => {
+    const { sut, deals, pipelineId } = await setup();
+    const loss = {
+      pipelineId,
+      status: "LOST" as const,
+      deals: 1,
+      valueCents: 100,
+    };
+    vi.spyOn(deals, "report").mockResolvedValue({
+      open: [],
+      created: [],
+      closed: [
+        ...Array.from({ length: 20 }, (_, i) => ({
+          ...loss,
+          lostReason: String(i),
+        })),
+        {
+          ...loss,
+          lostReason: null,
+          overflow: true,
+          deals: 200,
+          valueCents: 20000,
+        },
+      ],
+    });
+    const report = await sut.execute("a", period);
+    expect(report.lost).toEqual({ deals: 220, valueCents: 22000 });
+    const first = report.pipelines[0]!;
+    expect(first.lost).toEqual(report.lost);
+    expect(first.lostReasonsTruncated).toBe(true);
+    expect(first.lostReasons).toHaveLength(20);
+    expect(first.lostReasons.every((row) => row.reason !== null)).toBe(true);
+  });
+
   it("describes the open deals per stage and what closed in the period", async () => {
     const { sut, deal, base, done, pipelineId } = await setup();
     await deal(10_000, day(2));
@@ -111,6 +144,11 @@ describe("GetPipelineReportUseCase", () => {
       won: { deals: 1, valueCents: 50_000 },
       lost: { deals: 3, valueCents: 26_000 },
       hasMore: false,
+      pipelineCount: 1,
+      created: 7,
+      open: { deals: 2, valueCents: 10000 },
+      winRate: 0.25,
+      movesTruncated: false,
       pipelines: [
         {
           pipelineId,
@@ -141,6 +179,7 @@ describe("GetPipelineReportUseCase", () => {
             { reason: null, deals: 1, valueCents: 1_000 },
           ],
           moves: [],
+          lostReasonsTruncated: false,
         },
       ],
     });
@@ -208,7 +247,7 @@ describe("GetPipelineReportUseCase", () => {
   });
 
   it("describes a bounded number of pipelines and says there are more", async () => {
-    const { sut, pipelines, groups } = await setup();
+    const { sut, pipelines, groups, deals } = await setup();
     const group = await groups.ensureDefault("a");
     for (let i = 0; i < PIPELINE_REPORT_MAX_PIPELINES; i++) {
       await pipelines.create("a", { groupId: group.id, name: `Origem ${i}` });
@@ -216,6 +255,29 @@ describe("GetPipelineReportUseCase", () => {
 
     const report = await sut.execute("a", period);
 
+    const last = (await pipelines.listSummaries("a")).at(-1)!.pipeline;
+    expect(report.pipelines.some((p) => p.pipelineId === last.id)).toBe(false);
+    const stage = [...deals.stages!.rows.values()].find(
+      (s) => s.pipelineId === last.id && s.kind === "ENTRY",
+    )!;
+    const won = await deals.create("a", {
+      pipelineId: last.id,
+      stageId: stage.id,
+      contactId: "c1",
+      tagIds: [],
+      valueCents: 5000,
+    });
+    await deals.changeStatus(
+      "a",
+      won!.id,
+      { status: "WON", lostReason: null },
+      day(2),
+    );
+    expect(await sut.execute("a", period)).toMatchObject({
+      won: { deals: 1, valueCents: 5000 },
+      winRate: 1,
+    });
+    expect(report.pipelineCount).toBe(PIPELINE_REPORT_MAX_PIPELINES + 1);
     expect(report.pipelines).toHaveLength(PIPELINE_REPORT_MAX_PIPELINES);
     expect(report.hasMore).toBe(true);
   });

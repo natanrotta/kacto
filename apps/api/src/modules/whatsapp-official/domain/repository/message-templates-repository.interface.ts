@@ -8,9 +8,28 @@ export type TemplateChange = Partial<
 >;
 
 /** The templates belong to a WABA, and so to all its devices. */
+export interface AccountTemplateFilter {
+  search?: string | undefined;
+  statuses?: string[];
+  category?: string | undefined;
+  language?: string | undefined;
+}
+export interface TemplateFacets {
+  languages: string[];
+  marketing: number;
+  utility: number;
+  authentication: number;
+}
 export interface IMessageTemplatesRepository {
+  facets(
+    accountId: string,
+    officialAccountId: string | null,
+  ): Promise<TemplateFacets>;
   // ── The caller has resolved the device, and its WABA ────────────────────
-  list(officialAccountId: string): Promise<MessageTemplate[]>;
+  list(
+    officialAccountId: string,
+    window: TemplateWindow,
+  ): Promise<MessageTemplate[]>;
   find(officialAccountId: string, id: string): Promise<MessageTemplate | null>;
   /** How the last import ended; null before the first one. */
   lastSync(officialAccountId: string): Promise<TemplateSyncDTO | null>;
@@ -45,6 +64,8 @@ export interface IMessageTemplatesRepository {
     accountId: string,
     officialAccountId: string | null,
     limit: number,
+    after?: [string, string, string],
+    filters?: AccountTemplateFilter,
   ): Promise<MessageTemplate[]>;
   /** How many messages each template has had since `since`, failed ones left
    *  out: of one device, or of every one. By template id. */
@@ -52,6 +73,7 @@ export interface IMessageTemplatesRepository {
     accountId: string,
     since: Date,
     deviceId: string | null,
+    templateIds?: string[],
   ): Promise<Map<string, number>>;
 
   // ── System-triggered (no tenant scope; never reachable from a request) ───
@@ -61,4 +83,12 @@ export interface IMessageTemplatesRepository {
     metaTemplateId: string,
     change: TemplateChange,
   ): Promise<void>;
+}
+
+export interface TemplateWindow {
+  take: number;
+  id?: string | undefined;
+  search?: string | undefined;
+  approved?: boolean;
+  after?: [string, string, string];
 }

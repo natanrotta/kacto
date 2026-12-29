@@ -3,6 +3,7 @@ import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   IConversationsRepository,
+  ReportScope,
   ReportPeriod,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
@@ -11,7 +12,9 @@ import { type ReportDevice, reportDevices } from "./report-devices";
 export interface DeviceActivityReportInput extends ReportPeriod {
   /** An IANA name, already checked. */
   timeZone: string;
+  types?: ReportScope["types"];
   deviceId?: string | undefined;
+  cursor?: string | undefined;
 }
 
 export interface DeviceActivityDay {
@@ -24,6 +27,7 @@ export interface DeviceActivityDay {
 }
 
 export interface DeviceActivityReport {
+  nextCursor?: string;
   from: string;
   to: string;
   timeZone: string;
@@ -57,16 +61,27 @@ export class GetDeviceActivityReportUseCase {
 
   private async perform(
     accountId: string,
-    { from, to, timeZone, deviceId }: DeviceActivityReportInput,
+    { from, to, timeZone, deviceId, types, cursor }: DeviceActivityReportInput,
   ): Promise<DeviceActivityReport> {
-    const devices = await reportDevices(this.devices, accountId, deviceId);
-    const rows = await this.conversations.dailyActivity(accountId, {
-      from,
-      to,
-      timeZone,
+    const { items: devices, nextCursor } = await reportDevices(
+      this.devices,
+      accountId,
       deviceId,
-    });
+      types,
+      cursor,
+    );
+    const rows = devices.length
+      ? await this.conversations.dailyActivity(accountId, {
+          detailIds: devices.map((d) => d.deviceId),
+          from,
+          to,
+          timeZone,
+          deviceId,
+          types,
+        })
+      : [];
     return {
+      ...(nextCursor && { nextCursor }),
       from: from.toISOString(),
       to: to.toISOString(),
       timeZone,

@@ -324,10 +324,29 @@ export interface ChatPreviewDTO extends ChatDTO {
 export const INBOX_TABS = ["all", "unread", "waiting", "groups"] as const;
 export type InboxTab = (typeof INBOX_TABS)[number];
 
+/** "both" means any assigned chat. Omit the filter to include unassigned chats too. */
+export const INBOX_ASSIGNEE_TYPES = ["user", "agent", "both"] as const;
+export type InboxAssigneeFilter =
+  | (typeof INBOX_ASSIGNEE_TYPES)[number]
+  | "none"
+  | { userId: string }
+  | { agentId: string };
+export type InboxReply = "waiting" | "sent";
+export type InboxWindow = "open" | "closed";
+
+/** The signed-in member and the other owners of visible chats. */
+export interface InboxAssigneesDTO {
+  userId: string;
+  assignees: AssigneeDTO[];
+}
+
 /** `POST /chats/list` body. Every field is optional: the default is the "all"
  *  tab of every device, 50 chats. */
 export interface InboxQueryDTO {
   tab?: InboxTab;
+  assignee?: InboxAssigneeFilter;
+  reply?: InboxReply;
+  window?: InboxWindow;
   deviceIds?: string[];
   types?: DeviceType[];
   /** A piece of the name, the number or the username. */
@@ -492,8 +511,12 @@ export interface ScheduledMessageDTO {
   chatId: string;
   deviceId: string;
   body: string;
+  /** Who scheduled it: it is sent as this one. */
+  author: AssigneeDTO;
   /** ISO instant. */
   scheduledAt: string;
+  /** Called off by the first message the person sends before its time. */
+  cancelOnReply: boolean;
   status: ScheduledMessageStatus;
   /** The message it became, once SENT. */
   messageId: string | null;
@@ -507,18 +530,26 @@ export interface ScheduledMessageDTO {
 export interface CreateScheduledMessageRequestDTO {
   body: string;
   scheduledAt: string;
+  /** Default: false. */
+  cancelOnReply?: boolean | undefined;
 }
 
-/** `PATCH /scheduled-messages/:id` body: at least one of the two. Only one
- *  that is SCHEDULED or FAILED; it is SCHEDULED afterwards, and a FAILED one
+/** `PATCH /scheduled-messages/:id` body: at least one of them. Only one that
+ *  a member scheduled (an agent's is canceled, never edited) and that is SCHEDULED or FAILED; it is SCHEDULED afterwards, and a FAILED one
  *  needs a new time. */
 export interface UpdateScheduledMessageRequestDTO {
   body?: string | undefined;
   scheduledAt?: string | undefined;
+  cancelOnReply?: boolean | undefined;
 }
 
 /** `GET /chats/:id/scheduled-messages` 200: the SCHEDULED and FAILED ones of
  *  the chat, the earliest first. */
+export type ScheduledMessagesPage =
+  import("./pagination").CursorPage<ScheduledMessageDTO> & {
+    summary?: { waiting: number; failed: number; nextAt: string | null };
+  };
+
 export interface ScheduledMessagesResponseDTO {
   items: ScheduledMessageDTO[];
 }

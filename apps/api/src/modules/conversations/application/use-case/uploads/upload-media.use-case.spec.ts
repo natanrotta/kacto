@@ -17,7 +17,7 @@ const NOW = new Date("2026-12-02T10:00:00.000Z");
 
 const body = (...chunks: Buffer[]): Readable => Readable.from(chunks);
 
-/** Reads the stream as S3 would, so a wrong size fails the upload. */
+/** Reads the stream as R2 would, so a wrong size fails the upload. */
 const consume = async (stream: Readable): Promise<Buffer> => {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(chunk as Buffer);

@@ -12,6 +12,25 @@
     "groups": "Groups"
   },
   "filters": {
+    "reply": "Last message",
+    "waiting": "Needs reply",
+    "sent": "I sent last",
+    "window": "24-hour window",
+    "inside": "Inside window",
+    "outside": "Outside window",
+    "ownerType": {
+      "label": "By type",
+      "user": "Users",
+      "agent": "Agents",
+      "both": "Both",
+      "assigned": "Users and agents",
+      "byName": "By name"
+    },
+    "allOwners": "Everyone",
+    "allDevices": "All",
+    "deviceCount": "{{count}} selected",
+    "dateHint": "Select the start and end dates for the last message.",
+    "done": "Done",
     "open": "Filters",
     "openActive": "Filters (a filter is on)",
     "channel": "Channel",
@@ -196,7 +215,7 @@
     "delete": {
       "title": "Delete this message?",
       "everyone": "It disappears for you and for {{name}}.",
-      "me": "It disappears only for your team in Pingo, along with its file. The other person still sees it.",
+      "me": "It disappears only for your team in {{brandName}}, along with its file. The other person still sees it.",
       "confirm": "Delete"
     },
     "errors": {
@@ -230,7 +249,7 @@
   "deleteChat": {
     "action": "Delete chat",
     "title": "Delete this chat?",
-    "description": "Deleting is final, and in Pingo only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
+    "description": "Deleting is final, and in {{brandName}} only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
     "confirm": "Delete chat",
     "done": "Chat deleted"
   },
@@ -259,6 +278,7 @@
     "edit": "Edit scheduled message",
     "reschedule": "Reschedule message",
     "cancel": "Cancel schedule",
+    "cancelsOnReply": "Canceled if the person answers first",
     "cancelTitle": "Cancel the schedule?",
     "cancelDescription": "The message will not be sent. This cannot be undone.",
     "cancelConfirm": "Cancel schedule",
@@ -267,6 +287,8 @@
       "editTitle": "Edit scheduled message",
       "description": "The message is sent in this chat at the chosen time, under the same rules as a send made right away.",
       "body": "Message",
+      "cancelOnReply": "Cancel if the person answers first",
+      "cancelOnReplyHint": "The first message that arrives in the conversation cancels it.",
       "confirm": "Schedule",
       "save": "Save"
     },

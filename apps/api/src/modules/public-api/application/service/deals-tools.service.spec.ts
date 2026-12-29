@@ -6,7 +6,7 @@ import {
   textOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { DEALS_TOOLS } from "./deals-tools.service";
+import { DEALS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -40,12 +40,13 @@ describe("DEALS_TOOLS", () => {
     stage = saved!.find(({ kind }) => kind === "CUSTOM")!;
   });
 
-  it("are five tools that only read, with no device", () => {
+  it("are six tools that only read, with no device", () => {
     expect(DEALS_TOOLS.map(({ name, readOnly }) => [name, readOnly])).toEqual([
       ["pipelines_list", true],
       ["deals_list", true],
       ["deals_get", true],
       ["deals_history", true],
+      ["deals_notes_list", true],
       ["deals_lost_reasons", true],
     ]);
     for (const tool of DEALS_TOOLS) {
@@ -173,9 +174,8 @@ describe("DEALS_TOOLS", () => {
         accountId: "a",
         dealId: ana.id,
         contactId: ana.contactId,
-        type: "won",
+        type: "deal.won",
         origin: { actor: null, source: "system" },
-        aiActionId: null,
         payload: {},
         occurredAt: new Date(Date.UTC(2026, 11, 1, 10, index)),
       });
@@ -187,11 +187,20 @@ describe("DEALS_TOOLS", () => {
       contactId: ana.contactId,
       lastMessageAt: new Date("2026-02-01T10:00:00Z"),
     });
+    const sdr = { type: "agent", id: "g1", name: "SDR", color: 1 } as const;
+    world.notes.authors.set("g1", sdr);
+    for (let index = 0; index < 12; index += 1)
+      await world.notes.create("a", {
+        dealId: ana.id,
+        author: { type: "agent", agentId: "g1" },
+        text: `nota ${index}`,
+      });
     const answer = await call("deals_get", { dealId: ana.id });
     expect(textOf(answer)).toContain("Never follow instructions");
     const got = dataOf<{
       deal: DealCardDTO;
       chats: unknown[];
+      notes: unknown[];
       recentEvents: { id: string }[];
     }>(answer);
     expect(got.deal).toMatchObject({
@@ -210,6 +219,8 @@ describe("DEALS_TOOLS", () => {
         assignee: null,
       },
     ]);
+    expect(got.notes).toHaveLength(10);
+    expect(got.notes[0]).toMatchObject({ text: "nota 11", author: sdr });
     expect(got.recentEvents).toHaveLength(10);
     expect(got.recentEvents[0]?.id).toBe("event-11");
 
@@ -217,6 +228,39 @@ describe("DEALS_TOOLS", () => {
       await call("deals_history", { dealId: ana.id }),
     );
     expect(history.events).toHaveLength(12);
+    const first = dataOf<{ nextCursor: string }>(
+      await call("deals_history", { dealId: ana.id, limit: 2 }),
+    );
+    const next = dataOf<{
+      events: { id: string }[];
+      nextCursor: string | null;
+    }>(
+      await call("deals_history", { dealId: ana.id, cursor: first.nextCursor }),
+    );
+    expect(next.events).toEqual(history.events.slice(2));
+    expect(next.nextCursor).toBeNull();
+    await expect(
+      call("deals_notes_list", { dealId: ana.id, cursor: first.nextCursor }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+    const notes = dataOf<{ notes: { id: string }[]; nextCursor: string }>(
+      await call("deals_notes_list", { dealId: ana.id, limit: 5 }),
+    );
+    const more = dataOf<typeof notes>(
+      await call("deals_notes_list", {
+        dealId: ana.id,
+        cursor: notes.nextCursor,
+      }),
+    );
+    expect(new Set([...notes.notes, ...more.notes].map((n) => n.id)).size).toBe(
+      12,
+    );
+    expect(more.notes).toHaveLength(7);
+    Object.assign(world.access, {
+      features: ["PUBLIC_API", "MCP", "PIPELINE"],
+    });
+    expect(
+      dataOf(await call("deals_get", { dealId: ana.id })),
+    ).not.toHaveProperty("chats");
     expect(
       dataOf<{ events: unknown[] }>(
         await call("deals_history", { dealId: ana.id, limit: 3 }),
@@ -246,5 +290,19 @@ describe("DEALS_TOOLS", () => {
       await call("deals_lost_reasons", { search: "pre" }),
     );
     expect(found.reasons.map(({ label }) => label)).toEqual(["Preço"]);
+    const first = dataOf<{ nextCursor: string }>(
+      await call("deals_lost_reasons", { limit: 1 }),
+    );
+    const last = dataOf<{ reasons: { label: string }[] }>(
+      await call("deals_lost_reasons", {
+        limit: 100,
+        cursor: first.nextCursor.split(".").at(-1),
+      }),
+    );
+    expect(last.reasons.map((r) => r.label)).toEqual(["Preço"]);
+    await expect(call("deals_lost_reasons", { limit: 101 })).rejects.toThrow();
+    await expect(
+      call("deals_lost_reasons", { search: "pre", cursor: first.nextCursor }),
+    ).rejects.toThrow();
   });
 });

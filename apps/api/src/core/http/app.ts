@@ -12,6 +12,7 @@ import {
   csrfProtection,
 } from "./middlewares";
 import { createRateLimitStore } from "./middlewares/rate-limit-store";
+import { CUSTOM_FIELD_BODIES } from "./custom-field-bodies";
 import { isEmailTemplateWrite } from "./email-template-body";
 import { router } from "./routes";
 import { mcpRoutes } from "@modules/public-api/infrastructure/route/mcp.routes";
@@ -19,7 +20,7 @@ import { oauthProtocolRoutes } from "@modules/oauth/infrastructure/route/oauth.r
 import { officialWebhookRoutes } from "@modules/whatsapp-official/infrastructure/route/official-webhook.routes";
 import { instagramWebhookRoutes } from "@modules/instagram/infrastructure/route/instagram-webhook.routes";
 import { publicApiRoutes } from "@modules/public-api/infrastructure/route/public-api.routes";
-import { EMAIL_UNSUBSCRIBE_PATH } from "@modules/email-marketing/infrastructure/provider/hmac-unsubscribe-links.provider";
+import { EMAIL_UNSUBSCRIBE_PATH } from "@modules/email-marketing/domain/value-object/email-webhook-change";
 import { emailUnsubscribeRoutes } from "@modules/email-marketing/infrastructure/route/email-unsubscribe.routes";
 import { EMAIL_WEBHOOK_PATH } from "@modules/email-marketing/infrastructure/provider/public-email-webhook-endpoint.provider";
 import { emailWebhookRoutes } from "@modules/email-marketing/infrastructure/route/email-webhook.routes";
@@ -156,8 +157,23 @@ app.use(
   ["/api/official", /^\/api\/devices\/[^/]+\/messages$/],
   express.json({ limit: "64kb" }),
 );
+// The dashboard sends a 96px square PNG with the account branding.
+app.put("/api/account/branding", express.json({ limit: "64kb" }));
+// An agent's instructions: 8,000 characters, of up to three bytes each.
+app.use("/api/ai/agents", express.json({ limit: "64kb" }));
 // A campaign's audience may list up to 1000 contact ids (EMAIL_CAMPAIGN_LIMITS).
 app.use("/api/email-marketing/campaigns", express.json({ limit: "64kb" }));
+// The answers of a contact or a deal, a template of up to 60 fields with their
+// options, and the two creations that bring answers along.
+app.use(
+  [
+    /^\/api\/contacts\/bulk\/?$/,
+    /^\/api\/pipeline\/pipelines\/[^/]+\/deals\/(?:bulk|import)\/?$/,
+    /^\/api\/custom-fields\/templates\/[^/]+\/(?:contacts|deals)\/?$/,
+  ],
+  express.json({ limit: "256kb" }),
+);
+app.use(CUSTOM_FIELD_BODIES, express.json({ limit: "256kb" }));
 // An e-mail template carries up to 512 KB of HTML: its router parses it with
 // a 1 MB limit, after the session is checked. Every other body is 10 KB.
 const defaultJson = express.json({ limit: "10kb" });

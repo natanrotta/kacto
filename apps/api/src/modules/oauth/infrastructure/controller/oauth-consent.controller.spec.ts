@@ -79,12 +79,15 @@ describe("OAuthConsentController", () => {
   });
 
   it("lists the authorizations of the account", async () => {
-    execute.mockResolvedValue([{ id: "grant-1" }]);
+    execute.mockResolvedValue({
+      items: [{ id: "grant-1" }],
+      meta: { nextCursor: null },
+    });
     const res = mockRes();
     await controller.listGrants({ auth } as Request, res);
 
     expect(resolve).toHaveBeenCalledWith(ListGrantsUseCase);
-    expect(execute).toHaveBeenCalledWith("account-1");
+    expect(execute).toHaveBeenCalledWith("account-1", {});
     expect(res.json).toHaveBeenCalledWith({
       ok: true,
       data: [{ id: "grant-1" }],

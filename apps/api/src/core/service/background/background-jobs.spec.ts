@@ -1,18 +1,27 @@
+import { startBulkJobs } from "@modules/bulk/infrastructure/worker/bulk-worker";
 import { PgBossJobQueue } from "@core/provider/queue";
 import { startMediaJobs } from "@modules/conversations/infrastructure/job/media.job";
 import { startScheduledMessageJobs } from "@modules/conversations/infrastructure/job/scheduled-messages.job";
+import { startCustomFieldErasureJobs } from "@modules/custom-fields/infrastructure/job/custom-field-erasure.job";
+import { startCustomFieldRolloutJobs } from "@modules/custom-fields/infrastructure/job/custom-field-rollout.job";
 import { startDeviceProfileJobs } from "@modules/devices/infrastructure/job/device-profile.job";
 import { startEmailSendJobs } from "@modules/email-marketing/infrastructure/job/email-sends.job";
 import { startReplyJobs } from "@modules/replies/infrastructure/job/replies.job";
 import { startContactImportJobs } from "@modules/contacts/infrastructure/job/contact-imports.job";
 import { startActionNoticeJobs } from "@modules/ai-actions/infrastructure/job/action-notice.job";
 import { startActionWebhookJobs } from "@modules/ai-actions/infrastructure/job/action-webhook.job";
-import { startCrmEventJobs } from "@modules/pipeline/infrastructure/job/crm-event.job";
+import { startAgentWorkJobs } from "@modules/ai-actions/infrastructure/job/agent-works.job";
+import { startKnowledgeJobs } from "@modules/ai/infrastructure/job/knowledge.job";
+import { startAiActionJobs } from "@modules/ai-actions/infrastructure/job/ai-actions.job";
+import { startAccountEventJobs } from "@modules/webhooks/infrastructure/job/account-events.job";
 import { startWebhookJobs } from "@modules/webhooks/infrastructure/job/webhook.job";
 import { startBackgroundJobs } from "./background-jobs";
 
 const calls = vi.hoisted(() => [] as string[]);
 const queue = vi.hoisted(() => ({
+  work: vi.fn(),
+  schedule: vi.fn(),
+  enqueue: vi.fn(),
   stop: vi.fn(async () => {
     calls.push("queue.stop");
   }),
@@ -22,13 +31,9 @@ const tracker = vi.hoisted(() => ({
     calls.push("tracker.stopAll");
   }),
 }));
-const stopDaily = vi.hoisted(() =>
-  vi.fn(async () => {
-    calls.push("daily.stop");
-  }),
-);
 const unsubscribe = vi.hoisted(() => ({
   webhooks: vi.fn(() => calls.push("webhooks.unsubscribe")),
+  events: vi.fn(() => calls.push("events.unsubscribe")),
   media: vi.fn(() => calls.push("media.unsubscribe")),
   notices: vi.fn(() => calls.push("notices.unsubscribe")),
 }));
@@ -40,13 +45,19 @@ vi.mock("tsyringe", async (importOriginal) => ({
   },
 }));
 vi.mock("@core/provider/queue", () => ({ PgBossJobQueue: Queue }));
-vi.mock("./daily", () => ({ startDaily: vi.fn(() => stopDaily) }));
+vi.mock("./event-inbox-jobs", () => ({
+  startInboxJobs: vi.fn(async () => undefined),
+}));
+vi.mock("./daily", () => ({ runDailyTasks: vi.fn() }));
 vi.mock("@core/http/logger", () => ({ logger: { error: vi.fn() } }));
 vi.mock("@modules/email-marketing/infrastructure/job/email-sends.job", () => ({
   startEmailSendJobs: vi.fn(async () => undefined),
 }));
 vi.mock("@modules/webhooks/infrastructure/job/webhook.job", () => ({
   startWebhookJobs: vi.fn(async () => unsubscribe.webhooks),
+}));
+vi.mock("@modules/webhooks/infrastructure/job/account-events.job", () => ({
+  startAccountEventJobs: vi.fn(async () => unsubscribe.events),
 }));
 vi.mock("@modules/conversations/infrastructure/job/media.job", () => ({
   startMediaJobs: vi.fn(async () => unsubscribe.media),
@@ -64,16 +75,33 @@ vi.mock("@modules/replies/infrastructure/job/replies.job", () => ({
 vi.mock("@modules/contacts/infrastructure/job/contact-imports.job", () => ({
   startContactImportJobs: vi.fn(async () => undefined),
 }));
+vi.mock(
+  "@modules/custom-fields/infrastructure/job/custom-field-rollout.job",
+  () => ({ startCustomFieldRolloutJobs: vi.fn(async () => undefined) }),
+);
+vi.mock(
+  "@modules/custom-fields/infrastructure/job/custom-field-erasure.job",
+  () => ({ startCustomFieldErasureJobs: vi.fn(async () => undefined) }),
+);
 vi.mock("@modules/ai-actions/infrastructure/job/action-webhook.job", () => ({
   startActionWebhookJobs: vi.fn(async () => undefined),
+}));
+vi.mock("@modules/ai/infrastructure/job/knowledge.job", () => ({
+  startKnowledgeJobs: vi.fn(async () => undefined),
+}));
+vi.mock("@modules/ai-actions/infrastructure/job/ai-actions.job", () => ({
+  startAiActionJobs: vi.fn(async () => undefined),
+}));
+vi.mock("@modules/ai-actions/infrastructure/job/agent-works.job", () => ({
+  startAgentWorkJobs: vi.fn(async () => undefined),
 }));
 vi.mock("@modules/ai-actions/infrastructure/job/action-notice.job", () => ({
   startActionNoticeJobs: vi.fn(async () => unsubscribe.notices),
 }));
-vi.mock("@modules/pipeline/infrastructure/job/crm-event.job", () => ({
-  startCrmEventJobs: vi.fn(async () => undefined),
-}));
 
+vi.mock("@modules/bulk/infrastructure/worker/bulk-worker", () => ({
+  startBulkJobs: vi.fn(async () => undefined),
+}));
 describe("startBackgroundJobs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -81,17 +109,29 @@ describe("startBackgroundJobs", () => {
   });
 
   it("starts the jobs of every module on the one queue", async () => {
-    await startBackgroundJobs()();
+    const ready = vi.fn();
+    await startBackgroundJobs(ready)();
+    expect(ready).toHaveBeenCalledOnce();
+    expect(queue.schedule).toHaveBeenCalledWith(
+      "maintenance-daily",
+      "0 * * * *",
+    );
+    expect(startKnowledgeJobs).toHaveBeenCalledExactlyOnceWith(queue);
     for (const start of [
       startEmailSendJobs,
       startWebhookJobs,
+      startAccountEventJobs,
       startMediaJobs,
       startScheduledMessageJobs,
       startDeviceProfileJobs,
       startReplyJobs,
+      startBulkJobs,
       startContactImportJobs,
-      startCrmEventJobs,
+      startCustomFieldRolloutJobs,
+      startCustomFieldErasureJobs,
       startActionWebhookJobs,
+      startAgentWorkJobs,
+      startAiActionJobs,
     ]) {
       expect(start).toHaveBeenCalledExactlyOnceWith(
         queue,
@@ -112,9 +152,10 @@ describe("startBackgroundJobs", () => {
     expect(calls).toEqual([
       "tracker.stopAll",
       "webhooks.unsubscribe",
+      "events.unsubscribe",
       "media.unsubscribe",
       "notices.unsubscribe",
-      "daily.stop",
+
       "queue.stop",
     ]);
     expect(tracker.stopAll).toHaveBeenCalledExactlyOnceWith(

@@ -18,6 +18,22 @@ export class GetPipelineUseCase {
     private readonly stages: IPipelineStagesRepository,
   ) {}
 
+  /** Stage details for an already scoped list, in board order. */
+  async stagesByPipeline(accountId: string, ids: string[]) {
+    const result = new Map<string, PipelineDetailDTO["stages"]>();
+    if (!ids.length) return result;
+    const [stages, counts] = await Promise.all([
+      this.stages.listByPipelines(accountId, ids),
+      this.stages.countDeals(accountId, ids),
+    ]);
+    for (const stage of stages) {
+      const rows = result.get(stage.pipelineId) ?? [];
+      rows.push({ ...stage.toJSON(), dealCount: counts.get(stage.id) ?? 0 });
+      result.set(stage.pipelineId, rows);
+    }
+    return result;
+  }
+
   async execute(accountId: string, id: string): Promise<PipelineDetailDTO> {
     const pipeline = await this.pipelines.findById(accountId, id);
     if (!pipeline) throw pipelineNotFound();

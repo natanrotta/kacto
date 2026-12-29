@@ -688,12 +688,12 @@ describe("SendOfficialMessageUseCase", () => {
           message: { type: "image", media: { url: link } },
           mediaUploadId,
         });
-      const first = await send("https://s3.test/a?sig=1", "upload-1");
+      const first = await send("https://r2.test/a?sig=1", "upload-1");
       await expect(
-        send("https://s3.test/a?sig=2", "upload-1"),
+        send("https://r2.test/a?sig=2", "upload-1"),
       ).resolves.toEqual(first);
       await expect(
-        send("https://s3.test/a?sig=1", "upload-2"),
+        send("https://r2.test/a?sig=1", "upload-2"),
       ).rejects.toMatchObject({ code: ErrorCodes.IDEMPOTENCY_KEY_CONFLICT });
     });
 

@@ -1,3 +1,6 @@
+import { RECOVERY_BATCH } from "@shared/util/recovery";
+import { withBulkItem, retryDeadlock } from "@core/database/transaction";
+import type { ImportContactKeptField } from "@pingo/shared-types";
 import { injectable } from "tsyringe";
 import type {
   ContactImportMappingDTO,
@@ -12,6 +15,7 @@ import {
 import { contactImportRunning } from "@modules/contacts/application/service/contact-errors";
 import { ContactImport } from "@modules/contacts/domain/entity/contact-import.entity";
 import type {
+  ImportLayout,
   ContactImportBatch,
   ContactImportPage,
   IContactImportsRepository,
@@ -69,10 +73,36 @@ const toEntity = (row: Row): ContactImport =>
 
 @injectable()
 export class PrismaContactImportsRepository implements IContactImportsRepository {
+  withReceipt(
+    accountId: string,
+    id: string,
+    from: number,
+    line: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ): Promise<ImportContactKeptField[] | null> {
+    return retryDeadlock(() =>
+      withBulkItem(async (tx) => {
+        const [job] = await tx.$queryRaw<
+          { processed_rows: number }[]
+        >`SELECT processed_rows FROM contact_import
+        WHERE id=${id} AND account_id=${accountId} AND status='PROCESSING' AND deleted_at IS NULL FOR UPDATE`;
+        if (!job || job.processed_rows !== from) return [];
+        const [prior] = await tx.$queryRaw<
+          { result: ImportContactKeptField[] | null }[]
+        >`SELECT result FROM contact_import_receipt WHERE import_id=${id} AND line=${line}`;
+        if (prior) return prior.result;
+        const result = await write();
+        await tx.$executeRaw`INSERT INTO contact_import_receipt(import_id,line,result) VALUES (${id},${line},${JSON.stringify(result)}::jsonb)`;
+        return result;
+      }),
+    );
+  }
+
   async create(data: {
     accountId: string;
     fileName: string;
     file: Uint8Array;
+    layout?: ImportLayout;
     totalRows: number;
   }): Promise<ContactImport> {
     try {
@@ -81,6 +111,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
           account_id: data.accountId,
           file_name: data.fileName,
           file: Buffer.from(data.file),
+          batch_map: data.layout,
           total_rows: data.totalRows,
         },
         select: COLUMNS,
@@ -103,8 +134,30 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async findFile(accountId: string, id: string): Promise<Uint8Array | null> {
+  async layout(accountId: string, id: string) {
+    const row = await prisma.contact_import
+      .findFirst({
+        where: { account_id: accountId, id, deleted_at: null },
+        select: { batch_map: true },
+      })
+      .catch((e: unknown) => {
+        throw mapPrismaError(e);
+      });
+    return (row?.batch_map as ImportLayout | null) ?? null;
+  }
+  async findFile(
+    accountId: string,
+    id: string,
+    range?: { start: number; end: number },
+  ): Promise<Uint8Array | null> {
     try {
+      if (range) {
+        const [row] = await prisma.$queryRaw<{ bytes: Uint8Array | null }[]>`
+          SELECT substring(file FROM ${range.start + 1}::int FOR ${range.end - range.start}::int) AS bytes
+          FROM contact_import WHERE account_id=${accountId} AND id=${id} AND deleted_at IS NULL
+        `;
+        return row?.bytes ?? null;
+      }
       const row = await prisma.contact_import.findFirst({
         where: { id, account_id: accountId, deleted_at: null },
         select: { file: true },
@@ -172,7 +225,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     try {
       await prisma.contact_import.updateMany({
         where: { account_id: accountId, status: "PENDING", deleted_at: null },
-        data: { deleted_at: new Date(), file: null },
+        data: { deleted_at: new Date(), file: null, batch_map: Prisma.DbNull },
       });
     } catch (error) {
       throw mapPrismaError(error);
@@ -253,6 +306,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
             error_code: end.status === "FAILED" ? end.errorCode : null,
             completed_at: new Date(),
             file: null,
+            batch_map: Prisma.DbNull,
           },
         }),
       );
@@ -270,7 +324,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
           status: { not: "PROCESSING" },
           deleted_at: null,
         },
-        data: { deleted_at: new Date(), file: null },
+        data: { deleted_at: new Date(), file: null, batch_map: Prisma.DbNull },
       });
       return count > 0;
     } catch (error) {
@@ -286,7 +340,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
           deleted_at: null,
           created_at: { lt: before },
         },
-        data: { deleted_at: new Date(), file: null },
+        data: { deleted_at: new Date(), file: null, batch_map: Prisma.DbNull },
       });
       return count;
     } catch (error) {
@@ -294,12 +348,18 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async processingInternal(): Promise<
-    Array<{ accountId: string; id: string }>
-  > {
+  async processingInternal(
+    after?: string,
+  ): Promise<Array<{ accountId: string; id: string }>> {
     try {
       const rows = await prisma.contact_import.findMany({
-        where: { status: "PROCESSING", deleted_at: null },
+        where: {
+          status: "PROCESSING",
+          deleted_at: null,
+          ...(after && { id: { gt: after } }),
+        },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
         select: { id: true, account_id: true },
       });
       return rows.map((row) => ({ accountId: row.account_id, id: row.id }));

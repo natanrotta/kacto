@@ -1,3 +1,5 @@
+import { replyCursor } from "@modules/instagram/domain/entity/instagram-interaction.entity";
+import { decodeCursor } from "@shared/util/page-cursor";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { PrismaRepliesRepository } from "@modules/replies/infrastructure/repository/prisma-replies.repository";
 import {
@@ -88,6 +90,24 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       }),
     );
     const listed = await sut.list([target.deviceId], { limit: 10 });
+    expect(
+      await sut.list(
+        { accountId: target.accountId, allowed: [target.deviceId] },
+        { limit: 10 },
+      ),
+    ).toEqual(listed);
+    expect(
+      await sut.list(
+        { accountId: "foreign", allowed: [target.deviceId] },
+        { limit: 10 },
+      ),
+    ).toEqual([]);
+    expect(
+      await sut.list(
+        { accountId: target.accountId, allowed: [] },
+        { limit: 10 },
+      ),
+    ).toEqual([]);
     expect(listed.map((one) => one.kind).sort()).toEqual([
       "COMMENT",
       "MENTION",
@@ -190,6 +210,42 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       });
     const row = (id: string) =>
       prisma.message.findUniqueOrThrow({ where: { id } });
+
+    it("pages tied answers without leaking a private retry or depending on the anchor", async () => {
+      const item = await answered();
+      for (let n = 0; n < 21; n++)
+        await start(item.id, "public-" + n, "PUBLIC");
+      const privateReply = await start(item.id, "private");
+      await prisma.message.updateMany({
+        where: { reply_to_message_id: item.id },
+        data: { created_at: NOW },
+      });
+      await prisma.message.update({
+        where: { id: privateReply!.reply.id },
+        data: { created_at: new Date(NOW.getTime() + 1) },
+      });
+      const first = (await sut.find(target.deviceId, item.id))!.toJSON(NOW);
+      expect(first.replies).toHaveLength(20);
+      expect(first.replies.every((r) => r.kind === "PUBLIC")).toBe(true);
+      expect(first.canReplyInPrivate).toBe(false);
+      const cursor = first.repliesNextCursor!;
+      expect(() =>
+        replyCursor(target.deviceId, "other").decode(cursor),
+      ).toThrow();
+      const after = decodeCursor(
+        replyCursor(target.deviceId, item.id).decode(cursor),
+      );
+      await prisma.message.delete({ where: { id: after.id } });
+      const next = (await sut.find(target.deviceId, item.id, {
+        after,
+        limit: 20,
+      }))!.toJSON(NOW);
+      expect(next.replies.map((r) => r.kind)).toEqual(["PUBLIC", "PRIVATE"]);
+      expect(next.repliesNextCursor).toBeUndefined();
+      expect(
+        new Set([...first.replies, ...next.replies].map((r) => r.id)).size,
+      ).toBe(22);
+    });
 
     it("an answer is a PENDING message of ours that names what it answers, before Meta is asked", async () => {
       const interaction = await answered();
@@ -336,6 +392,26 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
         status: "SERVER_ACK",
         error_reason: null,
       });
+    });
+
+    it("one that was not sent is told once, and in public it is not of the conversation", async () => {
+      const interaction = await answered();
+      const statuses = async () =>
+        (
+          await prisma.device_event.findMany({
+            where: { device_id: target.deviceId, type: "message.status" },
+          })
+        ).map(({ payload }) => payload);
+      const open = await start(interaction.id, "r-1", "PUBLIC");
+      await sut.failReply(target.deviceId, open!.reply.id, "refused", NOW);
+      expect(await statuses()).toEqual([]);
+      const reply = await start(interaction.id, "r-2");
+      const { id } = reply!.reply;
+      await sut.failReply(target.deviceId, id, null, NOW);
+      await sut.failReply(target.deviceId, id, null, NOW);
+      expect(await statuses()).toEqual([
+        { outboxId: id, status: "FAILED", reason: "unknown_error" },
+      ]);
     });
 
     it("a key of another send answers nothing", async () => {

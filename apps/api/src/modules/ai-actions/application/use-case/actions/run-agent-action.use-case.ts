@@ -12,10 +12,13 @@ import {
   type AiAction,
   newActionCode,
 } from "@modules/ai-actions/domain/entity/ai-action.entity";
+import { needsOwnDeal } from "@modules/ai-actions/domain/value-object/deal-ownership";
 import type { IAgentWorkGateway } from "@modules/ai-actions/domain/provider/agent-work-gateway.interface";
 import type {
+  AiActionTransition,
   CreateAiActionData,
   IAiActionsRepository,
+  WorkCall,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import {
   type ActionDescription,
@@ -24,10 +27,25 @@ import {
 import {
   agentOrigin,
   type ChangeOrigin,
-} from "@modules/ai-actions/domain/value-object/actor";
-import { AppError, ForbiddenError } from "@shared/error";
+} from "@modules/activity/domain/value-object/actor";
+import {
+  AppError,
+  ConflictError,
+  ForbiddenError,
+  ServiceUnavailableError,
+} from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
+
+/** The provider may already have received this action. Never ask for a blind retry. */
+export class UnconfirmedActionError extends Error {
+  constructor(
+    readonly actionId: string,
+    cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : "Result unknown", { cause });
+  }
+}
 
 export interface RunAgentActionInput<Result> {
   accountId: string;
@@ -42,17 +60,43 @@ export interface RunAgentActionInput<Result> {
    *  call was not understood (bad id, bad input). */
   describe: () => Promise<ActionDescription>;
   execute: (origin: ChangeOrigin) => Promise<Result>;
+  /** The work it answers, already known to be the agent's. */
+  work?: WorkCall | null;
+  intentId?: string;
 }
 
 export type AgentActionOutcome<Result> =
   | { status: "executed"; actionId: string; result: Result }
-  | { status: "pending"; actionId: string; code: string; duplicate: boolean };
+  | { status: "pending"; actionId: string; code: string; duplicate: boolean }
+  /** This call of the work was made already, and is not made again. */
+  | { status: "repeated"; actionId: string; action: AiAction };
 
 /** The same request, asked again while the first one waits. */
 export function dedupeHashOf(kind: string, args: unknown): string {
   return createHash("sha256")
     .update(`${kind}\n${stableJson(args)}`)
     .digest("hex");
+}
+
+/** A call of a tool as it came, before anything is read: how the same one is
+ *  known when a work is delivered twice. */
+export const workCallOf = (tool: string, args: unknown): string =>
+  dedupeHashOf(tool, args);
+
+export const directCallOf = (agentId: string, intentId: string) =>
+  "direct:" + dedupeHashOf(agentId, intentId);
+
+export function verifyIntent(action: AiAction, args: unknown) {
+  const key = (value: unknown) =>
+    (value as { intentFingerprint?: string } | null)?.intentFingerprint ??
+    dedupeHashOf("args", value);
+  if (key(action.args) !== key(args))
+    throw new ConflictError(
+      "Intent already used with different arguments",
+      undefined,
+      ErrorCodes.INTENT_CONFLICT,
+    );
+  return action;
 }
 
 function stableJson(value: unknown): string {
@@ -115,11 +159,20 @@ export class RunAgentActionUseCase {
     }
 
     try {
-      if (description.chatId) {
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: input.work?.workId,
+        chatId: description.chatId,
+        dealId: description.dealId,
+        contactId: description.contactId,
+        kind,
+      });
+      if (description.chatId && !description.isChatClaim) {
         await this.work.claimChat(accountId, description.chatId, agent.id);
       }
-      if (description.dealId) {
-        await this.work.claimDeal(accountId, description.dealId, agent.id);
+      if (description.dealId && needsOwnDeal(kind)) {
+        await this.work.requireDeal(accountId, description.dealId, agent.id);
       }
     } catch (error) {
       if (
@@ -163,6 +216,7 @@ export class RunAgentActionUseCase {
       targetLabel: description.target?.label ?? null,
       body: description.body ?? null,
       code: newActionCode(),
+      workId: input.work?.workId ?? null,
     };
   }
 
@@ -185,37 +239,32 @@ export class RunAgentActionUseCase {
   ): Promise<AgentActionOutcome<Result>> {
     const { accountId, agent, kind } = input;
     const dedupeHash = dedupeHashOf(kind, input.args);
+    const same = await this.actions.findUnsettledByDedupe(
+      accountId,
+      agent.id,
+      dedupeHash,
+    );
+    if (same) {
+      return {
+        status: "pending",
+        actionId: same.id,
+        code: same.toJSON().code,
+        duplicate: true,
+      };
+    }
     const created = await this.actions.create({
       ...base,
       mode: "approval",
       status: "pending",
       dedupeHash,
+      workCall: input.work?.call ?? null,
     });
-    if (!created) {
-      const waiting = await this.actions.findPendingByDedupe(
-        accountId,
-        agent.id,
-        dedupeHash,
-      );
-      if (waiting) {
-        return {
-          status: "pending",
-          actionId: waiting.id,
-          code: waiting.toJSON().code,
-          duplicate: true,
-        };
-      }
-      // It was decided between the two reads: ask again, once.
-      return this.ask(input, { ...base, code: newActionCode() });
+    // Asked by another call between the two: read that one.
+    const repeated = created ? null : await this.earlier(input);
+    if (repeated) {
+      return { status: "repeated", actionId: repeated.id, action: repeated };
     }
-    if (created.dealId) {
-      await this.work.recordDealEvent(accountId, created.dealId, {
-        type: "action_required",
-        payload: { kind, mode: "approval", title: created.title },
-        origin: agentOrigin(agent.id),
-        aiActionId: created.id,
-      });
-    }
+    if (!created) return this.ask(input, { ...base, code: newActionCode() });
     this.logger.info(
       { accountId, agentId: agent.id, actionId: created.id, kind },
       "ai action waits for approval",
@@ -233,42 +282,112 @@ export class RunAgentActionUseCase {
     input: RunAgentActionInput<Result>,
     base: Omit<CreateAiActionData, "mode" | "status">,
   ): Promise<AgentActionOutcome<Result>> {
-    const { accountId, agent, kind } = input;
-    // Known before the row: the lines it writes in a deal's history open it.
-    const id = randomUUID();
-    const origin: ChangeOrigin = { ...agentOrigin(agent.id), aiActionId: id };
+    // No external effect before a durable intent. A work has its own
+    // identity. Standalone clients can replay the same intent even after a crash.
+    const { work, accountId, agent } = input;
+    const call =
+      work?.call ?? directCallOf(agent.id, input.intentId ?? randomUUID());
+    const startedAt = new Date();
+    const claimed = await this.actions.create({
+      ...base,
+      mode: "direct",
+      status: "executing",
+      workCall: call,
+      runAt: startedAt,
+    });
+    if (!claimed) {
+      const action = await this.actions.findByWorkCall(accountId, {
+        workId: work?.workId ?? null,
+        call,
+      });
+      if (action) {
+        if (!work) verifyIntent(action, input.args);
+        return { status: "repeated", actionId: action.id, action };
+      }
+      throw new ServiceUnavailableError();
+    }
+    const { id } = claimed;
     let result: Result;
     try {
-      result = await input.execute(origin);
+      await this.work.checkOperation?.({
+        accountId,
+        agentId: agent.id,
+        workId: work?.workId,
+        chatId: base.chatId,
+        dealId: base.dealId,
+        contactId: base.contactId,
+        kind: input.kind,
+      });
+      result = await input.execute({
+        ...agentOrigin(agent.id),
+        aiActionId: id,
+      });
     } catch (error) {
       const reason = messageOf(error);
-      const recorded = await this.record({
-        ...base,
+      const uncertain =
+        error instanceof Error &&
+        (["AbortError", "TimeoutError"].includes(error.name) ||
+          ["ETIMEDOUT", "ECONNRESET", "EPIPE"].includes(
+            String((error as NodeJS.ErrnoException).code),
+          ));
+      const settled = await this.settle(
+        accountId,
         id,
-        mode: "direct",
-        status: "failed",
-        error: reason,
-        event: { type: "failed", detail: { error: reason } },
-      });
-      if (recorded) await this.notices.notify(accountId, id, "failure");
-      if (base.dealId) {
-        await this.work.recordDealEvent(accountId, base.dealId, {
-          type: "action_failed",
-          payload: { kind, title: base.title, error: reason },
-          origin,
-          aiActionId: id,
-        });
-      }
+        uncertain
+          ? {
+              ofRun: startedAt,
+              status: "unconfirmed",
+              event: { type: "interrupted" },
+            }
+          : {
+              ofRun: startedAt,
+              status: "failed",
+              error: reason,
+              event: { type: "failed", detail: { error: reason } },
+            },
+      );
+      if (settled) await this.notices.notify(accountId, id, "failure");
+      if (uncertain) throw new UnconfirmedActionError(id, error);
       throw error;
     }
-    await this.record({
-      ...base,
-      id,
-      mode: "direct",
+    await this.settle(accountId, id, {
+      ofRun: startedAt,
       status: "executed",
       result: result ?? null,
       event: { type: "executed" },
     });
     return { status: "executed", actionId: id, result };
+  }
+
+  private earlier({
+    accountId,
+    work,
+  }: RunAgentActionInput<unknown>): Promise<AiAction | null> {
+    return work
+      ? this.actions.findByWorkCall(accountId, work)
+      : Promise.resolve(null);
+  }
+
+  /** It ran, whatever the history says: one that cannot be written now stays
+   *  as running, and a person says later whether it was done. */
+  private async settle(
+    accountId: string,
+    id: string,
+    data: AiActionTransition,
+  ): Promise<AiAction | null> {
+    try {
+      return await this.actions.transition(
+        accountId,
+        id,
+        ["executing", "unconfirmed"],
+        data,
+      );
+    } catch (error) {
+      this.logger.error(
+        { err: error, accountId, actionId: id },
+        "ai action not settled",
+      );
+      return null;
+    }
   }
 }

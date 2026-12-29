@@ -2,14 +2,15 @@ import { inject, injectable } from "tsyringe";
 import { ErrorCodes, type ContactImportCountersDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IContactImportsRepository } from "@modules/contacts/domain/repository/contact-imports-repository.interface";
-import {
-  readContactImportFile,
-  toImportRow,
-} from "@modules/contacts/util/contact-import-file";
+import { toImportRow } from "@modules/contacts/util/contact-import-file";
 import { ImportContactsUseCase } from "../contacts/import-contacts.use-case";
 
 /** Lines per batch: the progress moves once per batch. */
-export const IMPORT_BATCH_ROWS = 100;
+import {
+  openImport,
+  IMPORT_BATCH_ROWS,
+} from "@modules/contacts/util/import-batches";
+export { IMPORT_BATCH_ROWS };
 /** A turn stops starting batches after this long and asks for the next one,
  *  well under the time the queue gives a job. */
 export const IMPORT_TURN_MS = 20_000;
@@ -47,11 +48,8 @@ export class RunContactImportUseCase {
   ): Promise<boolean> {
     const found = await this.imports.findById(accountId, id);
     if (!found?.isProcessing) return false;
-    const file = await this.imports.findFile(accountId, id);
-    const { headers, rows } = file
-      ? readContactImportFile(file)
-      : { headers: [], rows: [] };
-    if (rows.length === 0) {
+    const file = await openImport(this.imports, accountId, id);
+    if (!file || file.batches === 0) {
       await this.imports.finish(accountId, id, {
         status: "FAILED",
         errorCode: ErrorCodes.CONTACT_IMPORT_EMPTY,
@@ -61,13 +59,28 @@ export class RunContactImportUseCase {
 
     const deadline = now() + IMPORT_TURN_MS;
     let from = found.processedRows;
-    while (from < rows.length) {
+    const totalRows = found.toJSON().totalRows;
+    while (from < totalRows) {
       if (now() >= deadline) return true;
-      const batch = rows.slice(from, from + IMPORT_BATCH_ROWS);
+      const batch = await file.read(from);
+      if (!batch.length) {
+        // finish is conditional on PROCESSING, so a cancelled job stays cancelled.
+        await this.imports.finish(accountId, id, {
+          status: "FAILED",
+          errorCode: ErrorCodes.CONTACT_IMPORT_EMPTY,
+        });
+        return false;
+      }
       const result = await this.importContacts.execute({
         accountId,
-        rows: batch.map((cells) => toImportRow(headers, cells, found.mapping)),
+        rows: batch.map((cells) =>
+          toImportRow(file.headers, cells, found.mapping),
+        ),
         source: "IMPORT",
+        receipt: (index, write) =>
+          this.imports.withReceipt(accountId, id, from, from + index, write),
+        // Every batch of the file is one mass operation.
+        origin: { actor: null, source: "import", batchId: id },
       });
       const recorded = await this.imports.recordBatch(accountId, id, {
         from,

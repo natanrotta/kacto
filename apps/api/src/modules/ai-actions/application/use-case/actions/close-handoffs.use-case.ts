@@ -1,9 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import type { AiActionVia } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { IAgentWorkGateway } from "@modules/ai-actions/domain/provider/agent-work-gateway.interface";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
-import { userOrigin } from "@modules/ai-actions/domain/value-object/actor";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 export interface CloseHandoffsInput {
@@ -24,8 +22,6 @@ export class CloseHandoffsUseCase {
   constructor(
     @inject(DI_TOKENS.AiActionsRepository)
     private readonly actions: IAiActionsRepository,
-    @inject(DI_TOKENS.AgentWorkGateway)
-    private readonly work: IAgentWorkGateway,
     @inject(DI_TOKENS.LoggerProvider)
     private readonly logger: ILoggerProvider,
   ) {}
@@ -37,32 +33,25 @@ export class CloseHandoffsUseCase {
     via = "dashboard",
   }: CloseHandoffsInput): Promise<number> {
     try {
-      const open = await this.actions.findOpenHandoffs(accountId, target);
       let closed = 0;
-      for (const handoff of open) {
-        const done = await this.actions.transition(
+      let after: string | undefined;
+      const take = 100;
+      for (;;) {
+        const open = await this.actions.findOpenHandoffs(accountId, target, {
+          take,
+          ...(after && { after }),
+        });
+        if (!open.length) return closed;
+        closed += await this.actions.assumeHandoffs(
           accountId,
-          handoff.id,
-          ["handoff_open"],
-          {
-            status: "handoff_assumed",
-            decidedVia: via,
-            decidedByUserId: userId,
-            event: { type: "assumed", detail: { via } },
-          },
+          target,
+          open.map((row) => row.id),
+          userId,
+          via,
         );
-        if (!done) continue;
-        closed += 1;
-        if (handoff.dealId) {
-          await this.work.recordDealEvent(accountId, handoff.dealId, {
-            type: "action_resolved",
-            payload: { kind: handoff.kind, outcome: "assumed", via },
-            origin: userOrigin(userId),
-            aiActionId: handoff.id,
-          });
-        }
+        if (open.length < take) return closed;
+        after = open.at(-1)!.id;
       }
-      return closed;
     } catch (error) {
       this.logger.error(
         { err: error, accountId, target },

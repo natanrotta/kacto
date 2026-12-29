@@ -1,136 +1,31 @@
-import type { Page, Route } from "@playwright/test";
 import { test, expect } from "../../fixtures/auth.fixture";
-import {
-  createMockChat,
-  createMockDevice,
-  createMockMessage,
-  createMockMessagesPage,
-} from "../../fixtures/test-data";
 import { waitForSettledUi } from "../../fixtures/visual";
+import { InboxPage } from "../../pages/conversations/InboxPage.page";
+import { DeviceDetailPage } from "../../pages/devices/DeviceDetail.page";
+import { DevicesListPage } from "../../pages/devices/DevicesList.page";
+import { SandboxPage } from "../../pages/messaging/SandboxPage.page";
+import { ProfilePage } from "../../pages/settings/ProfilePage.page";
+import { AppShellPage } from "../../pages/shell/AppShell.page";
+import {
+  API_TOKENS,
+  DEVICES,
+  USER,
+  mockApiSettings,
+  mockHome,
+  mockInbox,
+  mockVisualData,
+} from "./screens-data";
 
-/**
- * Visual regression for the app screens: the shell (desktop sidebar and
- * mobile bottom nav) around the device list, and the profile page, in light
- * and dark.
- *
- * The session is real, but the data is fixed: `/auth/me` and `/devices` are
- * answered here and the clock is pinned, because the seeded account is shared
- * with specs that rename it and create devices.
- *
- * A layout change is EXPECTED to fail this spec: review the diff in the HTML
- * report, then accept it with `yarn test:e2e --update-snapshots`. Not a user
- * flow, so there is no negative case (E-H4 does not apply).
- */
-
-const NOW = new Date("2026-03-10T14:00:00.000Z");
+/** Visual regression in both themes, with fixed data and a pinned clock.
+ * Review the diff before accepting a layout change with --update-snapshots. */
 const SCHEMES = ["light", "dark"] as const;
 const DESKTOP = { width: 1280, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 
-const USER = {
-  id: "visual-user",
-  name: "Ana Souza",
-  email: "ana.souza@example.com",
-  emailVerified: true,
-  language: "pt-BR",
-  status: "ACTIVE",
-  createdAt: "2026-01-05T12:00:00.000Z",
-  updatedAt: "2026-01-05T12:00:00.000Z",
-};
-
-const DEVICES = [
-  createMockDevice({
-    id: "visual-device-1",
-    name: "Atendimento",
-    identifier: "5511988887777",
-    status: "CONNECTED",
-    lastConnectedAt: "2026-03-10T13:40:00.000Z",
-  }),
-  createMockDevice({ id: "visual-device-2", name: "Vendas" }),
-];
-
-const API_TOKENS = [
-  {
-    id: "visual-token",
-    name: "Agente de atendimento",
-    scopes: ["read", "send"],
-    deviceIds: [DEVICES[0].id],
-    allowedRecipients: ["5511999990000"],
-    allowMediaUrls: false,
-    prefix: "pgo_b57c…91fe",
-    createdAt: "2026-03-01T12:00:00.000Z",
-    lastUsedAt: null,
-  },
-];
-
-const CHATS = [
-  createMockChat({
-    id: "visual-chat-1",
-    deviceId: DEVICES[0].id,
-    jid: "beatriz@lid",
-    name: "Beatriz Lima",
-    lastMessageAt: "2026-03-10T13:30:00.000Z",
-    lastInboundAt: "2026-03-10T13:29:00.000Z",
-  }),
-  createMockChat({
-    id: "visual-chat-2",
-    deviceId: DEVICES[0].id,
-    jid: "120363000000000000@g.us",
-    phone: null,
-    name: "Família",
-    isGroup: true,
-    lastMessageAt: "2026-03-10T11:00:00.000Z",
-    lastInboundAt: "2026-03-10T11:00:00.000Z",
-  }),
-];
-
-/** Newest first, as the API answers. */
-const MESSAGES = [
-  createMockMessage({
-    id: "visual-message-2",
-    chatId: CHATS[0].id,
-    senderName: null,
-    fromMe: true,
-    content: { text: "Abrimos sim, das 9h às 13h." },
-    sentAt: "2026-03-10T13:30:00.000Z",
-  }),
-  createMockMessage({
-    id: "visual-message-1",
-    chatId: CHATS[0].id,
-    senderName: "Beatriz Lima",
-    content: { text: "Oi! Vocês abrem no sábado?" },
-    sentAt: "2026-03-10T13:29:00.000Z",
-  }),
-];
-
-
-function fulfillData(route: Route, data: unknown) {
-  return route.fulfill({ json: { ok: true, data } });
-}
-
-async function useFixedData(page: Page) {
-  await page.clock.setFixedTime(NOW);
-  await page.route("**/api/auth/me", (route) => fulfillData(route, USER));
-  await page.route("**/api/devices", (route) => fulfillData(route, DEVICES));
-  await page.route("**/api/messages/queue", (route) =>
-    fulfillData(route, { pending: 17 }),
-  );
-  await page.route(`**/api/devices/${DEVICES[1].id}`, (route) =>
-    fulfillData(route, DEVICES[1]),
-  );
-  await page.route(`**/api/devices/${DEVICES[1].id}/webhook-deliveries`, (route) =>
-    fulfillData(route, []),
-  );
-}
-
-async function openSettled(page: Page, path: string, heading: RegExp) {
-  await page.goto(path);
-  // The route guard renders the page only after `/auth/me` resolved.
-  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-  await waitForSettledUi(page);
-}
-
-test.use({ contextOptions: { reducedMotion: "reduce" } });
+test.use({
+  contextOptions: { reducedMotion: "reduce" },
+  timezoneId: "America/Sao_Paulo",
+});
 
 for (const scheme of SCHEMES) {
   test.describe(`Auth screen — ${scheme}`, () => {
@@ -159,26 +54,66 @@ for (const scheme of SCHEMES) {
   test.describe(`App screens — ${scheme}`, () => {
     test.use({ colorScheme: scheme, viewport: DESKTOP });
 
-    test.beforeEach(async ({ page }) => {
-      await useFixedData(page);
+    test.beforeEach(async ({ page }) => mockVisualData(page));
+
+    test("Home shows the account overview and daily message totals", async ({
+      page,
+    }) => {
+      await mockHome(page);
+      await page.setViewportSize({ ...DESKTOP, height: 1480 });
+      await page.goto("/");
+      const chart = page.getByRole("group", { name: "Mensagens por dia" });
+      await expect(chart).toBeVisible();
+      const home = page.getByTestId("home");
+      await expect(home.getByText("7+ dias · 2")).toBeVisible();
+      await expect(
+        home.getByRole("link", { name: /Beatriz Lima/ }),
+      ).toHaveAttribute("href", "/pipeline/renewal?deal=d1");
+      await expect(
+        home.getByRole("link", { name: /Ana 87 ações/ }),
+      ).toHaveAttribute("href", "/ai-actions?tab=agents&agent=ana");
+      await expect(
+        home.getByRole("link", { name: /Enviar proposta/ }),
+      ).toHaveAttribute("href", "/ai-actions?action=a1");
+      await expect(
+        home.getByRole("link", { name: /Ofertas de março/ }),
+      ).toHaveAttribute("href", "/email-marketing?campanha=c1");
+      await waitForSettledUi(page);
+      await expect(page).toHaveScreenshot(`home-${scheme}.png`);
+      const bars = chart.getByRole("img");
+      await bars.first().focus();
+      await page.keyboard.press("ArrowRight");
+      await expect(bars.nth(1)).toBeFocused();
+      await expect(bars.nth(1)).toHaveAccessibleName(
+        /40 recebidas e 24 enviadas/,
+      );
     });
 
-    test("the shell around the device list matches its baseline", async ({ page }) => {
-      await openSettled(page, "/devices", /^dispositivos$/i);
-      await expect(page.getByText("Atendimento")).toBeVisible();
+    test("the device list matches its baseline", async ({ page }) => {
+      const list = new DevicesListPage(page);
+      await list.goto();
+      await expect(list.rowByName(DEVICES[0].name)).toBeVisible();
+      await waitForSettledUi(page);
       await expect(page).toHaveScreenshot(`devices-${scheme}.png`);
     });
 
-    test("the device detail shows every webhook field at once and matches its baseline", async ({
-      page,
-    }) => {
-      await openSettled(page, `/devices/${DEVICES[1].id}`, /^vendas$/i);
-
-      // No scrolling to reach the webhook fields or their save button. The page
-      // scrolls inside its frame, so the document alone would not show it.
+    test("all webhook events and Save fit on screen", async ({ page }) => {
+      const detail = new DeviceDetailPage(page);
+      await page.goto(`/devices/${DEVICES[1].id}?tab=webhooks`);
+      await expect(detail.webhooksTab).toHaveAttribute("aria-selected", "true");
+      await waitForSettledUi(page);
+      // The five events now have individual editors. Check the entire list
+      // before opening one so a click cannot scroll a clipped row into view.
+      const events = page.getByTestId("device-webhooks").getByRole("list");
+      await expect(events.getByRole("listitem")).toHaveCount(5);
+      await expect(events).toBeInViewport({ ratio: 1 });
+      const row = detail.webhookRow("onReceive");
+      await row.getByRole("button", { name: /adicionar URL|add URL/i }).click();
+      await expect(row.getByRole("textbox")).toBeVisible();
       await expect(
-        page.getByTestId("device-webhooks").getByTestId("save-button"),
+        row.getByRole("button", { name: /^salvar$|^save$/i }),
       ).toBeInViewport({ ratio: 1 });
+      await expect(events).toBeInViewport({ ratio: 1 });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollHeight - window.innerHeight,
       );
@@ -187,52 +122,122 @@ for (const scheme of SCHEMES) {
     });
 
     test("the sandbox matches its baseline", async ({ page }) => {
-      await openSettled(page, "/sandbox", /^sandbox$/i);
-      await expect(page.getByTestId("sandbox-queue")).toBeVisible();
+      const sandbox = new SandboxPage(page);
+      await sandbox.goto(DEVICES[0].id);
+      await expect(sandbox.previewEmpty).toBeVisible();
+      await expect(sandbox.sendButton).toBeEnabled();
+      await waitForSettledUi(page);
       await expect(page).toHaveScreenshot(`sandbox-${scheme}.png`);
     });
 
     test("the api screen matches its baseline", async ({ page }) => {
-      // The tokens of the e2e account depend on the specs that ran before.
-      await page.route("**/api/account/api-tokens", (route) =>
-        fulfillData(route, API_TOKENS),
-      );
-      await openSettled(page, "/api", /^api e mcp$/i);
-      await expect(page.getByTestId("api-token")).toBeVisible();
-      await expect(page).toHaveScreenshot(`api-${scheme}.png`);
+      await mockApiSettings(page);
+      await page.goto("/api");
+      await expect(page).toHaveURL(/settings\?tab=api$/);
+      await expect(page.getByText(API_TOKENS[0].name)).toBeVisible();
+      await expect(
+        page.getByText(/nenhum aplicativo conectado|no connected application/i),
+      ).toBeVisible();
+      await expect(page.getByText(/operacional|operational/i)).toBeVisible();
+      await waitForSettledUi(page);
+      await expect(page).toHaveScreenshot(`api-${scheme}.png`, {
+        // The health check reports this browser's actual round trip.
+        mask: [page.getByText(/^(latência|latency) \d+ ms$/i)],
+      });
     });
 
     test("the inbox matches its baseline", async ({ page }) => {
-      const chats = `**/api/devices/${DEVICES[0].id}/chats`;
-      await page.route("**/api/chats/list", (route) =>
-        fulfillData(route, CHATS),
-      );
-      await page.route(`${chats}/messages`, (route) =>
-        fulfillData(route, createMockMessagesPage(MESSAGES)),
-      );
-      await openSettled(page, "/inbox", /^conversas$/i);
-      await page.getByRole("button", { name: "Beatriz Lima" }).click();
+      await mockInbox(page);
+      const inbox = new InboxPage(page);
+      await inbox.goto();
+      await inbox.openChat("Beatriz Lima");
       await expect(
-        page.getByRole("log").getByText("Abrimos sim, das 9h às 13h."),
+        inbox.thread.getByText("Abrimos sim, das 9h às 13h."),
       ).toBeVisible();
       await waitForSettledUi(page);
       await expect(page).toHaveScreenshot(`inbox-${scheme}.png`);
     });
 
-
     test("the profile page matches its baseline", async ({ page }) => {
-      await openSettled(page, "/perfil", /^perfil$/i);
+      const profile = new ProfilePage(page);
+      await profile.goto();
+      await expect(profile.fullNameInput).toHaveValue(USER.name);
+      await waitForSettledUi(page);
       await expect(page).toHaveScreenshot(`profile-${scheme}.png`);
     });
 
     test.describe("mobile", () => {
       test.use({ viewport: MOBILE });
 
-      test("the bottom-nav shell matches its baseline", async ({ page }) => {
-        await openSettled(page, "/devices", /^dispositivos$/i);
+      test("Home keeps pipeline filters and queues usable on mobile", async ({
+        page,
+      }) => {
+        await mockHome(page);
+        await page.goto("/");
+        const home = page.getByTestId("home");
+        await page.getByRole("button", { name: /Todas as origens/ }).click();
+        await page.getByRole("menuitemradio", { name: "Renovação" }).click();
+        await expect(home.getByText("7+ dias · 1")).toBeVisible();
+        await expect(home.getByText("Bruno Alves")).toHaveCount(0);
+        await page.getByRole("radio", { name: "30 dias" }).click();
         await expect(
-          page.getByRole("navigation", { name: /navegação principal/i }),
+          home.getByText("234 ações no período · 2 pendentes"),
         ).toBeVisible();
+        await expect(home.getByText("12 dias")).toBeVisible();
+        await expect(home.getByText("Ofertas de março")).toBeVisible();
+
+        await page
+          .getByRole("button", { name: "Filtros", exact: true })
+          .click();
+        const drawer = page.getByRole("dialog", { name: "Filtros" });
+        const apply = drawer.getByRole("button", { name: "Aplicar filtros" });
+        await drawer.getByLabel("De", { exact: true }).fill("2026-03-02");
+        await drawer.getByLabel("Até", { exact: true }).fill("2026-03-01");
+        await expect(apply).toBeDisabled();
+        await drawer.getByLabel("Até", { exact: true }).fill("2026-03-07");
+        await drawer
+          .getByRole("combobox", { name: "Responsável" })
+          .selectOption("ana");
+        await drawer
+          .getByRole("combobox", { name: "Etapa", exact: true })
+          .selectOption("follow");
+        await drawer
+          .getByRole("combobox", { name: "Tempo na etapa" })
+          .selectOption("7");
+        await drawer
+          .getByRole("combobox", { name: "Agente", exact: true })
+          .selectOption("ana");
+        const filtered = page.waitForRequest(
+          (request) =>
+            request.url().includes("/account/home?") &&
+            request.url().includes("minDays="),
+        );
+        await apply.click();
+        const params = new URL((await filtered).url()).searchParams;
+        expect(Object.fromEntries(params)).toMatchObject({
+          from: "2026-03-02",
+          to: "2026-03-07",
+          pipelineId: "renewal",
+          stageId: "follow",
+          assignee: "ana",
+          minDays: "7",
+          agentId: "ana",
+        });
+        await expect(home.getByText("7 dias ou mais")).toBeVisible();
+        await home.getByRole("button", { name: "Limpar filtros" }).click();
+        await expect(home.getByText("7+ dias · 2")).toBeVisible();
+        await expect(page.getByRole("radio", { name: "7 dias" })).toBeChecked();
+        expect(
+          await home.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBe(0);
+      });
+
+      test("the bottom-nav shell matches its baseline", async ({ page }) => {
+        const list = new DevicesListPage(page);
+        await list.goto();
+        await expect(new AppShellPage(page).mainNav).toBeVisible();
+        await expect(list.rowByName(DEVICES[0].name)).toBeVisible();
+        await waitForSettledUi(page);
         await expect(page).toHaveScreenshot(`devices-mobile-${scheme}.png`);
       });
     });

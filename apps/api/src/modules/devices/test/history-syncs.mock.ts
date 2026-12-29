@@ -27,17 +27,43 @@ export function makeHistorySync(
   });
 }
 
-export const mockHistorySyncsRepository = () => ({
-  listPairing: vi
-    .fn<IHistorySyncsRepository["listPairing"]>()
-    .mockResolvedValue([]),
-  stopPairing: vi
-    .fn<IHistorySyncsRepository["stopPairing"]>()
-    .mockResolvedValue(null),
-  listChatsInternal: vi
-    .fn<IHistorySyncsRepository["listChatsInternal"]>()
-    .mockResolvedValue([]),
-  notifyInternal: vi
-    .fn<IHistorySyncsRepository["notifyInternal"]>()
-    .mockResolvedValue(undefined),
-});
+export const mockHistorySyncsRepository = () => {
+  const rows = new Map<string, HistorySyncProps>();
+  return {
+    async reserveManual(props: HistorySyncProps) {
+      const prev = rows.get(props.deviceId);
+      if (prev && new HistorySync(prev).isActive) return prev;
+      rows.set(props.deviceId, props);
+      return props;
+    },
+    async listManual(accountId: string) {
+      return [...rows.values()].filter((r) => r.accountId === accountId);
+    },
+    async updateManual(
+      accountId: string,
+      id: string,
+      _owner: string | null,
+      patch: Partial<HistorySyncProps>,
+    ) {
+      const row = [...rows.values()].find(
+        (r) => r.id === id && r.accountId === accountId,
+      );
+      if (!row || !new HistorySync(row).isActive) return null;
+      const next = { ...row, ...patch };
+      rows.set(row.deviceId, next);
+      return next;
+    },
+    listPairing: vi
+      .fn<IHistorySyncsRepository["listPairing"]>()
+      .mockResolvedValue([]),
+    stopPairing: vi
+      .fn<IHistorySyncsRepository["stopPairing"]>()
+      .mockResolvedValue(null),
+    listChatsInternal: vi
+      .fn<IHistorySyncsRepository["listChatsInternal"]>()
+      .mockResolvedValue([]),
+    notifyInternal: vi
+      .fn<IHistorySyncsRepository["notifyInternal"]>()
+      .mockResolvedValue(undefined),
+  };
+};

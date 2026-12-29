@@ -1,4 +1,4 @@
-import { clearSessionScopedStorage } from "@/shared/utils/sessionStorageCleanup";
+import { clearSessionScopedStorage } from "@/core/security/sessionStorageCleanup";
 
 const changeKey = "pingo:account-change";
 

@@ -70,3 +70,22 @@ describe("PinoLoggerProvider", () => {
     });
   });
 });
+
+it("omits provider error text, nested records and numeric credentials from both sinks", () => {
+  const privateData = {
+    userId: "u1",
+    message: "secret",
+    error: new Error("secret"),
+    client: { email: "secret" },
+    pin: 1234,
+  };
+  new PinoLoggerProvider().error(privateData, "delivery failed");
+  expect(mockLogger.error).toHaveBeenLastCalledWith(
+    { userId: "u1" },
+    "delivery failed",
+  );
+  expect(mockLeaveBreadcrumb).toHaveBeenLastCalledWith("delivery failed", {
+    level: "error",
+    userId: "u1",
+  });
+});

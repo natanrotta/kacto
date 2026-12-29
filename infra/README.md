@@ -20,7 +20,6 @@ infra/
   app/docker-compose.caddy.yml     Caddy (80/443, host network)
   app/Caddyfile                    <API_DOMAIN> → localhost:3333 (origin cert · body untouched · no buffering)
   app/.env                         server only, no secret: API_DOMAIN and the images that are live
-  app/setup-github-runner.sh       optional deploy runner, only for `yarn deploy:actions` (`make runner-setup`)
   data/docker-compose.data.yml     Postgres 15 + Redis (cache and rate limits) + node-exporter
   data/secrets/ + data/.env        server only: the passwords of Postgres and of Redis
   backup/                          encrypted dump → R2, GFS promotion, retention check, restore drill, installer
@@ -33,9 +32,9 @@ infra/
 ## Day-to-day operations
 
 ```bash
-yarn make-tag          # build vX.Y (tests + boot-smoke → GHCR + git tag; nothing builds on push)
+yarn make-tag          # local archives, annotated tag and release/vX.Y
 yarn deploy            # ship a version (pick among the 3 most recent / latest) and verify
-yarn rollback          # re-ship a previous version (images stay in GHCR, no rebuild)
+yarn rollback          # restore a compatible local release
 yarn monitor-status    # Backend · Banco · App · Site on one screen
 
 make host-setup        # prepare the server, or apply a change made to infra/ (safe to repeat)
@@ -60,7 +59,7 @@ Quick check without tooling: `curl -s https://<api-host>/healthz` (→ `ok`) ·
 | Caddy | public | `80`/`443`, open only to Cloudflare (ufw) |
 | SSH | public | `22`, by key only |
 
-The **API** (HTTP, MCP and every background job) runs as a single replica because it migrates on boot; a second one needs `RUN_MIGRATIONS=false`, and the replicas share the jobs through the pg-boss queue in Postgres. There is no worker and no broker. The **connector** owns the WhatsApp sockets and is always a single replica (guarded by a Postgres advisory lock). They are deployed separately, so a new API never drops a connection. Local dev uses `:4444` instead (`apps/api/.env`).
+The default **API** runs HTTP, MCP and background jobs together and migrates on boot. Additional replicas need `RUN_MIGRATIONS=false`, and the replicas share the jobs through the pg-boss queue in Postgres. There is no worker and no broker. The **connector** owns the WhatsApp sockets and is always a single replica (guarded by a Postgres advisory lock). They are deployed separately, so a new API never drops a connection. Local dev uses `:4444` instead (`apps/api/.env`).
 
 ## Provision from scratch
 
@@ -96,8 +95,8 @@ HC_PING_URL=https://hc-ping.com/<uuid>
 
 ## Background work — what runs where
 
-There is no worker, no broker and no cron container: the background work is jobs on a pg-boss queue in Postgres (schema
-`pgboss`), run inside the API process (`apps/api/src/core/service/background/background-jobs.ts`). A job is asked for by
+Background work uses a pg-boss queue in Postgres (schema
+`pgboss`), consumed by the combined process or the worker role (see [Process roles](RUNBOOK.md#process-roles)) (`apps/api/src/core/service/background/background-jobs.ts`). A job is asked for by
 the event that makes it due, not by a clock. Every queue is `stately` with a key per job: per key one job waits and one
 runs. The state stays in the tables, so a second replica is safe and a restart continues where it stopped. pg-boss
 retries a job (3 times, 30 s apart) only when its process died; a job settles its own failures. Redis holds no work: it
@@ -109,8 +108,11 @@ is only the cache and the rate-limit store.
 | `email-campaign-start` (campaign) | a scheduled campaign, at its `scheduled_at`; a stale job does nothing | yes: the campaign's state |
 | `webhook-relay` (device) | a new event of the device (`LISTEN device_events`); fans the events out into `webhook_delivery` | yes: a stream moves only from the position it read |
 | `webhook-deliver` (device and URL) | the relay, at the earliest due delivery, and a resend; the job asks for itself at the next attempt | yes: each URL is leased, in order |
-| `media-store` (device) | a new event of the device; copies its pending files to S3 (4 a job, a 5 min lease; a failed copy is FAILED and read live) and fetches its due photos (again after 7 days) | yes: `FOR UPDATE SKIP LOCKED` |
-| `device-profile` (device) | a user, `POST /devices/:id/profile-refresh` (name, about and photo) | yes: one job per device |
+| `event-relay` (account) | a new event of the account (`LISTEN account_events`); numbers the account's events and fans them out into `webhook_delivery`, for its webhooks and its agents; again when a mass operation may be over | yes: the account's position is locked |
+| `event-deliver` (webhook, or agent) | the relay, a decided action, a resend; the job asks for itself at the next attempt | yes: each line is leased, in order |
+| `event-sweep` | a pg-boss cron, every minute: asks for the relays and the lines that have something due and no job | yes: one cron for all processes |
+| `media-store` (device) | a new event of the device; copies its pending files to R2 (4 a job, a 5 min lease; a failed copy is FAILED and read live) and fetches its due photos (again after 7 days) | yes: `FOR UPDATE SKIP LOCKED` |
+| `device-profile` (device) | Meta signup or credential replacement, successful dashboard QR pairing, or manual `POST /devices/:id/profile-refresh`. No periodic refresh. | yes: one job per device |
 | `replies` | a pg-boss cron, every minute: calls the agents of the chats waiting for an answer | yes: one cron for all processes; a chat is announced once (`announced_at`) |
 | daily tasks (not pg-boss) | 03:00 America/Sao_Paulo | yes: `pg_try_advisory_xact_lock`; each task may run twice harmlessly |
 
@@ -120,7 +122,7 @@ devices with pending files.
 
 The daily tasks delete the device events and the webhook deliveries after 7 days, expired PINs and reset tokens after
 1, empty the `raw` of messages (and what a settled send sent) after 30, and mark disconnected the devices whose Meta
-token (official and Instagram) has ended: only a new login renews it. They also delete the files of deleted messages from S3. They drop the files of contacts uploaded for an import and never started (after 6 hours). A task that fails is logged and runs again the next day; a replica down at 03:00
+token (official and Instagram) has ended: only a new login renews it. They also delete the files of deleted messages from R2. They drop the files of contacts uploaded for an import and never started (after 6 hours). A task that fails is logged and runs again the next day; a replica down at 03:00
 misses that day. Messages and chats are never deleted by a timer.
 
 Done in the request instead: the read receipts (sent after the read, never retried), the template import ("Sincronizar"
@@ -155,10 +157,29 @@ credentials from the web's domain).
 - Disk: the status scripts flag ≥ 80%.
 - The `NOTIFY` queue of the live stream: `pg_notification_queue_usage()` stays near 0 (see "Live stream" above).
 
-## Media in S3 (outside the pg_dump scope)
+## Media in R2 (outside the pg_dump scope)
 
-Files live in `AWS_S3_BUCKET`, **not** in the database backup. Enable **versioning** on the bucket, plus the one
-lifecycle rule below. The prefixes the API writes:
+When R2 is unconfigured, device photos use `device_avatar` (one per device, up to 2 MiB for uploads or 5 MiB for provider photos) and are included in database backups.
+
+The API stores files in private Cloudflare R2 buckets. Use **pingo-local** for development and **pingo-prod** for production.
+Keep the database backup bucket and its credentials separate. The static web Worker needs no binding or secrets.
+
+1. Create a Standard bucket for each environment. Leave public access disabled.
+2. Create a separate **Object Read & Write** token for each bucket. Select **Apply to specific buckets only** and
+   select just that bucket. Use a user token for development and an account token for production.
+3. Set `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` together in `apps/api/.env` locally
+   or `/opt/pingo/app/infra/.env.prod` on the server. Use the access key pair shown when creating the token.
+   Leave all four empty to disable storage. Partial configuration prevents startup.
+4. Set the bucket CORS policy to the web origin of that environment (`http://localhost:4000` locally and the
+   production `FRONTEND_URL` in production). Allow `GET` and `HEAD` with the `Range` header, expose `Content-Range`,
+   `Accept-Ranges` and `ETag`, and set max age to 3600 seconds. Uploads go through the API for validation.
+5. Add an object lifecycle rule that deletes uploaded objects **only under `uploads/` after 7 days**.
+   Keep the default rule that aborts incomplete multipart uploads. It does not expire completed uploads.
+
+The API uses the [Cloudflare R2 SDK configuration](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/)
+with region `auto` and the account endpoint `https://<account-id>.r2.cloudflarestorage.com`. The database stores
+object keys. The API authorizes reads and returns short-lived signed links or streams the bytes. Treat signed
+links as credentials. A database dump does not contain these objects.
 
 | Prefix | What | Who deletes it |
 |---|---|---|
@@ -166,13 +187,11 @@ lifecycle rule below. The prefixes the API writes:
 | `media/<accountId>/<deviceId>/<id>` | the file of a message: copied from its channel, or from the upload it was sent with | the API: the daily task `deletedFiles` after its message is deleted, and the deletion of its device (the whole folder) |
 | `avatars/<accountId>/<deviceId>/…` | the photo of a chat (fetched again every 7 days) and of the device | the API: when a photo is replaced, and the deletion of the device (the whole folder) |
 
-No rule on `media/` or `avatars/`: the database points at them. The API deletes those best-effort, with no list of what is left to delete: a file it could not delete (the storage was down) stays, unreachable, until somebody removes it by hand. The old `instagram/` prefix is gone; delete what is
-left of it, if any. So are the users' uploaded photos (`avatars/<userId>.<random>.<ext>`, files right under `avatars/`): a user's
-picture is now a file of the web app, and nothing reads or deletes those.
+Keep `media/` and `avatars/` free of expiration rules. The database references those files. Cleanup after a
+replacement or a deletion is best-effort. An outage can leave orphaned objects that require manual review.
 
 ## Operator decisions / secrets
 
-- **Production branch:** `main` — `yarn make-tag` only builds what is published there (`DEPLOY_REF` overrides).
-- **GitHub:** only for the `:actions` commands, the repository **variable** `API_URL` (external verification). No secret beyond the automatic `GITHUB_TOKEN` (GHCR push in `build-api.yml`, pull in `deploy-api.yml` — logged out at the end of every job).
+- **Production branch**. The [local deploy CLI](../DEPLOY.md) advances `main` after verifying the API and Worker. Generate candidates from `develop` and urgent fixes from `hotfix/*` based on `origin/main`.
 - **Server secrets:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/`, `infra/data/.env`, `/etc/pingo/backup.env` and `/etc/caddy/certs/`. None of them is ever committed.
 - **PITR (tier 2):** deferred — enable when the data justifies it.

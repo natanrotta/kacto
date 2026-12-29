@@ -45,7 +45,7 @@ describe("SendEmailVerificationPinUseCase", () => {
 
     await sut.execute({ userId: "u-1" });
 
-    expect(pinRepository.deleteUnusedForUser).toHaveBeenCalledWith("u-1");
+    expect(pinRepository.deleteUnusedForUser).not.toHaveBeenCalled();
     expect(pinRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "u-1",

@@ -49,12 +49,14 @@ export function initErrorReporter(): void {
       "apiKey",
       "email",
       "phone",
+      /^(?:x-csrf-token|set-cookie|search|filters?|code|invitation|credential|accessToken|refreshToken)$/i,
     ],
     onError: (event: Event) => {
       // Defense-in-depth on top of redactedKeys: physically drop auth headers.
       if (event.request.headers) {
-        delete event.request.headers["Authorization"];
-        delete event.request.headers["Cookie"];
+        for(const key of Object.keys(event.request.headers)){
+          if(/^(?:authorization|cookie|set-cookie|x-csrf-token)$/i.test(key))delete event.request.headers[key];
+        }
       }
 
       // Keep only the opaque user id. Dropping email/name prevents
@@ -144,13 +146,13 @@ export function reportRenderError(
   });
 }
 
-function stripQueryString(rawUrl: string): string {
+export function stripQueryString(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
     return url.origin + url.pathname;
   } catch {
     // Relative URL or other non-parseable input — strip the query manually.
-    const queryIndex = rawUrl.indexOf("?");
+    const queryIndex = rawUrl.search(/[?#]/);
     return queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
   }
 }

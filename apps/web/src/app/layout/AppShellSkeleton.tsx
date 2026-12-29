@@ -1,12 +1,12 @@
 import { Box, Flex, type BoxProps } from "@chakra-ui/react";
-import { ShellFrame } from "@/shared/components/layout/ShellFrame";
+import { ShellFrame } from "@/app/layout/ShellFrame";
 import { navigationItems } from "@/app/layout/navigation";
 import {
   PAGE_GUTTER_TOP,
   PAGE_GUTTER_X,
   RAIL_WIDTH,
 } from "@/shared/constants/layout";
-import { RouteContentSkeleton } from "@/shared/components/skeletons/RouteContentSkeleton";
+import { RouteContentSkeleton } from "@/app/router/RouteContentSkeleton";
 
 /**
  * Placeholder for the whole authenticated shell while the session is being
@@ -23,7 +23,7 @@ export function AppShellSkeleton() {
           <Placeholder boxSize={9} borderRadius="lg" mt={2} />
           <Flex direction="column" gap={2} mt="26px">
             {navigationItems.map((item) => (
-              <Placeholder key={item.id} boxSize="44px" />
+              <Placeholder key={item.id} boxSize="44px" borderRadius="lg" />
             ))}
           </Flex>
           <Box flex="1" />

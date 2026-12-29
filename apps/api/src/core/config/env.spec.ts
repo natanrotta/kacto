@@ -11,6 +11,31 @@ const VALID_ENV = {
 };
 
 describe("envSchema", () => {
+  it("limits the optional simulator to local mode with a local database", () => {
+    const simulator = {
+      ...VALID_ENV,
+      DEV_SIMULATOR_DEVICE_ID: "550e8400-e29b-41d4-a716-446655440000",
+    };
+    expect(
+      envSchema.safeParse({ ...simulator, NODE_ENV: "local" }).success,
+    ).toBe(true);
+    for (const NODE_ENV of ["test", "production", "staging", "development"]) {
+      expect(envSchema.safeParse({ ...simulator, NODE_ENV }).success).toBe(
+        false,
+      );
+    }
+    expect(
+      envSchema.safeParse({
+        ...simulator,
+        DATABASE_URL: "postgresql://example.org/pingo",
+      }).success,
+    ).toBe(false);
+    expect(
+      envSchema.safeParse({ ...simulator, DEV_SIMULATOR_DEVICE_ID: "invalid" })
+        .success,
+    ).toBe(false);
+  });
+
   it("passes with the required fields and fills every default", () => {
     const result = envSchema.safeParse(VALID_ENV);
     expect(result.success).toBe(true);
@@ -122,7 +147,7 @@ describe("envSchema", () => {
   it("leaves every optional integration unset (fail-open)", () => {
     const result = envSchema.safeParse(VALID_ENV);
     expect(result.data?.BUGSNAG_API_KEY).toBeUndefined();
-    expect(result.data?.AWS_ACCESS_KEY_ID).toBeUndefined();
+    expect(result.data?.R2_ACCESS_KEY_ID).toBeUndefined();
     expect(result.data?.GOOGLE_CLIENT_ID).toBeUndefined();
     expect(result.data?.RESEND_API_KEY).toBeUndefined();
   });
@@ -208,5 +233,41 @@ describe("envSchema", () => {
     expect(
       envSchema.safeParse({ ...VALID_ENV, NODE_ENV: "production" }).success,
     ).toBe(true);
+  });
+});
+
+describe("Cloudflare R2 configuration", () => {
+  const storage = {
+    R2_ACCOUNT_ID: "a".repeat(32),
+    R2_BUCKET: "pingo-local",
+    R2_ACCESS_KEY_ID: "key",
+    R2_SECRET_ACCESS_KEY: "secret",
+  };
+
+  it("accepts a complete configuration or an unconfigured template", () => {
+    expect(envSchema.parse({ ...VALID_ENV, ...storage })).toMatchObject(
+      storage,
+    );
+    const empty = Object.fromEntries(
+      Object.keys(storage).map((key) => [key, ""]),
+    );
+    expect(
+      envSchema.parse({ ...VALID_ENV, ...empty }).R2_BUCKET,
+    ).toBeUndefined();
+  });
+
+  it.each(Object.keys(storage))("rejects a configuration missing %s", (key) => {
+    const result = envSchema.safeParse({ ...VALID_ENV, ...storage, [key]: "" });
+    expect(result.error?.flatten().fieldErrors).toHaveProperty(key);
+  });
+
+  it.each([
+    { R2_ACCOUNT_ID: "other.example/path" },
+    { R2_BUCKET: "bucket/other" },
+    { R2_BUCKET: "invalid.bucket" },
+  ])("rejects invalid endpoint components %o", (invalid) => {
+    expect(
+      envSchema.safeParse({ ...VALID_ENV, ...storage, ...invalid }).success,
+    ).toBe(false);
   });
 });

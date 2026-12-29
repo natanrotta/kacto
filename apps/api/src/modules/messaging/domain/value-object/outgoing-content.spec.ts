@@ -53,7 +53,7 @@ describe("isClientMediaUrl and uploadIdOf", () => {
 
   it("a URL the client chose is one; our link to an upload is not", () => {
     expect(isClientMediaUrl(image("https://e.com/a"))).toBe(true);
-    expect(isClientMediaUrl(image("https://s3.test/a", "u-1"))).toBe(false);
+    expect(isClientMediaUrl(image("https://r2.test/a", "u-1"))).toBe(false);
     expect(isClientMediaUrl(image("aGVsbG8="))).toBe(false);
     expect(isClientMediaUrl({ type: "text", text: "https://e.com" })).toBe(
       false,
@@ -61,7 +61,7 @@ describe("isClientMediaUrl and uploadIdOf", () => {
   });
 
   it("names the upload a message sends", () => {
-    expect(uploadIdOf(image("https://s3.test/a", "u-1"))).toBe("u-1");
+    expect(uploadIdOf(image("https://r2.test/a", "u-1"))).toBe("u-1");
     expect(uploadIdOf(image("https://e.com/a"))).toBeNull();
     expect(uploadIdOf({ type: "text", text: "oi" })).toBeNull();
   });

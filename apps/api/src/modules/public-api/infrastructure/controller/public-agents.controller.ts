@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
 import { DescribeAgentsUseCase } from "@modules/ai-actions/application/use-case/agents";
@@ -7,10 +8,8 @@ import { requireAccess } from "../middleware/api-token-auth.middleware";
 export class PublicAgentsController {
   async list(req: Request, res: Response): Promise<Response> {
     const { accountId } = requireAccess(req);
-    const data = await container
-      .resolve(DescribeAgentsUseCase)
-      .execute(accountId);
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(DescribeAgentsUseCase);
+    return cursorList(req, res, (query) => list.execute(accountId, query));
   }
 
   async get(req: Request, res: Response): Promise<Response> {

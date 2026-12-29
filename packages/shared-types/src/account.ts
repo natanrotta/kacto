@@ -40,6 +40,18 @@ export interface CreateApiTokenResponseDTO {
   apiToken: ApiTokenDTO;
 }
 
+/** Optional discovery filters. They never grant access to a tool. */
+export const MCP_PROFILES = [
+  "full",
+  "agent",
+  "analytics",
+  "inbox",
+  "crm",
+  "queue",
+  "campaigns",
+] as const;
+export type McpProfile = (typeof MCP_PROFILES)[number];
+
 /** An MCP tool as the model reads it, for the reference of the dashboard. */
 export interface McpToolReferenceDTO {
   name: string;
@@ -72,3 +84,44 @@ export interface McpReferenceDTO {
   tools: McpToolReferenceDTO[];
   prompts: McpPromptReferenceDTO[];
 }
+
+/** Account-wide accent, independent of each member's light/dark preference. */
+export const ACCOUNT_THEMES = [
+  "default",
+  "navy",
+  "ocean",
+  "cyan",
+  "petrol",
+  "teal",
+  "jade",
+  "forest",
+  "moss",
+  "indigo",
+  "violet",
+  "lavender",
+  "orchid",
+  "plum",
+  "berry",
+  "rose",
+  "ruby",
+  "cherry",
+  "wine",
+  "slate",
+  "onyx",
+] as const;
+export type AccountTheme = (typeof ACCOUNT_THEMES)[number];
+
+export interface AccountBrandingDTO {
+  displayName: string | null;
+  theme: AccountTheme;
+  /** A small PNG data URL used for the rail and the tab icon. */
+  logo: string | null;
+}
+
+export const BRAND_LOGO_SIZE = 96;
+export const BRAND_NAME_LIMIT = 60;
+export const DEFAULT_BRANDING: AccountBrandingDTO = {
+  displayName: null,
+  theme: "default",
+  logo: null,
+};

@@ -64,10 +64,11 @@
     "db:reset-seed": "yarn reset-seed",
     "make-tag": "node scripts/make-tag-local.mjs",
     "deploy": "node scripts/deploy-local.mjs",
-    "rollback": "node scripts/deploy-local.mjs",
-    "make-tag:actions": "node scripts/make-tag.mjs",
-    "deploy:actions": "node scripts/deploy.mjs",
-    "rollback:actions": "node scripts/rollback.mjs",
+    "rollback": "node scripts/deploy-local.mjs --rollback",
+    "hotfix": "node scripts/hotfix.mjs",
+    "release:check": "node scripts/make-tag-local.mjs --check",
+    "release:test": "node --env-file=apps/api/.env.e2e.example --test scripts/lib/*.test.mjs scripts/*.test.mjs",
+    "deploy:token": "node scripts/deploy-token.mjs",
     "monitor-status": "node scripts/monitor-status.mjs"
   },
   "resolutions": {

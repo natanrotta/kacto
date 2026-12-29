@@ -9,17 +9,9 @@
 # would only surface at boot IN PRODUCTION. This smoke closes that gap: a real
 # boot, with a real database, before the image is published.
 #
-# USAGE:
-#   CI (build-api.yml, step [4/5]): builds the image with `--load`, sets
-#     API_IMAGE=<the not-yet-pushed tag> and runs `up --wait` BEFORE the push.
-#   `yarn deploy`: offers the same smoke of the published image as an optional
-#     local pre-flight.
-#   By hand: API_IMAGE=ghcr.io/<owner>/pingo-api:vX.Y \
-#     docker compose -f docker-compose.smoke.yml up --wait --wait-timeout 180
-#     (then `down -v`).
-#
+# Used by yarn make-tag and yarn release:check with the locally built images.
 # With `--profile connector` and CONNECTOR_IMAGE it also boots the connector on
-# the database the API just migrated (CI does): its healthcheck proves that it
+# the database the API just migrated: its healthcheck proves that it
 # opened the database, took the lock and created whatsmeow's tables. It has no
 # paired device, so it never talks to WhatsApp.
 #
@@ -31,7 +23,7 @@ name: pingo-smoke
 
 services:
   postgres-smoke:
-    image: postgres:15-alpine
+    image: pgvector/pgvector:pg15
     environment:
       POSTGRES_DB: pingo_smoke
       POSTGRES_USER: postgres

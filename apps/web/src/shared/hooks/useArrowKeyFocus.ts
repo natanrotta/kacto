@@ -6,12 +6,15 @@ const KEYS = {
 } as const;
 
 /**
- * Moves the focus between the links inside the element that gets the handler:
+ * Moves the focus between the items inside the element that gets the handler:
  * the arrows of the orientation step (and wrap), Home and End jump to the ends.
- * Tab still visits every link, so nothing is hidden from it. A key held with a
+ * The caller controls tab stops. A key held with a
  * modifier is left to the browser (Alt+Left is Back).
  */
-export function useArrowKeyFocus(orientation: keyof typeof KEYS) {
+export function useArrowKeyFocus(
+  orientation: keyof typeof KEYS,
+  selector = "a[href]",
+) {
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -20,7 +23,7 @@ export function useArrowKeyFocus(orientation: keyof typeof KEYS) {
       const { previous, next } = KEYS[orientation];
       if (![previous, next, "Home", "End"].includes(event.key)) return;
       const links = Array.from(
-        event.currentTarget.querySelectorAll<HTMLElement>("a[href]"),
+        event.currentTarget.querySelectorAll<HTMLElement>(selector),
       );
       const index = links.indexOf(document.activeElement as HTMLElement);
       if (index < 0) return;
@@ -36,6 +39,6 @@ export function useArrowKeyFocus(orientation: keyof typeof KEYS) {
               : (index - 1 + links.length) % links.length;
       links[target]?.focus();
     },
-    [orientation],
+    [orientation, selector],
   );
 }

@@ -1,22 +1,36 @@
-import { injectable } from "tsyringe";
+import { openTarget, assumeBatch } from "./handoff-writes";
 import type {
-  AiActionBodyDTO,
-  AiActionEventType,
-  AiActionKindOrHandoff,
-  AiActionRunMode,
-  AiActionStatus,
-  AiActionTargetType,
-  AiActionVia,
+  ActionEventWindow,
+  HandoffTarget,
+} from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
+import { injectable } from "tsyringe";
+import {
+  AI_ACTION_OPEN_STATUSES,
+  AI_ACTION_PENDING_STATUSES,
+  AI_ACTION_VALID_HOURS,
+  type AiActionBodyDTO,
+  type AiActionEventType,
+  type AiActionKindOrHandoff,
+  type AiActionRunMode,
+  type AiActionStatus,
+  type AiActionTargetType,
+  type AiActionVia,
 } from "@pingo/shared-types";
+import {
+  appendAccountEvents,
+  eventSubjectOf,
+} from "@core/database/append-account-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
 import type {
+  ai_action,
   ai_action_mode,
   ai_action_status,
   ai_action_via,
 } from "@generated/prisma/client";
 import {
+  actionExpiry,
   AiAction,
   type AiActionEvent,
 } from "@modules/ai-actions/domain/entity/ai-action.entity";
@@ -26,7 +40,9 @@ import type {
   AiActionTransition,
   CreateAiActionData,
   IAiActionsRepository,
+  StalledAiActions,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
+import { actionLogFact } from "@modules/ai-actions/domain/value-object/action-log-fact";
 
 const WITH_AGENT = {
   agent: { select: { id: true, key: true, name: true, color: true } },
@@ -34,10 +50,28 @@ const WITH_AGENT = {
 
 type Row = Prisma.ai_actionGetPayload<{ include: typeof WITH_AGENT }>;
 
-const OPEN_STATUSES: ai_action_status[] = ["PENDING", "HANDOFF_OPEN"];
-
 const upper = <T extends string>(value: string): T => value.toUpperCase() as T;
 const lower = <T extends string>(value: string): T => value.toLowerCase() as T;
+
+const OPEN_STATUSES = AI_ACTION_OPEN_STATUSES.map((status) =>
+  upper<ai_action_status>(status),
+);
+const PENDING_STATUSES = AI_ACTION_PENDING_STATUSES.map((status) =>
+  upper<ai_action_status>(status),
+);
+
+const UNSETTLED_STATUSES: ai_action_status[] = [
+  "PENDING",
+  "APPROVED",
+  "EXECUTING",
+  "UNCONFIRMED",
+];
+
+/** The person of a line of the history. */
+const userOf = (detail: unknown): string | null => {
+  const id = (detail as { userId?: unknown } | null)?.userId;
+  return typeof id === "string" ? id : null;
+};
 
 const json = (
   value: unknown,
@@ -45,6 +79,16 @@ const json = (
   value === null || value === undefined
     ? Prisma.JsonNull
     : (value as Prisma.InputJsonValue);
+
+/** The call of a work that was done, or may still be: the predicate of
+ *  `ai_action_work_call_key`. */
+const WORK_CALL_STATUSES: ai_action_status[] = [
+  ...UNSETTLED_STATUSES,
+  "EXECUTED",
+  "HANDOFF_OPEN",
+  "HANDOFF_ASSUMED",
+  "HANDOFF_CLOSED",
+];
 
 @injectable()
 export class PrismaAiActionsRepository implements IAiActionsRepository {
@@ -80,19 +124,19 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
       decidedVia: row.decided_via ? lower<AiActionVia>(row.decided_via) : null,
       decidedBy,
       decidedAt: row.decided_at,
+      decisionReason: row.decision_reason,
+      expiresAt: row.expires_at ?? actionExpiry(row.created_at),
       code: row.code,
+      workId: row.work_id,
       createdAt: row.created_at,
     });
   }
 
-  /** The names of who decided, read once for the whole page. */
-  private async toEntities(
+  private async namesOf(
     accountId: string,
-    rows: Row[],
-  ): Promise<AiAction[]> {
-    const ids = [
-      ...new Set(rows.flatMap((row) => row.decided_by_user_id ?? [])),
-    ];
+    userIds: (string | null)[],
+  ): Promise<Map<string, string>> {
+    const ids = [...new Set(userIds.filter((id) => id !== null))];
     const users = ids.length
       ? await prisma.user.findMany({
           where: {
@@ -102,8 +146,48 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
           select: { id: true, name: true },
         })
       : [];
-    const names = new Map(users.map((user) => [user.id, user.name]));
+    return new Map(users.map((user) => [user.id, user.name]));
+  }
+
+  /** The names of who decided, read once for the whole page. */
+  private async toEntities(
+    accountId: string,
+    rows: Row[],
+  ): Promise<AiAction[]> {
+    const names = await this.namesOf(
+      accountId,
+      rows.map((row) => row.decided_by_user_id),
+    );
     return rows.map((row) => this.toEntity(row, names));
+  }
+
+  /** The account's log, in the transaction of the change of the action. */
+  private async log(
+    tx: Prisma.TransactionClient,
+    row: ai_action,
+    change: Parameters<typeof actionLogFact>[1],
+  ): Promise<void> {
+    const fact = actionLogFact(
+      {
+        id: row.id,
+        agentId: row.agent_id,
+        kind: row.kind as AiActionKindOrHandoff,
+        title: row.title,
+      },
+      change,
+    );
+    if (!fact) return;
+    await appendAccountEvents(tx, {
+      accountId: row.account_id,
+      contactId: row.contact_id,
+      campaignId: row.campaign_id,
+      pipelineId: row.pipeline_id,
+      ...(await eventSubjectOf(tx, row.account_id, {
+        dealId: row.deal_id,
+        chatId: row.chat_id,
+      })),
+      ...fact,
+    });
   }
 
   async create(data: CreateAiActionData): Promise<AiAction | null> {
@@ -123,6 +207,9 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
             reason: data.reason ?? null,
             args: json(data.args ?? {}),
             dedupe_hash: data.dedupeHash ?? null,
+            work_id: data.workId ?? null,
+            work_call: data.workCall ?? null,
+            run_at: data.runAt ?? null,
             chat_id: data.chatId ?? null,
             deal_id: data.dealId ?? null,
             contact_id: data.contactId ?? null,
@@ -133,6 +220,8 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
             body: json(data.body),
             result: json(data.result),
             error: data.error ?? null,
+            expires_at:
+              data.status === "pending" ? actionExpiry(new Date()) : null,
             code: data.code,
           },
           include: WITH_AGENT,
@@ -150,13 +239,15 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
             created_at: new Date(created.created_at.getTime() + index),
           })),
         });
+        await this.log(tx, created, data);
         return created;
       });
       return this.toEntity(row, new Map());
     } catch (error) {
-      // One pending request per dedupe hash, one open handoff per target.
+      // One pending request per dedupe hash, one open handoff per target, one
+      // call of a work.
       if (
-        (data.dedupeHash || data.status === "handoff_open") &&
+        (data.dedupeHash || data.workCall || data.status === "handoff_open") &&
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === "P2002"
       ) {
@@ -178,7 +269,7 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     }
   }
 
-  async findPendingByDedupe(
+  async findUnsettledByDedupe(
     accountId: string,
     agentId: string,
     dedupeHash: string,
@@ -189,7 +280,28 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
           account_id: accountId,
           agent_id: agentId,
           dedupe_hash: dedupeHash,
-          status: "PENDING",
+          status: { in: UNSETTLED_STATUSES },
+        },
+        orderBy: { created_at: "desc" },
+        include: WITH_AGENT,
+      });
+      return row ? this.toEntity(row, new Map()) : null;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findByWorkCall(
+    accountId: string,
+    { workId, call }: { workId: string | null; call: string },
+  ): Promise<AiAction | null> {
+    try {
+      const row = await prisma.ai_action.findFirst({
+        where: {
+          account_id: accountId,
+          work_id: workId,
+          work_call: call,
+          status: { in: WORK_CALL_STATUSES },
         },
         include: WITH_AGENT,
       });
@@ -202,18 +314,38 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
   async findEvents(
     accountId: string,
     actionId: string,
+    { after, take }: ActionEventWindow = { take: 21 },
   ): Promise<AiActionEvent[]> {
     try {
       const rows = await prisma.ai_action_event.findMany({
-        where: { account_id: accountId, action_id: actionId },
+        where: {
+          account_id: accountId,
+          action_id: actionId,
+          ...(after && {
+            OR: [
+              { created_at: { gt: after.at } },
+              { created_at: after.at, id: { gt: after.id } },
+            ],
+          }),
+        },
+        take,
+        select: { id: true, type: true, detail: true, created_at: true },
         orderBy: [{ created_at: "asc" }, { id: "asc" }],
       });
-      return rows.map((row) => ({
-        id: row.id,
-        type: row.type as AiActionEventType,
-        detail: row.detail as Record<string, unknown> | null,
-        createdAt: row.created_at,
-      }));
+      const names = await this.namesOf(
+        accountId,
+        rows.map(({ detail }) => userOf(detail)),
+      );
+      return rows.map((row) => {
+        const userId = userOf(row.detail);
+        return {
+          id: row.id,
+          type: row.type as AiActionEventType,
+          detail: row.detail as Record<string, unknown> | null,
+          by: userId ? { id: userId, name: names.get(userId) ?? "" } : null,
+          createdAt: row.created_at,
+        };
+      });
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -300,10 +432,10 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     }
   }
 
-  async countOpen(accountId: string): Promise<number> {
+  async countPending(accountId: string): Promise<number> {
     try {
       return await prisma.ai_action.count({
-        where: { account_id: accountId, status: { in: OPEN_STATUSES } },
+        where: { account_id: accountId, status: { in: PENDING_STATUSES } },
       });
     } catch (error) {
       throw mapPrismaError(error);
@@ -323,7 +455,7 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
       for (const row of rows) {
         const entry = stats.get(row.agent_id) ?? { actions: 0, pending: 0 };
         entry.actions += row._count._all;
-        if (OPEN_STATUSES.includes(row.status)) {
+        if (PENDING_STATUSES.includes(row.status)) {
           entry.pending += row._count._all;
         }
         stats.set(row.agent_id, entry);
@@ -341,34 +473,40 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     data: AiActionTransition,
   ): Promise<AiAction | null> {
     try {
-      if (data.status === "approved" && !data.decidedByUserId) return null;
+      if (data.status === "approved" && !data.asAdmin) return null;
       const moved = await prisma.$transaction(async (tx) => {
-        const { count } = await tx.ai_action.updateMany({
+        const [row] = await tx.ai_action.updateManyAndReturn({
           where: {
             id,
             account_id: accountId,
             // Applies to dashboard and delayed phone replies at decision time.
-            ...(data.status === "approved" &&
-              data.decidedByUserId && {
-                account: {
-                  deleted_at: null,
-                  features: { some: { key: "AI_ACTIONS" } },
-                  memberships: {
-                    some: {
-                      user_id: data.decidedByUserId,
-                      deleted_at: null,
-                      role: "ADMIN",
-                      user: { deleted_at: null, status: "ACTIVE" },
-                    },
+            ...(data.asAdmin && {
+              account: {
+                deleted_at: null,
+                features: { some: { key: "AI_ACTIONS" } },
+                memberships: {
+                  some: {
+                    user_id: data.asAdmin,
+                    deleted_at: null,
+                    role: "ADMIN",
+                    user: { deleted_at: null, status: "ACTIVE" },
                   },
                 },
-              }),
+              },
+            }),
+            // One the version before the queue approved has run already.
+            ...(data.status === "executing" && { run_at: { not: null } }),
+            ...(data.ofRun && { run_at: data.ofRun }),
             status: { in: from.map((s) => upper<ai_action_status>(s)) },
           },
           data: {
             status: upper<ai_action_status>(data.status),
             ...(data.result !== undefined && { result: json(data.result) }),
             ...(data.error !== undefined && { error: data.error }),
+            ...(data.decisionReason && {
+              decision_reason: data.decisionReason,
+            }),
+            ...(data.runAt && { run_at: data.runAt }),
             ...(data.decidedVia && {
               decided_via: upper<ai_action_via>(data.decidedVia),
               decided_by_user_id: data.decidedByUserId ?? null,
@@ -376,15 +514,18 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
             }),
           },
         });
-        if (count === 0) return false;
-        await tx.ai_action_event.create({
-          data: {
-            account_id: accountId,
-            action_id: id,
-            type: data.event.type,
-            detail: json(data.event.detail),
-          },
-        });
+        if (!row) return false;
+        if (data.event) {
+          await tx.ai_action_event.create({
+            data: {
+              account_id: accountId,
+              action_id: id,
+              type: data.event.type,
+              detail: json(data.event.detail),
+            },
+          });
+        }
+        await this.log(tx, row, data);
         return true;
       });
       return moved ? await this.findById(accountId, id) : null;
@@ -443,22 +584,91 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     }
   }
 
+  async listStalledInternal(
+    now: Date,
+    {
+      askAgainMs,
+      interruptedMs,
+    }: { askAgainMs: number; interruptedMs: number },
+    limit: number,
+  ): Promise<StalledAiActions> {
+    const askAgain = new Date(now.getTime() - askAgainMs);
+    const interrupted = new Date(now.getTime() - interruptedMs);
+    try {
+      // The states are written out: only so is `ai_action_moving_idx` used.
+      // The approved go last: a queue that is stuck leaves them here, and they
+      // must not hold back what expires.
+      const rows = await prisma.$queryRaw<
+        { id: string; account_id: string; stall: keyof StalledAiActions }[]
+      >`
+        SELECT a.id, a.account_id, CASE
+          WHEN a.status = 'PENDING' THEN 'expired'
+          WHEN a.status = 'APPROVED' AND a.run_at IS NOT NULL THEN 'notRun'
+          WHEN a.status = 'APPROVED' AND EXISTS (
+            SELECT 1 FROM ai_action_event e
+            WHERE e.action_id = a.id AND e.type = 'executed') THEN 'ran'
+          ELSE 'interrupted' END AS stall
+        FROM ai_action a
+        WHERE a.status IN ('PENDING', 'APPROVED', 'EXECUTING') AND (
+          (a.status = 'PENDING' AND COALESCE(a.expires_at,
+            a.created_at + make_interval(hours => ${AI_ACTION_VALID_HOURS}::int)
+          ) <= ${now})
+          OR (a.status = 'APPROVED' AND a.run_at <= ${askAgain})
+          OR (a.status = 'APPROVED' AND a.run_at IS NULL
+            AND a.updated_at <= ${interrupted})
+          OR (a.status = 'EXECUTING' AND a.run_at <= ${interrupted}))
+        ORDER BY a.status = 'APPROVED', a.updated_at
+        LIMIT ${limit}`;
+      const stalled: StalledAiActions = {
+        expired: [],
+        notRun: [],
+        interrupted: [],
+        ran: [],
+      };
+      for (const row of rows) {
+        stalled[row.stall].push({ accountId: row.account_id, id: row.id });
+      }
+      return stalled;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async findOpenHandoffs(
     accountId: string,
-    target: { chatId: string } | { dealId: string },
-  ): Promise<AiAction[]> {
+    target: HandoffTarget,
+    {
+      after,
+      agentId,
+      take,
+    }: { agentId?: string; after?: string; take: number },
+  ) {
     try {
-      const rows = await prisma.ai_action.findMany({
+      return await prisma.ai_action.findMany({
         where: {
-          account_id: accountId,
-          status: "HANDOFF_OPEN",
-          ...("chatId" in target
-            ? { chat_id: target.chatId }
-            : { deal_id: target.dealId }),
+          ...openTarget(accountId, target),
+          ...(after && { id: { gt: after } }),
+          ...(agentId && { agent_id: agentId }),
         },
-        include: WITH_AGENT,
+        select: { id: true, code: true },
+        orderBy: { id: "asc" },
+        take,
       });
-      return rows.map((row) => this.toEntity(row, new Map()));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+  async assumeHandoffs(
+    accountId: string,
+    target: HandoffTarget,
+    ids: string[],
+    userId: string,
+    via: AiActionVia,
+  ) {
+    try {
+      return await prisma.$transaction((tx) =>
+        assumeBatch(tx, accountId, target, ids, userId, via),
+      );
     } catch (error) {
       throw mapPrismaError(error);
     }

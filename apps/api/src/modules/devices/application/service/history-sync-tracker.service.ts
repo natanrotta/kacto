@@ -11,18 +11,11 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 
 export type HistorySyncEnd = "DONE" | "FAILED" | "CANCELED";
 
-/**
- * The "sync now" imports of this process, in memory: one per device at a
- * time, and the last one of each device after it ends. A restart loses them,
- * and what they imported stays; another process does not see them (a list or a
- * cancel reaches only the process that runs it). Every change is told to the
- * dashboards, in every process, through Postgres (`notifyInternal`).
- */
+/** Postgres owns the lease. This map only tracks tasks to drain locally. */
 @injectable()
 export class HistorySyncTracker {
-  /** By device: the active one, or the last that ended. */
+  private readonly owner = randomUUID();
   private readonly syncs = new Map<string, HistorySyncProps>();
-
   constructor(
     @inject(DI_TOKENS.HistorySyncsRepository)
     private readonly historySyncs: IHistorySyncsRepository,
@@ -31,14 +24,10 @@ export class HistorySyncTracker {
   ) {}
 
   /** A new QUEUED one, unless the device has an active one: then that one. */
-  start(
+  async start(
     device: { accountId: string; deviceId: string; deviceName: string },
     now: Date,
-  ): { sync: HistorySync; isNew: boolean } {
-    const current = this.syncs.get(device.deviceId);
-    if (current && isActiveHistorySync(current.status)) {
-      return { sync: new HistorySync({ ...current }), isNew: false };
-    }
+  ) {
     const props: HistorySyncProps = {
       id: randomUUID(),
       ...device,
@@ -52,96 +41,81 @@ export class HistorySyncTracker {
       startedAt: null,
       finishedAt: null,
     };
-    this.syncs.set(device.deviceId, props);
-    this.announce(props);
-    return { sync: new HistorySync({ ...props }), isNew: true };
+    const saved = await this.historySyncs.reserveManual(props, this.owner);
+    const isNew = saved.id === props.id;
+    if (isNew) {
+      this.syncs.set(props.id, props);
+      this.announce(props);
+    }
+    return { sync: new HistorySync(saved), isNew };
   }
-
-  /** Newest first. `active`: only QUEUED and RUNNING. */
-  list(accountId: string, filter: { active: boolean }): HistorySync[] {
-    return [...this.syncs.values()]
-      .filter(
-        (props) =>
-          props.accountId === accountId &&
-          (!filter.active || isActiveHistorySync(props.status)),
-      )
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .map((props) => new HistorySync({ ...props }));
+  async list(accountId: string, filter: { active: boolean }) {
+    return (await this.historySyncs.listManual(accountId))
+      .filter((p) => !filter.active || isActiveHistorySync(p.status))
+      .map((p) => new HistorySync(p));
   }
-
-  /** Ends an active one as CANCELED: the import sees it before the next chat.
-   *  Returns it as it is now, or null when the account has no such import in
-   *  this process. */
-  cancel(accountId: string, id: string, now: Date): HistorySync | null {
-    const props = this.find(id);
-    if (!props || props.accountId !== accountId) return null;
-    this.finish(id, "CANCELED", null, now);
-    return new HistorySync({ ...props });
-  }
-
-  // ── The import that runs ────────────────────────────────────────────────
-  /** The one with this id, while it is active. */
-  findActive(id: string): HistorySync | null {
-    const props = this.find(id);
-    return props && isActiveHistorySync(props.status)
-      ? new HistorySync({ ...props })
-      : null;
-  }
-
-  /** QUEUED → RUNNING. False when it is no longer active (canceled). */
-  begin(id: string, now: Date): boolean {
-    return this.change(id, (props) => {
-      props.status = "RUNNING";
-      props.startedAt = now;
+  async cancel(accountId: string, id: string, now: Date) {
+    const canceled = await this.historySyncs.updateManual(accountId, id, null, {
+      status: "CANCELED",
+      finishedAt: now,
+      updatedAt: now,
     });
+    if (canceled) {
+      this.syncs.delete(id);
+      this.announce(canceled);
+      return new HistorySync(canceled);
+    }
+    return (
+      (await this.list(accountId, { active: false })).find(
+        (s) => s.id === id,
+      ) ?? null
+    );
   }
-
-  /** Only while active: false once it was canceled. */
-  progress(id: string, progress: { done: number; total: number }): boolean {
-    return this.change(id, (props) => {
-      props.done = progress.done;
-      props.total = progress.total;
-    });
+  findActive(id: string) {
+    const state = this.syncs.get(id);
+    return state ? new HistorySync(state) : null;
   }
-
-  /** Ends an active one. False when it had already ended. */
+  begin(id: string, now: Date) {
+    return this.change(id, { status: "RUNNING", startedAt: now });
+  }
+  progress(id: string, progress: { done: number; total: number }) {
+    return this.change(id, progress);
+  }
   finish(
     id: string,
-    end: HistorySyncEnd,
+    status: HistorySyncEnd,
     errorCode: string | null,
     now: Date,
-  ): boolean {
-    return this.change(id, (props) => {
-      props.status = end;
-      props.errorCode = errorCode;
-      props.finishedAt = now;
-    });
+  ) {
+    return this.change(id, { status, errorCode, finishedAt: now });
   }
-
-  /** The process stops: every active one ends as FAILED, and their imports
-   *  stop before the next chat. */
-  stopAll(errorCode: string, now: Date): void {
-    for (const props of [...this.syncs.values()]) {
-      this.finish(props.id, "FAILED", errorCode, now);
-    }
+  async stopAll(errorCode: string, now: Date) {
+    await Promise.all(
+      [...this.syncs.keys()].map((id) =>
+        this.finish(id, "FAILED", errorCode, now),
+      ),
+    );
   }
-
-  private find(id: string): HistorySyncProps | undefined {
-    return [...this.syncs.values()].find((props) => props.id === id);
+  private async change(id: string, patch: Partial<HistorySyncProps>) {
+    const prev = this.syncs.get(id);
+    if (!prev) return false;
+    const next = await this.historySyncs.updateManual(
+      prev.accountId,
+      id,
+      this.owner,
+      { ...patch, updatedAt: new Date() },
+    );
+    if (!next || !isActiveHistorySync(next.status)) this.syncs.delete(id);
+    else this.syncs.set(id, next);
+    if (
+      next &&
+      (next.status !== prev.status ||
+        next.total !== prev.total ||
+        next.done !== prev.done)
+    )
+      this.announce(next);
+    return !!next;
   }
-
-  private change(
-    id: string,
-    apply: (props: HistorySyncProps) => void,
-  ): boolean {
-    const props = this.find(id);
-    if (!props || !isActiveHistorySync(props.status)) return false;
-    apply(props);
-    props.updatedAt = new Date();
-    this.announce(props);
-    return true;
-  }
-
   /** Never fails the import: the dashboard reads the list again later. */
   private announce(props: HistorySyncProps): void {
     const { id, status, done, total, errorCode } = props;

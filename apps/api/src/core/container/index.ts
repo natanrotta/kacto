@@ -1,4 +1,7 @@
 import "reflect-metadata";
+import { registerTeamModule } from "@modules/team/team.module";
+import { registerPlatformModule } from "@modules/platform/platform.module";
+import { registerBulkModule } from "@modules/bulk/bulk.module";
 import { workCapacity } from "@core/provider/work-capacity";
 import { randomBytes } from "node:crypto";
 import { container } from "tsyringe";
@@ -8,11 +11,16 @@ import { DI_TOKENS } from "./tokens";
 import { registerUserModule } from "@modules/user/user.module";
 import { registerAuthModule } from "@modules/auth/auth.module";
 import { registerAccountModule } from "@modules/account/account.module";
+import { registerActivityModule } from "@modules/activity/activity.module";
+import { registerAiModule } from "@modules/ai/ai.module";
+import { OpenAiProvider } from "@core/provider/llm/openai.provider";
 import { registerAiActionsModule } from "@modules/ai-actions/ai-actions.module";
 import { registerOAuthModule } from "@modules/oauth/oauth.module";
+import { registerCustomFieldsModule } from "@modules/custom-fields/custom-fields.module";
 import { registerContactsModule } from "@modules/contacts/contacts.module";
 import { registerPipelineModule } from "@modules/pipeline/pipeline.module";
 import { registerEmailMarketingModule } from "@modules/email-marketing/email-marketing.module";
+import { registerMarketplaceModule } from "@modules/marketplace/marketplace.module";
 import { registerDevicesModule } from "@modules/devices/devices.module";
 import { registerConversationsModule } from "@modules/conversations/conversations.module";
 import { registerEventsModule } from "@modules/events/events.module";
@@ -23,11 +31,11 @@ import { registerInstagramModule } from "@modules/instagram/instagram.module";
 import { registerPublicApiModule } from "@modules/public-api/public-api.module";
 import { registerWebhooksModule } from "@modules/webhooks/webhooks.module";
 import { IMailProvider } from "@shared/provider/mail-provider.interface";
-import { RetryLater } from "@shared/util/retry-later";
+import { EventInbox } from "@core/database/event-inbox";
 import type { IErrorReporter } from "@shared/provider/error-reporter.interface";
 import { FacadeErrorReporter } from "@core/service/error-reporter/facade-error-reporter";
 import { ConsoleMailProvider } from "@core/provider/mail/console-mail-provider";
-import { ResendMailProvider } from "@core/provider/mail/resend-mail-provider";
+import { DeferredMailProvider } from "@core/provider/mail/deferred-mail";
 
 import {
   AppConfig,
@@ -40,34 +48,40 @@ import {
   IContentCipher,
   IDatabaseStatusProvider,
   INodeExporterMetricsProvider,
-  ICiProvider,
 } from "@shared/provider";
 import { AesGcmContentCipher } from "@core/provider/cipher/aes-gcm-content-cipher";
 import { IWhatsAppGateway } from "@modules/devices/domain/provider/whatsapp-gateway.interface";
 import { DisabledWhatsAppGateway } from "@modules/devices/infrastructure/provider/disabled-whatsapp.gateway";
-import { ConnectorWhatsAppGateway } from "@modules/devices/infrastructure/provider/connector-whatsapp.gateway";
+import { ConnectorWhatsAppGateway } from "@integrations/connector/connector-whatsapp.gateway";
 
 import {
   BcryptHashProvider,
   RedisCacheProvider,
   JsonWebTokenJwtProvider,
+  R2StorageProvider,
 } from "@core/provider";
-import { S3StorageProvider } from "@core/provider/storage/s3-storage-provider";
 import { PgBossJobQueue } from "@core/provider/queue";
 import { PrismaDatabaseStatusProvider } from "@core/database/prisma/prisma-database-status-provider";
 import { NodeExporterMetricsProvider } from "@core/provider/metrics/node-exporter-metrics.provider";
-import { GitHubActionsCiProvider } from "@core/provider/ci/github-actions-ci.provider";
 import { PinoLoggerProvider } from "@core/provider/logger/pino-logger-provider";
 
 // ── Modules ──
+registerActivityModule(container);
 registerUserModule(container);
 registerAuthModule(container);
 registerAccountModule(container);
+container.registerSingleton(DI_TOKENS.LlmProvider, OpenAiProvider);
+registerAiModule(container);
 registerAiActionsModule(container);
 registerOAuthModule(container);
+registerCustomFieldsModule(container);
 registerContactsModule(container);
+registerTeamModule(container);
+registerPlatformModule(container);
+registerBulkModule(container);
 registerPipelineModule(container);
 registerEmailMarketingModule(container);
+registerMarketplaceModule(container);
 registerDevicesModule(container);
 registerConversationsModule(container);
 registerEventsModule(container);
@@ -92,10 +106,6 @@ container.registerSingleton<INodeExporterMetricsProvider>(
   DI_TOKENS.NodeExporterMetricsProvider,
   NodeExporterMetricsProvider,
 );
-container.registerSingleton<ICiProvider>(
-  DI_TOKENS.CiProvider,
-  GitHubActionsCiProvider,
-);
 container.registerSingleton<IHashProvider>(
   DI_TOKENS.HashProvider,
   BcryptHashProvider,
@@ -106,7 +116,7 @@ container.registerSingleton<IJwtProvider>(
 );
 container.registerSingleton<IStorageProvider>(
   DI_TOKENS.StorageProvider,
-  S3StorageProvider,
+  R2StorageProvider,
 );
 container.registerSingleton(PgBossJobQueue);
 container.register<IJobQueue>(DI_TOKENS.JobQueue, {
@@ -120,7 +130,8 @@ container.registerSingleton<IErrorReporter>(
   DI_TOKENS.ErrorReporter,
   FacadeErrorReporter,
 );
-container.register(DI_TOKENS.RetryLater, { useValue: new RetryLater() });
+container.registerSingleton(EventInbox);
+container.register(DI_TOKENS.EventInbox, { useToken: EventInbox });
 
 // ── WhatsApp ──
 container.register<IContentCipher>(DI_TOKENS.SecretCipher, {
@@ -142,7 +153,7 @@ container.registerSingleton<IWhatsAppGateway>(
 // in local/dev. ConsoleMailProvider throws in production as a safety net.
 container.registerSingleton<IMailProvider>(
   DI_TOKENS.MailProvider,
-  env.RESEND_API_KEY ? ResendMailProvider : ConsoleMailProvider,
+  env.RESEND_API_KEY ? DeferredMailProvider : ConsoleMailProvider,
 );
 
 // ── Config values ──

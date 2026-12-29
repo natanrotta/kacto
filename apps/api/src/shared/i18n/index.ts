@@ -5,6 +5,7 @@ import path from "path";
 const i18n = i18next.createInstance();
 
 i18n.use(Backend).init({
+  showSupportNotice: false,
   fallbackLng: "pt-BR",
   supportedLngs: ["en", "pt-BR", "es"],
   ns: ["errors", "validation", "actions"],

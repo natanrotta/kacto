@@ -48,7 +48,7 @@ const normalize = (value: string): string =>
 
 /** Blank names become "Coluna N"; a repeated one gets " (2)", " (3)"... so
  *  the mapping, keyed by name, reaches each column. */
-const uniqueHeaders = (raw: string[]): string[] => {
+export const uniqueHeaders = (raw: string[]): string[] => {
   const seen = new Set<string>();
   return raw.map((value, index) => {
     const base = value.trim().slice(0, MAX_HEADER) || `Coluna ${index + 1}`;

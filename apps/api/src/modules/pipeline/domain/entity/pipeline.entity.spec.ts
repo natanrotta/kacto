@@ -9,6 +9,20 @@ describe("Pipeline", () => {
     ]);
   });
 
+  it("puts the stages of a model between Base and Concluído, in order", () => {
+    const stages = Pipeline.initialStages([
+      { name: "Proposta", color: "blue" },
+      { name: "Negociação", color: "teal" },
+    ]);
+    expect(stages.map(({ name, kind }) => [name, kind])).toEqual([
+      ["Base", "ENTRY"],
+      ["Proposta", "CUSTOM"],
+      ["Negociação", "CUSTOM"],
+      ["Concluído", "EXIT"],
+    ]);
+    expect(stages.map(({ position }) => position)).toEqual([0, 1, 2, 3]);
+  });
+
   it("puts its group and order on the wire", () => {
     expect(makePipeline().toJSON()).toEqual({
       id: "pipeline-1",

@@ -5,7 +5,9 @@ const mockExecute = vi.fn();
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
-  container: { resolve: vi.fn(() => ({ execute: mockExecute })) },
+  container: {
+    resolve: vi.fn(() => ({ execute: mockExecute, importDeals: mockExecute })),
+  },
 }));
 
 function mockReqRes(overrides: Partial<Request> = {}) {
@@ -76,31 +78,29 @@ describe("DealsController", () => {
     expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "d1" } });
   });
 
-  it("import → 200 for the origin of the path, the session's account", async () => {
+  it("import → 202 for the origin of the path, the session's account", async () => {
     const { req, res, status } = mockReqRes({
       body: { stageId: "s1", contactIds: ["c1"], accountId: "other" },
     });
     await controller.import(req, res);
-    expect(mockExecute).toHaveBeenLastCalledWith({
-      stageId: "s1",
-      contactIds: ["c1"],
-      accountId: "acc-1",
-      pipelineId: "x1",
-      origin: { ...byUser, source: "import" },
-    });
-    expect(status).toHaveBeenLastCalledWith(200);
+    expect(mockExecute).toHaveBeenCalledWith(
+      { accountId: "acc-1", userId: "u-1" },
+      "x1",
+      req.body,
+    );
+    expect(status).toHaveBeenCalledWith(202);
   });
 
   it("update → 200 with the card, for the deal of the path, the session's account", async () => {
     const { req, res, status, json } = mockReqRes({
-      body: { valueCents: 1000, description: null, accountId: "other" },
+      body: { valueCents: 1000, accountId: "other" },
     });
     await controller.update(req, res);
     expect(mockExecute).toHaveBeenLastCalledWith({
       valueCents: 1000,
-      description: null,
       accountId: "acc-1",
       id: "x1",
+      origin: byUser,
     });
     expect(status).toHaveBeenLastCalledWith(200);
     expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "d1" } });
@@ -125,6 +125,7 @@ describe("DealsController", () => {
       tagIds: ["t1"],
       accountId: "acc-1",
       id: "x1",
+      origin: byUser,
     });
     await controller.move(
       { ...req, body: { stageId: "s1", beforeId: "x2" } } as unknown as Request,
@@ -206,5 +207,21 @@ describe("DealsController", () => {
     });
     expect(status).toHaveBeenLastCalledWith(200);
     expect(json).toHaveBeenLastCalledWith({ ok: true, data: { events: [] } });
+  });
+
+  it("addNote → 201 with the note, written by the session's member", async () => {
+    mockExecute.mockResolvedValue({ id: "n1" });
+    const { req, res, status, json } = mockReqRes({
+      body: { text: "Quer proposta" },
+    });
+    await controller.addNote(req, res);
+    expect(mockExecute).toHaveBeenLastCalledWith({
+      accountId: "acc-1",
+      dealId: "x1",
+      text: "Quer proposta",
+      origin: byUser,
+    });
+    expect(status).toHaveBeenLastCalledWith(201);
+    expect(json).toHaveBeenLastCalledWith({ ok: true, data: { id: "n1" } });
   });
 });

@@ -9,7 +9,7 @@ import { BadRequestError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 import type { IStorageProvider } from "@shared/provider/storage-provider.interface";
-import { safeS3DeleteByKey } from "@shared/util/safe-s3-delete";
+import { safeStorageDelete } from "@shared/util/safe-storage-delete";
 
 /** The largest photo the user may upload for a device (2 MB). */
 export const MAX_UPLOADED_DEVICE_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -20,8 +20,8 @@ const UPLOAD_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
  * "Imagem do dispositivo": the user's own photo for a device of any type. It
  * gets a new key, so its `avatarUrl` changes and no browser shows the old one;
  * the old file is deleted here. From
- * then on a profile refresh never replaces it. Scoped by account (R1). Without
- * a storage the upload fails as the user's own photo does (FILE_UPLOAD_FAILED).
+ * then on only a manual refresh can replace it. Scoped by account (R1). Without
+ * object storage the photo is saved in the same transaction as its key.
  */
 @injectable()
 export class UploadDeviceAvatarUseCase {
@@ -69,25 +69,36 @@ export class UploadDeviceAvatarUseCase {
     }
 
     const replaced = await this.profiles.findAvatarKey(accountId, deviceId);
-    const key = deviceAvatarKey(accountId, deviceId, randomUUID());
-    await this.storage.upload(file.buffer, key, file.mimetype);
+    const localPhoto = this.storage.isConfigured()
+      ? undefined
+      : { data: file.buffer, mimeType: file.mimetype };
+    const key = localPhoto
+      ? `db/${randomUUID()}`
+      : deviceAvatarKey(accountId, deviceId, randomUUID());
+    if (!localPhoto) await this.storage.upload(file.buffer, key, file.mimetype);
     const saved = await this.profiles.saveUploadedAvatar(
       accountId,
       deviceId,
       key,
       new Date(),
+      localPhoto,
     );
     if (!saved) {
       // Deleted meanwhile: the file has no row to be found by.
-      await safeS3DeleteByKey(key, this.storage, this.logger, {
-        accountId,
-        deviceId,
-      });
+      if (!localPhoto)
+        await safeStorageDelete(key, this.storage, this.logger, {
+          accountId,
+          deviceId,
+        });
       throw notFound();
     }
     // Nothing names the photo it took the place of any more.
-    if (replaced !== null) {
-      await safeS3DeleteByKey(replaced, this.storage, this.logger, {
+    if (
+      replaced &&
+      !replaced.startsWith("db/") &&
+      this.storage.isConfigured()
+    ) {
+      await safeStorageDelete(replaced, this.storage, this.logger, {
         accountId,
         deviceId,
       });

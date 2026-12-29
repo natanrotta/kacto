@@ -1,3 +1,6 @@
+import { campaignOptionsQuery } from "../../application/dto/campaign-options.dto";
+import { ListCampaignOptionsUseCase } from "../../application/use-case/campaigns/list-campaign-options.use-case";
+import { selectedTags } from "@modules/contacts/infrastructure/repository/selected-tags";
 import { randomBytes, randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
@@ -11,6 +14,10 @@ import { mockLoggerProvider } from "@test/mocks/providers.mock";
 import { ContactsEmailAudience } from "../provider/contacts-email-audience.provider";
 import { HmacUnsubscribeLinks } from "../provider/hmac-unsubscribe-links.provider";
 import { PrismaEmailCampaignsRepository } from "./prisma-email-campaigns.repository";
+const optionsUseCase = new ListCampaignOptionsUseCase(
+  new PrismaEmailCampaignsRepository(),
+);
+const campaignOptions = optionsUseCase.execute.bind(optionsUseCase);
 import { PrismaEmailConnectionsRepository } from "./prisma-email-connections.repository";
 import { PrismaEmailSendsRepository } from "./prisma-email-sends.repository";
 import { PrismaEmailSuppressionsRepository } from "./prisma-email-suppressions.repository";
@@ -18,7 +25,9 @@ import { PrismaEmailTemplatesRepository } from "./prisma-email-templates.reposit
 
 const copy = {
   subject: "Oi, tudo bem?",
+  format: "HTML" as const,
   html: '<p>Oi</p><a href="https://cuidda.digital">Ir</a>',
+  text: null,
 };
 
 describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
@@ -53,6 +62,8 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
   ): CreateEmailCampaignData => ({
     name: "Campanha",
     templateId,
+    fromName: null,
+    replyTo: null,
     status: "DRAFT",
     copy: null,
     scheduledAt: null,
@@ -72,6 +83,54 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     await prisma.account.deleteMany({
       where: { id: { in: [accountId, otherId] } },
     });
+  });
+
+  it("pages tied campaigns, skips drafts and resolves selected IDs only inside this account", async () => {
+    const at = new Date();
+    await prisma.email_campaign.createMany({
+      data: Array.from({ length: 41 }, (_, i) => ({
+        account_id: accountId,
+        name: "Pessoa " + i,
+        template_id: templateId,
+        created_at: at,
+        status: "SENDING" as const,
+        subject: copy.subject,
+        html: copy.html,
+        started_at: at,
+      })),
+    });
+    const draft = await campaigns.create(accountId, base({ name: "Pessoa" }));
+    const first = await campaignOptions(accountId, { search: "pessoa" });
+    expect(first.items).toHaveLength(20);
+    const id = first.items[19]!.id;
+    await prisma.email_campaign.delete({ where: { id } });
+    const second = await campaignOptions(accountId, {
+      cursor: first.nextCursor!,
+    });
+    const last = await campaignOptions(accountId, {
+      cursor: second.nextCursor!,
+    });
+    expect(second.items).toHaveLength(20);
+    expect(last.items).toHaveLength(1);
+    expect(last.nextCursor).toBeNull();
+    expect(
+      new Set([...first.items, ...second.items, ...last.items].map((r) => r.id))
+        .size,
+    ).toBe(41);
+    const ids = [draft.id, last.items[0]!.id];
+    expect((await campaignOptions(accountId, { ids })).items).toEqual(
+      last.items,
+    );
+    expect((await campaignOptions(otherId, { ids })).items).toEqual([]);
+    const tag = await prisma.tag.create({
+      data: { account_id: accountId, label: "A", color: "blue" },
+    });
+    expect(await selectedTags(accountId, [tag.id])).toEqual([{ id: tag.id }]);
+    expect(await selectedTags(otherId, [tag.id])).toEqual([]);
+    expect(
+      campaignOptionsQuery.safeParse({ cursor: { at: "no", id } }).success,
+    ).toBe(false);
+    expect(campaignOptionsQuery.safeParse({ limit: 21 }).success).toBe(false);
   });
 
   it("enforces the copy and schedule CHECKs", async () => {
@@ -96,6 +155,84 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
         },
       }),
     ).rejects.toThrow();
+    // Two bodies are refused in any status, a draft too.
+    await expect(
+      prisma.email_campaign.create({
+        data: {
+          account_id: accountId,
+          name: "x",
+          template_id: templateId,
+          html: "h",
+          text: "t",
+        },
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("keeps a raw text copy and the campaign's own sender, and hands both to the send", async () => {
+    const text = "Oi, {{contato.primeiro_nome}}";
+    const template = await templates.create(accountId, {
+      name: "Texto",
+      subject: "Oi",
+      format: "TEXT",
+      html: null,
+      text,
+    });
+    const recipients = await contacts(1);
+    const draft = await campaigns.create(
+      accountId,
+      base({ templateId: template.id, fromName: "Bia", recipients }),
+    );
+    expect(draft.toJSON()).toMatchObject({
+      format: "TEXT",
+      fromName: "Bia",
+      replyTo: null,
+      metrics: { opened: null, clicked: null },
+    });
+    const edited = await campaigns.update(accountId, draft.id, ["DRAFT"], {
+      fromName: null,
+      replyTo: "bia@cuidda.digital",
+    });
+    expect(edited?.toJSON()).toMatchObject({
+      fromName: null,
+      replyTo: "bia@cuidda.digital",
+    });
+    const rawCopy = {
+      subject: "Oi",
+      format: "TEXT" as const,
+      html: null,
+      text,
+    };
+    const start = {
+      from: ["DRAFT" as const],
+      to: "SENDING" as const,
+      copy: rawCopy,
+      startedAt: new Date(),
+    };
+    // The copy of a template it no longer has is not written.
+    expect(
+      await campaigns.transition(accountId, draft.id, { ...start, templateId }),
+    ).toBe(false);
+    expect(
+      await campaigns.transition(accountId, draft.id, {
+        ...start,
+        templateId: template.id,
+      }),
+    ).toBe(true);
+    expect(
+      await sends.sendingCampaignsInternal(accountId, [randomUUID()]),
+    ).toEqual([]);
+    expect(await sends.sendingCampaignsInternal(accountId, [draft.id])).toEqual(
+      [
+        {
+          id: draft.id,
+          name: "Campanha",
+          fromName: null,
+          replyTo: "bia@cuidda.digital",
+          copy: rawCopy,
+        },
+      ],
+    );
   });
 
   it("cancels a draft, which never had a copy", async () => {
@@ -290,7 +427,9 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
       templateDeleted: true,
       subject: copy.subject,
     });
-    expect(await sends.sendingCampaignsInternal(accountId)).toHaveLength(1);
+    expect(
+      await sends.sendingCampaignsInternal(accountId, [campaign.id]),
+    ).toHaveLength(1);
   });
 
   it("starts a due schedule once, from any fresh instance, and names its account (AC-4)", async () => {
@@ -318,6 +457,31 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     });
     expect(row).toMatchObject({ status: "SENDING", started_at: runAt });
     expect(await sends.startDueInternal(randomUUID(), runAt)).toBeNull();
+  });
+
+  it("rechecks the account grant for each admission in an already selected batch", async () => {
+    await campaigns.create(
+      accountId,
+      base({
+        status: "SENDING",
+        copy,
+        startedAt: new Date(),
+        recipients: await contacts(2),
+      }),
+    );
+    const [first, second] = await sends.claimableInternal(accountId, 2);
+    expect(await sends.admitInternal(accountId, first!)).not.toBeNull();
+    const removed = await prisma.account_feature.deleteMany({
+      where: { account_id: accountId, key: "EMAIL_MARKETING" },
+    });
+    expect(removed.count).toBe(1);
+    expect(await sends.admitInternal(accountId, second!)).toBeNull();
+    expect(
+      await prisma.email_campaign_recipient.findUniqueOrThrow({
+        where: { id: second!.id },
+        select: { status: true, attempts: true },
+      }),
+    ).toEqual({ status: "QUEUED", attempts: 0 });
   });
 
   it("claims stale sends first, then the queue in turns, and completes", async () => {
@@ -442,13 +606,19 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
       base({ status: "SCHEDULED", copy, scheduledAt: at, recipients: [b!] }),
     );
     await campaigns.create(accountId, base());
-    const pending = await sends.pendingInternal();
-    expect(pending.accountIds.filter((id) => id === accountId)).toEqual([
+    const accountIds = await sends.sendingAccountsInternal();
+    const pending = await sends.scheduledInternal();
+    expect(await sends.sendingAccountsInternal(accountId)).not.toContain(
       accountId,
+    );
+    expect(await sends.scheduledInternal(scheduled.id)).not.toContainEqual({
+      campaignId: scheduled.id,
+      scheduledAt: at,
+    });
+    expect(accountIds.filter((id) => id === accountId)).toEqual([accountId]);
+    expect(pending.filter((s) => s.campaignId === scheduled.id)).toEqual([
+      { campaignId: scheduled.id, scheduledAt: at },
     ]);
-    expect(
-      pending.scheduled.filter((s) => s.campaignId === scheduled.id),
-    ).toEqual([{ campaignId: scheduled.id, scheduledAt: at }]);
   });
 
   it("holds one lease per account at a time, without a transaction", async () => {
@@ -646,6 +816,8 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     const ids = async (campaignFilter: {
       participated?: string[];
       notParticipated?: string[];
+      opened?: string[];
+      clicked?: string[];
     }) =>
       (
         await audience.find(
@@ -661,6 +833,20 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     );
     expect(await ids({ notParticipated: [first.id] })).toEqual([c!.contactId]);
     expect(await ids({ participated: [canceled.id] })).toEqual([]);
+    expect(await ids({ opened: [first.id] })).toEqual([]);
+    await prisma.email_campaign_recipient.updateMany({
+      where: { campaign_id: first.id, contact_id: a!.contactId },
+      data: { opened_at: new Date(), clicked_at: new Date() },
+    });
+    await prisma.email_campaign_recipient.updateMany({
+      where: { campaign_id: first.id, contact_id: b!.contactId },
+      data: { opened_at: new Date() },
+    });
+    expect(await ids({ opened: [first.id] })).toEqual(
+      [a!.contactId, b!.contactId].sort(),
+    );
+    expect(await ids({ clicked: [first.id] })).toEqual([a!.contactId]);
+    expect(await ids({ opened: [first.id, canceled.id] })).toEqual([]);
     // Another account resolves none of this account's campaign.
     expect(
       await audience.find(
@@ -870,16 +1056,36 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     });
     expect(await campaigns.findById(otherId, campaign.id)).toBeNull();
 
+    const happened = (i: number, type: string) => ({
+      account_id: accountId,
+      campaign_id: campaign.id,
+      recipient_id: rows[i]!.id,
+      contact_id: rows[i]!.contact_id,
+      type,
+      occurred_at: t,
+    });
+    await prisma.email_recipient_event.createMany({
+      data: [
+        happened(0, "OPENED"),
+        happened(0, "CLICKED"),
+        happened(1, "OPENED"),
+        { ...happened(1, "OPENED"), occurred_at: new Date(t.getTime() + 1) },
+      ],
+    });
     const opened = await campaigns.listRecipients(accountId, campaign.id, {
-      engaged: "opened",
+      event: "OPENED",
       limit: 10,
     });
     expect(opened.recipients.map((r) => r.id)).toEqual([
       rows[0]!.id,
       rows[1]!.id,
     ]);
+    // Opened twice, and once in the list.
+    expect(opened.recipients.map((r) => r.toDTO(null).event?.count)).toEqual([
+      1, 2,
+    ]);
     const clicked = await campaigns.listRecipients(accountId, campaign.id, {
-      engaged: "clicked",
+      event: "CLICKED",
       limit: 10,
     });
     expect(clicked.recipients.map((r) => r.toDTO(null).clickedAt)).toEqual([

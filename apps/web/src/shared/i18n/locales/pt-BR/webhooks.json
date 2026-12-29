@@ -1,0 +1,318 @@
+{
+  "panel": {
+    "agents": "Webhooks dos agentes",
+    "title": "Destinos",
+    "full": "Você já usa os {{max}} webhooks da conta. Exclua um para criar outro.",
+    "new": "Novo webhook",
+    "catalogue": "Ver eventos",
+    "view": "Visualização dos webhooks",
+    "search": "Buscar por URL",
+    "noResults": "Nenhum destino encontrado"
+  },
+  "empty": {
+    "title": "Nenhum webhook ainda",
+    "description": "Informe uma URL e escolha o que ela recebe: contatos, negócios, conversas, e-mails e o que os agentes pedem."
+  },
+  "loadError": {
+    "title": "Não foi possível carregar os webhooks",
+    "description": "As entregas continuam. Tente de novo em instantes.",
+    "retry": "Tentar de novo"
+  },
+  "row": {
+    "active": "Ativo",
+    "paused": "Pausado",
+    "events_one": "{{count}} evento",
+    "events_other": "{{count}} eventos",
+    "pipelines_one": "{{count}} origem",
+    "pipelines_other": "{{count}} origens",
+    "failed_one": "{{count}} falha",
+    "failed_other": "{{count}} falhas",
+    "actions": "Ações de {{address}}",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "resumeLabel": "Retomar {{address}}",
+    "stopped": "Webhook pausado. O que acontecer agora não será entregue.",
+    "resumed": "Webhook de volta. Ele recebe o que acontecer a partir de agora.",
+    "reason": {
+      "failures": "Pausado pelo {{brandName}}: muitas entregas seguidas falharam. Corrija o destino e retome.",
+      "gone": "Pausado pelo {{brandName}}: o destino respondeu que não existe mais (HTTP 410)."
+    }
+  },
+  "form": {
+    "newTitle": "Novo webhook",
+    "editTitle": "Editar webhook",
+    "create": "Criar webhook",
+    "saved": "Webhook salvo",
+    "url": "URL",
+    "urlChanged": "Uma nova URL recebe um novo segredo ao salvar. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
+    "events": "Eventos",
+    "all": "Marcar todos",
+    "clear": "Limpar",
+    "selected": "{{selected}} de {{total}}",
+    "allOfGroup": "Marcar todos de {{group}}",
+    "clearGroup": "Limpar {{group}}",
+    "pipelines": "Negócios de quais origens",
+    "scope": {
+      "all": "Todas as origens",
+      "selected": "Só as escolhidas"
+    },
+    "deletedPipeline": "Uma origem escolhida foi apagada e não envia mais eventos.",
+    "pipelinesError": "Não foi possível carregar as origens. Tente de novo em instantes.",
+    "errors": {
+      "url": "Informe uma URL https.",
+      "events": "Escolha pelo menos um evento.",
+      "pipelines": "Escolha pelo menos uma origem."
+    }
+  },
+  "secret": {
+    "title": "Webhook criado",
+    "newTitle": "Novo segredo",
+    "warning": "Este segredo assina cada entrega e só aparece agora: copie e guarde.",
+    "label": "Segredo",
+    "copy": "Copiar segredo",
+    "done": "Concluir"
+  },
+  "test": {
+    "action": "Testar",
+    "delivered": "Teste entregue · {{event}} · HTTP {{status}} · {{latency}} ms",
+    "failed": "Teste falhou · {{event}} · {{reason}}"
+  },
+  "errors": {
+    "timeout": "o destino demorou demais",
+    "network_error": "destino inacessível",
+    "blocked_url": "endereço não permitido",
+    "no_url": "a URL foi removida",
+    "http_error": "o destino recusou",
+    "unreadable": "o conteúdo ou a chave não pôde ser aberto"
+  },
+  "failed": {
+    "title": "Entregas que falharam",
+    "description": "Corrija o destino antes do reenvio. O prazo de sete dias começa na criação da entrega. O reenvio fecha dois minutos antes da limpeza.",
+    "summary_one": "{{date}} · {{count}} tentativa",
+    "summary_other": "{{date}} · {{count}} tentativas",
+    "resend": "Reenviar",
+    "all": "Reenviar todas",
+    "resent_one": "{{count}} entrega de volta na fila.",
+    "resent_other": "{{count}} entregas de volta na fila.",
+    "paused": "O webhook está pausado. Retome para reenviar.",
+    "error": "Não foi possível carregar as falhas. Tente de novo em instantes.",
+    "empty": {
+      "title": "Nenhuma falha",
+      "description": "Tudo o que saiu foi entregue."
+    },
+    "confirmAll": "Confirmar reenvio",
+    "preview": "Total previsto de {{count}} entregas para {{host}}. A lista mostra {{shown}}. Todas as falhas elegíveis no momento da confirmação voltarão à fila, inclusive as que não aparecem aqui."
+  },
+  "delete": {
+    "title": "Excluir webhook",
+    "description": "{{url}} para de receber eventos na hora, e o que estava na fila não sai mais.",
+    "done": "Webhook excluído"
+  },
+  "kinds": {
+    "contact": "Contatos",
+    "deal": "Negócios",
+    "chat": "Conversas",
+    "agent": "Agentes",
+    "email": "E-mails"
+  },
+  "events": {
+    "contact": {
+      "created": "Contato criado",
+      "updated": "Contato alterado",
+      "tagged": "Contato recebeu etiqueta",
+      "untagged": "Contato perdeu etiqueta",
+      "merged": "Cadastros unidos",
+      "deleted": "Contato excluído"
+    },
+    "deal": {
+      "created": "Negócio criado",
+      "updated": "Negócio alterado",
+      "tagged": "Negócio recebeu etiqueta",
+      "untagged": "Negócio perdeu etiqueta",
+      "stage_moved": "Negócio mudou de etapa",
+      "won": "Negócio ganho",
+      "lost": "Negócio perdido",
+      "reopened": "Negócio reaberto",
+      "assigned": "Negócio mudou de responsável",
+      "removed": "Negócio removido",
+      "stalled": "Negócio parado na etapa",
+      "note_added": "Nota adicionada ao negócio"
+    },
+    "lead": {
+      "received": "Lead recebido por um webhook"
+    },
+    "chat": {
+      "started": "Conversa iniciada",
+      "assigned": "Conversa mudou de responsável",
+      "updated": "Grupo mudou de nome ou de foto",
+      "deleted": "Conversa apagada",
+      "message_received": "Mensagem recebida",
+      "message_sent": "Mensagem enviada",
+      "message_delivered": "Mensagem entregue",
+      "message_read": "Mensagem lida",
+      "message_failed": "Mensagem não enviada",
+      "message_edited": "Mensagem editada",
+      "message_deleted": "Mensagem apagada para todos",
+      "message_reacted": "Reação a uma mensagem"
+    },
+    "scheduled_message": {
+      "sent": "Mensagem agendada enviada",
+      "failed": "Mensagem agendada não enviada",
+      "canceled": "Mensagem agendada cancelada"
+    },
+    "chats": {
+      "waiting": "Conversas do agente esperando resposta"
+    },
+    "email": {
+      "delivered": "E-mail entregue",
+      "opened": "E-mail aberto",
+      "clicked": "Link do e-mail clicado",
+      "bounced": "E-mail rejeitado",
+      "complained": "E-mail marcado como spam",
+      "unsubscribed": "Contato se descadastrou dos e-mails"
+    },
+    "email_campaign": {
+      "started": "Campanha de e-mail iniciada ou retomada",
+      "paused": "Campanha de e-mail pausada",
+      "completed": "Campanha de e-mail concluída"
+    },
+    "action": {
+      "requested": "Agente pediu aprovação",
+      "decided": "Pedido decidido, vencido ou cancelado",
+      "failed": "Ação de um agente falhou"
+    },
+    "handoff": {
+      "opened": "Agente passou para uma pessoa",
+      "assumed": "Pessoa assumiu o repasse",
+      "closed": "Repasse encerrado sem ninguém assumir"
+    },
+    "batch": {
+      "completed": "Operação em massa"
+    }
+  },
+  "ops": {
+    "title": "Monitoramento",
+    "queue": "Fila",
+    "history": "Histórico",
+    "events": "Eventos",
+    "works": "Agentes",
+    "refresh": "Atualizar",
+    "search": "ID do evento ou da entrega",
+    "apply": "Buscar",
+    "clear": "Limpar",
+    "error": "Falha ao consultar os eventos",
+    "loading": "Consultando eventos…",
+    "snapshot": "Totais da conta em {{date}}",
+    "oldest": "Pendência mais antiga desde {{date}}.",
+    "empty": "Nenhum registro encontrado.",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "trace": "Ver histórico",
+    "event": "Evento",
+    "delivery": "· Entrega {{id}}",
+    "blocker": "Aguarda a entrega {{id}}",
+    "attempt": "Ciclo {{cycle}} · Tentativas {{attempt}}",
+    "due": "Prazo {{date}}",
+    "end": "Fim {{date}}",
+    "confirmed": "Confirmação {{date}}",
+    "about": {
+      "queue": "Entregas pendentes, das mais antigas às mais recentes",
+      "history": "Tentativas de entrega nos últimos 30 dias. O aceite HTTP pode exigir confirmação do agente.",
+      "events": "Eventos de conta e dispositivos. A quarentena indica um formato incompatível.",
+      "works": "Trabalhos e confirmações dos agentes",
+      "inbox": "Pendências dos provedores e resultados da recuperação",
+      "changes": "Alterações no destino e operador responsável"
+    },
+    "stats": {
+      "pending": "Pendentes",
+      "ready": "Prontas",
+      "sending": "Em envio",
+      "retry": "Novas tentativas",
+      "blocked": "Atrás da primeira",
+      "overdue": "Reservas vencidas",
+      "suspended": "Suspensas",
+      "scheduled": "Agendadas",
+      "unpublished": "Sem sequência",
+      "deviceLag": "Atraso em eventos de dispositivo",
+      "overdueBatches": "Lotes vencidos",
+      "awaitingConfirmation": "Aguardam confirmação",
+      "accepted24h": "Aceites HTTP · 24 h",
+      "confirmed24h": "Confirmações · 24 h",
+      "failed24h": "Falhas e expirações · 24 h",
+      "interrupted24h": "Interrupções · 24 h",
+      "quarantined24h": "Quarentena · 24 h",
+      "waitingInput": "Entradas pendentes",
+      "inboxFailures24h": "Falhas de entrada · 24 h"
+    },
+    "targets": {
+      "device": "Dispositivo",
+      "agent": "Agente",
+      "account": "Webhook de conta",
+      "pull": "Retirada",
+      "webhook": "Agente por webhook",
+      "account_event": "Conta",
+      "device_event": "Dispositivo"
+    },
+    "states": {
+      "ready": "Pronta",
+      "sending": "Em envio",
+      "overdue": "Reserva vencida",
+      "blocked": "Bloqueada",
+      "retry": "Nova tentativa",
+      "scheduled": "Agendada",
+      "suspended": "Suspensa",
+      "accepted": "Aceita por HTTP",
+      "failed": "Falhou",
+      "interrupted": "Interrompida",
+      "expired": "Expirada",
+      "confirmed": "Confirmada",
+      "reserved": "Reservada",
+      "cancelled": "Cancelada",
+      "routed": "Encaminhado",
+      "filtered": "Filtrado",
+      "quarantined": "Em quarentena",
+      "duplicate": "Duplicado",
+      "batch": "Em lote",
+      "unmatched": "Sem destino",
+      "unpublished": "Aguardando publicação",
+      "unknown": "Resultado desconhecido",
+      "gathering": "Agrupando",
+      "queued": "Na fila",
+      "held": "Retido",
+      "delivered": "Aguarda confirmação",
+      "done": "Concluído",
+      "no_answer": "Sem resposta",
+      "discarded": "Descartado",
+      "waiting": "Aguardando",
+      "leased": "Em execução",
+      "applied": "Aplicada",
+      "ignored": "Ignorada",
+      "exhausted": "Tentativas esgotadas",
+      "unreadable": "Ilegível",
+      "configured": "Configurado",
+      "revoked": "Revogado",
+      "paused": "Pausado"
+    },
+    "inbox": "Entradas",
+    "destinationId": "ID do destino",
+    "state": "Estado (código)",
+    "eventType": "Tipo de evento",
+    "httpCode": "HTTP",
+    "changes": "Alterações",
+    "revision": "Versão {{id}} · Operador {{operator}}",
+    "observed": "Consultado em {{date}}",
+    "decisionTime": "Tempo até a decisão · {{ms}} ms",
+    "workAgent": "Trabalho de {{name}}",
+    "workId": "ID do trabalho · {{id}}",
+    "attempts": "Tentativas · {{n}}",
+    "noWork": "Nenhum trabalho vinculado.",
+    "noAttempts": "Nenhuma tentativa de entrega para estes filtros.",
+    "moreActions": "As 3 ações mais recentes deste trabalho",
+    "moreEntries": "Exibindo os 10 registros mais recentes.",
+    "filters": "Filtros",
+    "showMetrics": "Mais métricas",
+    "hideMetrics": "Menos métricas"
+  }
+}

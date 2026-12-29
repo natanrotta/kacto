@@ -11,6 +11,7 @@ import type {
   UpdateDeviceWebhooksRequestDTO,
 } from "@pingo/shared-types";
 import {
+  RefreshProfileQuerySchema,
   RegisterDeviceDTOSchema,
   RenameDeviceDTOSchema,
   RequestPairingCodeDTOSchema,
@@ -242,5 +243,20 @@ describe("device request DTOs ↔ @pingo/shared-types", () => {
     expectTypeOf<
       z.input<typeof RequestPairingCodeDTOSchema>
     >().toEqualTypeOf<RequestPairingCodeRequestDTO>();
+  });
+});
+
+describe("profile refresh query", () => {
+  it.each([{}, { replaceAvatar: "true" }, { replaceAvatar: "false" }])(
+    "accepts %j",
+    (query) => expect(RefreshProfileQuerySchema.parse(query)).toEqual(query),
+  );
+
+  it.each([
+    { replaceAvatar: "yes" },
+    { replaceAvatar: ["true", "false"] },
+    { accountId: "other" },
+  ])("rejects %j", (query) => {
+    expect(RefreshProfileQuerySchema.safeParse(query).success).toBe(false);
   });
 });

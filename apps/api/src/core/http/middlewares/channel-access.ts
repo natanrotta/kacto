@@ -1,18 +1,12 @@
 import type { Request, RequestHandler } from "express";
 import {
+  channelsFor,
   DEVICE_TYPES,
-  type PlatformFeature,
   type DeviceType,
   type LiveEventDTO,
 } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { ForbiddenError } from "@shared/error";
-
-export function channelsFor(keys: readonly PlatformFeature[]) {
-  return DEVICE_TYPES.filter((type) =>
-    keys.includes(type === "WHATSAPP" ? "WHATSAPP_QR" : type),
-  );
-}
 
 export function canStream(auth: Request["auth"], event: LiveEventDTO) {
   const seat = auth.active;
@@ -24,6 +18,16 @@ export function canStream(auth: Request["auth"], event: LiveEventDTO) {
   )
     return false;
   switch (event.type) {
+    case "bulk.progress":
+      return (
+        (event.bulkUserId === auth.userId ||
+          (event.bulkUserId === null && seat.role === "ADMIN")) &&
+        seat.features.includes(
+          event.bulkKind === "deal" ? "PIPELINE" : "CONTACTS",
+        )
+      );
+    case "ai_action.updated":
+      return seat.features.includes("AI_ACTIONS");
     case "deal.updated":
       return seat.features.includes("PIPELINE");
     case "contact_import.progress":
@@ -88,7 +92,7 @@ export const channelAccess: RequestHandler = async (req, _res, next) => {
         ? third
         : root === "chats" &&
             id &&
-            !["list", "summary", "messages"].includes(id)
+            !["list", "summary", "messages", "assignees"].includes(id)
           ? id
           : undefined;
     if (

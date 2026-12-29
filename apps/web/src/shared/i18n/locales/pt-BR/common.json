@@ -16,16 +16,17 @@
     "copyFailed": "Não foi possível copiar"
   },
   "nav": {
+    "home": "Início",
+    "styleguide": "Style guide",
     "aiActions": "Ações da IA",
-    "devices": "Dispositivos",
     "settings": "Configurações",
-    "api": "API e MCP",
     "inbox": "Conversas",
     "contacts": "Contatos",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
-    "templates": "Modelos",
-    "withUnread": "{{label}}, com mensagens não lidas",
+    "marketplace": "Marketplace",
+    "withUnread_one": "{{label}}, {{count}} conversa não lida",
+    "withUnread_other": "{{label}}, {{count}} conversas não lidas",
     "withPending_one": "{{label}}, {{count}} pedido esperando você",
     "withPending_other": "{{label}}, {{count}} pedidos esperando você"
   },
@@ -52,9 +53,11 @@
   },
   "confirmDialog": {
     "defaultTitle": "Confirmar ação",
-    "defaultDescription": "Tem certeza que deseja continuar? Esta ação não pode ser desfeita."
+    "defaultDescription": "Tem certeza que deseja continuar? Esta ação não pode ser desfeita.",
+    "typeToConfirm": "Digite “{{text}}” para confirmar"
   },
   "filter": {
+    "noResultsHint": "Tente outra palavra ou limpe a busca.",
     "searchPlaceholder": "Buscar...",
     "range": "{{from}} – {{to}}",
     "since": "Desde {{day}}",
@@ -69,6 +72,7 @@
   "layout": {
     "mainNavigation": "Navegação principal",
     "account": "Sua conta",
+    "accountMenu": "Perfil e configurações",
     "language": "Idioma"
   },
   "forms": {
@@ -77,7 +81,7 @@
   },
   "platform": {
     "name": "Pingo",
-    "tagline": "Seu gateway de mensagens"
+    "tagline": "Reúna WhatsApp, Instagram e vendas em um só painel, com o nome, a logo e as cores da sua empresa."
   },
   "theme": {
     "switchToLight": "Mudar para tema claro",
@@ -246,5 +250,14 @@
   "timeline": {
     "today": "Hoje",
     "yesterday": "Ontem"
-  }
+  },
+  "phone": {
+    "country": "País do telefone: {{country}}",
+    "countries": "Países",
+    "search": "Buscar país…",
+    "searchLabel": "Buscar país",
+    "noResults": "Nenhum país encontrado",
+    "numberPlaceholder": "Número"
+  },
+  "unsavedChanges": "Você tem alterações não salvas. Deseja sair mesmo assim?"
 }

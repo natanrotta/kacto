@@ -92,9 +92,78 @@ describe.skipIf(noTestDatabase)("PrismaOfficialAccountsRepository", () => {
       "token-2",
     ]);
     expect(new Set(credentials.map((c) => c?.officialAccountId)).size).toBe(1);
-    expect(await sut.listSiblingsInternal(first)).toEqual(
-      [first, second].sort(),
-    );
+    const unrelated = await register({ wabaId: randomUUID() });
+    const other = await register({
+      accountId: await createAccount(),
+      wabaId: randomUUID(),
+    });
+    const mark = (officialAccountId: string) =>
+      sut.setStatusInternal(
+        { officialAccountId },
+        "CREDENTIALS_INVALID",
+        "auth_invalid",
+      );
+    await Promise.all(credentials.map((c) => mark(c!.officialAccountId)));
+    const changed = [{ status: "CREDENTIALS_INVALID", reason: "auth_invalid" }];
+    expect(await statuses(first)).toEqual(changed);
+    expect(await statuses(second)).toEqual(changed);
+    expect(await statuses(unrelated)).toEqual([]);
+    expect(await statuses(other)).toEqual([]);
+  });
+
+  it("delivers each changed status once across pages of a shared token", async () => {
+    const first = await register();
+    const owner = await official(first);
+    const ids = Array.from({ length: 102 }, () => randomUUID());
+    await prisma.device.createMany({
+      data: ids.map((id) => ({
+        id,
+        account_id: accountId,
+        type: "WHATSAPP_OFFICIAL" as const,
+        name: id,
+        signing_secret: "secret",
+      })),
+    });
+    await prisma.device_whatsapp_official.createMany({
+      data: ids.map((id) => ({
+        device_id: id,
+        account_id: accountId,
+        official_account_id: owner.official_account_id,
+        phone_number_id: id,
+        display_phone_number: "+55",
+      })),
+    });
+    // The device that triggered the check can disappear before either page.
+    await sut.delete(accountId, first);
+    const mark = () =>
+      sut.setStatusInternal(
+        { officialAccountId: owner.official_account_id },
+        "CREDENTIALS_INVALID",
+        "auth_invalid",
+      );
+    await mark();
+    await mark();
+    const devices = { in: ids };
+    expect(
+      await prisma.device_whatsapp_official.count({
+        where: { device_id: devices, status: "CREDENTIALS_INVALID" },
+      }),
+    ).toBe(102);
+    expect(
+      await prisma.device_event.count({
+        where: {
+          device_id: devices,
+          type: "official.status",
+          seq: 1,
+          disposition: null,
+        },
+      }),
+    ).toBe(102);
+    expect(
+      await prisma.device_event.count({
+        where: { device_id: devices, type: "official.status" },
+      }),
+    ).toBe(102);
   });
 
   it("two registrations of a new WABA at once both work", async () => {
@@ -271,7 +340,29 @@ describe.skipIf(noTestDatabase)("PrismaOfficialAccountsRepository", () => {
     expect(await sut.findByPhoneNumberInternal("nobody")).toBeNull();
     const officialAccountId = await sut.findAccountByWabaInternal(wabaId);
     expect(
-      await sut.findAccountCredentialsInternal(officialAccountId!),
+      await sut.findAccountCredentialsInternal(officialAccountId!, "templates"),
     ).toMatchObject({ wabaId, token: "token-1" });
+    await prisma.account_feature.deleteMany({
+      where: { account_id: accountId, key: "TEMPLATES" },
+    });
+    expect(
+      await sut.findAccountCredentialsInternal(officialAccountId!, "templates"),
+    ).toBeNull();
+    expect(
+      await sut.findAccountCredentialsInternal(
+        officialAccountId!,
+        "resubscribe",
+      ),
+    ).not.toBeNull();
+    await prisma.account.update({
+      where: { id: accountId },
+      data: { deleted_at: new Date() },
+    });
+    expect(
+      await sut.findAccountCredentialsInternal(
+        officialAccountId!,
+        "resubscribe",
+      ),
+    ).toBeNull();
   });
 });

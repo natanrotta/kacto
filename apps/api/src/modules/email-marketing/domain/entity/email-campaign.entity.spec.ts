@@ -2,6 +2,22 @@ import { makeEmailCampaign } from "@modules/email-marketing/test/email-marketing
 import { emptyCampaignCounts } from "./email-campaign.entity";
 
 describe("EmailCampaign", () => {
+  it("tells its format and its own sender, and never the body", () => {
+    const json = makeEmailCampaign({
+      format: "TEXT",
+      fromName: "Bia",
+      copy: { subject: "Oi", format: "TEXT", html: null, text: "Oi" },
+    }).toJSON();
+    expect(json).toMatchObject({
+      subject: "Oi",
+      format: "TEXT",
+      fromName: "Bia",
+      replyTo: null,
+      metrics: { opened: null, clicked: null },
+    });
+    expect(json).not.toHaveProperty("text");
+  });
+
   it("serializes its copy without the html, and never the account", () => {
     const json = makeEmailCampaign().toJSON();
     expect(json).toMatchObject({

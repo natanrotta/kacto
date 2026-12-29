@@ -16,16 +16,17 @@
     "copyFailed": "No se pudo copiar"
   },
   "nav": {
+    "home": "Inicio",
+    "styleguide": "Guía de estilo",
     "aiActions": "Acciones de la IA",
-    "devices": "Dispositivos",
     "settings": "Configuración",
-    "api": "API y MCP",
     "inbox": "Conversaciones",
     "contacts": "Contactos",
     "pipeline": "Pipeline",
     "emailMarketing": "E-mail",
-    "templates": "Plantillas",
-    "withUnread": "{{label}}, con mensajes no leídos",
+    "marketplace": "Marketplace",
+    "withUnread_one": "{{label}}, {{count}} conversación sin leer",
+    "withUnread_other": "{{label}}, {{count}} conversaciones sin leer",
     "withPending_one": "{{label}}, {{count}} solicitud esperándote",
     "withPending_other": "{{label}}, {{count}} solicitudes esperándote"
   },
@@ -52,9 +53,11 @@
   },
   "confirmDialog": {
     "defaultTitle": "Confirmar acción",
-    "defaultDescription": "¿Está seguro de que desea continuar? Esta acción no se puede deshacer."
+    "defaultDescription": "¿Está seguro de que desea continuar? Esta acción no se puede deshacer.",
+    "typeToConfirm": "Escribe “{{text}}” para confirmar"
   },
   "filter": {
+    "noResultsHint": "Prueba con otra palabra o borra la búsqueda.",
     "searchPlaceholder": "Buscar...",
     "range": "{{from}} – {{to}}",
     "since": "Desde {{day}}",
@@ -69,6 +72,7 @@
   "layout": {
     "mainNavigation": "Navegación principal",
     "account": "Tu cuenta",
+    "accountMenu": "Perfil y configuración",
     "language": "Idioma"
   },
   "forms": {
@@ -77,7 +81,7 @@
   },
   "platform": {
     "name": "Pingo",
-    "tagline": "Tu gateway de mensajería"
+    "tagline": "Reúne WhatsApp, Instagram y ventas en un solo panel con el nombre, el logo y los colores de tu empresa."
   },
   "theme": {
     "switchToLight": "Cambiar a tema claro",
@@ -246,5 +250,14 @@
   "timeline": {
     "today": "Hoy",
     "yesterday": "Ayer"
-  }
+  },
+  "phone": {
+    "country": "País del teléfono: {{country}}",
+    "countries": "Países",
+    "search": "Buscar país…",
+    "searchLabel": "Buscar país",
+    "noResults": "Ningún país encontrado",
+    "numberPlaceholder": "Número"
+  },
+  "unsavedChanges": "Tienes cambios sin guardar. ¿Quieres salir de todos modos?"
 }

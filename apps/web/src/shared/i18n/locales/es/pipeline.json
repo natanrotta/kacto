@@ -51,7 +51,9 @@
     "preview": "Vista previa",
     "previewEmpty": "Nombre del grupo",
     "create": "Crear grupo",
-    "save": "Guardar"
+    "save": "Guardar",
+    "moreEmojis": "Más emojis",
+    "chooseEmoji": "Elegir emoji"
   },
   "originModal": {
     "createTitle": "Nuevo origen",
@@ -111,6 +113,22 @@
     "discardConfirm": "Descartar",
     "position": "Etapa {{n}}",
     "color": "Color de la etapa {{name}}"
+  },
+  "bulk": {
+    "select": "Seleccionar negocio de {{name}}",
+    "selectStage": "Seleccionar negocios cargados en {{name}} ({{count}})",
+    "move": "Mover a",
+    "status": "Actualizar estado",
+    "apply": "Confirmar",
+    "confirmDelete": "Eliminar",
+    "reopen": "Los negocios cerrados se volverán a abrir.",
+    "removeHint": "Se conservarán los contactos. La eliminación de los negocios es permanente.",
+    "moveConfirm_one": "¿Mover {{count}} negocio a «{{stage}}»?",
+    "moveConfirm_other": "¿Mover {{count}} negocios a «{{stage}}»?",
+    "delete_one": "¿Eliminar {{count}} negocio?",
+    "delete_other": "¿Eliminar {{count}} negocios?",
+    "statusConfirm_one": "¿Cambiar {{count}} negocio a «{{status}}»?",
+    "statusConfirm_other": "¿Cambiar {{count}} negocios a «{{status}}»?"
   },
   "deals": {
     "add": "Agregar negocio",
@@ -226,7 +244,9 @@
         "deal": "Negocio",
         "contact": "Contacto",
         "contactError": "El contacto tiene un error",
-        "history": "Historial"
+        "history": "Historial",
+        "fields": "Campos personalizados",
+        "fieldsMissing": "hay campos obligatorios en blanco"
       }
     },
     "drag": {
@@ -268,9 +288,7 @@
     "entryLocked": "Etapa de entrada, fija",
     "exitLocked": "Etapa de salida, fija",
     "fields": {
-      "value": "Valor",
-      "description": "Descripción",
-      "descriptionPlaceholder": "Contexto, próximos pasos, acuerdos…"
+      "value": "Valor"
     },
     "assignee": {
       "changed": "Responsable: {{name}}",
@@ -287,50 +305,12 @@
       }
     },
     "history": {
-      "loadError": "No se pudo cargar el historial.",
-      "empty": {
-        "title": "Aún no hay historial",
-        "description": "Lo que pase con este negocio aparece aquí."
-      },
-      "viewAction": "Ver acción",
-      "actionError": "No se pudo abrir esta acción.",
-      "actor": {
-        "pingo": "Pingo",
-        "contact": "Contacto"
-      },
-      "nobody": "nadie",
-      "via": {
-        "dashboard": "desde el panel",
-        "whatsapp": "por WhatsApp"
-      },
-      "events": {
-        "deal_created": "Negocio creado en {{pipeline}}, en la etapa {{stage}}",
-        "assigned": "{{to}} asumió el negocio",
-        "assignedFrom": "{{to}} asumió el negocio, que estaba con {{from}}",
-        "passed_on": "Pasado a {{to}}",
-        "passed_on_none": "Quedó sin responsable",
-        "chat_started": {
-          "contact": "El contacto inició un chat · {{channel}}",
-          "user": "Chat iniciado por el usuario · {{channel}}",
-          "agent": "Chat iniciado por un agente · {{channel}}",
-          "device": "Chat iniciado por el dispositivo · {{channel}}"
-        },
-        "stage_moved": "Movido de {{from}} a {{to}}",
-        "won": "Marcado como ganado",
-        "lost": "Marcado como perdido",
-        "lostReason": "Marcado como perdido: {{reason}}",
-        "reopened": "Reabierto en la etapa {{stage}}",
-        "action_required": {
-          "approval": "Pidió aprobación: {{title}}",
-          "handoff": "Pasó a una persona: {{title}}"
-        },
-        "action_resolved": {
-          "approved": "Solicitud aprobada {{via}}",
-          "refused": "Solicitud rechazada {{via}}",
-          "assumed": "Traspaso asumido {{via}}"
-        },
-        "action_failed": "La acción falló: {{title}}",
-        "removed": "Quitado de {{pipeline}} (etapa {{stage}})"
+      "emptyDescription": "Lo que pase con este negocio aparece aquí.",
+      "note": {
+        "label": "Nueva nota",
+        "placeholder": "Lo que el equipo y los agentes necesitan saber de este negocio",
+        "help": "El contacto no la ve. Una vez agregada, la nota no se edita ni se borra.",
+        "add": "Agregar nota"
       }
     },
     "card": {
@@ -385,7 +365,9 @@
     "fields": {
       "name": "Nombre del contacto",
       "phone": "Teléfono",
-      "email": "Correo"
+      "email": "Correo",
+      "custom": "Campo personalizado",
+      "gone": "Campo eliminado"
     },
     "detail": {
       "receives": "Recibe",
@@ -398,9 +380,9 @@
       "deal": "Negocio",
       "noTags": "Sin etiquetas",
       "mapping": "Mapeo de campos",
-      "mappingHint": "Cómo cada campo del JSON se vuelve un dato en Pingo",
+      "mappingHint": "Cómo cada campo del JSON se vuelve un dato en {{brandName}}",
       "jsonField": "Campo en el JSON",
-      "pingoField": "Campo en Pingo",
+      "pingoField": "Campo en {{brandName}}",
       "ignored": "Los campos del JSON que no están aquí se ignoran.",
       "url": "URL",
       "copyUrl": "Copiar la URL del webhook",
@@ -432,9 +414,9 @@
       "stage": "Etapa de entrada",
       "stagePlaceholder": "Elige la etapa",
       "mapping": "Mapeo de campos",
-      "mappingHint": "Campo del JSON recibido → dato en Pingo",
+      "mappingHint": "Campo del JSON recibido → dato en {{brandName}}",
       "keyLabel": "Campo del JSON, línea {{n}}",
-      "fieldLabel": "Campo en Pingo, línea {{n}}",
+      "fieldLabel": "Campo en {{brandName}}, línea {{n}}",
       "removeRow": "Quitar la línea {{n}}",
       "addRow": "Agregar campo",
       "inUse": "En uso",
@@ -460,8 +442,18 @@
         "name": "Ponle un nombre.",
         "reachable": "Mapea el teléfono o el correo: sin ellos no hay cómo crear el contacto.",
         "key": "Escribe el campo del JSON.",
-        "stage": "Elige la etapa."
-      }
+        "stage": "Elige la etapa.",
+        "target": "Elige el campo de {{brandName}}.",
+        "gone": "Este campo fue eliminado: elige otro o quita la línea.",
+        "templates": "Usa campos de hasta {{max}} modelos en el contacto y {{max}} en el negocio."
+      },
+      "fieldPlaceholder": "Elige el campo",
+      "fieldSearch": "Buscar campo o modelo",
+      "noFields": "No se encontró ningún campo.",
+      "fieldsFailed": "No se pudieron cargar los campos personalizados.",
+      "noTemplates": "Para recibir otros datos, crea un modelo en Configuración › Campos personalizados.",
+      "customHint": "Un valor que no sirve para el campo personalizado se ignora, y el contacto se crea igual. Los montos llegan en reales.",
+      "archived": "Modelo archivado: este campo no recibe datos hasta que lo reactives."
     },
     "delete": {
       "title": "¿Eliminar el webhook {{name}}?",
@@ -485,9 +477,29 @@
         "PIPELINE_WEBHOOK_TOKEN_INVALID": "El token no llegó o no coincide.",
         "PIPELINE_WEBHOOK_PAYLOAD_INVALID": "El envío no es un objeto JSON.",
         "PIPELINE_WEBHOOK_CONTACT_UNREACHABLE": "Los campos mapeados no traen un teléfono válido ni un correo.",
-        "PIPELINE_WEBHOOK_INVALID_MAPPING": "El mapeo repite un campo o no mapea el teléfono ni el correo.",
+        "PIPELINE_WEBHOOK_INVALID_MAPPING": "El mapeo repite un campo, usa demasiados modelos o no mapea el teléfono ni el correo.",
         "fallback": "El envío sería rechazado ({{code}})."
+      },
+      "customFields": "Campos personalizados",
+      "outcomes": {
+        "KEPT": "mantiene lo que ya estaba completado",
+        "MISSING": "no llegó en el envío",
+        "INVALID": "el valor no sirve para este campo",
+        "UNAVAILABLE": "campo no disponible en este registro"
       }
+    },
+    "records": {
+      "contact": "Contacto",
+      "deal": "Negocio"
+    },
+    "assignee": {
+      "label": "Responsable del lead",
+      "nobody": "Nadie",
+      "hint": "El negocio nuevo ya nace con este responsable. Un negocio abierto que ya tiene a alguien no cambia.",
+      "unavailable": "Este responsable fue desactivado o salió de la cuenta. Los leads están entrando sin responsable.",
+      "saved": "Responsable actualizado.",
+      "failed": "No se pudieron cargar los responsables.",
+      "contactHint": "Queda como responsable en el registro de cada lead. Si es un agente, se le avisa."
     }
   }
 }

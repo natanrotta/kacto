@@ -18,8 +18,34 @@ describe("CreateAgentUseCase", () => {
       source: "dashboard",
     });
     expect(responseWebhookSecret).toBeUndefined();
-    expect(await list.execute("a")).toHaveLength(1);
-    expect(await list.execute("b")).toHaveLength(0);
+    expect((await list.execute("a")).items).toHaveLength(1);
+    expect((await list.execute("b")).items).toHaveLength(0);
+  });
+
+  it("keeps how it should work, and says nothing of it in the log", async () => {
+    const { create, logger } = setupAgents();
+    const instructions = "Never quote a price.";
+
+    const { agent } = await create.execute({ ...freshAgent, instructions });
+    expect(agent.instructions).toBe(instructions);
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain(instructions);
+
+    const plain = await create.execute(freshAgent);
+    expect(plain.agent.instructions).toBeNull();
+  });
+
+  it("can be born with its queue paused, and takes no work until it is on", async () => {
+    const { create, agents } = setupAgents();
+    const { agent } = await create.execute({
+      ...freshAgent,
+      startsPaused: true,
+    });
+    expect(agent).toMatchObject({
+      active: true,
+      queuePaused: { at: expect.any(String), reason: "manual" },
+    });
+    expect((await agents.findById("a", agent.id))?.takesWork).toBe(false);
+    expect((await create.execute(freshAgent)).agent.queuePaused).toBeNull();
   });
 
   it("numbers the key when another agent has it", async () => {
@@ -40,7 +66,8 @@ describe("CreateAgentUseCase", () => {
     });
 
     expect(responseWebhookSecret).toMatch(/^[0-9a-f]{64}$/);
-    const sealed = await agents.findWebhookSecret("a", agent.id);
+    const sealed = (await agents.findWebhookDestination("a", agent.id))
+      ?.sealedSecret;
     expect(sealed).not.toBe(responseWebhookSecret);
     expect(cipher.open(`agent-webhook:${agent.id}`, sealed ?? "")).toBe(
       responseWebhookSecret,
@@ -56,7 +83,7 @@ describe("CreateAgentUseCase", () => {
       statusCode: 400,
       code: ErrorCodes.AGENT_POLICY_DIRECT_NOT_ALLOWED,
     });
-    expect(await list.execute("a")).toHaveLength(0);
+    expect((await list.execute("a")).items).toHaveLength(0);
   });
 
   it("refuses a name that gives no key, and an account at its limit", async () => {

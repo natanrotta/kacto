@@ -164,6 +164,8 @@ export interface DeviceUpdatesDTO {
  * campaigns. Every stream of the account gets every event of the account.
  */
 export const LIVE_EVENT_TYPES = [
+  /** A request was created, changed status or was removed. */
+  "ai_action.updated",
   /** A message came in or went out. */
   "message.created",
   /** Its status, its text, or it was deleted. */
@@ -187,6 +189,7 @@ export const LIVE_EVENT_TYPES = [
    *  contact deleted or merged included): `pipelineId` says which origin;
    *  `deviceId` is null. One per origin per database statement. */
   "deal.updated",
+  "bulk.progress",
   /** An import of contacts of the account moved or ended: `contactImport`
    *  has its numbers; `deviceId` is null. One per batch of lines. */
   "contact_import.progress",
@@ -200,8 +203,12 @@ export type MessageDirection = "inbound" | "outbound";
 /** The `data` of an unnamed event of the live stream. */
 export interface LiveEventDTO {
   type: LiveEventType;
-  /** `null` only in `email_campaign.updated`, `deal.updated` and
-   *  `contact_import.progress`, which belong to the account. */
+  bulkUserId?: string | null;
+  bulkKind?: "contact" | "deal";
+  /** Only for ai_action.updated. No content or customer identifiers travel here. */
+  actionId?: string;
+  pendingChange?: "entered" | "left" | "none";
+  /** Null for events that belong to the account instead of a device. */
   deviceId: string | null;
   chatId: string | null;
   messageId: string | null;
@@ -214,6 +221,8 @@ export interface LiveEventDTO {
   campaignId?: string;
   /** Only in `deal.updated`: the origin whose deals changed. */
   pipelineId?: string;
+  /** Both ends of a deal update. Omitted for an origin-wide change. */
+  stageIds?: string[];
   /** Only in `contact_import.progress`: where the import is. */
   contactImport?: ContactImportProgressDTO;
 }

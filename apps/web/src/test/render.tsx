@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { render, type RenderOptions } from "@testing-library/react";
-import { Provider as ChakraUIProvider } from "@/components/ui/provider";
+import { Provider as ChakraUIProvider } from "@/design-system/primitives/provider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { I18nextProvider } from "react-i18next";

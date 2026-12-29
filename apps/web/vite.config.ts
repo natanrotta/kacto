@@ -1,3 +1,4 @@
+import { guideUsage } from "./config/guideUsage";
 import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import basicSsl from "@vitejs/plugin-basic-ssl";
@@ -84,7 +85,9 @@ const devOnlyModulesExcluded = () => ({
   ) {
     for (const output of Object.values(bundle)) {
       const leaked = Object.keys(output.modules ?? {}).find((id) =>
-        id.includes(DEV_ONLY_MODULE_DIR),
+        id.includes(DEV_ONLY_MODULE_DIR) ||
+        id.includes(".catalog.tsx") ||
+        id.includes("virtual:pingo-guide-usage"),
       );
       if (leaked) {
         this.error(`Dev-only module ${leaked} leaked into ${output.fileName}`);
@@ -96,6 +99,7 @@ const devOnlyModulesExcluded = () => ({
 export default defineConfig(({ command }) => ({
   plugins: [
     react(),
+    guideUsage(),
     devDepsNoImmutableCache(),
     devOnlyModulesExcluded(),
     ...(enableHttps ? [basicSsl()] : []),
@@ -147,7 +151,6 @@ export default defineConfig(({ command }) => ({
         // paths so subpaths and hoisted workspace dependencies share a chunk.
         manualChunks(id) {
           const name = id.split("/node_modules/").pop();
-          if (id.includes("/src/shared/components/") && !/\/(RichTextField|CodeView)\./.test(id)) return "shared-ui";
           if (id.includes("/packages/theme/src/")) return "theme";
           if (!name || name === id) return;
           const groups: [string, RegExp][] = [

@@ -1,12 +1,14 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
 import { z } from "zod";
 import {
   EMAIL_CAMPAIGN_ACTIONS,
   EMAIL_CAMPAIGN_LIMITS,
   EMAIL_CAMPAIGN_STATUSES,
-  EMAIL_RECIPIENT_ENGAGEMENTS,
+  EMAIL_RECIPIENT_EVENT_TYPES,
   EMAIL_RECIPIENT_STATUSES,
   TAG_MATCHES,
 } from "@pingo/shared-types";
+import { emailField, fromNameField } from "./email-connection.dto";
 import { ContactCampaignFilterSchema } from "@modules/contacts/application/dto/contact.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
@@ -48,10 +50,18 @@ export const EmailAudienceSchema = z.discriminatedUnion("kind", [
 
 export type EmailAudience = z.infer<typeof EmailAudienceSchema>;
 
+/** Who the campaign says it is from, at the connection's address; `null` is
+ *  the connection's. */
+const senderFields = {
+  fromName: fromNameField.nullable().optional(),
+  replyTo: emailField.nullable().optional(),
+};
+
 export const CreateEmailCampaignDTOSchema = z
   .object({
     name: nameField,
     templateId: z.string().uuid(),
+    ...senderFields,
     audience: EmailAudienceSchema,
     action: z.enum(EMAIL_CAMPAIGN_ACTIONS),
     scheduledAt: instantField.optional(),
@@ -70,6 +80,7 @@ export const UpdateEmailCampaignDTOSchema = z
   .object({
     name: nameField.optional(),
     templateId: z.string().uuid().optional(),
+    ...senderFields,
     audience: EmailAudienceSchema.optional(),
   })
   .strict();
@@ -89,8 +100,8 @@ export const ListEmailCampaignsQuerySchema = z
 export const ListEmailRecipientsQuerySchema = z
   .object({
     status: z.enum(EMAIL_RECIPIENT_STATUSES).optional(),
-    /** Only who opened, or who clicked. */
-    engaged: z.enum(EMAIL_RECIPIENT_ENGAGEMENTS).optional(),
+    /** Only who this happened to. */
+    event: z.enum(EMAIL_RECIPIENT_EVENT_TYPES).optional(),
     /** The recipient's e-mail or its contact's name; blank is no search. */
     search: z
       .string()
@@ -110,9 +121,24 @@ export type ListEmailRecipientsQuery = z.infer<
 export const PreviewEmailAudienceDTOSchema = z
   .object({
     audience: EmailAudienceSchema,
+    templateId: z.string().uuid().optional(),
   })
   .strict();
 
 export type PreviewEmailAudienceDTO = z.infer<
   typeof PreviewEmailAudienceDTOSchema
 >;
+
+export const DashboardRecipientPageSchema =
+  ListEmailRecipientsQuerySchema.extend({
+    cursor: z
+      .string()
+      .length(57)
+      .refine(
+        (value) =>
+          /^[0-9a-f]{20}\./.test(value) &&
+          z.string().uuid().safeParse(value.slice(21)).success,
+      )
+      .optional(),
+    limit: z.coerce.number().int().positive().max(PAGE_SIZE).default(PAGE_SIZE),
+  });

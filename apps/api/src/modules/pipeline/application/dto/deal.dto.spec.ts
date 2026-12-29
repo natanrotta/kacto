@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import {
-  MAX_DEAL_DESCRIPTION_LENGTH,
+  MAX_DEAL_NOTE_LENGTH,
   MAX_DEAL_VALUE_CENTS,
   type CreateDealRequestDTO,
   type DealFilterDTO,
@@ -9,6 +9,7 @@ import {
 } from "@pingo/shared-types";
 import {
   CreateDealDTOSchema,
+  CreateDealNoteDTOSchema,
   DealFilterDTOSchema,
   ImportDealsDTOSchema,
   ListDealsDTOSchema,
@@ -37,13 +38,13 @@ describe("deal DTOs", () => {
     expect(DealFilterDTOSchema.safeParse({ extra: 1 }).success).toBe(false);
   });
 
-  it("pages a column 30 at a time in manual order unless told otherwise", () => {
+  it("pages a column 20 at a time in manual order unless told otherwise", () => {
     expect(ListDealsDTOSchema.parse({ stageId: id })).toMatchObject({
       sort: "manual",
-      limit: 30,
+      limit: 20,
     });
     expect(
-      ListDealsDTOSchema.safeParse({ stageId: id, limit: 31 }).success,
+      ListDealsDTOSchema.safeParse({ stageId: id, limit: 21 }).success,
     ).toBe(false);
     expect(
       ListDealsDTOSchema.safeParse({ stageId: id, sort: "newest" }).success,
@@ -139,23 +140,14 @@ describe("deal DTOs", () => {
     >().toEqualTypeOf<UpdateDealRequestDTO>();
   });
 
-  it("creates with a value in whole cents and a description, both optional", () => {
+  it("creates with an optional value in whole cents", () => {
     const base = { contactId: id, stageId: other };
-    expect(
-      CreateDealDTOSchema.parse({
-        ...base,
-        valueCents: 12_345,
-        description: " <p>Oi</p> ",
-      }),
-    ).toMatchObject({ valueCents: 12_345, description: "<p>Oi</p>" });
     expect(CreateDealDTOSchema.parse(base)).not.toHaveProperty("valueCents");
-    expect(
-      CreateDealDTOSchema.parse({
-        ...base,
-        valueCents: null,
-        description: null,
-      }),
-    ).toMatchObject({ valueCents: null, description: null });
+    for (const valueCents of [12_345, null]) {
+      expect(CreateDealDTOSchema.parse({ ...base, valueCents })).toMatchObject({
+        valueCents,
+      });
+    }
     for (const valueCents of [-1, 1.5, MAX_DEAL_VALUE_CENTS + 1, "10"]) {
       expect(
         CreateDealDTOSchema.safeParse({ ...base, valueCents }).success,
@@ -163,7 +155,7 @@ describe("deal DTOs", () => {
     }
   });
 
-  it("updates the value or the description, at least one, null clearing it", () => {
+  it("requires a value on update, with null clearing it", () => {
     expect(UpdateDealDTOSchema.parse({ valueCents: 0 })).toEqual({
       valueCents: 0,
     });
@@ -174,9 +166,6 @@ describe("deal DTOs", () => {
     expect(UpdateDealDTOSchema.parse({ valueCents: null })).toEqual({
       valueCents: null,
     });
-    expect(
-      UpdateDealDTOSchema.parse({ description: "<p><em>Oi</em></p>" }),
-    ).toEqual({ description: "<p><em>Oi</em></p>" });
     expect(UpdateDealDTOSchema.safeParse({}).success).toBe(false);
     expect(UpdateDealDTOSchema.safeParse({ valueCents: -1 }).success).toBe(
       false,
@@ -186,29 +175,13 @@ describe("deal DTOs", () => {
     ).toBe(false);
   });
 
-  it("makes a blank description none: empty, spaces or tags with no text", () => {
-    for (const description of [
-      "",
-      "   ",
-      "<p></p>",
-      "<p> <br></p>",
-      "<p>&nbsp;</p>",
-    ]) {
-      expect(UpdateDealDTOSchema.parse({ description })).toEqual({
-        description: null,
-      });
-    }
-  });
-
-  it("takes a description of 20000 characters at most, after trimming", () => {
-    const long = `<p>${"a".repeat(MAX_DEAL_DESCRIPTION_LENGTH - 7)}</p>`;
-    expect(long).toHaveLength(MAX_DEAL_DESCRIPTION_LENGTH);
+  it("rejects the removed description on create and update", () => {
+    const input = { valueCents: 100, description: "Legacy" };
     expect(
-      UpdateDealDTOSchema.parse({ description: ` ${long} ` }).description,
-    ).toBe(long);
-    expect(
-      UpdateDealDTOSchema.safeParse({ description: `${long}a` }).success,
+      CreateDealDTOSchema.safeParse({ contactId: id, stageId: other, ...input })
+        .success,
     ).toBe(false);
+    expect(UpdateDealDTOSchema.safeParse(input).success).toBe(false);
   });
 
   it("filters by who a deal is with: any user, nobody or one agent", () => {
@@ -255,5 +228,21 @@ describe("deal DTOs", () => {
     expectTypeOf<
       z.input<typeof SetDealAssigneeDTOSchema>
     >().toEqualTypeOf<SetAssigneeRequestDTO>();
+  });
+
+  it("reads a note without what is around it, neither empty nor too long", () => {
+    const read = (text: unknown) =>
+      CreateDealNoteDTOSchema.safeParse({ text }).data?.text;
+    expect(read("  Quer <b>proposta</b>\nna segunda ")).toBe(
+      "Quer <b>proposta</b>\nna segunda",
+    );
+    expect(read("x".repeat(MAX_DEAL_NOTE_LENGTH))).toHaveLength(
+      MAX_DEAL_NOTE_LENGTH,
+    );
+    for (const text of ["", "  \n ", "x".repeat(MAX_DEAL_NOTE_LENGTH + 1), 1])
+      expect(read(text)).toBeUndefined();
+    expect(
+      CreateDealNoteDTOSchema.safeParse({ text: "x", author: "u2" }).success,
+    ).toBe(false);
   });
 });

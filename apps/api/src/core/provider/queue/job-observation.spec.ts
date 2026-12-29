@@ -1,4 +1,5 @@
 import { mockLoggerProvider } from "@test/mocks";
+import { runOrAskAgain } from "./run-or-ask-again";
 import { observeJob } from "./job-observation";
 it("reports the final attempt without job payload or error text", async () => {
   const logger = mockLoggerProvider();
@@ -25,6 +26,8 @@ it("reports the final attempt without job payload or error text", async () => {
   expect(logger.warn).toHaveBeenCalledWith(
     expect.objectContaining({
       attempt: 4,
+      rssStartBytes: expect.any(Number),
+      rssEndBytes: expect.any(Number),
       activeAtStart: 2,
       capacity: 2,
       outcome: "failed",
@@ -32,4 +35,35 @@ it("reports the final attempt without job payload or error text", async () => {
     "job failed",
   );
   expect(JSON.stringify(logger.warn.mock.calls)).not.toContain("private");
+});
+
+it("reports a recovered infrastructure failure as rescheduled", async () => {
+  const logger = mockLoggerProvider();
+  await observeJob(
+    "webhook-relay",
+    {
+      id: "job",
+      retryCount: 0,
+      retryLimit: 3,
+      startAfter: new Date(),
+      createdOn: new Date(),
+    },
+    logger,
+    () =>
+      runOrAskAgain(
+        async () => {
+          throw new Error("connection");
+        },
+        async () => {},
+        vi.fn(),
+      ),
+  );
+  expect(logger.info).toHaveBeenCalledWith(
+    expect.objectContaining({
+      outcome: "rescheduled",
+      rssStartBytes: expect.any(Number),
+      rssEndBytes: expect.any(Number),
+    }),
+    "job finished",
+  );
 });

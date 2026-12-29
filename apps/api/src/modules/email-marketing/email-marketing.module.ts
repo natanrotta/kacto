@@ -15,7 +15,7 @@ import type { IEmailWebhookEventsRepository } from "@modules/email-marketing/dom
 import { ContactsEmailAudience } from "@modules/email-marketing/infrastructure/provider/contacts-email-audience.provider";
 import { HmacUnsubscribeLinks } from "@modules/email-marketing/infrastructure/provider/hmac-unsubscribe-links.provider";
 import { JobEmailSendQueue } from "@modules/email-marketing/infrastructure/provider/job-email-send-queue.provider";
-import { MillionSendEmailProvider } from "@modules/email-marketing/infrastructure/provider/millionsend-email.provider";
+import { MillionSendEmailProvider } from "@integrations/millionsend/millionsend-email.provider";
 import { PublicEmailWebhookEndpoint } from "@modules/email-marketing/infrastructure/provider/public-email-webhook-endpoint.provider";
 import { PrismaEmailCampaignsRepository } from "@modules/email-marketing/infrastructure/repository/prisma-email-campaigns.repository";
 import { PrismaEmailConnectionsRepository } from "@modules/email-marketing/infrastructure/repository/prisma-email-connections.repository";

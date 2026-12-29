@@ -1,6 +1,9 @@
+import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import type { CursorPage, AiActionEventDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AiActionRepository } from "@/modules/ai-actions/domain/repositories/AiActionRepository";
 import type {
+  AdjustAiActionInput,
   AiActionDetail,
   AiActionPage,
   AiActionsSummary,
@@ -9,11 +12,25 @@ import type {
 
 export class HttpAiActionRepository implements AiActionRepository {
   list(input: ListAiActionsInput, signal?: AbortSignal): Promise<AiActionPage> {
-    return httpClient.post<never, AiActionPage>("/ai/actions/list", input, {
-      signal,
-    });
+    return httpClient.post<never, AiActionPage>(
+      "/ai/actions/list",
+      { ...input, limit: input.limit ?? INFINITE_PAGE_SIZE },
+      {
+        signal,
+      },
+    );
   }
 
+  events(
+    id: string,
+    cursor: string,
+    signal?: AbortSignal,
+  ): Promise<CursorPage<AiActionEventDTO>> {
+    return httpClient.get<never, CursorPage<AiActionEventDTO>>(
+      `/ai/actions/${id}/events`,
+      { signal, params: { cursor } },
+    );
+  }
   getById(id: string, signal?: AbortSignal): Promise<AiActionDetail> {
     return httpClient.get<never, AiActionDetail>(`/ai/actions/${id}`, {
       signal,
@@ -34,5 +51,25 @@ export class HttpAiActionRepository implements AiActionRepository {
 
   refuse(id: string): Promise<AiActionDetail> {
     return httpClient.post<never, AiActionDetail>(`/ai/actions/${id}/refuse`);
+  }
+
+  adjust(id: string, reason: string): Promise<AiActionDetail> {
+    const body: AdjustAiActionInput = { reason };
+    return httpClient.post<never, AiActionDetail>(
+      `/ai/actions/${id}/adjust`,
+      body,
+    );
+  }
+
+  close(id: string): Promise<AiActionDetail> {
+    return httpClient.post<never, AiActionDetail>(`/ai/actions/${id}/close`);
+  }
+
+  confirm(id: string): Promise<AiActionDetail> {
+    return httpClient.post<never, AiActionDetail>(`/ai/actions/${id}/confirm`);
+  }
+
+  retry(id: string): Promise<AiActionDetail> {
+    return httpClient.post<never, AiActionDetail>(`/ai/actions/${id}/retry`);
   }
 }

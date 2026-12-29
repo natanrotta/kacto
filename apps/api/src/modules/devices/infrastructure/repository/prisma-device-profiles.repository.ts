@@ -1,8 +1,12 @@
 import { injectable } from "tsyringe";
+import { jobTransaction } from "@core/database/job-transaction";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type { IDeviceProfilesRepository } from "@modules/devices/domain/repository/device-profiles-repository.interface";
-import type { SavedDeviceProfile } from "@modules/devices/domain/value-object/device-profile";
+import type {
+  ProfilePhoto,
+  SavedDeviceProfile,
+} from "@modules/devices/domain/value-object/device-profile";
 
 const run = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
@@ -12,17 +16,53 @@ const run = async <T>(work: () => Promise<T>): Promise<T> => {
   }
 };
 
+// The device row is locked by the guarded update before changing its photo.
+function storePhoto(
+  tx: Pick<typeof prisma, "device_avatar">,
+  deviceId: string,
+  key: string | null,
+  photo?: ProfilePhoto,
+) {
+  if (!key || !photo)
+    return tx.device_avatar.deleteMany({ where: { device_id: deviceId } });
+  const values = {
+    key,
+    data: new Uint8Array(photo.data),
+    mime_type: photo.mimeType,
+  };
+  return tx.device_avatar.upsert({
+    where: { device_id: deviceId },
+    create: { device_id: deviceId, ...values },
+    update: values,
+    select: { device_id: true },
+  });
+}
+
 @injectable()
 export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository {
-  request(accountId: string, deviceId: string, now: Date): Promise<boolean> {
-    return run(async () => {
-      // Not taken: the caller asks for the device's `device-profile` job.
-      const { count } = await prisma.device.updateMany({
-        where: { id: deviceId, account_id: accountId, is_notifier: false },
-        data: { profile_requested_at: now },
-      });
-      return count > 0;
-    });
+  request(
+    accountId: string,
+    deviceId: string,
+    now: Date,
+    enqueue: (revision: Date) => Promise<void>,
+  ): Promise<Date | null> {
+    return run(() =>
+      prisma.$transaction(async (tx) => {
+        // The row lock serializes concurrent clicks, including equal milliseconds.
+        // Use the actual click time separately when protecting uploaded avatars.
+        const [row] = await tx.$queryRaw<{ revision: Date }[]>`
+        UPDATE device SET profile_requested_at = greatest(
+          ${now}::timestamp,
+          profile_requested_at + interval '1 millisecond',
+          profile_checked_at + interval '1 millisecond'
+        ), updated_at = now()
+        WHERE id=${deviceId} AND account_id=${accountId} AND NOT is_notifier
+        RETURNING profile_requested_at AS revision`;
+        if (!row) return null;
+        await jobTransaction.run(tx, () => enqueue(row.revision));
+        return row.revision;
+      }),
+    );
   }
 
   findAvatarKey(accountId: string, deviceId: string): Promise<string | null> {
@@ -35,52 +75,81 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
     });
   }
 
+  readLocalAvatar(accountId: string, deviceId: string, key: string) {
+    return run(async () => {
+      const row = await prisma.device_avatar.findFirst({
+        where: {
+          device_id: deviceId,
+          key,
+          device: {
+            account_id: accountId,
+            is_notifier: false,
+            avatar_key: key,
+          },
+        },
+        select: { data: true, mime_type: true },
+      });
+      return row && { data: Buffer.from(row.data), mimeType: row.mime_type };
+    });
+  }
+
   saveUploadedAvatar(
     accountId: string,
     deviceId: string,
     avatarKey: string,
     now: Date,
+    localPhoto?: ProfilePhoto,
   ): Promise<boolean> {
-    return run(async () => {
-      const { count } = await prisma.device.updateMany({
-        where: { id: deviceId, account_id: accountId, is_notifier: false },
-        data: { avatar_key: avatarKey, avatar_uploaded_at: now },
-      });
-      return count > 0;
-    });
+    return run(() =>
+      prisma.$transaction(async (tx) => {
+        const { count } = await tx.device.updateMany({
+          where: { id: deviceId, account_id: accountId, is_notifier: false },
+          data: { avatar_key: avatarKey, avatar_uploaded_at: now },
+        });
+        if (count) await storePhoto(tx, deviceId, avatarKey, localPhoto);
+        return count > 0;
+      }),
+    );
   }
 
   saveInternal(
     deviceId: string,
     profile: SavedDeviceProfile | null,
     now: Date,
+    expected: Date | null = null,
   ): Promise<boolean> {
     return run(() =>
       prisma.$transaction(async (tx) => {
-        const device = await tx.device.findUnique({
-          where: { id: deviceId },
+        const [device] = await tx.device.updateManyAndReturn({
           select: { type: true },
-        });
-        if (!device) return false;
-        await tx.device.update({
-          where: { id: deviceId },
+          where: { id: deviceId, profile_requested_at: expected },
           data: {
             profile_requested_at: null,
-            profile_checked_at: now,
+            profile_checked_at: expected && expected > now ? expected : now,
             ...(profile && {
               profile_name: profile.name,
               profile_about: profile.about,
             }),
           },
         });
-        // Its own statement, guarded by the row: a photo the user uploaded,
-        // even while this refresh ran, is never replaced.
+        if (!device) return false;
+        // A newer upload wins even if it landed during the provider request.
         let photoKept = true;
         if (profile && profile.avatarKey !== undefined) {
           const { count } = await tx.device.updateMany({
-            where: { id: deviceId, avatar_uploaded_at: null },
-            data: { avatar_key: profile.avatarKey },
+            where: {
+              id: deviceId,
+              avatar_uploaded_at: profile.replaceUploadedAt ?? null,
+            },
+            data: { avatar_key: profile.avatarKey, avatar_uploaded_at: null },
           });
+          if (count)
+            await storePhoto(
+              tx,
+              deviceId,
+              profile.avatarKey,
+              profile.localPhoto,
+            );
           photoKept = count > 0 || profile.avatarKey === null;
         }
         const handle = profile?.handle;
@@ -113,13 +182,17 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
     );
   }
 
-  endInternal(deviceId: string, now: Date): Promise<void> {
+  endInternal(
+    deviceId: string,
+    now: Date,
+    expected: Date | null = null,
+  ): Promise<void> {
     return run(async () => {
       await prisma.device.updateMany({
-        where: { id: deviceId },
+        where: { id: deviceId, profile_requested_at: expected },
         data: {
           profile_requested_at: null,
-          profile_checked_at: now,
+          profile_checked_at: expected && expected > now ? expected : now,
         },
       });
     });

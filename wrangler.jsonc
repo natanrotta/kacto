@@ -1,6 +1,5 @@
 // The web on Cloudflare Workers: static files only, with no Worker code.
-// Cloudflare runs `yarn build:web` and then `npx wrangler deploy`, from the
-// repository root, on every push to `main` (infra/RUNBOOK.md › A).
+// Published manually from the approved local release by yarn deploy.
 {
   // The same as the project name in the Cloudflare dashboard.
   "name": "pingo",

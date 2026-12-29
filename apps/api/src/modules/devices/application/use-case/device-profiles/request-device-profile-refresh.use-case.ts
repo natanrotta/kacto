@@ -27,17 +27,21 @@ export class RequestDeviceProfileRefreshUseCase {
   async execute(
     accountId: string,
     deviceId: string,
+    replaceAvatar = false,
   ): Promise<DeviceResponseDTO> {
-    if (!(await this.profiles.request(accountId, deviceId, new Date()))) {
-      throw notFound();
-    }
-    try {
-      await this.queue.refresh(deviceId);
-    } catch (error) {
-      // Nobody will refresh it: it must not show as refreshing forever.
-      await this.profiles.endInternal(deviceId, new Date());
-      throw error;
-    }
+    const requestedAt = new Date();
+    const revision = await this.profiles.request(
+      accountId,
+      deviceId,
+      requestedAt,
+      (saved) =>
+        this.queue.refresh(
+          deviceId,
+          replaceAvatar ? requestedAt.getTime() : undefined,
+          saved.getTime(),
+        ),
+    );
+    if (!revision) throw notFound();
     const device = await this.devicesRepository.findAny(accountId, deviceId);
     if (!device) throw notFound(); // deleted just now
     return device.toJSON();

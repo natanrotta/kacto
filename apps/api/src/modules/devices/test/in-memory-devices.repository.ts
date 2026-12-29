@@ -1,3 +1,5 @@
+import type { DeviceWindow } from "@modules/devices/domain/repository/devices-repository.interface";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import type { DeviceType, WaitingSettings } from "@pingo/shared-types";
 import {
   InstagramDevice,
@@ -123,12 +125,77 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
     return devices.find((device) => device.name === name) ?? null;
   }
 
-  async list(accountId: string): Promise<AnyDevice[]> {
+  async ownedIds(accountId: string, ids: readonly string[]): Promise<string[]> {
+    return (await this.list(accountId, ids)).map(({ id }) => id);
+  }
+
+  async candidates(
+    accountId: string,
+    types: readonly DeviceType[],
+    ids?: readonly string[],
+  ) {
+    return this.page(accountId, { take: 2, types, ids });
+  }
+
+  async page(
+    accountId: string,
+    { take, after, types, ids, search, online }: DeviceWindow,
+  ) {
+    return (await this.list(accountId, ids))
+      .filter(
+        (d) =>
+          online === undefined ||
+          online === (d.status === "CONNECTED" || d.status === "ACTIVE"),
+      )
+      .filter((d) => {
+        if (!search) return true;
+        const row = d.toJSON();
+        const handle =
+          row.type === "WHATSAPP"
+            ? row.identifier
+            : row.type === "INSTAGRAM"
+              ? "@" + row.username
+              : row.displayPhoneNumber;
+        const digits = search.replace(/\D/g, "");
+        return (
+          d.name.toLowerCase().includes(search.toLowerCase()) ||
+          !!handle?.toLowerCase().includes(search.toLowerCase()) ||
+          !!(digits && handle?.replace(/\D/g, "").includes(digits))
+        );
+      })
+      .filter((d) => !types || types.includes(d.type))
+      .filter(
+        (d) =>
+          !after ||
+          d.createdAt > after.at ||
+          (d.createdAt.getTime() === after.at.getTime() && d.id > after.id),
+      )
+      .sort(
+        (a, b) =>
+          a.createdAt.getTime() - b.createdAt.getTime() ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, take);
+  }
+
+  async reportPage(
+    accountId: string,
+    window: DeviceWindow,
+  ): ReturnType<IDevicesRepository["reportPage"]> {
+    return (await this.page(accountId, window)).map(
+      ({ id, type, name, createdAt }) => ({ id, type, name, createdAt }),
+    );
+  }
+
+  async list(accountId: string, ids?: readonly string[]): Promise<AnyDevice[]> {
     return [
       ...this.sorted(),
       ...[...this.officials.values()].map((props) => new OfficialDevice(props)),
       ...this.instagramDevices(),
-    ].filter((device) => device.accountId === accountId);
+    ].filter(
+      (device) =>
+        device.accountId === accountId && (!ids || ids.includes(device.id)),
+    );
   }
 
   async findByIdInternal(id: string): Promise<AnyDevice | null> {
@@ -140,7 +207,10 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
     return props ? new Device(props) : null;
   }
 
-  async listWaitingInternal(connectedBefore: Date): Promise<AnyDevice[]> {
+  async listWaitingInternal(
+    connectedBefore: Date,
+    after?: string,
+  ): Promise<AnyDevice[]> {
     return [
       ...this.sorted().filter(
         ({ isConnected, lastConnectedAt }) =>
@@ -152,10 +222,14 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
         .map((props) => new OfficialDevice(props))
         .filter(({ status }) => status === "ACTIVE"),
       ...this.instagramDevices().filter(({ status }) => status === "ACTIVE"),
-    ].filter(
-      ({ webhooks, waitingSince }) =>
-        webhooks.onWaiting !== null && waitingSince !== null,
-    );
+    ]
+      .filter(
+        ({ webhooks, waitingSince }) =>
+          webhooks.onWaiting !== null && waitingSince !== null,
+      )
+      .filter(({ id }) => !after || id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH);
   }
 
   async countInternal(): Promise<{ total: number; connected: number }> {
@@ -299,13 +373,17 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
     this.notifiers.delete(accountId);
   }
 
-  async listNotifiersInternal(): Promise<
-    { deviceId: string; accountId: string }[]
-  > {
-    return [...this.notifiers.values()].map(({ id, accountId }) => ({
-      deviceId: id,
-      accountId,
-    }));
+  async listNotifiersInternal(
+    after?: string,
+  ): Promise<{ deviceId: string; accountId: string }[]> {
+    return [...this.notifiers.values()]
+      .filter(({ id }) => !after || id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH)
+      .map(({ id, accountId }) => ({
+        deviceId: id,
+        accountId,
+      }));
   }
 
   async findNotifierAccountInternal(deviceId: string): Promise<string | null> {

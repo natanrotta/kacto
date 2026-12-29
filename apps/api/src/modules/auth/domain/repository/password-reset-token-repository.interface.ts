@@ -1,3 +1,4 @@
+import type { MailIntent } from "@shared/provider/mail-provider.interface";
 export interface PasswordResetToken {
   id: string;
   userId: string;
@@ -8,6 +9,7 @@ export interface PasswordResetToken {
 }
 
 export interface CreatePasswordResetTokenData {
+  intent?: MailIntent;
   userId: string;
   tokenHash: string;
   expiresAt: Date;

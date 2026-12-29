@@ -1,17 +1,23 @@
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
+import { appendDealsRemoved } from "@core/database/append-deals-removed";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import {
   Prisma,
   type pipeline as PrismaPipeline,
 } from "@generated/prisma/client";
+import {
+  type ChangeOrigin,
+  inBatch,
+} from "@modules/activity/domain/value-object/actor";
 import { Pipeline } from "@modules/pipeline/domain/entity/pipeline.entity";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   CreatePipelineData,
   IPipelinesRepository,
-  PipelineSummary,
+  MiddleStages,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import {
   pipelineGroupNotFound,
@@ -47,18 +53,45 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
-  async listSummaries(accountId: string): Promise<PipelineSummary[]> {
+  async listNames(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]> {
     try {
-      const rows = await prisma.pipeline.findMany({
-        where: { account_id: accountId },
-        orderBy: [{ position: "asc" }, { created_at: "asc" }, { id: "asc" }],
-        include: { _count: { select: { deals: true, stages: true } } },
+      const rows = await bulkClient().pipeline.findMany({
+        take: CATALOG_BATCH,
+        orderBy: { id: "asc" },
+        where: { ...(after && { id: { gt: after } }), account_id: accountId },
+        select: { id: true, name: true },
       });
-      return rows.map(({ _count, ...row }) => ({
-        pipeline: this.toEntity(row),
-        dealCount: _count.deals,
-        stageCount: _count.stages,
-      }));
+      return rows;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async countOwned(accountId: string, ids: string[]) {
+    try {
+      return await prisma.pipeline.count({
+        where: { account_id: accountId, id: { in: ids } },
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async reportPipelines(accountId: string, take: number) {
+    try {
+      const rows = await prisma.$queryRaw<
+        { id: string; name: string; total: number }[]
+      >`
+        SELECT id, name, count(*) OVER ()::int AS total
+        FROM pipeline WHERE account_id = ${accountId}
+        ORDER BY position, created_at, id LIMIT ${take}`;
+      return {
+        items: rows.map(({ id, name }) => ({ id, name })),
+        total: rows[0]?.total ?? 0,
+      };
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -67,6 +100,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
   async create(
     accountId: string,
     data: CreatePipelineData,
+    middle: MiddleStages = [],
   ): Promise<{ pipeline: Pipeline; stages: PipelineStage[] }> {
     try {
       return await inTransaction(async (tx) => {
@@ -83,7 +117,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
           },
         });
         const stages = await tx.pipeline_stage.createManyAndReturn({
-          data: Pipeline.initialStages().map((stage) => ({
+          data: Pipeline.initialStages(middle).map((stage) => ({
             ...stage,
             account_id: accountId,
             pipeline_id: row.id,
@@ -147,12 +181,28 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
-  async delete(accountId: string, id: string): Promise<boolean> {
+  async delete(
+    accountId: string,
+    id: string,
+    origin: ChangeOrigin,
+  ): Promise<boolean> {
     try {
-      const { count } = await prisma.pipeline.deleteMany({
-        where: { id, account_id: accountId },
+      return await inTransaction(async (tx) => {
+        // Held: no deal enters while its deals are told and deleted.
+        const [pipeline] = await tx.$queryRaw<{ name: string }[]>`
+          SELECT name FROM pipeline
+          WHERE id = ${id} AND account_id = ${accountId}
+          FOR UPDATE`;
+        if (!pipeline) return false;
+        await appendDealsRemoved(
+          tx,
+          accountId,
+          { pipelineId: id },
+          inBatch(origin),
+        );
+        await tx.pipeline.delete({ where: { id, account_id: accountId } });
+        return true;
       });
-      return count > 0;
     } catch (error) {
       throw mapPrismaError(error);
     }

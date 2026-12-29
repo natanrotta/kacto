@@ -1,9 +1,16 @@
 // ------------------------------------------------------------------
 // E-mail marketing — the account's MillionSend connection and its
-// HTML templates.
+// templates, in HTML or in raw text.
 // ------------------------------------------------------------------
 
 import type { ContactCampaignFilterDTO, TagMatch } from "./contacts.js";
+import {
+  escapeHtml,
+  renderEmailHtml,
+  renderEmailText,
+  type EmailMissingVariableDTO,
+  type EmailVariableContact,
+} from "./email-variables.js";
 import { SCHEDULE_WINDOW } from "./schedule.js";
 
 export const EMAIL_CONNECTION_STATUSES = [
@@ -25,7 +32,20 @@ export const EMAIL_TEMPLATE_LIMITS = {
   subject: 200,
   /** Of the HTML, in UTF-8 bytes. */
   htmlBytes: 512 * 1024,
+  /** Of a raw text, in characters. */
+  text: 20_000,
 } as const;
+
+/** `TEXT` goes out as raw text and nothing else, as if typed by hand: opens
+ *  cannot be measured in it. A template never changes its format. */
+export const EMAIL_FORMATS = ["HTML", "TEXT"] as const;
+export type EmailFormat = (typeof EMAIL_FORMATS)[number];
+
+/** The body of a template, or of a campaign's copy. */
+export type EmailBodyDTO =
+  /** Sanitized when saved. */
+  | { format: "HTML"; html: string; text: null }
+  | { format: "TEXT"; html: null; text: string };
 
 /** The MillionSend events Pingo's webhook subscribes to. `email.prefetched`
  *  is opt-in at MillionSend: it retracts a click a machine made. */
@@ -197,30 +217,32 @@ export interface EmailDomainNotVerifiedDetails {
   sendingDomains: string[];
 }
 
-/** A name, a subject and the HTML, sent as they are (no variables): every
+/** A name, a subject and the body, filled with each contact's data: every
  *  campaign e-mail gets the unsubscribe footer appended when it is sent. */
-export interface EmailTemplateDTO {
+export type EmailTemplateDTO = EmailBodyDTO & {
   id: string;
   name: string;
   subject: string;
-  /** Sanitized when saved. */
-  html: string;
   /** Campaigns made with it (a started one keeps its own copy). */
   campaignCount: number;
   createdAt: string;
   updatedAt: string;
-}
+};
 
-/** `POST /email-marketing/templates` body. */
-export interface CreateEmailTemplateRequestDTO {
+/** `POST /email-marketing/templates` body: the body it has is its format. */
+export type CreateEmailTemplateRequestDTO = {
   name: string;
   subject: string;
-  html: string;
-}
+} & ({ html: string; text?: never } | { text: string; html?: never });
 
-/** `PATCH /email-marketing/templates/:id` body. */
-export type UpdateEmailTemplateRequestDTO =
-  Partial<CreateEmailTemplateRequestDTO>;
+/** `PATCH /email-marketing/templates/:id` body: `html` or `text`, as the
+ *  template is (else 422 `EMAIL_TEMPLATE_FORMAT_FIXED`). */
+export interface UpdateEmailTemplateRequestDTO {
+  name?: string;
+  subject?: string;
+  html?: string;
+  text?: string;
+}
 
 /** `POST /email-marketing/templates/:id/test` 200. */
 export interface EmailTestSendDTO {
@@ -243,24 +265,13 @@ export interface EmailTemplateHtmlRefusedDetails {
   reason: EmailTemplateHtmlRefusal;
 }
 
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char);
-
 /** The opt-out every campaign e-mail carries (Gmail/Yahoo bulk-sender rules,
  *  LGPD), beside the `List-Unsubscribe` headers. */
 const unsubscribeFooter = (url: string): string =>
   `<div style="margin:24px 0 0;padding:16px 0 0;border-top:1px solid #e5e7eb;text-align:center;font-family:Arial,sans-serif;font-size:12px;line-height:18px;color:#6b7280">Não quer mais receber estes e-mails? <a href="${escapeHtml(url)}" style="color:#6b7280;text-decoration:underline">Descadastre-se</a></div>`;
 
 /**
- * The template's HTML, as it is, with the unsubscribe footer at the end of
+ * The HTML with the unsubscribe footer at the end of
  * the body (before `</body>`, or after everything in a piece of HTML).
  * `unsubscribeUrl` is the person's link (`#` in a preview or a test send).
  */
@@ -274,6 +285,37 @@ export function withUnsubscribeFooter(
     ? html.slice(0, end) + footer + html.slice(end)
     : html + footer;
 }
+
+/** The text with its unsubscribe footer. A `-- ` line loses its space: mail
+ *  apps take it for the start of a signature and hide what comes after. */
+export const withUnsubscribeText = (
+  text: string,
+  unsubscribeUrl: string,
+): string =>
+  `${text.trimEnd().replace(/^-- $/gm, "--")}\n\nNão quer mais receber estes e-mails? Descadastre-se: ${unsubscribeUrl}\n`;
+
+/** The body as one person gets it, with their data and their unsubscribe
+ *  link: `null` in a preview or a test send, which nobody can leave (a link to
+ *  nowhere in HTML; in raw text, what goes in its place). Exactly one of the
+ *  two. */
+export const renderEmailBody = (
+  body: EmailBodyDTO,
+  contact: EmailVariableContact,
+  unsubscribeUrl: string | null,
+): { html: string } | { text: string } =>
+  body.format === "HTML"
+    ? {
+        html: withUnsubscribeFooter(
+          renderEmailHtml(body.html, contact),
+          unsubscribeUrl ?? "#",
+        ),
+      }
+    : {
+        text: withUnsubscribeText(
+          renderEmailText(body.text, contact),
+          unsubscribeUrl ?? "(link de descadastro)",
+        ),
+      };
 
 // ------------------------------------------------------------------
 // Campaigns: a template sent to an audience of contacts, inside the
@@ -369,8 +411,15 @@ export type EmailAudienceDTO =
       campaigns?: ContactCampaignFilterDTO;
     };
 
+/** Who a campaign says it is from, at the connection's address. `null`: as
+ *  in the connection. */
+export interface EmailCampaignSenderDTO {
+  fromName: string | null;
+  replyTo: string | null;
+}
+
 /** `POST /email-marketing/campaigns` body. */
-export interface CreateEmailCampaignRequestDTO {
+export interface CreateEmailCampaignRequestDTO extends Partial<EmailCampaignSenderDTO> {
   name: string;
   templateId: string;
   audience: EmailAudienceDTO;
@@ -380,7 +429,7 @@ export interface CreateEmailCampaignRequestDTO {
 }
 
 /** `PATCH /email-marketing/campaigns/:id` body (a draft or a scheduled one). */
-export interface UpdateEmailCampaignRequestDTO {
+export interface UpdateEmailCampaignRequestDTO extends Partial<EmailCampaignSenderDTO> {
   name?: string;
   templateId?: string;
   audience?: EmailAudienceDTO;
@@ -395,7 +444,8 @@ export type EmailCampaignCountsDTO = Record<EmailRecipientStatus, number> & {
   total: number;
 };
 
-/** A share of two counts (0–1); `null` when the second is 0. */
+/** A share of two counts (0–1); `null` when the second is 0 or one of them
+ *  is not measured. */
 export type EmailRate = number | null;
 
 /** What the campaign's recipients did, from MillionSend's webhook. */
@@ -404,8 +454,10 @@ export interface EmailCampaignMetricsDTO {
   audience: number;
   sent: number;
   delivered: number;
-  opened: number;
-  clicked: number;
+  /** `null`: not measured. Raw text has nothing that tells an open. */
+  opened: number | null;
+  /** `null`: not measured, a raw text no click was told of. */
+  clicked: number | null;
   bounced: number;
   /** Marked as spam. */
   complained: number;
@@ -428,11 +480,13 @@ export interface EmailCampaignMetricsDTO {
   lastActivityAt: string | null;
 }
 
-export interface EmailCampaignDTO {
+export interface EmailCampaignDTO extends EmailCampaignSenderDTO {
   id: string;
   name: string;
   templateId: string;
   templateName: string;
+  /** Its template's. */
+  format: EmailFormat;
   /** The template was deleted: the campaign keeps its own copy. */
   templateDeleted: boolean;
   /** Copied from the template when the campaign is scheduled or started;
@@ -456,6 +510,9 @@ export interface EmailCampaignDetailDTO extends EmailCampaignDTO {
   estimatedDays: number | null;
   /** Other campaigns of the account being sent now. */
   sharingWith: number;
+  /** Of a draft or a scheduled one: the variables some recipients have
+   *  nothing for. */
+  missingVariables: EmailMissingVariableDTO[];
 }
 
 /** `GET /email-marketing/quota` 200. Pingo's own count of the UTC day. */
@@ -483,21 +540,61 @@ export interface EmailRecipientDTO {
   deliveredAt: string | null;
   openedAt: string | null;
   clickedAt: string | null;
+  /** The event the list is filtered by; `null` without that filter. */
+  event: EmailRecipientEventDTO | null;
 }
 
-/** The recipients filter beside the statuses: who opened, who clicked. */
-export const EMAIL_RECIPIENT_ENGAGEMENTS = ["opened", "clicked"] as const;
-export type EmailRecipientEngagement =
-  (typeof EMAIL_RECIPIENT_ENGAGEMENTS)[number];
+/** What happens to an e-mail, one row each time. */
+export const EMAIL_RECIPIENT_EVENT_TYPES = [
+  "SENT",
+  "DELIVERED",
+  "OPENED",
+  "CLICKED",
+  "BOUNCED",
+  "COMPLAINED",
+  "UNSUBSCRIBED",
+] as const;
+export type EmailRecipientEventType =
+  (typeof EMAIL_RECIPIENT_EVENT_TYPES)[number];
+
+/** Every time one thing happened to one e-mail. */
+export interface EmailRecipientEventDTO {
+  type: EmailRecipientEventType;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+/** `GET /email-marketing/contacts/:id/emails` item: an e-mail a contact was
+ *  sent, the newest first. */
+export interface ContactEmailDTO {
+  /** The recipient's id. */
+  id: string;
+  campaignId: string;
+  campaignName: string;
+  subject: string | null;
+  /** The address it went to. */
+  email: string;
+  status: EmailRecipientStatus;
+  error: string | null;
+  sentAt: string | null;
+  /** In the order they first happened. */
+  events: EmailRecipientEventDTO[];
+  /** The addresses clicked, the newest first. */
+  links: string[];
+}
+
+/** The most e-mails of a contact one read gives. */
+export const MAX_CONTACT_EMAILS = 50;
 
 /** `GET /email-marketing/campaigns/:id/recipients` query, keyset by id. */
 export interface ListEmailRecipientsRequestDTO {
   status?: EmailRecipientStatus;
-  /** Only who opened, or who clicked. */
-  engaged?: EmailRecipientEngagement;
+  /** Only who this happened to. */
+  event?: EmailRecipientEventType;
   /** A piece of the recipient's e-mail or of its contact's name, case
    *  ignored; up to `EMAIL_CAMPAIGN_LIMITS.search` characters. Combines with
-   *  `status` and `engaged`. */
+   *  `status` and `event`. */
   search?: string;
   /** `nextCursor` of the previous page. */
   cursor?: string;
@@ -514,6 +611,8 @@ export interface EmailRecipientPageDTO {
 /** `POST /email-marketing/campaigns/audience` body: what the audience gives. */
 export interface PreviewEmailAudienceRequestDTO {
   audience: EmailAudienceDTO;
+  /** The template it would send, for `missingVariables`. */
+  templateId?: string;
 }
 
 export interface EmailAudiencePreviewDTO {
@@ -527,6 +626,9 @@ export interface EmailAudiencePreviewDTO {
   /** Days it takes at the daily limit, sharing it with the campaigns being
    *  sent; `null` without a connection or recipients. */
   estimatedDays: number | null;
+  /** The template's variables some recipients have nothing for; empty
+   *  without `templateId`. */
+  missingVariables: EmailMissingVariableDTO[];
 }
 
 /** `details` of a 409 `EMAIL_CAMPAIGN_INVALID_STATE`. */
@@ -562,3 +664,15 @@ export function estimateSendDays(
   const ahead = others.reduce((sum, left) => sum + Math.min(left, own), 0);
   return Math.ceil((own + ahead) / dailyLimit);
 }
+
+/** The editor reads a body separately by ID. */
+export type EmailTemplateSummaryDTO = Pick<
+  EmailTemplateDTO,
+  | "id"
+  | "name"
+  | "format"
+  | "subject"
+  | "campaignCount"
+  | "createdAt"
+  | "updatedAt"
+>;

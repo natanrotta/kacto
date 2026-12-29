@@ -1,14 +1,19 @@
 import { z } from "zod";
 
-const emailField = z.string().trim().email().max(254);
+export const emailField = z.string().trim().email().max(254);
 
-// Goes into the `From` header as `Name <e-mail>`.
-const fromNameField = z
+/** It goes into the `From` header as `Name <e-mail>`: no control character,
+ *  and no mark that reorders text (bidi). */
+const headerName =
+  // eslint-disable-next-line no-control-regex -- refusing them is the point
+  /^[^<>"\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+$/;
+
+export const fromNameField = z
   .string()
   .trim()
   .min(1)
   .max(120)
-  .regex(/^[^<>"\r\n]+$/);
+  .regex(headerName);
 
 export const SaveEmailConnectionDTOSchema = z
   .object({

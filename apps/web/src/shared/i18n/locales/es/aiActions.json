@@ -14,7 +14,8 @@
     "contacts": "Contactos",
     "deals": "Negocios",
     "email": "Correo",
-    "channels": "Canales e integraciones"
+    "channels": "Canales e integraciones",
+    "marketplace": "Marketplace"
   },
   "modes": {
     "direct": "Directo",
@@ -66,13 +67,19 @@
       "description": "Crea un agente y conecta tu sistema por su URL. Un agente nuevo también aparece aquí solo en la primera conexión."
     },
     "noMatch": "Ningún agente encontrado",
+    "notFound": "Este agente ya no existe en esta cuenta.",
     "autoCreated": "Si el MCP usa un agente que no existe, aparece aquí solo.",
     "error": {
       "title": "No se pudieron cargar los agentes",
       "description": "Siguen funcionando. Inténtalo de nuevo en unos instantes."
     },
     "viewHistory": "Ver historial",
-    "noMatchDescription": "Prueba otro nombre o ID."
+    "noMatchDescription": "Prueba otro nombre o ID.",
+    "queuePaused": "Cola en pausa",
+    "turnOffConfirm": {
+      "title": "¿Apagar {{name}}?",
+      "description": "Las aprobaciones que pidió se cancelan y lo que esperaba en la cola se descarta. Los traspasos siguen esperándote."
+    }
   },
   "agent": {
     "newTitle": "Nuevo agente",
@@ -86,7 +93,10 @@
     "tabs": {
       "label": "Secciones del agente",
       "data": "Datos",
-      "policy": "Aprobación"
+      "instructions": "Instrucciones",
+      "policy": "Aprobación",
+      "hears": "Qué escucha",
+      "queue": "Cola"
     },
     "origin": {
       "mcp": "Creado por el MCP el {{date}}",
@@ -108,35 +118,169 @@
     },
     "url": "URL del agente",
     "copyUrl": "Copiar la URL del agente",
-    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así Pingo sabe quién está actuando.",
+    "urlHelp": "Copia la URL del agente y úsala como dirección del servidor MCP. Así {{brandName}} sabe quién está actuando.",
     "urlAfterSave": "La URL del agente aparece aquí después de guardar.",
-    "webhook": "Webhook de respuesta",
-    "webhookHelp": "Opcional. Recibe la decisión de cada solicitud de aprobación de este agente. Al guardar una URL nueva, el secreto aparece una vez.",
+    "webhook": "Webhook del agente",
+    "receiverSecret": "Secreto del receptor (opcional)",
+    "receiverSecretHelp": "Pega el secreto de la rutina o de un receptor Standard Webhooks. Si lo dejas vacío, Pingo conserva el secreto o genera y muestra uno nuevo una sola vez si cambia la URL.",
+    "receiverSecretInvalid": "Introduce un secreto whsec_ válido.",
+    "webhookHelp": "Opcional. El webhook recibe los eventos seleccionados. Consulta data.eventTypes para identificar los tipos. Sin URL, el agente busca los trabajos por MCP. Al cambiar la URL, los envíos pendientes pasan al nuevo destino con los intentos ya usados.",
     "active": "Agente encendido",
     "activeOn": "Puede actuar y abrir solicitudes.",
-    "activeOff": "Todo lo que intente se rechaza. Sus chats pasan a ti.",
+    "activeOff": "Todo lo que intente se rechaza. Las aprobaciones que pidió se cancelan y lo que esperaba en la cola se descarta.",
+    "instructions": {
+      "label": "Instrucciones del agente",
+      "placeholder": "Ej.: Eres la recepción de la clínica. Pregunta el nombre y qué necesita la persona antes de ofrecer un horario. Nunca informes precios: llama a alguien del equipo.",
+      "help": "El cliente de IA conectado a la URL de este agente recibe este texto. La pestaña Aprobación sigue valiendo, aunque el texto diga lo contrario. Quien ve los agentes también lee este texto: no escribas contraseñas ni claves aquí."
+    },
     "errors": {
       "name": "Escribe un nombre.",
-      "webhook": "Usa una URL que empiece con https://."
+      "webhook": "Usa HTTPS en el puerto 443 o en un puerto a partir de 1024.",
+      "instructions": "Usa hasta {{max}} caracteres."
     },
     "delete": "Eliminar",
     "deleteConfirm": {
       "title": "Eliminar agente",
-      "description": "{{name}} deja de funcionar al instante. Sus chats y negocios pasan a ti y el historial se mantiene.",
+      "description": "{{name}} deja de funcionar al instante y las aprobaciones que pidió se cancelan. Sus chats y negocios pasan a ti y el historial continúa.",
       "confirm": "Eliminar agente"
     },
     "secret": {
       "title": "Secreto del webhook",
-      "description": "Cópialo ahora. Por seguridad, no vuelve a aparecer. Úsalo para comprobar la firma de cada respuesta.",
+      "description": "Cópialo ahora. Por seguridad, no vuelve a aparecer. Úsalo para comprobar la firma de cada entrega.",
       "label": "Secreto",
       "copy": "Copiar secreto",
       "done": "Listo"
+    },
+    "hears": {
+      "description": "El agente recibe aviso de lo que pasa con sus negocios, sus conversaciones y sus contactos. Los cambios seguidos llegan juntos, y lo que él mismo hizo no vuelve a él.",
+      "unassigned": "Escuchar también lo que no tiene responsable",
+      "unassignedHint": "Para un agente que recibe lo que llega y todavía no es de nadie. Los grupos quedan fuera: solo avisan al agente que los atiende.",
+      "pipelines": "Negocios sin responsable de qué orígenes",
+      "allPipelines": "Todos los orígenes",
+      "selected": "Solo los elegidos",
+      "pipelinesError": "No se pudieron cargar los orígenes. Inténtalo de nuevo en unos instantes.",
+      "deletedPipeline": "Un origen elegido se eliminó y ya no avisa al agente.",
+      "noPipeline": "Elige al menos un origen.",
+      "devices": "Conversaciones sin responsable de qué dispositivos",
+      "allDevices": "Todos los dispositivos",
+      "selectedDevices": "Solo los elegidos",
+      "devicesError": "No se pudieron cargar los dispositivos. Inténtalo de nuevo en unos instantes.",
+      "deletedDevice": "Un dispositivo elegido se eliminó y ya no avisa al agente.",
+      "noDevice": "Elige al menos un dispositivo.",
+      "decision": "Solicitud aprobada, rechazada o vencida",
+      "pull": "Sin webhook, el agente usa work_next y tiene 10 minutos para llamar a work_done. Si no confirma, el trabajo vuelve a la cola hasta un máximo de 3 intentos.",
+      "confirmsDone": "Solo termina cuando el agente confirma",
+      "confirmsDoneHint": "Cada entrega se queda con él hasta que llame a work_done. Sin respuesta en 30 minutos, aparece como Sin respuesta. Desactivado, basta con que el webhook la acepte.",
+      "waitingNote": "El aviso de conversaciones esperando solo vale en los dispositivos con el \"Webhook programable\" activado, en la pestaña Webhooks del dispositivo. Los límites son los de allí."
+    },
+    "trace": {
+      "show": "Ver detalles",
+      "hide": "Ocultar detalles",
+      "events": "Eventos",
+      "executions": "Ejecuciones",
+      "attempts": "Intentos",
+      "error": "No se pudieron actualizar los detalles.",
+      "incomplete": "Algunos eventos caducaron o no se vincularon en la versión anterior.",
+      "noEvents": "No hay eventos disponibles para este trabajo.",
+      "noAttempts": "No hay intentos registrados en los últimos 30 días.",
+      "noActions": "No hay acciones vinculadas a este trabajo.",
+      "openAction": "Abrir ejecución",
+      "openDecision": "Abrir solicitud de aprobación",
+      "copyEvent": "Copiar ID del evento",
+      "copyAttempt": "Copiar ID del intento",
+      "accepted": "Aceptado por el webhook",
+      "confirmed": "El agente confirmó la finalización el {{date}}",
+      "outcomes": {
+        "sending": "Enviando",
+        "reserved": "Reservado",
+        "accepted": "Aceptado por el webhook",
+        "confirmed": "Confirmado",
+        "retry": "Reintento",
+        "failed": "Falló",
+        "expired": "Caducó",
+        "cancelled": "Cancelado",
+        "interrupted": "Interrumpido"
+      }
+    },
+    "queue": {
+      "toWebhook": "Webhook aceptado en {{seconds}} s",
+      "toConfirmation": "Confirmado {{seconds}} s después",
+      "awaitingConfirmation": "Esperando work_done",
+      "description": "Lo que espera al agente, lo que está con él y lo que ya terminó.",
+      "pause": "Pausar cola",
+      "resume": "Reanudar",
+      "paused": "Cola en pausa",
+      "stopped": "Cola en pausa. Lo que pase ahora no llega al agente.",
+      "resumed": "La cola volvió. El agente recibe lo que pase a partir de ahora.",
+      "agentOff": "El agente está apagado: nada entra en la cola hasta que vuelva.",
+      "reasons": {
+        "manual": "Lo que pase ahora no llega al agente, ni después.",
+        "failures": "Pausada por {{brandName}}: fallaron muchas entregas seguidas. Corrige el webhook y reanuda.",
+        "gone": "Pausada por {{brandName}}: el webhook respondió que ya no existe (HTTP 410). Cambia la URL y reanuda."
+      },
+      "pauseConfirm": {
+        "title": "¿Pausar la cola?",
+        "description": "Lo que está esperando se descarta, y lo que pase durante la pausa no llega después."
+      },
+      "resend": "Reenviar",
+      "resent": "De vuelta en la cola.",
+      "error": "No se pudo cargar la cola. Inténtalo de nuevo en unos instantes.",
+      "empty": {
+        "title": "Nada en la cola todavía",
+        "description": "Lo que el agente escucha aparece aquí en cuanto pasa."
+      },
+      "copyId": "Copiar ID del trabajo",
+      "stale": "No se pudo actualizar la cola. Los datos pueden estar desactualizados.",
+      "events_one": "{{count}} evento",
+      "events_other": "{{count}} eventos",
+      "attempts_one": "{{count}} intento",
+      "attempts_other": "{{count}} intentos",
+      "did": "Lo que hizo: {{actions}}",
+      "summary": "El agente dijo: {{summary}}",
+      "when": {
+        "check": "Próxima comprobación el {{date}}",
+        "goes": "Sale el {{date}}",
+        "waits": "Esperando su turno",
+        "given": "Entregado el {{date}}",
+        "ended": "Terminado el {{date}}"
+      },
+      "subjects": {
+        "deal": "Negocio",
+        "contact": "Contacto",
+        "chat": "Conversación",
+        "action": "Solicitud",
+        "batch": "Operación en masa",
+        "device": "Dispositivo"
+      },
+      "statuses": {
+        "gathering": "Juntando",
+        "held": "Retenido",
+        "queued": "En la cola",
+        "delivered": "Con el agente",
+        "done": "Terminado",
+        "no_answer": "Sin respuesta",
+        "failed": "Falló",
+        "discarded": "Descartado"
+      },
+      "stops": {
+        "expired": "el plazo de entrega caducó",
+        "loop": "Demasiadas entregas sobre el mismo asunto en una hora: {{brandName}} lo retuvo para evitar un ciclo entre agentes, o con un robot al otro lado",
+        "paused": "la cola estaba en pausa",
+        "agent_off": "el agente se apagó",
+        "module_off": "el módulo de IA o el MCP se apagó",
+        "too_old": "esperó una semana",
+        "never_finished": "el agente lo tomó varias veces y no terminó"
+      }
     }
   },
   "kinds": {
     "send_message": {
       "label": "Responder en el chat",
       "description": "Solo en chats que están con el agente."
+    },
+    "schedule_message": {
+      "label": "Programar mensaje",
+      "description": "El mensaje sale a su hora, en nombre del agente. Solo en sus chats."
     },
     "react": {
       "label": "Reaccionar a un mensaje",
@@ -174,6 +318,26 @@
       "label": "Quitar chat de la espera",
       "description": "Sale de la fila de quienes esperan respuesta."
     },
+    "create_field_template": {
+      "label": "Crear modelo de campos",
+      "description": "Crea un modelo de campos personalizados en la cuenta."
+    },
+    "link_contact_template": {
+      "label": "Vincular modelo a contactos",
+      "description": "Añade los campos del modelo a los contactos seleccionados."
+    },
+    "fill_contact_fields": {
+      "label": "Rellenar campos del contacto",
+      "description": "Responde los campos personalizados de un contacto."
+    },
+    "link_deal_template": {
+      "label": "Vincular modelo a negocios",
+      "description": "Añade los campos a los negocios del agente."
+    },
+    "fill_deal_fields": {
+      "label": "Rellenar campos del negocio",
+      "description": "Responde los campos personalizados de un negocio."
+    },
     "create_contact": {
       "label": "Crear contacto",
       "description": "Con nombre, teléfono o correo."
@@ -201,6 +365,10 @@
     "create_deal": {
       "label": "Crear negocio",
       "description": "Contacto de la base en un origen."
+    },
+    "claim_deal": {
+      "label": "Asumir un negocio sin responsable",
+      "description": "El agente solo escribe en los negocios que son suyos."
     },
     "import_deals": {
       "label": "Traer contactos de la base",
@@ -233,6 +401,10 @@
     "edit_deal": {
       "label": "Editar negocio",
       "description": "Valor y datos del negocio."
+    },
+    "deal_note": {
+      "label": "Escribir nota en el negocio",
+      "description": "Queda en el historial, con el nombre del agente."
     },
     "edit_stages": {
       "label": "Editar etapas",
@@ -280,7 +452,11 @@
     },
     "webhooks": {
       "label": "Cambiar webhooks",
-      "description": "URLs que reciben los eventos de Pingo."
+      "description": "URLs que reciben los eventos de {{brandName}}."
+    },
+    "apply_model": {
+      "label": "Aplicar modelo del marketplace",
+      "description": "Crea de una vez las pipelines, los campos, los motivos de pérdida, las etiquetas y los correos de un modelo listo."
     }
   },
   "filters": {
@@ -318,7 +494,12 @@
     "refused": "Rechazada",
     "failed": "Falló",
     "blocked": "No puede",
-    "handoff_assumed": "Asumida"
+    "handoff_assumed": "Asumida",
+    "executing": "Ejecutando",
+    "unconfirmed": "Sin confirmar",
+    "expired": "Vencida",
+    "cancelled": "Cancelada",
+    "handoff_closed": "Devuelta"
   },
   "types": {
     "direct": "Directo",
@@ -338,10 +519,13 @@
     "policy": "Política",
     "direct": "Directo",
     "waiting": "Esperándote",
-    "none": "Sin decisión"
+    "none": "Sin decisión",
+    "expired": "Nadie respondió"
   },
   "time": {
-    "now": "ahora"
+    "now": "ahora",
+    "expiresIn": "Vence {{when}}",
+    "expired": "Venció"
   },
   "list": {
     "loadMore": "Cargar más"
@@ -361,7 +545,9 @@
     },
     "groups": {
       "approvals": "Aprobaciones",
-      "handoffs": "Traspasos"
+      "handoffs": "Traspasos",
+      "unconfirmed": "Sin confirmar",
+      "running": "Ejecutando"
     },
     "approve": "Aprobar",
     "refuse": "Rechazar",
@@ -377,7 +563,12 @@
     "error": {
       "title": "No se pudieron cargar las solicitudes",
       "description": "Siguen esperando. Inténtalo de nuevo en unos instantes."
-    }
+    },
+    "refuseAndTake": "Rechazar y asumir",
+    "giveBack": "Devolver al agente",
+    "check": "Revisar",
+    "confirm": "Ya se hizo",
+    "retry": "Intentar de nuevo"
   },
   "history": {
     "title": "Historial",
@@ -400,20 +591,23 @@
   },
   "action": {
     "reason": "Motivo",
+    "work": "Qué despertó al agente",
     "error": "Qué salió mal",
     "openChat": "Abrir conversación",
     "openDeal": "Abrir negocio",
     "timeline": "Progreso",
-    "refuseHint": {
-      "chat": "Al rechazar, el chat pasa a ti.",
-      "deal": "Al rechazar, el negocio pasa a ti."
-    },
     "assumeHint": "Al asumir, pasas a ser el responsable y el agente deja de actuar aquí.",
     "loadError": {
       "title": "No se pudo abrir la acción",
       "description": "Ciérrala e inténtalo de nuevo en unos instantes."
     },
-    "approvalEffect": "Si apruebas"
+    "approvalEffect": "Si apruebas",
+    "decisionReason": "Ajuste pedido",
+    "unconfirmed": {
+      "title": "Esta acción se detuvo a la mitad",
+      "description": "{{brandName}} no sabe si llegó a ocurrir. Revisa antes de responder: intentar de nuevo puede repetir lo que ya se hizo.",
+      "adminOnly": "{{brandName}} no sabe si llegó a ocurrir. Un administrador tiene que revisar y responder."
+    }
   },
   "timeline": {
     "requested": "Solicitud de {{agent}}",
@@ -438,18 +632,149 @@
     "noticeFailed": "El aviso de WhatsApp no se entregó",
     "webhookSent": "Webhook de respuesta enviado",
     "webhookFailed": "El webhook de respuesta falló",
+    "messageSent": "El mensaje programado se envió",
+    "messageFailed": "El mensaje programado no se envió",
+    "messageCanceled": "La programación se canceló",
     "waitingDecision": "Esperando decisión",
     "waitingAssume": "Esperando que alguien asuma",
-    "other": "Actualización"
+    "other": "Actualización",
+    "adjust": {
+      "dashboard": "Ajuste pedido por {{name}} en el panel",
+      "whatsapp": "Ajuste pedido por {{name}} en WhatsApp",
+      "anonymous": "Ajuste pedido"
+    },
+    "expired": "Venció sin respuesta",
+    "interrupted": "Se detuvo a la mitad",
+    "cancelled": {
+      "agent": "Cancelado por el agente",
+      "agentOff": "Cancelado: el agente fue apagado o eliminado"
+    },
+    "closed": {
+      "by": "Devuelto al agente por {{name}}",
+      "anonymous": "Devuelto al agente"
+    },
+    "confirmed": {
+      "by": "{{name}} confirmó que se hizo",
+      "anonymous": "Confirmado que se hizo"
+    },
+    "retried": {
+      "by": "{{name}} pidió intentar de nuevo",
+      "anonymous": "Nuevo intento pedido"
+    },
+    "waitingCheck": "Esperando que alguien revise",
+    "running": "Ejecutando",
+    "until": "Vence el {{date}}"
   },
   "toasts": {
-    "approved": "Aprobado. {{agent}} sigue con la acción.",
-    "approvedFailed": "Aprobado, pero la acción falló al ejecutar.",
     "refused": {
       "chat": "Rechazado. El chat pasó a ti.",
       "deal": "Rechazado. El negocio pasó a ti.",
       "none": "Rechazado."
     },
-    "assumed": "Asumiste. {{agent}} dejó de actuar aquí."
+    "assumed": "Asumiste. {{agent}} dejó de actuar aquí.",
+    "approve": "Aprobado. Ejecutando ahora.",
+    "retry": "Intentando de nuevo ahora.",
+    "confirmed": "Marcada como hecha.",
+    "givenBack": "Devuelto. {{agent}} sigue con el trabajo.",
+    "adjust": "Ajuste pedido. {{agent}} sigue con el trabajo.",
+    "run": {
+      "failed": "La acción aprobada falló: {{title}}",
+      "unconfirmed": "La acción se detuvo a la mitad y te necesita: {{title}}"
+    }
+  },
+  "adjust": {
+    "title": "Pedir un ajuste",
+    "reason": "Qué hay que cambiar",
+    "placeholder": "Ej.: ofrece un 10% de descuento, no un 20%.",
+    "hint": "{{agent}} sigue con el trabajo, lee lo que escribas y puede pedirlo de nuevo.",
+    "send": "Enviar al agente"
+  },
+  "op": {
+    "search": "Buscar por nombre",
+    "noResults": "Sin resultados",
+    "effective": "Modo actual",
+    "compareHint": "La comparación conserva los destinatarios actuales. La selección es una previsión.",
+    "activeHint": "En modo activo, actúa el responsable elegido. El colaborador puede añadir una nota al negocio y el observador solo recibe avisos.",
+    "acts": "Eventos que participan en la decisión",
+    "informs": "Eventos de notificación",
+    "scopeMatch": "Dos reglas coinciden en el mismo evento",
+    "blockedPolicy": "La política del agente bloqueó esta acción.",
+    "blockedOwner": "Cambió el responsable o la validez de la decisión. Revisa el evento antes de reintentar.",
+    "receivedAs": "Recibido como {{role}}",
+    "chosenOwner": "Elegido para actuar",
+    "prediction": "Selección prevista",
+    "noRole": "Sin regla de actuación",
+    "intersections": "Reglas con el mismo origen",
+    "between": "Posible responsable entre ambos",
+    "title": "Distribución",
+    "any": "Cualquiera",
+    "noTransfer": "Mantener responsable",
+    "priority": "Prioridad de 0 a 100",
+    "transferChat": "Transferir también el único chat del responsable anterior",
+    "event": "Evento",
+    "role": "Rol",
+    "owner": "Responsable",
+    "collaborator": "Colaborador interno",
+    "observer": "Observador",
+    "deviceId": "Dispositivo",
+    "channel": "Canal",
+    "pipelineId": "Embudo",
+    "stageId": "Etapa de destino",
+    "fromStageId": "Etapa de origen",
+    "authorAgentId": "Agente de origen",
+    "author": "Autor",
+    "source": "Origen",
+    "transferFrom": "Asumir de",
+    "campaignId": "Campaña",
+    "webhookId": "Formulario de entrada",
+    "dashboard": "Panel",
+    "mcp": "MCP",
+    "api": "API",
+    "whatsapp": "WhatsApp",
+    "import": "Importación",
+    "webhook": "Webhook",
+    "system": "Sistema",
+    "user": "Miembro del equipo",
+    "agent": "Agente",
+    "contact": "Contacto",
+    "disabled": "Activa y guarda este evento en la pestaña de suscripciones.",
+    "error": "No se pudo cargar la operación.",
+    "loading": "Cargando operación…",
+    "saved": "Distribución guardada",
+    "help": "Las reglas filtran suscripciones. Gana la prioridad más alta para registros libres. Los empates esperan revisión. Simula antes de guardar.",
+    "modeHelp": "Comparar conserva la distribución actual y registra predicciones. Activar aplica las reglas y exige trabajos válidos en chats y negocios.",
+    "add": "Añadir regla",
+    "remove": "Quitar regla",
+    "mode": "Modo de cuenta",
+    "compare": "Comparación",
+    "active": "Distribución activa",
+    "token": "Token gestor de MCP",
+    "tokenHelp": "Usa un token de administración exclusivo con acceso a todos los agentes. Puede editar reglas y resolver empates. No lo compartas con agentes de atención.",
+    "none": "Ninguno",
+    "result": "Cambiarían {{changed}} de {{n}} decisiones",
+    "inactive": "Agente o evento inactivo",
+    "overlap": "Posible empate con otra regla",
+    "preview": "Simular",
+    "apply": "Aplicar cambio",
+    "discard": "Descartar",
+    "rollback": "Restaurar reglas y modo de cuenta",
+    "restore": "Restaurar versión",
+    "select": "Elige una versión",
+    "version": "Versión {{v}}",
+    "stale": "La configuración cambió. Descarta el borrador y revisa la nueva versión.",
+    "human": "Con el equipo humano",
+    "current": "Continuidad",
+    "transfer": "Transferencia",
+    "single": "Responsable único",
+    "tie": "Empate en revisión",
+    "unavailable": "Responsable no disponible",
+    "uncovered": "Sin cobertura",
+    "informational": "Solo registro",
+    "changed": "Contexto cambiado",
+    "ambiguous": "Reglas incompatibles",
+    "loop": "Ciclo detenido",
+    "reviewed": "Empate resuelto",
+    "chosen": "Mayor prioridad",
+    "noSample": "Aún no hay eventos para comparar. La vista previa solo verifica la configuración."
   }
 }

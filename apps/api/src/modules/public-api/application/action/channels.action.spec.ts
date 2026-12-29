@@ -8,7 +8,7 @@ import {
   textOf,
 } from "@modules/public-api/test/channels-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { CHANNELS_ACTIONS } from "./channels.action";
+import { CHANNELS_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -53,14 +53,19 @@ describe("CHANNELS_ACTIONS", () => {
   });
 
   describe("templates_sync", () => {
-    it("imports the templates of every official device directly", async () => {
+    it("queues the templates of every official device", async () => {
       world.seedOfficial();
       const answer = dataOf<{ sync: { status: string } }>(
         await call("templates_sync", { reason: "Modelo novo aprovado" }),
       );
 
-      expect(answer.sync).toMatchObject({ status: "DONE", savedTemplates: 3 });
-      expect(world.imports.import.mock.calls).toEqual([["official-account-1"]]);
+      expect(answer.sync).toMatchObject({
+        status: "PENDING",
+        finishedAt: null,
+      });
+      expect(world.imports.importLater.mock.calls).toEqual([
+        ["official-account-1"],
+      ]);
       expect(world.lastAction()).toMatchObject({
         kind: "sync_wa_templates",
         status: "executed",
@@ -97,16 +102,16 @@ describe("CHANNELS_ACTIONS", () => {
       world.policy({ sync_wa_templates: "approval" });
       const asked = dataOf<Pending>(await call("templates_sync", {}));
       expect(asked.status).toBe("pending_approval");
-      expect(world.imports.import).not.toHaveBeenCalled();
+      expect(world.imports.importLater).not.toHaveBeenCalled();
       await world.approve(CHANNELS_ACTIONS, asked.actionId);
-      expect(world.imports.import).toHaveBeenCalledTimes(1);
+      expect(world.imports.importLater).toHaveBeenCalledTimes(1);
 
       world.policy({ sync_wa_templates: "blocked" });
       await expect(call("templates_sync", {})).rejects.toMatchObject({
         code: ErrorCodes.AGENT_ACTION_BLOCKED,
       });
       expect(world.lastAction()).toMatchObject({ status: "blocked" });
-      expect(world.imports.import).toHaveBeenCalledTimes(1);
+      expect(world.imports.importLater).toHaveBeenCalledTimes(1);
     });
   });
 

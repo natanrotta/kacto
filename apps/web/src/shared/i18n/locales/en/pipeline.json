@@ -51,7 +51,9 @@
     "preview": "Preview",
     "previewEmpty": "Group name",
     "create": "Create group",
-    "save": "Save"
+    "save": "Save",
+    "moreEmojis": "More emojis",
+    "chooseEmoji": "Choose emoji"
   },
   "originModal": {
     "createTitle": "New origin",
@@ -111,6 +113,22 @@
     "discardConfirm": "Discard",
     "position": "Stage {{n}}",
     "color": "Color of stage {{name}}"
+  },
+  "bulk": {
+    "select": "Select deal for {{name}}",
+    "selectStage": "Select loaded deals in {{name}} ({{count}})",
+    "move": "Move to",
+    "status": "Update status",
+    "apply": "Confirm",
+    "confirmDelete": "Delete",
+    "reopen": "Closed deals will reopen.",
+    "removeHint": "Contacts will be kept. Deleting deals is permanent.",
+    "moveConfirm_one": "Move {{count}} deal to “{{stage}}”?",
+    "moveConfirm_other": "Move {{count}} deals to “{{stage}}”?",
+    "delete_one": "Delete {{count}} deal?",
+    "delete_other": "Delete {{count}} deals?",
+    "statusConfirm_one": "Set {{count}} deal to “{{status}}”?",
+    "statusConfirm_other": "Set {{count}} deals to “{{status}}”?"
   },
   "deals": {
     "add": "Add deal",
@@ -226,7 +244,9 @@
         "deal": "Deal",
         "contact": "Contact",
         "contactError": "The contact has an error",
-        "history": "History"
+        "history": "History",
+        "fields": "Custom fields",
+        "fieldsMissing": "some required fields are blank"
       }
     },
     "drag": {
@@ -268,9 +288,7 @@
     "entryLocked": "Entry stage, fixed",
     "exitLocked": "Exit stage, fixed",
     "fields": {
-      "value": "Value",
-      "description": "Description",
-      "descriptionPlaceholder": "Context, next steps, agreements…"
+      "value": "Value"
     },
     "assignee": {
       "changed": "Assignee: {{name}}",
@@ -287,50 +305,12 @@
       }
     },
     "history": {
-      "loadError": "The history could not be loaded.",
-      "empty": {
-        "title": "No history yet",
-        "description": "What happens to this deal shows up here."
-      },
-      "viewAction": "View action",
-      "actionError": "This action could not be opened.",
-      "actor": {
-        "pingo": "Pingo",
-        "contact": "Contact"
-      },
-      "nobody": "nobody",
-      "via": {
-        "dashboard": "in the dashboard",
-        "whatsapp": "on WhatsApp"
-      },
-      "events": {
-        "deal_created": "Deal created in {{pipeline}}, in the {{stage}} stage",
-        "assigned": "{{to}} took the deal",
-        "assignedFrom": "{{to}} took the deal, which was with {{from}}",
-        "passed_on": "Passed on to {{to}}",
-        "passed_on_none": "Left with no assignee",
-        "chat_started": {
-          "contact": "The contact started a chat · {{channel}}",
-          "user": "Chat started by the user · {{channel}}",
-          "agent": "Chat started by an agent · {{channel}}",
-          "device": "Chat started by the device · {{channel}}"
-        },
-        "stage_moved": "Moved from {{from}} to {{to}}",
-        "won": "Marked as won",
-        "lost": "Marked as lost",
-        "lostReason": "Marked as lost: {{reason}}",
-        "reopened": "Reopened in the {{stage}} stage",
-        "action_required": {
-          "approval": "Asked for approval: {{title}}",
-          "handoff": "Handed off to a person: {{title}}"
-        },
-        "action_resolved": {
-          "approved": "Request approved {{via}}",
-          "refused": "Request refused {{via}}",
-          "assumed": "Handoff taken {{via}}"
-        },
-        "action_failed": "The action failed: {{title}}",
-        "removed": "Removed from {{pipeline}} ({{stage}} stage)"
+      "emptyDescription": "What happens to this deal shows up here.",
+      "note": {
+        "label": "New note",
+        "placeholder": "What the team and the agents need to know about this deal",
+        "help": "The contact does not see it. Once added, a note is not edited or deleted.",
+        "add": "Add note"
       }
     },
     "card": {
@@ -385,7 +365,9 @@
     "fields": {
       "name": "Contact name",
       "phone": "Phone",
-      "email": "Email"
+      "email": "Email",
+      "custom": "Custom field",
+      "gone": "Deleted field"
     },
     "detail": {
       "receives": "Receives",
@@ -398,9 +380,9 @@
       "deal": "Deal",
       "noTags": "No tags",
       "mapping": "Field mapping",
-      "mappingHint": "How each JSON field becomes data in Pingo",
+      "mappingHint": "How each JSON field becomes data in {{brandName}}",
       "jsonField": "JSON field",
-      "pingoField": "Pingo field",
+      "pingoField": "{{brandName}} field",
       "ignored": "JSON fields not listed here are ignored.",
       "url": "URL",
       "copyUrl": "Copy the webhook URL",
@@ -432,9 +414,9 @@
       "stage": "Entry stage",
       "stagePlaceholder": "Pick the stage",
       "mapping": "Field mapping",
-      "mappingHint": "Field of the JSON received → data in Pingo",
+      "mappingHint": "Field of the JSON received → data in {{brandName}}",
       "keyLabel": "JSON field, line {{n}}",
-      "fieldLabel": "Pingo field, line {{n}}",
+      "fieldLabel": "{{brandName}} field, line {{n}}",
       "removeRow": "Remove line {{n}}",
       "addRow": "Add field",
       "inUse": "In use",
@@ -460,8 +442,18 @@
         "name": "Give it a name.",
         "reachable": "Map the phone or the email: without them there is no way to create the contact.",
         "key": "Type the JSON field.",
-        "stage": "Pick the stage."
-      }
+        "stage": "Pick the stage.",
+        "target": "Pick the {{brandName}} field.",
+        "gone": "This field was deleted: pick another or remove the line.",
+        "templates": "Use fields of up to {{max}} templates in the contact and {{max}} in the deal."
+      },
+      "fieldPlaceholder": "Pick the field",
+      "fieldSearch": "Search field or template",
+      "noFields": "No field found.",
+      "fieldsFailed": "The custom fields could not be loaded.",
+      "noTemplates": "To receive other data, create a template in Settings › Custom fields.",
+      "customHint": "A value that does not suit the custom field is ignored, and the contact is created anyway. Money comes in reais.",
+      "archived": "Archived template: this field receives nothing until you restore it."
     },
     "delete": {
       "title": "Delete the webhook {{name}}?",
@@ -485,9 +477,29 @@
         "PIPELINE_WEBHOOK_TOKEN_INVALID": "The token is missing or does not match.",
         "PIPELINE_WEBHOOK_PAYLOAD_INVALID": "The submission is not a JSON object.",
         "PIPELINE_WEBHOOK_CONTACT_UNREACHABLE": "The mapped fields bring neither a valid phone nor an email.",
-        "PIPELINE_WEBHOOK_INVALID_MAPPING": "The mapping repeats a field or maps neither the phone nor the email.",
+        "PIPELINE_WEBHOOK_INVALID_MAPPING": "The mapping repeats a field, uses too many templates or maps neither the phone nor the email.",
         "fallback": "The submission would be refused ({{code}})."
+      },
+      "customFields": "Custom fields",
+      "outcomes": {
+        "KEPT": "keeps what was already filled",
+        "MISSING": "not in the submission",
+        "INVALID": "the value does not suit this field",
+        "UNAVAILABLE": "field not available in this record"
       }
+    },
+    "records": {
+      "contact": "Contact",
+      "deal": "Deal"
+    },
+    "assignee": {
+      "label": "Who gets the lead",
+      "nobody": "Nobody",
+      "hint": "A new deal starts with this person or agent. An open deal that already has someone does not change.",
+      "unavailable": "This assignee was turned off or left the account. Leads are arriving with nobody.",
+      "saved": "Assignee updated.",
+      "failed": "Could not load the assignees.",
+      "contactHint": "Recorded as who each lead is with. If it is an agent, it is told of each one."
     }
   }
 }

@@ -2,12 +2,16 @@ import {
   FeatureContext,
   TagOptionsContext,
 } from "@/core/access/FeatureContext";
-import { activeNavigationIndex, navigationFor } from "@/app/layout/navigation";
+import {
+  accountModuleFor,
+  activeNavigationIndex,
+  navigationFor,
+} from "@/app/layout/navigation";
 import type { PropsWithChildren } from "react";
-import { Navigate, useLocation } from "react-router-dom";
-import { Invitation } from "@/modules/team/presentation/Invitation";
-import { invitation } from "@/modules/team/application/invitation";
-import { AccountPicker } from "@/modules/auth/presentation/components/AccountPicker";
+import { matchPath, Navigate, useLocation } from "react-router-dom";
+import { Invitation } from "@/modules/team";
+import { invitation } from "@/core/security/invitation";
+import { AccountPicker } from "@/modules/auth/components/AccountPicker";
 import { useAuth } from "@/modules/auth";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { AppShellSkeleton } from "@/app/layout/AppShellSkeleton";
@@ -32,10 +36,18 @@ export function ProtectedRoute({ children }: PropsWithChildren) {
 
   if (invitation) return <Invitation token={invitation} />;
   if (user?.accounts && !user.active) return <AccountPicker />;
-  const available = navigationFor(user?.active);
   if (
-    activeNavigationIndex(location.pathname) >= 0 &&
-    activeNavigationIndex(location.pathname, available) < 0
+    matchPath(ROUTE_PATHS.apiReference, location.pathname) &&
+    !user?.active?.features.includes("PUBLIC_API")
+  ) {
+    return <Navigate replace to={ROUTE_PATHS.settings} />;
+  }
+  const available = navigationFor(user?.active);
+  const module = accountModuleFor(location.pathname);
+  if (
+    (module && user?.active && !user.active.features.includes(module)) ||
+    (activeNavigationIndex(location.pathname) >= 0 &&
+      activeNavigationIndex(location.pathname, available) < 0)
   )
     return <Navigate replace to={available[0]?.to ?? ROUTE_PATHS.settings} />;
   return (

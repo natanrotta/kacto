@@ -11,6 +11,7 @@ import {
   CreateContactDTOSchema,
   ImportContactsDTOSchema,
   ListContactsDTOSchema,
+  PublicListContactsDTOSchema,
   TagContactsDTOSchema,
   UpdateContactDTOSchema,
 } from "./contact.dto";
@@ -18,11 +19,11 @@ import {
 const TAG = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 
 describe("ListContactsDTOSchema", () => {
-  it("defaults to every contact, 50 per page", () => {
+  it("defaults to every contact, 20 per page", () => {
     expect(ListContactsDTOSchema.parse({})).toEqual({
       tagMatch: "any",
       email: "any",
-      limit: 50,
+      limit: 20,
     });
   });
 
@@ -42,9 +43,19 @@ describe("ListContactsDTOSchema", () => {
   it("takes the campaigns a contact was or was not in, each id once", () => {
     expect(
       ListContactsDTOSchema.parse({
-        campaigns: { participated: [TAG, TAG], notParticipated: [TAG] },
+        campaigns: {
+          participated: [TAG, TAG],
+          notParticipated: [TAG],
+          opened: [TAG, TAG],
+          clicked: [TAG],
+        },
       }).campaigns,
-    ).toEqual({ participated: [TAG], notParticipated: [TAG] });
+    ).toEqual({
+      participated: [TAG],
+      notParticipated: [TAG],
+      opened: [TAG],
+      clicked: [TAG],
+    });
     expect(ListContactsDTOSchema.parse({ campaigns: {} }).campaigns).toEqual(
       {},
     );
@@ -61,7 +72,7 @@ describe("ListContactsDTOSchema", () => {
         ),
       },
     },
-    { campaigns: { opened: [TAG] } },
+    { campaigns: { opened: ["x"] } },
     { tagIds: [] },
     { tagIds: ["x"] },
     { tagMatch: "none" },
@@ -73,6 +84,19 @@ describe("ListContactsDTOSchema", () => {
     { accountId: "x" },
   ])("refuses %j", (body) => {
     expect(ListContactsDTOSchema.safeParse(body).success).toBe(false);
+  });
+
+  it("keeps cross-module filters on the dashboard", () => {
+    const body = {
+      fields: {
+        match: "all",
+        conditions: [
+          { kind: "deal", field: "valueCents", operator: "gt", value: 0 },
+        ],
+      },
+    };
+    expect(ListContactsDTOSchema.safeParse(body).success).toBe(true);
+    expect(PublicListContactsDTOSchema.safeParse(body).success).toBe(false);
   });
 
   it("accepts exactly the body the shared contract declares", () => {
@@ -156,15 +180,15 @@ describe("BulkContactsDTOSchema", () => {
     ).toBe(true);
   });
 
-  it("takes up to 500 contacts", () => {
+  it("takes up to 5000 contacts", () => {
     const ids = (n: number) =>
       Array.from(
         { length: n },
         (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
       );
     const body = (n: number) => ({ contactIds: ids(n), action: "delete" });
-    expect(BulkContactsDTOSchema.safeParse(body(500)).success).toBe(true);
-    expect(BulkContactsDTOSchema.safeParse(body(501)).success).toBe(false);
+    expect(BulkContactsDTOSchema.safeParse(body(5000)).success).toBe(true);
+    expect(BulkContactsDTOSchema.safeParse(body(5001)).success).toBe(false);
     expect(BulkContactsDTOSchema.safeParse(body(0)).success).toBe(false);
   });
 

@@ -25,13 +25,23 @@ import type {
 
 /**
  * Purpose-built contract rather than a generic CRUD one: the device domain is
- * non-CRUD (no pagination, `create` returns a one-time secret, `update` is
+ * non-CRUD (`create` returns a one-time secret, `update` is
  * replaced by the webhook-only `updateWebhooks`, plus the pairing-specific
  * `connect`/`getQr`).
  */
+export interface DeviceListQuery {
+  cursor?: string;
+  search?: string;
+  channel?: string;
+  status?: string;
+}
 export interface DeviceRepository {
   /** Reads take the query's `signal`, so a cancelled query aborts the request. */
   list(signal?: AbortSignal): Promise<Device[]>;
+  list(
+    signal: AbortSignal,
+    params: DeviceListQuery,
+  ): Promise<import("@pingo/shared-types").CursorPage<Device> | Device[]>;
   getById(id: string, signal?: AbortSignal): Promise<Device>;
   create(input: CreateDeviceInput): Promise<CreatedDevice>;
   /** Any type. The name is unique within the account. */
@@ -39,7 +49,7 @@ export interface DeviceRepository {
   updateWebhooks(id: string, input: UpdateDeviceWebhooksInput): Promise<Device>;
   /** Any type. Queues a new read of the device's own profile (name, about,
    *  photo); answers at once with `profile.refreshing`. */
-  refreshProfile(id: string): Promise<Device>;
+  refreshProfile(id: string, replaceAvatar?: boolean): Promise<Device>;
   /** Any type. The photo the user chose: a later profile read keeps it. */
   uploadAvatar(id: string, file: File): Promise<Device>;
   connect(id: string): Promise<DeviceConnectionResult>;

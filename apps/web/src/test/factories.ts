@@ -1,6 +1,14 @@
-import { DEFAULT_AGENT_POLICY } from "@pingo/shared-types";
+import {
+  DEFAULT_AGENT_HEARS,
+  DEFAULT_AGENT_POLICY,
+  type CustomFieldDTO,
+  type CustomFieldTemplateDTO,
+} from "@pingo/shared-types";
 import type {
+  MarketplaceAgentDTO,
+  MarketplaceModelDTO,
   AgentDTO,
+  AgentWorkDTO,
   AiActionDetailDTO,
   AiActionDTO,
   AiNoticeSettingsDTO,
@@ -13,6 +21,7 @@ import type {
   InstagramInteractionDTO,
   AccountTemplateDTO,
   EmailCampaignMetricsDTO,
+  EmailTemplateDTO,
   MessageTemplateDTO,
   HistorySyncDTO,
   OfficialDeviceDTO,
@@ -248,7 +257,7 @@ export const makeHistorySync = (
 });
 
 /** A key of the tag palette, not a color of the interface. */
-const TAG_COLOR: TagWithCountDTO["color"] = "pink";
+export const TAG_COLOR: TagWithCountDTO["color"] = "pink";
 
 export const makeTag = (
   overrides: Partial<TagWithCountDTO> = {},
@@ -279,6 +288,49 @@ export const makeContact = (
   updatedAt: DATE,
   ...overrides,
 });
+
+/** Its fields may leave out what does not matter to the test. */
+export const makeCustomTemplate = ({
+  fields = [{}],
+  ...overrides
+}: Partial<Omit<CustomFieldTemplateDTO, "fields">> & {
+  fields?: Partial<CustomFieldDTO>[];
+} = {}): CustomFieldTemplateDTO => ({
+  id: "t1",
+  name: "Dados pessoais",
+  description: null,
+  appliesToContacts: false,
+  appliesToDeals: false,
+  isArchived: false,
+  updatedAt: "2026-12-24T12:00:00.000Z",
+  fields: fields.map((field, index) => ({
+    id: `f${index + 1}`,
+    label: `Campo ${index + 1}`,
+    type: "TEXT",
+    options: [],
+    isRequired: false,
+    defaultValue: null,
+    ...field,
+  })),
+  ...overrides,
+});
+
+/** An e-mail template in HTML; pass the three of the body for a raw text one. */
+export const makeEmailTemplate = (
+  overrides: Partial<EmailTemplateDTO> = {},
+): EmailTemplateDTO =>
+  ({
+    id: "t-1",
+    name: "Boas-vindas",
+    subject: "Oi {{contato.primeiro_nome}}",
+    format: "HTML",
+    html: "<p>Oi </p>",
+    text: null,
+    campaignCount: 0,
+    createdAt: DATE,
+    updatedAt: DATE,
+    ...overrides,
+  }) as EmailTemplateDTO;
 
 /** A campaign's metrics: nothing sent yet, unless said. */
 export const makeEmailMetrics = (
@@ -331,8 +383,35 @@ export const makeAgent = (overrides: Partial<AgentDTO> = {}): AgentDTO => ({
   source: "dashboard",
   policy: DEFAULT_AGENT_POLICY,
   responseWebhookUrl: null,
+  hears: DEFAULT_AGENT_HEARS,
+  reach: { unassigned: false, pipelineIds: [], deviceIds: [] },
+  queuePaused: null,
+  confirmsDone: false,
+  instructions: null,
   createdAt: DATE,
   stats: { actions: 0, pending: 0, attending: 0 },
+  ...overrides,
+});
+
+/** An item of an agent's queue: a deal that waits. */
+export const makeAgentWork = (
+  overrides: Partial<AgentWorkDTO> = {},
+): AgentWorkDTO => ({
+  id: "w1",
+  subject: { type: "deal", id: "d1", label: "Odonto Prime" },
+  status: "gathering",
+  events: [{ id: "e1", type: "deal.stage_moved", occurredAt: DATE }],
+  eventTypes: ["deal.stage_moved"],
+  eventCount: 1,
+  attempts: 0,
+  error: null,
+  summary: null,
+  actions: [],
+  createdAt: DATE,
+  dueAt: DATE,
+  deliveredAt: null,
+  finishedAt: null,
+  canResend: false,
   ...overrides,
 });
 
@@ -357,6 +436,9 @@ export const makeAiAction = (
   decidedVia: null,
   decidedBy: null,
   decidedAt: null,
+  decisionReason: null,
+  expiresAt: null,
+  workId: null,
   code: "8F3K",
   createdAt: DATE,
   ...overrides,
@@ -367,7 +449,9 @@ export const makeAiActionDetail = (
 ): AiActionDetailDTO => ({
   ...makeAiAction(),
   body: null,
-  events: [{ id: "ev1", type: "requested", detail: null, createdAt: DATE }],
+  events: [
+    { id: "ev1", type: "requested", detail: null, by: null, createdAt: DATE },
+  ],
   approvalEffect: null,
   ...overrides,
 });
@@ -394,5 +478,34 @@ export const makeAiNoticeSettings = (
   noWord: "NÃO",
   defaultYesWord: "SIM",
   defaultNoWord: "NÃO",
+  ...overrides,
+});
+
+export const makeMarketplaceAgent = (
+  overrides: Partial<MarketplaceAgentDTO> = {},
+): MarketplaceAgentDTO => ({
+  name: "Recepção",
+  description: "Recebe quem chega.",
+  profile: "service",
+  hears: ["chat.started", "chats.waiting"],
+  hearsUnassigned: true,
+  needs: ["INBOX"],
+  pairs: [],
+  ...overrides,
+});
+
+export const makeMarketplaceModel = (
+  overrides: Partial<MarketplaceModelDTO> = {},
+): MarketplaceModelDTO => ({
+  key: "tags-temperatura",
+  kind: "tags",
+  area: "sales",
+  name: "Temperatura",
+  description: "Quem está perto de comprar.",
+  tags: [
+    { label: "Quente", color: TAG_COLOR },
+    { label: "Frio", color: TAG_COLOR },
+  ],
+  lastApplied: null,
   ...overrides,
 });

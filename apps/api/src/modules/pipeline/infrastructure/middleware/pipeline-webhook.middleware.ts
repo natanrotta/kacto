@@ -1,6 +1,5 @@
 import express, { type Request, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
-import { keepBodyOutOfLogs } from "@core/http/logger";
 import { isWebhookPublicId } from "@modules/pipeline/application/service/pipeline-webhook-key.generator";
 import { createRateLimitStore } from "@core/http/middlewares/rate-limit-store";
 import { pipelineWebhookPayloadInvalid } from "@modules/pipeline/domain/value-object/pipeline-errors";
@@ -62,13 +61,6 @@ export const pipelineWebhookRateLimit = limiter(
   PIPELINE_WEBHOOK_MAX_PER_MINUTE,
   pipelineWebhookRateLimitKey,
 );
-
-/** The body is a lead's personal data in keys nobody knows: none of it
- *  reaches a log. First, so even a refusal logs nothing of it. */
-export const pipelineWebhookPrivateBody: RequestHandler = (req, _res, next) => {
-  keepBodyOutOfLogs(req);
-  next();
-};
 
 const json = express.json({
   limit: PIPELINE_WEBHOOK_MAX_BODY,

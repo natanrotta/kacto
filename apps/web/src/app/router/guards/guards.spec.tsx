@@ -7,13 +7,16 @@ const auth = vi.hoisted(() => ({
   state: {
     isAuthenticated: false,
     isLoading: false,
-    user: null as { emailVerified: boolean } | null,
+    user: null as {
+      emailVerified: boolean;
+      active?: { features: string[] };
+    } | null,
   },
 }));
 vi.mock("@/modules/auth", async () => {
   const utils = await vi.importActual<
-    typeof import("@/modules/auth/presentation/utils/postAuthDestination")
-  >("@/modules/auth/presentation/utils/postAuthDestination");
+    typeof import("@/modules/auth/utils/postAuthDestination")
+  >("@/modules/auth/utils/postAuthDestination");
   return { ...utils, useAuth: () => auth.state };
 });
 
@@ -39,7 +42,31 @@ const renderApp = (entry: string | { pathname: string; state: unknown }) =>
         }
       />
       <Route
+        path="/api/reference"
+        element={
+          <ProtectedRoute>
+            <Where />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/oauth/consent"
+        element={
+          <ProtectedRoute>
+            <Where />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/devices/*"
+        element={
+          <ProtectedRoute>
+            <Where />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/templates"
         element={
           <ProtectedRoute>
             <Where />
@@ -55,6 +82,35 @@ describe("route guards", () => {
   beforeEach(() => {
     auth.state = { isAuthenticated: false, isLoading: false, user: null };
   });
+
+  it.each(["/devices", "/devices/abc", "/templates"])(
+    "keeps %s protected when it moves to settings",
+    (path) => {
+      auth.state = {
+        isAuthenticated: true,
+        isLoading: false,
+        user: { emailVerified: true, active: { features: ["INBOX"] } },
+      };
+      renderApp(path);
+      expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
+    },
+  );
+
+  it.each([
+    { features: [], destination: "/settings" },
+    { features: ["PUBLIC_API"], destination: "/api/reference" },
+  ])(
+    "checks API reference access for $features",
+    ({ features, destination }) => {
+      auth.state = {
+        isAuthenticated: true,
+        isLoading: false,
+        user: { emailVerified: true, active: { features } },
+      };
+      renderApp("/api/reference");
+      expect(screen.getByTestId("where")).toHaveTextContent(destination);
+    },
+  );
 
   it("a visit with no session goes to sign-in", () => {
     renderApp(CONSENT);
@@ -86,7 +142,7 @@ describe("route guards", () => {
       user: { emailVerified: true },
     };
     renderApp("/sign-in");
-    expect(screen.getByTestId("where")).toHaveTextContent("/devices");
+    expect(screen.getByTestId("where")).toHaveTextContent(/^\/$/);
   });
 
   it("an e-mail still to confirm goes to its own step first", () => {

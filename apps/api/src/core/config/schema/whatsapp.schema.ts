@@ -37,8 +37,15 @@ export const whatsAppSchema = z.object({
   // Webhook delivery: signed, retried with exponential backoff (capped at 1 h),
   // then kept as dead until resent by hand.
   WEBHOOK_TIMEOUT_MS: positiveInt(5000),
-  WEBHOOK_MAX_ATTEMPTS: positiveInt(8),
+  WEBHOOK_MAX_ATTEMPTS: positiveInt(3).transform((n) => Math.min(n, 3)),
   WEBHOOK_RETRY_BASE_DELAY_MS: positiveInt(10000),
+  // The queue of an agent: a work goes after this much quiet about its
+  // subject, and at most this long after its first event; so many subjects
+  // with the agent at once, and so many works of one subject in an hour.
+  AGENT_QUEUE_QUIET_MS: positiveInt(15000),
+  AGENT_QUEUE_MAX_WAIT_MS: positiveInt(60000),
+  AGENT_QUEUE_PARALLEL: positiveInt(5),
+  AGENT_QUEUE_BRAKE_PER_HOUR: positiveInt(10),
 });
 
 /**

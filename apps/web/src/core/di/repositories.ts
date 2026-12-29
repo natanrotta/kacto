@@ -1,3 +1,5 @@
+import { home } from "@/modules/home/infrastructure/repositories/HttpHomeRepository";
+import { knowledge } from "@/modules/knowledge/infrastructure/repositories/HttpKnowledgeRepository";
 import {platform} from "@/modules/platform/infrastructure/modules"
 import {team} from "@/modules/team/infrastructure/team"
 import type { AuthRepository } from "@/modules/auth/domain/repositories/AuthRepository";
@@ -15,7 +17,10 @@ import type { ContactImportRepository } from "@/modules/contacts/domain/reposito
 import type { EmailCampaignRepository } from "@/modules/email-marketing/domain/repositories/EmailCampaignRepository";
 import type { EmailConnectionRepository } from "@/modules/email-marketing/domain/repositories/EmailConnectionRepository";
 import type { EmailTemplateRepository } from "@/modules/email-marketing/domain/repositories/EmailTemplateRepository";
+import type { CustomFieldRepository } from "@/modules/custom-fields/domain/repositories/CustomFieldRepository";
+import type { MarketplaceRepository } from "@/modules/marketplace/domain/repositories/MarketplaceRepository";
 import type { PipelineRepository } from "@/modules/pipeline/domain/repositories/PipelineRepository";
+import type { AccountWebhookRepository } from "@/modules/webhooks/domain/repositories/AccountWebhookRepository";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
 import type { AiActionRepository } from "@/modules/ai-actions/domain/repositories/AiActionRepository";
 import type { AiNoticeRepository } from "@/modules/ai-actions/domain/repositories/AiNoticeRepository";
@@ -35,12 +40,17 @@ import { HttpContactImportRepository } from "@/modules/contacts/infrastructure/r
 import { HttpEmailCampaignRepository } from "@/modules/email-marketing/infrastructure/repositories/HttpEmailCampaignRepository";
 import { HttpEmailConnectionRepository } from "@/modules/email-marketing/infrastructure/repositories/HttpEmailConnectionRepository";
 import { HttpEmailTemplateRepository } from "@/modules/email-marketing/infrastructure/repositories/HttpEmailTemplateRepository";
+import { HttpCustomFieldRepository } from "@/modules/custom-fields/infrastructure/repositories/HttpCustomFieldRepository";
+import { HttpMarketplaceRepository } from "@/modules/marketplace/infrastructure/repositories/HttpMarketplaceRepository";
 import { HttpPipelineRepository } from "@/modules/pipeline/infrastructure/repositories/HttpPipelineRepository";
+import { HttpAccountWebhookRepository } from "@/modules/webhooks/infrastructure/repositories/HttpAccountWebhookRepository";
 import { HttpAgentRepository } from "@/modules/ai-actions/infrastructure/repositories/HttpAgentRepository";
 import { HttpAiActionRepository } from "@/modules/ai-actions/infrastructure/repositories/HttpAiActionRepository";
 import { HttpAiNoticeRepository } from "@/modules/ai-actions/infrastructure/repositories/HttpAiNoticeRepository";
 
 export const repositories = {
+  home,
+  knowledge,
  platform,
  team,
   auth: new HttpAuthRepository() as AuthRepository,
@@ -59,7 +69,11 @@ export const repositories = {
   emailConnection: new HttpEmailConnectionRepository() as EmailConnectionRepository,
   emailTemplates: new HttpEmailTemplateRepository() as EmailTemplateRepository,
   emailCampaigns: new HttpEmailCampaignRepository() as EmailCampaignRepository,
+  customFields: new HttpCustomFieldRepository() as CustomFieldRepository,
   pipeline: new HttpPipelineRepository() as PipelineRepository,
+  marketplace: new HttpMarketplaceRepository() as MarketplaceRepository,
+  accountWebhooks:
+    new HttpAccountWebhookRepository() as AccountWebhookRepository,
   agents: new HttpAgentRepository() as AgentRepository,
   aiActions: new HttpAiActionRepository() as AiActionRepository,
   aiNotices: new HttpAiNoticeRepository() as AiNoticeRepository,

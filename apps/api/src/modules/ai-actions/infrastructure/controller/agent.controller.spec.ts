@@ -5,7 +5,12 @@ const mockExecute = vi.fn();
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
-  container: { resolve: vi.fn(() => ({ execute: mockExecute })) },
+  container: {
+    resolve: vi.fn(() => ({
+      execute: mockExecute,
+      reader: (id: string) => () => mockExecute(id),
+    })),
+  },
 }));
 
 function mockReqRes(overrides: Partial<Request> = {}) {
@@ -28,7 +33,7 @@ describe("AgentController", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("list → 200, for the session's account", async () => {
-    mockExecute.mockResolvedValue([]);
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res, json } = mockReqRes();
     await controller.list(req, res);
     expect(mockExecute).toHaveBeenCalledWith("acc-1");
@@ -61,6 +66,37 @@ describe("AgentController", () => {
       accountId: "acc-1",
       userId: "u-1",
       agentId: "g1",
+    });
+    expect(status).toHaveBeenCalledWith(200);
+  });
+
+  it("works → 200, for the session's account and the agent of the path", async () => {
+    const page = { items: [], nextCursor: null };
+    mockExecute.mockResolvedValue(page);
+    const { req, res, json } = mockReqRes({
+      query: { open: true, limit: 30, accountId: "other", agentId: "other" },
+    } as unknown as Partial<Request>);
+    await controller.works(req, res);
+    expect(mockExecute).toHaveBeenCalledWith({
+      open: true,
+      limit: 30,
+      accountId: "acc-1",
+      agentId: "g1",
+    });
+    expect(json).toHaveBeenCalledWith({ ok: true, data: page });
+  });
+
+  it("resendWork → 200, with the ids of the path", async () => {
+    mockExecute.mockResolvedValue({ id: "w1" });
+    const { req, res, status } = mockReqRes({
+      params: { id: "g1", workId: "w1" },
+    });
+    await controller.resendWork(req, res);
+    expect(mockExecute).toHaveBeenCalledWith({
+      accountId: "acc-1",
+      userId: "u-1",
+      agentId: "g1",
+      workId: "w1",
     });
     expect(status).toHaveBeenCalledWith(200);
   });

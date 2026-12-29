@@ -2,7 +2,9 @@
 // Contacts — the people of the account, with e-mail, phone and tags.
 // ------------------------------------------------------------------
 
+import type { FieldFilterDTO } from "./field-filters.js";
 import type { AvatarRef } from "./avatars.js";
+import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { ErrorCode } from "./error-codes.js";
 
 /** The keys of the tag palette: the web picks the shade for each theme. */
@@ -15,6 +17,14 @@ export const TAG_COLORS = [
   "pink",
   "red",
   "gray",
+  "indigo",
+  "petrol",
+  "mint",
+  "lime",
+  "violet",
+  "fuchsia",
+  "wine",
+  "slate",
 ] as const;
 
 export type TagColor = (typeof TAG_COLORS)[number];
@@ -43,7 +53,7 @@ export const CONTACT_BULK_ACTIONS = ["addTag", "removeTag", "delete"] as const;
 
 export type ContactBulkAction = (typeof CONTACT_BULK_ACTIONS)[number];
 
-/** The most contacts one bulk action or one import takes. */
+/** The most contacts one import or MCP contact action takes. */
 export const MAX_CONTACTS_PER_BATCH = 500;
 
 /** The most campaign ids each list of `ListContactsRequestDTO.campaigns`
@@ -53,11 +63,14 @@ export const MAX_CONTACT_CAMPAIGN_FILTERS = 20;
 /** Contacts by the e-mail campaigns of the account they were in. A contact
  *  "participated" in a campaign when it is one of its recipients and was not
  *  skipped (no e-mail, unsubscribed, deleted, canceled before the send). Every
- *  id of `participated` must hold, and none of `notParticipated`; an id that
- *  is not a campaign of the account matches no contact. */
+ *  id of `participated` must hold, and none of `notParticipated`; every one of
+ *  `opened` and of `clicked` is a campaign whose e-mail it opened or clicked.
+ *  An id that is not a campaign of the account matches no contact. */
 export interface ContactCampaignFilterDTO {
   participated?: string[];
   notParticipated?: string[];
+  opened?: string[];
+  clicked?: string[];
 }
 
 export interface TagDTO {
@@ -85,7 +98,7 @@ export interface ListTagPageQueryDTO {
 
 /** `GET /tags/page` 200. */
 export interface TagPageDTO {
-  tags: TagWithCountDTO[];
+  tags: (TagDTO & { contactCount?: number })[];
   nextCursor: string | null;
 }
 
@@ -106,6 +119,8 @@ export interface ContactDTO {
   /** The person's Instagram username, without the `@`, when a conversation
    *  on Instagram made it known. Read only. */
   instagramUsername: string | null;
+  /** Dashboard only. A versioned photo from a conversation visible to this seat. */
+  avatarUrl?: string;
   /** The illustration shown when there is no photo. Drawn at random when the
    *  contact is created; the user may pick another one. */
   avatarRef: AvatarRef;
@@ -124,6 +139,7 @@ export interface ContactPhoneInputDTO {
 
 /** `POST /contacts/list` body. */
 export interface ListContactsRequestDTO {
+  fields?: FieldFilterDTO;
   /** Name, e-mail, or a piece of the phone in any format. */
   search?: string;
   tagIds?: string[];
@@ -133,7 +149,7 @@ export interface ListContactsRequestDTO {
   createdFrom?: string;
   createdTo?: string;
   /** Up to `MAX_CONTACT_CAMPAIGN_FILTERS` ids in each list. */
-  includeTotal?:boolean;
+  includeTotal?: boolean;
   campaigns?: ContactCampaignFilterDTO;
   /** `nextCursor` of the previous page. */
   cursor?: string;
@@ -154,6 +170,7 @@ export interface CreateContactRequestDTO {
   email?: string;
   phone?: ContactPhoneInputDTO;
   tagIds?: string[];
+  customFields?: NewRecordCustomFieldsDTO;
 }
 
 /** `PATCH /contacts/:id` body: what is absent stays; `null` clears. */
@@ -174,7 +191,7 @@ export interface BulkContactsRequestDTO {
   tagId?: string;
 }
 
-/** `POST /contacts/bulk` 200. */
+/** Internal result of the contact write. The HTTP endpoint returns a BulkOperationDTO. */
 export interface BulkContactsResultDTO {
   /** Contacts of the account that the action reached; the others are ignored. */
   affected: number;

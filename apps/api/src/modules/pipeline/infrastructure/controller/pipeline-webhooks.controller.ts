@@ -1,10 +1,13 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
   CreatePipelineWebhookUseCase,
   DeletePipelineWebhookUseCase,
+  ListLeadAssigneesUseCase,
   ListPipelineWebhooksUseCase,
   SetPipelineWebhookActiveUseCase,
+  SetPipelineWebhookAssigneeUseCase,
   TestPipelineWebhookUseCase,
   UpdatePipelineWebhookUseCase,
 } from "@modules/pipeline/application/use-case/webhooks";
@@ -43,6 +46,28 @@ export class PipelineWebhooksController {
         accountId: req.auth.accountId,
         id,
         isActive: req.body.isActive,
+      });
+    return res.status(200).json({ ok: true, data });
+  }
+
+  async listAssignees(req: Request, res: Response): Promise<Response> {
+    const list = container.resolve(ListLeadAssigneesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query) => list.execute(req.auth.accountId, query),
+      "assignees",
+    );
+  }
+
+  async setAssignee(req: Request, res: Response): Promise<Response> {
+    const { id } = req.params as { id: string };
+    const data = await container
+      .resolve(SetPipelineWebhookAssigneeUseCase)
+      .execute({
+        accountId: req.auth.accountId,
+        id,
+        assignee: req.body.assignee,
       });
     return res.status(200).json({ ok: true, data });
   }

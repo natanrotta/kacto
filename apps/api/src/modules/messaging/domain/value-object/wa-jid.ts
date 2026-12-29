@@ -16,3 +16,14 @@ export const phoneOfJid = (jid: string): string | null =>
 
 export const isGroupJid = (jid: string): boolean =>
   jid.endsWith(`@${GROUP_SERVER}`);
+
+/** Only people and groups have chats. A broadcast, newsletter or status has none. */
+export const isConversationJid = (jid: string): boolean => {
+  const [id, server, extra] = jid.split("@", 3);
+  return Boolean(
+    id &&
+    !/\s/.test(id) &&
+    extra === undefined &&
+    (server === USER_SERVER || server === GROUP_SERVER || server === "lid"),
+  );
+};

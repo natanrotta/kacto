@@ -19,7 +19,7 @@ const TARGET = "3f1c2f0e-0000-4000-8000-0000000000aa";
 const UPLOAD = {
   id: "3f1c2f0e-0000-4000-8000-0000000000ab",
   key: "media/account-1/device-1/copy-1",
-  link: "https://bucket.s3/u1",
+  link: "https://r2.test/u1",
   mimeType: "image/gif",
   sizeBytes: 10,
   fileName: "oi.gif",

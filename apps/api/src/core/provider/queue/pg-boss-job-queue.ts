@@ -1,12 +1,14 @@
-import { enqueueFields } from "../../operation-context";
+import { enqueueFields, correlationId } from "../../operation-context";
 import { observeJob } from "./job-observation";
 import type { PgBoss } from "pg-boss" with { "resolution-mode": "import" };
 import { inject, injectable } from "tsyringe";
+import { jobTransaction } from "@core/database/job-transaction";
 import { env } from "@core/config";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   EnqueueOptions,
   IJobQueue,
+  IJobStatus,
   ILoggerProvider,
 } from "@shared/provider";
 
@@ -43,7 +45,7 @@ export type JobWorkers = Pick<PgBossJobQueue, "work" | "schedule">;
  * never enqueues opens nothing.
  */
 @injectable()
-export class PgBossJobQueue implements IJobQueue {
+export class PgBossJobQueue implements IJobQueue, IJobStatus {
   private boss: PgBoss | null = null;
   private starting: Promise<PgBoss> | null = null;
   private readonly queues = new Map<string, Promise<void>>();
@@ -54,16 +56,39 @@ export class PgBossJobQueue implements IJobQueue {
     @inject(DI_TOKENS.LoggerProvider) private readonly logger: ILoggerProvider,
   ) {}
 
+  async oldestPending(
+    queue: string,
+    keys: readonly string[],
+  ): Promise<Date | null> {
+    if (!keys.length) return null;
+    const boss = await this.queue(queue);
+    // pg-boss orders created, retry, active before completed. Keep all
+    // knowledge of its storage and state machine in this adapter.
+    const { rows } = await boss.getDb().executeSql(
+      `SELECT min(created_on) AS oldest FROM ${SCHEMA}.job
+       WHERE name=$1 AND singleton_key=ANY($2::text[]) AND state < 'completed'`,
+      [queue, keys],
+    );
+    const row = rows[0] as { oldest: Date | null };
+    return row.oldest;
+  }
+
   async enqueue(
     queue: string,
     data: object,
     { key, runAt }: EnqueueOptions,
   ): Promise<void> {
+    const tx = jobTransaction.getStore();
     if (this.stopped) {
+      if (tx) throw new Error("Queue stopped during transactional dispatch");
       this.logger.warn({ service: "queue", queue }, "enqueue after stop");
       return;
     }
-    const boss = await this.queue(queue);
+    // The pool, listeners and timers must outlive this transaction.
+    const boss = await jobTransaction.exit(() => this.queue(queue));
+    const connection = tx
+      ? { db: (await import("pg-boss")).fromPrisma(tx) }
+      : {};
     const startAfter = runAt ?? new Date();
     const group =
       "accountId" in data &&
@@ -71,20 +96,28 @@ export class PgBossJobQueue implements IJobQueue {
       data.accountId
         ? { id: data.accountId }
         : undefined;
-    const id = await boss.send(queue, data, {
-      ...(group && { group }),
-      singletonKey: key,
-      startAfter,
-      retryLimit: RETRY_LIMIT,
-      retryDelay: RETRY_DELAY_SECONDS,
-      retryBackoff: true,
-      retryDelayMax: 300,
-    });
-    // A job with no time is due now: the one waiting is due no later.
-    if (id) this.logger.info(enqueueFields(queue, id, data), "job enqueued");
+    const traceId = correlationId();
+    const id = await boss.send(
+      queue,
+      traceId ? { ...data, __pingoTrace: traceId } : data,
+      {
+        ...connection,
+        ...(group && { group }),
+        singletonKey: key,
+        startAfter,
+        retryLimit: RETRY_LIMIT,
+        retryDelay: RETRY_DELAY_SECONDS,
+        retryBackoff: true,
+        retryDelayMax: 300,
+      },
+    );
+    // With no time, the one waiting stays as it is, even when it is due later:
+    // who needs it sooner says so (`runAt`).
+    if (id && !tx) this.logger.info(enqueueFields(queue, id), "job enqueued");
     if (id || !runAt) return;
     // One already waits for this key: it runs at the earlier of the two.
     const [waiting] = await boss.findJobs<object>(queue, {
+      ...connection,
       key,
       queued: true,
       limit: 1,
@@ -92,7 +125,11 @@ export class PgBossJobQueue implements IJobQueue {
     if (waiting && "startAfter" in waiting) {
       const current = new Date(waiting.startAfter as Date);
       if (startAfter < current) {
-        await boss.update(queue, undefined, { id: waiting.id, startAfter });
+        await boss.update(queue, undefined, {
+          ...connection,
+          id: waiting.id,
+          startAfter,
+        });
       }
     }
   }
@@ -120,12 +157,21 @@ export class PgBossJobQueue implements IJobQueue {
         options,
         async ([job]) => {
           if (!job) return;
+          const { __pingoTrace, ...payload } = job.data as T & {
+            __pingoTrace?: string;
+          };
           active++;
           try {
-            await observeJob(queue, job, this.logger, () => handler(job.data), {
-              activeAtStart: active,
-              capacity: concurrency,
-            });
+            await observeJob(
+              queue,
+              { ...job, traceId: __pingoTrace },
+              this.logger,
+              () => handler(payload as T),
+              {
+                activeAtStart: active,
+                capacity: concurrency,
+              },
+            );
           } finally {
             active--;
             if (!this.stopped) boss.notifyWorker(workerId);
@@ -158,7 +204,8 @@ export class PgBossJobQueue implements IJobQueue {
     let created = this.queues.get(name);
     if (!created) {
       const options = {
-        expireInSeconds: EXPIRE_SECONDS,
+        expireInSeconds:
+          name === "maintenance-daily" ? 35 * 60 : EXPIRE_SECONDS,
         deleteAfterSeconds: DELETE_AFTER_SECONDS,
       };
       // create_queue keeps a queue that exists as it was: the update brings
@@ -188,7 +235,7 @@ export class PgBossJobQueue implements IJobQueue {
       });
       boss.on("error", (error: Error) =>
         this.logger.error(
-          { service: "queue", error: error.message },
+          { service: "queue", error: error.name },
           "the job queue failed",
         ),
       );

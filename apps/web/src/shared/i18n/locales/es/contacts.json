@@ -1,4 +1,22 @@
 {
+  "queue": {
+    "contact": "Contactos",
+    "deal": "Negocios",
+    "tag": "Añadir etiqueta",
+    "untag": "Quitar etiqueta",
+    "link": "Vincular modelo",
+    "unlink": "Desvincular modelo",
+    "import": "Importar",
+    "delete": "Eliminar",
+    "status": "Actualizar estado",
+    "move": "Cambiar etapa",
+    "partial": "Error en {{failed}} de {{total}} registros",
+    "done": "Completado ({{total}})",
+    "retrying": "Reintento {{attempt}} de 3 programado",
+    "queued": "En cola",
+    "running": "Procesando en segundo plano",
+    "waiting": "{{total}} más en cola"
+  },
   "title": "Contactos",
   "description": "Las personas de la cuenta, con e-mail, teléfono y etiquetas.",
   "searchPlaceholder": "Buscar nombre, e-mail o teléfono",
@@ -53,6 +71,10 @@
     "label": "Acciones en los contactos seleccionados",
     "selected_one": "{{count}} seleccionado",
     "selected_other": "{{count}} seleccionados",
+    "deals": "Acciones para los negocios seleccionados",
+    "partial": "Fallaron {{failed}} de {{total}} registros. Revisa los elementos seleccionados.",
+    "success_one": "{{count}} registro actualizado",
+    "success_other": "{{count}} registros actualizados",
     "addTag": "Aplicar etiqueta",
     "removeTag": "Quitar etiqueta",
     "delete": "Eliminar",
@@ -101,7 +123,11 @@
     "tabs": {
       "label": "Contacto y negocios",
       "contact": "Contacto",
-      "deals": "Negocios"
+      "deals": "Negocios",
+      "emails": "Correos",
+      "fields": "Campos personalizados",
+      "fieldsMissing": "hay campos obligatorios en blanco",
+      "history": "Historial"
     }
   },
   "source": {
@@ -147,6 +173,14 @@
     "newPlaceholder": "Ej.: Congreso 2026"
   },
   "colors": {
+    "indigo": "Índigo",
+    "petrol": "Azul petróleo",
+    "mint": "Menta",
+    "lime": "Verde lima",
+    "violet": "Violeta",
+    "fuchsia": "Fucsia",
+    "wine": "Burdeos",
+    "slate": "Gris azulado",
     "blue": "Azul",
     "sky": "Celeste",
     "teal": "Verde azulado",
@@ -172,14 +206,6 @@
   },
   "chat": {
     "title": "Contacto del chat"
-  },
-  "phone": {
-    "country": "País del teléfono: {{country}}",
-    "countries": "Países",
-    "search": "Buscar país…",
-    "searchLabel": "Buscar país",
-    "noResults": "Ningún país encontrado",
-    "numberPlaceholder": "Número"
   },
   "tagSelect": {
     "placeholder": "Selecciona etiquetas para el contacto",
@@ -386,5 +412,28 @@
       "description": "Inténtalo de nuevo en un momento.",
       "retry": "Reintentar"
     }
-  }
+  },
+  "emails": {
+    "events": {
+      "SENT": "Enviado el {{date}}",
+      "DELIVERED": "Entregado el {{date}}",
+      "OPENED_one": "Abrió el {{date}}",
+      "OPENED_other": "Abrió {{count}} veces, la última el {{date}}",
+      "CLICKED_one": "Hizo clic el {{date}}",
+      "CLICKED_other": "Hizo clic {{count}} veces, la última el {{date}}",
+      "BOUNCED": "Rechazado el {{date}}",
+      "COMPLAINED": "Marcó como spam el {{date}}",
+      "UNSUBSCRIBED": "Se dio de baja el {{date}}"
+    },
+    "empty": {
+      "title": "Ningún correo todavía",
+      "description": "Los correos de campañas enviados a este contacto aparecen aquí."
+    },
+    "error": {
+      "title": "No se pudieron cargar los correos",
+      "description": "Inténtalo de nuevo en unos instantes.",
+      "retry": "Intentar de nuevo"
+    }
+  },
+  "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí."
 }

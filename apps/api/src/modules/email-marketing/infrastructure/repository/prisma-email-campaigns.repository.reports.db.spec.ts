@@ -25,7 +25,9 @@ describe.skipIf(noTestDatabase)(
       const template = await templates.create(account, {
         name: `T ${randomUUID()}`,
         subject: "Oi",
+        format: "HTML",
         html: "<p>Oi</p>",
+        text: null,
       });
       const people = [];
       for (let i = 0; i < recipients; i++) {
@@ -38,8 +40,12 @@ describe.skipIf(noTestDatabase)(
       const data: CreateEmailCampaignData = {
         name,
         templateId: template.id,
+        fromName: null,
+        replyTo: null,
         status: startedAt ? "SENDING" : "DRAFT",
-        copy: startedAt ? { subject: "Oi", html: "<p>Oi</p>" } : null,
+        copy: startedAt
+          ? { subject: "Oi", format: "HTML", html: "<p>Oi</p>", text: null }
+          : null,
         scheduledAt: null,
         startedAt,
         recipients: people,
@@ -77,6 +83,11 @@ describe.skipIf(noTestDatabase)(
         "Segunda",
         "Primeira",
       ]);
+      const next = await campaigns.listStartedBetween(accountId, period, 10, {
+        at: day(9),
+        id: found[0]!.id,
+      });
+      expect(next.map((c) => c.id)).toEqual([first.id]);
       expect(found[1]?.toJSON().metrics).toMatchObject({
         audience: 2,
         sent: 2,

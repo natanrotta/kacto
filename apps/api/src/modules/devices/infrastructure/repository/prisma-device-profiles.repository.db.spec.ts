@@ -1,3 +1,9 @@
+import { mockLoggerProvider } from "@test/mocks";
+import { PgBossJobQueue } from "@core/provider/queue";
+import {
+  DEVICE_PROFILE_QUEUE,
+  JobDeviceProfileQueue,
+} from "@modules/devices/infrastructure/provider/job-device-profile-queue.provider";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   noTestDatabase,
@@ -12,6 +18,7 @@ describe.skipIf(noTestDatabase)(
   "PrismaDeviceProfilesRepository (Postgres)",
   () => {
     const sut = new PrismaDeviceProfilesRepository();
+    const enqueue = async () => {};
     let device: SeededDevice;
     let official: SeededOfficialDevice;
 
@@ -33,14 +40,108 @@ describe.skipIf(noTestDatabase)(
       await Promise.all([device.remove(), official.remove()]);
     });
 
+    it("commits the revision and its job together, including an interruption after enqueue", async () => {
+      const { accountId, deviceId } = device;
+      const producer = new PgBossJobQueue(mockLoggerProvider());
+      const jobs = new JobDeviceProfileQueue(producer);
+      const at = new Date();
+      const key = deviceId + ":" + at.getTime();
+      const queued = () => prisma.$queryRaw<
+        { requestedAt: string; replaceAvatarBefore: string }[]
+      >`
+        SELECT data->>'requestedAt' AS "requestedAt",
+               data->>'replaceAvatarBefore' AS "replaceAvatarBefore"
+        FROM pgboss.job WHERE name=${DEVICE_PROFILE_QUEUE} AND singleton_key=${key}
+        LIMIT 2`;
+      const dispatch = (revision: Date) =>
+        jobs.refresh(deviceId, at.getTime(), revision.getTime());
+      let accepted = false;
+      try {
+        await expect(
+          sut.request(accountId, deviceId, at, async (revision) => {
+            await dispatch(revision);
+            accepted = true;
+            throw new Error("interrupted");
+          }),
+        ).rejects.toThrow();
+        expect(accepted).toBe(true);
+        expect((await row(deviceId)).profile_requested_at).toBeNull();
+        expect(await queued()).toEqual([]);
+        expect(await sut.request(accountId, deviceId, at, dispatch)).toEqual(
+          at,
+        );
+        expect((await row(deviceId)).profile_requested_at).toEqual(at);
+        expect(await queued()).toEqual([
+          {
+            requestedAt: String(at.getTime()),
+            replaceAvatarBefore: String(at.getTime()),
+          },
+        ]);
+        await producer.stop();
+        await expect(
+          sut.request(accountId, deviceId, at, dispatch),
+        ).rejects.toThrow();
+        expect((await row(deviceId)).profile_requested_at).toEqual(at);
+      } finally {
+        await producer.stop();
+        await prisma.$executeRaw`DELETE FROM pgboss.job WHERE name=${DEVICE_PROFILE_QUEUE} AND singleton_key=${key}`;
+      }
+    }, 30000);
+
+    it("atomically replaces local photos and protects a manual upload from a late refresh", async () => {
+      const { accountId, deviceId } = device;
+      const now = new Date();
+      const localPhoto = {
+        data: Buffer.from("provider"),
+        mimeType: "image/jpeg",
+      };
+      const profile = {
+        name: null,
+        about: null,
+        handle: null,
+        avatarKey: "db/first",
+        localPhoto,
+      };
+      await sut.saveInternal(deviceId, profile, now);
+      expect(
+        await sut.readLocalAvatar(accountId, deviceId, "db/first"),
+      ).toEqual(localPhoto);
+      expect(
+        await sut.readLocalAvatar(official.accountId, deviceId, "db/first"),
+      ).toBeNull();
+      const manual = { data: Buffer.from("manual"), mimeType: "image/png" };
+      await sut.saveUploadedAvatar(accountId, deviceId, "db/mine", now, manual);
+      expect(await sut.saveInternal(deviceId, profile, now)).toBe(false);
+      expect(await sut.readLocalAvatar(accountId, deviceId, "db/mine")).toEqual(
+        manual,
+      );
+      expect(
+        await sut.readLocalAvatar(accountId, deviceId, "db/first"),
+      ).toBeNull();
+      await sut.saveUploadedAvatar(accountId, deviceId, "avatars/cloud", now);
+      expect(
+        await prisma.device_avatar.count({ where: { device_id: deviceId } }),
+      ).toBe(0);
+    });
+
     it("scopes the request and the photo by account (R1)", async () => {
       expect(
-        await sut.request(official.accountId, device.deviceId, new Date()),
-      ).toBe(false);
+        await sut.request(
+          official.accountId,
+          device.deviceId,
+          new Date(),
+          enqueue,
+        ),
+      ).toBeNull();
       expect((await row(device.deviceId)).profile_requested_at).toBeNull();
       expect(
-        await sut.request(device.accountId, device.deviceId, new Date()),
-      ).toBe(true);
+        await sut.request(
+          device.accountId,
+          device.deviceId,
+          new Date(),
+          enqueue,
+        ),
+      ).toBeInstanceOf(Date);
 
       await prisma.device.update({
         where: { id: device.deviceId },
@@ -55,7 +156,12 @@ describe.skipIf(noTestDatabase)(
     });
 
     it("saves the profile and the handle of each type, and ends the refresh", async () => {
-      await sut.request(device.accountId, device.deviceId, new Date());
+      const revision = await sut.request(
+        device.accountId,
+        device.deviceId,
+        new Date(),
+        enqueue,
+      );
       const now = new Date();
       expect(
         await sut.saveInternal(
@@ -67,6 +173,7 @@ describe.skipIf(noTestDatabase)(
             avatarKey: "avatars/a/d/device/v2",
           },
           now,
+          revision,
         ),
       ).toBe(true);
       expect(await row(device.deviceId)).toMatchObject({
@@ -112,7 +219,40 @@ describe.skipIf(noTestDatabase)(
       expect(await sut.saveInternal("gone", null, now)).toBe(false);
     });
 
-    it("stores an uploaded photo, scoped by account, that no refresh replaces", async () => {
+    it("only replaces the upload that preceded the click and clears its manual flag", async () => {
+      const { accountId, deviceId } = device;
+      const first = new Date(1000);
+      const second = new Date(3000);
+      const photo = { mimeType: "image/png", data: Buffer.from("photo") };
+      await sut.saveUploadedAvatar(accountId, deviceId, "db/old", first, photo);
+      const profile = {
+        name: null,
+        about: null,
+        handle: null,
+        avatarKey: "db/channel",
+        localPhoto: photo,
+        replaceUploadedAt: first,
+      };
+      expect(await sut.saveInternal(deviceId, profile, new Date())).toBe(true);
+      expect(await row(deviceId)).toMatchObject({
+        avatar_key: "db/channel",
+        avatar_uploaded_at: null,
+      });
+      await sut.saveUploadedAvatar(
+        accountId,
+        deviceId,
+        "db/new",
+        second,
+        photo,
+      );
+      expect(await sut.saveInternal(deviceId, profile, new Date())).toBe(false);
+      expect(await row(deviceId)).toMatchObject({
+        avatar_key: "db/new",
+        avatar_uploaded_at: second,
+      });
+    });
+
+    it("stores an uploaded photo, scoped by account, that pairing preserves", async () => {
       const now = new Date();
       expect(
         await sut.saveUploadedAvatar(
@@ -154,14 +294,33 @@ describe.skipIf(noTestDatabase)(
       });
     });
 
+    it("keeps the later request through stale completions, failures and same-ms clicks", async () => {
+      const { accountId, deviceId } = device;
+      const at = new Date();
+      const first = await sut.request(accountId, deviceId, at, enqueue);
+      const second = await sut.request(accountId, deviceId, at, enqueue);
+      expect(second!.getTime()).toBeGreaterThan(first!.getTime());
+      await sut.endInternal(deviceId, at, first);
+      expect(await sut.saveInternal(deviceId, null, at, first)).toBe(false);
+      expect(await sut.saveInternal(deviceId, null, at, null)).toBe(false);
+      expect((await row(deviceId)).profile_requested_at).toEqual(second);
+      expect(await sut.saveInternal(deviceId, null, at, second)).toBe(true);
+      expect(await sut.saveInternal(deviceId, null, at, second)).toBe(false);
+    });
+
     it("a failure ends the refresh and keeps the profile", async () => {
       await prisma.device.update({
         where: { id: device.deviceId },
         data: { profile_name: "Loja" },
       });
-      await sut.request(device.accountId, device.deviceId, new Date());
+      const revision = await sut.request(
+        device.accountId,
+        device.deviceId,
+        new Date(),
+        enqueue,
+      );
       const failedAt = new Date();
-      await sut.endInternal(device.deviceId, failedAt);
+      await sut.endInternal(device.deviceId, failedAt, revision);
       expect(await row(device.deviceId)).toMatchObject({
         profile_name: "Loja",
         profile_requested_at: null,

@@ -1,5 +1,6 @@
+import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
-import type { AssigneeFilter, InboxPageDTO } from "@pingo/shared-types";
+import type { InboxPageDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListChatPreviewsDTO } from "@modules/conversations/application/dto/conversation.dto";
 import { accountDevices } from "@modules/conversations/application/service/account-devices";
@@ -30,13 +31,30 @@ export class ListInboxUseCase {
       to,
       chatIds,
       cursor,
+      allowLegacyCursor,
       limit,
       assignee,
-    }: ListChatPreviewsDTO & {
-      /** Only the chats of the user, of one agent, or with nobody. */
-      assignee?: AssigneeFilter | undefined;
-    },
+      reply,
+      window,
+    }: ListChatPreviewsDTO & { allowLegacyCursor?: boolean },
   ): Promise<InboxPageDTO> {
+    const position = scopedCursor(
+      cursorScope(
+        "inbox",
+        accountId,
+        deviceIds?.slice().sort(),
+        types?.slice().sort(),
+        tab,
+        search,
+        from,
+        to,
+        chatIds?.slice().sort(),
+        assignee,
+        reply,
+        window,
+      ),
+      allowLegacyCursor,
+    );
     const { chats, next } = await this.conversations.listInbox(accountId, {
       deviceIds: await accountDevices(
         this.devicesRepository,
@@ -50,12 +68,17 @@ export class ListInboxUseCase {
       to,
       chatIds,
       assignee,
-      after: cursor === undefined ? undefined : decodeCursor(cursor),
+      reply,
+      window,
+      after:
+        cursor === undefined
+          ? undefined
+          : decodeCursor(position.decode(cursor)),
       limit,
     });
     return {
       chats: chats.map((preview) => preview.toJSON()),
-      nextCursor: next ? encodeCursor(next) : null,
+      nextCursor: next ? position.encode(encodeCursor(next)) : null,
       serverTime: new Date().toISOString(),
     };
   }

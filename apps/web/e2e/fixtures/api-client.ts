@@ -11,18 +11,19 @@
  * CSRF/auth plumbing.
  *
  * Auth strategy:
- *   1. Try loading a cached session from `e2e/.auth/api-session.json`. If the
+ *   1. Try the private session cache (persisted under e2e/.auth with --keep). If the
  *      JWT's `exp` claim is in the future AND the token is still live, reuse it.
  *      (Avoids hammering the auth-rate-limited /sign-in endpoint.)
- *   2. Otherwise POST /auth/sign-in → session JWT + csrfToken (the server also
+ *   2. Otherwise POST /auth/sign-in → mail code → /auth/sign-in/verify → session JWT + csrfToken (the server also
  *      sets the httpOnly access cookie). Single-user: no account selection step.
- *   3. Persist `{ token, csrfToken }` to disk so subsequent runs reuse it.
+ *   3. Cache `{ token, csrfToken }` for the remaining Playwright workers.
  *   4. Every unsafe call sends both halves of the CSRF double-submit cookie
  *      guard (Cookie: pingo_csrf=<x> + X-CSRF-Token: <x>).
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { dirname, join } from "node:path";
 import { CSRF_TOKEN_COOKIE, DEMO_USER } from "./constants";
 
 // Defaults to the isolated E2E API from `yarn e2e` (root) on :3334.
@@ -101,7 +102,89 @@ async function isTokenLive(token: string): Promise<boolean> {
 
 function saveSessionToDisk(session: SessionState): void {
   mkdirSync(dirname(SESSION_CACHE_PATH), { recursive: true });
-  writeFileSync(SESSION_CACHE_PATH, JSON.stringify(session, null, 2));
+  writeFileSync(SESSION_CACHE_PATH, JSON.stringify(session), { mode: 0o600 });
+}
+
+/** The API writes synchronously before acknowledging the login challenge. */
+function localInbox(): string {
+  const dir = process.env.E2E_MAIL_DIR;
+  if (!dir || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(API_BASE_URL).hostname)) {
+    throw new Error("Use the isolated Playwright runner to receive the login code");
+  }
+  return dir;
+}
+
+export function readLoginCode(email: string = DEMO_USER.email): string {
+  if (!/^(?:demo|e2e\+[a-z0-9-]+)@example\.com$/.test(email)) {
+    throw new Error("Expected a test mailbox address");
+  }
+  const path = join(localInbox(), email);
+  const code = readFileSync(path, "utf8");
+  unlinkSync(path);
+  if (!/^[0-9]{6}$/.test(code)) throw new Error("Unexpected login email");
+  return code;
+}
+
+/** The startup session already used the seed account's challenge. Give the UI
+ * login a new account so the real one-minute cooldown still applies. */
+export async function createLoginUser() {
+  return (await createVerifiedUser()).user;
+}
+
+async function createVerifiedUser() {
+  localInbox();
+  const user = { email: `e2e+login-${randomUUID()}@example.com`, password: DEMO_USER.password };
+  const response = await fetch(`${API_BASE_URL}/auth/sign-up`, {
+    method: "POST",
+    redirect: "error",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "E2E Login", ...user }),
+  });
+  if (response.status !== 201) throw new Error(`Test registration failed (${response.status})`);
+  const result = (await response.json()) as ApiEnvelope<{ token: string; csrfToken: string }>;
+  if (!result.ok) throw new Error("Missing test registration");
+  const { token, csrfToken } = result.data;
+  const headers = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+    Cookie: `${CSRF_TOKEN_COOKIE}=${csrfToken}`,
+    "X-CSRF-Token": csrfToken,
+  };
+  for (const step of ["send", "verify"]) {
+    const check = await fetch(`${API_BASE_URL}/auth/email-verification/${step}`, {
+      method: "POST",
+      redirect: "error",
+      headers,
+      body: JSON.stringify(step === "send" ? {} : { pin: readLoginCode(user.email) }),
+    });
+    if (!check.ok) throw new Error(`Test verification ${step} failed (${check.status})`);
+    if (step === "verify") {
+      const verified = (await check.json()) as ApiEnvelope<SessionState>;
+      if (!verified.ok) throw new Error("Missing verified test session");
+      return { user, session: verified.data };
+    }
+    await check.body?.cancel();
+  }
+  throw new Error("Missing verification step");
+}
+
+/** A second operator of the seeded account, with their own real session.
+ * The isolated API delivers the test invitation to its private mailbox. */
+export async function createPipelineOperator() {
+  const { user, session } = await createVerifiedUser();
+  await apiClient.post("/team/invitations", {
+    email: user.email,
+    role: "USER",
+    features: ["PIPELINE"],
+  });
+  const path = join(localInbox(), user.email + ".invite");
+  const token = readFileSync(path, "utf8");
+  unlinkSync(path);
+  const { accountId } = await request<{ accountId: string }>(
+    "POST", "/team/accept", { token }, session,
+  );
+  await request("POST", "/auth/select-account", { accountId }, session);
+  return session;
 }
 
 async function signIn(): Promise<SessionState> {
@@ -129,7 +212,17 @@ async function signIn(): Promise<SessionState> {
         `Run: cd apps/api && yarn seed`
     );
   }
-  const envelope = (await signInRes.json()) as ApiEnvelope<SignInData>;
+  const challenge = (await signInRes.json()) as ApiEnvelope<{ challengeId: string }>;
+  if (!challenge.ok || !challenge.data.challengeId || signInRes.status !== 202) {
+    throw new Error("Expected a login challenge for the seed user");
+  }
+  const verified = await fetch(`${API_BASE_URL}/auth/sign-in/verify`, {
+    method: "POST",
+    redirect: "error",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challengeId: challenge.data.challengeId, code: readLoginCode() }),
+  });
+  const envelope = (await verified.json()) as ApiEnvelope<SignInData>;
   if (!envelope.ok) {
     throw new Error(`[e2e/api-client] sign-in error: ${envelope.error.message}`);
   }
@@ -139,8 +232,13 @@ async function signIn(): Promise<SessionState> {
   return cachedSession;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const session = await signIn();
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  operator?: SessionState,
+): Promise<T> {
+  const session = operator ?? (await signIn());
   const isUnsafe = method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -227,4 +325,17 @@ export interface ApiTokenApiResource {
 export const apiTokenApi = {
   list: () => apiClient.get<ApiTokenApiResource[]>("/account/api-tokens"),
   revoke: (id: string) => apiClient.delete<void>(`/account/api-tokens/${id}`),
+};
+
+export const agentApi = {
+  create: (name: string) =>
+    apiClient.post<{ agent: { id: string; name: string } }>("/ai/agents", { name, color: 1 }),
+  delete: (id: string) => apiClient.delete<void>(`/ai/agents/${id}`),
+};
+
+/** Cleanup only. Exercise the file operations through Settings. */
+export const knowledgeFileApi = {
+  list: () =>
+    apiClient.get<{ data: { id: string; name: string }[] }>("/knowledge-files"),
+  delete: (id: string) => apiClient.delete(`/knowledge-files/${id}`),
 };

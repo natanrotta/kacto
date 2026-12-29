@@ -1,3 +1,5 @@
+import { pageHeaders, cursorPage } from "@/core/http/page";
+import type { ContactEmailDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
   EmailCampaignCommand,
@@ -24,7 +26,10 @@ export class HttpEmailCampaignRepository implements EmailCampaignRepository {
     return httpClient.get<never, EmailQuota>(`${BASE}/quota`, { signal });
   }
 
-  list(status?: EmailCampaignStatus, signal?: AbortSignal): Promise<EmailCampaign[]> {
+  list(
+    status?: EmailCampaignStatus,
+    signal?: AbortSignal,
+  ): Promise<EmailCampaign[]> {
     return httpClient.get<never, EmailCampaign[]>(CAMPAIGNS, {
       params: status ? { status } : undefined,
       signal,
@@ -56,9 +61,22 @@ export class HttpEmailCampaignRepository implements EmailCampaignRepository {
     query: EmailRecipientQuery,
     signal?: AbortSignal,
   ): Promise<EmailRecipientPage> {
-    return httpClient.get<never, EmailRecipientPage>(
-      `${CAMPAIGNS}/${id}/recipients`,
-      { params: query, signal },
+    return httpClient
+      .get<never, EmailRecipientPage>(`${CAMPAIGNS}/${id}/recipients`, {
+        params: query,
+        signal,
+        headers: pageHeaders,
+      })
+      .then(cursorPage<EmailRecipientPage>("recipients"));
+  }
+
+  listByContact(
+    contactId: string,
+    signal?: AbortSignal,
+  ): Promise<ContactEmailDTO[]> {
+    return httpClient.get<never, ContactEmailDTO[]>(
+      `/email-marketing/contacts/${contactId}/emails`,
+      { signal },
     );
   }
 
@@ -70,7 +88,9 @@ export class HttpEmailCampaignRepository implements EmailCampaignRepository {
   }
 
   run(id: string, command: EmailCampaignCommand): Promise<EmailCampaign> {
-    return httpClient.post<never, EmailCampaign>(`${CAMPAIGNS}/${id}/${command}`);
+    return httpClient.post<never, EmailCampaign>(
+      `${CAMPAIGNS}/${id}/${command}`,
+    );
   }
 
   preview(

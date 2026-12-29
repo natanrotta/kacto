@@ -1,24 +1,42 @@
+import { bulkRoutes } from "@modules/bulk/infrastructure/route/bulk.routes";
 import { actionPermissions } from "./action-permissions";
 import { channelPermissions } from "./channel-permissions";
-import { platformRoutes } from "@modules/platform/infrastructure/platform.routes";
+import { platformRoutes } from "@modules/platform/infrastructure/route/platform.routes";
 import { channelAccess } from "../middlewares/channel-access";
-import { teamRoutes } from "@modules/team/infrastructure/team.routes";
-import { activeAccount, requireFeature } from "../middlewares/account-access";
+import { teamRoutes } from "@modules/team/infrastructure/route/team.routes";
+import {
+  activeAccount,
+  requireFeature,
+  requireTagAccess,
+} from "../middlewares/account-access";
 import { Router } from "express";
+import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
-import { accountRoutes } from "@modules/account/infrastructure/route/account.routes";
+import {
+  accountRoutes,
+  brandingRoutes,
+  homeRoutes,
+} from "@modules/account/infrastructure/route/account.routes";
+import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
 import { aiActionsRoutes } from "@modules/ai-actions/infrastructure/route/ai-actions.routes";
 import { oauthRoutes } from "@modules/oauth/infrastructure/route/oauth.routes";
 import { contactImportRoutes } from "@modules/contacts/infrastructure/route/contact-imports.routes";
+import { customFieldTemplateRoutes } from "@modules/custom-fields/infrastructure/route/custom-field-templates.routes";
+import {
+  contactCustomFieldRoutes,
+  dealCustomFieldRoutes,
+} from "@modules/custom-fields/infrastructure/route/record-custom-fields.routes";
 import { contactRoutes } from "@modules/contacts/infrastructure/route/contacts.routes";
 import { tagRoutes } from "@modules/contacts/infrastructure/route/tags.routes";
 import { emailMarketingRoutes } from "@modules/email-marketing/infrastructure/route/email-marketing.routes";
+import { marketplaceRoutes } from "@modules/marketplace/infrastructure/route/marketplace.routes";
 import { deviceRoutes } from "@modules/devices/infrastructure/route/device.routes";
 import { historySyncRoutes } from "@modules/devices/infrastructure/route/history-sync.routes";
 import { conversationRoutes } from "@modules/conversations/infrastructure/route/conversation.routes";
+import { accountWebhookRoutes } from "@modules/webhooks/infrastructure/route/account-webhook.routes";
 import { webhookDeliveryRoutes } from "@modules/webhooks/infrastructure/route/webhook-delivery.routes";
 import { officialRoutes } from "@modules/whatsapp-official/infrastructure/route/official.routes";
 import { instagramRoutes } from "@modules/instagram/infrastructure/route/instagram.routes";
@@ -90,8 +108,17 @@ router.use(
 );
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
-// Account settings (API-token generation) — auth-guarded inside account.routes.
+// Home returns only the modules enabled for the active seat.
+router.use("/account/home", homeRoutes);
+// Every active seat sees its account's brand, independently of API access.
+router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
+router.use(
+  "/account-webhooks",
+  requireFeature("DEVICE_WEBHOOKS", true),
+  accountWebhookRoutes,
+);
+router.use("/knowledge-files", knowledgeRoutes);
 router.use("/ai", requireFeature("AI_ACTIONS"), aiActionsRoutes);
 // The reference of the MCP server, for the "API e MCP" page.
 router.use("/developer", requireFeature("PUBLIC_API"), developerRoutes);
@@ -103,24 +130,42 @@ router.use(
   requireFeature("CONTACT_IMPORTS"),
   contactImportRoutes,
 );
-router.use("/contacts", requireFeature("CONTACTS"), contactRoutes);
 router.use(
-  "/tags",
-  (req, res, next) => {
-    if (req.method === "GET" && req.auth.active?.tagOptions) return next();
-    return requireFeature("TAGS")(req, res, next);
-  },
-  tagRoutes,
+  "/contacts/:id/custom-fields",
+  requireFeature("CONTACTS"),
+  contactCustomFieldRoutes,
 );
+router.use("/contacts", requireFeature("CONTACTS"), contactRoutes);
+// Whoever fills a contact or a deal writes its templates too.
+router.use(
+  "/custom-fields/templates",
+  requireFeature(["CONTACTS", "PIPELINE"]),
+  customFieldTemplateRoutes,
+);
+router.use("/tags", requireTagAccess, tagRoutes);
 router.use(
   "/email-marketing",
   requireFeature("EMAIL_MARKETING"),
   emailMarketingRoutes,
 );
+router.use(
+  "/pipeline/deals/:id/custom-fields",
+  requireFeature("PIPELINE"),
+  dealCustomFieldRoutes,
+);
 router.use("/pipeline", requireFeature("PIPELINE"), pipelineRoutes);
+// Any kind opens it; the use cases check the kind of each model.
+router.use(
+  "/marketplace",
+  requireFeature(
+    Object.values(MARKETPLACE_ACCESS).flatMap(({ features }) => features),
+  ),
+  marketplaceRoutes,
+);
 
 // WhatsApp. Every router guards its own routes with the session. The last four
 // hold paths under both /devices/:id and elsewhere, so they mount at the root.
+router.use("/bulk-operations", bulkRoutes);
 router.use("/events", liveEventsRoutes);
 router.use(
   "/devices",

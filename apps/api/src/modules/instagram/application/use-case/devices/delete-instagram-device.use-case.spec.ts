@@ -72,7 +72,7 @@ describe("DeleteInstagramDeviceUseCase", () => {
 
   it("is deleted even when its files cannot be", async () => {
     const { sut, storage, graph } = setup();
-    storage.deletePrefix.mockRejectedValue(new Error("s3 down"));
+    storage.deletePrefix.mockRejectedValue(new Error("R2 down"));
     await expect(
       sut.execute("account-1", "user-1", "device-1"),
     ).resolves.toBeUndefined();

@@ -1,3 +1,6 @@
+import { campaignOptionsQuery } from "../../application/dto/campaign-options.dto";
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import express, { Router } from "express";
 import { container } from "tsyringe";
 import {
@@ -13,6 +16,7 @@ import {
   CreateEmailCampaignDTOSchema,
   ListEmailCampaignsQuerySchema,
   ListEmailRecipientsQuerySchema,
+  DashboardRecipientPageSchema,
   PreviewEmailAudienceDTOSchema,
   ScheduleEmailCampaignDTOSchema,
   UpdateEmailCampaignDTOSchema,
@@ -90,6 +94,7 @@ emailMarketingRoutes.delete(
 
 emailMarketingRoutes.get(
   "/templates",
+  validateRequest({ query: PickerPageQuerySchema }),
   asyncHandler(templates.list.bind(templates)),
 );
 emailMarketingRoutes.post(
@@ -128,6 +133,11 @@ emailMarketingRoutes.get(
   "/quota",
   asyncHandler(campaigns.quota.bind(campaigns)),
 );
+emailMarketingRoutes.post(
+  "/campaigns/options",
+  validateRequest({ body: campaignOptionsQuery }),
+  asyncHandler(campaigns.campaignOptions.bind(campaigns)),
+);
 emailMarketingRoutes.get(
   "/campaigns",
   validateRequest({ query: ListEmailCampaignsQuerySchema }),
@@ -162,10 +172,13 @@ emailMarketingRoutes.patch(
 );
 emailMarketingRoutes.get(
   "/campaigns/:id/recipients",
-  validateRequest({
-    params: UuidParamSchema,
-    query: ListEmailRecipientsQuerySchema,
-  }),
+  validatePageRequest(
+    {
+      params: UuidParamSchema,
+      query: DashboardRecipientPageSchema,
+    },
+    { query: ListEmailRecipientsQuerySchema },
+  ),
   asyncHandler(campaigns.recipients.bind(campaigns)),
 );
 emailMarketingRoutes.post(
@@ -175,6 +188,11 @@ emailMarketingRoutes.post(
     body: ScheduleEmailCampaignDTOSchema,
   }),
   asyncHandler(campaigns.schedule.bind(campaigns)),
+);
+emailMarketingRoutes.get(
+  "/contacts/:id/emails",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(campaigns.contactEmails.bind(campaigns)),
 );
 for (const action of [
   "start",

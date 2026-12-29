@@ -1,3 +1,4 @@
+import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import { mockLoggerProvider } from "@test/mocks/providers.mock";
 import { emailProviderUnavailable } from "@modules/email-marketing/application/service/email-errors";
 import { FakeEmailCampaignProvider } from "@modules/email-marketing/test/fake-email-campaign-provider";
@@ -7,7 +8,9 @@ import { DisconnectEmailConnectionUseCase } from "./disconnect-email-connection.
 
 const copy = {
   subject: "Oi",
+  format: "HTML" as const,
   html: "<p>Oi</p>",
+  text: null,
 };
 
 describe("DisconnectEmailConnectionUseCase", () => {
@@ -22,8 +25,8 @@ describe("DisconnectEmailConnectionUseCase", () => {
       mockLoggerProvider(),
     );
 
-    await sut.execute("a");
-    await sut.execute("a");
+    await sut.execute("a", userOrigin("u"));
+    await sut.execute("a", userOrigin("u"));
     expect([...connections.rows.keys()]).toEqual(["b"]);
   });
 
@@ -33,6 +36,8 @@ describe("DisconnectEmailConnectionUseCase", () => {
     const campaigns = new InMemoryEmailCampaignsRepository();
     const base = {
       templateId: "t",
+      fromName: null,
+      replyTo: null,
       copy,
       startedAt: null,
       recipients: [],
@@ -68,7 +73,7 @@ describe("DisconnectEmailConnectionUseCase", () => {
       campaigns,
       new FakeEmailCampaignProvider(),
       mockLoggerProvider(),
-    ).execute("a");
+    ).execute("a", userOrigin("u"));
 
     const row = (id: string) => campaigns.campaigns.get(id);
     expect(row(sending.id)).toMatchObject({
@@ -96,7 +101,7 @@ describe("DisconnectEmailConnectionUseCase", () => {
       provider,
       logger,
     );
-    await sut.execute("a");
+    await sut.execute("a", userOrigin("u"));
     expect(provider.webhooks.size).toBe(0);
 
     connections.seed({ accountId: "a", webhookId: "wh_gone" });
@@ -104,7 +109,7 @@ describe("DisconnectEmailConnectionUseCase", () => {
       "ms_stored_key_9f3a",
       emailProviderUnavailable(),
     );
-    await sut.execute("a");
+    await sut.execute("a", userOrigin("u"));
     expect(connections.rows.has("a")).toBe(false);
     // Said by its id, never with the key.
     expect(logger.warn).toHaveBeenCalledWith(

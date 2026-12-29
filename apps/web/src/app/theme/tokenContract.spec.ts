@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { defaultConfig } from "@chakra-ui/react";
-import { TAG_COLORS } from "@pingo/shared-types";
+import { ACCOUNT_THEMES, TAG_COLORS } from "@pingo/shared-types";
 import * as pingoTheme from "@pingo/theme";
 import { colors, semanticTokens } from "@pingo/theme";
-import { system } from "@/app/theme";
+import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the design system at the seam where a new design gets applied: the
@@ -430,6 +430,30 @@ function ratioOf(text: string, surfaces: string[], mode: Mode): number {
 }
 
 describe("design token contract", () => {
+  it.each(ACCOUNT_THEMES)(
+    "keeps %s account colors legible in both modes",
+    (theme) => {
+      const { solid, ink, tint } = pingoTheme.accountAccents[theme];
+      const light: Rgb = [255, 255, 255];
+      const dark = over(literalOf("bg.shell", "_dark"), light);
+      expect(contrast(light, over(solid, light))).toBeGreaterThanOrEqual(AA);
+      expect(contrast(light, over(ink, light))).toBeGreaterThanOrEqual(AA);
+      expect(contrast(dark, over(tint, dark))).toBeGreaterThanOrEqual(AA);
+    },
+  );
+
+  it("overrides only variables defined in the design system", () => {
+    const variables = new Set(
+      system.tokens.allTokens.map((token) => token.extensions.cssVar?.var),
+    );
+    for (const mode of ["light", "dark"] as const) {
+      const overrides = pingoTheme.accountThemeVariables("ocean", mode);
+      for (const key of Object.keys(overrides))
+        expect(variables.has(key), key).toBe(true);
+      expect(pingoTheme.accountThemeVariables("default", mode)).toEqual({});
+    }
+  });
+
   it.each(["_light", "_dark"] as const)(
     "keeps UI text at WCAG AA (%s)",
     (mode) => {

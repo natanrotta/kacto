@@ -3,8 +3,10 @@
  * once in `@pingo/shared-types`.
  */
 import type {
+  HistoryEventKind,
+  AccountHistoryDTO,
   BulkContactsRequestDTO,
-  BulkContactsResultDTO,
+  BulkOperationDTO,
   ContactDTO,
   ContactPageDTO,
   CreateContactRequestDTO,
@@ -24,12 +26,15 @@ export type {
 } from "@pingo/shared-types";
 
 export type Contact = ContactDTO;
+/** What happened to a contact, and what it is filtered by. */
+export type ContactHistory = AccountHistoryDTO;
+export type ContactHistoryKind = HistoryEventKind;
 export type ContactPage = ContactPageDTO;
 export type ContactListQuery = ListContactsRequestDTO;
 export type CreateContactInput = CreateContactRequestDTO;
 export type UpdateContactInput = UpdateContactRequestDTO;
 export type BulkContactsInput = BulkContactsRequestDTO;
-export type BulkContactsResult = BulkContactsResultDTO;
+export type BulkContactsResult = BulkOperationDTO;
 
 export type Tag = TagDTO;
 /** A tag and how many contacts have it. */
@@ -41,6 +46,7 @@ export type UpdateTagInput = UpdateTagRequestDTO;
 export type ContactFilter = Required<
   Pick<ContactListQuery, "search" | "tagIds" | "tagMatch" | "email">
 > & {
+  fields?: ContactListQuery["fields"];
   createdFrom: string | null;
   createdTo: string | null;
   campaigns: ContactCampaignFilter;

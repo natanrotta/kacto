@@ -10,13 +10,15 @@ describe("DescribeAgentsUseCase", () => {
     key: "sdr-bot",
     name: "SDR Bot",
     policy: { send_campaign: "blocked" },
+    hears: { "deal.assigned": true },
     responseWebhookUrl: "https://bot.example.com/hook",
+    instructions: "Never quote a price.",
   });
   agents.seed({ accountId: "b", key: "other" });
   const sut = new DescribeAgentsUseCase(agents);
 
   it("lists the account's agents with the mode and the tools of every action", async () => {
-    const [agent, ...rest] = await sut.execute("a");
+    const [agent, ...rest] = (await sut.execute("a")).items;
 
     expect(rest).toHaveLength(0);
     expect(agent).toMatchObject({
@@ -24,7 +26,14 @@ describe("DescribeAgentsUseCase", () => {
       name: "SDR Bot",
       active: true,
       hasResponseWebhook: true,
+      hears: expect.arrayContaining([
+        "action.decided",
+        "deal.assigned",
+        "scheduled_message.failed",
+        "scheduled_message.canceled",
+      ]),
     });
+    expect(agent?.hears).toHaveLength(4);
     expect(agent?.actions).toHaveLength(AI_ACTION_KINDS.length);
     expect(
       agent?.actions.find(({ action }) => action === "send_campaign"),
@@ -35,6 +44,8 @@ describe("DescribeAgentsUseCase", () => {
       tools: ["email_campaigns_start", "email_campaigns_schedule"],
     });
     expect(JSON.stringify(agent)).not.toContain("bot.example.com");
+    // Any agent reads this one: how it should work is its own.
+    expect(JSON.stringify(agent)).not.toContain("Never quote a price.");
   });
 
   it("finds one by its key, only in the account", async () => {

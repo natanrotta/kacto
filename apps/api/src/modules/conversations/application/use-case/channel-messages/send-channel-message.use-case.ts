@@ -33,7 +33,7 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 import type { IStorageProvider } from "@shared/provider/storage-provider.interface";
 
 const HOUR_SECONDS = 60 * 60;
-/** What S3 signs at most. */
+/** What R2 signs at most. */
 const MAX_LINK_SECONDS = 7 * 24 * HOUR_SECONDS;
 
 /** A file as a request names it: a URL, or the id of an upload. */

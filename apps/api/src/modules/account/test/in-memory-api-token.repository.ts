@@ -1,3 +1,5 @@
+import { newest } from "@test/created-window";
+import type { CreatedWindow } from "@shared/util/created-page";
 import { randomUUID } from "node:crypto";
 import { ApiToken } from "@modules/account/domain/entity/api-token.entity";
 import type {
@@ -21,11 +23,16 @@ export class InMemoryApiTokenRepository implements IApiTokenRepository {
     return [...this.tokens.values()].filter((token) => !token.revoked);
   }
 
-  async list(accountId: string): Promise<ApiToken[]> {
-    return this.active()
-      .filter((token) => token.data.accountId === accountId)
-      .map((token) => token.entity)
-      .reverse();
+  async list(
+    accountId: string,
+    page: CreatedWindow = { take: 21 },
+  ): Promise<ApiToken[]> {
+    return newest(
+      this.active()
+        .filter((t) => t.data.accountId === accountId)
+        .map((t) => t.entity),
+      page,
+    );
   }
 
   async create(data: CreateApiTokenData): Promise<ApiToken> {

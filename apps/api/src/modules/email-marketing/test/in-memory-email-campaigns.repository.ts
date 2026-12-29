@@ -1,9 +1,18 @@
+import { RECOVERY_BATCH } from "@shared/util/recovery";
+import type {
+  AudienceContact,
+  IEmailAudience,
+} from "@modules/email-marketing/domain/provider/email-audience.interface";
 import { randomUUID } from "node:crypto";
 import type {
+  ContactEmailDTO,
+  EmailRecipientEventDTO,
+  EmailRecipientEventType,
   EmailCampaignPauseReason,
   EmailCampaignStatus,
   EmailRecipientStatus,
 } from "@pingo/shared-types";
+import { EMAIL_RECIPIENT_EVENT_TYPES } from "@pingo/shared-types";
 import { emptyCampaignTally } from "@modules/email-marketing/domain/value-object/email-campaign-metrics";
 import {
   EmailCampaign,
@@ -24,7 +33,7 @@ import type {
   SendCandidate,
   SendSettlement,
   SendingCampaign,
-  PendingSends,
+  ScheduledSend,
   UnsubscribeTarget,
 } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
 import type { ConnectionRow } from "./in-memory-email-connections.repository";
@@ -35,6 +44,8 @@ export interface CampaignRow {
   accountId: string;
   name: string;
   templateId: string;
+  fromName: string | null;
+  replyTo: string | null;
   copy: EmailCampaignCopy | null;
   status: EmailCampaignStatus;
   pausedReason: EmailCampaignPauseReason | null;
@@ -119,6 +130,7 @@ export class InMemoryEmailCampaignsRepository
       ...row,
       templateName: template?.name ?? "Template",
       templateDeleted: template?.deleted ?? false,
+      format: row.copy?.format ?? template?.format ?? "HTML",
       counts,
       tally,
     });
@@ -156,6 +168,36 @@ export class InMemoryEmailCampaignsRepository
     }
   }
 
+  async campaignOptions(
+    accountId: string,
+    {
+      ids,
+      search,
+      cursor,
+      limit,
+    }: import("../domain/repository/email-campaigns-repository.interface").CampaignOptionInput,
+  ) {
+    return [...this.campaigns.values()]
+      .filter(
+        (t) =>
+          t.accountId === accountId &&
+          (t.startedAt ||
+            ["SENDING", "PAUSED", "COMPLETED"].includes(t.status)) &&
+          (!ids || ids.includes(t.id)) &&
+          (!search || t.name.toLowerCase().includes(search.toLowerCase())) &&
+          (!cursor ||
+            t.createdAt < new Date(cursor.at) ||
+            (t.createdAt.getTime() === Date.parse(cursor.at) &&
+              t.id < cursor.id)),
+      )
+      .sort(
+        (a, b) =>
+          b.createdAt.getTime() - a.createdAt.getTime() ||
+          b.id.localeCompare(a.id),
+      )
+      .slice(0, ids?.length ?? limit + 1)
+      .map(({ id, name, createdAt }) => ({ id, name, created_at: createdAt }));
+  }
   async list(
     accountId: string,
     filter: { status?: EmailCampaignStatus },
@@ -176,21 +218,32 @@ export class InMemoryEmailCampaignsRepository
     accountId: string,
     { from, to }: { from: Date; to: Date },
     limit: number,
+    after?: { at: Date; id: string },
   ): Promise<EmailCampaign[]> {
     return [...this.campaigns.values()]
       .flatMap((row) =>
         row.accountId === accountId &&
         row.startedAt &&
         row.startedAt >= from &&
-        row.startedAt < to
+        row.startedAt < to &&
+        (!after ||
+          row.startedAt < after.at ||
+          (row.startedAt.getTime() === after.at.getTime() && row.id < after.id))
           ? [{ row, startedAt: row.startedAt }]
           : [],
       )
-      .sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+      .sort(
+        (a, b) =>
+          b.startedAt.getTime() - a.startedAt.getTime() ||
+          (a.row.id < b.row.id ? 1 : -1),
+      )
       .slice(0, limit)
       .map(({ row }) => this.toEntity(row));
   }
 
+  async exists(accountId: string, id: string) {
+    return !!this.of(accountId, id);
+  }
   async findById(accountId: string, id: string): Promise<EmailCampaign | null> {
     const row = this.of(accountId, id);
     return row ? this.toEntity(row) : null;
@@ -206,6 +259,8 @@ export class InMemoryEmailCampaignsRepository
       accountId,
       name: data.name,
       templateId: data.templateId,
+      fromName: data.fromName,
+      replyTo: data.replyTo,
       copy: data.copy,
       status: data.status,
       pausedReason: null,
@@ -231,6 +286,8 @@ export class InMemoryEmailCampaignsRepository
     if (changes.recipients) this.place(row, changes.recipients);
     if (changes.name !== undefined) row.name = changes.name;
     if (changes.templateId !== undefined) row.templateId = changes.templateId;
+    if (changes.fromName !== undefined) row.fromName = changes.fromName;
+    if (changes.replyTo !== undefined) row.replyTo = changes.replyTo;
     if (changes.copy !== undefined) row.copy = changes.copy;
     row.updatedAt = this.tick();
     return this.toEntity(row);
@@ -243,6 +300,7 @@ export class InMemoryEmailCampaignsRepository
   ): Promise<boolean> {
     const row = this.of(accountId, id);
     if (!row || !t.from.includes(row.status)) return false;
+    if (t.templateId && row.templateId !== t.templateId) return false;
     row.status = t.to;
     if (t.copy !== undefined) row.copy = t.copy;
     if (t.scheduledAt !== undefined) row.scheduledAt = t.scheduledAt;
@@ -264,17 +322,94 @@ export class InMemoryEmailCampaignsRepository
           r.accountId === accountId &&
           r.campaignId === campaignId &&
           (!query.status || r.status === query.status) &&
-          (query.engaged !== "opened" || r.openedAt !== null) &&
-          (query.engaged !== "clicked" || r.clickedAt !== null) &&
+          (!query.event || this.eventOf(r, query.event) !== null) &&
           (!query.search || this.matches(r, query.search)) &&
           (!query.after || r.id > query.after),
       )
       .sort((a, b) => a.id.localeCompare(b.id));
     const page = rows.slice(0, query.limit);
     return {
-      recipients: page.map((r) => new EmailRecipient(r)),
+      recipients: page.map(
+        (r) =>
+          new EmailRecipient({
+            ...r,
+            event: query.event ? this.eventOf(r, query.event) : null,
+          }),
+      ),
       next: rows.length > query.limit ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /** One of each kind: how many times is the database's. */
+  private eventOf(
+    row: RecipientRow,
+    type: EmailRecipientEventType,
+  ): EmailRecipientEventDTO | null {
+    const at = {
+      SENT: row.sentAt,
+      DELIVERED: row.deliveredAt,
+      OPENED: row.openedAt,
+      CLICKED: row.clickedAt,
+      BOUNCED: row.status === "BOUNCED" ? row.updatedAt : null,
+      COMPLAINED: row.status === "COMPLAINED" ? row.updatedAt : null,
+      UNSUBSCRIBED: row.unsubscribedAt,
+    }[type]?.toISOString();
+    return at ? { type, count: 1, firstAt: at, lastAt: at } : null;
+  }
+
+  async recipientContactIds(
+    accountId: string,
+    campaignId: string,
+    limit: number,
+    after?: string,
+  ): Promise<string[]> {
+    return [...this.recipients.values()]
+      .flatMap((r) =>
+        r.accountId === accountId &&
+        r.campaignId === campaignId &&
+        r.status === "QUEUED" &&
+        (!after || r.contactId > after)
+          ? [r.contactId]
+          : [],
+      )
+      .sort()
+      .slice(0, limit);
+  }
+
+  async listByContact(
+    accountId: string,
+    contactId: string,
+    limit: number,
+  ): Promise<ContactEmailDTO[]> {
+    return [...this.recipients.values()]
+      .flatMap((row) => {
+        const campaign = this.campaigns.get(row.campaignId);
+        if (
+          row.accountId !== accountId ||
+          row.contactId !== contactId ||
+          !row.sentAt ||
+          !campaign
+        ) {
+          return [];
+        }
+        return [{ row, campaign, sentAt: row.sentAt }];
+      })
+      .sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
+      .slice(0, limit)
+      .map(({ row, campaign, sentAt }) => ({
+        id: row.id,
+        campaignId: row.campaignId,
+        campaignName: campaign.name,
+        subject: campaign.copy?.subject ?? null,
+        email: row.email,
+        status: row.status,
+        error: row.error,
+        sentAt: sentAt.toISOString(),
+        events: EMAIL_RECIPIENT_EVENT_TYPES.flatMap(
+          (type) => this.eventOf(row, type) ?? [],
+        ),
+        links: [],
+      }));
   }
 
   private matches(recipient: RecipientRow, search: string): boolean {
@@ -367,21 +502,27 @@ export class InMemoryEmailCampaignsRepository
     return until[0] ?? null;
   }
 
-  async pendingInternal(): Promise<PendingSends> {
-    const rows = [...this.campaigns.values()];
-    return {
-      accountIds: [
-        ...new Set(
-          rows.filter((r) => r.status === "SENDING").map((r) => r.accountId),
-        ),
-      ],
-      scheduled: rows
-        .filter((r) => r.status === "SCHEDULED" && r.scheduledAt)
-        .map((r) => ({
-          campaignId: r.id,
-          scheduledAt: r.scheduledAt as Date,
-        })),
-    };
+  async sendingAccountsInternal(after?: string): Promise<string[]> {
+    const sending = [...this.campaigns.values()].filter(
+      (r) => r.status === "SENDING" && (!after || r.accountId > after),
+    );
+    return [...new Set(sending.map((r) => r.accountId))]
+      .sort()
+      .slice(0, RECOVERY_BATCH);
+  }
+
+  async scheduledInternal(after?: string): Promise<ScheduledSend[]> {
+    return [...this.campaigns.values()]
+      .filter(
+        (r) =>
+          r.status === "SCHEDULED" && r.scheduledAt && (!after || r.id > after),
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH)
+      .map((r) => ({
+        campaignId: r.id,
+        scheduledAt: r.scheduledAt as Date,
+      }));
   }
 
   async withAccountLeaseInternal<T>(
@@ -414,10 +555,14 @@ export class InMemoryEmailCampaignsRepository
 
   async sendingCampaignsInternal(
     accountId: string,
+    campaignIds: string[],
   ): Promise<SendingCampaign[]> {
-    return this.sendingOf(accountId).flatMap((row) =>
-      row.copy ? [{ id: row.id, name: row.name, copy: row.copy }] : [],
-    );
+    const ids = new Set(campaignIds);
+    return this.sendingOf(accountId)
+      .filter(({ id }) => ids.has(id))
+      .flatMap(({ id, name, fromName, replyTo, copy }) =>
+        copy ? [{ id, name, fromName, replyTo, copy }] : [],
+      );
   }
 
   async countSentSinceInternal(
@@ -455,6 +600,32 @@ export class InMemoryEmailCampaignsRepository
   private recipientOf(accountId: string, id: string): RecipientRow | null {
     const row = this.recipients.get(id);
     return row && row.accountId === accountId ? row : null;
+  }
+
+  async admitInternal(
+    accountId: string,
+    recipient: SendCandidate,
+    audience: IEmailAudience,
+  ): Promise<(AudienceContact & { email: string }) | null> {
+    const [contact] = await audience.find(
+      accountId,
+      { contactIds: [recipient.contactId] },
+      1,
+    );
+    if (!contact?.email || contact.emailUnsubscribed) {
+      await this.settleInternal(accountId, recipient.id, {
+        status: "SKIPPED",
+        error: !contact
+          ? "contact_deleted"
+          : !contact.email
+            ? "no_email"
+            : "unsubscribed",
+      });
+      return null;
+    }
+    return (await this.markSendingInternal(accountId, recipient.id))
+      ? { ...contact, email: contact.email }
+      : null;
   }
 
   async markSendingInternal(

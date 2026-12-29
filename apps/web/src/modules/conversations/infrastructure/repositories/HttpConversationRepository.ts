@@ -1,8 +1,10 @@
+import { pageHeaders, cursorPage } from "@/core/http/page";
 import {
   type AssigneeResponseDTO,
   type ChatPreviewDTO,
   ErrorCodes,
   type InboxPageDTO,
+  type InboxAssigneesDTO,
   type InboxQueryDTO,
   type SetAssigneeRequestDTO,
   type StartChatDTO,
@@ -25,9 +27,11 @@ import type {
   MarkChatReadResult,
   QueuedAction,
 } from "@/modules/conversations/domain/entities/Conversation";
+import {
+  INBOX_PAGE_SIZE,
+  MESSAGES_PAGE_SIZE,
+} from "@/modules/conversations/domain/pageSizes";
 
-const MESSAGES_PAGE_SIZE = 20;
-const INBOX_PAGE_SIZE = 50;
 /** The longest search the API takes; what is typed past it does not count. */
 const MAX_SEARCH_LENGTH = 100;
 /** The most chats the API reads by id at once. */
@@ -35,6 +39,9 @@ const MAX_CHAT_IDS = 100;
 
 const queryOf = ({
   tab,
+  assignee,
+  reply,
+  window,
   deviceIds,
   channel,
   search,
@@ -42,6 +49,9 @@ const queryOf = ({
   to,
 }: InboxFilter): InboxQueryDTO => ({
   tab,
+  ...(assignee ? { assignee } : {}),
+  ...(reply ? { reply } : {}),
+  ...(window ? { window } : {}),
   ...(deviceIds.length > 0 ? { deviceIds: [...deviceIds] } : {}),
   ...(channel ? { types: [channel] } : {}),
   ...(search ? { search: search.slice(0, MAX_SEARCH_LENGTH) } : {}),
@@ -61,21 +71,42 @@ const META_PREFIX = {
 
 // The reads are POSTs, so no number or searched text ends up in a URL.
 export class HttpConversationRepository implements ConversationRepository {
+  async listInboxAssignees(
+    signal?: AbortSignal,
+    params?: { kind?: "user" | "agent"; id?: string; cursor?: string },
+  ) {
+    const data = await httpClient.get<
+      never,
+      | InboxAssigneesDTO
+      | (import("@pingo/shared-types").CursorPage<
+          InboxAssigneesDTO["assignees"][number]
+        > & { userId: string })
+    >("/chats/assignees", { signal, params, headers: pageHeaders });
+    if ("assignees" in data) return data;
+    return {
+      userId: data.userId,
+      assignees: data.items,
+      nextCursor: data.meta.nextCursor,
+    };
+  }
+
   async listInbox(
     filter: InboxFilter,
     cursor: string | null,
     signal?: AbortSignal,
     limit = INBOX_PAGE_SIZE,
   ): Promise<InboxPage> {
-    const page = await httpClient.post<never, InboxPageDTO, InboxQueryDTO>(
-      "/chats/list",
-      {
-        ...queryOf(filter),
-        ...(cursor ? { cursor } : {}),
-        limit,
-      },
-      { signal },
-    );
+    const page = await httpClient
+      .post<never, InboxPageDTO, InboxQueryDTO>(
+        "/chats/list",
+        {
+          ...queryOf(filter),
+          ...(cursor ? { cursor } : {}),
+          limit,
+        },
+        { headers: pageHeaders, signal },
+      )
+      .then(cursorPage<InboxPageDTO>("chats"));
     return { ...page, chats: page.chats.map(withAvatar) };
   }
 
@@ -142,7 +173,7 @@ export class HttpConversationRepository implements ConversationRepository {
         limit: MESSAGES_PAGE_SIZE,
         ...(before ? { before } : {}),
       },
-      { signal },
+      { headers: pageHeaders, signal },
     );
   }
 
@@ -157,7 +188,7 @@ export class HttpConversationRepository implements ConversationRepository {
       const page = await httpClient.post<never, ChatMessagesPage>(
         `/devices/${deviceId}/chats/messages`,
         { chatId, around: messageId, limit: 1 },
-        { signal },
+        { headers: pageHeaders, signal },
       );
       return page.messages.find(({ id }) => id === messageId) ?? null;
     } catch (error) {

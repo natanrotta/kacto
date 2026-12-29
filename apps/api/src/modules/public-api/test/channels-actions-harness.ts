@@ -1,3 +1,8 @@
+import {
+  runApprovedAction,
+  toTool,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
+import { described } from "./described-answer";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -47,16 +52,10 @@ import {
 import { ListPipelineGroupsUseCase } from "@modules/pipeline/application/use-case/groups";
 import { GetPipelineUseCase } from "@modules/pipeline/application/use-case/pipelines";
 import { pipelineWorld } from "@modules/pipeline/test/pipeline-world";
-import {
-  type AgentAction,
-  runApprovedAction,
-  toTool,
-} from "@modules/public-api/application/action/agent-action";
+import { type AgentAction } from "@modules/public-api/application/action/agent-action";
 import { AccountLanguageService } from "@modules/public-api/application/service/account-language.service";
-import type {
-  ToolContent,
-  WhatsAppTool,
-} from "@modules/public-api/application/service/whatsapp-tools.service";
+import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
+import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
 import { makeUser } from "@modules/user/test/user.factory";
 import type { TemplateImportService } from "@modules/whatsapp-official/application/service/template-import.service";
 import {
@@ -64,7 +63,7 @@ import {
   SyncAccountTemplatesUseCase,
 } from "@modules/whatsapp-official/application/use-case/templates";
 import { mockMessageTemplatesRepository } from "@modules/whatsapp-official/test/mock-official.repositories";
-import { makeSync } from "@modules/whatsapp-official/test/official.factory";
+
 import { makeOfficialContext } from "@modules/whatsapp-official/test/official.sut";
 import { i18n } from "@shared/i18n";
 import {
@@ -127,9 +126,7 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
   official.accounts.listAccounts.mockResolvedValue([]);
   const waTemplates = mockMessageTemplatesRepository();
   const imports = {
-    import: vi.fn<TemplateImportService["import"]>(async () =>
-      makeSync({ savedTemplates: 3 }),
-    ),
+    importLater: vi.fn<TemplateImportService["importLater"]>(),
   };
 
   const tags = new InMemoryTagsRepository();
@@ -148,7 +145,7 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
     .set(CreateEmailCampaignUseCase, email.create)
     .set(
       GetEmailCampaignUseCase,
-      new GetEmailCampaignUseCase(campaigns, connections),
+      new GetEmailCampaignUseCase(campaigns, connections, templates, audience),
     )
     .set(GetEmailQuotaUseCase, new GetEmailQuotaUseCase(campaigns, connections))
     .set(ListEmailCampaignsUseCase, new ListEmailCampaignsUseCase(campaigns))
@@ -158,7 +155,12 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
     )
     .set(
       PreviewEmailAudienceUseCase,
-      new PreviewEmailAudienceUseCase(campaigns, connections, audience),
+      new PreviewEmailAudienceUseCase(
+        campaigns,
+        connections,
+        audience,
+        templates,
+      ),
     )
     .set(
       StartEmailCampaignUseCase,
@@ -216,12 +218,14 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
     )
     .set(
       ListAccountTemplatesUseCase,
-      new ListAccountTemplatesUseCase(official.accounts, waTemplates),
+      new ListAccountTemplatesUseCase(official.accounts, waTemplates, {
+        oldestPending: async () => null,
+      }),
     )
     .set(ListTagsUseCase, new ListTagsUseCase(tags))
     .set(
       ListPipelineGroupsUseCase,
-      new ListPipelineGroupsUseCase(pipeline.groups, pipeline.pipelines),
+      new ListPipelineGroupsUseCase(pipeline.groups),
     )
     .set(
       GetPipelineUseCase,
@@ -306,7 +310,7 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
       const found = tools.find((tool) => tool.name === name);
       if (!found) throw new Error(`No tool ${name}`);
       const tool = "plan" in found ? toTool(found) : found;
-      return tool.run(args, { access, agent, signal });
+      return described(tool).run(args, { access, agent, signal });
     },
     /** The user said yes to the pending action: it runs as the runner asks. */
     approve(actions: readonly AgentAction[], actionId: string) {
@@ -315,8 +319,10 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
       return runApprovedAction(actions, {
         accountId: ACCOUNT,
         agentId: agent.id,
+        modules: access.features ?? [],
         kind: row.kind as AiActionKind,
         args: row.args,
+        requestedAt: row.createdAt,
         origin: {
           actor: { type: "agent", agentId: agent.id },
           source: "mcp",

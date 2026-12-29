@@ -15,7 +15,42 @@ import {
   installGracefulShutdown,
 } from "@core/service/lifecycle";
 
-const server = http.createServer(app);
+import { prisma } from "@core/database/prisma/prisma-client";
+import { DI_TOKENS } from "@core/container/tokens";
+import { PgBossJobQueue } from "@core/provider/queue";
+import { HistorySyncTracker } from "@modules/devices/application/service/history-sync-tracker.service";
+import { ErrorCodes } from "@shared/error/error-codes";
+import { readiness } from "@core/service/readiness";
+
+const state = { registered: env.PROCESS_ROLE === "http", draining: false };
+const check = readiness(state, async () => {
+  await prisma.$queryRaw`SELECT 1`;
+});
+const server = http.createServer((req, res) => {
+  if (req.url === "/readyz") {
+    void check().then((ok) => {
+      res.writeHead(ok ? 200 : 503);
+      res.end(ok ? "ready" : "unavailable");
+    });
+    return;
+  }
+  if (env.PROCESS_ROLE === "worker") {
+    const alive = req.url === "/healthz";
+    res.writeHead(alive ? 200 : 404);
+    res.end(alive ? "ok" : "");
+    return;
+  }
+  app(req, res);
+});
+// Flip readiness before waiting for requests and streaming clients to drain.
+const draining = () => {
+  state.draining = true;
+};
+process.once("SIGTERM", draining);
+process.once("SIGINT", draining);
+server.on("close", () => {
+  state.draining = true;
+});
 
 // A no-op until the jobs start.
 let stopBackgroundJobs: () => Promise<void> = async () => {};
@@ -35,11 +70,23 @@ installGracefulShutdown({
 // The WhatsApp sessions live in apps/connector: nothing here opens a socket, so
 // this process can restart at any time. The background jobs keep their state
 // in Postgres (pg-boss), so another process of the API can run them too.
-stopBackgroundJobs = startBackgroundJobs();
+if (env.PROCESS_ROLE !== "http") {
+  stopBackgroundJobs = startBackgroundJobs(() => {
+    state.registered = true;
+  });
+} else {
+  stopBackgroundJobs = async () => {
+    await container
+      .resolve<HistorySyncTracker>(DI_TOKENS.HistorySyncTracker)
+      .stopAll(ErrorCodes.HISTORY_SYNC_UNAVAILABLE, new Date());
+    await container.resolve(PgBossJobQueue).stop();
+  };
+}
 
 server.listen(env.API_PORT, () => {
   logger.info(
     {
+      role: env.PROCESS_ROLE,
       port: env.API_PORT,
       environment: env.NODE_ENV,
       whatsappEnabled: env.WHATSAPP_ENABLED,

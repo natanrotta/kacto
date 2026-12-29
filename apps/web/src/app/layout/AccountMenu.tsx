@@ -1,3 +1,6 @@
+import { useAccountBrand } from "./useAccountBrand";
+import { BrandHeader } from "@/entities/branding/BrandHeader";
+import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
@@ -11,14 +14,16 @@ import {
   MenuRoot,
   MenuSeparator,
   MenuTrigger,
-} from "@/components/ui/menu";
-import { useColorMode } from "@/components/ui/color-mode";
-import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/shared/components/icons";
-import { AppVersion } from "@/shared/components/layout/AppVersion";
-import { UserAvatar } from "@/shared/components/ui/UserAvatar";
+} from "@/design-system/primitives/menu";
+import { useColorMode } from "@/design-system/primitives/color-mode";
+import { Tooltip } from "@/design-system/primitives/tooltip";
+import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/design-system/foundations/icons";
+import { AppVersion } from "@/app/layout/AppVersion";
+import { UserAvatar } from "@/design-system/media/UserAvatar";
 import { useAuth, useChangeLanguage, useSelectAccount } from "@/modules/auth";
-import { originOf, playScreenTransition } from "@/shared/lib/motion";
-import { LanguageFlag } from "@/shared/components/ui/LanguageFlag";
+import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
+import { originOf, playScreenTransition } from "@/design-system/motion";
+import { LanguageFlag } from "@/app/layout/LanguageFlag";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 interface AccountMenuProps {
@@ -30,43 +35,67 @@ interface AccountMenuProps {
  *  the language, sign-out and the build version. Nothing without a user. */
 export function AccountMenu({ placement }: AccountMenuProps) {
   const { t } = useTranslation("common");
+  const brand = useAccountBrand();
   const { user, signOut, isSubmitting } = useAuth();
   const { language, languages, changeLanguage } = useChangeLanguage();
   const { colorMode, toggleColorMode } = useColorMode();
   const selectAccount = useSelectAccount();
   const navigate = useNavigate();
   const isDark = colorMode === "dark";
+  const isRail = placement === "right-end";
+  // Both overlays use the same button for positioning and focus.
+  const triggerId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null;
 
   return (
-    <MenuRoot positioning={{ placement, gutter: 12 }}>
-      <MenuTrigger asChild>
-        <chakra.button
-          type="button"
-          data-cy="user-menu-trigger"
-          aria-label={t("layout.account")}
-          display="inline-flex"
-          boxSize={9}
-          p="2px"
-          borderRadius="full"
-          cursor="pointer"
-          boxShadow="inset 0 0 0 2px {colors.border.rail-strong}"
-          transition="box-shadow 0.2s ease"
-          _hover={{ boxShadow: "inset 0 0 0 2px {colors.border.rail-active}" }}
-          _expanded={{
-            boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
-          }}
-          _focusVisible={{
-            outline: "2px solid",
-            outlineColor: "border.focus",
-            outlineOffset: "2px",
-          }}
-        >
-          <UserAvatar avatarRef={user.avatarRef} size={32} />
-        </chakra.button>
-      </MenuTrigger>
+    <MenuRoot
+      ids={{ trigger: triggerId }}
+      positioning={{ placement, gutter: 12 }}
+      onOpenChange={({ open }) => setMenuOpen(open)}
+    >
+      <Tooltip
+        ids={{ trigger: triggerId }}
+        disabled={!isRail}
+        open={menuOpen ? false : undefined}
+        content={t("layout.accountMenu")}
+        positioning={{ placement: "right" }}
+        openDelay={200}
+      >
+        <MenuTrigger asChild>
+          <chakra.button
+            type="button"
+            data-cy="user-menu-trigger"
+            aria-label={t("layout.account")}
+            position="relative"
+            display="inline-flex"
+            boxSize={9}
+            p="2px"
+            borderRadius="full"
+            cursor="pointer"
+            boxShadow="inset 0 0 0 2px {colors.border.rail-strong}"
+            transition="box-shadow 0.2s ease"
+            _hover={{
+              boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
+            }}
+            _expanded={{
+              boxShadow: "inset 0 0 0 2px {colors.border.rail-active}",
+            }}
+            _focusVisible={{
+              outline: "2px solid",
+              outlineColor: "border.focus",
+              outlineOffset: "2px",
+            }}
+          >
+            <UserAvatar avatarRef={user.avatarRef} size={32} />
+          </chakra.button>
+        </MenuTrigger>
+      </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
+        <Box mx="-1" mt="-1" mb="1" borderTopRadius="xl" overflow="hidden">
+          <BrandHeader {...brand} />
+        </Box>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />
           <Box minW={0}>
@@ -84,7 +113,9 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             key={account.id}
             value={account.id}
             disabled={account.id === user.active?.id}
-            onClick={() => void selectAccount(account.id)}
+            onClick={() => {
+              requestLeave(() => void selectAccount(account.id));
+            }}
           >
             {account.name}
           </MenuItem>
@@ -92,7 +123,9 @@ export function AccountMenu({ placement }: AccountMenuProps) {
         <MenuItem
           value="settings"
           data-cy="user-menu-settings"
-          onClick={() => navigate(ROUTE_PATHS.settings)}
+          onClick={() => {
+            requestLeave(() => navigate(ROUTE_PATHS.settings));
+          }}
         >
           <Icon boxSize="15px" aria-hidden>
             <FiSettings />
@@ -139,7 +172,9 @@ export function AccountMenu({ placement }: AccountMenuProps) {
           value="sign-out"
           data-cy="user-menu-sign-out"
           color="status.error.fg"
-          onClick={signOut}
+          onClick={() => {
+            requestLeave(() => void signOut());
+          }}
           disabled={isSubmitting}
         >
           <Icon boxSize="15px" color="status.error.fg" aria-hidden>

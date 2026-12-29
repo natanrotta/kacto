@@ -17,14 +17,16 @@ import {
 } from "@modules/contacts/application/dto/tag.dto";
 import {
   CreateDealDTOSchema,
+  CreateDealNoteDTOSchema,
   DealFilterDTOSchema,
+  LegacyListDealsSchema,
   ListDealsDTOSchema,
   UpdateDealDTOSchema,
 } from "@modules/pipeline/application/dto/deal.dto";
 import { CreatePipelineDTOSchema } from "@modules/pipeline/application/dto/pipeline.dto";
 import { CreatePipelineGroupDTOSchema } from "@modules/pipeline/application/dto/pipeline-group.dto";
 import { SavePipelineStagesDTOSchema } from "@modules/pipeline/application/dto/pipeline-stages.dto";
-import { PickerPageQuerySchema } from "@shared/dto/common.dto";
+import { LegacyPickerPageSchema } from "@shared/dto/common.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 const id = z.string().uuid();
@@ -44,7 +46,10 @@ const sent = (body: Record<string, unknown>): boolean =>
 
 export const ContactsGetArgsSchema = z.object({ contactId: id }).strict();
 
-export const ContactsCreateArgsSchema = CreateContactDTOSchema;
+/** No tool reads or writes custom fields yet. */
+export const ContactsCreateArgsSchema = CreateContactDTOSchema.omit({
+  customFields: true,
+}).strict();
 
 /** The avatar is the user's to pick: an agent changes who the contact is. */
 export const ContactsUpdateArgsSchema = UpdateContactDTOSchema.omit({
@@ -82,32 +87,37 @@ export const TagsDeleteArgsSchema = z.object({ tagId: id }).strict();
 // Deals and pipelines: what an agent reads
 // ------------------------------------------------------------------
 
-export const PipelinesListArgsSchema = z.object({}).strict();
-
 /** How far back "stopped for N days" looks: ten years. */
 const MAX_STOPPED_DAYS = 3650;
 
 /** One stage or, without `stageId`, the whole pipeline. `me` is the agent of
  *  the connection. With no `sort`, a stage comes in the board's order and
  *  the whole pipeline by the time in the stage, the longest first. */
-export const DealsListArgsSchema = ListDealsDTOSchema.extend({
-  pipelineId: id,
-  stageId: id.optional(),
-  contactId: id.optional(),
-  stoppedDays: z.number().int().min(0).max(MAX_STOPPED_DAYS).optional(),
-  sort: ListDealsDTOSchema.shape.sort.removeDefault().optional(),
-  assignee: z
-    .union([z.literal("me"), DealFilterDTOSchema.shape.assignee.unwrap()])
-    .optional(),
-}).strict();
+export const DealsListArgsSchema = ListDealsDTOSchema.omit({ fields: true })
+  .extend({
+    pipelineId: id,
+    stageId: id.optional(),
+    contactId: id.optional(),
+    stoppedDays: z.number().int().min(0).max(MAX_STOPPED_DAYS).optional(),
+    limit: LegacyListDealsSchema.shape.limit,
+    sort: ListDealsDTOSchema.shape.sort.removeDefault().optional(),
+    assignee: z
+      .union([z.literal("me"), DealFilterDTOSchema.shape.assignee.unwrap()])
+      .optional(),
+  })
+  .strict();
 
 export const DealsGetArgsSchema = z.object({ dealId: id }).strict();
 
 export const DealsHistoryArgsSchema = z
-  .object({ dealId: id, limit: z.number().int().min(1).max(200).optional() })
+  .object({
+    dealId: id,
+    cursor: z.string().min(1).max(512).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+  })
   .strict();
 
-export const DealsLostReasonsArgsSchema = PickerPageQuerySchema;
+export const DealsLostReasonsArgsSchema = LegacyPickerPageSchema;
 
 // ------------------------------------------------------------------
 // Deals and pipelines: what an agent asks for
@@ -117,6 +127,7 @@ export const DealsLostReasonsArgsSchema = PickerPageQuerySchema;
 export const DealsCreateArgsSchema = CreateDealDTOSchema.omit({
   status: true,
   lostReasonId: true,
+  customFields: true,
 })
   .extend({ pipelineId: id })
   .strict();
@@ -163,6 +174,8 @@ export const DealsSetStatusArgsSchema = z
     path: ["lostReasonId"],
   });
 
+export const DealsClaimArgsSchema = z.object({ dealId: id }).strict();
+
 export const DealsDeleteArgsSchema = z.object({ dealId: id }).strict();
 
 /** To another agent (by the key of its URL), to the account's user, or to
@@ -180,7 +193,7 @@ export const DealsAssignArgsSchema = z
   });
 
 /** The deal's own fields and its own tags (all of them). */
-export const DealsUpdateArgsSchema = UpdateDealDTOSchema.innerType()
+export const DealsUpdateArgsSchema = UpdateDealDTOSchema.partial()
   .extend({
     dealId: id,
     tagIds: CreateDealDTOSchema.shape.tagIds.removeDefault().optional(),
@@ -189,6 +202,10 @@ export const DealsUpdateArgsSchema = UpdateDealDTOSchema.innerType()
   .refine(({ dealId: _dealId, ...changes }) => sent(changes), {
     ...NOTHING_TO_CHANGE,
   });
+
+export const DealsNotesAddArgsSchema = CreateDealNoteDTOSchema.extend({
+  dealId: id,
+}).strict();
 
 /** `expectedStageIds` are the stages the agent read (the two fixed ones may
  *  be among them): when sent, a pipeline whose stages are no longer those is

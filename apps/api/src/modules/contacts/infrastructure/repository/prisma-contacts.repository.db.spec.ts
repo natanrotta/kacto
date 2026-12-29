@@ -1,7 +1,16 @@
+import type { FieldConditionDTO, FieldFilterDTO } from "@pingo/shared-types";
+import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
+import {
+  SYSTEM_ORIGIN,
+  userOrigin,
+} from "@modules/activity/domain/value-object/actor";
 import { ListContactsUseCase } from "@modules/contacts/application/use-case/contacts/list-contacts.use-case";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { parsePhone } from "@modules/contacts/domain/value-object/phone";
 import type { ContactFilter } from "@modules/contacts/domain/repository/contacts-repository.interface";
+import { PrismaDealsRepository } from "@modules/pipeline/infrastructure/repository/prisma-deals.repository";
+import { PrismaPipelineGroupsRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipeline-groups.repository";
+import { PrismaPipelinesRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipelines.repository";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { noTestDatabase } from "@test/database";
 import { PrismaContactsRepository } from "./prisma-contacts.repository";
@@ -29,6 +38,7 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       phone: phone ? parsePhone(phone) : null,
       tagIds,
       source: "MANUAL",
+      origin: SYSTEM_ORIGIN,
     });
   const names = async (filter: Partial<ContactFilter>) =>
     (await contacts.list(accountId, { ...all, ...filter })).contacts.map(
@@ -45,6 +55,254 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     await prisma.account.deleteMany({
       where: { id: { in: [accountId, otherId] } },
     });
+  });
+
+  it("uses a stable tag position after deletion, isolates accounts and skips picker counts", async () => {
+    const first = await tags.create(accountId, { label: "A%", color: "blue" });
+    await tags.create(otherId, { label: "B", color: "blue" });
+    const second = await tags.create(accountId, { label: "C", color: "blue" });
+    await create("Alice", null, null, [second.id]);
+    const page = await tags.page(accountId, { limit: 1, includeCount: false });
+    expect(page.tags[0]?.contactCount).toBeUndefined();
+    expect(
+      (await tags.page(accountId, { search: "%", limit: 20 })).tags,
+    ).toHaveLength(1);
+    await tags.delete(accountId, first.id);
+    const last = await tags.page(accountId, { limit: 1, after: page.next! });
+    expect(
+      last.tags.map(({ tag, contactCount }) => [tag.id, contactCount]),
+    ).toEqual([[second.id, 1]]);
+    expect(last.next).toBeNull();
+  });
+  it("creates a contact and its custom fields together, or neither", async () => {
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id: accountId,
+        name: "Dados",
+        fields: { create: { label: "CPF", type: "TEXT", position: 0 } },
+      },
+      include: { fields: true },
+    });
+    await prisma.custom_field_template_version.create({
+      data: {
+        account_id: accountId,
+        template_id: template.id,
+        number: 1,
+        name: template.name,
+        fields: [{ id: template.fields[0]!.id }],
+      },
+    });
+    const createWith = (templateId: string) =>
+      contacts.create({
+        accountId,
+        name: "Ana",
+        nameSource: "USER",
+        email: "ana@example.com",
+        phone: null,
+        tagIds: [],
+        source: "MANUAL",
+        customFields: {
+          templateIds: [templateId],
+          values: [{ fieldId: template.fields[0]!.id, value: "123" }],
+        },
+        origin: SYSTEM_ORIGIN,
+      });
+    await expect(createWith("gone")).rejects.toMatchObject({
+      code: ErrorCodes.CUSTOM_FIELD_TEMPLATE_CHANGED,
+    });
+    expect(
+      await prisma.contact.count({ where: { account_id: accountId } }),
+    ).toBe(0);
+    const { id } = await createWith(template.id);
+    expect(
+      await prisma.contact_custom_value.findMany({
+        where: { contact_id: id },
+        select: { value: true },
+      }),
+    ).toEqual([{ value: "123" }]);
+  });
+
+  it("filters fields before counting and paging, with literal text and local day boundaries", async () => {
+    const ana = await create("Ána_10%", "ana@x.com", "(48) 99102-3381");
+    const bia = await create("Bia", null);
+    await create("AnaX100", "else@x.com");
+    await create("Ána_10%", null, null, [], otherId);
+    const fieldNames = (...conditions: FieldConditionDTO[]) =>
+      names({ fields: { match: "all", conditions } });
+    expect(
+      await fieldNames(
+        {
+          kind: "contact",
+          field: "name",
+          operator: "contains",
+          value: "ana_10%",
+        },
+        {
+          kind: "contact",
+          field: "phone",
+          operator: "eq",
+          value: "+55 (48) 99102-3381",
+        },
+        {
+          kind: "contact",
+          field: "email",
+          operator: "notContains",
+          value: "else",
+        },
+      ),
+    ).toEqual([ana.name]);
+    expect(
+      await fieldNames({
+        kind: "contact",
+        field: "email",
+        operator: "neq",
+        value: "ANA@X.COM",
+      }),
+    ).toEqual(["AnaX100"]);
+    for (const [id, at] of [
+      [ana.id, "2026-03-09T03:59:59.999Z"],
+      [bia.id, "2026-03-09T04:00:00.000Z"],
+    ] as const) {
+      await prisma.contact.update({
+        where: { id, account_id: accountId },
+        data: { created_at: new Date(at) },
+      });
+    }
+    const fields: FieldFilterDTO = {
+      match: "any",
+      timeZone: "America/New_York",
+      conditions: [
+        {
+          kind: "contact",
+          field: "createdAt",
+          operator: "between",
+          value: "2026-03-07",
+          to: "2026-03-08",
+        },
+      ],
+    };
+    expect(await names({ fields })).toEqual([ana.name]);
+    fields.conditions.push({
+      kind: "contact",
+      field: "name",
+      operator: "eq",
+      value: "bia",
+    });
+    const page = await contacts.list(accountId, { ...all, fields, limit: 1 });
+    expect(page.total).toBe(2);
+    expect(page.contacts.map(({ id }) => id)).toEqual([bia.id]);
+    expect(await names({ fields, after: page.next! })).toEqual([ana.name]);
+    expect(await names({ fields, email: "without" })).toEqual([bia.name]);
+  });
+
+  it("matches only visible answers of the right type, even for negative tests", async () => {
+    const { id: contact_id } = await create("Bia", null);
+    await create("No answers", null);
+    const account_id = accountId;
+    const option = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+    const examples = [
+      { type: "NUMBER", value: 12.25, operator: "gt", query: 9 },
+      { type: "MONETARY", value: 1000, operator: "lt", query: 2000 },
+      { type: "OPTION", value: option, operator: "eq", query: option },
+      {
+        type: "MULTI_OPTION",
+        value: [option],
+        operator: "contains",
+        query: option,
+      },
+      { type: "HOUR", value: "09:30", operator: "lt", query: "10:00" },
+      {
+        type: "RICH_TEXT",
+        value: "<p>Le<strong>ão</strong> &amp; Cia</p>",
+        operator: "eq",
+        query: "leao & cia",
+      },
+      {
+        type: "PHONE",
+        value: "+5548991023381",
+        operator: "contains",
+        query: "99102-3381",
+      },
+      {
+        type: "TEXT",
+        value: "Litoral",
+        operator: "notContains",
+        query: "serra",
+      },
+    ] as const;
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id,
+        name: "Dados",
+        fields: {
+          create: examples.map(({ type }, position) => ({
+            label: type,
+            type,
+            position,
+          })),
+        },
+      },
+      include: { fields: { orderBy: { position: "asc" } } },
+    });
+    const template_id = template.id;
+    await prisma.custom_field_template_version.create({
+      data: {
+        template_id,
+        account_id,
+        name: template.name,
+        number: 1,
+        fields: template.fields.map(({ id }) => ({ id })),
+      },
+    });
+    await prisma.contact_custom_template.create({
+      data: { account_id, contact_id, template_id, version: 1 },
+    });
+    await prisma.contact_custom_value.createMany({
+      data: examples.map(({ value }, index) => ({
+        account_id,
+        contact_id,
+        field_id: template.fields[index]!.id,
+        value,
+      })),
+    });
+    const conditions = examples.map(({ type, operator, query }, index) => ({
+      kind: "contact" as const,
+      field: { id: template.fields[index]!.id, type },
+      operator,
+      value: query,
+    }));
+    const fields: FieldFilterDTO = { match: "all", conditions };
+    expect(await names({ fields })).toEqual(["Bia"]);
+    const first = conditions[0]!;
+    const field = { ...first.field, type: "TEXT" as const };
+    expect(
+      await names({
+        fields: {
+          match: "all",
+          conditions: [{ kind: "contact", field, operator: "neq", value: "x" }],
+        },
+      }),
+    ).toEqual([]);
+    const where = { account_id, contact_id, template_id };
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { hidden_field_ids: [first.field.id] },
+    });
+    expect(await names({ fields })).toEqual([]);
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { hidden_field_ids: [], deleted_at: new Date() },
+    });
+    expect(await names({ fields })).toEqual([]);
+    await prisma.contact_custom_template.updateMany({
+      where,
+      data: { deleted_at: null },
+    });
+    await prisma.custom_field_template.updateMany({
+      where: { account_id, id: template_id },
+      data: { archived_at: new Date() },
+    });
+    expect(await names({ fields })).toEqual([]);
   });
 
   it("walks 10,000 equal timestamps without gaps, duplicate IDs or repeated totals", async () => {
@@ -101,10 +359,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     expect(page.total).toBe(2);
     expect(page.contacts[0]?.toJSON().tags).toEqual([lead.toJSON()]);
     expect(
-      (await tags.list(accountId)).map(({ tag, contactCount }) => [
-        tag.label,
-        contactCount,
-      ]),
+      (await tags.page(accountId, { limit: 20 })).tags.map(
+        ({ tag, contactCount }) => [tag.label, contactCount],
+      ),
     ).toEqual([
       ["Lead", 2],
       ["VIP", 1],
@@ -171,6 +428,23 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
         campaigns: { participated: [first], notParticipated: [second] },
       }),
     ).toEqual(["Bia"]);
+    // Bia became Caio: what she was sent is his.
+    await prisma.email_campaign_recipient.updateMany({
+      where: { campaign_id: first, contact_id: bia.id },
+      data: { opened_at: new Date(), clicked_at: new Date() },
+    });
+    await prisma.contact.update({
+      where: { id: bia.id },
+      data: { merged_into_id: caio.id, deleted_at: new Date() },
+    });
+    for (const did of ["participated", "opened", "clicked"] as const) {
+      expect(await names({ campaigns: { [did]: [first] } }), did).toEqual(
+        did === "participated" ? ["Caio", "Ana"] : ["Caio"],
+      );
+    }
+    expect(await names({ campaigns: { notParticipated: [first] } })).toEqual(
+      [],
+    );
     // Another account's campaign matches no contact of this one.
     expect(await names({ campaigns: { participated: [foreign] } })).toEqual([]);
     expect(
@@ -307,7 +581,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
 
   it("gives a deleted contact's phone and e-mail to a new one", async () => {
     const ana = await create("Ana", "ana@x.com", "48991023381");
-    expect(await contacts.softDelete(accountId, ana.id)).toBe(true);
+    expect(await contacts.softDelete(accountId, ana.id, SYSTEM_ORIGIN)).toBe(
+      true,
+    );
     const bia = await create("Bia", "ana@x.com", "48991023381");
     expect(bia.phone?.e164).toBe("+5548991023381");
     expect(await prisma.phone.count({ where: { account_id: accountId } })).toBe(
@@ -316,7 +592,7 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
 
     // Deleting is final: Ana is never written again.
     expect(
-      await contacts.update(accountId, ana.id, { name: "Ana" }),
+      await contacts.update(accountId, ana.id, { name: "Ana" }, SYSTEM_ORIGIN),
     ).toBeNull();
   });
 
@@ -325,11 +601,16 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     const vip = await tags.create(accountId, { label: "VIP", color: "red" });
     const ana = await create("Ana", "ana@x.com", "48991023381", [lead.id]);
 
-    const updated = await contacts.update(accountId, ana.id, {
-      phone: parsePhone("+1 650 253 0000"),
-      tagIds: [vip.id],
-      addTagIds: [lead.id],
-    });
+    const updated = await contacts.update(
+      accountId,
+      ana.id,
+      {
+        phone: parsePhone("+1 650 253 0000"),
+        tagIds: [vip.id],
+        addTagIds: [lead.id],
+      },
+      SYSTEM_ORIGIN,
+    );
     expect(updated?.toJSON()).toMatchObject({
       phone: { e164: "+16502530000", country: "US" },
       tags: [{ label: "Lead" }, { label: "VIP" }],
@@ -340,7 +621,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
         select: { e164: true },
       }),
     ).toEqual([{ e164: "+16502530000" }]);
-    expect(await contacts.update(otherId, ana.id, { name: "X" })).toBeNull();
+    expect(
+      await contacts.update(otherId, ana.id, { name: "X" }, SYSTEM_ORIGIN),
+    ).toBeNull();
   });
 
   it("finds an import's live contact by e-mail, then by phone; a deleted one is nobody's", async () => {
@@ -351,7 +634,7 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     expect(
       (await contacts.findForImport(accountId, null, "+5548991023381"))?.id,
     ).toBe(ana.id);
-    await contacts.softDelete(accountId, ana.id);
+    await contacts.softDelete(accountId, ana.id, SYSTEM_ORIGIN);
     expect(
       await contacts.findForImport(accountId, "ana@x.com", "+5548991023381"),
     ).toBeNull();
@@ -377,13 +660,61 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     const theirs = await create("Caio", "caio@x.com", null, [], otherId);
     const ids = [ana.id, bia.id, theirs.id];
 
-    expect(await contacts.bulkTag(accountId, ids, "addTag", lead.id)).toBe(2);
-    expect(await contacts.bulkTag(accountId, ids, "addTag", lead.id)).toBe(2);
     expect(
-      await contacts.bulkTag(accountId, [ana.id], "removeTag", lead.id),
+      await contacts.bulkTag(accountId, ids, "addTag", lead.id, SYSTEM_ORIGIN),
+    ).toBe(2);
+    expect(
+      await contacts.bulkTag(accountId, ids, "addTag", lead.id, SYSTEM_ORIGIN),
+    ).toBe(2);
+    expect(
+      await contacts.bulkTag(
+        accountId,
+        [ana.id],
+        "removeTag",
+        lead.id,
+        SYSTEM_ORIGIN,
+      ),
     ).toBe(1);
-    expect(await contacts.bulkDelete(accountId, ids)).toBe(2);
+    expect(await contacts.bulkDelete(accountId, ids, SYSTEM_ORIGIN)).toBe(2);
     expect(await contacts.findById(otherId, theirs.id)).toBeTruthy();
+  });
+
+  it("uses a live chat of this seat for the matching contact, never another person with the same name", async () => {
+    const first = await create("Ana", "ana@x.com");
+    const second = await create("Ana", "other@x.com");
+    const device = await prisma.device.create({
+      data: { account_id: accountId, name: "d", signing_secret: "s" },
+    });
+    const chat = await prisma.chat.create({
+      data: {
+        account_id: accountId,
+        device_id: device.id,
+        jid: "1@lid",
+        contact_id: first.id,
+      },
+    });
+    await prisma.contact.update({
+      where: { id: first.id },
+      data: {
+        avatar_key: "avatars/hidden/version",
+        avatar_checked_at: new Date(),
+      },
+    });
+    const service = new ContactAvatarsUseCase(contacts);
+    const page = [second.toJSON(), first.toJSON()];
+    const result = await service.execute(accountId, page, ["WHATSAPP"]);
+    expect(result[0]).toEqual(page[0]);
+    expect(result[1]).toEqual({
+      ...page[1],
+      avatarUrl: `/media/avatars/${chat.id}?v=version`,
+    });
+    expect(await service.execute(otherId, page, ["WHATSAPP"])).toEqual(page);
+    expect(await service.execute(accountId, page, ["INSTAGRAM"])).toEqual(page);
+    await prisma.chat.update({
+      where: { id: chat.id },
+      data: { deleted_at: new Date() },
+    });
+    expect(await service.execute(accountId, page, ["WHATSAPP"])).toEqual(page);
   });
 
   it("deletes a contact's chats with it, and only those", async () => {
@@ -405,12 +736,153 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     const anas = await chatOf(ana.id, "1@lid");
     const bias = await chatOf(bia.id, "2@lid");
 
-    expect(await contacts.softDelete(accountId, ana.id)).toBe(true);
+    expect(await contacts.softDelete(accountId, ana.id, SYSTEM_ORIGIN)).toBe(
+      true,
+    );
     const deleted = await prisma.chat.findMany({
       where: { id: { in: [anas.id, bias.id] }, deleted_at: { not: null } },
       select: { id: true },
     });
     expect(deleted).toEqual([{ id: anas.id }]);
+    expect(
+      await prisma.account_event.findMany({
+        where: { account_id: accountId, type: "chat.deleted" },
+        select: { chat_id: true, contact_id: true, payload: true },
+      }),
+    ).toEqual([
+      {
+        chat_id: anas.id,
+        contact_id: ana.id,
+        payload: {
+          chatId: anas.id,
+          channel: "WHATSAPP",
+          deviceId: device.id,
+          isGroup: false,
+        },
+      },
+    ]);
+  });
+
+  describe("what it leaves in the account's log", () => {
+    const origin = { ...userOrigin("u-1"), batchId: "batch" };
+    const lines = async (since = 0) =>
+      (
+        await prisma.account_event.findMany({
+          where: { account_id: accountId },
+          orderBy: [{ created_at: "asc" }, { type: "asc" }],
+        })
+      )
+        .slice(since)
+        .map(({ type, contact_id, payload }) => [type, contact_id, payload]);
+    const newTag = async (label: string) => {
+      const { id } = await tags.create(accountId, { label, color: "blue" });
+      return { id, label };
+    };
+
+    it("the creation, and which fields and tags an edit changed, never what they say", async () => {
+      const [vip, cold] = [await newTag("VIP"), await newTag("Frio")];
+      const ana = await create("Ana", "ana@x.com", null, [vip.id]);
+      const edit = (changes: Parameters<typeof contacts.update>[2]) =>
+        contacts.update(accountId, ana.id, changes, origin);
+      await edit({ name: "Ana", email: "ana@x.com", tagIds: [vip.id] });
+      await edit({
+        name: "Ana Souza",
+        phone: parsePhone("+5548991023381"),
+        tagIds: [cold.id],
+      });
+      await edit({ email: null, addTagIds: [cold.id] });
+
+      expect(await lines()).toEqual([
+        ["contact.created", ana.id, { source: "MANUAL" }],
+        ["contact.tagged", ana.id, { tags: [cold] }],
+        ["contact.untagged", ana.id, { tags: [vip] }],
+        ["contact.updated", ana.id, { fields: ["name", "phone"] }],
+        ["contact.updated", ana.id, { fields: ["email"] }],
+      ]);
+      expect(
+        await prisma.account_event.findFirst({
+          where: { account_id: accountId, type: "contact.tagged" },
+        }),
+      ).toMatchObject({
+        actor_user_id: "u-1",
+        source: "dashboard",
+        batch_id: "batch",
+        contact_id: ana.id,
+      });
+    });
+
+    it("a line for each contact a mass tag really changed", async () => {
+      const vip = await newTag("VIP");
+      const [ana, bia, theirs] = [
+        await create("Ana", null, null, [vip.id]),
+        await create("Bia", null),
+        await create("Caio", null, null, [], otherId),
+      ];
+      const ids = [ana.id, bia.id, theirs.id];
+      const bulk = (action: "addTag" | "removeTag", tagId = vip.id) =>
+        contacts.bulkTag(accountId, ids, action, tagId, origin);
+      expect(await bulk("addTag")).toBe(2);
+      expect(await lines(2)).toEqual([
+        ["contact.tagged", bia.id, { tags: [vip] }],
+      ]);
+      expect(await bulk("removeTag")).toBe(2);
+      expect(await bulk("removeTag")).toBe(0);
+      expect(await bulk("addTag", "gone")).toBe(0);
+      expect((await lines(3)).map(([type, id]) => [type, id]).sort()).toEqual(
+        [
+          ["contact.untagged", ana.id],
+          ["contact.untagged", bia.id],
+        ].sort(),
+      );
+    });
+
+    it("the deals that go with a deleted contact, and then the contact", async () => {
+      const [ana, bia] = [await create("Ana", null), await create("Bia", null)];
+      const { pipeline, stages } = await new PrismaPipelinesRepository().create(
+        accountId,
+        {
+          groupId: (
+            await new PrismaPipelineGroupsRepository().ensureDefault(accountId)
+          ).id,
+          name: "Inbound",
+        },
+      );
+      const deals = new PrismaDealsRepository();
+      const deal = async (contactId: string) =>
+        (await deals.create(accountId, {
+          pipelineId: pipeline.id,
+          stageId: stages[0]!.id,
+          contactId,
+          tagIds: [],
+        }))!;
+      const removed = await deal(ana.id);
+      await deal(bia.id);
+
+      expect(
+        await contacts.bulkDelete(accountId, [ana.id, "gone"], origin),
+      ).toBe(1);
+      expect(await contacts.softDelete(accountId, ana.id, origin)).toBe(false);
+      expect(await contacts.softDelete(otherId, bia.id, origin)).toBe(false);
+
+      expect((await lines(2)).sort()).toEqual([
+        ["contact.deleted", ana.id, {}],
+        [
+          "deal.removed",
+          ana.id,
+          { pipelineName: "Inbound", stageName: stages[0]!.name },
+        ],
+      ]);
+      expect(
+        await prisma.account_event.findFirst({
+          where: { account_id: accountId, type: "deal.removed" },
+        }),
+      ).toMatchObject({
+        deal_id: removed.id,
+        pipeline_id: pipeline.id,
+        actor_user_id: "u-1",
+        batch_id: "batch",
+      });
+    });
   });
 
   it("keeps a label to one tag per account, whatever its case", async () => {
@@ -426,12 +898,23 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
 
     const found = await tags.findOrCreateByLabels(
       accountId,
-      ["lead", "Novo", "Outro"],
-      "gray",
+      [
+        { label: "lead", color: "gray" },
+        { label: "Novo", color: "mint" },
+        { label: "Outro", color: "gray" },
+      ],
       1,
     );
-    expect(found.map((tag) => tag.id)).toContain(lead.id);
-    expect(found.map((tag) => tag.label).sort()).toEqual(["Lead", "Novo"]);
+    // The one it had keeps its color; the new one gets the color asked for.
+    expect(
+      found
+        .map(({ tag, isNew }) => ({ ...tag.toJSON(), isNew }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ).toEqual([
+      { id: lead.id, label: "Lead", color: "blue", isNew: false },
+      { id: expect.any(String), label: "Novo", color: "mint", isNew: true },
+    ]);
+    expect(await tags.findByLabels(otherId, ["lead"])).toEqual([]);
     expect(await tags.delete(otherId, lead.id)).toBe(false);
     expect(await tags.delete(accountId, lead.id)).toBe(true);
   });

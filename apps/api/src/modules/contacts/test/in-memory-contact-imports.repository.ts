@@ -1,3 +1,5 @@
+import { RECOVERY_BATCH } from "@shared/util/recovery";
+import type { ImportContactKeptField } from "@pingo/shared-types";
 import { randomUUID } from "node:crypto";
 import type { ContactImportMappingDTO } from "@pingo/shared-types";
 import { contactImportRunning } from "@modules/contacts/application/service/contact-errors";
@@ -6,6 +8,7 @@ import {
   type ContactImportProps,
 } from "@modules/contacts/domain/entity/contact-import.entity";
 import type {
+  ImportLayout,
   ContactImportBatch,
   ContactImportPage,
   IContactImportsRepository,
@@ -13,12 +16,23 @@ import type {
 import type { PagePosition } from "@shared/util/page-cursor";
 
 interface Row extends ContactImportProps {
+  layout?: ImportLayout;
   file: Uint8Array | null;
   deletedAt: Date | null;
 }
 
 /** In-memory imports for specs; `told` keeps what went to the live stream. */
 export class InMemoryContactImportsRepository implements IContactImportsRepository {
+  withReceipt(
+    accountId: string,
+    id: string,
+    from: number,
+    line: number,
+    write: () => Promise<ImportContactKeptField[] | null>,
+  ): Promise<ImportContactKeptField[] | null> {
+    return write();
+  }
+
   readonly rows = new Map<string, Row>();
   readonly told: ContactImport[] = [];
   private clock = Date.parse("2026-12-06T10:00:00.000Z");
@@ -60,6 +74,7 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     accountId: string;
     fileName: string;
     file: Uint8Array;
+    layout?: ImportLayout;
     totalRows: number;
   }): Promise<ContactImport> {
     return this.seed({ ...data });
@@ -70,8 +85,19 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     return row ? new ContactImport(row) : null;
   }
 
-  async findFile(accountId: string, id: string): Promise<Uint8Array | null> {
-    return this.live(accountId, id)?.file ?? null;
+  async layout(accountId: string, id: string) {
+    const row = this.live(accountId, id);
+    return row?.file ? (row.layout ?? null) : null;
+  }
+  async findFile(
+    accountId: string,
+    id: string,
+    range?: { start: number; end: number },
+  ): Promise<Uint8Array | null> {
+    const file = this.live(accountId, id)?.file;
+    return file && range
+      ? file.subarray(range.start, range.end)
+      : (file ?? null);
   }
 
   async findProcessing(accountId: string): Promise<ContactImport | null> {
@@ -203,11 +229,14 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     return count;
   }
 
-  async processingInternal(): Promise<
-    Array<{ accountId: string; id: string }>
-  > {
+  async processingInternal(
+    after?: string,
+  ): Promise<Array<{ accountId: string; id: string }>> {
     return [...this.rows.values()]
       .filter((row) => row.status === "PROCESSING" && !row.deletedAt)
+      .filter(({ id }) => !after || id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH)
       .map(({ accountId, id }) => ({ accountId, id }));
   }
 }

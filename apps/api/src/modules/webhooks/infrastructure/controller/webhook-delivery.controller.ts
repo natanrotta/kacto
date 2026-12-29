@@ -24,7 +24,7 @@ export class WebhookDeliveryController {
       deliveryId: string;
     };
     const useCase = container.resolve(ResendDeliveryUseCase);
-    await useCase.execute(req.auth.accountId, id, deliveryId);
+    await useCase.execute(req.auth.accountId, id, deliveryId, req.auth.userId);
     return res.status(202).json({ ok: true });
   }
 

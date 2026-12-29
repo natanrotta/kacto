@@ -1,24 +1,28 @@
+import { legacyPosition, cursorResponse } from "@core/http/page-response";
+import { DealCommand } from "@modules/pipeline/application/service/deal-command";
+import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type {
   ApiSuccessResponse,
   AssigneeResponseDTO,
   ContactDealDTO,
-  DealHistoryDTO,
+  DealNoteDTO,
+  AccountHistoryDTO,
 } from "@pingo/shared-types";
 import {
   type AssigneeTarget,
   userOrigin,
-} from "@modules/ai-actions/domain/value-object/actor";
+} from "@modules/activity/domain/value-object/actor";
 import type { SetDealAssigneeDTO } from "@modules/pipeline/application/dto/deal.dto";
 import {
+  AddDealNoteUseCase,
   AssignDealUseCase,
   CreateDealUseCase,
   DeleteDealUseCase,
   GetDealHistoryUseCase,
   GetDealUseCase,
   GetPipelineBoardUseCase,
-  ImportDealsUseCase,
   ListContactDealsUseCase,
   ListDealsUseCase,
   MoveDealUseCase,
@@ -29,6 +33,18 @@ import {
 
 /** The deals of a board: its counts, its columns, and each deal. */
 export class DealsController {
+  async bulk(req: Request, res: Response): Promise<Response> {
+    const data = await container.resolve(BulkOperations).submit(
+      { accountId: req.auth.accountId, userId: req.auth.userId },
+      {
+        type: "deals",
+        pipelineId: req.params["id"] as string,
+        input: req.body,
+      },
+    );
+    return res.status(202).json({ ok: true, data });
+  }
+
   async board(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container
@@ -39,10 +55,13 @@ export class DealsController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(ListDealsUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, pipelineId: id });
-    return res.status(200).json({ ok: true, data });
+    const data = await container.resolve(ListDealsUseCase).execute({
+      ...req.body,
+      ...legacyPosition(req),
+      accountId: req.auth.accountId,
+      pipelineId: id,
+    });
+    return cursorResponse(req, res, data, "deals");
   }
 
   async create(req: Request, res: Response): Promise<Response> {
@@ -58,13 +77,14 @@ export class DealsController {
 
   async import(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container.resolve(ImportDealsUseCase).execute({
-      ...req.body,
-      accountId: req.auth.accountId,
-      pipelineId: id,
-      origin: userOrigin(req.auth.userId, "import"),
-    });
-    return res.status(200).json({ ok: true, data });
+    const data = await container
+      .resolve(BulkOperations)
+      .importDeals(
+        { accountId: req.auth.accountId, userId: req.auth.userId },
+        id,
+        req.body,
+      );
+    return res.status(202).json({ ok: true, data });
   }
 
   async get(req: Request, res: Response): Promise<Response> {
@@ -77,9 +97,23 @@ export class DealsController {
 
   async update(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(UpdateDealUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, id });
+    const data =
+      req.body.tagIds !== undefined
+        ? await container
+            .resolve(DealCommand)
+            .edit(
+              req.auth.accountId,
+              id,
+              userOrigin(req.auth.userId),
+              req.body.valueCents,
+              req.body.tagIds,
+            )
+        : await container.resolve(UpdateDealUseCase).execute({
+            ...req.body,
+            accountId: req.auth.accountId,
+            id,
+            origin: userOrigin(req.auth.userId),
+          });
     return res.status(200).json({ ok: true, data });
   }
 
@@ -107,9 +141,12 @@ export class DealsController {
 
   async setTags(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(SetDealTagsUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, id });
+    const data = await container.resolve(SetDealTagsUseCase).execute({
+      ...req.body,
+      accountId: req.auth.accountId,
+      id,
+      origin: userOrigin(req.auth.userId),
+    });
     return res.status(200).json({ ok: true, data });
   }
 
@@ -165,6 +202,20 @@ export class DealsController {
     } satisfies ApiSuccessResponse<ContactDealDTO[]>);
   }
 
+  async addNote(req: Request, res: Response): Promise<Response> {
+    const { id } = req.params as { id: string };
+    const data = await container.resolve(AddDealNoteUseCase).execute({
+      ...req.body,
+      accountId: req.auth.accountId,
+      dealId: id,
+      origin: userOrigin(req.auth.userId),
+    });
+    return res.status(201).json({
+      ok: true,
+      data,
+    } satisfies ApiSuccessResponse<DealNoteDTO>);
+  }
+
   async history(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container
@@ -173,6 +224,6 @@ export class DealsController {
     return res.status(200).json({
       ok: true,
       data,
-    } satisfies ApiSuccessResponse<DealHistoryDTO>);
+    } satisfies ApiSuccessResponse<AccountHistoryDTO>);
   }
 }
