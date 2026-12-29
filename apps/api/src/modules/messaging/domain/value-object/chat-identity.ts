@@ -16,12 +16,11 @@ interface Identity {
   external_id: string;
 }
 
-/** Caller orders newest first. A sender id must match the receiving
- * device (Instagram) or its business account (WhatsApp Cloud). */
+/** Caller orders newest first. A sender id must be of the device's `scope`: its
+ * Instagram account, or the business of its official account. */
 export function chatIdentity(
   type: DeviceType,
-  deviceId: string,
-  officialAccount: string | null,
+  deviceScope: string | null,
   identities: readonly Identity[],
 ) {
   const channel = CHAT_CHANNEL[type];
@@ -34,8 +33,8 @@ export function chatIdentity(
     )?.external_id ?? null;
   return {
     phone: latest("PHONE"),
-    username: latest("IG_USERNAME"),
-    igsid: latest("IGSID", deviceId),
-    bsuid: officialAccount === null ? null : latest("BSUID", officialAccount),
+    username: latest("IG_USERNAME") ?? latest("WA_USERNAME"),
+    igsid: deviceScope === null ? null : latest("IGSID", deviceScope),
+    bsuid: deviceScope === null ? null : latest("BSUID", deviceScope),
   };
 }

@@ -60,6 +60,7 @@ export async function resolveChat(
       : {
           phone: identity.phone,
           name: identity.name ?? null,
+          username: identity.username ?? null,
           previousBsuid: previousBsuid ?? null,
         }),
     knownChatId: knownChatId ?? null,
@@ -85,15 +86,15 @@ async function isLateFor(
 ): Promise<boolean> {
   const [row] = await tx.$queryRaw<{ late: boolean }[]>`
     SELECT EXISTS (
-      SELECT 1 FROM device_whatsapp_official o
-      JOIN messaging_identity b ON b.scope = o.official_account_id
-        AND b.channel = 'WHATSAPP_CLOUD' AND b.identifier_type = 'BSUID'
-        AND b.external_id = ${bsuid}
-      JOIN chat c ON c.contact_id = b.contact_id AND c.device_id = o.device_id
+      SELECT 1 FROM messaging_identity b
+      JOIN chat c ON c.contact_id = b.contact_id AND c.device_id = ${deviceId}
         AND c.deleted_at IS NULL AND c.last_inbound_at > ${seenAt}
       JOIN messaging_identity p ON p.contact_id = b.contact_id
         AND p.channel = 'WHATSAPP_CLOUD' AND p.identifier_type = 'PHONE'
-      WHERE o.device_id = ${deviceId}) AS late`;
+      WHERE b.scope = device_identity_scope(${deviceId})
+        AND b.account_id = c.account_id
+        AND b.channel = 'WHATSAPP_CLOUD' AND b.identifier_type = 'BSUID'
+        AND b.external_id = ${bsuid}) AS late`;
   return row?.late ?? false;
 }
 

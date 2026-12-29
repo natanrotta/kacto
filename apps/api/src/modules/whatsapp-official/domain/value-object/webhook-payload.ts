@@ -75,6 +75,8 @@ const payloadSchema = z.object({
   ),
 });
 
+// `parent_user_id`, `from_parent_user_id` and the like are left out on purpose:
+// they name the person for a business above ours, and are no key of a chat.
 const contactSchema = z.object({
   wa_id: text,
   user_id: text,
@@ -363,6 +365,25 @@ function readMessage(
             change: { previousBsuid: system.previous_user_id, current },
           },
         ];
+  }
+
+  // Without the old id, the old number says who changed.
+  if (
+    message.type === "system" &&
+    system?.type === "user_changed_number" &&
+    isPhone(message.from) &&
+    isPhone(system.wa_id)
+  ) {
+    return [
+      {
+        kind: "identity",
+        phoneNumberId,
+        change: {
+          previousPhone: message.from,
+          current: { bsuid: system.user_id || null, phone: system.wa_id },
+        },
+      },
+    ];
   }
 
   const from = readIdentity(contacts, message.from_user_id, message.from);

@@ -15,6 +15,7 @@ export const makeCredentials = (
   deviceId: "device-1",
   officialAccountId: "official-account-1",
   wabaId: "100",
+  businessId: "900",
   phoneNumberId: "200",
   status: "ACTIVE",
   token: "meta-token",

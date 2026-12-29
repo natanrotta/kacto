@@ -1052,6 +1052,9 @@ model whatsapp_official_account {
   id                   String    @id @default(uuid())
   account_id           String
   waba_id              String    @unique
+  /// The business portfolio that owns the WABA: the scope of a BSUID
+  /// (`device_identity_scope`). Null while Meta did not tell.
+  business_id          String?
   /// Sealed with OFFICIAL_CREDENTIALS_KEY, for this row only. Never returned.
   token_encrypted      String
   /// Null when it does not expire.
@@ -1212,6 +1215,8 @@ enum messaging_identifier_type {
   BSUID
   IGSID
   IG_USERNAME
+  /// The person's @ on the official WhatsApp: never who they are.
+  WA_USERNAME
 }
 
 /// The keys of the tag palette: the web picks the shade for each theme.

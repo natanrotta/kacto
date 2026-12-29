@@ -53,6 +53,9 @@ export const mockOfficialAccountsRepository = () => ({
   markWebhookReceivedInternal: vi
     .fn<IOfficialAccountsRepository["markWebhookReceivedInternal"]>()
     .mockResolvedValue(undefined),
+  setBusinessInternal: vi
+    .fn<IOfficialAccountsRepository["setBusinessInternal"]>()
+    .mockResolvedValue(undefined),
   saveHealthInternal: vi
     .fn<IOfficialAccountsRepository["saveHealthInternal"]>()
     .mockResolvedValue(undefined),

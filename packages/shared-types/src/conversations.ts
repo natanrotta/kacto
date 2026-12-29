@@ -199,7 +199,7 @@ export interface ChatDTO {
   /** Digits, when WhatsApp revealed the number. Always `null` for a group. */
   phone: string | null;
   name: string | null;
-  /** Instagram's `@username`, when Meta told it. */
+  /** The `@username` on Instagram or official WhatsApp, when Meta told it. */
   username: string | null;
   /** The person's contact, where the name and the photo come from. `null` for
    *  a group, and for a person not linked to one yet. */

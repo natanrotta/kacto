@@ -67,10 +67,14 @@ export interface StatusUpdate {
   pricing: { category: string | null; type: string | null } | null;
 }
 
-export interface IdentityChange {
-  previousBsuid: string;
-  current: OfficialIdentity;
+/** The person changed their number, and Meta left out their old id. */
+export interface NumberChange {
+  previousPhone: string;
+  current: OfficialIdentity & { phone: string };
 }
+
+export type IdentityChange =
+  { previousBsuid: string; current: OfficialIdentity } | NumberChange;
 
 /** What Meta's webhook means for the chats. No method has a tenant: they are
  *  only for the webhook and the jobs. */
@@ -96,7 +100,8 @@ export interface IOfficialInboxRepository {
   /** Only moves forward, in any order. False when there is no such message. */
   applyStatus(deviceId: string, update: StatusUpdate): Promise<boolean>;
   /** The person changed their number or their id. The chat stays. False when
-   *  nobody has either id. */
+   *  nobody has either id; a change told by the old number has nothing to
+   *  wait for. */
   changeIdentity(deviceId: string, change: IdentityChange): Promise<boolean>;
 
   // ── For the dashboard and the tokens. The caller has resolved the device ──

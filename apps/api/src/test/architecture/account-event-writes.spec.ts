@@ -59,6 +59,7 @@ const MIGRATIONS = [
   "20270131000000_custom_field_versions",
   "20270202000001_account_event",
   "20270217000001_phone_forms",
+  "20270218000002_identity_scopes",
 ];
 
 const TABLES =
