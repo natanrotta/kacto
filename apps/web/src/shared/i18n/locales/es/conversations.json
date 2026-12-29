@@ -15,7 +15,7 @@
     "reply": "Último mensaje",
     "waiting": "Por responder",
     "sent": "Envié el último",
-    "window": "Ventana de 24 horas",
+    "window": "Ventana de WhatsApp oficial",
     "inside": "Dentro de la ventana",
     "outside": "Fuera de la ventana",
     "ownerType": {
@@ -150,7 +150,7 @@
     "rateLimited": "demasiados envíos ahora. Inténtalo de nuevo en un momento",
     "windowClosed": {
       "template": "la ventana de 24 h se cerró. Elige una plantilla para retomar",
-      "direct": "la ventana de 24 h se cerró. Responde en el comentario o espera a que la persona escriba"
+      "direct": "Instagram rechazó la respuesta. Espera otro mensaje en Direct"
     },
     "discard": "Descartar"
   },
@@ -186,7 +186,6 @@
     "template": "La ventana de 24 h se cerró. Envía una plantilla para retomar.",
     "never": "Esta persona aún no escribió a este número. Envía una plantilla para empezar.",
     "chooseTemplate": "Elegir plantilla",
-    "instagram": "La ventana de 24 h se cerró. Se abre de nuevo cuando la persona escriba por Direct.",
     "instagramNever": "Esta persona aún no escribió en el Direct. La conversación acepta mensajes cuando escriba.",
     "publicOnly": "Esta conversación solo tiene comentarios y menciones. Responde desde el menú de cada uno; cuando la persona escriba en el Direct, la conversación acepta mensajes."
   },

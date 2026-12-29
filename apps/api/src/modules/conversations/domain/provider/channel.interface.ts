@@ -111,6 +111,8 @@ export interface ChannelSendInput {
   lastMessageId?: string;
   /** Who sent it from the dashboard, for the audit; a token has no user. */
   userId?: string;
+  /** An immediate reply from the inbox, never a schedule or an API token. */
+  manualReply?: boolean;
   /** The agent that sent it: its message says so. */
   sentByAgentId?: string;
 }
@@ -137,6 +139,8 @@ export interface ChannelResendInput {
   source: MessageSource;
   allowedRecipients: string[];
   userId?: string;
+  /** An immediate reply from the inbox, never a schedule or an API token. */
+  manualReply?: boolean;
   sentByAgentId?: string;
 }
 

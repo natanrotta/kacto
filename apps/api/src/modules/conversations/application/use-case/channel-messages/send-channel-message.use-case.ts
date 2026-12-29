@@ -77,6 +77,7 @@ export interface SendChannelMessageInput {
   lastMessageId?: string | undefined;
   idempotencyKey: string;
   source: MessageSource;
+  manualReply?: boolean;
   allowedRecipients: string[];
   /** `known`: only to a chat of the device where the person already wrote (a
    *  token's rule). The dashboard sends to `anyone`. */
@@ -155,6 +156,7 @@ export class SendChannelMessageUseCase {
         }),
         idempotencyKey: input.idempotencyKey,
         source: input.source,
+        ...(input.manualReply && { manualReply: true }),
         allowedRecipients: input.allowedRecipients,
         allowMediaUrls: input.allowMediaUrls,
         lastMessageId: input.lastMessageId,

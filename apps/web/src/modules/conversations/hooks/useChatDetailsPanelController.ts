@@ -56,7 +56,9 @@ export function useChatDetailsPanelController({
       value: chat.isGroup ? t("details.channelGroup", { channel }) : channel,
     },
     { label: t("details.device"), value: device.name },
-    { label: t("details.window"), value: windowValue },
+    ...(messagingWindow
+      ? [{ label: t("details.window"), value: windowValue }]
+      : []),
     {
       label: t("details.waiting"),
       value: chat.waitingSince

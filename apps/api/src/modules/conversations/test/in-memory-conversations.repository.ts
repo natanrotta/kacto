@@ -372,8 +372,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
               ? !!chat.waitingSince
               : !!chat.answeredAt && !chat.waitingSince)) &&
           (!window ||
-            (chat.type !== "WHATSAPP" &&
-              (chat.type !== "INSTAGRAM" || !!chat.windowClosesAt) &&
+            (chat.type === "WHATSAPP_OFFICIAL" &&
               (window === "open") ===
                 (!!chat.windowClosesAt && chat.windowClosesAt > now))) &&
           isWith(chat.assignee ?? null, assignee) &&

@@ -35,7 +35,7 @@ const bandOf = (left: number): WindowBand => {
 };
 
 /**
- * The 24 h window of an official or Instagram chat, in which anything can be
+ * The 24 h window of an official WhatsApp chat, in which anything can be
  * sent. It has a timer of its own, so it counts down, changes band and closes
  * on time with no request, and it opens again with a later `closesAt`. Every
  * render reads the clock, so a timer that was late (a computer that slept)

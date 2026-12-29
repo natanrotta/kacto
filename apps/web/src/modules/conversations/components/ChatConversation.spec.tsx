@@ -440,6 +440,31 @@ describe("ChatConversation", () => {
       );
     const inWindow = () => new Date(Date.now() + 12 * 3600_000).toISOString();
 
+    it.each([-1, 1])(
+      "omits the window in Direct before and after the old cutoff (%s)",
+      async (direction) => {
+        conversations.listMessages.mockResolvedValue(
+          page(
+            [makeMessage({ content: { text: "No Direct" } })],
+            new Date(Date.now() + direction * 3600000).toISOString(),
+          ),
+        );
+        renderInstagram();
+        await screen.findByText("No Direct");
+        expect(
+          screen.queryByTitle("Janela de 24 h para responder com texto livre"),
+        ).toBeNull();
+        expect(
+          screen.getByPlaceholderText("Enviar mensagem no Direct"),
+        ).toBeEnabled();
+        await userEvent.click(
+          screen.getByRole("button", { name: "Ver contato e conversa" }),
+        );
+        const details = await screen.findByRole("dialog");
+        expect(within(details).queryByText("Janela de 24 h")).toBeNull();
+      },
+    );
+
     it("says who answered whom above the bubble", async () => {
       conversations.listMessages.mockResolvedValue(
         page(

@@ -32,6 +32,7 @@ export interface ConversationComposerProps {
   chat: Chat;
   device: Device;
   messagingWindow: MessagingWindow;
+  hasDirect?: boolean;
   /** The message the next send quotes. */
   quote?: QuoteDraft | null;
   /** Drops the quote: cancelled, or sent. Must be stable. */
@@ -49,6 +50,7 @@ export function useConversationComposerController({
   chat,
   device,
   messagingWindow,
+  hasDirect = chat.lastInboundAt !== null || chat.windowClosesAt !== null,
   quote = null,
   onQuoteClear = noop,
   focusRequest = 0,
@@ -70,7 +72,7 @@ export function useConversationComposerController({
   const queues = writeState === "queued";
   const isBlocked = writeState === "blocked";
 
-  const isInstagramClosed = isInstagram && !isWindowOpen;
+  const needsDirect = isInstagram && !hasDirect;
   const activeQuote = quote;
 
   const handleSubmit = async (content: ComposerContent): Promise<boolean> => {
@@ -151,7 +153,7 @@ export function useConversationComposerController({
     isWindowOpen,
     queues,
     isBlocked,
-    isInstagramClosed,
+    needsDirect,
     activeQuote,
     handleSubmit,
     dropQuote,

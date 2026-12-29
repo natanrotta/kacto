@@ -38,7 +38,7 @@ export interface ActionContext {
   channel: DeviceType;
   /** The device sends, or queues what is sent. */
   canWrite: boolean;
-  /** The 24 h window of an official number or of the Direct. */
+  /** Open WhatsApp Official window or established Instagram Direct conversation. */
   isWindowOpen: boolean;
   /** How much the server's clock is ahead of the browser's. */
   clockOffset: number;
@@ -67,7 +67,7 @@ const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
  *   is also deleted for everyone within 60 h (D4).
  * - Official: reactions only to theirs of the last 30 days, and quotes, both
  *   inside the 24 h window.
- * - Instagram: a heart only to theirs, and quotes, inside the window, never
+ * - Instagram: a heart only to theirs, and quotes, in an existing Direct, never
  *   to a comment, a mention or a postback.
  * Any message is deleted for me, only in Kacto CRM, with its file (D9). A deleted
  * message offers nothing; a text or a caption can be copied.

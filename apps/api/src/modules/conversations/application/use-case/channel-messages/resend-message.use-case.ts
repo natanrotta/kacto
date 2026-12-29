@@ -21,6 +21,7 @@ export interface ResendMessageInput {
    *  its failure again. */
   idempotencyKey: string;
   source: MessageSource;
+  manualReply?: boolean;
   /** A token limited to some people sends again only in their chats. */
   allowedRecipients?: string[] | undefined;
   /** `known`: only where the person already wrote (a token's rule; the
@@ -81,6 +82,7 @@ export class ResendMessageUseCase {
       messageId,
       idempotencyKey: input.idempotencyKey,
       source: input.source,
+      ...(input.manualReply && { manualReply: true }),
       allowedRecipients: input.allowedRecipients ?? [],
       ...(input.userId !== undefined && { userId: input.userId }),
       ...(input.sentByAgentId !== undefined && {
