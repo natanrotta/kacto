@@ -14,8 +14,8 @@
 #
 # SEMPRE diga o serviço no comando: `up -d api` ou `up -d connector`. Um `up -d`
 # solto recria todos, e recriar o conector derruba as conexões do WhatsApp por
-# alguns segundos. O deploy da API não mexe no conector; ele só é trocado quando
-# alguém pede (`yarn deploy` pergunta). Mudou um env? `make apply-env`.
+# alguns segundos. A CLI decide se precisa trocar o conector com base na imagem
+# ativa e nas mudanças da versão. Para escolher, use `yarn deploy --interactive`.
 #
 # API: o HTTP e todos os loops de fundo (webhooks, mídia, alertas, tarefas
 # diárias) no mesmo processo; não há fila nem worker. UMA réplica, porque ela

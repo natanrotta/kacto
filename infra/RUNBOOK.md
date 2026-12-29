@@ -66,8 +66,8 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 
 ```sh
 git switch develop && git pull --ff-only
-yarn make-tag        # v1.0
-yarn deploy          # the connector goes along, because the server has none yet
+yarn make-tag --interactive    # first installation
+yarn deploy --interactive      # the connector goes along, because the server has none yet
 yarn monitor-status
 ```
 
@@ -239,7 +239,7 @@ Do it in a quiet hour. No number works from step 3 to step 8.
 6. Verify the private production R2 bucket and its lifecycle rule in [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
    A database reset leaves bucket contents untouched.
 7. Add the new variables to `.env.prod` on the server (`infra/.env.prod.example` has all of them). Deploy **with the
-   connector**: `yarn deploy`, and answer yes. The order is fixed: the API applies the migrations
+   connector**: `yarn deploy --interactive`, and answer yes. The order is fixed: the API applies the migrations
    (`prisma migrate deploy`) and starts, then the connector.
 8. Check `/api/health`, `make db-status` and `make app-status`. Sign up, create the devices and pair the numbers.
 

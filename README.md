@@ -89,7 +89,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 
 ### Deploy / ops
 
-`yarn release:check` · `yarn make-tag` · `yarn deploy` · `yarn hotfix` · `yarn rollback` · `yarn monitor-status` — the guided release flow. Targets live in `infra/deploy.env` (copy `infra/deploy.env.example`). See [`DEPLOY.md`](./DEPLOY.md) and [`infra/`](./infra).
+`yarn release:check` · `yarn make-tag` · `yarn deploy` · `yarn hotfix` · `yarn rollback` · `yarn monitor-status` — the release flow. On an updated develop branch, `yarn make-tag && yarn deploy` promotes the next minor to production without prompts. Targets live in `infra/deploy.env` (copy `infra/deploy.env.example`). See [`DEPLOY.md`](./DEPLOY.md) and [`infra/`](./infra).
 
 ## Architecture
 

@@ -11,12 +11,13 @@ import {
   publishCandidate,
   remoteRefs,
 } from "./lib/release-candidate.mjs";
+import { latestPublished, nextRelease } from "./lib/automatic-release.mjs";
+import { migrationPlan } from "./lib/migration-safety.mjs";
 import { validationSteps } from "./lib/release-tests.mjs";
 import { spawnSync } from "node:child_process";
 import {
   requireInteractive,
   API_URL,
-  latestTag,
   tagExists,
   bump,
   isValidVersion,
@@ -141,6 +142,7 @@ export function buildSteps(candidate) {
           );
         }
         const added = out.split("\n").filter((l) => /^A/.test(l) && l.endsWith("migration.sql"));
+        if (candidate.automatic && added.length) await migrationPlan(base, sha);
         return `${added.length} nova(s) desde ${latest}`;
       },
     },
@@ -359,6 +361,7 @@ export async function generate({
   check = false,
   hotfix = false,
   skipTests = false,
+  automatic = false,
   expected,
 }) {
   if (!isValidVersion(target) || (skipTests && !hotfix))
@@ -370,7 +373,7 @@ export async function generate({
       info("Candidata " + candidate.sha + " · relatórios em " + candidate.reports);
       const logFile = createRunLog("release-" + target);
       const passed = await runSteps(
-        buildSteps({ ...candidate, target, check, hotfix, skipTests }),
+        buildSteps({ ...candidate, target, check, hotfix, skipTests, automatic }),
         { logFile }
       );
       if (!passed)
@@ -387,9 +390,12 @@ async function main() {
   requireTools();
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--check") return generate({ target: "v0.0", check: true });
-  if (args.length) throw new Error("Uso: yarn make-tag ou yarn release:check");
-  requireInteractive();
-  const latest = latestTag();
+  const interactive = args.length === 1 && args[0] === "--interactive";
+  if (args.length && !interactive)
+    throw new Error("Uso: yarn make-tag [--interactive] ou yarn release:check");
+  if (interactive) requireInteractive();
+  else process.env.GIT_TERMINAL_PROMPT = "0";
+  const latest = latestPublished();
   const expected = {
     sha: git("rev-parse", "HEAD"),
     base: git("rev-parse", "origin/main"),
@@ -406,6 +412,14 @@ async function main() {
       " sobre main " +
       expected.base.slice(0, 9)
   );
+  if (!interactive) {
+    const { target, pending } = await nextRelease(latest, expected);
+    if (pending) return ok(pending + " já está validada. Para subir, execute yarn deploy.");
+    if (!target) return ok("A main já contém a develop. Nenhuma tag nova.");
+    info("Gerando " + target + " automaticamente.");
+    await generate({ target, expected, automatic: true });
+    return info("Para subir: yarn deploy");
+  }
   const choices = [
     {
       value: "minor",

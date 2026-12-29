@@ -33,7 +33,7 @@ infra/
 
 ```bash
 yarn make-tag          # local archives, annotated tag and release/vX.Y
-yarn deploy            # ship a version (pick among the 3 most recent / latest) and verify
+yarn deploy            # back up Postgres, promote the latest approved version and verify
 yarn rollback          # restore a compatible local release
 yarn monitor-status    # Backend · Banco · App · Site on one screen
 
@@ -65,7 +65,7 @@ The default **API** runs HTTP, MCP and background jobs together and migrates on 
 
 1. **Server:** `make host-setup` — packages, Docker, swap, firewall, SSH by key only, secrets, database, Redis and Caddy.
 2. **Cloudflare:** DNS, the origin certificate and Cloudflare Workers.
-3. **First version:** `yarn make-tag`, then `yarn deploy`.
+3. **First installation** uses `yarn make-tag --interactive`, then `yarn deploy --interactive`.
 4. **Backup on day one**, and then `yarn monitor-status`, all green.
 
 Step by step: [`RUNBOOK.md`](./RUNBOOK.md) › A and B.

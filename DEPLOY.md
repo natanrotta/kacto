@@ -6,9 +6,9 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 |---|---|---|
 | `yarn release:test` | Verifica a CLI e os contratos locais | Não |
 | `yarn release:check` | Ensaia o HEAD limpo em outro worktree, com banco descartável | Não |
-| `yarn make-tag` | Gera `vX.Y` e `release/vX.Y` a partir de `develop` e `main` | Não |
+| `yarn make-tag` | Valida a próxima minor de `develop` sobre `main` e publica a tag e a branch | Não |
 | `yarn deploy:token` | Valida ou troca o token do Worker | Não |
-| `yarn deploy` | Publica a versão escolhida e atualiza `main` após as verificações | Sim |
+| `yarn deploy` | Promove a última candidata aprovada sem pedir confirmação | Sim |
 | `yarn hotfix` | Valida e publica uma correção da `main`, depois integra em `develop` | Sim |
 | `yarn rollback` | Permite escolher uma versão anterior aprovada | Sim |
 | `yarn monitor-status` | Consulta a API, banco e Web | Não |
@@ -17,7 +17,7 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 
 ## Preparar a máquina
 
-1. Use o Node de `.nvmrc`, Yarn Classic, Git com acesso de escrita ao origin, Go com suporte a `-race`, Docker com Compose e Buildx, gzip, SSH, SCP e Wrangler 4. Instale as dependências com `yarn install --frozen-lockfile` e o Chromium com `yarn workspace @pingo/web playwright install chromium`.
+1. Use o Node de `.nvmrc`, Yarn Classic, Git com acesso de escrita ao origin, Go com suporte a `-race`, Docker com Compose e Buildx, gzip, SSH, SCP, age (inclui `age-keygen`) e Wrangler 4. Instale as dependências com `yarn install --frozen-lockfile` e o Chromium com `yarn workspace @pingo/web playwright install chromium`.
 2. Se faltar, copie `infra/deploy.env.example` para `infra/deploy.env` (ignorado pelo Git). Preencha `API_URL` e `WEB_URL` com as origens HTTPS sem caminho, `APP_HOST`, `CLOUDFLARE_ACCOUNT_ID` e o cliente público `VITE_GOOGLE_CLIENT_ID`. O build deriva `VITE_API_URL` de `API_URL` mais `/api`. O servidor precisa da chave SSH e da preparação do [runbook](infra/RUNBOOK.md).
 3. No Worker `pingo`, confira o domínio e desligue os builds automáticos de produção e preview. Use `yarn deploy:token` com um token de usuário limitado à conta do Worker, com Workers Scripts Edit e Workers Builds Configuration Read. O comando verifica a conta, o domínio e os gatilhos e usa o Keychain do macOS. Também aceita `CLOUDFLARE_API_TOKEN` exportado no ambiente. Não coloque o token em arquivo ou em variáveis Vite.
 4. Reserve espaço para o worktree temporário, o Docker e `~/.pingo/releases`. Mantenha backup privado dessa pasta. O Git guarda o manifesto na tag, mas os arquivos de produção ficam na máquina que gerou a versão. Para publicar em outra máquina, copie a pasta da versão com o manifesto, relatório, configuração, Web e os dois arquivos `.tar.gz`.
@@ -27,14 +27,25 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 ```sh
 git switch develop && git pull --ff-only
 yarn release:check   # ensaio opcional
-yarn make-tag        # escolha a próxima versão
-yarn deploy          # escolha a tag e confirme
+yarn make-tag && yarn deploy
 yarn monitor-status
 ```
 
 O `make-tag` integra os commits remotos em um worktree temporário. Valida dependências congeladas, Prisma, tipos, lint, Go, contratos, testes unitários, PostgreSQL, Redis, Chromium, Web e Wrangler em modo simulado. Confere as migrações e inicia as imagens linux/amd64 sobre o esquema da main. O ensaio parte de um banco vazio. Deixe livres as portas dos testes do Pingo (3001, 3334, 5433, 6380 e 55449). Não rode outra suíte E2E do Pingo ao mesmo tempo.
 
-Se a base mudar ou a versão estiver ocupada, gere outra candidata. A publicação da tag anotada e da branch é atômica. Não faça merge manual em `main`. O deploy confere as referências e os hashes, adquire a trava na VPS e envia o Compose da versão e as imagens selecionadas. A VPS confere o SHA-256 antes de carregar cada imagem. O conector do WhatsApp é mantido por padrão. Troque-o se a versão exigir mudanças nele. A troca interrompe as conexões por alguns segundos. Na primeira instalação ele sobe junto.
+**Os dois comandos rodam sem perguntas.** O primeiro exige a `develop` limpa e igual à remota. Ele escolhe a próxima minor pela maior tag remota, publica tag e branch juntas e reaproveita uma candidata idêntica já verificada. Se a última candidata pendente for de outra revisão, a geração para. Se a `main` já incluir a `develop`, nenhuma tag nova é criada.
+
+**Executar `yarn deploy` autoriza a promoção em produção.** A CLI exige os artefatos locais da última tag remota, a base correta, testes completos, acesso SSH e credenciais válidas do Worker. Ela recusa downgrade, hotfix pendente e produção sem versão confirmada. Com API, Web e `main` já na versão desejada, a execução apenas verifica o estado. Para escolher a versão use `yarn make-tag --interactive`. A primeira instalação e operações especiais usam `yarn deploy --interactive`, com os menus e a confirmação de produção.
+
+### Proteção dos dados no fluxo automático
+
+1. Sob a trava da VPS, a CLI confere a imagem da API, os volumes de Postgres e Redis em `infra/data/.env`, as URLs do banco e o estado dos serviços. Compara nomes e SHA-256 das migrations aplicadas com a candidata. Banco vazio, migration inacabada e histórico divergente bloqueiam a promoção.
+2. Antes de enviar o Compose, gera um `pg_dump` do banco `pingo` por SSH. O Mac cifra o fluxo com age em `~/.pingo/backups/` e testa a restauração em Postgres 15 com pgvector, sem rede externa e com os dados em memória. Se houver migrations pendentes, executa a imagem aprovada da API contra a cópia e confere o histórico resultante. Qualquer falha nessa etapa preserva a aplicação em execução.
+3. A VPS verifica os hashes das imagens. A CLI reconfere os volumes e o histórico antes de executar `prisma migrate deploy`, valida as migrations aplicadas e sobe os serviços. O conector só troca quando está ausente, sem saúde, com imagem desconhecida ou quando o código dele ou a configuração do Compose mudou desde a imagem ativa. A troca pode interromper as conexões por alguns segundos.
+
+A chave privada `~/.config/pingo/keys/deploy.key` é criada no primeiro backup. Guarde uma cópia segura da chave separada dos arquivos `.dump.age`. Os arquivos ficam no Mac sem expiração automática. Verifique o espaço disponível e mantenha cópias externas. Esse backup cobre o PostgreSQL no instante da cópia. Redis e R2 permanecem nos serviços atuais. Mantenha também os backups periódicos previstos no runbook. Nunca restaure automaticamente sobre gravações posteriores.
+
+Prefira migrations aditivas, como criar tabelas e índices ou acrescentar colunas opcionais. A CLI analisa as novas instruções SQL na geração e na promoção automática. Alterações destrutivas, alterações de dados, SQL dinâmico e construções fora do conjunto aceito exigem revisão. Para uma mudança incompatível, planeje a transição em etapas e ensaie a recuperação em uma cópia. Os fluxos manuais, incluindo `--interactive`, hotfix e rollback, exigem que o operador providencie o backup e o ensaio. O reset da v1.13 foi excepcional e não faz parte da CLI.
 
 Após as migrações, a CLI verifica a API e o conector na VPS, a versão em `/api/health` e publica o Web pelo Wrangler. Somente após confirmar a API e o SHA e a branch em `/version.json` a CLI avança `main`. O arquivo `deployments.jsonl` registra as publicações.
 
@@ -147,9 +158,9 @@ make ssh-app                  # SSH into the server
 
 - **Migrations:** `yarn deploy` applies them before it replaces the API, and the image entrypoint runs them again on boot, when none is left — don't run them by hand; `yarn monitor-status` shows applied/pending. That is correct with the **single** production replica. A second API replica needs `RUN_MIGRATIONS=false`. The connector always has exactly one: a database lock makes a second one refuse to start.
 - **`.env.prod`:** lives on the server (`/opt/pingo/app/infra/.env.prod`), outside the image. `make host-setup` creates it from `infra/.env.prod.example`, with its secrets, and never changes an existing one. Edit it there, then run `make apply-env`: a `docker compose restart` does not read it again. `APP_VERSION`/`GIT_COMMIT` stay commented (an `env_file` value would mask the stamped version).
-- **`.env.connector`:** next to it (template `infra/.env.connector.example`), also outside the image and created by `make host-setup`. `DATABASE_URL` and `CONNECTOR_TOKEN` must match `.env.prod`. After a change, explicitly replace the connector during deployment.
+- **`.env.connector`:** next to it (template `infra/.env.connector.example`), also outside the image and created by `make host-setup`. `DATABASE_URL` and `CONNECTOR_TOKEN` must match `.env.prod`. After a change, select connector replacement with `yarn deploy --interactive`.
 - **Never run `docker compose up -d` without a service name** on the server: it can recreate the connector too, which drops the connections.
-- **The rebuild:** its first deploy wipes the databases and every number is paired again (historical procedure in the runbook). `yarn rollback` across it does not work: go back by restoring the backup taken before.
+- **Historical rebuild.** The one-time manual database reset required pairing every number again. `yarn rollback` across it does not work: go back by restoring the backup taken before.
 - **Background work, R2 and the live stream:** what runs in which process (once per cluster or per replica), the bucket's lifecycle rule and what the proxy must do for `GET /api/events/live` are in `infra/README.md`.
 
 ## Meta app configuration

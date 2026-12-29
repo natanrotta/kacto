@@ -1701,6 +1701,11 @@
   resolved "https://registry.yarnpkg.com/@pandacss/is-valid-prop/-/is-valid-prop-1.12.1.tgz#071f3ac08d0162eac3422715e7532e2c2f4a1e78"
   integrity sha512-JFmahiSKrpBE48NHl8NIsNO5e5y1SrOrOGvyle9h9rkNrYw+RJrm5CLeGimmyhg2FIymsmZE76sDnw5Zuu2LVA==
 
+"@pgsql/types@^18.0.0":
+  version "18.0.0"
+  resolved "https://registry.yarnpkg.com/@pgsql/types/-/types-18.0.0.tgz#552fbc5e6a725a5ac4c4dba26398bb62bccdd10f"
+  integrity sha512-jtAY4JU7jdVYZ/Vv3zlZqVP+FRWZokyCLKPPCnAApiaJAElpyyiMC3HRiquBu29kSrVs+rkqZD50SUIb/zyEGw==
+
 "@pinojs/redact@^0.4.0":
   version "0.4.0"
   resolved "https://registry.npmjs.org/@pinojs/redact/-/redact-0.4.0.tgz"
@@ -6764,6 +6769,13 @@ levn@^0.4.1:
   dependencies:
     prelude-ls "^1.2.1"
     type-check "~0.4.0"
+
+libpg-query@18.3.0:
+  version "18.3.0"
+  resolved "https://registry.yarnpkg.com/libpg-query/-/libpg-query-18.3.0.tgz#3fc559958acd641b1c7e0e91d3245737a122b686"
+  integrity sha512-JHoTTsuDC85VBQj74iUo61+k74dNU/ef/s3nTPnld7wX+jPUq8oNrAPi1g+CNtj0TK8YoRTQn9ROPGN4/RGVsQ==
+  dependencies:
+    "@pgsql/types" "^18.0.0"
 
 libphonenumber-js@^1.13.8:
   version "1.13.8"

@@ -14,10 +14,14 @@ import {
   withDeploymentLock,
   mergeMainIntoDevelop,
 } from "./lib/release-candidate.mjs";
-import { connectWorker, checkWorker, promotionSteps } from "./lib/release-worker.mjs";
+import { automaticAction, latestPublished, replaceConnector } from "./lib/automatic-release.mjs";
+import { backupAndRehearse, dataCheck, liveHistory } from "./lib/deploy-backup.mjs";
+import { checkHistory, migrationPlan } from "./lib/migration-safety.mjs";
+import { connectWorker, checkWorker, confirmLive, promotionSteps } from "./lib/release-worker.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   requireInteractive,
+  has,
   assertProductionTargets,
   prodVersion,
   fetchTags,
@@ -87,7 +91,16 @@ const COMPOSE_SWAPPED = c.green(
   "Containers INTOCADOS. Só o docker-compose.prod.yml do servidor já é o desta versão (o anterior está em .prev); o próximo deploy o substitui."
 );
 
-export function deploySteps({ manifest, running, withConnector }) {
+export function deploySteps({ manifest, running, withConnector, automatic = false }) {
+  let plan, before;
+  const readHistory = async (ctx) => {
+    const { out } = await remote(
+      ctx,
+      "Banco ou volumes divergentes. Confira a configuração da VPS.",
+      dataCheck + liveHistory
+    );
+    return out;
+  };
   const tag = manifest.target;
   const images = imagesFor(tag, manifest.sha);
   const remote = (ctx, reason, script, opts) =>
@@ -156,6 +169,29 @@ export function deploySteps({ manifest, running, withConnector }) {
       },
       onFail: UNTOUCHED,
     },
+    ...(automatic
+      ? [
+          {
+            title: "Conferir volumes, restaurar backup e ensaiar migrations localmente",
+            run: async (ctx) => {
+              if ((await prodVersion()) !== running) throw new Error("A versão em produção mudou.");
+              const active = imagesFor(
+                running,
+                git("rev-parse", "refs/tags/" + running + "^{commit}")
+              );
+              await remote(
+                ctx,
+                "Imagem da API divergente da versão pública.",
+                `test "$(docker inspect -f '{{.Config.Image}}' pingo-api)" = "${active.api}"`
+              );
+              plan = await migrationPlan(manifest.base, manifest.sha);
+              before = checkHistory(plan, await readHistory(ctx));
+              return backupAndRehearse(ctx, SSH, manifest, plan, before);
+            },
+            onFail: UNTOUCHED,
+          },
+        ]
+      : []),
     {
       // O compose vem do próprio tag: um rollback leva junto o compose da versão
       // antiga. Trocar o arquivo não mexe em container; o anterior fica em .prev.
@@ -202,11 +238,14 @@ export function deploySteps({ manifest, running, withConnector }) {
       title: "Aplicar migrations (prisma migrate deploy)",
       run: async (ctx) => {
         confirmRefs(manifest, remoteRefs(tag));
+        if (automatic && checkHistory(plan, await readHistory(ctx)) !== before)
+          throw new Error("O banco mudou após o ensaio.");
         const { out } = await remote(
           ctx,
           "A migration falhou.",
           `${COMPOSE} run --rm --no-deps -T --entrypoint node_modules/.bin/prisma api migrate deploy`
         );
+        if (automatic) checkHistory(plan, await readHistory(ctx), true);
         const applied = [...out.matchAll(/Applying migration `([^`]+)`/g)].map((m) => m[1]);
         return applied.length
           ? `${applied.length} aplicada(s): ${applied.join(", ")}`
@@ -336,20 +375,40 @@ export async function chooseConnector(start, end) {
 export async function deployTag(
   tag,
   running,
-  { confirmed = false, connector, rollbackOnly = false } = {}
+  { confirmed = false, connector, rollbackOnly = false, automatic = false } = {}
 ) {
   if (!/^\/[a-zA-Z0-9_./-]+$/.test(APP_DIR)) throw new Error("APP_DIR inválido.");
   git("fetch", "--tags", "origin", "main");
   const manifest = await loadApproved(tag);
   const { previous, sha, rollback } = manifest;
+  if (automatic && automaticAction(manifest, running) === "verify") {
+    await confirmLive(manifest);
+    ok(tag + " já está na API, no Web e na main. Nada alterado.");
+    return true;
+  }
   if (rollbackOnly && !rollback) throw new Error("A versão não é uma restauração da main.");
   if (confirmed && (!manifest.hotfix || rollback)) throw new Error("Hotfix divergente.");
   if (requiresCutover(previous, sha))
     warn("A promoção exige o corte da v1.12 em infra/RUNBOOK.md.");
   if (manifest.testsSkipped) warn("Hotfix gerada SEM testes.");
   if (rollback) warn("ROLLBACK. As migrations permanecem aplicadas.");
-  await connectWorker();
-  const withConnector = connector ?? (await chooseConnector(previous, sha));
+  let withConnector;
+  if (automatic) {
+    if (!has("wrangler")) throw new Error("Instale o Wrangler 4.");
+    await checkWorker();
+    const image = execFileSync(
+      "ssh",
+      [
+        ...SSH,
+        "docker ps --filter name=^/pingo-connector$ --filter health=healthy --format '{{.Image}}'",
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    withConnector = replaceConnector(image, sha);
+  } else {
+    await connectWorker();
+    withConnector = connector ?? (await chooseConnector(previous, sha));
+  }
   info(
     (running ?? "?") +
       " → " +
@@ -359,7 +418,11 @@ export async function deployTag(
       " · API + Web · conector " +
       (withConnector ? "atualizado" : "mantido")
   );
-  if (!confirmed && !(await confirmChoice("Subir " + tag + " em PRODUÇÃO?", "Subir " + tag))) {
+  if (
+    !automatic &&
+    !confirmed &&
+    !(await confirmChoice("Subir " + tag + " em PRODUÇÃO?", "Subir " + tag))
+  ) {
     warn("Cancelado.");
     return false;
   }
@@ -370,7 +433,7 @@ export async function deployTag(
     });
   const passed = await locked(() =>
     withDeploymentLock(lock, async () => {
-      const steps = deploySteps({ manifest, running, withConnector });
+      const steps = deploySteps({ manifest, running, withConnector, automatic });
       return runSteps(steps, { logFile: createRunLog("deploy-" + tag) });
     })
   );
@@ -421,13 +484,25 @@ export function rollbackTags(running) {
 }
 
 async function main() {
-  requireInteractive();
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && !["--interactive", "--rollback"].includes(args[0])))
+    throw new Error("Uso: yarn deploy [--interactive] ou yarn rollback");
+  const automatic = !args.length;
+  if (automatic) process.env.GIT_TERMINAL_PROMPT = "0";
+  else requireInteractive();
   assertProductionTargets();
   log(c.bold("\n🚀 Deploy em produção — direto, sem GitHub Actions\n"));
 
-  fetchTags();
+  const latest = automatic ? latestPublished() : fetchTags();
   const running = await prodVersion();
   info(`Versão em produção agora: ${running ? c.cyan(running) : c.dim("desconhecida")}`);
+  if (automatic) {
+    if (!latest) throw new Error("Gere uma versão com yarn make-tag.");
+    if (!isValidVersion(running))
+      throw new Error("API indisponível ou sem versão. Confira a produção.");
+    if (!(await deployTag(latest, running, { automatic }))) process.exitCode = 1;
+    return;
+  }
   if (!running) {
     warn(
       "Produção NÃO está respondendo /api/health: é o primeiro deploy, ou ela já está fora do ar."

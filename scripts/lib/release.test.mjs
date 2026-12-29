@@ -1,6 +1,15 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  automaticAction,
+  latestPublished,
+  nextRelease,
+  replaceConnector,
+} from "./automatic-release.mjs";
+import { checkAdditive, checkHistory, migrationPlan } from "./migration-safety.mjs";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import {
@@ -28,7 +37,7 @@ import { deploySteps, requiresCutover, rollbackTags } from "../deploy-local.mjs"
 const target = "v1.1";
 const write = (path, text) => writeFileSync(path, text);
 
-function repo(t) {
+function repo(t, init) {
   const cwd = process.cwd();
   const home = process.env.HOME;
   const temp = mkdtempSync(join(tmpdir(), "pingo-test-"));
@@ -46,6 +55,7 @@ function repo(t) {
   git("config", "user.email", "test@example.invalid");
   git("remote", "add", "origin", join(temp, "origin.git"));
   write("base", "a");
+  init?.();
   git("add", ".");
   git("commit", "-m", "base");
   const main = git("rev-parse", "HEAD");
@@ -84,6 +94,24 @@ test("prepare, deploy and restore preserve history using an isolated Git remote"
   });
   const m = await loadApproved(target);
   assert.equal(m.source, develop);
+  git("tag", "v99.0", main);
+  git("tag", "v1.0", main);
+  assert.equal(latestPublished(), target);
+  assert.deepEqual(await nextRelease(target, { base: main, sha: develop }), { pending: target });
+  await assert.rejects(nextRelease(target, { base: main, sha: main }), /outra revisão/);
+  assert.equal(automaticAction(m, "v1.0"), "deploy");
+  assert.equal(automaticAction(m, target), "resume");
+  for (const changed of [
+    { hotfix: true },
+    { testsSkipped: true },
+    { rollback: true },
+    { source: main },
+  ])
+    assert.throws(() => automaticAction({ ...m, ...changed }, "v1.0"), /release normal/);
+  assert.throws(() => automaticAction(m, null), /confirmar/);
+  assert.throws(() => automaticAction(m, "v99.0"), /downgrade/);
+  assert.equal(replaceConnector("pingo-connector:v1.0-" + main, m.sha), false);
+  assert.equal(replaceConnector("", m.sha), true);
   assert.deepEqual(rollbackTags(), []);
   assert.throws(() => requireAvailable(main, remoteRefs(target), develop));
   assert.equal(git("rev-parse", "HEAD"), develop);
@@ -108,6 +136,8 @@ test("prepare, deploy and restore preserve history using an isolated Git remote"
   await assert.rejects(steps[1].run(), /mismatch/);
   assert.equal(remoteRefs(target).main, main);
   assert.equal(promoteMain(m), m.sha);
+  assert.equal(automaticAction(await loadApproved(target), target), "verify");
+  assert.deepEqual(await nextRelease(target, { base: m.sha, sha: develop }), {});
   assert.throws(() => promoteMain(m), /referências/);
   git("switch", "main");
   git("merge", "--ff-only", m.sha);
@@ -287,4 +317,183 @@ test("first cutover requires maintenance, reversing the schema boundary is block
   assert.equal(requiresCutover(main, "HEAD"), true);
   assert.equal(requiresCutover("HEAD", "HEAD"), false);
   assert.throws(() => requiresCutover("HEAD", main), /incompatível/);
+});
+
+test("automatic migrations admit additive SQL and reject destructive or opaque operations", async () => {
+  await checkAdditive(
+    `
+    BEGIN;
+    SET LOCAL lock_timeout = '3s';
+    CREATE TYPE status AS ENUM ('new');
+    ALTER TYPE status ADD VALUE 'closed';
+    CREATE TABLE example (id int primary key);
+    ALTER TABLE example ADD COLUMN description text, ADD COLUMN enabled boolean NOT NULL DEFAULT false;
+    CREATE INDEX by_description ON example(description);
+    COMMIT;
+  `,
+    "safe"
+  );
+  for (const sql of [
+    "DROP TABLE example",
+    "TRUNCATE example",
+    "DELETE FROM example",
+    "UPDATE example SET id=0",
+    "ALTER TABLE example ADD COLUMN x int, DROP COLUMN id",
+    "ALTER TABLE example ADD COLUMN x int NOT NULL",
+    "ALTER TYPE status RENAME VALUE 'new' TO 'old'",
+    "CREATE TABLE t (id int); /* ignored */ DROP SCHEMA public CASCADE",
+    "DO $$ BEGIN DELETE FROM example; END $$",
+    "ALTER TABLE example ADD COLUMN x int DEFAULT wipe()",
+  ])
+    await assert.rejects(checkAdditive(sql, "unsafe"), /revisão/);
+});
+
+test("automatic releases check immutable migrations, order, failed and extra rows", async (t) => {
+  const path = "apps/api/prisma/migrations/";
+  const add = (name) => {
+    mkdirSync(path + name, { recursive: true });
+    write(path + name + "/migration.sql", "CREATE TABLE " + name + " (id int);\n");
+  };
+  const main = repo(t, () => add("first"));
+  assert.deepEqual(await nextRelease(undefined, { base: main, sha: git("rev-parse", "HEAD") }), {
+    target: "v1.0",
+  });
+  git("tag", "v1.9", main);
+  assert.deepEqual(await nextRelease("v1.9", { base: main, sha: git("rev-parse", "HEAD") }), {
+    target: "v1.10",
+  });
+  add("second");
+  mkdirSync("apps/connector", { recursive: true });
+  write("apps/connector/main.go", "changed");
+  git("add", ".");
+  git("commit", "-m", "next");
+  assert.equal(replaceConnector("pingo-connector:v1.9-" + main, "HEAD"), true);
+  const plan = await migrationPlan(main, "HEAD");
+  const [first, second] = plan.history;
+  assert.equal(checkHistory(plan, first), 1);
+  assert.equal(checkHistory(plan, [first, second].join("\n"), true), 2);
+  for (const invalid of [
+    "",
+    second,
+    "first|failed",
+    first + "bad",
+    [first, second, second].join("\n"),
+  ])
+    assert.throws(() => checkHistory(plan, invalid), /Prisma/);
+  assert.throws(() => checkHistory(plan, first, true), /Prisma/);
+  write(path + "first/migration.sql", "SELECT 1");
+  git("commit", "-am", "rewrite");
+  await assert.rejects(migrationPlan(main, "HEAD"), /alterada/);
+});
+
+test("unattended CLIs stop on failed restore, resume after Worker failure, then do nothing", async (t) => {
+  const main = repo(t, () => {
+    mkdirSync("infra/app", { recursive: true });
+    write("infra/app/docker-compose.prod.yml", "services: {}");
+    const initial = "apps/api/prisma/migrations/initial";
+    mkdirSync(initial, { recursive: true });
+    write(initial + "/migration.sql", "CREATE TABLE example(id int);");
+  });
+  git("tag", "v1.0", main);
+  git("push", "origin", "refs/tags/v1.0");
+  await withCandidate({ target }, async (candidate) => {
+    const { sha, reports } = candidate;
+    const web = "apps/web/dist";
+    mkdirSync(web, { recursive: true });
+    write(web + "/index.html", "ok");
+    write(web + "/version.json", JSON.stringify({ commit: sha, branch: "release/" + target }));
+    write("wrangler.jsonc", "{}");
+    write(
+      join(reports, "results.json"),
+      JSON.stringify({ sha, passed: true, testsSkipped: false })
+    );
+    const m = await captureAssets(
+      { must: async (_, cmd, args) => write(args.at(-1), "archive") },
+      { ...candidate, target, hotfix: false, skipTests: false }
+    );
+    rmSync("apps/web", { recursive: true });
+    rmSync("wrangler.jsonc");
+    publishCandidate(m);
+  });
+
+  const m = await loadApproved(target);
+  const home = process.env.HOME;
+  const bin = join(home, "bin");
+  mkdirSync(bin);
+  const stub = (cmd, script) =>
+    writeFileSync(join(bin, cmd), "#!/bin/sh\nset -eu\n" + script + "\n", { mode: 0o700 });
+  stub(
+    "ssh",
+    `
+    case "$*" in
+      *"docker ps"*) echo "pingo-connector:v1.0-$BASE" ;;
+      *"pg_dump"*) echo dump ;;
+      *"SELECT migration_name"*) echo "$HISTORY" ;;
+      *"cat > docker-compose"*) cat >/dev/null; touch "$HOME/compose" ;;
+      *"up -d --no-deps"*) touch "$HOME/api" ;;
+      *"curl -fsS"*) echo '{"version":"v1.1","connector":"up"}' ;;
+    esac`
+  );
+  stub(
+    "docker",
+    `
+    case "$*" in
+      *pg_restore*) cat >/dev/null; test "$FAIL" != restore ;;
+      *psql*) echo "$HISTORY" ;;
+    esac`
+  );
+  stub("wrangler", 'test "$FAIL" != worker');
+  stub("scp", "exit 0");
+  stub("go", "exit 0");
+  stub("age-keygen", 'if [ "$1" = -o ]; then touch "$2"; chmod 600 "$2"; else echo public; fi');
+  stub("age", 'if [ "$1" = -d ]; then cat "$4"; else cat >"$4"; fi');
+  const mock = join(home, "fetch.mjs");
+  write(
+    mock,
+    `
+    import {existsSync} from 'node:fs';
+    globalThis.fetch = async url => {
+      if (url.includes('/api/health')) return Response.json({version:existsSync(process.env.HOME+'/api')?'v1.1':'v1.0'});
+      if (url.includes('/version.json')) return Response.json({commit:process.env.COMMIT,branch:'release/v1.1'});
+      const result = url.endsWith('/scripts') ? [{id:'pingo',tag:'test'}] :
+        url.includes('/domains?') ? [{service:'pingo',hostname:'web.invalid'}] : [];
+      return Response.json({success:true,result});
+    };
+  `
+  );
+  const history = (await migrationPlan(main, m.sha)).history.join("\n");
+  const run = (name, fail = "") => {
+    const script = fileURLToPath(new URL("../" + name + "-local.mjs", import.meta.url));
+    const result = spawnSync(process.execPath, ["--import", mock, script], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 60000,
+      env: {
+        HOME: home,
+        PATH: bin + ":" + process.env.PATH,
+        TMPDIR: mkdtempSync(join(home, "tmp-")),
+        APP_HOST: "test.invalid",
+        API_URL: "https://api.invalid",
+        WEB_URL: "https://web.invalid",
+        CLOUDFLARE_API_TOKEN: "fixture",
+        CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+        BASE: main,
+        COMMIT: m.sha,
+        FAIL: fail,
+        HISTORY: history,
+      },
+    });
+    const log = result.stdout + result.stderr;
+    assert.equal(result.status, fail ? 1 : 0, log);
+    return log;
+  };
+  assert.match(run("make-tag"), /já está validada/);
+  assert.match(run("deploy", "restore"), /restauração isolada/);
+  assert.throws(() => readFileSync(join(home, "compose")), /ENOENT/);
+  assert.match(run("deploy", "worker"), /Confira o Worker/);
+  assert.equal(remoteRefs(target).main, main);
+  assert.match(run("deploy"), /v1.1 no ar/);
+  assert.equal(remoteRefs(target).main, m.sha);
+  assert.match(run("deploy"), /Nada alterado/);
+  assert.match(run("make-tag"), /Nenhuma tag nova/);
 });

@@ -85,7 +85,7 @@ export async function connectWorker({
   throw new Error("O Cloudflare recusou o token três vezes. Nada foi alterado.");
 }
 
-async function confirmLive(m) {
+export async function confirmLive(m) {
   for (let i = 0; i < 12; i++) {
     try {
       const res = await fetch(WEB_URL + "/version.json?release=" + m.sha, {

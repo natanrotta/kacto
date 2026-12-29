@@ -336,8 +336,7 @@ export async function prodVersion(timeoutMs = 6000) {
 }
 
 /**
- * A deploy never touches the WhatsApp connections by itself: the connector is
- * replaced only on an explicit choice, and the default keeps the running one.
+ * Interactive deployments default to keeping the current connector.
  */
 export async function askConnector() {
   return (
