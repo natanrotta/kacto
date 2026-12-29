@@ -1,5 +1,3 @@
-import { useChatNotes } from "../application/queries/useChatNotes";
-import { withNotes } from "../utils/timeline";
 import { useQuoteNavigation } from "@/modules/conversations/hooks/useQuoteNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -254,37 +252,16 @@ export function useChatConversationController({
     if (device.type !== "INSTAGRAM") return null;
     const last = [...entries]
       .reverse()
-      .find(({ message, send }) => message.fromMe && send === null);
+      .find(
+        ({ message, send }) =>
+          message.type !== "note" && message.fromMe && send === null,
+      );
     const readAt = last?.message.status === "READ" ? last.message.readAt : null;
     return last && readAt ? { key: last.key, readAt } : null;
   }, [device.type, entries]);
   const seenLabel = seen
     ? t("seen", { time: waitingTime(seen.readAt, now, t) })
     : undefined;
-  const { notes, query: noteQuery } = useChatNotes(chatId);
-  // Only draw the overlap of the two paginated histories. At the top,
-  // advance whichever timeline currently has the newer oldest row.
-  const oldestMessage =
-    thread.hasOlder && entries[0]
-      ? Date.parse(entries[0].message.sentAt)
-      : -Infinity;
-  const oldestNote =
-    noteQuery.hasNextPage && notes[0]
-      ? Date.parse(notes[0].createdAt)
-      : -Infinity;
-  const lines = useMemo(
-    () => withNotes(entries, notes, Math.max(oldestMessage, oldestNote)),
-    [entries, notes, oldestMessage, oldestNote],
-  );
-  const loadNotes = oldestNote > oldestMessage;
-  const history = {
-    hasOlder: thread.hasOlder || noteQuery.hasNextPage,
-    isLoadingOlder: thread.isLoadingOlder || noteQuery.isFetchingNextPage,
-    isOlderError: thread.isOlderError || noteQuery.isFetchNextPageError,
-    loadOlder: loadNotes
-      ? () => void noteQuery.fetchNextPage({ cancelRefetch: false })
-      : thread.loadOlder,
-  };
   const peerName = chatTitle(chat, t);
 
   const handleSend = useCallback(
@@ -340,8 +317,7 @@ export function useChatConversationController({
     highlight,
     handleOpenQuote,
     handleReached,
-    entries: lines,
-    history,
+    entries,
     onNoteSaved: () => setSentCount((count) => count + 1),
     seen,
     seenLabel,

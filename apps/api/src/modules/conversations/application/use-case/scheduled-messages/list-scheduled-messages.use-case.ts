@@ -69,7 +69,15 @@ export class ListScheduledMessagesUseCase {
       withSummary && !query.cursor && meta.nextCursor
         ? await this.scheduled.openSummary(accountId, chatId)
         : undefined;
+    const [nextWaiting] =
+      summary?.waiting && !rows.some((row) => row.status === "SCHEDULED")
+        ? await this.scheduled.listOpenByChat(accountId, chatId, {
+            take: 1,
+            waitingOnly: true,
+          })
+        : [];
     return {
+      ...(nextWaiting && { nextWaiting: nextWaiting.toJSON(errorText) }),
       items: rows.map((row) => row.toJSON(errorText)),
       meta,
       ...(summary && { summary }),

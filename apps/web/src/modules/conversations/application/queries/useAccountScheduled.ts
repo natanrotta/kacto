@@ -2,6 +2,8 @@ import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
+import { STALE_TIMES } from "@/core/query/staleTimes";
+import { usePageReturn } from "@/shared/hooks/usePageReturn";
 import { nextPage } from "@/core/query/pagination";
 
 export function useAccountScheduled() {
@@ -16,6 +18,7 @@ export function useAccountScheduled() {
     },
     onResync: refresh,
   });
+  usePageReturn(refresh);
   return useInfiniteQuery({
     queryKey: queryKeys.conversations.accountScheduled(),
     initialPageParam: null as string | null,
@@ -23,7 +26,6 @@ export function useAccountScheduled() {
       repositories.scheduledMessages.listAccount(pageParam, signal),
     getNextPageParam: (page, _pages, _last, seen) =>
       nextPage({ items: page.items, nextCursor: page.meta.nextCursor }, seen),
-    refetchInterval: 30000,
-    staleTime: 0,
+    staleTime: STALE_TIMES.volatile,
   });
 }

@@ -69,6 +69,7 @@ export function DealFieldsTab({
     <Stack gap="4">
       <SimpleGrid columns={inChat ? 1 : { base: 1, md: 2 }} gap="4">
         <SelectField
+          searchable
           label={t("deals.modal.status")}
           value={form.status}
           onChange={(value) => {
@@ -85,6 +86,7 @@ export function DealFieldsTab({
           data-cy="pipeline-deal-status"
         />
         <SelectField
+          searchable
           label={t("deals.modal.stage")}
           value={form.stageId}
           onChange={(stageId) => {

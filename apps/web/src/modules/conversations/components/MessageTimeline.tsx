@@ -4,7 +4,7 @@ import { Box, Button, chakra, Flex, Icon, Skeleton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Virtuoso } from "react-virtuoso";
 import { FiArrowDown } from "@/design-system/foundations/icons";
-import type { TimelineItem } from "@/modules/conversations/utils/timeline";
+import type { TimelineEntry } from "@/modules/conversations/utils/timeline";
 import { useMessageTimelineController } from "@/modules/conversations/hooks/useMessageTimelineController";
 import type { MessageTimelineProps } from "@/modules/conversations/hooks/useMessageTimelineController";
 export type { MessageTimelineHandle } from "@/modules/conversations/hooks/useMessageTimelineController";
@@ -114,7 +114,7 @@ export function MessageTimeline(props: MessageTimelineProps) {
           },
         }}
       >
-        <Virtuoso<TimelineItem, EdgeContext>
+        <Virtuoso<TimelineEntry, EdgeContext>
           scrollerRef={scrollerRef}
           ref={virtuoso}
           style={{ height: "100%" }}

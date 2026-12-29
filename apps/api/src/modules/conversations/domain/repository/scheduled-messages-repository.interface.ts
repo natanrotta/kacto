@@ -125,7 +125,11 @@ export interface IScheduledMessagesRepository {
   ): Promise<ScheduledMessageClaim>;
   /** What became of a claimed message, and its event. Nothing changes when it is no longer
    *  claimed. */
-  settleInternal(id: string, outcome: ScheduledMessageOutcome): Promise<void>;
+  settleInternal(
+    id: string,
+    claimedAt: Date,
+    outcome: ScheduledMessageOutcome,
+  ): Promise<void>;
   /** A bounded page of waiting messages for catch-up at boot. */
   pendingInternal(
     limit: number,

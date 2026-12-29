@@ -1,18 +1,11 @@
-import {
-  Button,
-  Box,
-  Flex,
-  IconButton,
-  Stack,
-  Text,
-  Skeleton,
-} from "@chakra-ui/react";
+import { Button, IconButton, Stack, Text, Skeleton } from "@chakra-ui/react";
 import {
   QUICK_TEXT_LIMITS,
   PICKER_SEARCH_MAX_LENGTH,
   type QuickTextDTO,
 } from "@kacto/shared-types";
 import { FiEdit2, FiPlus, FiTrash2 } from "@/design-system/foundations/icons";
+import { DataTable } from "@/design-system/data/DataTable";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { FormField } from "@/design-system/forms/FormField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -65,62 +58,73 @@ export function QuickTextsPanel() {
             {t(search ? "quick.noMatch" : "quick.empty")}
           </Text>
         ) : null}
-        {items.map((item) => (
-          <Flex
-            key={item.id}
-            gap="2"
-            p="4"
-            borderWidth="1px"
-            borderColor="border.subtle"
-            borderRadius="lg"
-            bg="bg.surface"
-          >
-            <Box flex="1" minW={0}>
-              <Flex gap="2" wrap="wrap" align="center">
-                <Text fontWeight="semibold" wordBreak="break-word">
-                  {item.title}
-                </Text>
-                <Text
-                  bg="bg.brand.subtle"
-                  color="text.brand"
-                  borderRadius="md"
-                  fontSize="xs"
-                  px="2"
-                  py="0.5"
-                  wordBreak="break-word"
+        {items.length > 0 && (
+          <DataTable
+            ariaLabel={t("quick.listLabel")}
+            rows={items}
+            getRowId={(item) => item.id}
+            minWidth="620px"
+            rowHeight="64px"
+            actionsWidth="84px"
+            columns={[
+              {
+                key: "title",
+                header: t("quick.title"),
+                render: (item) => (
+                  <Text truncate fontWeight="medium">
+                    {item.title}
+                  </Text>
+                ),
+              },
+              {
+                key: "shortcut",
+                header: t("quick.shortcut"),
+                render: (item) => (
+                  <Text
+                    truncate
+                    color="text.brand"
+                    bg="bg.brand.subtle"
+                    borderRadius="md"
+                    px="2"
+                    py="0.5"
+                  >
+                    /{item.shortcut}
+                  </Text>
+                ),
+              },
+              {
+                key: "body",
+                header: t("quick.body"),
+                width: "minmax(0,2fr)",
+                render: (item) => (
+                  <Text lineClamp={2} overflowWrap="anywhere" title={item.body}>
+                    {item.body}
+                  </Text>
+                ),
+              },
+            ]}
+            renderRowActions={(item) => (
+              <>
+                <IconButton
+                  variant="ghost"
+                  size="xs"
+                  aria-label={t("quick.edit")}
+                  onClick={() => setEditing(item)}
                 >
-                  /{item.shortcut}
-                </Text>
-              </Flex>
-              <Text
-                color="text.secondary"
-                fontSize="sm"
-                mt="1"
-                lineClamp={3}
-                whiteSpace="pre-wrap"
-                wordBreak="break-word"
-              >
-                {item.body}
-              </Text>
-            </Box>
-            <IconButton
-              variant="ghost"
-              size="xs"
-              aria-label={t("quick.edit")}
-              onClick={() => setEditing(item)}
-            >
-              <FiEdit2 />
-            </IconButton>
-            <IconButton
-              variant="ghost"
-              size="xs"
-              aria-label={t("quick.delete")}
-              onClick={() => setDeleting(item)}
-            >
-              <FiTrash2 />
-            </IconButton>
-          </Flex>
-        ))}
+                  <FiEdit2 />
+                </IconButton>
+                <IconButton
+                  variant="ghost"
+                  size="xs"
+                  aria-label={t("quick.delete")}
+                  onClick={() => setDeleting(item)}
+                >
+                  <FiTrash2 />
+                </IconButton>
+              </>
+            )}
+          />
+        )}
         {query.hasNextPage && (
           <LoadMoreFooter
             failed={query.isFetchNextPageError}

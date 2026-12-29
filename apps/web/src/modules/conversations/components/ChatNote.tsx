@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Box, Button, chakra, Flex, Icon, Text } from "@chakra-ui/react";
-import { CHAT_NOTE_MAX_LENGTH, type ChatNoteDTO } from "@kacto/shared-types";
+import { CHAT_NOTE_MAX_LENGTH, type ChatMessageDTO } from "@kacto/shared-types";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -16,7 +16,7 @@ export function ChatNote({
   today,
   startsDay,
 }: {
-  note: ChatNoteDTO;
+  note: ChatMessageDTO;
   today: Date;
   startsDay: boolean;
 }) {
@@ -25,7 +25,7 @@ export function ChatNote({
   return (
     <>
       {startsDay && (
-        <ChatDaySeparator label={dayLabel(note.createdAt, t, today)} />
+        <ChatDaySeparator label={dayLabel(note.sentAt, t, today)} />
       )}
       <Flex py="3" px="4" justify="center">
         <chakra.button
@@ -82,7 +82,7 @@ export function ChatNote({
             whiteSpace="pre-wrap"
             wordBreak="break-word"
           >
-            {note.body}
+            {note.content?.text ?? ""}
           </Text>
           <Text
             as="span"
@@ -91,7 +91,7 @@ export function ChatNote({
             color="status.warning.fg"
             truncate
           >
-            {[note.authorName, formatTime(note.createdAt)]
+            {[note.senderName, formatTime(note.sentAt)]
               .filter(Boolean)
               .join(" · ")}
           </Text>
@@ -102,7 +102,13 @@ export function ChatNote({
   );
 }
 
-function NoteEditor({ note, close }: { note: ChatNoteDTO; close: () => void }) {
+function NoteEditor({
+  note,
+  close,
+}: {
+  note: ChatMessageDTO;
+  close: () => void;
+}) {
   const { t } = useTranslation("conversations");
   const { body, setBody, confirm, setConfirm, save, remove, isPending } =
     useChatNoteEditor(note, close);
@@ -114,7 +120,9 @@ function NoteEditor({ note, close }: { note: ChatNoteDTO; close: () => void }) {
         title={t("notes.edit")}
         description={t("notes.private")}
         primaryActionLabel={t("notes.save")}
-        isPrimaryDisabled={!body.trim() || body.trim() === note.body}
+        isPrimaryDisabled={
+          !body.trim() || body.trim() === (note.content?.text ?? "")
+        }
         isLocked={isPending}
         isPrimaryLoading={isPending && !confirm}
         onPrimaryAction={save}

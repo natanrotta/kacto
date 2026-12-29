@@ -87,6 +87,7 @@ describe("ListScheduledMessagesUseCase", () => {
     scheduled.add({ id: "send", chatId: "c1", scheduledAt: at(14) });
     const first = await sut.execute("account-1", "c1", "en");
     expect(first.items).toHaveLength(20);
+    expect(first.nextWaiting?.id).toBe("send");
     expect(first.summary).toEqual({
       failed: 21,
       waiting: 1,

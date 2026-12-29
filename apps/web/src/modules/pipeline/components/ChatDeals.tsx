@@ -23,6 +23,7 @@ export function ChatDeals(props: {
   const { t, query } = useContactDealsTabController({
     contactId: props.contact.id,
     now: props.now,
+    inChat: true,
   });
   // The API pages newest first (created_at, id). Keep the selection across refreshes.
   const deals = query.data?.pages.flatMap((page) => page.deals) ?? [];
@@ -38,6 +39,7 @@ export function ChatDeals(props: {
   return (
     <Stack gap="3">
       <SelectField
+        searchable
         data-cy="chat-deal-select"
         aria-label={t("form.tabs.deals")}
         value={current.id}

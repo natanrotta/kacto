@@ -80,25 +80,6 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
     return () => clearTimeout(timer);
   }, [at, props.floating]);
   useEffect(() => {
-    if (
-      !near &&
-      soon &&
-      props.floating &&
-      hasNextPage &&
-      !isFetchingNextPage &&
-      !isFetchNextPageError
-    )
-      void fetchNextPage({ cancelRefetch: false });
-  }, [
-    near,
-    soon,
-    props.floating,
-    hasNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-    fetchNextPage,
-  ]);
-  useEffect(() => {
     if (!highlight || !isOpen) return;
     row.current?.scrollIntoView?.({ block: "nearest" });
     row.current?.focus({ preventScroll: true });

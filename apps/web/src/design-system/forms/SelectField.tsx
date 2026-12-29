@@ -1,3 +1,5 @@
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import { memo, useId, useMemo, type ReactNode } from "react";
 import { createListCollection, Flex, Icon, Select } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +15,7 @@ export interface SelectOption {
 interface SelectFieldProps {
   label?: ReactNode;
   options: SelectOption[];
+  searchable?: boolean;
   controlSize?: Select.RootProps["size"];
   value: string;
   error?: string;
@@ -65,6 +68,7 @@ export function SelectControl({
   options,
   selected,
   onChange,
+  searchable = false,
   multiple = false,
   clearable,
   emptyText,
@@ -78,11 +82,16 @@ export function SelectControl({
   "data-cy": dataCy,
 }: SelectControlProps) {
   const { t } = useTranslation("common");
+  const search = useOptionSearch();
   const canClear = clearable && selected.length > 0;
   const collection = useMemo(
     () => createListCollection({ items: options }),
     [options],
   );
+  const visible =
+    searchable && search.term
+      ? collection.items.filter((item) => search.matches(item.label))
+      : collection.items;
   return (
     <Field
       label={label}
@@ -93,6 +102,9 @@ export function SelectControl({
     >
       <Select.Root
         collection={collection}
+        onOpenChange={({ open }) => {
+          if (!open) search.reset();
+        }}
         multiple={multiple}
         value={selected}
         onValueChange={({ value }) => onChange(value)}
@@ -148,12 +160,15 @@ export function SelectControl({
             maxH="min(264px, var(--available-height))"
             p="1.5"
           >
+            {searchable && (
+              <OptionSearch search={search} empty={visible.length === 0} />
+            )}
             {!collection.items.length && emptyText ? (
               <Flex px="2" py="1.5" fontSize="sm" color="text.muted">
                 {emptyText}
               </Flex>
             ) : null}
-            {collection.items.map((item) => {
+            {visible.map((item) => {
               const checked = selected.includes(item.value);
               return (
                 <Select.Item

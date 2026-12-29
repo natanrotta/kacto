@@ -22,8 +22,7 @@ import {
 } from "@/design-system/foundations/icons";
 import { DevicesListPage } from "@/modules/devices/routes";
 import { TemplatesPage } from "@/modules/templates/routes";
-import { QuickTextsPanel } from "./QuickTextsPanel";
-import { AccountScheduledPanel } from "./AccountScheduledPanel";
+import { QuickTextsPanel, AccountScheduledPanel } from "../routes";
 
 export function InboxTools({
   onClose,

@@ -47,19 +47,16 @@ export function useScheduledMessagesQuery(chatId: string) {
   });
   const first = query.data?.pages[0];
   const summary = Array.isArray(first) ? undefined : first?.summary;
-  const items = useMemo(
-    () =>
-      query.data
-        ? [
-            ...new Map(
-              query.data.pages
-                .flatMap((page) => (Array.isArray(page) ? page : page.items))
-                .map((item) => [item.id, item]),
-            ).values(),
-          ]
-        : EMPTY,
-    [query.data],
-  );
+  const items = useMemo(() => {
+    if (!query.data) return EMPTY;
+    const loaded = query.data.pages.flatMap((page) =>
+      Array.isArray(page) ? page : page.items,
+    );
+    const nearest = Array.isArray(first) ? undefined : first?.nextWaiting;
+    if (nearest && !loaded.some((item) => item.id === nearest.id))
+      loaded.push(nearest);
+    return [...new Map(loaded.map((item) => [item.id, item])).values()];
+  }, [query.data, first]);
 
   const refresh = useCallback(
     () =>
@@ -76,7 +73,7 @@ export function useScheduledMessagesQuery(chatId: string) {
     if (delay === null || delay === 0) return;
     const timer = setTimeout(refresh, Math.min(delay, MAX_TIMER_MS));
     return () => clearTimeout(timer);
-  }, [first, refresh]);
+  }, [first, refresh, query.dataUpdatedAt]);
 
   useLiveEvents({
     onEvent: (event) => {

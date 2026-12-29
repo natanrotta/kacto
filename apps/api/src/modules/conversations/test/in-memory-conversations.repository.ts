@@ -509,8 +509,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     accountId: string,
     deviceId: string,
     id: string,
+    includeNotes = false,
   ): Promise<ChatMessage | null> {
-    return (await this.findMessages(accountId, deviceId, [id]))[0] ?? null;
+    const row = this.messages.find(
+      (m) =>
+        m.accountId === accountId &&
+        m.deviceId === deviceId &&
+        m.id === id &&
+        (includeNotes || m.type !== "note") &&
+        !this.chats.some((c) => c.id === m.chatId && c.deletedAt),
+    );
+    return row ? new ChatMessage(propsOf(row)) : null;
   }
 
   async deleteForMe(
@@ -562,6 +571,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
+          message.type !== "note" &&
           ids.includes(message.id),
       )
       .map((row) => new ChatMessage(propsOf(row)));
@@ -570,13 +580,14 @@ export class InMemoryConversationsRepository implements IConversationsRepository
   async listMessages(
     accountId: string,
     deviceId: string,
-    { chatId, before, after, limit }: ListMessagesFilter,
+    { chatId, before, after, limit, includeNotes }: ListMessagesFilter,
   ): Promise<ChatMessage[]> {
     const found = this.messages
       .filter(
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
+          (includeNotes || message.type !== "note") &&
           (chatId === undefined || message.chatId === chatId) &&
           (!before || isBefore(message, before)) &&
           (!after ||
@@ -604,6 +615,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       .filter(
         (row) =>
           row.accountId === accountId &&
+          row.type !== "note" &&
           row.deletedAt === null &&
           (!deviceIds || deviceIds.includes(row.deviceId)) &&
           (!chatId || row.chatId === chatId) &&

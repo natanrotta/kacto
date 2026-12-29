@@ -7,7 +7,7 @@ import { makeMessage } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 import {
   buildTimeline,
-  type TimelineItem,
+  type TimelineEntry,
 } from "@/modules/conversations/utils/timeline";
 import { MessageTimeline } from "./MessageTimeline";
 
@@ -40,10 +40,8 @@ const manyEntries = (count: number) =>
     false,
   );
 
-const renderEntry = (entry: TimelineItem) => (
-  <div data-cy="line">
-    {"note" in entry ? entry.note.body : entry.message.content?.text}
-  </div>
+const renderEntry = (entry: TimelineEntry) => (
+  <div data-cy="line">{entry.message.content?.text}</div>
 );
 
 const props = {

@@ -63,9 +63,12 @@ export class ConversationController {
 
   async listChats(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListInboxUseCase);
+    const features = req.auth.active?.features;
     const data = await useCase.execute(req.auth.accountId, {
       ...inboxFilter(req),
       ...legacyPosition(req),
+      includeDealPreview:
+        !!features?.includes("CONTACTS") && features.includes("PIPELINE"),
     });
     return cursorResponse(req, res, data, "chats");
   }
@@ -123,7 +126,12 @@ export class ConversationController {
   async listMessages(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const useCase = container.resolve(ListMessagesUseCase);
-    const data = await useCase.execute(req.auth.accountId, id, req.body);
+    const data = await useCase.execute(
+      req.auth.accountId,
+      id,
+      req.body,
+      "dashboard",
+    );
     return res.status(200).json({ ok: true, data });
   }
 

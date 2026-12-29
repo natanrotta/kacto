@@ -30,7 +30,7 @@ const message = {
   ...chat,
   deviceId: id,
   messageId: id,
-  messageType: z.enum(STORED_MESSAGE_TYPES),
+  messageType: z.enum(STORED_MESSAGE_TYPES).exclude(["note"]),
   by: z.enum(["contact", "user", "agent", "api", "device"]),
   isGroup: z.boolean(),
 };

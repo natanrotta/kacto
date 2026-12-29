@@ -6,6 +6,7 @@ import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
+  makeContact,
   makeInstagramDevice,
   makeOfficialDevice,
   makeWhatsAppDevice,
@@ -13,6 +14,7 @@ import {
 import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
+  contacts: { list: vi.fn() },
   conversations: { startChat: vi.fn(), findInboxChats: vi.fn() },
 }));
 vi.mock("@/core/di/repositories", () => ({ repositories }));
@@ -67,10 +69,57 @@ describe("startsChats", () => {
 });
 
 describe("NewChatModal", () => {
+  it("looks up a contact only when opened and starts with its full number", async () => {
+    repositories.contacts.list.mockResolvedValue({
+      contacts: [makeContact()],
+      nextCursor: null,
+    });
+    conversations.startChat.mockResolvedValue(makeChat());
+    renderModal();
+    expect(repositories.contacts.list).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Contato" }));
+    await userEvent.type(
+      await screen.findByPlaceholderText("Nome, e-mail ou telefone"),
+      "ana@exemplo.com",
+    );
+    await userEvent.click(await screen.findByText("Ana Souza"));
+    expect(repositories.contacts.list).toHaveBeenCalledWith(
+      expect.objectContaining({ search: "ana@exemplo.com" }),
+      expect.anything(),
+    );
+    await submit();
+    await waitFor(() =>
+      expect(conversations.startChat).toHaveBeenCalledWith(
+        "qr",
+        "5548991023381",
+      ),
+    );
+  });
+
+  it("offers an unknown number but never extracts a number from an email", async () => {
+    repositories.contacts.list.mockResolvedValue({
+      contacts: [],
+      nextCursor: null,
+    });
+    renderModal();
+    await userEvent.click(screen.getByRole("button", { name: "Contato" }));
+    const input = await screen.findByPlaceholderText(
+      "Nome, e-mail ou telefone",
+    );
+    await userEvent.type(input, "48999999999@example.com");
+    await screen.findByText("Nenhum contato com telefone encontrado");
+    expect(screen.queryByText("Usar este número")).not.toBeInTheDocument();
+    await userEvent.clear(input);
+    await userEvent.type(input, "48999999999");
+    await userEvent.click(await screen.findByText("Usar este número"));
+    expect(phoneField()).toHaveValue("+5548999999999");
+  });
+
   it("offers only the WhatsApp devices that are connected", async () => {
     renderModal();
     const list = await openSelect(deviceSelect());
-    const options = list.getAllByRole("option")
+    const options = list
+      .getAllByRole("option")
       .map((option) => option.textContent);
     expect(options).toEqual(["Vendas", "Oficial"]);
   });
@@ -81,7 +130,9 @@ describe("NewChatModal", () => {
     const { onStarted, onClose } = renderModal();
 
     await userEvent.type(phoneField(), "48999999999");
-    expect(screen.getByRole("status")).toHaveTextContent("A conversa será com +55 (48) 99999-9999.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "A conversa será com +55 (48) 99999-9999.",
+    );
     await submit();
 
     await waitFor(() =>
@@ -107,7 +158,11 @@ describe("NewChatModal", () => {
 
   it("says under the field why the API refused the number", async () => {
     conversations.startChat.mockRejectedValue(
-      new AppError("Número sem WhatsApp", ErrorCodes.NUMBER_NOT_ON_WHATSAPP, 422),
+      new AppError(
+        "Número sem WhatsApp",
+        ErrorCodes.NUMBER_NOT_ON_WHATSAPP,
+        422,
+      ),
     );
     const { onStarted } = renderModal();
     await userEvent.type(phoneField(), "48999999999");

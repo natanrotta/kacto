@@ -65,6 +65,7 @@ enum message_status {
 }
 
 enum message_direction {
+  INTERNAL
   INBOUND
   OUTBOUND
 }
@@ -72,6 +73,7 @@ enum message_direction {
 /// `system` is a notice of the provider. `unsupported` is something Kacto CRM cannot
 /// represent. `comment`, `mention` and `share` are of Instagram only.
 enum message_content_type {
+  note
   text
   image
   audio
@@ -364,7 +366,6 @@ model user {
   oauth_grants               oauth_grant[]
   assigned_deals             deal[]
   deal_notes                 deal_note[]
-  chat_notes                 chat_note[]
   assigned_pipeline_webhooks pipeline_webhook[]
   scheduled_messages         scheduled_message[]
   marketplace_applications   marketplace_application[]
@@ -702,7 +703,6 @@ model chat {
   assignee_user      user?               @relation(fields: [assignee_user_id], references: [id], onDelete: SetNull)
   messages           message[]
   scheduled_messages scheduled_message[]
-  notes              chat_note[]
   reply_cache        scheduled_reply_cache?
 
   // For the foreign keys that keep a row in the device and the account of its
@@ -885,22 +885,6 @@ model scheduled_reply_cache {
   empty_until DateTime? @db.Timestamptz(3)
 
   chat chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
-}
-
-model chat_note {
-  id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
-  account_id     String
-  chat_id        String
-  device_id      String
-  author_user_id String?
-  body           String   @db.VarChar(4096)
-  created_at     DateTime @default(now())
-
-  chat   chat  @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade)
-  author user? @relation(fields: [author_user_id], references: [id], onDelete: SetNull)
-
-  @@index([chat_id, created_at, id])
-  @@index([author_user_id])
 }
 
 model quick_text {
@@ -2072,6 +2056,7 @@ model deal {
   @@index([stage_id, stage_entered_at])
   @@index([pipeline_id, status])
   @@index([contact_id])
+  @@index([contact_id, created_at, id])
   @@index([reopen_stage_id])
   @@index([account_id, assignee_agent_id])
   @@map("deal")

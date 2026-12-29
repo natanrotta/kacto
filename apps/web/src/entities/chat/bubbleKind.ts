@@ -149,6 +149,8 @@ function kindOfType(
   const context = content.instagram?.context;
 
   switch (type) {
+    case "note":
+      return "text";
     case "image":
     case "video":
       if (content.media?.gif) return "gif";

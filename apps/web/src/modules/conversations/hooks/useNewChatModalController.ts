@@ -2,6 +2,13 @@ import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
+import { useFeature } from "@/core/access/FeatureContext";
+import { useDebounce } from "@/shared/hooks/useDebounce";
+import {
+  contactSearchFilter,
+  useContactsInfiniteQuery,
+} from "@/modules/contacts";
 import { AppError } from "@/core/errors/AppError";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { toInternationalDigits } from "@/shared/utils/phone/phone";
@@ -34,17 +41,72 @@ export function useNewChatModalController({
   const deviceId =
     eligible.find(({ id }) => id === chosenId)?.id ?? eligible[0]?.id ?? "";
   const device = eligible.find(({ id }) => id === deviceId);
-  const [phone, setPhone] = useState("");
+  const [phone, updatePhone] = useState("");
   const [error, setError] = useState<string | undefined>();
   const { recents, addRecipient, removeRecipient } = useRecentRecipients();
   const start = useStartChatMutation();
   const started = useRef(false);
 
+  const canPickContact = useFeature("CONTACTS");
+  const [picking, setPicking] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<{
+    id: string;
+    label: string;
+    phone: string;
+  } | null>(null);
+  const term = useDebounce(search.trim(), 300);
+  const contacts = useContactsInfiniteQuery(
+    contactSearchFilter(term),
+    canPickContact && isOpen && picking,
+    INFINITE_PAGE_SIZE,
+  );
+  const searching =
+    term !== search.trim() || contacts.isPlaceholderData || contacts.isLoading;
+  const options = searching
+    ? []
+    : (contacts.data?.pages.flatMap((page) =>
+        page.contacts.flatMap((contact) => {
+          if (!contact.phone?.e164) return [];
+          const number = "+" + contact.phone.e164.replace(/[^0-9]/g, "");
+          return [
+            { id: contact.id, label: contact.name || number, phone: number },
+          ];
+        }),
+      ) ?? []);
+  // Only a phone literal may start an unsaved conversation, never digits from an email.
+  const typed = toInternationalDigits(term);
+  if (
+    !searching &&
+    /^\+?[0-9 ().-]+$/.test(term) &&
+    E164_DIGITS.test(typed) &&
+    !options.some((option) => option.phone === "+" + typed)
+  ) {
+    options.push({
+      id: "number",
+      label: t("newChat.useNumber"),
+      phone: "+" + typed,
+    });
+  }
+  const setPhone = (value: string) => {
+    setSelected(null);
+    setError(undefined);
+    updatePhone(value);
+  };
+  const pickContact = (option: (typeof options)[number]) => {
+    setSelected(option);
+    setError(undefined);
+    updatePhone(option.phone);
+  };
+
   const digits = toInternationalDigits(phone);
   const isValid = E164_DIGITS.test(digits);
 
   const close = useCallback(() => {
-    setPhone("");
+    setSelected(null);
+    setPicking(false);
+    setSearch("");
+    updatePhone("");
     setError(undefined);
     onClose();
   }, [onClose]);
@@ -85,6 +147,15 @@ export function useNewChatModalController({
     device,
     phone,
     setPhone,
+    canPickContact,
+    setPicking,
+    selected,
+    search,
+    setSearch,
+    contacts,
+    options,
+    pickContact,
+    searching,
     error,
     setError,
     recents,

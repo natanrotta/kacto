@@ -19,6 +19,7 @@ import type { MessageStatus } from "./messaging.js";
  *  `mention` (of the account, in a post, a comment or a story) and `share` (a
  *  post, a reel or a story sent in a direct message). */
 export const STORED_MESSAGE_TYPES = [
+  "note",
   "text",
   "image",
   "audio",
@@ -301,6 +302,8 @@ export interface LastMessageDTO extends Pick<
 /** The dashboard's `POST /chats/list` item, from every device or from one. The
  *  token surfaces return `ChatDTO`. */
 export interface ChatPreviewDTO extends ChatDTO {
+  /** Only for dashboard members who can see both contacts and pipeline. */
+  latestDeal?: { id: string; pipelineName: string; stageName: string } | null;
   deviceId: string;
   /** The photo of the person or of the group, a path of the API that changes
    *  with the photo. `null` when there is none: show the initials. */
@@ -547,6 +550,8 @@ export interface UpdateScheduledMessageRequestDTO {
  *  the chat, the earliest first. */
 export type ScheduledMessagesPage =
   import("./pagination").CursorPage<ScheduledMessageDTO> & {
+    /** First pending send when failures fill the first page. Outside cursor pagination. */
+    nextWaiting?: ScheduledMessageDTO;
     summary?: { waiting: number; failed: number; nextAt: string | null };
   };
 
@@ -588,10 +593,3 @@ export interface QuickTextDTO extends QuickTextInputDTO {
 }
 
 export const CHAT_NOTE_MAX_LENGTH = 4096;
-export interface ChatNoteDTO {
-  id: string;
-  chatId: string;
-  authorName: string | null;
-  createdAt: string;
-  body: string;
-}

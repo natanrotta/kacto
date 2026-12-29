@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import { ChatNoteController } from "./chat-note.controller";
-const notes = { list: vi.fn(), save: vi.fn(), remove: vi.fn() };
+const notes = {
+  save: vi.fn().mockResolvedValue({ toJSON: () => ({ type: "note" }) }),
+  remove: vi.fn(),
+};
 vi.mock("tsyringe", async (original) => ({
   ...(await original<typeof import("tsyringe")>()),
   container: { resolve: () => notes },
@@ -20,8 +23,6 @@ describe("ChatNoteController", () => {
       send: vi.fn(),
     } as unknown as Response;
     const scope = { accountId: "a", chatId: "c" };
-    await controller.list(req, res);
-    expect(notes.list).toHaveBeenCalledWith(scope, req.query);
     await controller.save(req, res);
     expect(notes.save).toHaveBeenCalledWith(scope, "u", "private", undefined);
     expect(res.status).toHaveBeenCalledWith(201);

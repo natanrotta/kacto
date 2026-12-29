@@ -18,7 +18,6 @@ import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
   conversations: {
-    listNotes: vi.fn(),
     listMessages: vi.fn(),
     findMessage: vi.fn(),
     markRead: vi.fn(),
@@ -80,10 +79,6 @@ const field = () => screen.getByRole("textbox", { name: "Mensagem" });
 
 beforeEach(() => {
   vi.resetAllMocks();
-  conversations.listNotes.mockResolvedValue({
-    items: [],
-    meta: { nextCursor: null },
-  });
   repositories.agents.list.mockResolvedValue([]);
   conversations.markRead.mockResolvedValue({ read: 1 });
   conversations.findInboxChats.mockResolvedValue([]);
@@ -319,11 +314,12 @@ describe("ChatConversation", () => {
         {...props}
       />,
     );
-    await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Ver contato e conversa",
-      }),
-    );
+    expect(repositories.contacts.get).not.toHaveBeenCalled();
+    const header = within(screen.getByRole("banner"));
+    expect(
+      header.getByRole("link", { name: "Abrir cadastro do contato" }),
+    ).toHaveAttribute("href", "/contacts?contact=ct1");
+    await userEvent.click(header.getByRole("button", { name: /Vendas/ }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Editar contato" }),
     );

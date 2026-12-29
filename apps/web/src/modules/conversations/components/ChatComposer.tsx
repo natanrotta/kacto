@@ -53,6 +53,7 @@ export function ChatComposer(props: ChatComposerProps) {
     ti,
     menu,
     fieldRef,
+    measureDraft,
     upload,
     budget,
     hasFile,
@@ -145,44 +146,69 @@ export function ChatComposer(props: ChatComposerProps) {
           )}
         </Flex>
       ) : null}
-      <TextAreaField
-        ref={fieldRef}
-        aria-label={t(props.noteMode ? "notes.title" : "composer.label")}
-        placeholder={placeholder}
-        value={text}
-        onChange={(value) => {
-          menu.track(value);
-          onTextChange(value);
-        }}
-        onSelect={(e) => {
-          if (menu.active) menu.track(e.currentTarget.value);
-        }}
-        onBlur={menu.dismiss}
-        aria-autocomplete="list"
-        aria-controls={menu.active ? menu.id : undefined}
-        aria-activedescendant={
-          menu.active && menu.items.length
-            ? menu.id + "-" + menu.selected
-            : undefined
-        }
-        onKeyDown={handleKeyDown}
-        rows={1}
-        autoresize
-        maxH="220px"
-        overflowY="auto"
-        resize="none"
-        maxLength={maxLength}
-        disabled={isDisabled}
-        border="0"
-        bg="transparent"
-        px="3.5"
-        pt="3"
-        pb="1.5"
-        fontSize={{ base: "16px", md: "md" }}
-        lineHeight="1.5"
-        _focusVisible={{ outline: "none", boxShadow: "none" }}
-        data-cy="composer-field"
-      />
+      <Box position="relative">
+        <Box
+          ref={measureDraft}
+          aria-hidden="true"
+          position="absolute"
+          insetInline="0"
+          top="0"
+          visibility="hidden"
+          pointerEvents="none"
+          whiteSpace="pre-wrap"
+          overflowWrap="anywhere"
+          overflow="hidden"
+          maxH="300px"
+          minH={text ? { base: "3lh", md: "4lh" } : "1lh"}
+          px="3.5"
+          fontSize={{ base: "16px", md: "md" }}
+          lineHeight="1.5"
+        >
+          {text}
+          {"\u200b"}
+        </Box>
+        <TextAreaField
+          ref={fieldRef}
+          aria-label={t(props.noteMode ? "notes.title" : "composer.label")}
+          placeholder={placeholder}
+          value={text}
+          onChange={(value) => {
+            menu.track(value);
+            onTextChange(value);
+          }}
+          onSelect={(e) => {
+            if (menu.active) menu.track(e.currentTarget.value);
+          }}
+          onBlur={menu.dismiss}
+          aria-autocomplete="list"
+          aria-controls={menu.active ? menu.id : undefined}
+          aria-activedescendant={
+            menu.active && menu.items.length
+              ? menu.id + "-" + menu.selected
+              : undefined
+          }
+          onKeyDown={handleKeyDown}
+          rows={1}
+          h="calc(var(--draft-height, 1lh) + 1.125rem)"
+          minH="0"
+          maxH="min(300px, 35dvh)"
+          transition="height 160ms ease-out"
+          _motionReduce={{ transition: "none" }}
+          overflowY="auto"
+          resize="none"
+          maxLength={maxLength}
+          disabled={isDisabled}
+          border="0"
+          bg="transparent"
+          px="3.5"
+          pt="3"
+          pb="1.5"
+          fontSize={{ base: "16px", md: "md" }}
+          lineHeight="1.5"
+          _focusVisible={{ outline: "none", boxShadow: "none" }}
+          data-cy="composer-field"
+        />
+      </Box>
       <Flex align="center" gap="0.5" ps="2" pe="1.5" pt="1" pb="1.5">
         {canAttach ? (
           <FilePicker
@@ -212,6 +238,36 @@ export function ChatComposer(props: ChatComposerProps) {
           finalFocusRef={fieldRef}
           isDisabled={isDisabled}
         />
+        {props.onToggleNote && (
+          <IconButton
+            size="xs"
+            variant={props.noteMode ? "subtle" : "ghost"}
+            aria-pressed={!!props.noteMode}
+            disabled={isSending}
+            title={t(props.noteMode ? "notes.back" : "notes.new")}
+            aria-label={t(props.noteMode ? "notes.back" : "notes.new")}
+            onClick={props.onToggleNote}
+            data-cy="composer-note"
+          >
+            <Icon boxSize="4">
+              <FiEdit2 />
+            </Icon>
+          </IconButton>
+        )}
+        {onSchedule ? (
+          <IconButton
+            variant={"quiet" as "ghost"}
+            size="xs"
+            aria-label={t("composer.schedule")}
+            disabled={isDisabled}
+            onClick={onSchedule}
+            data-cy="composer-schedule"
+          >
+            <Icon boxSize="4">
+              <FiClock />
+            </Icon>
+          </IconButton>
+        ) : null}
         {onChooseTemplate ? (
           <IconButton
             variant={"quiet" as "ghost"}
@@ -250,39 +306,17 @@ export function ChatComposer(props: ChatComposerProps) {
         >
           {t(props.noteMode ? "notes.hint" : "composer.hint")}
         </chakra.span>
-        {props.onToggleNote && (
-          <IconButton
-            size="xs"
-            variant={props.noteMode ? "subtle" : "ghost"}
-            aria-pressed={!!props.noteMode}
-            disabled={isSending}
-            title={t(props.noteMode ? "notes.back" : "notes.new")}
-            aria-label={t(props.noteMode ? "notes.back" : "notes.new")}
-            onClick={props.onToggleNote}
-            data-cy="composer-note"
-          >
-            <Icon boxSize="4">
-              <FiEdit2 />
-            </Icon>
-          </IconButton>
-        )}
-        {onSchedule ? (
-          <IconButton
-            variant={"quiet" as "ghost"}
-            size="xs"
-            aria-label={t("composer.schedule")}
-            disabled={isDisabled}
-            onClick={onSchedule}
-            data-cy="composer-schedule"
-          >
-            <Icon boxSize="4">
-              <FiClock />
-            </Icon>
-          </IconButton>
-        ) : null}
         <IconButton
-          size="xs"
-          variant={canSend ? "solid" : "subtle"}
+          size="sm"
+          variant="solid"
+          borderRadius="full"
+          bg="bg.brand.solid"
+          _hover={{ bg: "bg.brand.solid-hover" }}
+          _disabled={{
+            bg: "bg.brand.solid",
+            opacity: 0.58,
+            cursor: "not-allowed",
+          }}
           aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
           title={t(props.noteMode ? "notes.save" : "composer.send")}
           disabled={!canSend}
@@ -290,7 +324,7 @@ export function ChatComposer(props: ChatComposerProps) {
           onClick={() => void send()}
           data-cy="composer-send"
         >
-          <Icon boxSize="15px">
+          <Icon boxSize="18px">
             {props.noteMode ? <FiCheck /> : <FiArrowUp />}
           </Icon>
         </IconButton>

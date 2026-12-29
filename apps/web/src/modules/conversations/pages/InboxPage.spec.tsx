@@ -39,7 +39,6 @@ const repositories = vi.hoisted(() => ({
     listInbox: vi.fn(),
     listInboxAssignees: vi.fn(),
     findInboxChats: vi.fn(),
-    listNotes: vi.fn(),
     listMessages: vi.fn(),
     startChat: vi.fn(),
   },
@@ -106,10 +105,6 @@ const thread = () => screen.findByRole("log");
 
 beforeEach(() => {
   vi.resetAllMocks();
-  conversations.listNotes.mockResolvedValue({
-    items: [],
-    meta: { nextCursor: null },
-  });
   repositories.scheduledMessages.list.mockResolvedValue([]);
   repositories.agents.list.mockResolvedValue([]);
   conversations.listInboxAssignees.mockResolvedValue({
@@ -178,7 +173,7 @@ describe("InboxPage", () => {
       screen.getByRole("button", { name: /^Mensagens agendadas/ }),
     );
     expect(await screen.findByText("Próximo contato")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Ana" }));
+    await userEvent.click(screen.getByRole("row", { name: /Ana/ }));
     expect(await thread()).toBeVisible();
     expect(screen.queryByText("Próximo contato")).toBeNull();
   });

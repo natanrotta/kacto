@@ -3,7 +3,7 @@ import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { isWith } from "./conversation-reports";
-import { type UserAvatarRef } from "@kacto/shared-types";
+import { type ChatPreviewDTO, type UserAvatarRef } from "@kacto/shared-types";
 import { personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -133,6 +133,7 @@ export async function listInboxAssignees(
 export async function listInbox(
   accountId: string,
   {
+    includeDealPreview,
     deviceIds,
     types,
     tab,
@@ -168,10 +169,27 @@ export async function listInbox(
               AND (c.close_window_at IS NULL OR c.close_window_at <= ${now})`
           : Prisma.empty;
     const matches = term ? chatSearch(accountId, term) : Prisma.empty;
+    // Project only the newest label for the visible rows. No contact/deal
+    // detail request until the user opens the drawer or the switcher.
+    const preview = includeDealPreview
+      ? Prisma.sql`,
+      (SELECT json_build_object('id', d.id, 'pipelineName', p.name, 'stageName', s.name)
+       FROM deal d
+       JOIN pipeline p ON p.id=d.pipeline_id AND p.account_id=d.account_id
+       JOIN pipeline_stage s ON s.id=d.stage_id AND s.account_id=d.account_id
+       WHERE d.contact_id=c.contact_id AND d.account_id=c.account_id
+       ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS deal`
+      : Prisma.empty;
     // One more row tells whether there is another page.
     const rows = await bounded(
-      (tx) => tx.$queryRaw<{ id: string; last_message_at: Date | null }[]>`
-        SELECT c.id, c.last_message_at FROM chat c
+      (tx) => tx.$queryRaw<
+        {
+          id: string;
+          last_message_at: Date | null;
+          deal?: ChatPreviewDTO["latestDeal"];
+        }[]
+      >`
+        SELECT c.id, c.last_message_at ${preview} FROM chat c
         WHERE c.account_id = ${accountId}
           ${
             // A chat with no message ("Nova conversa") is in no list until its
@@ -206,6 +224,9 @@ export async function listInbox(
       chats: await findChatPreviews(
         accountId,
         page.map(({ id }) => id),
+        includeDealPreview
+          ? new Map(page.map((row) => [row.id, row.deal]))
+          : undefined,
       ),
       next:
         rows.length > limit && last?.last_message_at
@@ -220,6 +241,7 @@ export async function listInbox(
 export async function findChatPreviews(
   accountId: string,
   chatIds: string[],
+  deals?: ReadonlyMap<string, ChatPreviewDTO["latestDeal"]>,
 ): Promise<ChatPreview[]> {
   if (chatIds.length === 0) return [];
   try {
@@ -243,6 +265,7 @@ export async function findChatPreviews(
           hasPostMessages: row.has_post_messages,
         },
         person.avatarRef,
+        deals?.get(row.id),
       );
     });
   } catch (error) {

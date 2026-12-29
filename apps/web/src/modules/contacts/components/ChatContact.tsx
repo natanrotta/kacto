@@ -11,7 +11,6 @@ import {
 } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
-  FiX,
   FiEdit2,
   FiPhone,
   FiMail,
@@ -41,7 +40,6 @@ import { TagChip } from "./tags/TagChip";
 export function ChatContact(props: ChatContactProps) {
   const { isOpen, onClose, conversation, t, tagsQuery, contact } =
     useChatContactController(props);
-  const { t: tc } = useTranslation("common");
   if (!isOpen) return null;
   return (
     <Flex
@@ -62,19 +60,6 @@ export function ChatContact(props: ChatContactProps) {
           onClose();
       }}
     >
-      <Flex align="center" justify="space-between" ps="5" pe="3" pt="3">
-        <Text fontSize="sm" fontWeight="semibold">
-          {t("chat.title")}
-        </Text>
-        <IconButton
-          size="xs"
-          variant="ghost"
-          aria-label={tc("actions.close")}
-          onClick={onClose}
-        >
-          <FiX />
-        </IconButton>
-      </Flex>
       {contact ? (
         <ContactPanel
           key={contact.id}
@@ -145,7 +130,7 @@ function ContactPanel(
   ];
   return (
     <>
-      <Box px="4" borderBottomWidth="1px" borderColor="border.subtle">
+      <Box ps="8" pe="4" borderBottomWidth="1px" borderColor="border.subtle">
         <PageTabs
           ariaLabel={t("form.tabs.label")}
           value={primary ? tab : "contact"}

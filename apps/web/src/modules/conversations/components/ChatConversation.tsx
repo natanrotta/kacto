@@ -1,9 +1,13 @@
 import { ChatNote } from "./ChatNote";
 import { useFeature } from "@/core/access/FeatureContext";
 import { useCallback, useState } from "react";
-import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
+import { Box, Flex, Skeleton, Stack, IconButton } from "@chakra-ui/react";
 
-import { FiInbox } from "@/design-system/foundations/icons";
+import {
+  FiInbox,
+  FiChevronLeft,
+  FiChevronRight,
+} from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 
@@ -21,7 +25,7 @@ import { interactionIdOf } from "@/modules/conversations/hooks/useChatInteractio
 
 import { chatTitle } from "@/modules/conversations/utils/chatTitle";
 
-import { type TimelineItem } from "@/modules/conversations/utils/timeline";
+import { type TimelineEntry } from "@/modules/conversations/utils/timeline";
 
 import { useChatConversationController } from "@/modules/conversations/hooks/useChatConversationController";
 import type { ChatConversationProps } from "@/modules/conversations/hooks/useChatConversationController";
@@ -95,7 +99,6 @@ export function ChatConversation(props: ChatConversationProps) {
     handleOpenQuote,
     handleReached,
     entries,
-    history,
     onNoteSaved,
     seen,
     seenLabel,
@@ -104,11 +107,11 @@ export function ChatConversation(props: ChatConversationProps) {
   } = useChatConversationController(props);
 
   const renderEntry = useCallback(
-    (entry: TimelineItem) => {
-      if ("note" in entry)
+    (entry: TimelineEntry) => {
+      if (entry.message.type === "note")
         return (
           <ChatNote
-            note={entry.note}
+            note={entry.message}
             startsDay={entry.startsDay}
             today={today}
           />
@@ -203,11 +206,11 @@ export function ChatConversation(props: ChatConversationProps) {
         ref={timeline}
         entries={entries}
         label={t("thread", { name: chatTitle(chat, t) })}
-        hasOlder={history.hasOlder}
-        isLoadingOlder={history.isLoadingOlder}
+        hasOlder={thread.hasOlder}
+        isLoadingOlder={thread.isLoadingOlder}
         retryBlocked={thread.retryBlocked}
-        isOlderError={history.isOlderError}
-        onLoadOlder={history.loadOlder}
+        isOlderError={thread.isOlderError}
+        onLoadOlder={thread.loadOlder}
         renderEntry={renderEntry}
         sentCount={sentCount}
         onAtBottomChange={setIsAtBottom}
@@ -226,6 +229,7 @@ export function ChatConversation(props: ChatConversationProps) {
           showDeals && seeContacts && chat.contactId ? (
             <ChatDealMenu
               contactId={chat.contactId}
+              preview={chat.latestDeal}
               name={chatTitle(chat, t)}
               selectedId={dealId}
               onSelect={setDealId}
@@ -242,6 +246,7 @@ export function ChatConversation(props: ChatConversationProps) {
         minW={0}
         overflow="hidden"
         bg="chat.bg"
+        position="relative"
         css={{ containerType: "inline-size" }}
       >
         <Flex
@@ -264,6 +269,7 @@ export function ChatConversation(props: ChatConversationProps) {
           />
         </Flex>
         <Box
+          position="relative"
           flexShrink={0}
           w={isDetailsOpen ? "min(380px, 100%)" : "0px"}
           css={
@@ -271,43 +277,77 @@ export function ChatConversation(props: ChatConversationProps) {
               ? { "@container (max-width: 660px)": { width: "100%" } }
               : {}
           }
-          overflow="hidden"
           transition="width 240ms cubic-bezier(.22,1,.36,1)"
           _motionReduce={{ transition: "none" }}
         >
-          <Box
-            w="min(380px, 100cqw)"
-            h="full"
-            ms="auto"
-            css={{ "@container (max-width: 660px)": { width: "100cqw" } }}
+          <IconButton
+            data-cy="chat-details-toggle"
+            position="absolute"
+            top="3"
+            insetInlineEnd="100%"
+            zIndex={2}
+            variant="outline"
+            bg="bg.panel"
+            size="sm"
+            minW="6"
+            w="6"
+            h="10"
+            borderEndRadius="0"
+            shadow="sm"
+            aria-expanded={isDetailsOpen}
+            aria-label={isDetailsOpen ? tc("actions.close") : t("details.open")}
+            title={isDetailsOpen ? tc("actions.close") : t("details.open")}
+            onClick={() => setDetailsTab(isDetailsOpen ? null : "contact")}
+            css={
+              isDetailsOpen
+                ? {
+                    "@container (max-width: 660px)": {
+                      insetInlineEnd: "auto",
+                      insetInlineStart: 0,
+                      top: "4px",
+                      borderRadius: "0 8px 8px 0",
+                    },
+                  }
+                : {}
+            }
           >
-            <ChatContact
-              tabControl={{
-                value: detailsTab ?? "contact",
-                onChange: setDetailsTab,
-              }}
-              renderDeals={(details) => (
-                <ChatDeals
-                  {...details}
-                  now={now}
-                  selectedId={dealId}
-                  onSelect={setDealId}
-                />
-              )}
-              contactId={chat.contactId}
-              isOpen={isDetailsOpen}
-              onClose={() => setDetailsTab(null)}
-              conversationLabel={t("details.tab")}
-              conversation={
-                <ChatDetailsPanel
-                  chat={chat}
-                  device={device}
-                  messagingWindow={shownWindow}
-                  now={now}
-                  onDeleteChat={() => chatDelete.requestConfirm(chat.id)}
-                />
-              }
-            />
+            {isDetailsOpen ? <FiChevronRight /> : <FiChevronLeft />}
+          </IconButton>
+          <Box overflow="hidden" h="full">
+            <Box
+              w="min(380px, 100cqw)"
+              h="full"
+              ms="auto"
+              css={{ "@container (max-width: 660px)": { width: "100cqw" } }}
+            >
+              <ChatContact
+                tabControl={{
+                  value: detailsTab ?? "contact",
+                  onChange: setDetailsTab,
+                }}
+                renderDeals={(details) => (
+                  <ChatDeals
+                    {...details}
+                    now={now}
+                    selectedId={dealId}
+                    onSelect={setDealId}
+                  />
+                )}
+                contactId={seeContacts ? chat.contactId : null}
+                isOpen={isDetailsOpen}
+                onClose={() => setDetailsTab(null)}
+                conversationLabel={t("details.tab")}
+                conversation={
+                  <ChatDetailsPanel
+                    chat={chat}
+                    device={device}
+                    messagingWindow={shownWindow}
+                    now={now}
+                    onDeleteChat={() => chatDelete.requestConfirm(chat.id)}
+                  />
+                }
+              />
+            </Box>
           </Box>
         </Box>
       </Flex>

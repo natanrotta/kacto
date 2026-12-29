@@ -205,7 +205,8 @@
     "copy": "Copy contact",
     "copied": "Contact copied",
     "tab": "Conversation",
-    "open": "View contact and conversation"
+    "open": "View contact and conversation",
+    "openContact": "Open contact record"
   },
   "actions": {
     "copied": "Text copied",
@@ -243,7 +244,11 @@
     "submit": "Open chat",
     "invalidPhone": "Type the number with its area code, or with + and the country code.",
     "noDevice": "Connect a WhatsApp device (QR code or official) to start a chat.",
-    "officialHint": "On official WhatsApp, outside the 24 h window the first message must be a template."
+    "officialHint": "On official WhatsApp, outside the 24 h window the first message must be a template.",
+    "contact": "Contact",
+    "search": "Name, email or phone",
+    "useNumber": "Use this number",
+    "noContacts": "No contacts with a phone number found"
   },
   "deleteChat": {
     "action": "Delete chat",
@@ -302,11 +307,12 @@
       "time_invalid": "Enter the date and time.",
       "time_too_soon": "Schedule at least 5 minutes from now.",
       "time_too_far": "Schedule at most 90 days from today."
-    }
+    },
+    "delivery": "Delivery"
   },
   "tools": {
     "title": "Inbox settings",
-    "none": "No scheduled messages. Use the clock next to Send in a conversation.",
+    "none": "No scheduled messages. Use the clock next to the emoji picker in a conversation.",
     "soon": "Scheduled send",
     "openSchedule": "View schedule",
     "more": "More options",
@@ -332,7 +338,8 @@
     "list": "Quick texts",
     "loading": "Searching…",
     "error": "Could not load quick texts.",
-    "long": "This text exceeds the message limit."
+    "long": "This text exceeds the message limit.",
+    "listLabel": "Quick replies"
   },
   "notes": {
     "title": "Internal note",

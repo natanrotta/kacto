@@ -228,13 +228,14 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
 
   async settleInternal(
     id: string,
+    claimedAt: Date,
     outcome: ScheduledMessageOutcome,
   ): Promise<void> {
     const row = this.rows.find(
       (candidate) =>
         candidate.id === id &&
         candidate.status === "SCHEDULED" &&
-        candidate.claimedAt !== null,
+        candidate.claimedAt?.getTime() === claimedAt.getTime(),
     );
     if (!row) return;
     Object.assign(row, {

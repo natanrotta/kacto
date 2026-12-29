@@ -69,7 +69,7 @@ export function useContactModalController({
   const savedFields = useRecordFieldsForm(
     "contact",
     contact?.id ?? null,
-    isOpen,
+    isOpen && (!tabControl || tabControl.value === "fields"),
   );
   const isSaving = form.isSaving || savedFields.isSaving;
   const [isConfirmingDelete, setConfirmingDelete] = useState(false);

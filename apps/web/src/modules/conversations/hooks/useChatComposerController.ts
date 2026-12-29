@@ -69,6 +69,21 @@ export function useChatComposerController({
   const { t } = useTranslation("conversations");
   const { t: ti } = useTranslation("instagram");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // Measure a non-interactive copy. Resizing the textarea itself to measure
+  // each keystroke would interrupt the animation and reset its scroll position.
+  const measureDraft = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.contentRect.height;
+      if (height && fieldRef.current)
+        fieldRef.current.style.setProperty(
+          "--draft-height",
+          Math.ceil(height) + "px",
+        );
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const menu = useQuickTextSuggestions(fieldRef, text, onTextChange, maxLength);
   const noFileChange = useCallback(() => undefined, []);
   const upload = useChannelFile(null, channel, noFileChange);
@@ -149,6 +164,7 @@ export function useChatComposerController({
     ti,
     menu,
     fieldRef,
+    measureDraft,
     upload,
     budget,
     hasFile,

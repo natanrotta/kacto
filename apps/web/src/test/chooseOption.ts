@@ -23,7 +23,8 @@ export async function openSelect(trigger: HTMLElement) {
   trigger.getBoundingClientRect = () => new DOMRect(40, 40, 220, 32);
   await userEvent.click(trigger);
   const list = await screen.findByRole("listbox");
-  await waitFor(() => expect(list).toHaveFocus());
+  const focusTarget = within(list).queryByRole("textbox") ?? list;
+  await waitFor(() => expect(focusTarget).toHaveFocus());
   return within(list);
 }
 

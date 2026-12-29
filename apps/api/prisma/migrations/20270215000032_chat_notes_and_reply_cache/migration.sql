@@ -1,19 +1,5 @@
 BEGIN;
 
--- Internal only. Never enter the external message, outbox or account event streams.
-CREATE TABLE chat_note (
-  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  account_id TEXT NOT NULL,
-  chat_id TEXT NOT NULL,
-  device_id TEXT NOT NULL,
-  author_user_id TEXT REFERENCES "user"(id) ON UPDATE CASCADE ON DELETE SET NULL,
-  body VARCHAR(4096) NOT NULL,
-  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (chat_id, device_id, account_id) REFERENCES chat(id, device_id, account_id) ON UPDATE CASCADE ON DELETE CASCADE
-);
-CREATE INDEX chat_note_chat_id_created_at_id_idx ON chat_note(chat_id, created_at, id);
-CREATE INDEX chat_note_author_user_id_idx ON chat_note(author_user_id);
-
 -- One negative entry per active chat. A schedule change advances the revision
 -- so a concurrent miss can never overwrite a newer invalidation.
 CREATE TABLE scheduled_reply_cache (

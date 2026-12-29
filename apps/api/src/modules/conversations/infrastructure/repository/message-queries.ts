@@ -11,6 +11,7 @@ import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   NOT_A_CARRIER,
+  TIMELINE_MESSAGES,
   notACarrier,
   shownType,
 } from "@core/database/reaction-carrier";
@@ -36,7 +37,7 @@ import {
   notOfNotifier,
 } from "./conversation-records";
 
-function toMessage(
+export function toMessage(
   row: MessageRow,
   reactions: Map<string, MessageReaction[]>,
   agents: Map<string, AgentRefDTO>,
@@ -48,7 +49,7 @@ function toMessage(
     chatJid: row.chat.jid,
     waMessageId: row.wa_message_id,
     senderName: row.sender_name,
-    fromMe: row.type === "OUTBOUND",
+    fromMe: row.type !== "INBOUND",
     // The CHECK of the table refuses the one that is missing here.
     status: row.status as MessageStatus | null,
     type: shownType(row.content_type),
@@ -118,8 +119,15 @@ export async function findMessage(
   accountId: string,
   deviceId: string,
   id: string,
+  includeNotes = false,
 ): Promise<ChatMessage | null> {
-  const [message] = await findMessages(accountId, deviceId, [id]);
+  const [message] = await findMessagesIn(
+    accountId,
+    deviceId,
+    [id],
+    true,
+    includeNotes,
+  );
   return message ?? null;
 }
 
@@ -144,6 +152,7 @@ async function findMessagesIn(
   deviceId: string,
   ids: string[],
   liveOnly: boolean,
+  includeNotes = false,
 ): Promise<ChatMessage[]> {
   if (ids.length === 0) return [];
   try {
@@ -154,7 +163,7 @@ async function findMessagesIn(
         account_id: accountId,
         device_id: deviceId,
         id: { in: ids },
-        ...NOT_A_CARRIER,
+        ...(includeNotes ? TIMELINE_MESSAGES : NOT_A_CARRIER),
         ...(liveOnly ? { chat: { deleted_at: null } } : {}),
       },
     });
@@ -167,7 +176,7 @@ async function findMessagesIn(
 export async function listMessages(
   accountId: string,
   deviceId: string,
-  { chatId, before, after, limit }: ListMessagesFilter,
+  { chatId, before, after, limit, includeNotes }: ListMessagesFilter,
 ): Promise<ChatMessage[]> {
   try {
     const rows = await prisma.message.findMany({
@@ -176,7 +185,7 @@ export async function listMessages(
       where: {
         account_id: accountId,
         device_id: deviceId,
-        ...NOT_A_CARRIER,
+        ...(includeNotes ? TIMELINE_MESSAGES : NOT_A_CARRIER),
         ...(chatId === undefined ? {} : { chat_id: chatId }),
         ...(before
           ? {

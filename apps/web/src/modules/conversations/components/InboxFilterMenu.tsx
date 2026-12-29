@@ -1,3 +1,5 @@
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import {
   Box,
   Button,
@@ -48,7 +50,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     t,
     tc,
     section,
-    setSection,
+    setSection: selectSection,
     days,
     period,
     setReply,
@@ -65,6 +67,11 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     back,
   } = useInboxFilterMenuController(props);
 
+  const search = useOptionSearch();
+  const setSection = (next: Section) => {
+    search.reset();
+    selectSection(next);
+  };
   const row = (
     key: Section,
     Glyph: IconType,
@@ -156,7 +163,9 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
             >
               {t("filters.allChannels")}
             </Choice>
-            {DEVICE_TYPES.map((type) => (
+            {DEVICE_TYPES.filter((type) =>
+              search.matches(tc(`deviceType.${type}`)),
+            ).map((type) => (
               <Choice
                 key={type}
                 selected={channel === type}
@@ -172,16 +181,18 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
           </>
         );
       case "device":
-        return devices.map((device) => (
-          <Choice
-            key={device.id}
-            selected={deviceIds.includes(device.id)}
-            icon={<DeviceTypeIcon type={device.type} />}
-            onClick={() => filters.toggleDevice(device.id)}
-          >
-            {device.name}
-          </Choice>
-        ));
+        return devices
+          .filter((device) => search.matches(device.name))
+          .map((device) => (
+            <Choice
+              key={device.id}
+              selected={deviceIds.includes(device.id)}
+              icon={<DeviceTypeIcon type={device.type} />}
+              onClick={() => filters.toggleDevice(device.id)}
+            >
+              {device.name}
+            </Choice>
+          ));
       case "assignee": {
         return (
           <>
@@ -240,19 +251,21 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
                 {t("filters.ownerType.byName")}
               </Text>
             )}
-            {owners.options.map(({ value, avatar, name }) => (
-              <Choice
-                key={assigneeKey(value)}
-                selected={assigneeKey(value) === owners.key}
-                icon={<AssigneeAvatar assignee={avatar} size={20} />}
-                onClick={() => {
-                  setAssignee(value);
-                  back();
-                }}
-              >
-                {name}
-              </Choice>
-            ))}
+            {owners.options
+              .filter((owner) => search.matches(owner.name))
+              .map(({ value, avatar, name }) => (
+                <Choice
+                  key={assigneeKey(value)}
+                  selected={assigneeKey(value) === owners.key}
+                  icon={<AssigneeAvatar assignee={avatar} size={20} />}
+                  onClick={() => {
+                    setAssignee(value);
+                    back();
+                  }}
+                >
+                  {name}
+                </Choice>
+              ))}
             {owners.hasNextPage && !owners.isError && (
               <Button
                 size="sm"
@@ -443,6 +456,15 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
           px="2"
           pb="2"
         >
+          {section && section !== "period" && (
+            <OptionSearch
+              search={search}
+              empty={
+                section === "device" &&
+                !devices.some((device) => search.matches(device.name))
+              }
+            />
+          )}
           {renderSection()}
         </Box>
         <Flex

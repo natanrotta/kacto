@@ -36,6 +36,7 @@ export class ListMessagesUseCase {
     accountId: string,
     deviceId: string,
     { before, after, around, limit, ...target }: ListMessagesDTO,
+    audience: "dashboard" | "external" = "external",
   ): Promise<ChatMessagesPageDTO> {
     const device = await this.devicesRepository.findRef(accountId, deviceId);
     if (!device) {
@@ -77,6 +78,7 @@ export class ListMessagesUseCase {
       this.conversations.listMessages(accountId, device.id, {
         chatId: chat.id,
         ...filter,
+        includeNotes: audience === "dashboard",
       });
 
     let page: ChatMessage[];
@@ -88,6 +90,7 @@ export class ListMessagesUseCase {
         accountId,
         device.id,
         around,
+        audience === "dashboard",
       );
       if (target?.chatId !== chat.id) {
         throw new NotFoundError(

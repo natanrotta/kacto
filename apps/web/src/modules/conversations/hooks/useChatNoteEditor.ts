@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { ChatNoteDTO } from "@kacto/shared-types";
+import type { ChatMessageDTO } from "@kacto/shared-types";
 import { useChatNoteMutation } from "../application/mutations/useChatNoteMutation";
 
-export function useChatNoteEditor(note: ChatNoteDTO, close: () => void) {
-  const [body, setBody] = useState(note.body);
+export function useChatNoteEditor(note: ChatMessageDTO, close: () => void) {
+  const [body, setBody] = useState(note.content?.text ?? "");
   const [confirm, setConfirm] = useState(false);
   const mutation = useChatNoteMutation(note.chatId);
   const save = () =>

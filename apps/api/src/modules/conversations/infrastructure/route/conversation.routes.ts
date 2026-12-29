@@ -107,15 +107,6 @@ const noteParams = z.object({
   id: z.string().uuid(),
   noteId: z.string().uuid(),
 });
-conversationRoutes.get(
-  "/chats/:id/notes",
-  guard,
-  validateRequest({
-    params: UuidParamSchema,
-    query: PickerPageQuerySchema.omit({ search: true }),
-  }),
-  asyncHandler(notes.list.bind(notes)),
-);
 conversationRoutes.post(
   "/chats/:id/notes",
   guard,

@@ -125,21 +125,6 @@ const seatHolds = async (
   return seats.length > 0;
 };
 
-/** What an agent does with one, nobody at the dashboard did: whoever has the
- *  chat open reads its list again. */
-const refreshDashboard = async (
-  tx: Prisma.TransactionClient,
-  row: {
-    account_id: string;
-    device_id: string;
-    chat_id: string;
-    created_by_agent_id: string | null;
-  },
-): Promise<void> => {
-  if (row.created_by_agent_id === null) return;
-  await tx.$queryRaw`SELECT live_event(${row.account_id}, 'chat.updated', ${row.device_id}, ${row.chat_id}, NULL)::text`;
-};
-
 @injectable()
 export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepository {
   create(
@@ -166,7 +151,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           },
           include: withAuthor,
         });
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -333,7 +317,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           include: withAuthor,
         });
         if (!row) return "not_found";
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -360,7 +343,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         const [waiting] = await cancelFrom("SCHEDULED");
         const row = waiting ?? (await cancelFrom("FAILED"))[0];
         if (!row) return false;
-        await refreshDashboard(tx, row);
         // That one failed was told when it did: taking it off is only tidying.
         if (waiting && origin) {
           await tellScheduledMessages(
@@ -476,13 +458,17 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     return "MEMBERSHIP_REVOKED";
   }
 
-  settleInternal(id: string, outcome: ScheduledMessageOutcome): Promise<void> {
+  settleInternal(
+    id: string,
+    claimedAt: Date,
+    outcome: ScheduledMessageOutcome,
+  ): Promise<void> {
     return run(() =>
       prisma.$transaction(async (tx) => {
         await this.settle(
           tx,
           id,
-          { status: "SCHEDULED", claimed_at: { not: null } },
+          { status: "SCHEDULED", claimed_at: claimedAt },
           outcome,
         );
       }),

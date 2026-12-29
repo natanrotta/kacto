@@ -12,7 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { type VirtuosoHandle } from "react-virtuoso";
 
-import type { TimelineItem } from "@/modules/conversations/utils/timeline";
+import type { TimelineEntry } from "@/modules/conversations/utils/timeline";
 
 /** Virtuoso counts the lines from here, so lines put above the first one get
  *  smaller numbers and the ones on screen keep theirs: nothing moves. */
@@ -29,7 +29,7 @@ export interface MessageTimelineHandle {
 }
 
 export interface MessageTimelineProps {
-  entries: readonly TimelineItem[];
+  entries: readonly TimelineEntry[];
   /** The accessible name of the conversation. */
   label: string;
   hasOlder: boolean;
@@ -38,7 +38,7 @@ export interface MessageTimelineProps {
   isOlderError: boolean;
   onLoadOlder: () => void;
   /** Draws one line. Must be stable. */
-  renderEntry: (entry: TimelineItem) => ReactNode;
+  renderEntry: (entry: TimelineEntry) => ReactNode;
   /** Goes up on each message written here: the conversation goes to its end. */
   sentCount: number;
   /** Whether the newest message is on screen. Must be stable. */

@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import { PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { chakra, Flex, Icon, IconButton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FiArrowLeft, FiUser } from "@/design-system/foundations/icons";
+import { Link } from "react-router-dom";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
+import { useFeature } from "@/core/access/FeatureContext";
+import { FiArrowLeft, FiArrowUpRight } from "@/design-system/foundations/icons";
 import { ChatAvatar } from "@/entities/chat/ChatAvatar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import type { Device } from "@/modules/devices";
@@ -42,6 +45,7 @@ export function ConversationHeader({
 }: ConversationHeaderProps) {
   const { t } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
+  const canViewContact = useFeature("CONTACTS");
   const title = chatTitle(chat, t);
   const channel = tc(`deviceType.${chat.type}`);
 
@@ -81,7 +85,14 @@ export function ConversationHeader({
         isGroup={chat.isGroup}
       />
       {/* The heading holds the button: a button may not hold a heading. */}
-      <chakra.h2 display="flex" minW={0} flex="1">
+      <chakra.h2
+        className="group"
+        alignItems="center"
+        gap="1"
+        display="flex"
+        minW={0}
+        flex="1"
+      >
         <chakra.button
           type="button"
           onClick={onToggleDetails}
@@ -123,6 +134,31 @@ export function ConversationHeader({
             <chakra.span truncate>{device.name}</chakra.span>
           </chakra.span>
         </chakra.button>
+        {canViewContact && chat.contactId && !chat.isGroup && (
+          <IconButton
+            asChild
+            size="xs"
+            variant="ghost"
+            color="text.muted"
+            opacity={0}
+            _groupHover={{ opacity: 1 }}
+            _focusVisible={{ opacity: 1 }}
+            css={{ "@media (hover: none)": { opacity: 1 } }}
+            aria-label={t("details.openContact")}
+            title={t("details.openContact")}
+            data-cy="chat-contact-link"
+          >
+            <Link
+              to={
+                ROUTE_PATHS.contacts +
+                "?contact=" +
+                encodeURIComponent(chat.contactId)
+              }
+            >
+              <FiArrowUpRight />
+            </Link>
+          </IconButton>
+        )}
       </chakra.h2>
       <Flex
         order={{ base: 1, md: 0 }}
@@ -136,18 +172,6 @@ export function ConversationHeader({
         <ChatAssigneeMenu chat={chat} />
       </Flex>
       {messagingWindow ? <WindowIndicator window={messagingWindow} /> : null}
-      <IconButton
-        variant={isDetailsOpen ? "subtle" : "ghost"}
-        size="sm"
-        aria-label={t("details.open")}
-        aria-pressed={isDetailsOpen}
-        data-cy="chat-details-toggle"
-        onClick={onToggleDetails}
-      >
-        <Icon boxSize="17px">
-          <FiUser />
-        </Icon>
-      </IconButton>
     </Flex>
   );
 }

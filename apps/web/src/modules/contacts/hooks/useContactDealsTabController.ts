@@ -5,12 +5,16 @@ import { useContactDealsInfiniteQuery } from "@/modules/contacts/application/que
 export interface ContactDealsTabProps {
   contactId: string;
   now: number;
+  enabled?: boolean;
+  inChat?: boolean;
 }
 export function useContactDealsTabController({
   contactId,
   now,
+  enabled,
+  inChat,
 }: ContactDealsTabProps) {
   const { t } = useTranslation("contacts");
-  const query = useContactDealsInfiniteQuery(contactId);
+  const query = useContactDealsInfiniteQuery(contactId, enabled, inChat);
   return { now, t, query };
 }

@@ -85,6 +85,27 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
           </Flex>
         ) : null}
       </Box>
+      <ScheduledActions
+        message={message}
+        isDisabled={isDisabled}
+        onCancel={onCancel}
+        onEdit={onEdit}
+      />
+    </chakra.li>
+  );
+});
+
+export function ScheduledActions({
+  message,
+  isDisabled,
+  onCancel,
+  onEdit,
+}: ScheduledMessageRowProps) {
+  const { t } = useTranslation("conversations");
+  const isFailed = message.status === "FAILED";
+  const { author } = message;
+  return (
+    <>
       {author.type === "agent" ? null : (
         <IconButton
           variant={"quiet" as "ghost"}
@@ -111,6 +132,6 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
           <FiTrash2 />
         </Icon>
       </IconButton>
-    </chakra.li>
+    </>
   );
-});
+}

@@ -342,8 +342,6 @@ export const queryKeys = {
      *  Never polled: the live stream patches it. */
     messages: (chatId: string) =>
       [...queryKeys.conversations.all, "messages", chatId] as const,
-    notes: (chatId: string) =>
-      [...queryKeys.conversations.all, "notes", chatId] as const,
     quickTexts: (search?: string, limit?: number) =>
       [
         ...queryKeys.conversations.all,

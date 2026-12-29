@@ -4,7 +4,7 @@ import { isCarrier } from "./reaction-carrier";
 /** A message that was just stored, as its chat needs to know it. */
 export interface StoredActivity {
   chatId: string;
-  direction: "INBOUND" | "OUTBOUND";
+  direction: "INBOUND" | "OUTBOUND" | "INTERNAL";
   contentType: string;
   /** The provider's id; null for a send that has none yet. */
   waMessageId: string | null;
@@ -51,7 +51,7 @@ export async function recordChatActivity(
   tx: Prisma.TransactionClient,
   { chatId, direction, contentType, waMessageId, occurredAt }: StoredActivity,
 ): Promise<void> {
-  if (isCarrier(contentType)) return;
+  if (direction === "INTERNAL" || isCarrier(contentType)) return;
   const isInbound = direction === "INBOUND";
   const isOfPost = /^(comment|mention):/.test(waMessageId ?? "");
   const marksPosts =

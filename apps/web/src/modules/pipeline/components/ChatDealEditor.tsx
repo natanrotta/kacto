@@ -1,3 +1,5 @@
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import { FiSettings, FiLayers } from "@/design-system/foundations/icons";
 import {
   MenuRoot,
@@ -50,6 +52,13 @@ export function ChatDealEditor(props: ChatDealEditorProps) {
     refresh,
   } = useChatDealEditorController(props);
   const { t: tc } = useTranslation("conversations");
+  const search = useOptionSearch();
+  const actions = (["origin", "stages"] as const)
+    .map((key) => ({
+      key,
+      label: t(key === "origin" ? "originModal.editTitle" : "settings.stages"),
+    }))
+    .filter((action) => search.matches(action.label));
   const deal = query.data;
   const pipeline = detail.data;
   if (query.isError || detail.isError)
@@ -101,7 +110,15 @@ export function ChatDealEditor(props: ChatDealEditorProps) {
               {props.selected.stageName}
             </Text>
           </Box>
-          <MenuRoot positioning={{ placement: "bottom-end" }}>
+          <MenuRoot
+            lazyMount
+            unmountOnExit
+            typeahead={false}
+            onOpenChange={({ open }) => {
+              if (!open) search.reset();
+            }}
+            positioning={{ placement: "bottom-end" }}
+          >
             <MenuTrigger asChild>
               <IconButton
                 size="xs"
@@ -112,13 +129,13 @@ export function ChatDealEditor(props: ChatDealEditorProps) {
                 <FiSettings />
               </IconButton>
             </MenuTrigger>
-            <MenuContent>
-              <MenuItem value="origin" onClick={() => setPanel("origin")}>
-                {t("originModal.editTitle")}
-              </MenuItem>
-              <MenuItem value="stages" onClick={() => setPanel("stages")}>
-                {t("settings.stages")}
-              </MenuItem>
+            <MenuContent minW="220px">
+              <OptionSearch search={search} empty={!actions.length} />
+              {actions.map(({ key, label }) => (
+                <MenuItem key={key} value={key} onClick={() => setPanel(key)}>
+                  {label}
+                </MenuItem>
+              ))}
             </MenuContent>
           </MenuRoot>
         </Flex>

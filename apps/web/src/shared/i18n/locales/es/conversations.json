@@ -205,7 +205,8 @@
     "copy": "Copiar contacto",
     "copied": "Contacto copiado",
     "tab": "Conversación",
-    "open": "Ver contacto y conversación"
+    "open": "Ver contacto y conversación",
+    "openContact": "Abrir ficha del contacto"
   },
   "actions": {
     "copied": "Texto copiado",
@@ -243,7 +244,11 @@
     "submit": "Abrir conversación",
     "invalidPhone": "Escribe el número con el código de área, o con + y el código del país.",
     "noDevice": "Conecta un dispositivo de WhatsApp (código QR u oficial) para iniciar una conversación.",
-    "officialHint": "En WhatsApp oficial, fuera de la ventana de 24 h el primer mensaje debe ser una plantilla."
+    "officialHint": "En WhatsApp oficial, fuera de la ventana de 24 h el primer mensaje debe ser una plantilla.",
+    "contact": "Contacto",
+    "search": "Nombre, correo o teléfono",
+    "useNumber": "Usar este número",
+    "noContacts": "No se encontraron contactos con teléfono"
   },
   "deleteChat": {
     "action": "Eliminar conversación",
@@ -302,11 +307,12 @@
       "time_invalid": "Indica la fecha y la hora.",
       "time_too_soon": "Programa al menos 5 minutos desde ahora.",
       "time_too_far": "Programa como máximo 90 días desde hoy."
-    }
+    },
+    "delivery": "Envío"
   },
   "tools": {
     "title": "Configuración de atención",
-    "none": "No hay mensajes programados. Usa el reloj junto a Enviar en la conversación.",
+    "none": "No hay mensajes programados. Usa el reloj junto a los emojis en la conversación.",
     "soon": "Envío programado",
     "openSchedule": "Ver programación",
     "more": "Más opciones",
@@ -332,7 +338,8 @@
     "list": "Textos rápidos",
     "loading": "Buscando…",
     "error": "No se pudieron cargar los textos.",
-    "long": "Este texto supera el límite del mensaje."
+    "long": "Este texto supera el límite del mensaje.",
+    "listLabel": "Respuestas rápidas"
   },
   "notes": {
     "title": "Nota interna",

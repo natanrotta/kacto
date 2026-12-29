@@ -1,3 +1,6 @@
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
+import { useState } from "react";
 import { Button, Box, Group, Icon, chakra } from "@chakra-ui/react";
 import {
   FiBriefcase,
@@ -18,28 +21,51 @@ import { formatDateTime } from "@/shared/utils/date/date";
 
 export function ChatDealMenu({
   contactId,
+  preview,
   name,
   selectedId,
   onSelect,
   onOpenDetails,
 }: {
   contactId: string;
+  preview: import("@kacto/shared-types").ChatPreviewDTO["latestDeal"];
   name: string;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onOpenDetails: () => void;
 }) {
-  const { t, query } = useContactDealsTabController({ contactId, now: 0 });
+  const [open, setOpen] = useState(false);
+  const { t, query } = useContactDealsTabController({
+    contactId,
+    now: 0,
+    enabled: open,
+    inChat: true,
+  });
   const deals = query.data?.pages.flatMap((p) => p.deals) ?? [];
-  const current = deals.find((d) => d.id === selectedId) ?? deals[0];
+  const search = useOptionSearch();
+  const visible = deals.filter((d) =>
+    search.matches(
+      name,
+      d.pipelineName,
+      d.stageName,
+      formatDateTime(d.createdAt),
+    ),
+  );
+  const current =
+    deals.find((d) => d.id === selectedId) ??
+    deals[0] ??
+    (query.data ? null : preview);
   if (!current) return null;
-  const info = (deal: ContactDealDTO, option = false) => (
+  const info = (
+    deal: Pick<ContactDealDTO, "pipelineName" | "stageName">,
+    createdAt?: string,
+  ) => (
     <Box as="span" minW={0} textAlign="start" flex="1">
       <chakra.span
         display="block"
         truncate
-        fontSize={option ? "sm" : "xs"}
-        lineHeight={option ? "short" : "14px"}
+        fontSize={createdAt ? "sm" : "xs"}
+        lineHeight={createdAt ? "short" : "14px"}
         fontWeight="medium"
       >
         {name}
@@ -47,10 +73,10 @@ export function ChatDealMenu({
       <chakra.span
         display="flex"
         alignItems="center"
-        gap={option ? "1" : "0.5"}
+        gap={createdAt ? "1" : "0.5"}
         color="text.muted"
-        fontSize={option ? "xs" : "11px"}
-        lineHeight={option ? "short" : "12px"}
+        fontSize={createdAt ? "xs" : "11px"}
+        lineHeight={createdAt ? "short" : "12px"}
       >
         <chakra.span truncate>{deal.pipelineName}</chakra.span>
         <Icon boxSize="3">
@@ -58,15 +84,25 @@ export function ChatDealMenu({
         </Icon>
         <chakra.span truncate>{deal.stageName}</chakra.span>
       </chakra.span>
-      {option && (
+      {createdAt && (
         <chakra.span display="block" color="text.muted" fontSize="2xs">
-          {formatDateTime(deal.createdAt)}
+          {formatDateTime(createdAt)}
         </chakra.span>
       )}
     </Box>
   );
   return (
-    <MenuRoot positioning={{ placement: "bottom-end" }}>
+    <MenuRoot
+      lazyMount
+      unmountOnExit
+      typeahead={false}
+      open={open}
+      onOpenChange={({ open }) => {
+        if (!open) search.reset();
+        setOpen(open);
+      }}
+      positioning={{ placement: "bottom-end" }}
+    >
       <Group attached minW={0} maxW={{ base: "60%", md: "240px" }}>
         <Button
           size="sm"
@@ -122,11 +158,29 @@ export function ChatDealMenu({
         overflowY="auto"
         borderRadius="xl"
       >
+        <OptionSearch
+          search={search}
+          empty={!visible.length && !query.isPending && !query.isError}
+        />
+        {query.isPending && (
+          <Box p="2" fontSize="sm" color="text.muted">
+            {t("common:searchSelect.loading")}
+          </Box>
+        )}
+        {query.isError && !query.data && (
+          <MenuItem
+            value="retry"
+            closeOnSelect={false}
+            onClick={() => void query.refetch()}
+          >
+            {t("common:actions.retry")}
+          </MenuItem>
+        )}
         <MenuRadioItemGroup
           value={current.id}
           onValueChange={({ value }) => onSelect(value)}
         >
-          {deals.map((d) => (
+          {visible.map((d) => (
             <MenuRadioItem
               key={d.id}
               value={d.id}
@@ -134,7 +188,7 @@ export function ChatDealMenu({
               p="2.5"
               borderRadius="lg"
             >
-              {info(d, true)}
+              {info(d, d.createdAt)}
             </MenuRadioItem>
           ))}
         </MenuRadioItemGroup>

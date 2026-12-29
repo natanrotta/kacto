@@ -8,7 +8,9 @@ import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useAccountScheduledPanelController } from "@/modules/conversations/hooks/useAccountScheduledPanelController";
-import { ScheduledMessageRow } from "./ScheduledMessageRow";
+import { DataTable } from "@/design-system/data/DataTable";
+import { formatSchedule } from "@/shared/utils/date/scheduleInput";
+import { ScheduledActions } from "./ScheduledMessageRow";
 import { ScheduleMessageModal } from "./ScheduleMessageModal";
 
 export function AccountScheduledPanel({
@@ -42,47 +44,100 @@ export function AccountScheduledPanel({
             {t("tools.none")}
           </Text>
         ) : null}
-        {items.map((item) => {
-          const title = item.chatName || t("unknownContact");
-          return (
-            <Box
-              key={item.id}
-              borderWidth="1px"
-              borderColor="border.subtle"
-              borderRadius="lg"
-              bg="bg.surface"
-              px="4"
-              py="3"
-            >
-              {onOpen ? (
-                <Button
-                  variant="plain"
-                  size="sm"
-                  p={0}
-                  maxW="full"
-                  onClick={() => onOpen(item.chatId)}
-                >
-                  <Text truncate>{title}</Text>
-                </Button>
-              ) : (
-                <Text fontWeight="semibold" truncate>
-                  {title}
-                </Text>
-              )}
-              <Text color="text.muted" fontSize="xs" truncate>
-                {item.deviceName} · {t("common:deviceType." + item.channel)}
-              </Text>
-              <Box as="ul" listStyleType="none">
-                <ScheduledMessageRow
-                  message={item}
-                  isDisabled={false}
-                  onEdit={() => setEditing(item)}
-                  onCancel={() => setCanceling(item)}
-                />
-              </Box>
-            </Box>
-          );
-        })}
+        {items.length > 0 && (
+          <DataTable
+            ariaLabel={t("scheduled.listLabel")}
+            rows={items}
+            getRowId={(item) => item.id}
+            minWidth="720px"
+            rowHeight="76px"
+            actionsWidth="84px"
+            onRowClick={onOpen ? (item) => onOpen(item.chatId) : undefined}
+            columns={[
+              {
+                key: "contact",
+                header: t("newChat.contact"),
+                render: (item) => (
+                  <Box minW={0}>
+                    <Text fontWeight="medium" truncate>
+                      {item.chatName || t("unknownContact")}
+                    </Text>
+                    <Text color="text.muted" fontSize="xs" truncate>
+                      {item.deviceName} ·{" "}
+                      {t("common:deviceType." + item.channel)}
+                    </Text>
+                  </Box>
+                ),
+              },
+              {
+                key: "body",
+                header: t("scheduled.modal.body"),
+                width: "minmax(0,1.5fr)",
+                render: (item) => (
+                  <Box minW={0}>
+                    <Text
+                      lineClamp={2}
+                      title={item.body}
+                      overflowWrap="anywhere"
+                    >
+                      {item.body}
+                    </Text>
+                    {item.author.type === "agent" && (
+                      <Text fontSize="xs" color="text.muted" truncate>
+                        {item.author.name}
+                      </Text>
+                    )}
+                  </Box>
+                ),
+              },
+              {
+                key: "delivery",
+                header: t("scheduled.delivery"),
+                render: (item) => {
+                  const when = t(
+                    "scheduled.when",
+                    formatSchedule(item.scheduledAt),
+                  );
+                  return (
+                    <Box minW={0}>
+                      {item.status === "FAILED" ? (
+                        <>
+                          <Text color="status.error.fg">
+                            {t("scheduled.failedAt", { when })}
+                          </Text>
+                          <Text
+                            fontSize="xs"
+                            title={item.error?.message}
+                            lineClamp={2}
+                          >
+                            {item.error?.message}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <Text textStyle="numeric">{when}</Text>
+                          {item.cancelOnReply && (
+                            <Text fontSize="xs" color="text.muted">
+                              {t("scheduled.cancelsOnReply")}
+                            </Text>
+                          )}
+                        </>
+                      )}
+                    </Box>
+                  );
+                },
+              },
+            ]}
+            renderRowActions={(item) => (
+              <ScheduledActions
+                message={item}
+                isDisabled={cancel.isPending}
+                onEdit={() => setEditing(item)}
+                onCancel={() => setCanceling(item)}
+              />
+            )}
+          />
+        )}
         {query.hasNextPage && (
           <LoadMoreFooter
             failed={query.isFetchNextPageError}

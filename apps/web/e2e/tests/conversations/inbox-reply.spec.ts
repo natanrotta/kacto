@@ -149,39 +149,34 @@ test.describe("Inbox Reply", () => {
     page,
   }) => {
     await mockInbox(page, "CONNECTED");
-    const notes: {
-      id: string;
-      chatId: string;
-      authorName: string;
-      createdAt: string;
-      body: string;
-    }[] = [];
+    const notes: ReturnType<typeof createMockMessage>[] = [];
     const url = "**/api/chats/" + CHAT.id;
+    await page.route(`**/api/devices/${DEVICE_ID}/chats/messages`, (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: createMockMessagesPage([...notes, ...MESSAGES]),
+        },
+      }),
+    );
     await page.route(url + "/notes**", (route) => {
       const request = route.request();
       const method = request.method();
-      if (method === "POST")
-        notes.push({
-          id: "n1",
-          chatId: CHAT.id,
-          authorName: "Ana",
-          createdAt: new Date().toISOString(),
-          body: request.postDataJSON().body,
-        });
-      if (method === "PUT") notes[0]!.body = request.postDataJSON().body;
       if (method === "DELETE") {
         notes.pop();
         return route.fulfill({ status: 204 });
       }
-      return route.fulfill({
-        json: {
-          ok: true,
-          data:
-            method === "GET"
-              ? { items: notes, meta: { nextCursor: null } }
-              : notes[0],
-        },
+      expect(["POST", "PUT"]).toContain(method);
+      notes[0] = createMockMessage({
+        id: "n1",
+        chatId: CHAT.id,
+        type: "note",
+        fromMe: true,
+        senderName: "Ana",
+        sentAt: new Date().toISOString(),
+        content: { text: request.postDataJSON().body },
       });
+      return route.fulfill({ json: { ok: true, data: notes[0] } });
     });
     const scheduled = {
       id: "s1",
@@ -204,6 +199,21 @@ test.describe("Inbox Reply", () => {
     await page.getByTestId("upcoming-schedule").click();
     await expect(page.getByTestId("scheduled-message")).toBeFocused();
     await page.getByTestId("scheduled-messages-toggle").click();
+    const height = () => inboxPage.replyInput.evaluate((el) => el.clientHeight);
+    const initialHeight = await height();
+    await inboxPage.replyInput.fill("Rascunho");
+    await expect.poll(height).toBeGreaterThan(initialHeight * 2);
+    await expect(inboxPage.replyInput).toBeFocused();
+    await inboxPage.replyInput.fill("Olá\n".repeat(30));
+    await expect
+      .poll(() =>
+        inboxPage.replyInput.evaluate(
+          (el) => el.scrollHeight > el.clientHeight && el.clientHeight <= 300,
+        ),
+      )
+      .toBe(true);
+    await inboxPage.replyInput.clear();
+    await expect.poll(height).toBe(initialHeight);
     await inboxPage.replyInput.fill("Rascunho");
     await page.getByTestId("composer-note").click();
     const field = page.getByRole("textbox", { name: "Nota interna" });
@@ -253,12 +263,27 @@ test.describe("Inbox Reply", () => {
           stageId: stages[0].id,
         });
       }
+      const dealReads: string[] = [];
+      page.on("request", (req) => {
+        if (req.url().includes("/pipeline/contacts/" + contactId + "/deals"))
+          dealReads.push(req.url());
+      });
       await mockInbox(page, "CONNECTED");
       await page.route("**/api/chats/list", (route) =>
         route.fulfill({
           json: {
             ok: true,
-            data: createMockInboxPage([{ ...CHAT, contactId }]),
+            data: createMockInboxPage([
+              {
+                ...CHAT,
+                contactId,
+                latestDeal: {
+                  id: "recent",
+                  pipelineName: "Recente",
+                  stageName: "Proposta",
+                },
+              },
+            ]),
           },
         }),
       );
@@ -274,7 +299,14 @@ test.describe("Inbox Reply", () => {
         await assignee.evaluate((el) => getComputedStyle(el).height),
       );
       const switcher = page.getByTestId("header-deal-switch");
+      expect(dealReads).toHaveLength(0);
       await switcher.click();
+      const filter = page.getByRole("menu").getByRole("textbox");
+      await expect(filter).toBeFocused();
+      await filter.fill("anterior");
+      await expect(
+        page.getByRole("menuitemradio", { name: /Recente/ }),
+      ).toHaveCount(0);
       await expect(
         page.getByRole("menuitemradio", { name: /Anterior/ }),
       ).toBeVisible();
@@ -291,11 +323,13 @@ test.describe("Inbox Reply", () => {
       await expect(dealsTab).toHaveAttribute("aria-selected", "true");
       const choice = drawer.getByRole("combobox", { name: "Negócios" });
       await expect(choice).toContainText("Recente");
+      expect(dealReads).toHaveLength(1);
       await expect(drawer.getByTestId("chat-deal-editor")).toBeVisible();
       await switcher.click();
       await page.getByRole("menuitemradio", { name: /Anterior/ }).click();
       await expect(choice).toContainText("Anterior");
       await drawer.getByRole("combobox", { name: "Etapa" }).click();
+      await drawer.getByRole("listbox").getByRole("textbox").fill("propo");
       await page.getByRole("option", { name: "Proposta" }).click();
       await drawer.getByRole("button", { name: "Salvar" }).click();
       await expect(choice).toContainText(/Anterior.*Proposta/);
