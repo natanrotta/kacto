@@ -3,8 +3,8 @@ import { runPreflight } from "./fixtures/preflight";
 import { apiClient } from "./fixtures/api-client";
 import { CSRF_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE } from "./fixtures/constants";
 
-const AUTH_FILE = "e2e/.auth/user.json";
-// Defaults to the isolated E2E web from `yarn e2e` on :3001.
+const AUTH_FILE = process.env.E2E_AUTH_FILE ?? "e2e/.auth/user.json";
+// The runner supplies the isolated URL.
 const WEB_BASE_URL = process.env.E2E_WEB_URL ?? "http://localhost:3001";
 
 const STORAGE_KEY_LANGUAGE = "@kacto-web:language";

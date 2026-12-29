@@ -23,6 +23,7 @@ import { renderWithProviders } from "@/test/render";
 import type {
   MessageStatus,
   SentMessage,
+  UploadedMedia,
 } from "@/modules/messaging/domain/entities/Message";
 
 const { messaging, official, conversations, devices, templates } = vi.hoisted(
@@ -648,14 +649,8 @@ describe("a file", () => {
   });
 
   it("is uploaded once and named by the send", async () => {
-    messaging.uploadMedia.mockResolvedValue({
-      id: "u1",
-      kind: "sticker",
-      mimeType: "image/webp",
-      sizeBytes: 1,
-      fileName: "oi.webp",
-      usableUntil: "2026-12-03T10:00:00.000Z",
-    });
+    const upload = deferred<UploadedMedia>();
+    messaging.uploadMedia.mockReturnValue(upload.promise);
     messaging.send.mockResolvedValue({
       messageId: "m1",
       status: "PENDING",
@@ -676,6 +671,20 @@ describe("a file", () => {
       "image/webp",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+    // The name is shown as soon as the file is selected. Its media ID
+    // becomes available only after the progress bar disappears.
+    expect(await screen.findByRole("progressbar")).toBeInTheDocument();
+    upload.resolve({
+      id: "u1",
+      kind: "sticker",
+      mimeType: "image/webp",
+      sizeBytes: 1,
+      fileName: "oi.webp",
+      usableUntil: "2026-12-03T10:00:00.000Z",
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
     await userEvent.click(sendButton());
 
     await waitFor(() =>
@@ -688,6 +697,7 @@ describe("a file", () => {
         expect.any(String),
       ),
     );
+    expect(messaging.uploadMedia).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -111,13 +111,13 @@ export default defineConfig(({ command }) => ({
   // run (Playwright uses `reuseExistingServer: false`) swaps
   // node_modules/.vite/deps under the live :4000 server, stranding open tabs on
   // chunk files that no longer exist. Same-name isolation keeps both healthy.
-  ...(isE2eInstance ? { cacheDir: "node_modules/.vite-e2e" } : {}),
+  ...(isE2eInstance ? { cacheDir: process.env.E2E_RUN_DIR ? process.env.E2E_RUN_DIR + "/vite" : "node_modules/.vite-e2e" } : {}),
   server: {
     port: vitePort,
     strictPort: true,
     // Only auto-open the browser in dev, never for the E2E instance.
     open: !isE2eInstance,
-    host: enableHttps ? true : undefined,
+    host: isE2eInstance ? "127.0.0.1" : enableHttps ? true : undefined,
     headers: {
       "Permissions-Policy": "microphone=*, camera=*",
     },

@@ -273,6 +273,7 @@ test("manual Worker on the intended domain is required", async () => {
 test("step failure shows the failed command even after cleanup", async (t) => {
   const logFile = createRunLog("test-cleanup-" + process.pid);
   t.after(() => rmSync(logFile.path, { force: true }));
+  t.after(() => rmSync(logFile.events, { force: true }));
   const lines = [];
   t.mock.method(console, "log", (line) => lines.push(line));
   const step = {
@@ -463,6 +464,7 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
     "docker",
     `
     case "$*" in
+      "context inspect"*) echo unix:///docker.sock ;;
       *pg_restore*) cat >/dev/null; test "$FAIL" != restore ;;
       *psql*) echo "$HISTORY" ;;
     esac`
@@ -521,4 +523,13 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
   assert.equal(remoteRefs(target).main, m.sha);
   assert.match(run("deploy"), /Nada alterado/);
   assert.match(run("make-tag"), /Nenhuma tag nova/);
+});
+
+test("a resumed release recreates the same merge commit without publishing", async t=>{
+  repo(t);
+  const candidate=()=>withCandidate({target},async ({sha})=>sha);
+  const first=await candidate();
+  await new Promise(resolve=>setTimeout(resolve,1050));
+  assert.equal(await candidate(),first);
+  assert.equal(remoteRefs(target).tag,undefined);
 });

@@ -44,7 +44,7 @@ The code is the final word: when a doc and the code disagree, verify in the code
 
 | Scope | Example | Behavior |
 |---|---|---|
-| **Diff / PR** | `git diff origin/develop...HEAD` or a file list | Audit only changed files — the default for the babysit loop and `/code-review` |
+| **Diff / PR** | `git diff "$(git merge-base origin/develop HEAD)"` or a file list | Audit only changed files — the default for the babysit loop and `/code-review` |
 | **Module** | `apps/api/src/modules/webhooks`, or a slice like `core/http/middlewares` | Audit each file; aggregate |
 | **Single file** | a route/controller/use-case/provider | Full deep audit |
 | **Whole repo** | "audit everything" | Refuse — too large; propose the highest-risk slices (`core/http/middlewares`, the `core/http/routes/` aggregator, `core/config/`, `modules/public-api` (token auth), `modules/webhooks` (SSRF + signing), `modules/devices/infrastructure/provider` (session keys / QR), upload) |

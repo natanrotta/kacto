@@ -12,8 +12,8 @@ Authoritative source for Playwright end-to-end tests in this project. Specialist
 |---|---|---|
 | Runner | `@playwright/test` 1.61+ | `apps/web/playwright.config.ts` |
 | App under test | React 19 + Chakra UI v3 + React Router v6 + TanStack Query v5 | `apps/web/src/` |
-| Web dev server | Vite on `:3001` (proxies `/api` → `:3334`) | `apps/web/vite.config.ts` |
-| API | Express + Prisma on `:3334` with a local test mailbox | `apps/api/e2e/server.ts` |
+| Web dev server | Vite on an ephemeral port with a private API proxy | `apps/web/vite.config.ts` |
+| API | Express + Prisma on a per-run port with a local test mailbox | `apps/api/e2e/server.ts` |
 | Database | Postgres seeded with the demo user (`demo@example.com` / `Demo1234!` — `e2e/fixtures/constants.ts` mirrors it). The seed is idempotent | `apps/api/prisma/seed.ts` |
 | Auth | Session JWT in the httpOnly `kacto_at` cookie + `kacto_csrf` double-submit, seeded through the **API** (`apiClient.getSession()`) then persisted via `storageState` | `apps/web/e2e/global.setup.ts` |
 | API client (test) | `fetch`-based, authenticated as the seed user | `apps/web/e2e/fixtures/api-client.ts` |
@@ -22,65 +22,28 @@ Authoritative source for Playwright end-to-end tests in this project. Specialist
 | Local releases | `yarn make-tag` and `yarn release:check` run Chromium locally | `scripts/lib/release-tests.mjs` |
 | i18n | `pt-BR` (default), `en`, `es` — assertions match both pt-BR **and** en | `apps/web/src/shared/i18n/locales/` |
 
-**Single worker by design** — `playwright.config.ts` sets `workers: 1` and `fullyParallel: false`. Tests share `e2e/.auth/user.json` storage state and the same backend account. Do not flip this on a per-module basis — design tests assuming a serial execution model.
+**Single worker by design** — `playwright.config.ts` sets `workers: 1` and `fullyParallel: false`. Tests share `E2E_AUTH_FILE` storage state and the same backend account. Do not flip this on a per-module basis — design tests assuming a serial execution model.
 
 ---
 
-## Setup prerequisites (read before running anything)
+## Setup prerequisites
 
-The E2E suite is **fire-and-forget**: a single command brings up an
-ephemeral stack (Postgres + Redis + API), runs the tests, and tears it all
-down at the end. The dev stack (`yarn dev`) is never touched — you can
-keep developing on `:4000`/`:4444` while the E2E suite runs in parallel on
-`:3001`/`:3334`.
+Use the pinned Node, installed Chromium and a local Docker daemon. From apps/web,
+`yarn test:e2e` starts its own Compose project on loopback ports allocated at runtime.
+The runner verifies the disposable Postgres before migrations, seeding and boot.
+It owns the API and Playwright process groups, probes services throughout the run,
+and stores per-run reports in `.playwright/run-*/report`.
 
-```
-                    Dev (yarn dev)          E2E (yarn test:e2e)
-Postgres            :5432                   :5433  (tmpfs / RAM, destroyed at end)
-Redis               :6379                   :6380  (destroyed at end)
-API                 :4444                   :3334  (spawned per run)
-Web                 :4000                   :3001  (Vite proxies /api → :3334)
-```
+### Iteration mode
 
-### One command for the full cycle
-
-From `apps/web/`:
-
-```bash
-yarn test:e2e
-```
-
-Internally:
-1. `docker compose -f docker-compose.e2e.yml down -v` — guarantee a virgin DB.
-2. `docker compose up -d --wait` — fresh Postgres (tmpfs) + Redis.
-3. `prisma migrate deploy` — apply all migrations.
-4. `prisma/seed.ts` — populate the seed user (+ any demo data you add).
-5. Spawn the API on `:3334` with a private, temporary mailbox. Complete the real login challenge with the delivered code.
-6. Run `npx playwright test --project=chromium`. Playwright's `webServer`
-   brings up Vite on `:3001` with `VITE_API_PROXY_TARGET=http://localhost:3334`.
-7. Stop API. `docker compose down -v`. Exit with Playwright's status code.
-
-### Iteration mode (skip the teardown)
-
-When you're iterating on a single spec, paying ~30s for seed every run is
-brutal. Use `:keep` variants:
-
-```bash
-yarn test:e2e:keep        # keep Postgres and Redis, restart the API with a new mailbox
-yarn test:e2e:ui          # Playwright UI mode; implies :keep
-yarn test:e2e:headed      # headed mode; implies :keep
-```
-
-Warm runs after `:keep` reuse the existing DB; the orchestrator detects the
-seed user via a `psql` probe and skips re-seeding. Manual teardown:
-
-```bash
-yarn test:e2e:down        # docker compose down -v
-```
+Use `yarn test:e2e:keep <spec>` for focused local work. Only that worktree can
+control its kept stack with `yarn test:e2e:down`. Ordinary runs remain independent.
+Use `yarn test:e2e:report` for the last report. Never prune or signal listeners
+found by port.
 
 ### Where the env lives
 
-- **`docker-compose.e2e.yml`** (repo root) — Postgres on `:5433` (tmpfs) + Redis on `:6380`.
+- **`docker-compose.e2e.yml`** (repo root) — Postgres (tmpfs) and Redis with ephemeral port assignments.
 - **`apps/api/.env.e2e.example`** supplies the isolated defaults. The optional gitignored `apps/api/.env.e2e` overrides individual values. The runner validates the local database, cache and port before migration.
 - **The passwordless dev quick login is off in this stack, on both sides.** The runner forces `DEV_QUICK_LOGIN_ENABLED=false` in the API, so `/api/dev/*` is never mounted, and `playwright.config.ts` starts Vite with `VITE_DEV_QUICK_LOGIN=false`, so the sign-in page is the same as in production. Never turn it on to sign a spec in: use the storage state (§ Fixtures).
 - The runner always forces `WHATSAPP_ENABLED=false` (the suite never opens real WhatsApp sessions, so `connect` answers `WA_GATEWAY_DISABLED`) and `RESEND_API_KEY=` (the test provider writes codes for synthetic addresses only), and defaults `RATE_LIMIT_AUTH_MAX` to 100 (the auth specs exceed the limiter's default of 10).
@@ -90,18 +53,8 @@ yarn test:e2e:down        # docker compose down -v
 
 - `prisma/seed.ts` schema drift breaks the cycle at step 4 — fix the seed
   to match the current schema.
-- The API session cache is temporary by default. In keep mode, `e2e/.auth/api-session.json` persists as a credential:
-  keep `apps/web/e2e/.auth/` gitignored. Its path is relative to the working
-  directory, so run Playwright from `apps/web` (the runner does). The cache
-  probes `/auth/me` on load — if the cached JWT references a `userId` that no
-  longer exists, the cache is invalidated and a fresh sign-in runs. So
-  a stale cache from a previous DB can't break the next run.
-- Ports and container names are fixed, not per worktree: two worktrees cannot
-  run the suite at the same time, because the second one kills the first
-  one's API, Vite and containers.
-- If the suite crashes mid-run leaving containers orphaned, the next
-  `yarn test:e2e` always starts with `docker compose down -v`, so it
-  self-heals.
+- The runner deletes its private mailbox and session files even in keep mode.
+- Investigate the first failed probe before retrying. Never reuse incomplete, kept or flaky runs.
 
 ---
 
@@ -146,9 +99,9 @@ The config defines two projects and one web server. The e2e-test-writer agent mu
 | Project | testDir | Auth | When to use |
 |---|---|---|---|
 | `setup` | `./e2e` (matches `global.setup.ts`) | n/a — writes auth | Implicit dependency of `chromium`. Never targeted directly. |
-| `chromium` | `./e2e/tests` | `e2e/.auth/user.json` | Default project. Real backend. **All module specs go here.** |
+| `chromium` | `./e2e/tests` | `E2E_AUTH_FILE` | Default project. Real backend. **All module specs go here.** |
 
-The single `webServer` entry spawns a **dedicated E2E Vite on `:3001`** (`VITE_PORT=3001 VITE_API_PROXY_TARGET=http://localhost:3334 VITE_DEV_QUICK_LOGIN=false yarn dev`, with `reuseExistingServer: false` — `scripts/e2e-run.ts` sweeps the port first). It is fully isolated from the dev pair on `:4000/:4444`, including the dep-optimizer cache: `vite.config.ts` gives the E2E instance its own `cacheDir` (`node_modules/.vite-e2e`) so its optimizer runs never rewrite the dev server's `node_modules/.vite/deps`. Never point a webServer at `:4000`. If you ever need an isolated project for a mock-based flow, add a project + webServer block but justify it in the PR.
+The webServer uses the run-specific Vite cache and proxy. Keep reuseExistingServer disabled.
 
 ---
 
@@ -256,7 +209,7 @@ The shell around every signed-in page (menu, user menu, sidebar toggle, 404) has
 
 ### Authentication — already wired
 
-There is **one** auth path: `global.setup.ts` runs the preflight, calls `apiClient.getSession()` (API sign-in as `demo@example.com`), seeds the `kacto_at` + `kacto_csrf` cookies and the language key, and writes `e2e/.auth/user.json`. The `chromium` project consumes that file via `storageState`. It goes through the API on purpose — the UI sign-in races the cookie write against navigation and produced flaky signed-out specs. Every spec inherits an authenticated page — **do not** re-login in `beforeEach`. → `E-C2`
+There is **one** auth path: `global.setup.ts` runs the preflight, calls `apiClient.getSession()` (API sign-in as `demo@example.com`), seeds the `kacto_at` + `kacto_csrf` cookies and the language key, and writes `E2E_AUTH_FILE`. The `chromium` project consumes that file via `storageState`. It goes through the API on purpose — the UI sign-in races the cookie write against navigation and produced flaky signed-out specs. Every spec inherits an authenticated page — **do not** re-login in `beforeEach`. → `E-C2`
 
 If a whole `describe` needs an **unauthenticated** page (sign-in flows, public routes), open it signed out, with the locale pinned (a fresh context has no stored language):
 
@@ -527,7 +480,7 @@ yarn test:e2e:keep device-crud         # narrow by filename
 yarn test:e2e:keep -g "rejects"        # narrow by test title
 ```
 
-The runner passes every other argument on to Playwright. A bare `npx playwright test` needs the stack already up (`yarn test:e2e:keep` first).
+Pass Playwright arguments to the runner to receive its private ports and authentication paths.
 
 When iterating, prefer `yarn test:e2e:ui` — it gives you the locator picker, time-travel, and a watch loop.
 

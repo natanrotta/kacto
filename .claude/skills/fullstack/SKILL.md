@@ -330,7 +330,7 @@ Target paths per `backend-modules.md` §12 (the cheat sheet) and `frontend-modul
 
 ---
 
-## Step N — Self-Audit Loop (BABYSIT)
+## Step N — Verify changes and hand off for review
 
 Before declaring done, run this tight loop. The goal is to catch drift while context is hot — not at PR review three days later.
 
@@ -342,7 +342,7 @@ Fix what you spot.
 
 ### Iteration 1.5 — `migration-safety` (conditional, only if schema touched)
 
-Run `git diff --name-only origin/develop...HEAD | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
+Run `node scripts/validate.mjs files | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
 
 If schema or migrations are touched, invoke the `migration-safety` subagent:
 
@@ -354,36 +354,14 @@ Fullstack tasks that add or change a column will almost always trigger this — 
 - **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
 - **Still red after 2 iterations** → escalate via `AskUserQuestion`.
 
-### Iteration 2 — Level 1: `code-auditor` (mechanical, max 3 iterations)
+### Risk-based review
 
-Invoke the `code-auditor` subagent on your diff:
+Apply the validation policy in `CLAUDE.md` §4. Run `yarn validate:dev` once for
+the affected scope. Keep all applicable checklist and safety checks. Hand the
+final diff, decisions and unresolved risks to finish-task for independent review.
+In inline mode own that review here. Never repeat a completed review of the
+same diff. Recheck any new changes, including untracked files.
 
-> Audit the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Report Critical and High findings with codes (B-C/F-H/X-C). Cross-cutting findings (X-*) are especially relevant for fullstack work.
-
-- **No Critical/High findings** → proceed to Iteration 3.
-- **Critical or High findings** → fix → re-invoke. Up to 3 iterations.
-- **Still red after 3 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 3 — Level 2: `code-reviewer` (semantic, max 2 iterations)
-
-Only after Iteration 2 returns clean. Invoke the `code-reviewer` subagent:
-
-> Review the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Task Spec: `.claude/specs/<slug>.md`. Context: <one sentence on what you implemented>. Fullstack scope — pay attention to BE↔FE contract drift (X-C1, X-H1), dead-API surfaces, and spec compliance (SC-*).
-
-The reviewer catches: contract drift between BE response shape and FE entity, BE accepts a field the UI never sets, missing selective cache invalidation after BE response shape change, ghost filter / dead state after BE field removal.
-
-- **No Critical/High findings** → proceed to Iteration 4.
-- **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
-
-### Iteration 4 — Level 3: `/duck-debug` (Rubber Duck, almost always for fullstack)
-
-Fullstack tasks almost always meet the M/L threshold (touch both layers + cross-layer contracts). **Run** unless the task is purely a label change or i18n string update. Invoke `/duck-debug` via the `Skill` tool with a 2-3 sentence brief.
-
-- **CLEAN** → handoff.
-- **GAPS** → fix → rerun (max 2 reruns).
-- **DESIGN-SMELL** → escalate.
-
----
 
 ## 8 — Success Metrics
 

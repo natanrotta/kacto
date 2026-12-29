@@ -284,12 +284,13 @@ describe("DealCreateModal", () => {
       />,
     );
     const dialog = await screen.findByRole("dialog", { name: "Novo negócio" });
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Contato" }),
-    );
+    const contact = within(dialog).getByRole("button", { name: "Contato" });
+    await userEvent.click(contact);
     await userEvent.click(
       await within(dialog).findByRole("option", { name: /Ana Souza/ }),
     );
+    // The popover restores focus on the next frame, which can interrupt typing.
+    await waitFor(() => expect(contact).toHaveFocus());
     const value = within(dialog).getByRole("textbox", { name: "Valor" });
     await userEvent.type(value, "150000");
     expect(value).toHaveValue("1.500,00");

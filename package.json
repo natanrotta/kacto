@@ -30,12 +30,12 @@
     "web:up": "turbo run dev --filter=@kacto/web",
     "site:up": "turbo run dev --filter=@kacto/site",
     "backend:up": "yarn services:up && yarn shared:build && yarn db:prepare && turbo run dev --filter=@kacto/api",
-    "backend:up-d": "yarn services:up && yarn shared:build && yarn db:prepare && (kill -9 $(lsof -ti tcp:4444) 2>/dev/null || true) && (turbo run dev --filter=@kacto/api > /tmp/kacto-api.log 2>&1 &) && echo 'backend detached on :4444 — logs: tail -f /tmp/kacto-api.log · stop: yarn backend:down'",
+    "backend:up-d": "yarn services:up && yarn shared:build && yarn db:prepare && node scripts/dev-service.mjs start api",
     "connector:up": "node scripts/connector-dev.mjs",
-    "connector:up-d": "yarn -s connector:down && (node scripts/connector-dev.mjs > /tmp/kacto-connector.log 2>&1 &) && echo 'connector detached — logs: tail -f /tmp/kacto-connector.log · stop: yarn connector:down'",
-    "connector:down": "node scripts/stop-port.mjs 4455",
-    "backend:down": "yarn -s connector:down; for p in 4000 4444; do kill -9 $(lsof -ti tcp:$p) 2>/dev/null || true; done; pkill -f 'tsx watch src/main.ts' 2>/dev/null || true; yarn services:down",
-    "dev": "for p in 4000 4444; do kill -9 $(lsof -ti tcp:$p) 2>/dev/null || true; done; yarn backend:up-d && yarn connector:up-d && yarn web:up",
+    "connector:up-d": "node scripts/dev-service.mjs start connector",
+    "connector:down": "node scripts/dev-service.mjs stop connector",
+    "backend:down": "yarn connector:down && node scripts/dev-service.mjs stop api && yarn services:down",
+    "dev": "yarn backend:up-d && yarn connector:up-d && yarn web:up",
     "build": "turbo run build",
     "build:api": "turbo run build --filter=@kacto/api",
     "build:web": "turbo run build --filter=@kacto/web && node scripts/gen-web-version.mjs apps/web/dist",
@@ -73,7 +73,13 @@
     "release:check": "node scripts/make-tag-local.mjs --check",
     "release:test": "node --env-file=apps/api/.env.e2e.example --test scripts/lib/*.test.mjs scripts/*.test.mjs",
     "deploy:token": "node scripts/deploy-token.mjs",
-    "monitor-status": "node scripts/monitor-status.mjs"
+    "monitor-status": "node scripts/monitor-status.mjs",
+    "validate:stats": "node scripts/validation-stats.mjs",
+    "validate:plan": "node scripts/validate.mjs plan",
+    "validate:dev": "node scripts/validate.mjs dev",
+    "validate:pr": "node scripts/validate.mjs pr",
+    "release:prepare": "node scripts/make-tag-local.mjs --prepare",
+    "release:watch": "node scripts/watch-develop.mjs"
   },
   "resolutions": {
     "@types/node": "^26.0.0"

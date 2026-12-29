@@ -45,7 +45,7 @@ You receive one of these scopes (in `$ARGUMENTS` or via the user's message):
 |---|---|---|
 | **Single file** | `apps/api/src/modules/devices/application/use-case/devices/register-device.use-case.ts` | Full deep audit |
 | **Module** | `apps/api/src/modules/devices` or `apps/web/src/modules/devices` | Audit each file; aggregate |
-| **Diff / PR** | `git diff origin/develop...HEAD` or a list of changed files | Audit only changed files |
+| **Diff / PR** | `git diff "$(git merge-base origin/develop HEAD)"` or a list of changed files | Audit only changed files |
 | **Whole repo** | "audit the whole repo" | Refuse — too large; ask for narrower scope or sample 3 modules |
 | **Mode hint** | `mode=quick` (Critical+High only) or `mode=full` (all severities) | Default `mode=full` for explicit requests, `mode=quick` for auto-invocations |
 

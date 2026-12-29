@@ -66,7 +66,10 @@ process.env.DOTENV_CONFIG_QUIET = "true";
 require("tsx/cjs");
 const { env } = require("./src/core/config");
 Object.assign(env, {
-  ...(process.argv.includes("--access-matrix") && { RATE_LIMIT_USER_MAX: 2 }),
+  ...(process.argv.includes("--access-matrix") && {
+    RATE_LIMIT_USER_MAX: 2,
+    RATE_LIMIT_PUBLIC_MAX: 2,
+  }),
   REDIS_HOST: undefined,
   CONTEXT_REDIS_HOST: undefined,
   NODE_ENV: "local",

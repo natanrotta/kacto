@@ -16,8 +16,8 @@
 # E2E and the image boot-smoke have their own ephemeral stacks
 # (docker-compose.e2e.yml · docker-compose.smoke.yml).
 
-# Fixed project name: every worktree shares this one stack. Without it, each
-# checkout would fight over the fixed container names.
+# One persistent developer stack per project. Only its originating checkout
+# can manage running containers. Test suites use disposable projects.
 name: kacto
 
 services:
@@ -26,7 +26,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-db
     restart: unless-stopped
     ports:
-      - "5442:5432"
+      - "127.0.0.1:5442:5432"
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: postgres
@@ -44,7 +44,7 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME}-redis
     restart: unless-stopped
     ports:
-      - "6389:6379"
+      - "127.0.0.1:6389:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -60,7 +60,7 @@ services:
       target: dev
     container_name: ${COMPOSE_PROJECT_NAME}-api
     ports:
-      - "4444:4444"
+      - "127.0.0.1:4444:4444"
     depends_on:
       db:
         condition: service_healthy

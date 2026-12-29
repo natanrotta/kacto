@@ -273,6 +273,7 @@
     "public-api POST /api/v1/devices/:deviceId/messages/:messageId/reactions",
     "public-api POST /api/v1/devices/:deviceId/messages/:messageId/resend",
     "public-api POST /api/v1/media",
+    "site-lead POST /api/public/site-leads",
     "team DELETE /api/team/invitations/:id",
     "team GET /api/team",
     "team POST /api/team/accept",

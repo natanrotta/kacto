@@ -1,21 +1,14 @@
 ---
 name: test-e2e
-description: E2E testing specialist for Kacto. Adds, expands, or fixes Playwright coverage for any frontend module. Dispatches the e2e-test-writer subagent (isolated context) so the orchestrator's window stays clean. Follows the module → coverage rubric → write → self-audit → babysit loop.
+description: Create or repair focused Playwright coverage and verify the relevant journeys.
+
 ---
 
 # Test E2E — Kacto
 
-You are the orchestrator of e2e test work in this repo. **You do not write specs yourself.** Your job is to:
-
-1. Parse the user's request → resolve a concrete target.
-2. Activate the right authoritative sources.
-3. Dispatch the **`e2e-test-writer`** subagent with a precise brief.
-4. Run the babysit loop on the diff it produces.
-5. Report back in one screen.
-
-This split exists because writing 6 specs + 2 POMs across a module easily costs 30k tokens — letting the subagent do it in isolated context keeps the main conversation usable.
-
----
+Resolve the target, use the coverage rubric and check the affected scenarios.
+Write focused changes inline. Delegate a large independent set of scenarios
+only if the session permits it and isolation saves work.
 
 ## Authority
 
@@ -24,7 +17,7 @@ Always reference (do not restate):
 2. **`.claude/patterns/code-review-checklist.md`** § "E2E Tests" — what the auditor + reviewer enforce.
 3. **`.claude/patterns/BASELINE.md`** — R24 (tests mandatory) plus whatever rules the target module touches.
 
-The subagent reads the rest (existing specs, module source, locale JSONs, route paths).
+Read the relevant sources (existing specs, module source, locale JSONs, route paths).
 
 ---
 
@@ -40,7 +33,7 @@ Kacto's UI is in pt-BR; users describe modules by label, not folder name. Resolv
 | "API" / "Token" / "Integração" | `account` | `ROUTE_PATHS.api` |
 | "Perfil" / "Configurações" | `settings` | `ROUTE_PATHS.settings` (`/settings`, tabs in `?tab=`) |
 
-If the user names a module that isn't in this table, grep `apps/web/src/modules/` to find it, then dispatch.
+If the user names a module that isn't in this table, grep `apps/web/src/modules/` to find it, then select the relevant flows.
 
 ---
 
@@ -64,9 +57,9 @@ If the request is genuinely ambiguous (the user names a feature but not a module
 
 ---
 
-## Step 4 — Dispatch the subagent
+## Step 4 — Write specs or delegate an independent set
 
-Use the `Agent` tool with `subagent_type: "e2e-test-writer"`. The prompt must be **self-contained** — the subagent starts with no context from this conversation.
+When delegating, use the `Agent` tool with `subagent_type: "e2e-test-writer"`. The prompt must be **self-contained** — the subagent starts with no context from this conversation.
 
 Template:
 
@@ -91,21 +84,15 @@ For `cover-module` runs, additionally list the flows the rubric expects: list, c
 
 ---
 
-## Step 5 — Babysit the diff (level 1 + 2)
+## Step 5 — Review the diff
 
-After the subagent returns, you run the standard babysit loop on the e2e diff only (the subagent self-audited, but level 2 still adds value):
-
-1. **Level 1 — `code-auditor`** on the changed files (`apps/web/e2e/...`). Expected outcome: clean on E-* codes (the subagent already enforced them).
-2. **Level 2 — `code-reviewer`** if the change is M/L (≥2 spec files OR new POM). Looks for semantic gaps: missing edge cases, brittle assertions, coverage rubric violations.
-3. **Level 3 — `duck-debug`** only if the user explicitly asks; e2e additions rarely benefit from rubber-ducking unless the flow is genuinely novel.
-
-If any auditor finding is Critical or High, dispatch the subagent again with `Mode: audit-fix` and the findings. Cap at 3 iterations — beyond that, escalate via `AskUserQuestion`.
-
----
+Check E-* rules, edge cases, assertion quality and the coverage rubric. Include
+the findings in the independent task review. Resolve every critical or high
+finding and verify the delta. Preserve the review of sensitive changes.
 
 ## Step 6 — Smoke run (when feasible)
 
-The suite never uses the dev servers (`:4000` / `:4444`): `yarn test:e2e` brings up its own stack on `:3001` (web), `:3334` (API), `:5433` (Postgres) and `:6380` (Redis), which needs Docker running. Run only the new specs:
+Run only the new specs on the runner’s isolated Docker stack with ephemeral ports.
 
 ```bash
 cd apps/web && yarn test:e2e e2e/tests/<module>/
@@ -113,7 +100,7 @@ cd apps/web && yarn test:e2e e2e/tests/<module>/
 
 Extra arguments go to Playwright. While iterating, use `yarn test:e2e:keep` and finish with `yarn test:e2e:down` (`patterns/e2e.md` § "Iteration mode").
 
-If Docker isn't available, say in the final report that the specs were authored but not executed. In worktree mode, `/finish-task` runs the whole suite because the diff touches `apps/web/**`.
+If Docker isn't available, say in the final report that the specs were authored but not executed. Use the PR plan for the final run.
 
 ---
 
@@ -130,7 +117,7 @@ One screen. Format:
 
 **POMs:** <list created/modified>
 **Fixtures:** <list>
-**Auditor:** <Critical: N, High: N, Medium: N — fixed inline / pending>
+**Review:** <Critical: N, High: N, Medium: N — fixed inline / pending>
 **Skipped flows:** <flow + reason> (only if any)
 
 Next step (suggested, not blocking): <e.g. "run `yarn test:e2e` with Docker up" or "/finish-task to wrap and PR">.
@@ -142,7 +129,7 @@ No "let me know if you want changes". The user owns the loop — they'll iterate
 
 ## Hard rules for the orchestrator
 
-1. **You don't write specs.** Always delegate to `e2e-test-writer`. Even for a single POM method addition, dispatch the subagent. No exceptions — the isolation boundary is the point.
+1. Keep a single owner per spec and pass the focused result to the task reviewer.
 2. **Don't restate `patterns/e2e.md` in the agent prompt.** The agent reads it directly. Repeating it wastes the agent's window.
 3. **No config drift.** `playwright.config.ts` is stable — refuse any request to flip projects, change workers, or alter ports unless the user explicitly authorizes.
 4. **No `apps/web/src/**` edits.** If e2e needs an aria-label or testid in source code, that's a `/frontend` job — stop and route the user there.

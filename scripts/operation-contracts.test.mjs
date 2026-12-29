@@ -40,6 +40,12 @@ test("links each mounted route and MCP contract to its declared surface", () => 
   }
   const get = (method, template) =>
     http.find((row) => row.method === method && row.template === template);
+  const waitlist = get("POST", "/api/public/site-leads");
+  assert.equal(waitlist.handler.className, "SiteLeadController");
+  assert.equal(waitlist.policies.access, "siteWaitlist");
+  assert.deepEqual(waitlist.consumers, ["site"]);
+  assert.ok(waitlist.policies.limits.includes("publicRateLimit"));
+  assert.deepEqual(waitlist.schemas, ["SiteLeadDTOSchema"]);
   const devices = get("GET", "/api/devices");
   const visited = new Set();
   function visit(key) {

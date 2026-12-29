@@ -25,7 +25,10 @@ import {
   SEED_EMAIL_TEMPLATES,
 } from "../src/modules/email-marketing/util/seed-email-templates";
 
-assertLocalDatabase(process.env);
+import { assertE2EDatabase } from "./e2e-guard";
+
+if (process.env["KACTO_E2E_ID"]) assertE2EDatabase(process.env);
+else assertLocalDatabase(process.env);
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
