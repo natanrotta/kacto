@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";
@@ -104,7 +105,7 @@ export class HandleNoticeRepliesUseCase {
   ): Promise<void> {
     const { accountId, phone, userId, phoneVerifiedAt } = settings;
     if (!phone || !userId || !phoneVerifiedAt) return;
-    if (message.phone !== phone || message.at < phoneVerifiedAt) {
+    if (!isSamePhone(message.phone, phone) || message.at < phoneVerifiedAt) {
       this.logger.info(
         { accountId, messageId: message.messageId },
         "notice reply ignored: not from the verified number",

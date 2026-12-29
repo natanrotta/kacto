@@ -1,3 +1,4 @@
+import { phoneForms } from "@shared/util/phone-forms";
 import { injectable } from "tsyringe";
 import type { DeviceType } from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
@@ -239,12 +240,13 @@ export class PrismaRepliesRepository implements IRepliesRepository {
   ): Promise<WaitingChatsPage> {
     const {
       now,
-      allowedRecipients,
+      allowedRecipients: allowed,
       agentId,
       limit,
       messagesPerChat,
       reserveUntil,
     } = filter;
+    const allowedRecipients = allowed.flatMap(phoneForms);
     const answerable = agentId
       ? Prisma.sql`AND c.assignee_user_id IS NULL
           AND (c.assignee_agent_id IS NULL OR c.assignee_agent_id = ${agentId})`

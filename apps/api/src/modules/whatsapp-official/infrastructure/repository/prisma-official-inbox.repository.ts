@@ -302,7 +302,7 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
               AND i.id = ANY(${oldPhones.map(({ id }) => id)}::text[])
               AND NOT EXISTS (
                 SELECT 1 FROM phone p
-                WHERE p.id = ct.phone_id AND p.e164 = '+' || i.external_id)`;
+                WHERE p.id = ct.phone_id AND p.e164 = '+' || phone_dialable(i.external_id))`;
         }
         return true;
       });
