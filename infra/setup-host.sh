@@ -137,6 +137,20 @@ set_env() {
   mv "$tmp" "$1"
 }
 
+check_data_volume() {
+  local container="$1" destination="$2" key="$3" default_volume="$4"
+  local configured mounted
+  configured="$(sed -n "s/^$key=//p" "$INFRA/data/.env" 2>/dev/null || true)"
+  mounted="$(docker container inspect -f "{{range .Mounts}}{{if eq .Destination \"$destination\"}}{{.Name}}{{end}}{{end}}" "$container" 2>/dev/null || true)"
+  if [ -n "$mounted" ] && [ "$mounted" != "${configured:-$default_volume}" ]; then
+    die "O volume de $container difere de $key. Confira data/.env antes de prosseguir."
+  fi
+  if [ -n "$configured" ]; then
+    docker volume inspect "$configured" >/dev/null 2>&1 ||
+      die "Volume ausente. Confira $key antes de subir $container."
+  fi
+}
+
 create_secrets() {
   log "Segredos e arquivos de ambiente"
   umask 077
@@ -147,7 +161,10 @@ create_secrets() {
   mkdir -p "$INFRA/data/secrets"
   # Com um banco que já existe, um segredo novo não serve: a senha não o abriria, e
   # outra MESSAGE_ENCRYPTION_KEY deixaria os segredos dos webhooks ilegíveis.
-  if docker volume inspect pingo-data_pgdata >/dev/null 2>&1; then
+  check_data_volume pingo-db /var/lib/postgresql/data PINGO_PG_VOLUME pingo-data_pgdata
+  check_data_volume pingo-redis /data PINGO_REDIS_VOLUME pingo-data_redisdata
+  if grep -qE '^PINGO_(PG|REDIS)_VOLUME=.+' "$data_env" 2>/dev/null ||
+    docker volume inspect pingo-data_pgdata >/dev/null 2>&1; then
     for key in "$secret" "$data_env" "$prod"; do
       [ -s "$key" ] || die "o banco já existe, mas $key sumiu. Recupere-o do cofre."
     done
@@ -202,7 +219,7 @@ create_secrets() {
 start_data() {
   log "Banco e Redis"
   docker network inspect pingo >/dev/null 2>&1 || docker network create pingo >/dev/null
-  (cd "$INFRA/data" && docker compose -f docker-compose.data.yml up -d --quiet-pull --wait --wait-timeout 180)
+  (cd "$INFRA/data" && unset PINGO_PG_VOLUME PINGO_REDIS_VOLUME && docker compose -f docker-compose.data.yml up -d --quiet-pull --wait --wait-timeout 180)
 }
 
 # A chave privada nasce aqui e nunca sai: o Cloudflare assina só o CSR. Até lá,

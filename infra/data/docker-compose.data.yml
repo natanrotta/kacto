@@ -121,7 +121,10 @@ networks:
 
 volumes:
   pgdata:
+    # Keep the restored volume selected across subsequent host setups.
+    name: ${PINGO_PG_VOLUME:-${COMPOSE_PROJECT_NAME}_pgdata}
   redisdata:
+    name: ${PINGO_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_redisdata}
 
 secrets:
   db_password:
