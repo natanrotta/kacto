@@ -289,6 +289,31 @@ describe("ApplyInstagramWebhookUseCase", () => {
       expect(retries.schedule).toHaveBeenCalledOnce();
     });
 
+    it("an ig.me link in a conversation opens its window, and never waits", async () => {
+      const { execute, inbox, retries } = setup(
+        items(
+          [],
+          [
+            {
+              sender: { id: "998877" },
+              recipient: { id: ACCOUNT },
+              timestamp: 1796168963123,
+              referral: { source: "SHORTLINK", type: "OPEN_THREAD" },
+            },
+          ],
+        ),
+      );
+      await execute();
+      expect(inbox.saveReferral).toHaveBeenCalledWith(
+        expect.objectContaining({ instagramId: ACCOUNT }),
+        expect.objectContaining({
+          peer: "998877",
+          occurredAt: new Date(1796168963123),
+        }),
+      );
+      expect(retries.schedule).not.toHaveBeenCalled();
+    });
+
     it("a deletion of a message that is not here yet is tried again", async () => {
       const { execute, inbox, retries } = setup(
         items([], [dm({ is_deleted: true })]),

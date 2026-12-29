@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { usePageVisible } from "@/shared/hooks/usePageVisible";
+import { CHANNEL_CAPABILITIES } from "@kacto/shared-types";
 import type { Device } from "@/modules/devices";
 import type { InstagramInteraction, ReplyKind } from "@/modules/instagram";
 import type { PreviewContent } from "@/modules/messaging";
@@ -109,17 +110,14 @@ export function useChatConversationController({
   // Not the later of the two: Meta can also say that the window is closed.
   const isThreadNewer =
     thread.updatedAt > 0 && thread.updatedAt >= chatUpdatedAt;
-  const official = device.type === "WHATSAPP_OFFICIAL";
-  const closesAt = isThreadNewer ? thread.windowClosesAt : chat.windowClosesAt;
+  const newest = isThreadNewer ? thread : chat;
   const messagingWindow = useMessagingWindow(
-    official ? closesAt : null,
+    newest.windowClosesAt,
     thread.clockOffset,
+    newest.windowSource,
   );
-  const shownWindow = official ? messagingWindow : null;
-  // A comment alone does not start a Direct conversation.
-  const hasDirect =
-    device.type === "INSTAGRAM" &&
-    (chat.lastInboundAt !== null || closesAt !== null);
+  const hasWindow = CHANNEL_CAPABILITIES[device.type].outsideWindow !== null;
+  const shownWindow = hasWindow ? messagingWindow : null;
 
   const interactions = useChatInteractions(chat, thread.messages);
   // The answer to a comment or a mention, asked from its message's menu.
@@ -133,7 +131,7 @@ export function useChatConversationController({
 
   // What each message allows now (D4, D9 and each channel's rules).
   const canWrite = writeStateOf(device) !== "blocked";
-  const isWindowOpen = hasDirect || messagingWindow.state === "open";
+  const isWindowOpen = messagingWindow.state === "open";
   const actionContext = useMemo<ActionContext>(
     () => ({
       channel: device.type,
@@ -294,7 +292,6 @@ export function useChatConversationController({
     today,
     setIsAtBottom,
     messagingWindow,
-    hasDirect,
     shownWindow,
     interactions,
     replyAsk,

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { personChat } from "@core/database/chat-contact";
 import type { StoredContent, StoredMessageSource } from "@kacto/shared-types";
-import type { Prisma } from "@generated/prisma/client";
+import type { chat_window_source, Prisma } from "@generated/prisma/client";
 import { parseJson } from "@shared/util/parse-json";
 import type { InstagramTarget } from "@modules/instagram/domain/repository/instagram-accounts-repository.interface";
 
@@ -135,9 +135,43 @@ export async function lockFoundChat(
   return null;
 }
 
+/** How long Meta lets the account answer, by what the person did. */
+const WINDOW_MS = {
+  STANDARD: 24 * 60 * 60 * 1000,
+  /** The first message from an ad that opens the Direct. */
+  AD: 7 * 24 * 60 * 60 * 1000,
+} as const satisfies Record<chat_window_source, number>;
+
+/**
+ * The person did something that lets the account answer, at `at` by Meta's
+ * clock, so a late delivery never gives more time. The window that ends last
+ * stays, whatever the order they come in. The same action told twice does not
+ * open again a window that Meta closed since. The chat is locked. Returns
+ * whether anything changed.
+ */
+export async function openWindow(
+  tx: Tx,
+  chatId: string,
+  source: chat_window_source,
+  at: Date,
+): Promise<boolean> {
+  const closesAt = new Date(at.getTime() + WINDOW_MS[source]);
+  const changed = await tx.$executeRaw`
+    UPDATE chat SET
+      window_source = CASE
+        WHEN close_window_at IS NULL OR close_window_at < ${closesAt}::timestamp
+        THEN ${source}::chat_window_source ELSE window_source END,
+      close_window_at = GREATEST(close_window_at, ${closesAt}::timestamp),
+      window_opened_at = GREATEST(window_opened_at, ${at}::timestamp)
+    WHERE id = ${chatId}
+      AND (window_opened_at IS NULL OR window_opened_at < ${at}::timestamp
+        OR ${source}::chat_window_source = 'AD')`;
+  return changed > 0;
+}
+
 /**
  * Meta says that the window is closed, and Meta is right. Not if the person
- * wrote after we asked: that opened it again.
+ * acted after we asked: that opened it again.
  */
 export async function closeWindow(
   tx: Tx,
@@ -148,7 +182,7 @@ export async function closeWindow(
     UPDATE chat SET close_window_at = ${askedAt}
     WHERE id = ${chatId}
       AND close_window_at > ${askedAt}
-      AND close_window_at - interval '24 hours' <= ${askedAt}`;
+      AND COALESCE(window_opened_at, close_window_at - interval '24 hours') <= ${askedAt}`;
 }
 
 /**

@@ -5,7 +5,10 @@ import { useNotify } from "@/shared/hooks/useNotify";
 import { formatFullPhone } from "@/shared/utils/phone/phone";
 
 import type { Device } from "@/modules/devices";
-import type { MessagingWindow } from "@/modules/conversations/hooks/useMessagingWindow";
+import {
+  windowTimeLeft,
+  type MessagingWindow,
+} from "@/modules/conversations/hooks/useMessagingWindow";
 
 import { waitingTime } from "@/modules/conversations/utils/waitingTime";
 import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
@@ -45,8 +48,7 @@ export function useChatDetailsPanelController({
     ? t("details.notApplicable")
     : messagingWindow.state === "open"
       ? t("details.windowLeft", {
-          hours: Math.floor(messagingWindow.minutesLeft / 60),
-          minutes: String(messagingWindow.minutesLeft % 60).padStart(2, "0"),
+          time: windowTimeLeft(messagingWindow.minutesLeft),
         })
       : t("window.closed");
 

@@ -184,7 +184,7 @@
   "MESSAGE_NOT_DELETABLE": "Só uma mensagem enviada por este número nas últimas 60 horas pode ser apagada para todos",
   "MESSAGE_NOT_RESENDABLE": "Só uma mensagem que falhou, e que ainda guarda o que enviou, pode ser enviada de novo",
   "MESSAGE_NOT_REACTABLE": "Um número oficial só reage a uma mensagem que a pessoa enviou nos últimos 30 dias",
-  "WINDOW_CLOSED": "A janela de 24 horas fechou. Só é possível enviar um modelo",
+  "WINDOW_CLOSED": "A janela de resposta fechou. No WhatsApp oficial, envie um modelo; no Instagram, espere a pessoa escrever de novo",
   "TEMPLATE_NOT_FOUND": "Modelo não encontrado",
   "TEMPLATE_NOT_SENDABLE": "Este modelo não pode ser enviado",
   "TEMPLATE_VARIABLES_INVALID": "Os dados preenchidos não combinam com o modelo",

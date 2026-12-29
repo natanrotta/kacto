@@ -184,7 +184,7 @@
   "MESSAGE_NOT_DELETABLE": "Only a message sent by this number in the last 60 hours can be deleted for everyone",
   "MESSAGE_NOT_RESENDABLE": "Only a message that failed, and that still has what it sent, can be sent again",
   "MESSAGE_NOT_REACTABLE": "An official number reacts only to a message the person sent in the last 30 days",
-  "WINDOW_CLOSED": "The 24-hour window is closed. Only a template can be sent",
+  "WINDOW_CLOSED": "The reply window is closed. An official WhatsApp number can send a template; on Instagram, wait for the person to write again",
   "TEMPLATE_NOT_FOUND": "Template not found",
   "TEMPLATE_NOT_SENDABLE": "This template cannot be sent",
   "TEMPLATE_VARIABLES_INVALID": "The values do not match the template",

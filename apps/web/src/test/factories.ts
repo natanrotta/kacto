@@ -124,6 +124,7 @@ export const makeChat = (
   lastInboundAt: null,
   unreadCount: 0,
   windowClosesAt: null,
+  windowSource: null,
   avatarUrl: null,
   avatarRef: null,
   lastMessage: null,

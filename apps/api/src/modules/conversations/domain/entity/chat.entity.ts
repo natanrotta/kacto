@@ -2,6 +2,7 @@ import type {
   AssigneeDTO,
   UserAvatarRef,
   ChatDTO,
+  ChatWindowSource,
   DeviceType,
 } from "@kacto/shared-types";
 
@@ -43,6 +44,8 @@ export interface ChatProps {
   unreadCount: number;
   /** null in an unofficial one, and when the person never wrote. */
   windowClosesAt: Date | null;
+  /** Instagram only: why that window is open. */
+  windowSource?: ChatWindowSource | null;
   /** Absent or null: with nobody. */
   assignee?: ChatAssignee | null;
 }
@@ -89,6 +92,10 @@ export class Chat {
     return this.props.windowClosesAt;
   }
 
+  get windowSource(): ChatWindowSource | null {
+    return this.props.windowSource ?? null;
+  }
+
   get lastMessageAt(): Date | null {
     return this.props.lastMessageAt;
   }
@@ -111,6 +118,7 @@ export class Chat {
       lastInboundAt: this.props.lastInboundAt?.toISOString() ?? null,
       unreadCount: this.props.unreadCount,
       windowClosesAt: this.windowClosesAt?.toISOString() ?? null,
+      windowSource: this.windowSource,
     };
   }
 }

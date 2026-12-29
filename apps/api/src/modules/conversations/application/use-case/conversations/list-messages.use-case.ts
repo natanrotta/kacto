@@ -130,6 +130,7 @@ export class ListMessagesUseCase {
       nextBefore,
       nextAfter,
       windowClosesAt: chat.windowClosesAt?.toISOString() ?? null,
+      windowSource: chat.windowSource,
       serverTime: new Date().toISOString(),
     };
   }

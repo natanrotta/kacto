@@ -375,11 +375,13 @@ describe("ChannelRegistry", () => {
       chatKey: "jid",
       groups: true,
       serviceWindowHours: null,
+      outsideWindow: null,
     });
     expect(registry.capabilities("INSTAGRAM")).toMatchObject({
       chatKey: "id",
       comments: true,
       serviceWindowHours: 24,
+      outsideWindow: "nothing",
     });
   });
 });

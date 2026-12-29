@@ -57,6 +57,7 @@ const page = (
   nextBefore: null,
   nextAfter: null,
   windowClosesAt,
+  windowSource: null,
   serverTime: new Date().toISOString(),
 });
 
@@ -440,28 +441,26 @@ describe("ChatConversation", () => {
       );
     const inWindow = () => new Date(Date.now() + 12 * 3600_000).toISOString();
 
-    it.each([-1, 1])(
-      "omits the window in Direct before and after the old cutoff (%s)",
-      async (direction) => {
-        conversations.listMessages.mockResolvedValue(
-          page(
+    it.each([
+      ["standard", 12, "Janela de 24 h", true],
+      ["ad", 72, "Janela do anúncio", true],
+      ["standard", -1, "Janela fechada", false],
+    ] as const)(
+      "shows the window of the Direct (%s, %s h left), and only writes inside it",
+      async (windowSource, hours, caption, isOpen) => {
+        conversations.listMessages.mockResolvedValue({
+          ...page(
             [makeMessage({ content: { text: "No Direct" } })],
-            new Date(Date.now() + direction * 3600000).toISOString(),
+            new Date(Date.now() + hours * 3600_000).toISOString(),
           ),
-        );
+          windowSource,
+        });
         renderInstagram();
         await screen.findByText("No Direct");
-        expect(
-          screen.queryByTitle("Janela de 24 h para responder com texto livre"),
-        ).toBeNull();
-        expect(
-          screen.getByPlaceholderText("Enviar mensagem no Direct"),
-        ).toBeEnabled();
-        await userEvent.click(
-          screen.getByRole("button", { name: "Ver contato e conversa" }),
-        );
-        const details = await screen.findByRole("dialog");
-        expect(within(details).queryByText("Janela de 24 h")).toBeNull();
+        const field = screen.getByPlaceholderText("Enviar mensagem no Direct");
+        if (isOpen) expect(field).toBeEnabled();
+        else expect(field).toBeDisabled();
+        expect(screen.getByText(caption)).toBeInTheDocument();
       },
     );
 

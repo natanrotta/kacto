@@ -1538,6 +1538,46 @@ describe.skipIf(noTestDatabase)(
       }
     });
 
+    it("the window filter has the Instagram chats too", async () => {
+      const { id: deviceId } = await prisma.device.create({
+        data: {
+          account_id: device.accountId,
+          type: "INSTAGRAM",
+          name: randomUUID(),
+          signing_secret: "s",
+          instagram: {
+            create: {
+              instagram_id: randomUUID(),
+              username: "loja",
+              token_encrypted: "sealed",
+              token_changed_at: new Date(),
+            },
+          },
+        },
+      });
+      const add = (igsid: string, minute: number, left: number) =>
+        addPersonChat(
+          deviceId,
+          { igsid },
+          {
+            last_message_at: at(minute),
+            close_window_at: new Date(Date.now() + left),
+          },
+        );
+      const open = await add("1", 1, 60_000);
+      const closed = await add("2", 2, -60_000);
+      const find = async (window: "open" | "closed") =>
+        (
+          await sut.listInbox(device.accountId, {
+            tab: "all",
+            window,
+            limit: 50,
+          })
+        ).chats.map((chat) => chat.id);
+      expect(await find("open")).toEqual([open.id]);
+      expect(await find("closed")).toEqual([closed.id]);
+    });
+
     it("the inbox has a tab for each state, and goes page by page", async () => {
       const unread = await addChat(device, "unread@lid", 5);
       await add(unread, "oi", 5);

@@ -1,3 +1,5 @@
+import { Client } from "pg";
+import { env } from "@core/config";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { PrismaConversationsRepository } from "@modules/conversations/infrastructure/repository/prisma-conversations.repository";
 import { PrismaRepliesRepository } from "@modules/replies/infrastructure/repository/prisma-replies.repository";
@@ -8,6 +10,7 @@ import {
   seedInstagram,
 } from "@modules/instagram/test/instagram.seed";
 import { readInstagramWebhook } from "@modules/instagram/domain/value-object/instagram-webhook";
+import { addPersonChat } from "@test/chats";
 import { noTestDatabase } from "@test/database";
 import { PrismaInstagramInboxRepository } from "./prisma-instagram-inbox.repository";
 import { PrismaInstagramSendsRepository } from "./prisma-instagram-sends.repository";
@@ -229,6 +232,141 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     expect(kept!.edited_at).toEqual(latest);
   });
 
+  describe("the reply window", () => {
+    const HOUR = 60 * 60 * 1000;
+    const DAY = 24 * HOUR;
+    const start = new Date("2026-01-01T12:00:00.000Z");
+    const after = (ms: number) => new Date(start.getTime() + ms);
+    const windowOf = (id: string) =>
+      prisma.chat.findUniqueOrThrow({
+        where: { id },
+        select: {
+          close_window_at: true,
+          window_source: true,
+          window_opened_at: true,
+        },
+      });
+    const write = (mid: string, at: Date, isFromAd = false) =>
+      saveKept(target, instagramMessage({ mid, occurredAt: at, isFromAd }));
+    const react = (emoji: string, at: Date) =>
+      sut.saveReaction(target, {
+        peer: "998877",
+        mid: "m1",
+        emoji,
+        occurredAt: at,
+      });
+
+    it("opens for 24 h with a message, a reaction or an ig.me link, not by taking a reaction back", async () => {
+      const { chatId } = await write("m1", start);
+      const standard = (at: Date) => ({
+        close_window_at: new Date(at.getTime() + DAY),
+        window_source: "STANDARD",
+        window_opened_at: at,
+      });
+      expect(await windowOf(chatId)).toEqual(standard(start));
+      await react("❤️", after(HOUR));
+      expect(await windowOf(chatId)).toEqual(standard(after(HOUR)));
+      await react("", after(2 * HOUR));
+      expect(await windowOf(chatId)).toEqual(standard(after(HOUR)));
+      await sut.saveReferral(target, {
+        peer: "998877",
+        occurredAt: after(3 * HOUR),
+      });
+      expect(await windowOf(chatId)).toEqual(standard(after(3 * HOUR)));
+    });
+
+    it("lasts 7 days from an ad, whatever comes before or after it", async () => {
+      const { chatId } = await write("m2", after(HOUR));
+      await write("m1", start, true);
+      const ad = {
+        close_window_at: after(7 * DAY),
+        window_source: "AD",
+      };
+      expect(await windowOf(chatId)).toMatchObject(ad);
+      await write("m3", after(2 * DAY));
+      expect(await windowOf(chatId)).toEqual({
+        ...ad,
+        window_opened_at: after(2 * DAY),
+      });
+      await write("m4", after(6.5 * DAY));
+      expect(await windowOf(chatId)).toMatchObject({
+        close_window_at: after(7.5 * DAY),
+        window_source: "STANDARD",
+      });
+    });
+
+    it("stays closed by Meta when the same action is told again", async () => {
+      const { chatId } = await write("m1", start);
+      await react("❤️", after(HOUR));
+      await prisma.chat.update({
+        where: { id: chatId },
+        data: { close_window_at: after(2 * HOUR) },
+      });
+      await react("❤️", after(HOUR));
+      expect((await windowOf(chatId)).close_window_at).toEqual(after(2 * HOUR));
+    });
+
+    it("a link tells the open dashboard, once", async () => {
+      const { chatId } = await write("m1", start);
+      const raw = new Client({ connectionString: env.DATABASE_URL });
+      const heard: { t?: string }[] = [];
+      raw.on("notification", ({ payload }) => {
+        if (payload?.includes(chatId)) heard.push(JSON.parse(payload));
+      });
+      await raw.connect();
+      try {
+        await raw.query("LISTEN live_events");
+        const visit = { peer: "998877", occurredAt: after(HOUR) };
+        await sut.saveReferral(target, visit);
+        await sut.saveReferral(target, visit);
+        await vi.waitFor(async () => {
+          await raw.query("SELECT 1");
+          expect(heard.map(({ t }) => t)).toEqual(["chat.updated"]);
+        });
+      } finally {
+        await raw.end();
+      }
+    });
+
+    it.each(["from", "into"] as const)(
+      "of two chats that become one, the window that ends last stays (%s)",
+      async (which) => {
+        const adWindow = {
+          window_source: "AD" as const,
+          window_opened_at: start,
+          close_window_at: after(7 * DAY),
+        };
+        const standard = {
+          window_source: "STANDARD" as const,
+          window_opened_at: after(DAY),
+          close_window_at: after(2 * DAY),
+        };
+        const from = await addPersonChat(
+          target.deviceId,
+          { igsid: "1" },
+          which === "from" ? adWindow : standard,
+        );
+        const into = await addPersonChat(
+          target.deviceId,
+          { igsid: "2" },
+          which === "from" ? standard : adWindow,
+        );
+        await prisma.$executeRaw`SELECT merge_person_chats(${from.id}, ${into.id})`;
+        expect(await windowOf(into.id)).toEqual({
+          ...adWindow,
+          window_opened_at: after(DAY),
+        });
+      },
+    );
+
+    it("a link of somebody with no chat here is nothing", async () => {
+      await sut.saveReferral(target, { peer: "1", occurredAt: start });
+      expect(
+        await prisma.chat.count({ where: { device_id: target.deviceId } }),
+      ).toBe(0);
+    });
+  });
+
   describe("reactions", () => {
     const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 12, minute));
     const react = (emoji: string, minute: number, mid = "m2") =>
@@ -278,7 +416,6 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
       expect(chat).toMatchObject({
         last_message: before.last_message,
         unread_count: 2,
-        close_window_at: before.close_window_at,
         last_message_at: at(1),
       });
       expect(await eventTypes(target.deviceId)).toEqual([

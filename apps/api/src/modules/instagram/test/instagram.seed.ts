@@ -61,6 +61,7 @@ export const instagramMessage = (
     isEcho: false,
     isDeleted: false,
     replyToMid: null,
+    isFromAd: false,
     occurredAt,
     raw: {},
     parts: [

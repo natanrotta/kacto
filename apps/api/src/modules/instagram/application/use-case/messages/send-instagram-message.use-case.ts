@@ -56,7 +56,6 @@ export interface SendInstagramMessageInput extends SendInstagramMessageDTO {
   deviceId: string;
   idempotencyKey: string;
   source: MessageSource;
-  manualReply?: boolean;
   /** Who sends it from the dashboard. */
   userId?: string | undefined;
   /** The agent that sends it; stored with the message. */
@@ -76,23 +75,6 @@ export interface SendInstagramMessageInput extends SendInstagramMessageDTO {
   mediaFile?: SentFile | undefined;
 }
 
-// The inbox delegates acceptance of a manual reply to Instagram. Keep the
-// local time check on automated sends, API tokens and scheduled messages.
-function mayReply(
-  input: SendInstagramMessageInput | ResendInstagramMessageInput,
-  chat: Chat,
-  now: Date,
-) {
-  return (
-    hasWindow(chat.windowClosesAt, now) ||
-    (input.manualReply === true &&
-      input.source === "dashboard" &&
-      !!input.userId &&
-      !input.sentByAgentId &&
-      chat.hasWritten)
-  );
-}
-
 type RequestMessage = SendInstagramMessageDTO["message"];
 type Reaction = Extract<RequestMessage, { type: "reaction" }>;
 type Message = Exclude<RequestMessage, Reaction>;
@@ -107,7 +89,6 @@ export interface ResendInstagramMessageInput {
   messageId: string;
   idempotencyKey: string;
   source: MessageSource;
-  manualReply?: boolean;
   userId?: string | undefined;
   /** The agent that sends it; stored with the message. */
   sentByAgentId?: string | undefined;
@@ -191,9 +172,9 @@ export class SendInstagramMessageUseCase {
     await this.assertUnchanged(input, chat);
 
     const now = new Date();
-    if (!mayReply(input, chat, now)) {
+    if (!hasWindow(chat.windowClosesAt, now)) {
       throw new ConflictError(
-        "The 24-hour window is closed",
+        "The reply window is closed",
         undefined,
         ErrorCodes.WINDOW_CLOSED,
       );
@@ -275,9 +256,9 @@ export class SendInstagramMessageUseCase {
       );
     }
     const now = new Date();
-    if (!mayReply(input, chat, now)) {
+    if (!hasWindow(chat.windowClosesAt, now)) {
       throw new ConflictError(
-        "The 24-hour window is closed",
+        "The reply window is closed",
         undefined,
         ErrorCodes.WINDOW_CLOSED,
       );

@@ -31,6 +31,12 @@ enum device_type {
   INSTAGRAM
 }
 
+/// Why the reply window of an Instagram chat is open.
+enum chat_window_source {
+  STANDARD
+  AD
+}
+
 /// Lifecycle of a WhatsApp session, written by the connector. Only CONNECTED
 /// can send. LOGGED_OUT, REPLACED, BANNED, CLIENT_OUTDATED and NEEDS_OPERATOR
 /// never reconnect by themselves; TEMP_BANNED waits for `resume_at`.
@@ -652,10 +658,15 @@ model chat {
   last_message_at DateTime?
   /// How the first-contact limit knows that a person has already written.
   last_inbound_at DateTime?
-  /// End of the 24 h window of an official or Instagram chat, counted from Meta's time of the
+  /// End of the reply window of an official or Instagram chat, counted from Meta's time of the
   /// last message of the person. It is open while this is in the future. Always
   /// null in an unofficial one.
   close_window_at DateTime?
+  /// Instagram only: why that window is open (a click on an ad opens it for 7
+  /// days, anything else for 24 h), and the last thing the person did that
+  /// opens one.
+  window_source    chat_window_source?
+  window_opened_at DateTime?
 
   /// Since when the person waits for an answer (null: nobody waits), when we
   /// last answered, and whether the chat has a comment or a mention (the

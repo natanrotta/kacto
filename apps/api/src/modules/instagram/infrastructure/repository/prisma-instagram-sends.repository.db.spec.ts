@@ -366,6 +366,34 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
     });
   });
 
+  it("Meta closes the 7 days of an ad early too, unless the person wrote after the send", async () => {
+    const { id } = await chat();
+    const day = 24 * 60 * 60 * 1000;
+    const wrote = new Date(Date.now() - 3 * day);
+    const closesAt = new Date(wrote.getTime() + 7 * day);
+    await prisma.chat.update({
+      where: { id },
+      data: {
+        window_source: "AD",
+        window_opened_at: wrote,
+        close_window_at: closesAt,
+      },
+    });
+    const refuse = async (idempotencyKey: string, now: Date) => {
+      const { message } = await begin({ idempotencyKey });
+      await sut.fail(
+        { id: message.id, deviceId: target.deviceId },
+        { code: 10, reason: "reply_window_closed", details: null },
+        now,
+      );
+      return (await chat()).close_window_at;
+    };
+    const before = new Date(wrote.getTime() - 1000);
+    expect(await refuse("ad-1", before)).toEqual(closesAt);
+    const now = new Date();
+    expect(await refuse("ad-2", now)).toEqual(now);
+  });
+
   it("a send of another device is neither completed nor failed", async () => {
     const other = await seedInstagram();
     try {

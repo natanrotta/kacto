@@ -44,6 +44,7 @@ const channelCapabilities = record({
   deleteForEveryone: flag,
   markRead: flag,
   serviceWindowHours: nullable(number),
+  outsideWindow: nullable(text),
   templates: flag,
   groups: flag,
   comments: flag,
@@ -77,6 +78,7 @@ const chatLine = record({
   lastMessageAt: nullable(text),
   lastInboundAt: nullable(text),
   windowClosesAt: nullable(text),
+  windowSource: nullable(text),
   assignee,
   lastMessage: nullable(lastMessage),
 });
@@ -123,6 +125,7 @@ const chatMessagesPage = record({
   nextBefore: nullable(text),
   nextAfter: nullable(text),
   windowClosesAt: nullable(text),
+  windowSource: nullable(text),
   serverTime: text,
 });
 const deviceUpdates = record({

@@ -405,21 +405,16 @@ describe("SendInstagramMessageUseCase", () => {
     expect(outbox.begin).not.toHaveBeenCalled();
   });
 
-  it("lets Instagram decide on an old Direct only for an immediate inbox reply", async () => {
+  it("refuses a person's reply from the dashboard outside the window, as any other", async () => {
     const old = new Date(Date.now() - 2 * 86400000);
     const { sut, graph } = setup({ windowClosesAt: old, lastInboundAt: old });
-    const dashboard = { source: "dashboard" as const, userId: "user-1" };
-    await expect(sut.execute(input(dashboard))).rejects.toMatchObject({
-      code: ErrorCodes.WINDOW_CLOSED,
-    });
     await expect(
-      sut.execute(input({ manualReply: true, source: "api" })),
+      sut.execute(input({ source: "dashboard", userId: "user-1" })),
     ).rejects.toMatchObject({ code: ErrorCodes.WINDOW_CLOSED });
-    await sut.execute(input({ ...dashboard, manualReply: true }));
-    expect(graph.send).toHaveBeenCalledOnce();
+    expect(graph.send).not.toHaveBeenCalled();
   });
 
-  it("does not send automatically outside the 24 h window", async () => {
+  it("does not send outside the window", async () => {
     const closed = setup({ windowClosesAt: new Date(Date.now() - 1000) });
     await expect(closed.sut.execute(input())).rejects.toMatchObject({
       code: ErrorCodes.WINDOW_CLOSED,

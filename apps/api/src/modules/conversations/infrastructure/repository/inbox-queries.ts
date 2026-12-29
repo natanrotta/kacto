@@ -157,14 +157,14 @@ export async function listInbox(
         : reply === "sent"
           ? Prisma.sql`AND c.answered_at IS NOT NULL AND c.waiting_since IS NULL`
           : Prisma.empty;
-    // Only WhatsApp Official has a dashboard service window.
-    // An official number with no inbound message yet requires a template.
+    // A chat of a channel without a window is in neither. A person who never
+    // wrote is outside of it: what may be sent is the same.
     const now = new Date();
     const windowFilter =
       window === "open"
-        ? Prisma.sql`AND c.type = 'WHATSAPP_OFFICIAL' AND c.close_window_at > ${now}`
+        ? Prisma.sql`AND c.close_window_at > ${now}`
         : window === "closed"
-          ? Prisma.sql`AND c.type = 'WHATSAPP_OFFICIAL'
+          ? Prisma.sql`AND c.type IN ('WHATSAPP_OFFICIAL', 'INSTAGRAM')
               AND (c.close_window_at IS NULL OR c.close_window_at <= ${now})`
           : Prisma.empty;
     const matches = term ? chatSearch(accountId, term) : Prisma.empty;

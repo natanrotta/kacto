@@ -24,6 +24,7 @@ const page = (
   nextBefore,
   nextAfter: null,
   windowClosesAt: null,
+  windowSource: null,
   serverTime: "2026-01-01T12:00:00.000Z",
   receivedAt: 0,
 });
