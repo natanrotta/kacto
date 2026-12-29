@@ -71,7 +71,7 @@ export class AppShellPage {
 
   /** The view transition applies the preference after the menu click. */
   async getColorMode(): Promise<string | null> {
-    return this.page.evaluate(() => localStorage.getItem("pingo-color-mode"));
+    return this.page.evaluate(() => localStorage.getItem("kacto-color-mode"));
   }
 
   async signOut(): Promise<void> {

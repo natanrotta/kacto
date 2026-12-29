@@ -1,4 +1,4 @@
-import type { EmailBodyDTO } from "@pingo/shared-types";
+import type { EmailBodyDTO } from "@kacto/shared-types";
 import type { EmailTemplate } from "../entity/email-template.entity";
 
 export type EmailTemplateData = EmailBodyDTO & {
@@ -23,7 +23,7 @@ export interface IEmailTemplatesRepository {
   listSummaries(
     accountId: string,
     page: TemplatePage,
-  ): Promise<import("@pingo/shared-types").EmailTemplateSummaryDTO[]>;
+  ): Promise<import("@kacto/shared-types").EmailTemplateSummaryDTO[]>;
   list(accountId: string, page: TemplatePage): Promise<EmailTemplate[]>;
   findById(accountId: string, id: string): Promise<EmailTemplate | null>;
   /** Of every live template. */

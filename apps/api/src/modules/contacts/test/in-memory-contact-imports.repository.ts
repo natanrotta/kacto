@@ -1,7 +1,7 @@
 import { RECOVERY_BATCH } from "@shared/util/recovery";
-import type { ImportContactKeptField } from "@pingo/shared-types";
+import type { ImportContactKeptField } from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
-import type { ContactImportMappingDTO } from "@pingo/shared-types";
+import type { ContactImportMappingDTO } from "@kacto/shared-types";
 import { contactImportRunning } from "@modules/contacts/application/service/contact-errors";
 import {
   ContactImport,

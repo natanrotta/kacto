@@ -4,7 +4,7 @@ import type {
   NewRecordCustomFieldsDTO as NewRecordContract,
   SaveCustomFieldValuesRequestDTO,
   UpdateCustomFieldTemplateRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { z } from "zod";
 import {
   CreateCustomFieldTemplateDTOSchema,

@@ -36,18 +36,18 @@ describe("clearSessionScopedStorage", () => {
   });
 
   it("leaves keys outside the app prefix untouched", () => {
-    localStorage.setItem("pingo-color-mode", "dark");
+    localStorage.setItem("kacto-color-mode", "dark");
     localStorage.setItem("third-party", "x");
 
     clearSessionScopedStorage();
 
-    expect(localStorage.getItem("pingo-color-mode")).toBe("dark");
+    expect(localStorage.getItem("kacto-color-mode")).toBe("dark");
     expect(localStorage.getItem("third-party")).toBe("x");
   });
 
   it("removes every matching key even when several are adjacent", () => {
     for (let i = 0; i < 5; i += 1)
-      localStorage.setItem(`@pingo-web:tmp-${i}`, String(i));
+      localStorage.setItem(`@kacto-web:tmp-${i}`, String(i));
 
     clearSessionScopedStorage();
 

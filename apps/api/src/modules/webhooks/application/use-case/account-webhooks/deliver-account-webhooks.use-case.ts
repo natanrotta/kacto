@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { ACCOUNT_WEBHOOK_MAX_DEAD_IN_A_ROW } from "@pingo/shared-types";
+import { ACCOUNT_WEBHOOK_MAX_DEAD_IN_A_ROW } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { renderAccountWebhookPausedEmail } from "@modules/webhooks/application/service/account-webhook-paused-email.template";
 import {
@@ -109,7 +109,7 @@ export class DeliverAccountWebhooksUseCase extends LineDeliverer<AccountWebhookW
         reason,
         failures: ACCOUNT_WEBHOOK_MAX_DEAD_IN_A_ROW,
         settingsUrl: `${frontend}/settings?tab=webhooks`,
-        logoUrl: `${frontend}/pingo-icon.svg`,
+        logoUrl: `${frontend}/kacto-icon.svg`,
         locale: admin.language,
       });
       try {

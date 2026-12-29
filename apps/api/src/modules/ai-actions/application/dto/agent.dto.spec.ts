@@ -1,4 +1,4 @@
-import { MAX_AGENT_INSTRUCTIONS } from "@pingo/shared-types";
+import { MAX_AGENT_INSTRUCTIONS } from "@kacto/shared-types";
 import { CreateAgentDTOSchema, UpdateAgentDTOSchema } from "./agent.dto";
 
 describe("CreateAgentDTOSchema", () => {

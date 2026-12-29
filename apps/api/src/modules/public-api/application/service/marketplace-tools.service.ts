@@ -1,7 +1,7 @@
 import {
   MARKETPLACE_AREAS,
   type MarketplacePartDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   GetMarketplaceModelUseCase,
   ListMarketplaceModelsUseCase,

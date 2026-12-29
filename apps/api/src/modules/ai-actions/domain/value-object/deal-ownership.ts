@@ -1,4 +1,4 @@
-import type { AiActionKind } from "@pingo/shared-types";
+import type { AiActionKind } from "@kacto/shared-types";
 
 /** Whether an action about a deal is only for the agent that has it. Taking
  *  one that is with nobody is the way in. */

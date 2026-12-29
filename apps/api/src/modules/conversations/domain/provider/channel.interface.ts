@@ -11,7 +11,7 @@ import type {
   SentMessageDTO,
   SharedContact,
   SharedLocation,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** The file a message is sent with, in the storage: the message's own copy
  *  of an upload, which it keeps for good (`message.media_key`). */
@@ -111,6 +111,8 @@ export interface ChannelSendInput {
   lastMessageId?: string;
   /** Who sent it from the dashboard, for the audit; a token has no user. */
   userId?: string;
+  /** An immediate reply from the inbox, never a schedule or an API token. */
+  manualReply?: boolean;
   /** The agent that sent it: its message says so. */
   sentByAgentId?: string;
 }
@@ -137,6 +139,8 @@ export interface ChannelResendInput {
   source: MessageSource;
   allowedRecipients: string[];
   userId?: string;
+  /** An immediate reply from the inbox, never a schedule or an API token. */
+  manualReply?: boolean;
   sentByAgentId?: string;
 }
 
@@ -194,7 +198,7 @@ export interface IChannel {
   /** The photo of a chat (of the person, or of the group); null when it has
    *  none. A channel without it never has its photos fetched. */
   fetchAvatar?(target: AvatarTarget): Promise<ChannelMedia | null>;
-  /** Tells the person that Pingo read the messages of `target`, after the read
+  /** Tells the person that Kacto CRM read the messages of `target`, after the read
    *  is saved, in the background. An error is logged and never tried again; it
    *  never changes the read. A channel without it sends no receipt. */
   sendReadReceipt?(target: ReadReceiptTarget): Promise<void>;
@@ -228,7 +232,7 @@ export interface AvatarTarget {
   username: string | null;
 }
 
-/** A chat that Pingo marked as read, and what the person should see as read.
+/** A chat that Kacto CRM marked as read, and what the person should see as read.
  *  `accountId` came from the row, not from a request. */
 export interface ReadReceiptTarget {
   accountId: string;

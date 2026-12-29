@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   DEFAULT_EMAIL_DAILY_LIMIT,
   type EmailConnectionCheckDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";
 import {

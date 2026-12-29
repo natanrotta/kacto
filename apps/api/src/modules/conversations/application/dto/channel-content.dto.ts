@@ -5,7 +5,7 @@ import {
   type SendButtons,
   type SendLinkButton,
   type SendList,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 // What a send of any channel may carry besides text and files: a place,
 // contact cards, buttons, a list and a link button. Each channel module and

@@ -166,7 +166,7 @@ func ownSent(ctx context.Context, tx pgx.Tx, deviceID string, chat storedChat, m
 		messageReceived: messageReceived{
 			MessageID: m.ID, ChatID: chat.ID, ChatJID: chat.JID, MessageType: m.Type,
 		},
-		Origin: "pingo", OutboxID: m.ID,
+		Origin: "kacto", OutboxID: m.ID,
 	})
 }
 
@@ -249,11 +249,11 @@ func endSends(ctx context.Context, tx pgx.Tx, status, reason, where string, args
 	return nil
 }
 
-// ApplyReceipt raises the status of what we sent, through Pingo or typed on
+// ApplyReceipt raises the status of what we sent, through Kacto CRM or typed on
 // the phone. It only moves forward, and it also settles an UNCERTAIN send: the
 // receipt proves it left. (A FAILED one stays: WhatsApp rejected it, so no
 // receipt can belong to it.) `at` is when the person received or read it. Only
-// a send of Pingo's gets the event `message.status`.
+// a send of Kacto CRM's gets the event `message.status`.
 func (d *DB) ApplyReceipt(ctx context.Context, deviceID string, waIDs []string, status string, at time.Time) error {
 	from := []string{"SENDING", OutboxUncertain, "SERVER_ACK"}
 	if status == OutboxRead {

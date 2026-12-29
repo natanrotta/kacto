@@ -1,11 +1,10 @@
 import { ListCampaignOptionsUseCase } from "../../application/use-case/campaigns/list-campaign-options.use-case";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
-import { cursorResponse } from "@core/http/page-response";
+import { acceptsPage, cursorResponse } from "@core/http/page-response";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
-import type { EmailCampaignStatus } from "@pingo/shared-types";
+import type { EmailCampaignStatus } from "@kacto/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { ListEmailRecipientsQuery } from "@modules/email-marketing/application/dto/email-campaign.dto";
 import {
@@ -101,7 +100,7 @@ export class EmailCampaignsController {
       .resolve(ListEmailCampaignRecipientsUseCase)
       .execute(req.auth.accountId, id, {
         ...(req.query as unknown as ListEmailRecipientsQuery),
-        ...(req.headers?.accept === PAGE_MEDIA_TYPE && { scoped: true }),
+        ...(acceptsPage(req) && { scoped: true }),
       });
     return cursorResponse(req, res, data, "recipients");
   }

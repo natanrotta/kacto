@@ -1,5 +1,4 @@
 import { Box, Flex } from "@chakra-ui/react";
-import { ACCOUNT_THEMES } from "@pingo/shared-types";
 import {
   editable,
   sample,
@@ -7,7 +6,6 @@ import {
 } from "@/modules/development/catalog/entry";
 import { PageHeader } from "@/design-system/layout/PageHeader";
 import { AppVersion } from "@/app/layout/AppVersion";
-import { BrandHeader } from "@/entities/branding/BrandHeader";
 import { BrandMark } from "@/design-system/media/BrandMark";
 import { NavCount } from "@/app/layout/NavCount";
 import { FiMessageCircle } from "@/design-system/foundations/icons";
@@ -16,7 +14,7 @@ function Identity() {
   return (
     <Box px="6" pt="6">
       <PageHeader
-        title="Pingo"
+        title="Kacto CRM"
         leading={<BrandMark decorative />}
         actions={<AppVersion />}
       />
@@ -36,10 +34,6 @@ function Identity() {
   );
 }
 
-const MenuBrand = editable(BrandHeader, {
-  displayName: "text",
-  theme: ACCOUNT_THEMES,
-});
 const Header = editable(PageHeader, { title: "text", description: "text" });
 function HeadingExample({ brand = false }: { brand?: boolean }) {
   return (
@@ -66,11 +60,6 @@ export default {
     )),
 
     sample("Com marca", () => <HeadingExample brand />),
-    sample("Marca no menu da conta", () => (
-      <Box w="248px" borderTopRadius="xl" overflow="hidden">
-        <MenuBrand displayName="Estúdio Aurora" theme="jade" logo={null} />
-      </Box>
-    )),
   ],
   id: "shell",
   title: "Marca e estrutura",
@@ -81,7 +70,6 @@ export default {
   components: [
     "PageHeader",
     "AppVersion",
-    "BrandHeader",
     "BrandMark",
     "NavCount",
     "ShellFrame",

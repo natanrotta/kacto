@@ -4,9 +4,9 @@ import type {
   InstagramPostRef,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-/** The webhook fields that Pingo reads, for who sets them up. */
+/** The webhook fields that Kacto CRM reads, for who sets them up. */
 export const INSTAGRAM_WEBHOOK_FIELDS = [
   "messages",
   // A button of a button template was tapped.
@@ -37,7 +37,7 @@ export interface InstagramMessage {
   mid: string;
   /** The person on the other side, whoever wrote. */
   peer: string;
-  /** The account wrote it: on the Instagram app, through Pingo, or through
+  /** The account wrote it: on the Instagram app, through Kacto CRM, or through
    *  another tool. */
   isEcho: boolean;
   isDeleted: boolean;
@@ -294,7 +294,7 @@ const isGiphySticker = (url: string | null): boolean => {
 /**
  * Why a file the person sent cannot be shown, or null when it can. A GIF or a
  * sticker comes from Giphy (or as Instagram's own `sticker_id`), whose files
- * Pingo does not fetch; a file without its URL (a photo seen once) has nothing
+ * Kacto CRM does not fetch; a file without its URL (a photo seen once) has nothing
  * to show. Each is kept as unsupported, so the person's message is never lost.
  */
 function unshownFile(
@@ -384,7 +384,7 @@ function readChange(
       ];
     }
     default:
-      return []; // a field that Pingo has no use for
+      return []; // a field that Kacto CRM has no use for
   }
 }
 
@@ -562,7 +562,7 @@ function readTemplate(
   };
 }
 
-/** Something the person sent that Pingo does not show: it keeps its place,
+/** Something the person sent that Kacto CRM does not show: it keeps its place,
  *  with what Meta said it is. */
 const unsupportedPart = (
   base: Pick<InstagramMessagePart, "mid" | "occurredAt">,
@@ -580,7 +580,7 @@ const unsupportedPart = (
 
 type Attachment = z.infer<typeof attachmentSchema>;
 
-/** `isEcho`: the account sent it, maybe through Pingo, whose row of a GIF is
+/** `isEcho`: the account sent it, maybe through Kacto CRM, whose row of a GIF is
  *  a file that its echo must match. */
 function readParts(
   message: EventMessage,

@@ -1,4 +1,4 @@
-import type { MarketplaceArea, MarketplaceFieldDTO } from "@pingo/shared-types";
+import type { MarketplaceArea, MarketplaceFieldDTO } from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 
 const plain =

@@ -1,7 +1,7 @@
 import { cursorScope } from "@shared/util/page-cursor";
 import { readPosition, scopedPage } from "@shared/util/scoped-page";
 import { inject, injectable } from "tsyringe";
-import type { AssigneeDTO, DeviceType } from "@pingo/shared-types";
+import type { AssigneeDTO, DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { toAssigneeDTO } from "@modules/conversations/domain/entity/chat.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

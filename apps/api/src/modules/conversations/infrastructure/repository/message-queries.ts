@@ -6,7 +6,7 @@ import {
   type MediaStatus,
   type MessageStatus,
   type StoredContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
@@ -101,7 +101,7 @@ async function sendingAgents(
  * reaction is a `reaction` row that names the provider's id of its message,
  * and not our row: it can come before the message. What a message shows is
  * the newest row of each person (ours, the member of a group, or the person
- * of the chat), unless that one removed it; one that Pingo sends counts
+ * of the chat), unless that one removed it; one that Kacto CRM sends counts
  * once the channel took it. As `shownReaction`
  * (`core/database/save-message-reaction`) and the connector decide.
  */

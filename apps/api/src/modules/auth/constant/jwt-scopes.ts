@@ -2,7 +2,7 @@
 // every route that doesn't explicitly opt in to it. Adding a new scope:
 // declare it here, mint via `IJwtProvider.signScoped`, and gate the consumer
 // route(s).
-import { EMAIL_VERIFY_JWT_SCOPE } from "@pingo/shared-types";
+import { EMAIL_VERIFY_JWT_SCOPE } from "@kacto/shared-types";
 
 export const JWT_SCOPES = {
   // Issued by sign-up to a freshly-registered (email+password) user whose
@@ -10,7 +10,7 @@ export const JWT_SCOPES = {
   // `authMiddleware()` already rejects it on every account-bound route by
   // default — the only routes that accept it are the send/verify-PIN
   // endpoints gated by `emailVerificationAuthMiddleware()`. Value is shared
-  // with the web client via `@pingo/shared-types` to prevent drift.
+  // with the web client via `@kacto/shared-types` to prevent drift.
   EmailVerification: EMAIL_VERIFY_JWT_SCOPE,
 } as const;
 

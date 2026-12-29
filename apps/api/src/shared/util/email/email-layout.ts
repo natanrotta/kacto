@@ -1,5 +1,5 @@
 /**
- * The single Pingo transactional-e-mail standard. Every outgoing e-mail is
+ * The single Kacto CRM transactional-e-mail standard. Every outgoing e-mail is
  * built from this one layout so the brand (logo, palette, card chrome, footer
  * tagline) never drifts between templates.
  *
@@ -7,7 +7,7 @@
  * no brand color. An e-mail client can't read the theme, so the values are
  * copied here.
  *
- * The chrome (doctype, `<head>`, canvas, card, header with the Pingo logo, and
+ * The chrome (doctype, `<head>`, canvas, card, header with the Kacto CRM logo, and
  * the footer band + tagline) is owned here. Each template only produces its
  * unique inner `bodyHtml` (and the small `footerHtml` note) and hands it over.
  *
@@ -19,7 +19,7 @@
 
 import { escapeHtml } from "@shared/util/html";
 
-/** The three locales every Pingo e-mail supports; defaults to pt-BR. */
+/** The three locales every Kacto CRM e-mail supports; defaults to pt-BR. */
 export type EmailLocale = "pt-BR" | "en" | "es";
 
 const SUPPORTED_LOCALES: readonly EmailLocale[] = ["pt-BR", "en", "es"];
@@ -45,7 +45,7 @@ export function stripHtml(value: string): string {
 }
 
 /**
- * The Pingo e-mail palette: ink on paper, like the web app. It lives here so the
+ * The Kacto CRM e-mail palette: ink on paper, like the web app. It lives here so the
  * layout and every template pull the same colors. The grays are the web theme's
  * `neutral` ramp.
  */
@@ -59,24 +59,25 @@ export const EMAIL_PALETTE = {
   textMuted: "#6b6966", // fine print / footer (neutral.500)
   textFaint: "#6b6966", // tagline under the card (neutral.500)
   border: "#eaeaea", // dividers, card border (neutral.200)
-  brandButton: "#1c1a19", // primary button fill (neutral.900)
-  brandLink: "#1c1a19", // links (neutral.900): pair with an underline
+  brandButton: "#00CD5D",
+  buttonLabel: "#041E10",
+  brandLink: "#006B32",
   codeBg: "#f5f5f5", // code box (neutral.100)
   codeBorder: "#d4d3d1", // code box border (neutral.300)
   codeText: "#1c1a19", // code digits (neutral.900)
 } as const;
 
-export interface PingoEmailLayoutVars {
+export interface KactoEmailLayoutVars {
   locale: EmailLocale;
   /** Used for the document `<title>`. */
   subject: string;
   /** Hidden preheader shown by inbox clients before the body. */
   previewText: string;
-  /** Brand name (e.g. "Pingo"), rendered in the header and logo alt. */
+  /** Brand name (e.g. "Kacto CRM"), rendered in the header and logo alt. */
   brand: string;
   /** One-line brand tagline under the card. */
   brandTagline: string;
-  /** Absolute URL to the Pingo logo (relative paths don't resolve in e-mail). */
+  /** Absolute URL to the Kacto CRM logo (relative paths don't resolve in e-mail). */
   logoUrl: string;
   /** Controlled HTML for the card body (caller escapes user input). */
   bodyHtml: string;
@@ -85,10 +86,10 @@ export interface PingoEmailLayoutVars {
 }
 
 /**
- * Wraps the caller's `bodyHtml` / `footerHtml` in the shared Pingo chrome and
+ * Wraps the caller's `bodyHtml` / `footerHtml` in the shared Kacto CRM chrome and
  * returns the full HTML document.
  */
-export function renderPingoEmailLayout(vars: PingoEmailLayoutVars): string {
+export function renderKactoEmailLayout(vars: KactoEmailLayoutVars): string {
   const p = EMAIL_PALETTE;
   const logoUrlSafe = escapeHtml(vars.logoUrl);
   const brandSafe = escapeHtml(vars.brand);
@@ -145,7 +146,7 @@ export function renderPingoEmailLayout(vars: PingoEmailLayoutVars): string {
 }
 
 /**
- * A bulletproof (table-based) CTA button in the Pingo ink color.
+ * A bulletproof (table-based) CTA button in the Kacto CRM signal green.
  * `href` and `label` are escaped here.
  */
 export function renderEmailButton(href: string, label: string): string {
@@ -156,7 +157,7 @@ export function renderEmailButton(href: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">
   <tr>
     <td style="border-radius:10px;background-color:${p.brandButton};">
-      <a href="${hrefSafe}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;letter-spacing:-0.005em;">${labelSafe}</a>
+      <a href="${hrefSafe}" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:${p.buttonLabel};text-decoration:none;letter-spacing:-0.005em;">${labelSafe}</a>
     </td>
   </tr>
 </table>`;

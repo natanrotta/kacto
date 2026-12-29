@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { InstagramInteractionDTO } from "@pingo/shared-types";
+import type { InstagramInteractionDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import type { IInstagramInteractionsRepository } from "@modules/instagram/domain/repository/instagram-interactions-repository.interface";

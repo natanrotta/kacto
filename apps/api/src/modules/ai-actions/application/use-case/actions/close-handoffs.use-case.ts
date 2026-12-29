@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiActionVia } from "@pingo/shared-types";
+import type { AiActionVia } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";

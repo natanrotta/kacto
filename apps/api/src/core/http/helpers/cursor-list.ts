@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { Request, Response } from "express";
 import { wantsPage } from "../page-response";
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorPage } from "@kacto/shared-types";
 import type { PageQuery } from "@shared/util/created-page";
 
 /** One typed page for current clients. Stream the previous JSON envelope

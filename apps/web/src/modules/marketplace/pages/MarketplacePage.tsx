@@ -9,7 +9,7 @@ import { MarketplaceHeader } from "@/modules/marketplace/components/MarketplaceH
 import { ModelModal } from "@/modules/marketplace/components/ModelModal";
 import { NO_FILTERS } from "@/modules/marketplace/utils/filterModels";
 import { MODEL_PARAM } from "@/modules/marketplace/utils/modelPath";
-import { KIND_ICONS } from "@/modules/marketplace/utils/kindIcons";
+import { MODEL_MARKS } from "@/modules/marketplace/components/ModelIcon";
 import {
   FiDownload,
   FiGrid,
@@ -126,7 +126,7 @@ export function MarketplacePage() {
                   items={modules.map(({ value, label, count }) => ({
                     value,
                     label,
-                    icon: value === "all" ? FiGrid : KIND_ICONS[value],
+                    icon: value === "all" ? FiGrid : MODEL_MARKS[value],
                     hint: t("page.modelCount", { count }),
                   }))}
                 />

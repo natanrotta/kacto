@@ -1,4 +1,4 @@
-import { DEVICE_TYPES, type PlatformFeature } from "@pingo/shared-types";
+import { DEVICE_TYPES, type PlatformFeature } from "@kacto/shared-types";
 import { Prisma } from "@generated/prisma/client";
 import { ForbiddenError } from "@shared/error";
 export const hasModules = (

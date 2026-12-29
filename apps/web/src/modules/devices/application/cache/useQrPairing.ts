@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { QueryKey } from "@tanstack/react-query";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";

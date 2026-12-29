@@ -8,7 +8,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import type { AccountEventDTO } from "@pingo/shared-types";
+import type { AccountEventDTO } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -33,7 +33,7 @@ const SKELETON_LINES = ["70%", "55%", "62%", "48%"];
 
 /**
  * What happened to a contact or a deal, the newest first, on a timeline by
- * day: what, who (the user, an agent, Pingo or the contact) and when. A line
+ * day: what, who (the user, an agent, Kacto CRM or the contact) and when. A line
  * that came from an agent's action opens that action over it.
  */
 export function ActivityTimeline(props: ActivityTimelineProps) {
@@ -168,7 +168,7 @@ const EventContent = memo(function EventContent({
   );
 });
 
-/** Who did it: their avatar, or a pulse for Pingo and the contact. */
+/** Who did it: their avatar, or a pulse for Kacto CRM and the contact. */
 const EventMarker = memo(function EventMarker({
   actor,
 }: Pick<AccountEventDTO, "actor">) {

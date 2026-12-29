@@ -21,7 +21,7 @@ const (
 type messageUpdated struct {
 	messageReceived
 	Change string `json:"change"`
-	// OutboxID is the send that made the change, when Pingo did.
+	// OutboxID is the send that made the change, when Kacto CRM did.
 	OutboxID string `json:"outboxId,omitempty"`
 }
 

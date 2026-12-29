@@ -61,8 +61,8 @@ for (const mobile of [false, true]) {
     await page.goto("/dev/styleguide/acoes/controls");
     if (mobile) await page.getByRole("button", { name: "Biblioteca" }).click();
     const logo = page
-      .getByRole("link", { name: "Voltar ao Pingo" })
-      .filter({ hasText: "Pingo" });
+      .getByRole("link", { name: "Voltar ao Kacto CRM" })
+      .filter({ hasText: "Kacto CRM" });
     await expect(logo).toHaveAttribute("href", "/");
     await logo.click();
     await expect(page).toHaveURL("/");

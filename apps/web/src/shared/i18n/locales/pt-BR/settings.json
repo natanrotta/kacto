@@ -1,45 +1,4 @@
 {
-  "branding": {
-    "preview": "Prévia da marca",
-    "identity": "Identidade visual",
-    "identityHint": "O nome aparece nos textos e na aba do navegador. A logo também vira o ícone da aba.",
-    "name": "Nome de exibição",
-    "upload": "Escolher logo",
-    "replace": "Trocar logo",
-    "remove": "Remover logo",
-    "logoHint": "PNG, JPG ou WebP de até 2 MB. Prefira uma imagem quadrada.",
-    "invalid": "Não foi possível usar a imagem. Confira o formato e o tamanho do arquivo.",
-    "theme": "Tema da conta",
-    "themeHint": "A cor destaca botões, links e seleções. Cada pessoa mantém sua preferência por modo claro ou escuro.",
-    "reset": "Restaurar padrão",
-    "saved": "Marca da conta salva.",
-    "saveError": "Não foi possível salvar a marca.",
-    "loadError": "Não foi possível carregar a marca.",
-    "retryHint": "Confira sua conexão e tente novamente.",
-    "themes": {
-      "default": "Padrão",
-      "navy": "Marinho",
-      "ocean": "Oceano",
-      "cyan": "Ciano",
-      "petrol": "Petróleo",
-      "teal": "Turquesa",
-      "jade": "Jade",
-      "forest": "Floresta",
-      "moss": "Musgo",
-      "indigo": "Índigo",
-      "violet": "Violeta",
-      "lavender": "Lavanda",
-      "orchid": "Orquídea",
-      "plum": "Ameixa",
-      "berry": "Framboesa",
-      "rose": "Rosa",
-      "ruby": "Rubi",
-      "cherry": "Cereja",
-      "wine": "Vinho",
-      "slate": "Grafite",
-      "onyx": "Ônix"
-    }
-  },
   "page": {
     "title": "Configurações",
     "description": "{{name}} · Seu perfil e os recursos da conta.",
@@ -49,17 +8,12 @@
       "profile": {
         "label": "Perfil",
         "hint": "Nome, avatar e senha",
-        "description": "Como você aparece no painel, nas conversas e nos avisos do {{brandName}}."
+        "description": "Como você aparece no painel, nas conversas e nos avisos do Kacto CRM."
       },
       "preferences": {
         "label": "Preferências",
         "hint": "Tema, texto e idioma",
-        "description": "Aparência e idioma do {{brandName}} neste navegador."
-      },
-      "account": {
-        "label": "Conta",
-        "hint": "Nome, logo e cores",
-        "description": "Personalize o painel para todas as pessoas desta conta."
+        "description": "Aparência e idioma do Kacto CRM neste navegador."
       },
       "devices": {
         "label": "Dispositivos",
@@ -84,7 +38,7 @@
       "api": {
         "label": "API e MCP",
         "hint": "Tokens e integrações",
-        "description": "Tokens de acesso e como conectar seu sistema ao {{brandName}}."
+        "description": "Tokens de acesso e como conectar seu sistema ao Kacto CRM."
       },
       "team": {
         "label": "Equipe",
@@ -191,7 +145,7 @@
     },
     "textSize": {
       "title": "Tamanho do texto",
-      "description": "Ajusta o texto em todo o {{brandName}}. Vale só neste navegador.",
+      "description": "Ajusta o texto em todo o Kacto CRM. Vale só neste navegador.",
       "sm": "Pequeno",
       "smDescription": "Mais conteúdo na tela",
       "md": "Médio",
@@ -201,7 +155,7 @@
     },
     "language": {
       "title": "Idioma",
-      "description": "Idioma da interface e dos e-mails do {{brandName}}.",
+      "description": "Idioma da interface e dos e-mails do Kacto CRM.",
       "label": "Idioma"
     }
   },
@@ -211,7 +165,7 @@
     "changePassword": "Alterar senha",
     "linkSent": "Link enviado para {{email}}",
     "linkError": "Não foi possível enviar o link. Tente de novo em instantes.",
-    "googleOnly": "Você entra com o Google, então sua conta não tem senha no {{brandName}}. Para mudar o acesso, use a sua conta Google."
+    "googleOnly": "Você entra com o Google, então sua conta não tem senha no Kacto CRM. Para mudar o acesso, use a sua conta Google."
   },
   "approvals": {
     "cancel": "Cancelar",
@@ -291,7 +245,7 @@
       },
       "yesLabel": "Resposta para aprovar",
       "noLabel": "Resposta para recusar",
-      "wordsHelper": "O {{brandName}} aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
+      "wordsHelper": "O Kacto CRM aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
       "discard": "Descartar alterações?",
       "discardAction": "Descartar"
     },
@@ -304,7 +258,7 @@
         "handoff": "Repasse",
         "failure": "Falha"
       },
-      "sender": "{{brandName}} · Avisos",
+      "sender": "Kacto CRM · Avisos",
       "simulate": "Simular resposta",
       "approve": "Aprovar",
       "decline": "Recusar",
@@ -342,7 +296,7 @@
     "description": "Cada token conecta como um agente. O que o agente pode fazer é a aprovação dele.",
     "empty": {
       "title": "Nenhum token ainda",
-      "description": "Crie um token para conectar seu sistema ao {{brandName}}."
+      "description": "Crie um token para conectar seu sistema ao Kacto CRM."
     },
     "error": {
       "title": "Não foi possível carregar os tokens",
@@ -408,7 +362,7 @@
     "authLogin": "Entrar com a conta",
     "authToken": "Token",
     "loginUrl": "No seu agente, adicione um servidor MCP com esta URL:",
-    "loginSignIn": "Quando ele abrir o {{brandName}}, entre na conta e escolha o agente que vai agir.",
+    "loginSignIn": "Quando ele abrir o Kacto CRM, entre na conta e escolha o agente que vai agir.",
     "loginDone": "Pronto: ele trabalha nesta conta como o agente escolhido. A conexão aparece em Aplicativos conectados, onde você revoga quando quiser.",
     "label": "Como conectar",
     "mcp": "MCP",
@@ -446,10 +400,10 @@
   },
   "oauthConsent": {
     "title": "{{name}} quer se conectar",
-    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no {{brandName}} como o agente escolhido, dentro do que a aprovação dele permite.",
+    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no Kacto CRM como o agente escolhido, dentro do que a aprovação dele permite.",
     "unverified": "Não verificado",
     "returnsTo": "Depois de responder, você volta para",
-    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o {{brandName}} não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
+    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o Kacto CRM não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
     "agent": {
       "label": "Conectar como",
       "hint": "A conexão é de um agente só. Você pode revogá-la em API e MCP.",
@@ -547,7 +501,7 @@
       "other": "Outras"
     },
     "events": "Eventos · {{count}}",
-    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o {{brandName}} tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
+    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o Kacto CRM tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
     "batchHint": "Uma importação ou ação em massa chega uma vez só, com quantos eventos teve de cada tipo. Leia cada um com events_list e o batchId. O seq é o do último evento da operação, por isso ela pode chegar depois de um evento com seq maior.",
     "eventBody": "Corpo entregue",
     "mass": "Em massa"

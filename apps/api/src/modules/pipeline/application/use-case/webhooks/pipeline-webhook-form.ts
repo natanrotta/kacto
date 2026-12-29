@@ -2,7 +2,7 @@ import {
   isPipelineWebhookCustomLine,
   type PipelineWebhookDTO,
   type PipelineWebhookFieldMapDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { assertAccountTags } from "@modules/contacts/application/service/contact-input";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";

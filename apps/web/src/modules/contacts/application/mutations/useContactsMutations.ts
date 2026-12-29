@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ContactBulkAction } from "@pingo/shared-types";
+import { type ContactBulkAction } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 
 import { queryKeys } from "@/core/query/queryKeys";

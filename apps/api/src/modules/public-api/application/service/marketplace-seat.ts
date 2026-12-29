@@ -1,4 +1,4 @@
-import { normalizeSeatFeatures } from "@pingo/shared-types";
+import { normalizeSeatFeatures } from "@kacto/shared-types";
 import type { MarketplaceSeat } from "@modules/marketplace/domain/value-object/marketplace-model";
 
 /** Who a connection is for the marketplace: the modules it has and never an

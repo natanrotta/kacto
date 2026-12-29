@@ -4,7 +4,7 @@ import { GroupTile } from "@/modules/pipeline/components/GroupTile";
 
 import { Flex, Grid, Stack, Text } from "@chakra-ui/react";
 
-import { DEAL_STATUSES, MAX_DEAL_VALUE_CENTS } from "@pingo/shared-types";
+import { DEAL_STATUSES, MAX_DEAL_VALUE_CENTS } from "@kacto/shared-types";
 import {
   TagChip,
   TagDot,

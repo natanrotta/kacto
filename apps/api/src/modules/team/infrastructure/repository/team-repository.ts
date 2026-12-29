@@ -14,7 +14,7 @@ import { releaseMemberWork } from "@core/database/active-member";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { BadRequestError, ConflictError } from "@shared/error";
-import { PAGE_SIZE, normalizeSeatFeatures } from "@pingo/shared-types";
+import { PAGE_SIZE, normalizeSeatFeatures } from "@kacto/shared-types";
 import {
   invitationHash,
   type Actor,

@@ -1,6 +1,6 @@
-# Como o Pingo distribui trabalho e avisa a equipe
+# Como o Kacto distribui trabalho e avisa a equipe
 
-Há três caminhos. O Pingo distribui trabalho aos agentes, o OpenBot pede ações pelo MCP e o navegador acompanha o que precisa da equipe. Fechar o painel não interrompe a distribuição no servidor.
+Há três caminhos. O Kacto distribui trabalho aos agentes, o OpenBot pede ações pelo MCP e o navegador acompanha o que precisa da equipe. Fechar o painel não interrompe a distribuição no servidor.
 
 Entre o webhook e a ação, o agente pode [consultar contexto por assunto e conferir a validade da decisão](contexto-agentes.md).
 
@@ -11,12 +11,12 @@ flowchart LR
     C[Chat] --> E[(Eventos da conta)]
     F[Funil e leads] --> E
     M[Campanhas de e-mail] --> E
-    E --> R[Distribuição do Pingo]
+    E --> R[Distribuição do Kacto]
     E --> W[Webhooks gerais da conta]
     R --> D[(Decisão e versão)]
     R --> T[Fila por agente]
     T --> O[Webhook do OpenBot]
-    O --> P[MCP do Pingo]
+    O --> P[MCP do Kacto]
     P -. Consulta sob demanda .-> B[(Base de conhecimento da conta)]
     B -. Até três trechos com fonte .-> O
     P --> A[(Ação e histórico)]
@@ -64,14 +64,14 @@ flowchart TD
 
 O diagrama mostra a escolha do responsável. Observadores podem receber contexto sem escrever. Colaboradores só podem tentar adicionar nota em negócio próprio dentro do escopo permitido. Ciclos de transferência e regras incompatíveis que empatem para o mesmo agente interrompem a distribuição.
 
-O Pingo não interpreta a intenção do texto para escolher o especialista. Se dois agentes ouvem mensagens livres do mesmo dispositivo, uma prioridade fixa favorece sempre o mesmo. Para distinguir compra de suporte nessa entrada, use um único responsável de triagem ou uma atribuição prévia. Sem configuração específica, um empate fica registrado para revisão. O Pingo não chama o Jev automaticamente.
+O Kacto não interpreta a intenção do texto para escolher o especialista. Se dois agentes ouvem mensagens livres do mesmo dispositivo, uma prioridade fixa favorece sempre o mesmo. Para distinguir compra de suporte nessa entrada, use um único responsável de triagem ou uma atribuição prévia. Sem configuração específica, um empate fica registrado para revisão. O Kacto não chama o Jev automaticamente.
 
 ## 3. Exemplo de transferência configurável
 
 ```mermaid
 sequenceDiagram
     participant L as Lia · Qualificação
-    participant P as Pingo
+    participant P as Kacto
     participant O as Pedro · Proposta
     L->>P: Solicita mover o negócio pelo MCP com workId
     P->>P: Confere autorização e executa a mudança permitida
@@ -85,7 +85,7 @@ sequenceDiagram
     O->>P: Confirma o trabalho com work_done
 ```
 
-Transferir o negócio não transfere automaticamente o chat. O repasse conjunto exige a opção habilitada e uma única conversa individual compatível vinculada ao responsável anterior. Se o vínculo for ambíguo, o Pingo não transfere os recursos pela metade. Em campanhas, o trabalho pode enriquecer o contato dentro da política. Um clique sozinho não autoriza enviar uma mensagem.
+Transferir o negócio não transfere automaticamente o chat. O repasse conjunto exige a opção habilitada e uma única conversa individual compatível vinculada ao responsável anterior. Se o vínculo for ambíguo, o Kacto não transfere os recursos pela metade. Em campanhas, o trabalho pode enriquecer o contato dentro da política. Um clique sozinho não autoriza enviar uma mensagem.
 
 ## 4. O que chega ao navegador
 

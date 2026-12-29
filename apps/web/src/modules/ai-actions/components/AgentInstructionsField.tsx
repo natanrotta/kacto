@@ -1,6 +1,6 @@
 import { Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { MAX_AGENT_INSTRUCTIONS } from "@pingo/shared-types";
+import { MAX_AGENT_INSTRUCTIONS } from "@kacto/shared-types";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import type {
   AgentForm,

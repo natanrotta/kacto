@@ -3,7 +3,7 @@
 #
 # Responde "subiu? qual versão? tá saudável?" numa tela só. Read-only.
 # Uso (da sua máquina):  make app-status        (repassa o API_URL do infra/deploy.env)
-#      (no host):        API_URL=https://api.your-domain.tld bash /opt/pingo/app/infra/status-app.sh
+#      (no host):        API_URL=https://api.your-domain.tld bash /opt/kacto/app/infra/status-app.sh
 #
 # Par do infra/status.sh (que cobre o banco: Postgres/Redis/backup).
 set -uo pipefail
@@ -19,21 +19,21 @@ c_wn() { printf '  \033[33m!\033[0m %s\n' "$1"; }
 jget() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }   # extrai "campo":"valor" (string) de JSON simples
 jnum() { sed -n "s/.*\"$1\":\([0-9][0-9]*\).*/\1/p"; }     # extrai "campo":123 (número) de JSON simples
 
-echo "================ PINGO · STATUS APP · $(date '+%F %T %Z') ================"
+echo "================ KACTO · STATUS APP · $(date '+%F %T %Z') ================"
 
 echo; echo "## Containers"
-docker ps --filter "name=pingo-" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null \
+docker ps --filter "name=kacto-" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null \
   || c_no "docker indisponível"
 
 echo; echo "## Imagem da API"
-IMG=$(docker inspect --format '{{.Config.Image}}' pingo-api 2>/dev/null)
-[ -n "$IMG" ] && c_ok "imagem: $IMG" || c_no "container pingo-api não encontrado"
+IMG=$(docker inspect --format '{{.Config.Image}}' kacto-api 2>/dev/null)
+[ -n "$IMG" ] && c_ok "imagem: $IMG" || c_no "container kacto-api não encontrado"
 
 echo; echo "## Conector do WhatsApp"
-CIMG=$(docker inspect --format '{{.Config.Image}}' pingo-connector 2>/dev/null)
-CSTATE=$(docker inspect --format '{{.State.Status}} · {{if .State.Health}}{{.State.Health.Status}}{{end}} · reinícios: {{.RestartCount}}' pingo-connector 2>/dev/null)
+CIMG=$(docker inspect --format '{{.Config.Image}}' kacto-connector 2>/dev/null)
+CSTATE=$(docker inspect --format '{{.State.Status}} · {{if .State.Health}}{{.State.Health.Status}}{{end}} · reinícios: {{.RestartCount}}' kacto-connector 2>/dev/null)
 if [ -z "$CIMG" ]; then
-  c_no "container pingo-connector não encontrado: nenhum número está conectado"
+  c_no "container kacto-connector não encontrado: nenhum número está conectado"
 elif printf '%s' "$CSTATE" | grep -q '^running · healthy'; then
   c_ok "$CIMG — $CSTATE"
 else

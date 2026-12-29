@@ -1,4 +1,4 @@
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorPage } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { httpClient } from "./httpClient";
 import { pageHeaders } from "./page";

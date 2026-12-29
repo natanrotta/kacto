@@ -15,7 +15,7 @@
     "reply": "Last message",
     "waiting": "Needs reply",
     "sent": "I sent last",
-    "window": "24-hour window",
+    "window": "Official WhatsApp window",
     "inside": "Inside window",
     "outside": "Outside window",
     "ownerType": {
@@ -150,7 +150,7 @@
     "rateLimited": "too many sends right now. Try again in a moment",
     "windowClosed": {
       "template": "the 24-hour window closed. Choose a template to resume",
-      "direct": "the 24-hour window closed. Reply on the comment or wait for the person to write"
+      "direct": "Instagram declined the reply. Wait for a new direct message"
     },
     "discard": "Discard"
   },
@@ -186,7 +186,6 @@
     "template": "The 24 h window has closed. Send a template to pick up again.",
     "never": "This person has not written to this number yet. Send a template to start.",
     "chooseTemplate": "Choose template",
-    "instagram": "The 24 h window has closed. It opens again when the person writes in Direct.",
     "instagramNever": "This person has not written in the Direct yet. The conversation takes messages once they write.",
     "publicOnly": "This conversation only has comments and mentions. Reply from each one's menu; once the person writes in the Direct, the conversation takes messages."
   },
@@ -215,7 +214,7 @@
     "delete": {
       "title": "Delete this message?",
       "everyone": "It disappears for you and for {{name}}.",
-      "me": "It disappears only for your team in {{brandName}}, along with its file. The other person still sees it.",
+      "me": "It disappears only for your team in Kacto CRM, along with its file. The other person still sees it.",
       "confirm": "Delete"
     },
     "errors": {
@@ -249,7 +248,7 @@
   "deleteChat": {
     "action": "Delete chat",
     "title": "Delete this chat?",
-    "description": "Deleting is final, and in {{brandName}} only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
+    "description": "Deleting is final, and in Kacto CRM only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
     "confirm": "Delete chat",
     "done": "Chat deleted"
   },

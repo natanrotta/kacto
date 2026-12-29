@@ -63,7 +63,7 @@ describe("TestEmailConnectionUseCase", () => {
     expect(connections.rows.get("a")?.status).toBe("INVALID");
   });
 
-  it("is a 503 of Pingo's own, and leaves the status, when the stored key does not open here", async () => {
+  it("is a 503 of Kacto CRM's own, and leaves the status, when the stored key does not open here", async () => {
     connections.seed({ accountId: "a", apiKey: null });
     await expect(sut.execute("a")).rejects.toMatchObject({
       statusCode: 503,

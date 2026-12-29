@@ -109,17 +109,17 @@ export function useChatConversationController({
   // Not the later of the two: Meta can also say that the window is closed.
   const isThreadNewer =
     thread.updatedAt > 0 && thread.updatedAt >= chatUpdatedAt;
+  const official = device.type === "WHATSAPP_OFFICIAL";
+  const closesAt = isThreadNewer ? thread.windowClosesAt : chat.windowClosesAt;
   const messagingWindow = useMessagingWindow(
-    isThreadNewer ? thread.windowClosesAt : chat.windowClosesAt,
+    official ? closesAt : null,
     thread.clockOffset,
   );
-  // A QR code number has no window; an Instagram chat only of comments and
-  // mentions has none either (the Direct never opened).
-  const shownWindow =
-    device.type === "WHATSAPP" ||
-    (device.type === "INSTAGRAM" && messagingWindow.state === "never")
-      ? null
-      : messagingWindow;
+  const shownWindow = official ? messagingWindow : null;
+  // A comment alone does not start a Direct conversation.
+  const hasDirect =
+    device.type === "INSTAGRAM" &&
+    (chat.lastInboundAt !== null || closesAt !== null);
 
   const interactions = useChatInteractions(chat, thread.messages);
   // The answer to a comment or a mention, asked from its message's menu.
@@ -133,7 +133,7 @@ export function useChatConversationController({
 
   // What each message allows now (D4, D9 and each channel's rules).
   const canWrite = writeStateOf(device) !== "blocked";
-  const isWindowOpen = messagingWindow.state === "open";
+  const isWindowOpen = hasDirect || messagingWindow.state === "open";
   const actionContext = useMemo<ActionContext>(
     () => ({
       channel: device.type,
@@ -294,6 +294,7 @@ export function useChatConversationController({
     today,
     setIsAtBottom,
     messagingWindow,
+    hasDirect,
     shownWindow,
     interactions,
     replyAsk,

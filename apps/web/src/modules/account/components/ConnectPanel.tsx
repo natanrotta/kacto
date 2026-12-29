@@ -1,4 +1,4 @@
-import { MCP_PROFILES } from "@pingo/shared-types";
+import { MCP_PROFILES } from "@kacto/shared-types";
 import { memo, useState, type ReactNode } from "react";
 import { Box, Button, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +36,7 @@ const mcpConfig = (url: string, bearer: string): string =>
   JSON.stringify(
     {
       mcpServers: {
-        pingo: {
+        kacto: {
           type: "http",
           url,
           headers: { Authorization: `Bearer ${bearer}` },

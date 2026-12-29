@@ -4,7 +4,7 @@ import type {
   ContactImportMappingDTO,
   ContactImportProgressDTO,
   ContactImportStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface ContactImportProps {
   id: string;

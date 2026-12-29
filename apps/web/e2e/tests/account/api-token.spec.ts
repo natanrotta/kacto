@@ -96,7 +96,7 @@ test.describe("API Token", () => {
     const download = await apiTokenPage.downloadCollection();
 
     expect(download.suggestedFilename()).toBe(
-      "pingo-api.postman_collection.json",
+      "kacto-api.postman_collection.json",
     );
     await expect(
       page

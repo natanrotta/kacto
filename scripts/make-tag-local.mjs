@@ -39,7 +39,7 @@ import { createRunLog, runSteps, sleep, StepFailure } from "./lib/steps.mjs";
 // O servidor é x86_64. No Mac (arm64) o build da API roda emulado: mais lento,
 // mas gera o mesmo artefato.
 const PLATFORM = "linux/amd64";
-const project = "pingo-smoke-" + process.pid;
+const project = "kacto-smoke-" + process.pid;
 const SMOKE = [
   "compose",
   "-p",
@@ -49,8 +49,8 @@ const SMOKE = [
   "--profile",
   "connector",
 ];
-const SMOKE_DB_URL = "postgresql://postgres:smoke@postgres-smoke:5432/pingo_smoke?schema=public";
-const SHADOW_NAME = "pingo-release-shadow-" + process.pid;
+const SMOKE_DB_URL = "postgresql://postgres:smoke@postgres-smoke:5432/kacto_smoke?schema=public";
+const SHADOW_NAME = "kacto-release-shadow-" + process.pid;
 const SHADOW_PORT = "55449";
 
 export function requireTools() {

@@ -1,7 +1,7 @@
 import "reflect-metadata";
 import { EventEmitter } from "node:events";
 import type { Request, Response } from "express";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import {
   MAX_LIVE_STREAMS_PER_ACCOUNT,
   OpenLiveStreamUseCase,

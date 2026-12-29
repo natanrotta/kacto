@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WEBHOOK_EVENT_TYPES } from "@pingo/shared-types";
+import { WEBHOOK_EVENT_TYPES } from "@kacto/shared-types";
 import { WebhookUrlSchema } from "@modules/devices/application/dto/device.dto";
 
 /** More than the pipelines an account has any use for. */

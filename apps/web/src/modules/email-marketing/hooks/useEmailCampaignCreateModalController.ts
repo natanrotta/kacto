@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { EMAIL_CAMPAIGN_LIMITS } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_LIMITS } from "@kacto/shared-types";
 import type {
   EmailCampaign,
   EmailCampaignAction,

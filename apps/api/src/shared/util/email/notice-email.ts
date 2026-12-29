@@ -3,7 +3,7 @@ import {
   EMAIL_PALETTE,
   type EmailLocale,
   renderEmailButton,
-  renderPingoEmailLayout,
+  renderKactoEmailLayout,
 } from "./email-layout";
 
 export interface NoticeEmail {
@@ -47,11 +47,11 @@ export function renderNoticeEmail(notice: NoticeEmail): {
 
   return {
     subject: notice.subject,
-    html: renderPingoEmailLayout({
+    html: renderKactoEmailLayout({
       locale: notice.locale,
       subject: notice.subject,
       previewText: notice.why,
-      brand: "Pingo",
+      brand: "Kacto CRM",
       brandTagline: notice.brandTagline,
       logoUrl: notice.logoUrl,
       bodyHtml,

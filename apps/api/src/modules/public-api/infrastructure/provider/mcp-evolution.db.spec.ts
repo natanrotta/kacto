@@ -3,7 +3,7 @@ import { recordRouting } from "@core/database/reserve-operation";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import { randomUUID } from "node:crypto";
 import { container } from "tsyringe";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase, seedDevice, type SeededDevice } from "@test/database";
 import { addWhatsAppChat } from "@test/chats";
@@ -52,7 +52,7 @@ describe.skipIf(noTestDatabase)("MCP work and management on PostgreSQL", () => {
   const handler = createWhatsAppMcpHandler(logger);
   async function viaHttp(name: string, args: unknown) {
     const response = await handler.fetch(
-      new Request("http://pingo.internal/api/mcp", {
+      new Request("http://kacto.internal/api/mcp", {
         method: "POST",
         headers: {
           accept: "application/json, text/event-stream",

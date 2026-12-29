@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { OfficialDeviceDTO } from "@pingo/shared-types";
+import type { OfficialDeviceDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";

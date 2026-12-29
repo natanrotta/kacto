@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AgentWorkDTO } from "@pingo/shared-types";
+import type { AgentWorkDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { agentNotFound } from "@modules/ai-actions/application/use-case/agents/agent-settings";
 import type { IAgentQueueJobs } from "@modules/ai-actions/domain/provider/agent-queue-jobs.interface";

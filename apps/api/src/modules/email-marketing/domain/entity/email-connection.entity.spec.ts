@@ -1,6 +1,6 @@
 import { makeEmailConnection } from "@modules/email-marketing/test/email-marketing.factory";
 
-const URL = "https://api.pingo.app/api/webhooks/millionsend/connection-1";
+const URL = "https://api.kacto.app/api/webhooks/millionsend/connection-1";
 
 describe("EmailConnection", () => {
   it("serializes the sender and the last 4 of the key, never the account", () => {

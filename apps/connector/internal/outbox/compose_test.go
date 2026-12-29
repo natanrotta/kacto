@@ -14,8 +14,8 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 // webp builds a RIFF file of the given chunks (fourCC, then body).

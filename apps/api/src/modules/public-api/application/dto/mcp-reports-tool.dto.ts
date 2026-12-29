@@ -1,5 +1,5 @@
 import { timeZone } from "@shared/dto/time-zone";
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import { z } from "zod";
 import { assigneeField } from "./mcp-tool.dto";
 

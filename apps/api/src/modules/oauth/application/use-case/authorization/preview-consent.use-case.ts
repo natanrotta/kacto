@@ -1,6 +1,6 @@
 import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";
 import { inject, injectable } from "tsyringe";
-import type { OAuthConsentPreviewDTO } from "@pingo/shared-types";
+import type { OAuthConsentPreviewDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type { AuthorizationParams } from "@modules/oauth/application/dto/oauth.dto";

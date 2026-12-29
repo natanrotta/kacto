@@ -5,7 +5,7 @@ import { sleep, StepFailure } from "./steps.mjs";
 
 // Same database tests as the old pipeline, with local ephemeral ports and no shared volumes.
 export async function integrationTests(ctx) {
-  const prefix = "pingo-tests-" + randomUUID();
+  const prefix = "kacto-tests-" + randomUUID();
   const db = prefix + "-db",
     redis = prefix + "-redis";
   const docker = async (...args) =>
@@ -49,7 +49,7 @@ export async function integrationTests(ctx) {
       ctx.must(
         "Falha nos testes de integração da API.",
         "yarn",
-        ["workspace", "@pingo/api", ...args],
+        ["workspace", "@kacto/api", ...args],
         { env }
       );
     await api("prisma", "migrate", "deploy");
@@ -99,7 +99,7 @@ export function validationSteps(skipTests, reports) {
     ...(skipTests
       ? []
       : [
-          yarn("Arquitetura Web", "workspace", "@pingo/web", "architecture"),
+          yarn("Arquitetura Web", "workspace", "@kacto/web", "architecture"),
           yarn("Testes da CLI e contratos", "release:test"),
           ...["operation-inventory", "read-inventory", "job-inventory"].map((name) =>
             command(name, "node", ["scripts/" + name + ".mjs", "--check"])
@@ -124,7 +124,7 @@ export function validationSteps(skipTests, reports) {
           command("Contratos de paginação", "node", ["scripts/foundation/contracts.mjs"], {
             cwd: "apps/web",
           }),
-          command("Chromium", "yarn", ["workspace", "@pingo/web", "test:e2e"], {
+          command("Chromium", "yarn", ["workspace", "@kacto/web", "test:e2e"], {
             env: { ...process.env, CI: "1", E2E_PRODUCTION: "0" },
           }),
           command(
@@ -132,7 +132,7 @@ export function validationSteps(skipTests, reports) {
             "yarn",
             [
               "workspace",
-              "@pingo/web",
+              "@kacto/web",
               "test:e2e",
               "ai-actions/operation.spec",
               "pipeline/volume.spec",

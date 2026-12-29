@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   type AccountEventType,
   type AgentWorkSubjectType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { Prisma } from "@generated/prisma/client";
 
 /** What happened to one subject of an agent, to be told together. */

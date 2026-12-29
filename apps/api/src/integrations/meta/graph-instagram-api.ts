@@ -742,7 +742,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
   }
 
   /** The URL comes in a webhook. Anything but Meta's own hosts is refused, so a
-   *  forged message can never make Pingo fetch something else. */
+   *  forged message can never make Kacto CRM fetch something else. */
   private assertMediaUrl(value: string): void {
     let parsed: URL;
     try {

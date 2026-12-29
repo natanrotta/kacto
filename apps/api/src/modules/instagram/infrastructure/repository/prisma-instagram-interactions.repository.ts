@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -6,7 +6,7 @@ import type {
   InstagramInteractionKind,
   InstagramPostRef,
   StoredContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
@@ -49,7 +49,7 @@ type Tx = Prisma.TransactionClient;
 type Row = Prisma.messageGetPayload<object>;
 type Reply = InstagramReplyProps & { interactionId: string | null };
 
-/** A comment or a mention of a post is a message whose id is Pingo's
+/** A comment or a mention of a post is a message whose id is Kacto CRM's
  *  (`comment:…`, `mention:…`): a story mention, which comes in a direct
  *  message, has Meta's. */
 const OF_A_POST = {
@@ -62,7 +62,7 @@ const OF_A_POST = {
   deleted_at: null,
 } satisfies Prisma.messageWhereInput;
 
-/** An answer that Pingo sent: one typed on the Instagram app has no key. */
+/** An answer that Kacto CRM sent: one typed on the Instagram app has no key. */
 const AN_ANSWER = {
   type: "OUTBOUND",
   content_type: { in: ["comment", "text"] },
@@ -336,7 +336,7 @@ export class PrismaInstagramInteractionsRepository implements IInstagramInteract
           chatId,
           chatJid: null,
           messageType: "text",
-          origin: "pingo",
+          origin: "kacto",
           outboxId: id,
         });
       });

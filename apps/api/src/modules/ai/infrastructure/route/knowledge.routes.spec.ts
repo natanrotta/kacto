@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import type { Request, Response } from "express";
-import { KNOWLEDGE_MAX_BYTES } from "@pingo/shared-types";
+import { KNOWLEDGE_MAX_BYTES } from "@kacto/shared-types";
 import { ForbiddenError, ValidationError } from "@shared/error";
 import { knowledgeRoutes } from "./knowledge.routes";
 

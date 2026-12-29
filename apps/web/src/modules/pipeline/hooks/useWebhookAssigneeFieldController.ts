@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import { useWebhookAssigneesQuery } from "@/modules/pipeline/application/queries/usePipelineWebhooks";
 import { useSetWebhookAssigneeMutation } from "@/modules/pipeline/application/mutations/usePipelineWebhooksMutations";
 import type {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AccountEventType } from "@pingo/shared-types";
+import type { AccountEventType } from "@kacto/shared-types";
 import { SimpleGrid, Stack } from "@chakra-ui/react";
 import { CheckboxField } from "@/design-system/forms/CheckboxField";
 import { Switch } from "@/design-system/primitives/switch";
@@ -293,10 +293,17 @@ function SelectExample() {
   );
 }
 
+const MultipleSelect = editable(SelectControl, {
+  label: "text",
+  placeholder: "text",
+  clearable: true,
+  isDisabled: false,
+  options: { items: { label: "text" } },
+});
 function MultipleSelectExample() {
   const [selected, setSelected] = useState(["text"]);
   return (
-    <SelectControl
+    <MultipleSelect
       label="Tipos de mensagem"
       selected={selected}
       onChange={setSelected}

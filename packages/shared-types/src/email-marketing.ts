@@ -47,7 +47,7 @@ export type EmailBodyDTO =
   | { format: "HTML"; html: string; text: null }
   | { format: "TEXT"; html: null; text: string };
 
-/** The MillionSend events Pingo's webhook subscribes to. `email.prefetched`
+/** The MillionSend events Kacto's webhook subscribes to. `email.prefetched`
  *  is opt-in at MillionSend: it retracts a click a machine made. */
 export const EMAIL_WEBHOOK_EVENTS = [
   "email.sent",
@@ -66,7 +66,7 @@ export const EMAIL_WEBHOOK_EVENTS = [
 ] as const;
 export type EmailWebhookEvent = (typeof EMAIL_WEBHOOK_EVENTS)[number];
 
-/** What MillionSend also tells and Pingo does not subscribe to (shown on the
+/** What MillionSend also tells and Kacto does not subscribe to (shown on the
  *  connection screen). */
 export const EMAIL_WEBHOOK_UNUSED_EVENTS = [
   "email.scheduled",
@@ -91,7 +91,7 @@ export const EMAIL_WEBHOOK_PROBLEMS = [
 ] as const;
 export type EmailWebhookProblem = (typeof EMAIL_WEBHOOK_PROBLEMS)[number];
 
-/** Pingo's signed webhook at MillionSend, which feeds the metrics. */
+/** Kacto's signed webhook at MillionSend, which feeds the metrics. */
 export interface EmailWebhookStatusDTO {
   /** Where MillionSend posts the events (it carries the connection id, not
    *  the secret); `null` when the API's public URL cannot be reached. */
@@ -126,7 +126,7 @@ export interface EmailConnectionDTO {
   /** The MillionSend domain of `fromEmail`. */
   domain: string;
   domainVerifiedAt: string | null;
-  /** The sends a day Pingo makes: the user's choice, 1 to `planDailyLimit`. */
+  /** The sends a day Kacto makes: the user's choice, 1 to `planDailyLimit`. */
   dailyLimit: number;
   /** The daily quota of the MillionSend plan, read when the key is saved and
    *  at each "Testar conexão". */
@@ -142,7 +142,7 @@ export interface EmailConnectionDTO {
   updatedAt: string;
 }
 
-/** The label of the tracking host Pingo asks for: `links.<domain>`. */
+/** The label of the tracking host Kacto asks for: `links.<domain>`. */
 export const EMAIL_TRACKING_SUBDOMAIN = "links";
 
 /** A DNS record of the sender's domain, as MillionSend checks it
@@ -515,7 +515,7 @@ export interface EmailCampaignDetailDTO extends EmailCampaignDTO {
   missingVariables: EmailMissingVariableDTO[];
 }
 
-/** `GET /email-marketing/quota` 200. Pingo's own count of the UTC day. */
+/** `GET /email-marketing/quota` 200. Kacto's own count of the UTC day. */
 export interface EmailQuotaDTO {
   connected: boolean;
   sentToday: number;

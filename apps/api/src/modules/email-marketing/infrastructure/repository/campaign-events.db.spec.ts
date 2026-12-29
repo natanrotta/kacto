@@ -134,7 +134,7 @@ describe.skipIf(noTestDatabase)("what a campaign tells the account", () => {
     ]);
   });
 
-  it("tells once what Pingo does: a schedule's start, a stop, the end", async () => {
+  it("tells once what Kacto CRM does: a schedule's start, a stop, the end", async () => {
     const { id } = await make({ status: "SCHEDULED", scheduledAt: NOW });
     expect(await sends.startDueInternal(id, NOW)).toBe(accountId);
     expect(await sends.startDueInternal(id, NOW)).toBeNull();

@@ -3,7 +3,7 @@ import type {
   EmailCampaignMetricsDTO,
   EmailFormat,
   EmailRate,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a campaign's recipients went through, beyond their status: each a
  *  count of rows whose date is set (an event sets it once). */

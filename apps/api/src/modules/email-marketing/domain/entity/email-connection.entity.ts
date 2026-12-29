@@ -5,7 +5,7 @@ import {
   type EmailDeliverabilityAlertDTO,
   type EmailWebhookProblem,
   type EmailWebhookStatusDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** MillionSend's last deliverability event, without its date. */
 export type EmailDeliverabilityAlert = Omit<EmailDeliverabilityAlertDTO, "at">;
@@ -22,7 +22,7 @@ export interface EmailConnectionProps {
   domain: string;
   providerDomainId: string;
   domainVerifiedAt: Date | null;
-  /** The sends a day Pingo makes, 1 to `planDailyLimit`. */
+  /** The sends a day Kacto CRM makes, 1 to `planDailyLimit`. */
   dailyLimit: number;
   /** The MillionSend plan's daily quota. */
   planDailyLimit: number;
@@ -30,7 +30,7 @@ export interface EmailConnectionProps {
   pausedReason: string | null;
   /** MillionSend said the day's quota is over: nothing is sent before. */
   quotaResetsAt: Date | null;
-  /** Pingo's webhook at MillionSend (its secret is never here). */
+  /** Kacto CRM's webhook at MillionSend (its secret is never here). */
   webhookId: string | null;
   webhookRegisteredAt: Date | null;
   /** `EmailWebhookProblem`, with `:<MillionSend's name>` when it refused. */

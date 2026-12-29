@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiNoticePreviewDTO } from "@pingo/shared-types";
+import type { AiNoticePreviewDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { PreviewNoticeDTO } from "@modules/ai-actions/application/dto/notice-settings.dto";
 import { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";

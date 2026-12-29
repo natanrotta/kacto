@@ -1,8 +1,8 @@
 /**
- * Self-hosted faces for the Pingo type system — import once at an app's entry:
+ * Self-hosted faces for the Kacto type system — import once at an app's entry:
  *
  * ```ts
- * import "@pingo/theme/fonts";
+ * import "@kacto/theme/fonts";
  * ```
  *
  * - Geist, variable (weight axis), upright only. Its CSS declares every

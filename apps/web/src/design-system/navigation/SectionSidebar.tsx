@@ -5,7 +5,8 @@ import type { IconType } from "@/design-system/foundations/icons";
 
 export interface SectionSidebarItem<T extends string> {
   value: T;
-  icon: IconType;
+  /** A line icon or a URL for a module with its own illustrated mark. */
+  icon: IconType | string;
   label: string;
   /** What is in it, in a few words ("Nome, avatar e senha"). */
   hint: string;
@@ -73,6 +74,7 @@ function SectionSidebarComponent<T extends string>({
     >
       {items.map((item) => {
         const isCurrent = item.value === value;
+        const illustrated = typeof item.icon === "string";
         const button = (
           <chakra.button
             ref={isCurrent ? active : undefined}
@@ -104,17 +106,27 @@ function SectionSidebarComponent<T extends string>({
               align="center"
               justify="center"
               borderRadius="md"
-              borderWidth={isCurrent ? 0 : "1px"}
+              borderWidth={isCurrent || illustrated ? 0 : "1px"}
               borderColor="border.subtle"
-              bg={isCurrent ? "bg.brand.solid" : "bg.surface"}
+              bg={
+                illustrated
+                  ? "transparent"
+                  : isCurrent
+                    ? "bg.brand.solid"
+                    : "bg.surface"
+              }
               color={isCurrent ? "text.onBrand" : "text.secondary"}
-              boxShadow={isCurrent ? "xs" : undefined}
+              boxShadow={isCurrent && !illustrated ? "xs" : undefined}
               transition="background-color 150ms ease, color 150ms ease"
               aria-hidden
             >
-              <Icon boxSize="4">
-                <item.icon />
-              </Icon>
+              {typeof item.icon === "string" ? (
+                <img src={item.icon} alt="" width={20} height={20} />
+              ) : (
+                <Icon boxSize="4">
+                  <item.icon />
+                </Icon>
+              )}
             </Flex>
             <Flex as="span" direction="column" minW={0} lineHeight="1.3">
               <Text

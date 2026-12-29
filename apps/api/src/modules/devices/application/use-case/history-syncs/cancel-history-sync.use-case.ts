@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { HistorySyncDTO } from "@pingo/shared-types";
+import type { HistorySyncDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { HistorySyncTracker } from "@modules/devices/application/service/history-sync-tracker.service";
 import type { IHistorySyncsRepository } from "@modules/devices/domain/repository/history-syncs-repository.interface";

@@ -118,11 +118,11 @@
     },
     "url": "URL do agente",
     "copyUrl": "Copiar a URL do agente",
-    "urlHelp": "Copie a URL do agente e use como endereço do servidor MCP. É por ela que o {{brandName}} sabe quem está agindo.",
+    "urlHelp": "Copie a URL do agente e use como endereço do servidor MCP. É por ela que o Kacto CRM sabe quem está agindo.",
     "urlAfterSave": "A URL do agente aparece aqui depois de salvar.",
     "webhook": "Webhook do agente",
     "receiverSecret": "Segredo do receptor (opcional)",
-    "receiverSecretHelp": "Cole o segredo da rotina ou do receptor Standard Webhooks. Em branco, o Pingo mantém o segredo atual ou gera e mostra um novo uma única vez se a URL mudar.",
+    "receiverSecretHelp": "Cole o segredo da rotina ou do receptor Standard Webhooks. Em branco, o Kacto CRM mantém o segredo atual ou gera e mostra um novo uma única vez se a URL mudar.",
     "receiverSecretInvalid": "Informe um segredo whsec_ válido.",
     "webhookHelp": "Opcional. O webhook recebe os eventos selecionados em “O que ele ouve”. Consulte data.eventTypes para identificar os tipos. Sem URL, o agente busca os trabalhos pelo MCP. Ao trocar a URL, as entregas pendentes seguem para o novo destino com as tentativas já usadas.",
     "active": "Agente ligado",
@@ -215,8 +215,8 @@
       "agentOff": "O agente está desligado: nada entra na fila até ele voltar.",
       "reasons": {
         "manual": "O que acontecer agora não chega ao agente, nem depois.",
-        "failures": "Pausada pelo {{brandName}}: muitas entregas seguidas falharam. Corrija o webhook e retome.",
-        "gone": "Pausada pelo {{brandName}}: o webhook respondeu que não existe mais (HTTP 410). Troque a URL e retome."
+        "failures": "Pausada pelo Kacto CRM: muitas entregas seguidas falharam. Corrija o webhook e retome.",
+        "gone": "Pausada pelo Kacto CRM: o webhook respondeu que não existe mais (HTTP 410). Troque a URL e retome."
       },
       "pauseConfirm": {
         "title": "Pausar a fila?",
@@ -264,7 +264,7 @@
       },
       "stops": {
         "expired": "o prazo de entrega expirou",
-        "loop": "Muitas entregas sobre o mesmo assunto em uma hora: o {{brandName}} segurou para evitar um ciclo entre agentes, ou com um robô do outro lado",
+        "loop": "Muitas entregas sobre o mesmo assunto em uma hora: o Kacto CRM segurou para evitar um ciclo entre agentes, ou com um robô do outro lado",
         "paused": "a fila estava pausada",
         "agent_off": "o agente foi desligado",
         "module_off": "o módulo de IA ou o MCP foi desligado",
@@ -452,7 +452,7 @@
     },
     "webhooks": {
       "label": "Alterar webhooks",
-      "description": "URLs que recebem os eventos do {{brandName}}."
+      "description": "URLs que recebem os eventos do Kacto CRM."
     },
     "apply_model": {
       "label": "Aplicar modelo do marketplace",
@@ -605,8 +605,8 @@
     "decisionReason": "Ajuste pedido",
     "unconfirmed": {
       "title": "Esta ação parou no meio",
-      "description": "O {{brandName}} não sabe se ela chegou a acontecer. Confira antes de responder: tentar de novo pode repetir o que já foi feito.",
-      "adminOnly": "O {{brandName}} não sabe se ela chegou a acontecer. Um administrador precisa conferir e responder."
+      "description": "O Kacto CRM não sabe se ela chegou a acontecer. Confira antes de responder: tentar de novo pode repetir o que já foi feito.",
+      "adminOnly": "O Kacto CRM não sabe se ela chegou a acontecer. Um administrador precisa conferir e responder."
     }
   },
   "timeline": {

@@ -4,7 +4,7 @@ import {
   STORED_MESSAGE_TYPES,
   DEVICE_TYPES,
   type AccountEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { z } from "zod";
 import type { AccountEventRecord } from "./event-message";
 

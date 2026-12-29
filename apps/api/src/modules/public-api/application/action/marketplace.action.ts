@@ -7,7 +7,7 @@ import {
   type MarketplaceKind,
   type MarketplacePartDTO,
   renderEmailSubject,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { customTemplateLimit } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 import { ApplyMarketplaceModelDTOSchema } from "@modules/marketplace/application/dto/marketplace.dto";
 import { usableModel } from "@modules/marketplace/application/service/usable-model";

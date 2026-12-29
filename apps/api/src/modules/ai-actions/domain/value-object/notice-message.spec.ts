@@ -35,7 +35,7 @@ describe("noticeBodyProblems", () => {
     ).toEqual([{ issue: "unknown_variable", variables: ["telefone"] }]);
   });
 
-  it("refuses the agent's reason before Pingo's context", () => {
+  it("refuses the agent's reason before Kacto CRM's context", () => {
     expect(noticeBodyProblems("{motivo}\n{contexto}\n{sim} {nao}")).toEqual([
       { issue: "reason_before_context", variables: ["motivo"] },
     ]);

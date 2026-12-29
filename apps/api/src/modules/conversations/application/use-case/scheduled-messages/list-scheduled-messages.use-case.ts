@@ -6,7 +6,7 @@ import {
   encodeCursor,
 } from "@shared/util/page-cursor";
 import type { PageQuery } from "@shared/util/created-page";
-import { PAGE_SIZE, type ScheduledMessagesPage } from "@pingo/shared-types";
+import { PAGE_SIZE, type ScheduledMessagesPage } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { failureTextIn } from "@modules/conversations/application/service/scheduled-message-errors";
 import type { IScheduledMessagesRepository } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { SetAssigneeRequestDTO } from "@pingo/shared-types";
+import type { SetAssigneeRequestDTO } from "@kacto/shared-types";
 import {
   chatJidField,
   LegacyChatMessagesSchema,

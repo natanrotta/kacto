@@ -3,7 +3,7 @@ import {
   type AccountEventKind,
   accountEventKind,
   type AccountEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** The events by what they are about, in the order of the catalogue. */
 export const groupEvents = <Type extends AccountEventType>(

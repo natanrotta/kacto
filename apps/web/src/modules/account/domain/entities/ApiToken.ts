@@ -1,14 +1,14 @@
 /**
  * API-token vocabulary for the web module. The wire contract is declared once
- * in `@pingo/shared-types`; these aliases only give it the module's names.
+ * in `@kacto/shared-types`; these aliases only give it the module's names.
  */
 import type {
   ApiTokenDTO,
   CreateApiTokenRequestDTO,
   CreateApiTokenResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { ApiTokenAgentAccess } from "@pingo/shared-types";
+export type { ApiTokenAgentAccess } from "@kacto/shared-types";
 
 export type ApiToken = ApiTokenDTO;
 export type CreateApiTokenInput = CreateApiTokenRequestDTO;

@@ -17,7 +17,7 @@ apps/web/src/
   main.tsx         boots the app (fonts, i18n, error reporter, stale-chunk listener, text size), nothing else
   app/             what joins modules: App, provider tree, router and guards, theme composition
   components/ui/   the vendored Chakra v3 snippets, not product code
-  modules/         what Pingo does: one module per area, all at the same level
+  modules/         what Kacto does: one module per area, all at the same level
   core/            the chassis: http, query, di (composition root), error type
   shared/          what everyone uses: the design system, the app shell, generic hooks, i18n, helpers
   test/            render helper, API factories (`factories.ts`) and Vitest setup
@@ -44,7 +44,7 @@ The folders of each area (add one only when none of these fits):
 render in the styleguide page (§ 2.4). `shared/components/chat` is the message bubble of every kind
 (`ChatBubble` and its parts, `resolveBubbleKind`, and the actions beside it: `MessageActionBar`,
 `ReactionPicker`, `ReplyChip`), drawn from the `ChatMessageDTO` of
-`@pingo/shared-types`: the inbox, the sandbox and the template preview all show it, so it is shared
+`@kacto/shared-types`: the inbox, the sandbox and the template preview all show it, so it is shared
 from the start. It imports no module: what only a module knows (a file's URL, the text of an error
 reason, a retry) comes in as a prop. `app/layout` owns navigation, the session menu, the shell and its loading state.
 Keep the reusable `ShellFrame` in `shared/components/layout`. Pass language changes to
@@ -73,14 +73,14 @@ core/di/repositories      the registry: the only way to reach a repository
         │
 infrastructure/repositories   HTTP, implements the domain contract
         │
-domain/entities           types: aliases of the DTOs in @pingo/shared-types
+domain/entities           types: aliases of the DTOs in @kacto/shared-types
 domain/repositories       the repository contract
 ```
 
 Value imports only point down (an `import type` is erased and may go either way):
 
 - **`domain` is pure**: no React, no Chakra, no Axios, no other layer. It may use
-  `@pingo/shared-types`, Zod, and pure helpers of `shared` (`auth/domain/schemas.ts` reads
+  `@kacto/shared-types`, Zod, and pure helpers of `shared` (`auth/domain/schemas.ts` reads
   `shared/i18n` and `shared/utils`).
 - **`infrastructure`** sees `domain` (types only), `core/http`, `core/errors`, `shared/constants`
   and `shared/utils`.
@@ -97,7 +97,7 @@ above 100 rows when `virtualize` is enabled. Use stable resource IDs for selecti
 
 ProtectedRoute supplies the effective seat. Gate requests and actions separately. For example,
 `useTagOptions` allows selection on a contact while `useFeature("TAGS")` controls management.
-The API checks each operation independently. Use `@pingo/theme/motion` for curves and durations
+The API checks each operation independently. Use `@kacto/theme/motion` for curves and durations
 and honor reduced motion. Cover loading, empty, failure, retry and keyboard interaction in the
 component spec. Keep all feature names in the three settings locales.
 
@@ -149,7 +149,7 @@ quick login of the sign-in page. Three rules keep it out of production:
   off switch the e2e server uses).
 - It has its own composition point, `modules/development/di.ts`, and its own query keys: nothing of
   it goes into `core/di` or `core/query/queryKeys.ts`, because those ship.
-- The Vite plugin `pingo:dev-only-modules-excluded` fails a production build that bundles any of its
+- The Vite plugin `kacto:dev-only-modules-excluded` fails a production build that bundles any of its
   files. CI runs that build on every PR.
 
 ## 3. How modules meet

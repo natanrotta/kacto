@@ -7,7 +7,7 @@ import {
   channelsFor,
   isFeatureActive,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import type { IRecordCustomFieldsRepository } from "@modules/custom-fields/domain/repository/record-custom-fields-repository.interface";
 import { recordCustomFieldsDTO } from "@modules/custom-fields/application/service/record-fields";

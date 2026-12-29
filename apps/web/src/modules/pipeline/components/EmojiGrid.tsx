@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { Button, chakra, Grid, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { PIPELINE_EMOJIS } from "@pingo/shared-types";
+import { PIPELINE_EMOJIS } from "@kacto/shared-types";
 
 import { FiSmile } from "@/design-system/foundations/icons";
 import { EmojiPickerDialog } from "@/design-system/media/EmojiPickerDialog";

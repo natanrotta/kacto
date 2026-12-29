@@ -1,5 +1,5 @@
 # infra/app/docker-compose.prod.yml — API + conector do WhatsApp
-# (em /opt/pingo/app/infra/app)
+# (em /opt/kacto/app/infra/app)
 #
 # Roda as imagens locais geradas pelo `yarn make-tag`. Quem faz o cutover é o
 # `yarn deploy` / `yarn rollback`, por SSH, e ele também envia ESTE arquivo, como
@@ -7,7 +7,7 @@
 #
 # A API publica 3333 (API_PORT) SÓ em 127.0.0.1: quem expõe na internet é o Caddy
 # (docker-compose.caddy.yml), atrás do Cloudflare. O banco e os Redis estão na
-# mesma rede Docker `pingo` (infra/data) e são acessados pelo nome.
+# mesma rede Docker `kacto` (infra/data) e são acessados pelo nome.
 #
 # Pré-requisito: `make host-setup`, que cria a rede, o banco e os envs reais
 # ../.env.prod e ../.env.connector (modelos ao lado deles).
@@ -25,16 +25,16 @@
 # Conector: UMA réplica, sempre. Ele é o dono das conexões do WhatsApp e guarda
 # um advisory lock no Postgres: uma segunda cópia se recusa a subir.
 
-name: pingo-app
+name: kacto-app
 
 services:
   api:
-    # pingo-api:vX.Y-<sha>, SEM default: um `up -d` solto com uma
+    # kacto-api:vX.Y-<sha>, SEM default: um `up -d` solto com uma
     # :latest antiga rodaria outra história de migrations. O deploy exporta a
     # variável e, depois do cutover, grava a versão no .env ao lado.
     image: ${API_IMAGE:?set API_IMAGE to your published API image}
     pull_policy: never
-    container_name: pingo-api
+    container_name: kacto-api
     restart: unless-stopped
     env_file:
       - ../.env.prod
@@ -58,12 +58,12 @@ services:
         max-file: "3"
 
   connector:
-    # pingo-connector:vX.Y-<sha>, exportado só quando o conector vai ser
+    # kacto-connector:vX.Y-<sha>, exportado só quando o conector vai ser
     # trocado; depois, o .env ao lado guarda a versão que está no ar. O padrão
     # existe para os comandos da API funcionarem antes disso: nunca é baixado.
-    image: ${CONNECTOR_IMAGE:-pingo-connector:not-set}
+    image: ${CONNECTOR_IMAGE:-kacto-connector:not-set}
     pull_policy: never
-    container_name: pingo-connector
+    container_name: kacto-connector
     restart: unless-stopped
     env_file:
       - ../.env.connector
@@ -97,5 +97,5 @@ services:
 
 networks:
   default:
-    name: pingo
+    name: kacto
     external: true

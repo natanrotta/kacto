@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { Grid } from "@chakra-ui/react";
-import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
 

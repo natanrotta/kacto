@@ -3,7 +3,7 @@ import type {
   OperationConfig,
   AccountEventType,
   AgentEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { reserve, type Reservation } from "@core/database/reserve-operation";
 import { gatherAgentWork } from "@core/database/gather-agent-work";
 import type { Prisma } from "@generated/prisma/client";

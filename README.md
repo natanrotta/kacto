@@ -1,6 +1,8 @@
-# Pingo
+# Kacto CRM
 
-> A multi-tenant **WhatsApp gateway for AI agents and integrations**: accounts connect their WhatsApp numbers (devices) and use them through a dashboard, **MCP** or a REST API with scoped tokens, and receive events on HMAC-signed webhooks. Pingo is the channel: it does not host agents. TypeScript monorepo — Turborepo, Prisma, Docker, and a full Claude Code agent/skill setup.
+> Kacto CRM brings together WhatsApp and Instagram conversations, contacts and sales pipelines. Each account has its own team, devices and permissions. Integrations can use the REST API, MCP and signed webhooks. The dashboard uses a single Kacto CRM identity with light and dark modes.
+
+Local services use the `kacto` Compose project. For a local installation from before the rename, run `yarn services:migrate` once with only the original PostgreSQL and Redis containers running. It briefly stops them, copies and verifies both volumes, then starts the renamed services on the same ports. The original volumes remain available for rollback. Use `KACTO_LOCAL_PROJECT` to select a different stack explicitly. See [deployment notes](DEPLOY.md#kacto-crm) before upgrading an existing host.
 
 ---
 
@@ -11,8 +13,8 @@
 | **API** | `apps/api` | Node.js · Express 4 · Prisma 7 (Postgres 15) · Redis · MCP · tsyringe DI · Zod · Vitest | `4444` |
 | **Connector** | `apps/connector` | Go · whatsmeow · pgx — owns the WhatsApp sessions and the sending | `4455` |
 | **Web** | `apps/web` | React 19 · Vite 5 · Chakra UI 3 · TanStack Query 5 · react-i18next · Vitest + Playwright | `4000` |
-| **Theme** | `packages/theme` | `@pingo/theme` — the design system (Chakra v3 tokens, semantic tokens, text styles, recipes), consumed as source | — |
-| **Shared types** | `packages/shared-types` | `@pingo/shared-types` — the wire contract (DTOs, status unions, `ErrorCodes`, envelope) shared by API + web | — |
+| **Theme** | `packages/theme` | `@kacto/theme` — the design system (Chakra v3 tokens, semantic tokens, text styles, recipes), consumed as source | — |
+| **Shared types** | `packages/shared-types` | `@kacto/shared-types` — the wire contract (DTOs, status unions, `ErrorCodes`, envelope) shared by API + web | — |
 
 All but the connector are yarn/Turborepo workspaces.
 
@@ -51,8 +53,8 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 |---|---|
 | `yarn dev` | Postgres + Redis + migrations + test user + API and connector (detached) + web. The API and the web have hot reload |
 | `yarn backend:up` | Postgres + Redis + API in the **foreground** (you see the API logs) |
-| `yarn backend:up-d` | Same, **detached** (logs → `/tmp/pingo-api.log`) |
-| `yarn connector:up` / `yarn connector:up-d` | Build and run the connector with the settings of `apps/api/.env` (detached: logs → `/tmp/pingo-connector.log`). Run it again after a Go change |
+| `yarn backend:up-d` | Same, **detached** (logs → `/tmp/kacto-api.log`) |
+| `yarn connector:up` / `yarn connector:up-d` | Build and run the connector with the settings of `apps/api/.env` (detached: logs → `/tmp/kacto-connector.log`). Run it again after a Go change |
 | `yarn connector:down` | Stop the connector, letting it close its sessions |
 | `yarn backend:down` | Stop the API + connector + web dev servers and the Docker services |
 | `yarn web:up` | Web dev server on `:4000` |
@@ -60,7 +62,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 | `yarn docker:reset` | Stop the services **and drop their volumes** (fresh database) |
 | `yarn drop:all` | Stop and remove **every** Docker container on the machine (network-error escape hatch) |
 
-> The API runs against the **built** `packages/shared-types/dist`; the web reads the package source directly. The root scripts above rebuild it for you — if you start the API any other way (e.g. `yarn workspace @pingo/api dev`), run `yarn shared:build` after editing the package.
+> The API runs against the **built** `packages/shared-types/dist`; the web reads the package source directly. The root scripts above rebuild it for you — if you start the API any other way (e.g. `yarn workspace @kacto/api dev`), run `yarn shared:build` after editing the package.
 
 ### Database (Prisma)
 
@@ -84,7 +86,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 | `yarn build:web` | Web production build + `dist/version.json` |
 | `yarn type-check` · `yarn lint` · `yarn test` | Local checks |
 | `cd apps/connector && go test ./...` | The connector's unit tests ([the database ones](./apps/connector/README.md#tests) need one more variable) |
-| `yarn workspace @pingo/web test:e2e` | Playwright against an ephemeral stack |
+| `yarn workspace @kacto/web test:e2e` | Playwright against an ephemeral stack |
 | `yarn format` | Prettier write |
 
 ### Deploy / ops

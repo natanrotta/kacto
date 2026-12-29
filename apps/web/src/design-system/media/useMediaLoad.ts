@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { MediaStatus } from "@pingo/shared-types";
+import type { MediaStatus } from "@kacto/shared-types";
 
 /**
  * How the file of a message is doing on screen:
  * - `ready`: it can be drawn (it may still be loading);
- * - `preparing`: it did not load while Pingo was still copying it; the copy
+ * - `preparing`: it did not load while Kacto CRM was still copying it; the copy
  *   ends with a `media.updated`, whose new status tries it again (the reader
  *   can try before, in case that news never comes);
  * - `failed`: it did not load; the reader can try again;

@@ -120,7 +120,7 @@ export interface UpdateInstagramCredentialsRequestDTO {
 
 /** `GET /instagram/setup`: what to paste in Meta's console. */
 export interface InstagramSetupDTO {
-  /** This Pingo has no Instagram. */
+  /** This Kacto has no Instagram. */
   enabled: boolean;
   callbackUrl: string;
   verifyToken: string;

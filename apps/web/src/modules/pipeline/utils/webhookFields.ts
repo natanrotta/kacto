@@ -1,7 +1,7 @@
 import {
   PIPELINE_WEBHOOK_LIMITS,
   type PipelineWebhookField,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CustomField,
   CustomFieldTemplate,

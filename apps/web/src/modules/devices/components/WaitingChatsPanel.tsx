@@ -11,7 +11,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import { WAITING_LIMITS, type WaitingSettings } from "@pingo/shared-types";
+import { WAITING_LIMITS, type WaitingSettings } from "@kacto/shared-types";
 import { Trans } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
 import { NumberField } from "@/design-system/forms/NumberField";

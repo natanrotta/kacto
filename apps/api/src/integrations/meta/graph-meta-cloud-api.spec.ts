@@ -204,7 +204,7 @@ describe("GraphMetaCloudApi", () => {
           type: "list",
           header: { type: "text", text: "Agenda" },
           body: { text: "Qual serviço?" },
-          footer: { text: "Pingo" },
+          footer: { text: "Kacto CRM" },
           action: {
             button: "Ver serviços",
             sections: [
@@ -237,7 +237,7 @@ describe("GraphMetaCloudApi", () => {
             type: "list",
             header: { type: "text", text: "Agenda" },
             body: { text: "Qual serviço?" },
-            footer: { text: "Pingo" },
+            footer: { text: "Kacto CRM" },
             action: {
               button: "Ver serviços",
               sections: [

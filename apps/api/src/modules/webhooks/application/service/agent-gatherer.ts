@@ -1,5 +1,5 @@
 import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";
-import { ROUTING_EVENTS } from "@pingo/shared-types";
+import { ROUTING_EVENTS } from "@kacto/shared-types";
 import {
   decideOperation,
   recipients,
@@ -13,7 +13,7 @@ import {
   isMessageEvent,
   isScheduledMessageEvent,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";

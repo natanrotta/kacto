@@ -3,7 +3,7 @@ import {
   type AccountSeatDTO,
   canUseMarketplaceKind,
   MARKETPLACE_KINDS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   FiHome,
   FiSettings,

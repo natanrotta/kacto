@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { expect, it } from "vitest";
 import { scopedHash, setQueryScope } from "./sessionScope";
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 
 it("scopes identical filters to account, user and permissions, ignoring feature order", () => {
   const client = new QueryClient({

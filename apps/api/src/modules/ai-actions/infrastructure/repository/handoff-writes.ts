@@ -1,4 +1,4 @@
-import type { AiActionVia, AiActionKindOrHandoff } from "@pingo/shared-types";
+import type { AiActionVia, AiActionKindOrHandoff } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import {
   appendAccountEvents,

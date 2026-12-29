@@ -17,7 +17,7 @@ const BUTTON_TRANSITION = [
   `transform 200ms ${SPRING}`,
 ].join(", ");
 
-// The keyboard focus of every control: a 2px blue outline, 2px away.
+// The keyboard focus of every control: a 2px accent outline, 2px away.
 const focusRing = {
   outlineWidth: "2px",
   outlineStyle: "solid",
@@ -43,9 +43,6 @@ export const buttonRecipe = defineRecipe({
   },
   variants: {
     variant: {
-      // Primary (`.btn-dark`, electric blue): a vertical blue gradient, a light
-      // top edge, a blue rim and glow. Under the pointer it brightens and a
-      // streak of light crosses it once.
       solid: {
         position: "relative",
         overflow: "hidden",
@@ -254,7 +251,7 @@ export const fieldBase = {
   transitionDuration: "150ms, 200ms, 150ms",
   transitionTimingFunction: EASE,
   _hover: { borderColor: "border.strong" },
-  // Focus turns the edge blue and opens a soft 4px blue halo (`--focus`).
+  // Focus turns the edge green and opens a soft 4px halo (`--focus`).
   _focusVisible: {
     borderColor: "border.focus",
     bg: "bg.surface",
@@ -293,7 +290,14 @@ const fieldOutlineVariant = { ...fieldBase, focusVisibleRing: "none" } as const;
 export const FIELD_HEIGHT = { base: "40px", md: "32px" } as const;
 
 export const inputRecipe = defineRecipe({
-  base: { ...fieldBase, h: FIELD_HEIGHT, minH: FIELD_HEIGHT, maxH: FIELD_HEIGHT, flexShrink: 0, px: "2.5" },
+  base: {
+    ...fieldBase,
+    h: FIELD_HEIGHT,
+    minH: FIELD_HEIGHT,
+    maxH: FIELD_HEIGHT,
+    flexShrink: 0,
+    px: "2.5",
+  },
   variants: { variant: { outline: fieldOutlineVariant } },
   defaultVariants: { variant: "outline" },
 });

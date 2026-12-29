@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";
 import { TemplateImportService } from "@modules/whatsapp-official/application/service/template-import.service";

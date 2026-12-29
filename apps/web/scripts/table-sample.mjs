@@ -15,7 +15,7 @@ const chrome =
     : "chromium");
 const fields = process.argv.includes("--fields");
 const root = fileURLToPath(new URL("../", import.meta.url));
-const folder = await mkdtemp(join(tmpdir(), "pingo-table-"));
+const folder = await mkdtemp(join(tmpdir(), "kacto-table-"));
 try {
   const built = await build({
     root,
@@ -23,7 +23,7 @@ try {
     logLevel: "error",
     resolve: {
       alias: {
-        "@pingo/shared-types": join(
+        "@kacto/shared-types": join(
           root,
           "../../packages/shared-types/src/index.ts",
         ),

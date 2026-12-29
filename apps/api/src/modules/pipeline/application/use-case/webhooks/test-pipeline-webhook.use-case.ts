@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineWebhookTestResultDTO } from "@pingo/shared-types";
+import type { PipelineWebhookTestResultDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Contact } from "@modules/contacts/domain/entity/contact.entity";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";

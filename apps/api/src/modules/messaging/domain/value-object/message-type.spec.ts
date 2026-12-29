@@ -1,4 +1,4 @@
-import { MESSAGE_SOURCES, type MessageSource } from "@pingo/shared-types";
+import { MESSAGE_SOURCES, type MessageSource } from "@kacto/shared-types";
 import { message_source } from "@generated/prisma/enums";
 
 describe("send enums wire contract", () => {

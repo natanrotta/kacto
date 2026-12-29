@@ -1,4 +1,4 @@
-import type { DeviceType, MediaStatus } from "@pingo/shared-types";
+import type { DeviceType, MediaStatus } from "@kacto/shared-types";
 import type { AvatarTarget } from "@modules/conversations/domain/provider/channel.interface";
 
 /** The file of a message: columns of the message itself, so its id is the
@@ -81,7 +81,7 @@ export interface IMessageMediaRepository {
     status: "UNAVAILABLE" | "NOT_STORED" | "FAILED",
   ): Promise<void>;
   /**
-   * The messages that were deleted (for everybody, or only in Pingo) lose
+   * The messages that were deleted (for everybody, or only in Kacto CRM) lose
    * their files: the rows are cleared, and the keys that no other message has
    * are returned, for the caller to delete from the storage. A deleted one
    * whose file was still pending is settled too.

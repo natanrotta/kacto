@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AgentSavedResponseDTO } from "@pingo/shared-types";
+import type { AgentSavedResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdateAgentDTO } from "@modules/ai-actions/application/dto/agent.dto";
 import { AgentStatsService } from "@modules/ai-actions/application/service/agent-stats.service";

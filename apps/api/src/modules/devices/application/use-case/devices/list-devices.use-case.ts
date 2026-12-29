@@ -3,7 +3,7 @@ import { cursorScope } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
-import type { DeviceResponseDTO, DeviceType } from "@pingo/shared-types";
+import type { DeviceResponseDTO, DeviceType } from "@kacto/shared-types";
 
 /** Lists every registered device (public projection — no webhookSecret). */
 @injectable()

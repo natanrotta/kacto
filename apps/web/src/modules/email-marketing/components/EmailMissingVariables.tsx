@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { EmailMissingVariableDTO } from "@pingo/shared-types";
+import type { EmailMissingVariableDTO } from "@kacto/shared-types";
 import { variableKey } from "@/modules/email-marketing/utils/emailVariables";
 
 interface EmailMissingVariablesProps {

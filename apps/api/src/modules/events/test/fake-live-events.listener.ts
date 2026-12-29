@@ -1,4 +1,4 @@
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import type {
   ILiveEventsListener,
   LiveStream,

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { personChat } from "@core/database/chat-contact";
-import type { StoredContent, StoredMessageSource } from "@pingo/shared-types";
+import type { StoredContent, StoredMessageSource } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import { parseJson } from "@shared/util/parse-json";
 import type { InstagramTarget } from "@modules/instagram/domain/repository/instagram-accounts-repository.interface";

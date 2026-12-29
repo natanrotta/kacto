@@ -21,9 +21,9 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/policy"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/policy"
+	"kacto/connector/internal/wa"
 )
 
 // Errors the HTTP API maps to a status.

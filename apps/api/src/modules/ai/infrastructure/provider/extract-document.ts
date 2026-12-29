@@ -1,6 +1,6 @@
 // Runs in a short-lived process with a heap limit, no application secrets and
 // no inherited logging. Broken documents must not hang the API event loop.
-import type { KnowledgeFormat } from "@pingo/shared-types";
+import type { KnowledgeFormat } from "@kacto/shared-types";
 
 async function readPdf(bytes: Buffer) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");

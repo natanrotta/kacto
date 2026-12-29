@@ -8,7 +8,7 @@ type Purpose = "password" | "recovery" | "invitation";
 export function budgetDigest(purpose: Purpose, identity: string) {
   return createHmac("sha256", env.JWT_SECRET)
     .update(
-      "pingo:request-budget:" + purpose + ":" + identity.trim().toLowerCase(),
+      "kacto:request-budget:" + purpose + ":" + identity.trim().toLowerCase(),
     )
     .digest("hex");
 }

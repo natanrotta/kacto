@@ -20,7 +20,7 @@ enum user_status {
   PENDING
 }
 
-// ── WhatsApp Gateway (pingo) enums ──────────────────────────────────────────
+// ── WhatsApp Gateway (kacto) enums ──────────────────────────────────────────
 
 /// What a device is: `WHATSAPP` is the unofficial WhatsApp (a session of the
 /// connector), `WHATSAPP_OFFICIAL` is Meta's Cloud API, and `INSTAGRAM` is a
@@ -69,7 +69,7 @@ enum message_direction {
   OUTBOUND
 }
 
-/// `system` is a notice of the provider. `unsupported` is something Pingo cannot
+/// `system` is a notice of the provider. `unsupported` is something Kacto CRM cannot
 /// represent. `comment`, `mention` and `share` are of Instagram only.
 enum message_content_type {
   text
@@ -88,7 +88,7 @@ enum message_content_type {
   comment
   mention
   share
-  /// A "delete for everyone" that Pingo sends (QR code): like a sent
+  /// A "delete for everyone" that Kacto CRM sends (QR code): like a sent
   /// `reaction`, a row that only carries its send, never shown as a message.
   revoke
 }
@@ -107,7 +107,7 @@ enum media_status {
 }
 
 /// Who a deleted message was deleted for: by its author for everybody, or only
-/// in Pingo (`ME`), which also removes its content and its file.
+/// in Kacto CRM (`ME`), which also removes its content and its file.
 enum message_deleted_scope {
   EVERYONE
   ME
@@ -123,7 +123,7 @@ enum message_source {
   phone
 }
 
-/// `PENDING_WEBHOOK` can already send, but Meta has not called Pingo yet.
+/// `PENDING_WEBHOOK` can already send, but Meta has not called Kacto CRM yet.
 /// `CREDENTIALS_INVALID` needs a new token; `BLOCKED` is solved at Meta.
 enum official_device_status {
   PENDING_WEBHOOK
@@ -141,16 +141,8 @@ enum webhook_delivery_status {
 }
 
 // ============================================================
-// ACCOUNT (tenancy root — pingo)
+// ACCOUNT (tenancy root — kacto)
 // ============================================================
-
-model account_branding {
-  account_id   String  @id
-  account      account @relation(fields: [account_id], references: [id], onDelete: Cascade)
-  display_name String?
-  theme        String  @default("default")
-  logo         String?
-}
 
 /// The tenant boundary. One account owns N users, N devices and its API
 /// tokens; every owned table scopes by `account_id` (BASELINE R1). MVP: signup
@@ -158,7 +150,6 @@ model account_branding {
 /// users per account — team management is a future evolution.
 model account {
   manual_syncs manual_history_sync[]
-  branding        account_branding?
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
   bulk_operations bulk_operation[]
@@ -218,7 +209,7 @@ model account {
 }
 
 // ============================================================
-// API TOKEN (public API credential — pingo)
+// API TOKEN (public API credential — kacto)
 // ============================================================
 
 /// A long-lived credential for `/api/v1` and `/api/mcp`, distinct from the
@@ -263,7 +254,7 @@ enum agent_source {
   DASHBOARD
 }
 
-/// An external agent that works in the account through MCP. Pingo only keeps
+/// An external agent that works in the account through MCP. Kacto CRM only keeps
 /// who it is: `key` goes in the URL of its connection (`/api/mcp/a/<key>`) and
 /// is unique among the live agents of the account (the partial unique index
 /// `agent_key_live`, not modeled). A deleted agent stays as a row, so the
@@ -548,7 +539,7 @@ model device_whatsapp {
 }
 
 /// Where one kind of event is delivered. `hook` is a key of `DeviceWebhooks`
-/// (@pingo/shared-types). Without a URL it is off, but it keeps its secret.
+/// (@kacto/shared-types). Without a URL it is off, but it keeps its secret.
 model device_webhook {
   device_id        String
   hook             String
@@ -735,7 +726,7 @@ model chat {
 /// `content` and `raw` are text, not `jsonb`: that refuses `\u0000`, which a
 /// stranger can send, and the connector would skip the whole message.
 ///
-/// It is also the send queue of every channel: a message that Pingo sends
+/// It is also the send queue of every channel: a message that Kacto CRM sends
 /// exists from the moment it is accepted (PENDING), so the chat also shows the
 /// ones that wait and the ones that failed, and the id a send answers with is
 /// the id of this row. The connector claims the rows of the QR code devices
@@ -748,7 +739,7 @@ model chat {
 /// message of the chat: `content` is `{"reaction":{"emoji":…}}` (empty: it was
 /// removed) and `target_wa_message_id` names its message. What a message shows
 /// is the newest row of each person (ours, the member of a group by
-/// `sender_jid`, or the person of the chat); one that Pingo sends counts once
+/// `sender_jid`, or the person of the chat); one that Kacto CRM sends counts once
 /// the channel took it. A `revoke` row only carries the send of a delete for
 /// everyone. Neither is listed, counted or the preview of its chat
 /// (`core/database/reaction-carrier`).
@@ -890,7 +881,7 @@ enum scheduled_message_status {
   CANCELED
 }
 
-/// A text a user wrote for a chat, held by Pingo and sent at `scheduled_at`
+/// A text a user wrote for a chat, held by Kacto CRM and sent at `scheduled_at`
 /// by the `scheduled-message-send` job, through the dashboard's own send and
 /// as the user who scheduled it. SENT names the message it became
 /// (`message_id`, no FK: the message is the chat's); FAILED keeps the
@@ -1653,7 +1644,7 @@ model millionsend_connector_auth {
   domain                   String
   provider_domain_id       String
   domain_verified_at       DateTime?
-  /// The sends a day Pingo makes: the user's choice, 1 to `plan_daily_limit`
+  /// The sends a day Kacto CRM makes: the user's choice, 1 to `plan_daily_limit`
   /// (the plan's on connect; lowered with the plan, never raised).
   daily_limit              Int                     @default(100)
   /// The daily quota of the MillionSend plan, read on connect, on a key
@@ -1669,7 +1660,7 @@ model millionsend_connector_auth {
   /// `send_lease_until` (a dead process's lease simply runs out).
   send_lease_id            String?
   send_lease_until         DateTime?
-  /// Pingo's webhook at MillionSend; its signing secret sealed with
+  /// Kacto CRM's webhook at MillionSend; its signing secret sealed with
   /// MESSAGE_ENCRYPTION_KEY for this account only. Never returned.
   webhook_id               String?
   webhook_secret_encrypted String?
@@ -2146,7 +2137,7 @@ model crm_event {
 /// of a contact. The payload (`AccountEventPayloads`) carries the names of the
 /// moment, never who the contact is. The ids of what it is about have no
 /// foreign key: the last event of a deal is its removal. At most one author
-/// (`account_event_actor_chk`, hand-written); none is Pingo or the contact.
+/// (`account_event_actor_chk`, hand-written); none is Kacto CRM or the contact.
 /// `account_event_stage_moved_idx` (hand-written, partial): the stage moves of
 /// an account by date, for the pipeline report.
 model account_event {

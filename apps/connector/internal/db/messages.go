@@ -63,7 +63,7 @@ type messageReceived struct {
 
 type messageSent struct {
 	messageReceived
-	// Origin is "pingo", or "phone" for what the owner typed on another device.
+	// Origin is "kacto", or "phone" for what the owner typed on another device.
 	Origin   string `json:"origin"`
 	OutboxID string `json:"outboxId,omitempty"`
 }
@@ -74,7 +74,7 @@ type messageSent struct {
 //
 // What the person sends to a deleted chat or contact is dropped, before
 // anything of it is stored (inboundDropped), and so is what the owner typed on
-// the phone into such a chat: deleting is final. A send of Pingo's that was
+// the phone into such a chat: deleting is final. A send of Kacto CRM's that was
 // queued before the chat was deleted is still completed by CompleteSend.
 func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error {
 	if !isConversation(m.Chat.JID) {
@@ -183,7 +183,7 @@ func lockPerson(ctx context.Context, tx pgx.Tx, deviceID string, chat Chat) erro
 	return err
 }
 
-// isConversation reports whether a JID is of a chat Pingo keeps: a person (a
+// isConversation reports whether a JID is of a chat Kacto CRM keeps: a person (a
 // LID or a phone JID) or a group. Status updates, broadcast lists, newsletters
 // and bots are not: a person chat needs its contact by the commit
 // (chat_person_contact), and those have none. The session filters them first
@@ -223,7 +223,7 @@ func ownExists(ctx context.Context, tx pgx.Tx, deviceID, waID string) (bool, err
 }
 
 // insertMessage returns false for a message that is already stored. One of
-// ours was typed on the phone, or comes from the history (a send of Pingo's
+// ours was typed on the phone, or comes from the history (a send of Kacto CRM's
 // has its row since it was accepted: fillOwn): WhatsApp has it, so it is at
 // least SERVER_ACK.
 //
@@ -325,7 +325,7 @@ func mediaSize(size uint64) *int32 {
 // the chat to go on with, which may be another one of the person's
 // (linkChatContact), and ErrNotFound when the device does not exist (any
 // more). What is for a deleted chat or contact was dropped before
-// (inboundDropped), except a send of Pingo's.
+// (inboundDropped), except a send of Kacto CRM's.
 func upsertChat(
 	ctx context.Context, tx pgx.Tx, deviceID string, chat Chat, at time.Time, fromMe bool,
 ) (storedChat, error) {
@@ -404,7 +404,7 @@ func linkChatContact(ctx context.Context, tx pgx.Tx, stored storedChat, chat Cha
 // once WhatsApp reveals it. Otherwise one person would have two chats, and the
 // first-contact rule would not see that they had already written. The chat keeps
 // its id, unless the LID already has one. A deleted chat is neither merged nor
-// renamed: what comes for it is dropped, and only a send of Pingo's gets here.
+// renamed: what comes for it is dropped, and only a send of Kacto CRM's gets here.
 func mergePhoneChat(ctx context.Context, tx pgx.Tx, deviceID string, chat Chat) error {
 	if chat.IsGroup || chat.Phone == "" {
 		return nil
@@ -597,7 +597,7 @@ type StoredMessage struct {
 	SenderJID string
 	// Raw is empty once the message is deleted, or its original was purged.
 	Raw string
-	// Outbound is a message of ours, sent through Pingo or typed on the phone.
+	// Outbound is a message of ours, sent through Kacto CRM or typed on the phone.
 	Outbound bool
 	Deleted  bool
 }
@@ -615,7 +615,7 @@ func scanStored(row pgx.Row) (StoredMessage, error) {
 	return m, err
 }
 
-// FindMessage loads a message by its Pingo id, deleted or without its original
+// FindMessage loads a message by its Kacto CRM id, deleted or without its original
 // too: whoever needs Raw checks it.
 func (d *DB) FindMessage(ctx context.Context, deviceID, id string) (StoredMessage, error) {
 	return scanStored(d.pool.QueryRow(ctx, `

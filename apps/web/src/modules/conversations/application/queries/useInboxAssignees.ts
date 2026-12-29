@@ -1,6 +1,6 @@
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { InboxAssigneeFilter } from "@pingo/shared-types";
+import type { InboxAssigneeFilter } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";

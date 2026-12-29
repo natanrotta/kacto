@@ -1,4 +1,4 @@
-import type { HistorySyncDTO } from "@pingo/shared-types";
+import type { HistorySyncDTO } from "@kacto/shared-types";
 import {
   type HistorySyncStatus,
   type HistorySyncTrigger,

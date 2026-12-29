@@ -7,7 +7,7 @@ import {
   type InboxAssigneeFilter,
   type InboxWindow,
   type InboxReply,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import type {
   InboxFilter,

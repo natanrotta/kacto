@@ -67,7 +67,7 @@ export class RequestPasswordResetUseCase {
       userName: user.name,
       resetUrl,
       ttlMinutes: this.config.PASSWORD_RESET_TOKEN_TTL_MINUTES,
-      logoUrl: `${frontendBaseUrl}/pingo-icon.svg`,
+      logoUrl: `${frontendBaseUrl}/kacto-icon.svg`,
       locale: user.language,
     });
 

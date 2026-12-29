@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { MarketplaceKind } from "@pingo/shared-types";
+import type { MarketplaceKind } from "@kacto/shared-types";
 import {
   type AgentReachForm,
   INITIAL_REACH_FORM,

@@ -4,7 +4,7 @@ import { container } from "tsyringe";
 import type {
   ApiSuccessResponse,
   ScheduledMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   CancelScheduledMessageUseCase,

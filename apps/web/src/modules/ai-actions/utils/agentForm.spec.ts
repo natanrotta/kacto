@@ -4,7 +4,7 @@ import {
   DEFAULT_AGENT_HEARS,
   DEFAULT_AGENT_POLICY,
   MAX_AGENT_INSTRUCTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { makeAgent } from "@/test/factories";
 import {
   agentToForm,

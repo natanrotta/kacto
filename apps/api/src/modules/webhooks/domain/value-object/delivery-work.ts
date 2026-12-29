@@ -1,4 +1,4 @@
-import type { DeviceWebhookHook } from "@pingo/shared-types";
+import type { DeviceWebhookHook } from "@kacto/shared-types";
 
 /** One URL of a device: what a `webhook-deliver` job works on. Its deliveries go in
  *  order, one at a time, and a slow URL does not hold the others. */

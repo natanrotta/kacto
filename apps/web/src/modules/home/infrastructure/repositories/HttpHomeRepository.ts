@@ -1,4 +1,4 @@
-import type { HomeOverviewDTO, HomeFilters } from "@pingo/shared-types";
+import type { HomeOverviewDTO, HomeFilters } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 
 export const home = {

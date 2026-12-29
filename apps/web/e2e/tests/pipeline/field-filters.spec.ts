@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type {
   CustomFieldTemplateDTO,
   PipelineDetailDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { test, expect } from "../../fixtures/auth.fixture";
 import { apiClient } from "../../fixtures/api-client";
 

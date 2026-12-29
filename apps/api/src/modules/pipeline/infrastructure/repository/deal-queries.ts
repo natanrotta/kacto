@@ -1,7 +1,7 @@
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { filterSql } from "./deal-board";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { dealClient } from "./deal-transaction";
 import { Prisma } from "@generated/prisma/client";

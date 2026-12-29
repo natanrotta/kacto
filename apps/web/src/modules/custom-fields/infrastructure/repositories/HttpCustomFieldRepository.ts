@@ -1,6 +1,6 @@
 import { pageHeaders } from "@/core/http/page";
-import type { BulkOperationDTO, CursorPage } from "@pingo/shared-types";
-import type { SaveCustomFieldValuesRequestDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO, CursorPage } from "@kacto/shared-types";
+import type { SaveCustomFieldValuesRequestDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
   CreateTemplateInput,

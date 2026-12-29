@@ -15,7 +15,7 @@ import {
   type BulkContactsVariables,
 } from "@/modules/contacts/application/mutations/useContactsMutations";
 import { useTagsQuery } from "@/modules/contacts/application/queries/useTags";
-import { CONTACT_EMAIL_FILTERS } from "@pingo/shared-types";
+import { CONTACT_EMAIL_FILTERS } from "@kacto/shared-types";
 
 import { useNotify } from "@/shared/hooks/useNotify";
 

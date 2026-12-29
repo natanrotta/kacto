@@ -72,7 +72,7 @@ export const BulkActionsBar = memo(function BulkActionsBar(
             role="region"
             aria-label={t(kind === "contact" ? "bulk.label" : "bulk.deals")}
             data-cy={prefix + "-bulk-bar"}
-            animationStyle="pingo-rise-in"
+            animationStyle="kacto-rise-in"
             animationDuration="200ms"
             pointerEvents="auto"
             align="center"

@@ -1,11 +1,11 @@
 import { chakra, Flex, Icon, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 import {
   FIELD_OPERATORS_BY_TYPE,
   type FieldOperator,
   type CustomFieldType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MenuContent,
   MenuRadioItem,

@@ -2,14 +2,14 @@ import {
   normalizeSeatFeatures,
   ACCOUNT_EVENT_TYPES,
   DEVICE_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import type {
   EventOperationRow,
   EventDecisionTrace,
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   canDeliverToAccount,
   canDeliverToAgent,

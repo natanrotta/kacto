@@ -3,7 +3,7 @@ import type {
   InstagramSignupRequestDTO,
   ListSignupInstagramAccountsRequestDTO,
   UpdateInstagramCredentialsRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { z } from "zod";
 import {
   InstagramInteractionsByIdsDTOSchema,

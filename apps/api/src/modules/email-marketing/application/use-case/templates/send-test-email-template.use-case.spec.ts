@@ -59,7 +59,7 @@ describe("SendTestEmailTemplateUseCase", () => {
       to: "ana@x.com",
       replyTo: "r@cuidda.digital",
       subject: "[Teste] Oi Ana",
-      tags: { pingo_kind: "test", pingo_template: template.id },
+      tags: { kacto_kind: "test", kacto_template: template.id },
     });
     // The footer's link leads nowhere, and no unsubscribe header is sent.
     expect("html" in email && email.html).toMatch(

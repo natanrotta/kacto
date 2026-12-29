@@ -18,7 +18,7 @@ describe("GetEmailConnectionUseCase", () => {
     const mine = await sut.execute("a");
     expect(mine).toMatchObject({ apiKeyLast4: "9f3a", status: "ACTIVE" });
     expect(mine?.webhook.url).toBe(
-      `https://api.pingo.test/api/webhooks/millionsend/${seeded.id}`,
+      `https://api.kacto.test/api/webhooks/millionsend/${seeded.id}`,
     );
     expect(JSON.stringify(mine)).not.toContain("ms_secret");
     expect(JSON.stringify(mine)).not.toContain("whsec_");

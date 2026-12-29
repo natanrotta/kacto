@@ -2,7 +2,7 @@ import {
   type CustomFieldValue,
   MAX_CUSTOM_FIELD_RICH_TEXT_LENGTH,
   MAX_CUSTOM_FIELD_TEXT_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { parsePhone } from "@modules/contacts/domain/value-object/phone";
 import {
   type FieldShape,

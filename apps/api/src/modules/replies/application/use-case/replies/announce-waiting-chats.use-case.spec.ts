@@ -1,7 +1,7 @@
 import type {
   DeviceEventPayloads,
   OfficialDeviceStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { DeviceProps } from "@modules/devices/domain/entity/device.entity";
 import { InMemoryAgentsRepository } from "@modules/ai-actions/test/in-memory-agents.repository";
 import { InMemoryDevicesRepository } from "@modules/devices/test/in-memory-devices.repository";

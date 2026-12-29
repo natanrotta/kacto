@@ -1,4 +1,4 @@
-import type { OperationConfig } from "@pingo/shared-types";
+import type { OperationConfig } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
 import { operationConfig } from "../../application/dto/operation.dto";

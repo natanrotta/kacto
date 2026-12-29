@@ -16,7 +16,7 @@ import {
   channelsFor,
   DEVICE_TYPES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import {
   GetDeviceActivityReportUseCase,

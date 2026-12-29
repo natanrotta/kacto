@@ -1,4 +1,4 @@
-import type { DeviceType, WaitingSettings } from "@pingo/shared-types";
+import type { DeviceType, WaitingSettings } from "@kacto/shared-types";
 import type { InstagramDevice } from "../entity/instagram-device.entity";
 import type { DeviceRef } from "../value-object/device-ref";
 import { Device, type DeviceWebhooks } from "../entity/device.entity";

@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import type { Request, Response } from "express";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import { cursorList } from "./cursor-list";
 
 it("streams an intact legacy envelope and reads only one page for a current dashboard", async () => {

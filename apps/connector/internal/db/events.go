@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Event types, mirrored by DEVICE_EVENT_TYPES in @pingo/shared-types.
+// Event types, mirrored by DEVICE_EVENT_TYPES in @kacto/shared-types.
 const (
 	EventSessionStatus   = "session.status"
 	EventMessageReceived = "message.received"
@@ -48,7 +48,7 @@ func appendEvent(ctx context.Context, tx pgx.Tx, deviceID, eventType string, pay
 	return err
 }
 
-// Alert kinds, mirrored by DEVICE_ALERT_KINDS in @pingo/shared-types.
+// Alert kinds, mirrored by DEVICE_ALERT_KINDS in @kacto/shared-types.
 const (
 	AlertSessionStopped = "session_stopped"
 	AlertReconnectStorm = "reconnect_storm"

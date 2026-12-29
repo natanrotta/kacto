@@ -1,6 +1,6 @@
 import { responseBytes, responseJson } from "@shared/util/response-body";
 import { inject, injectable } from "tsyringe";
-import type { DeviceGroupDTO } from "@pingo/shared-types";
+import type { DeviceGroupDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   ConnectorHealth,

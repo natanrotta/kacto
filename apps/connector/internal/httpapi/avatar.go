@@ -15,8 +15,8 @@ import (
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/session"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/session"
+	"kacto/connector/internal/wa"
 )
 
 const (

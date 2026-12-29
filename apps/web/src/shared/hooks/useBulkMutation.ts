@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO } from "@kacto/shared-types";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 import { queryKeys } from "@/core/query/queryKeys";
 

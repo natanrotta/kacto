@@ -2,7 +2,7 @@ import { releaseMemberWork } from "@core/database/active-member";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import { ConflictError } from "@shared/error";
 import { injectable } from "tsyringe";
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import { User } from "@modules/user/domain/entity/user.entity";
 import {
   IUserRepository,

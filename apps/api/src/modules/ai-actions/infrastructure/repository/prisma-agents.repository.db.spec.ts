@@ -8,7 +8,7 @@ import {
   MAX_AGENT_INSTRUCTIONS,
   MAX_AGENTS_PER_ACCOUNT,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase } from "@test/database";
 import { PrismaAgentsRepository } from "./prisma-agents.repository";

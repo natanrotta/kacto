@@ -5,7 +5,7 @@ import type {
   DeviceEventPayloads,
   PlatformFeature,
   WaitingSettings,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";

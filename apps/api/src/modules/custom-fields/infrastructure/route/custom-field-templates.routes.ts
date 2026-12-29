@@ -1,4 +1,4 @@
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
+import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@kacto/shared-types";
 import { requireFeature } from "@core/http/middlewares/account-access";
 import { z } from "zod";
 import { selectionIds } from "@shared/util/bulk";

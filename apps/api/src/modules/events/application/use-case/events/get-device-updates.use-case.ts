@@ -1,6 +1,6 @@
 import { checkedDeviceEvent } from "@modules/events/domain/value-object/device-event-contract";
 import { inject, injectable } from "tsyringe";
-import type { DeviceEventDTO, DeviceUpdatesDTO } from "@pingo/shared-types";
+import type { DeviceEventDTO, DeviceUpdatesDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";

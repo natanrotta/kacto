@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { OPERATION_OPTIONS } from "@pingo/shared-types";
+import { OPERATION_OPTIONS } from "@kacto/shared-types";
 import { wantsPage } from "@core/http/page-response";
 import type { Request, Response } from "express";
 import { ManageOperationUseCase } from "@modules/ai-actions/application/use-case/operations/manage-operation.use-case";

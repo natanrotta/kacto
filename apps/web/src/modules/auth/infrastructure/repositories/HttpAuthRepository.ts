@@ -1,15 +1,15 @@
 import { invitation } from "@/core/security/invitation";
-import type { LoginChallengeDTO } from "@pingo/shared-types";
+import type { LoginChallengeDTO } from "@kacto/shared-types";
 import type { SignInInput } from "@/modules/auth/domain/entities/AuthUser";
-import type { VerifyLoginDTO } from "@pingo/shared-types";
+import type { VerifyLoginDTO } from "@kacto/shared-types";
 import type {
   GoogleSignInResponseDTO,
   MeResponseDTO,
   SignInResponseDTO,
   SignUpResponseDTO,
   VerifyEmailPinResponseDTO,
-} from "@pingo/shared-types";
-import { ErrorCodes } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { httpClient, setRequestAccount } from "@/core/http/httpClient";
 import type { AuthRepository } from "@/modules/auth/domain/repositories/AuthRepository";
@@ -142,6 +142,7 @@ export class HttpAuthRepository implements AuthRepository {
       "/auth/google",
       {
         credential: input.credential,
+        ...(input.remember === false && { remember: false }),
         ...(invitation && { invitation }),
         ...(input.language && { language: input.language }),
       },

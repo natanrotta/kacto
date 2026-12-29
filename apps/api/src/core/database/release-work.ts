@@ -1,4 +1,4 @@
-import type { AssigneeDTO, DeviceType } from "@pingo/shared-types";
+import type { AssigneeDTO, DeviceType } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import {
   type AssigneeTarget,

@@ -1,7 +1,7 @@
 import type {
   CustomFieldValue,
   RecordCustomFieldsDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { GetRecordCustomFieldsUseCase } from "@modules/custom-fields/application/use-case/records";
 import type { RecordRef } from "@modules/custom-fields/domain/repository/record-custom-fields-repository.interface";
 

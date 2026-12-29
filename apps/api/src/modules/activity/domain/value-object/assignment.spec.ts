@@ -1,4 +1,4 @@
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import { agentOrigin, userOrigin } from "./actor";
 import { assignedPayload, assigneeTarget } from "./assignment";
 

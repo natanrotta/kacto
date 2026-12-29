@@ -1,4 +1,4 @@
-import type { StoredContent, StoredMessageType } from "@pingo/shared-types";
+import type { StoredContent, StoredMessageType } from "@kacto/shared-types";
 import type { StoredMessageError } from "@modules/conversations/domain/value-object/message-error";
 import type { OfficialTarget } from "./official-accounts-repository.interface";
 

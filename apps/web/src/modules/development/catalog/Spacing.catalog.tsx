@@ -11,7 +11,7 @@ import {
   Text,
   chakra,
 } from "@chakra-ui/react";
-import { radii } from "@pingo/theme";
+import { radii } from "@kacto/theme";
 import { FiCalendar, FiClock, FiUser } from "@/design-system/foundations/icons";
 import { useGuideText } from "../hooks/useGuideText";
 

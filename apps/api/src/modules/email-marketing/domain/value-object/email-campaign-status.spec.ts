@@ -3,7 +3,7 @@ import {
   EMAIL_RECIPIENT_STATUSES,
   type EmailCampaignStatus,
   type EmailRecipientStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   email_campaign_status,
   email_recipient_status,

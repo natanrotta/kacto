@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 
 import type { Contact } from "@/modules/contacts";
 
@@ -75,7 +75,7 @@ export function useEmailTemplateEditorController({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [previewContact, setPreviewContact] = useState<Contact | null>(null);
   const codeRef = useRef<CodeViewHandle>(null);
-  const subjectRef = useRef<HTMLInputElement>(null);
+  const subjectRef = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const isText = draft.format === "TEXT";
   const bodyField = bodyFieldOf(draft);

@@ -3,7 +3,7 @@ import {
   type AgentReachDTO,
   type MessageEventType,
   PLATFORM_FEATURES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import type { AgentProps } from "@modules/ai-actions/domain/entity/agent.entity";
 import { InMemoryAgentsRepository } from "@modules/ai-actions/test/in-memory-agents.repository";

@@ -1,4 +1,4 @@
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import type {
   Device,
   DeviceType,

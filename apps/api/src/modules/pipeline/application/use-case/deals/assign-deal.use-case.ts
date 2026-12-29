@@ -1,7 +1,7 @@
 import { CloseHandoffsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import { agentNotFound } from "@modules/ai-actions/application/use-case/agents/agent-settings";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type {

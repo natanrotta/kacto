@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SCHEDULED_MESSAGE_LIMITS } from "@pingo/shared-types";
+import { SCHEDULED_MESSAGE_LIMITS } from "@kacto/shared-types";
 
 const bodyField = z.string().trim().min(1).max(SCHEDULED_MESSAGE_LIMITS.body);
 /** An ISO 8601 instant, with its offset. */

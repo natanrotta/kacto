@@ -1,16 +1,23 @@
 import type { Request, Response } from "express";
-import { PAGE_MEDIA_TYPE, PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE, PAGE_SIZE } from "@kacto/shared-types";
+
+/** Keep the response shape and content type negotiated by existing clients. */
+export function acceptsPage(req: Request) {
+  const accept = req.headers?.accept;
+  return (
+    accept === PAGE_MEDIA_TYPE || accept === "application/vnd.pingo.page+json"
+  );
+}
 
 export function legacyPosition(req: Request) {
-  return req.headers?.accept !== PAGE_MEDIA_TYPE &&
-    (req.body?.cursor || req.query?.["cursor"])
+  return !acceptsPage(req) && (req.body?.cursor || req.query?.["cursor"])
     ? { allowLegacyCursor: true }
     : {};
 }
 export function wantsPage(req: Request, res: Response) {
   res.vary?.("Accept");
-  if (req.headers?.accept !== PAGE_MEDIA_TYPE) return false;
-  res.type(PAGE_MEDIA_TYPE);
+  if (!acceptsPage(req)) return false;
+  res.type(req.headers.accept!);
   return true;
 }
 

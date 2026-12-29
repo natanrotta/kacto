@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import type { startTraffic } from "./traffic";
 
 export async function rollout(

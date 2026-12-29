@@ -6,7 +6,7 @@ import {
   type DealFilterDTO,
   type SetAssigneeRequestDTO,
   type UpdateDealRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateDealDTOSchema,
   CreateDealNoteDTOSchema,

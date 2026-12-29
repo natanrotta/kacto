@@ -3,7 +3,7 @@ import {
   MAX_BULK_SELECTION,
   MAX_BULK_RECORDS,
   type BulkResultDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@shared/error";
 
 export const selectionIds = z

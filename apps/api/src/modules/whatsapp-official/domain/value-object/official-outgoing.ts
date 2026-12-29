@@ -6,7 +6,7 @@ import {
   type StoredContent,
   type StoredInteractive,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 type MetaMedia = { id: string } | { link: string };
 

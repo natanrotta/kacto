@@ -83,7 +83,7 @@ import { AccountLanguageService } from "@modules/public-api/application/service/
 import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
 import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
 import { i18n } from "@shared/i18n";
-import type { AiActionKind, AiActionMode } from "@pingo/shared-types";
+import type { AiActionKind, AiActionMode } from "@kacto/shared-types";
 
 export const ACCOUNT = "a";
 

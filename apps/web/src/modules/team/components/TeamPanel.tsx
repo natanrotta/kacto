@@ -10,7 +10,7 @@ import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 
 import { Box, Button, Text } from "@chakra-ui/react";
 
-import { type AccountSeatDTO } from "@pingo/shared-types";
+import { type AccountSeatDTO } from "@kacto/shared-types";
 import {
   ActionMenu,
   type ActionMenuItem,

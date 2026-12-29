@@ -1,4 +1,4 @@
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 
 /** The key (namespace `contacts`) of a refusal the tags drawer says beside the

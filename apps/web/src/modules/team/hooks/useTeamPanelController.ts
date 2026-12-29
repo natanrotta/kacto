@@ -3,7 +3,7 @@ import { useDebounce } from "@/shared/hooks/useDebounce";
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { effectiveFeatures, type AccountSeatDTO } from "@pingo/shared-types";
+import { effectiveFeatures, type AccountSeatDTO } from "@kacto/shared-types";
 
 import { useTeamInfiniteQuery } from "@/modules/team/application/queries/useTeam";
 import type { Team } from "@/modules/team/domain/team";

@@ -1,6 +1,6 @@
 import type { WorkCapacity } from "@shared/provider/work-capacity";
 import { inject, injectable } from "tsyringe";
-import type { PipelineStageKind } from "@pingo/shared-types";
+import type { PipelineStageKind } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAccountEventsRepository } from "@modules/activity/domain/repository/account-events-repository.interface";
 import {

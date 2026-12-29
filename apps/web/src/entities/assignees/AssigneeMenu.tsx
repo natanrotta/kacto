@@ -5,7 +5,7 @@ import type {
   AgentRefDTO,
   AssigneeDTO,
   SetAssigneeRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MenuContent,
   MenuRadioItem,

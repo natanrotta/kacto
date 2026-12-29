@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_COLOR_COUNT } from "@pingo/shared-types";
+import { AGENT_COLOR_COUNT } from "@kacto/shared-types";
 import { agentColorToken } from "./agentColors";
 
 describe("agentColorToken", () => {

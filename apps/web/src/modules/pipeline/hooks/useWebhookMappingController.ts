@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { PIPELINE_WEBHOOK_LIMITS } from "@pingo/shared-types";
+import { PIPELINE_WEBHOOK_LIMITS } from "@kacto/shared-types";
 
 import {
   nextFreeField,

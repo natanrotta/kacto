@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ChatMessagesPageDTO } from "@pingo/shared-types";
+import type { ChatMessagesPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListMessagesDTO } from "@modules/conversations/application/dto/conversation.dto";
 import type { ChatMessage } from "@modules/conversations/domain/entity/chat-message.entity";

@@ -95,7 +95,7 @@ what official devices had stored encrypted.
    the ones typed on the phone included, and it only moves forward. A receipt that arrives before a message typed on the phone is saved
    has nothing to update, so that message can stay at "sent". `delivered_at` and `read_at` are when
    the person got it and read it, and are set once; READ also fills `delivered_at`. Only a send of
-   Pingo's (`source` is not `phone`) gets the event `message.status`, whose `outboxId` is the id
+   Kacto's (`source` is not `phone`) gets the event `message.status`, whose `outboxId` is the id
    of the message. (If the receipt
    came before the message was saved, they are when the receipt was applied.) A "played" receipt
    counts as READ. In a received message, `read_at` is when we marked it as read.
@@ -132,7 +132,7 @@ what official devices had stored encrypted.
    second (WhatsApp counts in seconds), the last to arrive is the one shown. Who reacted is the
    direction of the row for ours and, in a private chat, for theirs; in a group it is
    `sender_jid`, the member's canonical JID (`wa.CanonicalChat`: the LID when known; a member first
-   seen by phone with no known LID counts as a second person once it is known). One that Pingo
+   seen by phone with no known LID counts as a second person once it is known). One that Kacto
    sends counts only once WhatsApp took it (status not PENDING, SENDING, FAILED or UNCERTAIN):
    `db.CompleteReaction` settles its row. It is saved like a received message (with its chat,
    acknowledged after the commit), moves the chat up as a message did, but never becomes its
@@ -162,7 +162,7 @@ what official devices had stored encrypted.
    way (`release_deleted_chats`: by the keys, the phone a LID chat knows, or the contact that holds
    them). A delete that commits after the check is caught at the insert: the trigger
    `message_live_chat` refuses a message for a deleted chat (SQLSTATE PD001), and the writer takes
-   that as a drop (`refusedDrop`). A send of Pingo's queued before the deletion is
+   that as a drop (`refusedDrop`). A send of Kacto's queued before the deletion is
    still completed (`CompleteSend`). No merge touches a deleted chat (`mergePhoneChat`). A person chat gets its
    contact in the transaction that writes its row (`linkChatContact` → the SQL
    `link_whatsapp_chat(chat, phone, name)`, which reads the LID from a `@lid` JID and the phone from
@@ -209,7 +209,7 @@ what official devices had stored encrypted.
     nothing. Accepted limits: a change of a message that is not stored (yet) is acknowledged and
     lost; a delete by another group admin is not applied (it cannot be told from a forgery); an
     edit does not rewrite `raw`.
-14. **What Pingo does not show still arrives.** Anything `wa.Extract` does not know is a message
+14. **What Kacto does not show still arrives.** Anything `wa.Extract` does not know is a message
     of type `unsupported`, with the name of what it was (`poll`, `live_location`, `event`, …).
 15. **The photos are paced too.** `POST /v1/sessions/{id}/avatar` waits its turn, one every 3 s
     per number, and fetches the file only from WhatsApp's own servers. When WhatsApp says a photo
@@ -234,7 +234,7 @@ what official devices had stored encrypted.
     (`POST /v1/sessions/{id}/history`, an ON_DEMAND answer). Then `onHistory` stores the messages
     with the parsing of live ones (`rowOf`), through `db.SaveHistory`: a received one is already
     read, no event is appended (no webhook), and the dashboard hears once per chat
-    (`pingo.history_import`), and the chats come with their dates (`SeedChats`), so answering
+    (`kacto.history_import`), and the chats come with their dates (`SeedChats`), so answering
     an old contact is not a first contact. Otherwise nothing is written, not even the chats: an
     old contact counts as a first contact until it writes again. The pairing import
     keeps the phone's percent in `device_whatsapp.history_progress` and tells it live

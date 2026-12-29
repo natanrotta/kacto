@@ -4,7 +4,7 @@ import {
   type DeviceType,
   type PlatformFeature,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AccountEventRecord } from "./event-message";
 
 /** What the modules of a reader (an account, or the seat of a connection)

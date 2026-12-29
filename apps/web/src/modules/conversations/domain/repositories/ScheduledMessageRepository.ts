@@ -1,4 +1,4 @@
-import type { ScheduledMessagesPage } from "@pingo/shared-types";
+import type { ScheduledMessagesPage } from "@kacto/shared-types";
 import type {
   ScheduledMessage,
   ScheduledMessageDraft,

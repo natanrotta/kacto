@@ -4,7 +4,7 @@ import {
   DEVICE_TYPES,
   type DeviceType,
   type LiveEventDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { ForbiddenError } from "@shared/error";
 

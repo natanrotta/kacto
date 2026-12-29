@@ -37,9 +37,9 @@
       "Bash(yarn test:*)",
       "Bash(yarn format)",
       "Bash(yarn format:check)",
-      "Bash(yarn workspace @pingo/api test)",
-      "Bash(yarn workspace @pingo/api test:*)",
-      "Bash(yarn workspace @pingo/web test:e2e)"
+      "Bash(yarn workspace @kacto/api test)",
+      "Bash(yarn workspace @kacto/api test:*)",
+      "Bash(yarn workspace @kacto/web test:e2e)"
     ]
   }
 }

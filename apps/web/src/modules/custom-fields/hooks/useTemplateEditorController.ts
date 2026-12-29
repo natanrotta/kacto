@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useBreakpointValue } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { type CustomFieldType } from "@pingo/shared-types";
+import { type CustomFieldType } from "@kacto/shared-types";
 import type { CustomFieldTemplateDetail } from "@/modules/custom-fields/domain/entities/CustomField";
 
 import { useTemplateEditor } from "@/modules/custom-fields/hooks/useTemplateEditor";

@@ -2,7 +2,7 @@ import { THIRD_PARTY_NOTICE, wrapUntrusted } from "./untrusted-data.builder";
 
 /** What `structuredContent` carries, in the shape of `answerSchema`. */
 export interface StructuredAnswer<T> {
-  meta?: import("@pingo/shared-types").CursorPage<unknown>["meta"];
+  meta?: import("@kacto/shared-types").CursorPage<unknown>["meta"];
   notice?: string;
   data: T;
 }

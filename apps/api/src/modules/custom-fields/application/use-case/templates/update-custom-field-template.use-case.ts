@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { CustomFieldTemplateDetailDTO } from "@pingo/shared-types";
+import type { CustomFieldTemplateDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdateCustomFieldTemplateDTO } from "@modules/custom-fields/application/dto/custom-field.dto";
 import { CustomFieldRollouts } from "@modules/custom-fields/application/service/custom-field-rollouts";

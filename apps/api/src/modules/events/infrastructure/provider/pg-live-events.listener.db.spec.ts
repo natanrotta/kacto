@@ -5,7 +5,7 @@ import {
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { env } from "@core/config";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";
 import { reactionContent } from "@core/database/save-message-reaction";
@@ -686,7 +686,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     await settle(tab);
     tab.events = [];
     await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT set_config('pingo.history_import', 'on', true)`;
+      await tx.$executeRaw`SELECT set_config('kacto.history_import', 'on', true)`;
       await tx.message.create({
         data: {
           account_id: device.accountId,

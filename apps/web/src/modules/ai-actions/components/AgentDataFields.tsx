@@ -1,6 +1,6 @@
 import { Box, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { AGENT_COLOR_COUNT } from "@pingo/shared-types";
+import { AGENT_COLOR_COUNT } from "@kacto/shared-types";
 import { FormField } from "@/design-system/forms/FormField";
 import { SecretField } from "@/design-system/forms/SecretField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";

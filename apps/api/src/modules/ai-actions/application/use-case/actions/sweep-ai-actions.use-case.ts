@@ -8,7 +8,7 @@ import type {
   AiActionTransition,
   IAiActionsRepository,
 } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
-import type { AiActionStatus } from "@pingo/shared-types";
+import type { AiActionStatus } from "@kacto/shared-types";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 /** Actions looked at by one sweep; the rest waits a minute. */

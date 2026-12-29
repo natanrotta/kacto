@@ -7,9 +7,9 @@ export REDIS_HOST=127.0.0.1 REDIS_PORT=6398 REDIS_PASSWORD='' REDIS_DB=6
 export CONTEXT_REDIS_HOST=127.0.0.1 CONTEXT_REDIS_PORT=6397
 export WHATSAPP_ENABLED=false JEV_API_KEY='' RESEND_API_KEY='' OPENAI_API_KEY=''
 dir=$(mktemp -d)
-export PINGO_PROBE_DIR="$dir"
+export KACTO_PROBE_DIR="$dir"
 dst=$(mktemp -d apps/api/src/test/redis-test.XXXXXXXX)
-worker="pingo-ctx-lab-$$"
+worker="kacto-ctx-lab-$$"
 start(){ docker run --rm -d --name "$worker" -p 127.0.0.1:6397:6379 redis:8-alpine redis-server --save "" --appendonly no >/dev/null; }
 cleanup(){
   docker stop -t 1 "$worker" >/dev/null 2>&1 || true
@@ -20,7 +20,7 @@ trap cleanup EXIT
 start
 cp docs/auditoria-2889469e/ensaios/redis-probe.ts.in "$dst/probe.spec.ts"
 for i in 1 2; do
-  (cd apps/api; PINGO_PROBE_ID=$i yarn test "${dst#apps/api/}" --maxWorkers=1 --minWorkers=1) &
+  (cd apps/api; KACTO_PROBE_ID=$i yarn test "${dst#apps/api/}" --maxWorkers=1 --minWorkers=1) &
   pids[$i]=$!
 done
 syncpoint(){

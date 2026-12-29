@@ -1,4 +1,4 @@
-import type { MessageSource } from "@pingo/shared-types";
+import type { MessageSource } from "@kacto/shared-types";
 import {
   SendMessageUseCase,
   type SendMessageInput,

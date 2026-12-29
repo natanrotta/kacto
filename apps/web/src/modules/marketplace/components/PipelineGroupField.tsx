@@ -1,5 +1,5 @@
 import { Skeleton, Text } from "@chakra-ui/react";
-import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { SearchSelect } from "@/design-system/forms/SearchSelect";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import type { PipelineGroupFieldProps } from "@/modules/marketplace/hooks/usePipelineGroupFieldController";

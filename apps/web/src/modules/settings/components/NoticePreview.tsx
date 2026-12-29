@@ -32,7 +32,7 @@ const bubbleOf = (
 /**
  * Prévia: a notice as the phone shows it, written by the API from an example
  * request. The approval uses the text and the words on the form; a handoff
- * and a failure are Pingo's own and only take the type.
+ * and a failure are Kacto CRM's own and only take the type.
  */
 export function NoticePreview(props: NoticePreviewProps) {
   const {

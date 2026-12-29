@@ -2,7 +2,7 @@ import {
   EMAIL_CAMPAIGN_LIMITS,
   type EmailAudienceDTO,
   type TagMatch,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CreateEmailCampaignInput,
   EmailCampaignAction,

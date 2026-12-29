@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { nextPage } from "./pagination";
 
 describe("pagination", () => {

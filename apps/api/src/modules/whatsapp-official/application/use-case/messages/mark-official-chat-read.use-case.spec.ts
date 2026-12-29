@@ -36,7 +36,7 @@ function setup() {
 }
 
 describe("MarkOfficialChatReadUseCase", () => {
-  it("marks everything until the newest unread in Pingo, then receipts Meta's receipt", async () => {
+  it("marks everything until the newest unread in Kacto CRM, then receipts Meta's receipt", async () => {
     const { sut, meta, inbox, receipts } = setup();
 
     await expect(
@@ -86,7 +86,7 @@ describe("MarkOfficialChatReadUseCase", () => {
     expect(receipts.execute).not.toHaveBeenCalled();
   });
 
-  it("reads in Pingo even when Meta is unreachable or the token is gone", async () => {
+  it("reads in Kacto CRM even when Meta is unreachable or the token is gone", async () => {
     const { sut, meta, inbox, accounts } = setup();
     meta.answer("markRead", new MetaUnreachableError(true));
     accounts.findCredentials.mockResolvedValue({

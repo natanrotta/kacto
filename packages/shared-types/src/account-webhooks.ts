@@ -108,7 +108,7 @@ export interface AccountEventSubjectDTO {
   batchId: string | null;
 }
 
-/** The payload as it leaves Pingo: a title an agent wrote stays inside, and a
+/** The payload as it leaves Kacto: a title an agent wrote stays inside, and a
  *  member is an id. */
 export type AccountEventMessagePayload<Type extends AccountEventType> =
   AccountEventPayloads[Type] extends AssignedPayloadDTO
@@ -129,7 +129,7 @@ export type AccountEventMessage<
     /** Its position in the account, always growing. */
     seq: number;
     timestamp: string;
-    /** Who did it; `null` is Pingo or the contact. */
+    /** Who did it; `null` is Kacto or the contact. */
     actor: WebhookAssigneeDTO;
     source: AccountEventSource;
     data: AccountEventSubjectDTO & AccountEventMessagePayload<T>;

@@ -2,7 +2,7 @@ import type {
   AccountEventType,
   AgentWorkSubjectType,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a work is about. */
 export interface WorkSubject {

@@ -22,7 +22,7 @@ export class FakeEmailCampaignProvider implements IEmailCampaignProvider {
     return this.account;
   }
 
-  /** Sends counted by the provider today beyond Pingo's own. */
+  /** Sends counted by the provider today beyond Kacto CRM's own. */
   extraSentToday = 0;
   /** Thrown by the next sends, one each, before `failWith`. */
   readonly failNext: Error[] = [];

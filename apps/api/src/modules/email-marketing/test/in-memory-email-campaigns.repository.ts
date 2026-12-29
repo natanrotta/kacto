@@ -11,8 +11,8 @@ import type {
   EmailCampaignPauseReason,
   EmailCampaignStatus,
   EmailRecipientStatus,
-} from "@pingo/shared-types";
-import { EMAIL_RECIPIENT_EVENT_TYPES } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import { EMAIL_RECIPIENT_EVENT_TYPES } from "@kacto/shared-types";
 import { emptyCampaignTally } from "@modules/email-marketing/domain/value-object/email-campaign-metrics";
 import {
   EmailCampaign,

@@ -2,7 +2,7 @@ import {
   AI_ACTION_KINDS,
   type DealCardDTO,
   type DealNoteDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type CrmWorld,
   crmWorld,

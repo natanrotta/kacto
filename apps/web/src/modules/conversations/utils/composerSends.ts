@@ -1,4 +1,4 @@
-import type { DeviceType, MediaKind } from "@pingo/shared-types";
+import type { DeviceType, MediaKind } from "@kacto/shared-types";
 import {
   previewOf,
   type ChannelMessageRequest,

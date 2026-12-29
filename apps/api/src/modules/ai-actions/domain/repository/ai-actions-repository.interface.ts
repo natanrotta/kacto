@@ -8,7 +8,7 @@ import type {
   AiActionStatus,
   AiActionTargetType,
   AiActionVia,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type {
   AiAction,

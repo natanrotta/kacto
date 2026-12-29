@@ -1,4 +1,5 @@
 import i18n from "i18next";
+import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import {
@@ -79,14 +80,12 @@ i18n
     supportedLngs: ["en", "pt-BR", "es"],
     ns: NAMESPACES as unknown as string[],
     defaultNS: "common",
-    react: { bindI18n: "languageChanged brandChanged" },
     interpolation: {
-      defaultVariables: { brandName: "Pingo" },
       escapeValue: false,
     },
     detection: {
       order: ["localStorage", "navigator"],
-      lookupLocalStorage: "@pingo-web:language",
+      lookupLocalStorage: STORAGE_KEYS.language,
       caches: ["localStorage"],
     },
   });
@@ -145,14 +144,5 @@ function applyLanguage(language: string) {
 }
 applyLanguage(i18n.language);
 i18n.on("languageChanged", applyLanguage);
-
-/** Only translated copy uses this variable. Never replace text typed by a user. */
-export function setBrandName(name: string | null) {
-  const variables = i18n.options.interpolation?.defaultVariables;
-  const brandName = name ?? "Pingo";
-  if (!variables || variables.brandName === brandName) return;
-  variables.brandName = brandName;
-  i18n.emit("brandChanged");
-}
 
 export default i18n;

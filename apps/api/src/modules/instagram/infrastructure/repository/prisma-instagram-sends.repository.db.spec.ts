@@ -251,14 +251,14 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
     expect(row.delivered_at).not.toBeNull();
     expect(await eventTypes(target.deviceId)).toEqual([
       "message.received",
-      "message.sent:pingo",
+      "message.sent:kacto",
     ]);
     expect(await payloadsOf("message.sent")).toEqual([
       expect.objectContaining({
         messageId: message.id,
         chatId,
         messageType: "text",
-        origin: "pingo",
+        origin: "kacto",
         outboxId: message.id,
       }),
     ]);
@@ -466,7 +466,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
         wa_message_id: null,
       });
       expect(await eventTypes(target.deviceId)).not.toContain(
-        "message.sent:pingo",
+        "message.sent:kacto",
       );
 
       const back = await beginReaction(false, "react-2");

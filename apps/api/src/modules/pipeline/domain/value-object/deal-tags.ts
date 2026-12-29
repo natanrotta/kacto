@@ -1,4 +1,4 @@
-import { MAX_DEAL_TAGS } from "@pingo/shared-types";
+import { MAX_DEAL_TAGS } from "@kacto/shared-types";
 import { ConflictError } from "@shared/error";
 
 export function dealTagIds(ids: readonly string[]): string[] {

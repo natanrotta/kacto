@@ -1,4 +1,4 @@
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 type Grant = { key: PlatformFeature };
 export type Role = "ADMIN" | "USER";
 export interface Invite {

@@ -1,4 +1,4 @@
-import type { ApiTokenRecipientRule, DeviceType } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, DeviceType } from "@kacto/shared-types";
 import type { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

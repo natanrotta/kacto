@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { isRateLimitError } from "@/core/errors/AppError";
 import { useAuth } from "@/modules/auth/context/useAuth";
-import { getPostAuthDestination } from "@/modules/auth/utils/postAuthDestination";
+import { resolveSignInRedirect } from "@/modules/auth/utils/postAuthDestination";
 import { useNotify } from "@/shared/hooks/useNotify";
 
 import {
@@ -21,14 +21,9 @@ export function useRegisterPageController() {
   const { showError } = useNotify();
   const { signUp, signInWithGoogle, isSubmitting } = useAuth();
 
-  // Slide in from the right when arriving from sign-in; fade up otherwise.
-  const fromSignIn =
-    (location.state as { from?: string } | null)?.from === "signIn";
-
   const {
     register,
     handleSubmit,
-    control,
     watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -48,7 +43,9 @@ export function useRegisterPageController() {
         credential,
         language: i18n.language,
       });
-      navigate(getPostAuthDestination(session.user), { replace: true });
+      navigate(resolveSignInRedirect(location.state, session.user), {
+        replace: true,
+      });
     } catch (error) {
       // Same limiter as sign-in: only a rate limit is worth detailing.
       showError(
@@ -82,9 +79,7 @@ export function useRegisterPageController() {
     t,
     showError,
     isSubmitting,
-    fromSignIn,
     register,
-    control,
     errors,
     password,
     handleGoogleSuccess,

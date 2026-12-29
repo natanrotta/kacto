@@ -2,7 +2,7 @@ import type {
   AccountEventType,
   AgentWorkDTO,
   AiActionWorkDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AgentWorkState,
   WorkSubject,

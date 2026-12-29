@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"pingo/connector/internal/policy"
+	"kacto/connector/internal/policy"
 )
 
 // The integration tests need a database with the API's migrations applied. It
@@ -1120,7 +1120,7 @@ func TestAnEchoSavedBeforeItsSendIsCompletedStillNamesTheSend(t *testing.T) {
 	}
 	if got := one[string](t, d, `
 		SELECT string_agg(concat_ws(' ', type, payload->>'origin', payload->>'outboxId' = $2), ',')
-		FROM device_event WHERE device_id = $1`, deviceID, id); got != "message.sent pingo t" {
+		FROM device_event WHERE device_id = $1`, deviceID, id); got != "message.sent kacto t" {
 		t.Errorf("events %q", got)
 	}
 	if got := status(t, d, id); got != "SERVER_ACK" {
@@ -1182,7 +1182,7 @@ func TestASendAndItsEchoFillOneRowInEitherOrder(t *testing.T) {
 		if got := one[string](t, d, `
 			SELECT string_agg(concat_ws(' ', type, payload->>'origin',
 				payload->>'outboxId' = $2, payload->>'messageId' = $2), ',')
-			FROM device_event WHERE device_id = $1`, deviceID, id); got != "message.sent pingo t t" {
+			FROM device_event WHERE device_id = $1`, deviceID, id); got != "message.sent kacto t t" {
 			t.Errorf("echo first %v: events %q", echoFirst, got)
 		}
 		if !one[bool](t, d, `
@@ -1233,7 +1233,7 @@ func TestALateEchoWritesNothingAgain(t *testing.T) {
 	}
 	if got := one[string](t, d, `
 		SELECT string_agg(concat_ws(' ', type, payload->>'origin'), ',' ORDER BY seq)
-		FROM device_event WHERE device_id = $1`, deviceID); got != "message.sent pingo,message.updated,message.sent phone" {
+		FROM device_event WHERE device_id = $1`, deviceID); got != "message.sent kacto,message.updated,message.sent phone" {
 		t.Errorf("events %q", got)
 	}
 }

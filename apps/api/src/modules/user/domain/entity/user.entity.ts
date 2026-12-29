@@ -1,4 +1,4 @@
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import { type UserStatus } from "../value-object/user-status";
 
 export interface UserProps {
@@ -113,7 +113,7 @@ export class User {
   /**
    * Wire-format projection. ISO-string timestamps. Sensitive fields
    * (password, googleId, refresh tokens, tokenVersion) intentionally
-   * omitted. Matches `MeResponseDTO` in `@pingo/shared-types`.
+   * omitted. Matches `MeResponseDTO` in `@kacto/shared-types`.
    */
   public toJSON() {
     return {

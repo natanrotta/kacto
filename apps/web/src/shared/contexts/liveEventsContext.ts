@@ -7,7 +7,7 @@ import {
   type HistorySyncProgressDTO,
   type LiveEventDTO,
   type LiveEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a screen hears from the live stream. */
 export interface LiveEventsListener {

@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 
-/** The same short Pingo pop for messages and requests for a person. */
+/** The same short Kacto CRM pop for messages and requests for a person. */
 export const NOTIFICATION_SOUND_URL = "/sounds/pop.wav";
 
 export function useNotificationSound() {

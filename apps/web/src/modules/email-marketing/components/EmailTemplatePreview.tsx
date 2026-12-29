@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
-import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
+import { Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { renderEmailSubject } from "@pingo/shared-types";
+import { renderEmailSubject } from "@kacto/shared-types";
 import type { Contact } from "@/modules/contacts";
 import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailPreview, type PreviewDevice } from "./EmailPreview";
@@ -39,17 +39,27 @@ export const EmailTemplatePreview = memo(function EmailTemplatePreview({
     [contact, me],
   );
   return (
-    <Stack gap="2">
-      <Flex align="center" justify="space-between" gap="2">
-        <Text fontSize="sm" color="text.secondary" truncate>
-          <chakra.span fontWeight="600" color="text.primary">
-            {t("editor.subject")}:
-          </chakra.span>{" "}
-          {renderEmailSubject(subject, person) || "—"}
-        </Text>
+    <Stack gap="3" h={{ base: "auto", lg: "full" }} minH="320px">
+      <Flex align="center" justify="space-between" gap="3" wrap="wrap">
+        <Stack flex="1 1 240px" gap="1" minW="0">
+          <Text textStyle="overline" color="text.muted">
+            {t("editor.subject")}
+          </Text>
+          <Text
+            fontSize="16px"
+            fontWeight="600"
+            lineHeight="1.4"
+            overflowWrap="anywhere"
+            color="text.primary"
+            data-cy="email-preview-subject"
+          >
+            {renderEmailSubject(subject, person) || "—"}
+          </Text>
+        </Stack>
         <PreviewContactSelect value={contact} onChange={onContactChange} />
       </Flex>
       <EmailPreview
+        height="100%"
         body={body}
         contact={person}
         device={device}

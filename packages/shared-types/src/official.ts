@@ -14,7 +14,7 @@ import type { MessageErrorDTO } from "./meta-errors.js";
 import type { MessageStatus } from "./messaging.js";
 
 /** Mirrors the Prisma `official_device_status` enum. `PENDING_WEBHOOK` can
- *  already send, but Meta has not called Pingo yet. `CREDENTIALS_INVALID` needs
+ *  already send, but Meta has not called Kacto yet. `CREDENTIALS_INVALID` needs
  *  a new token, and `BLOCKED` is solved at Meta. */
 export const OFFICIAL_DEVICE_STATUSES = [
   "PENDING_WEBHOOK",
@@ -50,7 +50,7 @@ export interface MetaLoginDTO {
 
 /** `GET /official/setup`: what to paste in Meta's console. */
 export interface OfficialSetupDTO {
-  /** This Pingo has no Meta app, so nothing official works. */
+  /** This Kacto has no Meta app, so nothing official works. */
   enabled: boolean;
   callbackUrl: string;
   verifyToken: string;
@@ -252,7 +252,7 @@ export interface MessageTemplateDTO {
   status: string;
   quality: string | null;
   rejectedReason: string | null;
-  /** Approved, and made only of what Pingo knows how to send. */
+  /** Approved, and made only of what Kacto knows how to send. */
   canSend: boolean;
   /** With the variables as they are: `Hi {{1}}`. */
   header: string | null;

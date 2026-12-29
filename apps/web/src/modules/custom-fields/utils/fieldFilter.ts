@@ -3,7 +3,7 @@ import {
   type FieldConditionDTO,
   type FieldOperator,
   type CustomFieldType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { FilterChoice } from "@/modules/custom-fields/hooks/useFilterFields";
 import { hasOptions, isBlank, isDay, isValidValue } from "./fieldValue";
 

@@ -3,7 +3,7 @@ import { operationContext } from "../operation-context";
 import pino from "pino";
 import pinoHttp from "pino-http";
 import crypto from "node:crypto";
-import { DEVICE_WEBHOOK_HOOKS } from "@pingo/shared-types";
+import { DEVICE_WEBHOOK_HOOKS } from "@kacto/shared-types";
 import { registeredRoute } from "./registered-route";
 import { env } from "../config";
 
@@ -81,7 +81,7 @@ const SENSITIVE_BODY_FIELDS = [
   "replyTo",
   "html",
   "subject",
-  // The secret Pingo gives MillionSend to sign its webhook.
+  // The secret Kacto CRM gives MillionSend to sign its webhook.
   "signingSecret",
   "signing_secret",
   "webhookSecret",

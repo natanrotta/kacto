@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { BulkContactsResultDTO } from "@pingo/shared-types";
+import type { BulkContactsResultDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   type ChangeOrigin,

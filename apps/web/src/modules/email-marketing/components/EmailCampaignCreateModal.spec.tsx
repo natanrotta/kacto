@@ -24,8 +24,8 @@ const TEMPLATE = makeEmailTemplate({
   html: "<p>Oi</p>",
 });
 const CONNECTION = {
-  fromName: "Pingo",
-  fromEmail: "oi@pingo.com",
+  fromName: "Kacto CRM",
+  fromEmail: "oi@kacto.com",
   replyTo: null,
 };
 const ANA = makeContact({ id: "ana", name: "Ana", email: "ana@x.com" });
@@ -180,27 +180,27 @@ describe("EmailCampaignCreateModal", () => {
     render();
     await userEvent.type(
       await screen.findByLabelText("Nome do remetente"),
-      " Ana, da Pingo ",
+      " Ana, da Kacto CRM ",
     );
     await userEvent.type(
       screen.getByLabelText("Responder para"),
-      "ana@pingo.com",
+      "ana@kacto.com",
     );
     await fillConfig();
     await userEvent.click(await screen.findByRole("checkbox", { name: "Ana" }));
     await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(
-      await screen.findByText("De: Ana, da Pingo <oi@pingo.com>"),
+      await screen.findByText("De: Ana, da Kacto CRM <oi@kacto.com>"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Responder para: ana@pingo.com"),
+      screen.getByText("Responder para: ana@kacto.com"),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Enviar agora" }));
     await waitFor(() =>
       expect(repositories.emailCampaigns.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          fromName: "Ana, da Pingo",
-          replyTo: "ana@pingo.com",
+          fromName: "Ana, da Kacto CRM",
+          replyTo: "ana@kacto.com",
         }),
       ),
     );

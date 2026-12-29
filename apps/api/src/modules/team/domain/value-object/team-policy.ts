@@ -1,4 +1,4 @@
-import { normalizeSeatFeatures } from "@pingo/shared-types";
+import { normalizeSeatFeatures } from "@kacto/shared-types";
 import {
   BadRequestError,
   ConflictError,

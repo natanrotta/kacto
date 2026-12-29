@@ -76,7 +76,7 @@ const devDepsNoImmutableCache = () => ({
 // guarantee into a gate instead of a convention.
 const DEV_ONLY_MODULE_DIR = "/src/modules/development/";
 const devOnlyModulesExcluded = () => ({
-  name: "pingo:dev-only-modules-excluded",
+  name: "kacto:dev-only-modules-excluded",
   apply: "build" as const,
   generateBundle(
     this: { error: (message: string) => never },
@@ -87,7 +87,7 @@ const devOnlyModulesExcluded = () => ({
       const leaked = Object.keys(output.modules ?? {}).find((id) =>
         id.includes(DEV_ONLY_MODULE_DIR) ||
         id.includes(".catalog.tsx") ||
-        id.includes("virtual:pingo-guide-usage"),
+        id.includes("virtual:kacto-guide-usage"),
       );
       if (leaked) {
         this.error(`Dev-only module ${leaked} leaked into ${output.fileName}`);
@@ -141,7 +141,7 @@ export default defineConfig(({ command }) => ({
     alias: aliases,
     dedupe,
   },
-  // `@pingo/shared-types` is aliased to its TypeScript source (see aliases.ts),
+  // `@kacto/shared-types` is aliased to its TypeScript source (see aliases.ts),
   // so it is compiled like app code: no CJS interop and no dep pre-bundle that
   // goes stale when the package changes.
   build: {

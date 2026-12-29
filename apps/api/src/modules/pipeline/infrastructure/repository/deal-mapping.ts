@@ -1,4 +1,4 @@
-import type { AssigneeDTO, AvatarRef } from "@pingo/shared-types";
+import type { AssigneeDTO, AvatarRef } from "@kacto/shared-types";
 import { Prisma } from "@generated/prisma/client";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 import { Deal } from "@modules/pipeline/domain/entity/deal.entity";

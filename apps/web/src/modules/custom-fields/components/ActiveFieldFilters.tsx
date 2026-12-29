@@ -1,7 +1,7 @@
 import { Fragment, memo, useRef } from "react";
 import { Box, Button, Flex, Icon, IconButton, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { FieldFilterDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO } from "@kacto/shared-types";
 import { FiX } from "@/design-system/foundations/icons";
 import { useCascade } from "@/design-system/motion";
 import type { RecordKind } from "@/modules/custom-fields/domain/entities/CustomField";

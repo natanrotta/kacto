@@ -2,7 +2,7 @@ import { CONTEXT_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-r
 import { ListAiActionsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { agentHandoff } from "@modules/ai-actions/test/actions-harness";
 import { GetContactHistoryUseCase } from "@modules/contacts/application/use-case/contacts";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ListMessagesUseCase } from "@modules/conversations/application/use-case/conversations";
 import { InMemoryScheduledMessagesRepository } from "@modules/conversations/test/in-memory-scheduled-messages.repository";

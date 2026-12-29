@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import type { MediaStatus } from "@pingo/shared-types";
+import type { MediaStatus } from "@kacto/shared-types";
 import { useMediaLoad } from "@/design-system/media/useMediaLoad";
 
 const render = (status: MediaStatus | undefined, src = "/api/media/1") =>

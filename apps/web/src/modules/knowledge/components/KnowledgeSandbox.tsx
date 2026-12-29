@@ -5,7 +5,7 @@ import {
 import { memo, useRef, useState } from "react";
 import { Box, Button, Flex, Icon, IconButton, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { KnowledgeReference } from "@pingo/shared-types";
+import type { KnowledgeReference } from "@kacto/shared-types";
 import {
   DrawerBody,
   DrawerCloseTrigger,

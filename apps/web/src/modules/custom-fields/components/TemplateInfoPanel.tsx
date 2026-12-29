@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   MAX_CUSTOM_TEMPLATE_DESCRIPTION_LENGTH,
   MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { TemplateEditorState } from "@/modules/custom-fields/hooks/useTemplateEditor";
 import { FormField } from "@/design-system/forms/FormField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";

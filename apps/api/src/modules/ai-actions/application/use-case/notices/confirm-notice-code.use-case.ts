@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { inject, injectable } from "tsyringe";
-import type { AiNoticeSettingsDTO } from "@pingo/shared-types";
+import type { AiNoticeSettingsDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { NOTICE_CODE_MAX_ATTEMPTS } from "@modules/ai-actions/domain/entity/notice-settings.entity";
 import type { INoticeSettingsRepository } from "@modules/ai-actions/domain/repository/notice-settings-repository.interface";

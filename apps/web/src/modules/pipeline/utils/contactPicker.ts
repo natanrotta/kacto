@@ -1,4 +1,4 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import {
   type Contact,
   type ContactFilter,

@@ -1,4 +1,4 @@
-import type { ContactPhoneInputDTO } from "@pingo/shared-types";
+import type { ContactPhoneInputDTO } from "@kacto/shared-types";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import {
   type Phone,

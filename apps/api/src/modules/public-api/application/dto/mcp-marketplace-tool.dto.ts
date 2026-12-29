@@ -4,7 +4,7 @@ import {
   MARKETPLACE_AREAS,
   MARKETPLACE_KINDS,
   type MarketplaceKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   ApplyMarketplaceModelDTOSchema,
   MarketplaceModelParamSchema,

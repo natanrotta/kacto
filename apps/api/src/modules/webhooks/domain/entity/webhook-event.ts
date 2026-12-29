@@ -5,7 +5,7 @@ import type {
   MessageStatus,
   StoredMessageType,
   WebhookAssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What each webhook type carries. `message.received` and `message.sent` have a
  *  short preview: the full message is fetched through the API or MCP. One that
@@ -37,7 +37,7 @@ export interface WebhookData {
     chatJid: string | null;
     phone: string | null;
     messageType: StoredMessageType;
-    origin: "pingo" | "phone";
+    origin: "kacto" | "phone";
     assignee: WebhookAssigneeDTO;
   };
   /** Somebody reacted to a message, changed it, or removed it (`emoji: ""`).
@@ -57,7 +57,7 @@ export interface WebhookData {
     /** Who reacted: the JID, the phone or BSUID, the IGSID. null for ours. */
     sender: string | null;
     senderName: string | null;
-    /** Ours, sent through Pingo: the id the send returned. */
+    /** Ours, sent through Kacto CRM: the id the send returned. */
     outboxId: string | null;
     assignee: WebhookAssigneeDTO;
   };

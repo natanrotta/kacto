@@ -12,7 +12,7 @@ import {
   MARKETPLACE_KINDS,
   type MarketplaceKind,
   type MarketplaceArea,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { FeatureContext } from "@/core/access/FeatureContext";

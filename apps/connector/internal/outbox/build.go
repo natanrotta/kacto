@@ -12,13 +12,13 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 // Outgoing is what the API put in the row to send (`message.outgoing`: the
 // kind and the OutgoingContent of the API's messaging module). Message
-// references are Pingo ids.
+// references are Kacto CRM ids.
 type Outgoing struct {
 	// Type is the kind of send: text, image, audio, video, document, sticker,
 	// gif, location, contacts, reaction or revoke.

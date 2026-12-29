@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ACCOUNT_EVENT_TYPES, DEVICE_TYPES } from "@pingo/shared-types";
+import { ACCOUNT_EVENT_TYPES, DEVICE_TYPES } from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";

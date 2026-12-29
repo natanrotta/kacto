@@ -5,7 +5,7 @@ import type {
 import type {
   EmailCampaignPauseReason,
   EmailSkipReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { EmailCampaignCopy } from "../entity/email-campaign.entity";
 
 /** A SENDING campaign, as the send job sends it. */

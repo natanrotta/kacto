@@ -12,7 +12,7 @@ export async function verifyDashboard({
   update,
 }) {
   const { container } = require("tsyringe");
-  const { PLATFORM_FEATURES } = require("@pingo/shared-types");
+  const { PLATFORM_FEATURES } = require("@kacto/shared-types");
   const { prisma } = require("./src/core/database/prisma/prisma-client");
   const {
     requireAccountAdmin,

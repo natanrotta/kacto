@@ -1,4 +1,4 @@
-import { KNOWLEDGE_MAX_BYTES } from "@pingo/shared-types";
+import { KNOWLEDGE_MAX_BYTES } from "@kacto/shared-types";
 import { mockLoggerProvider, mockJobQueue } from "@test/mocks";
 import { NotFoundError } from "@shared/error";
 import { file, key, mockFiles } from "../../test/files";

@@ -1,4 +1,4 @@
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import type { MetaHealth } from "@modules/whatsapp-official/domain/provider/meta-cloud-api.interface";
 import {
   MetaApiError,

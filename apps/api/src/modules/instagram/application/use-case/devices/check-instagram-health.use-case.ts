@@ -66,7 +66,7 @@ export class CheckInstagramHealthUseCase {
     }
   }
 
-  /** The fields Pingo reads grow (`messaging_seen`): a device set up before
+  /** The fields Kacto CRM reads grow (`messaging_seen`): a device set up before
    *  gets them here. Meta takes the same list again as a no-op; a refusal
    *  says nothing of the token, so it only waits for the next check. Only a
    *  Page that the login does not reach, or may not subscribe, is a reason:

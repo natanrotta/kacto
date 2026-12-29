@@ -5,13 +5,13 @@ describe("renderPasswordResetEmail", () => {
     userName: "Dra. Marina",
     resetUrl: "https://app.example.com/reset/TOKEN123",
     ttlMinutes: 30,
-    logoUrl: "https://app.example.com/pingo-icon.svg",
+    logoUrl: "https://app.example.com/kacto-icon.svg",
   };
 
   describe("locale resolution", () => {
     it("defaults to pt-BR when locale is omitted", () => {
       const { subject } = renderPasswordResetEmail(baseVars);
-      expect(subject).toBe("Redefinição de senha — Pingo");
+      expect(subject).toBe("Redefinição de senha — Kacto CRM");
     });
 
     it("renders English when locale is 'en'", () => {
@@ -19,7 +19,7 @@ describe("renderPasswordResetEmail", () => {
         ...baseVars,
         locale: "en",
       });
-      expect(subject).toBe("Reset your password — Pingo");
+      expect(subject).toBe("Reset your password — Kacto CRM");
       expect(html).toContain('lang="en"');
       expect(html).toContain("Reset password");
     });
@@ -29,7 +29,7 @@ describe("renderPasswordResetEmail", () => {
         ...baseVars,
         locale: "es",
       });
-      expect(subject).toBe("Restablecer contraseña — Pingo");
+      expect(subject).toBe("Restablecer contraseña — Kacto CRM");
       expect(html).toContain('lang="es"');
     });
 
@@ -38,7 +38,7 @@ describe("renderPasswordResetEmail", () => {
         ...baseVars,
         locale: "en-US",
       });
-      expect(subject).toBe("Reset your password — Pingo");
+      expect(subject).toBe("Reset your password — Kacto CRM");
     });
 
     it("falls back to pt-BR for unknown locales", () => {
@@ -46,7 +46,7 @@ describe("renderPasswordResetEmail", () => {
         ...baseVars,
         locale: "xx-YY",
       });
-      expect(subject).toBe("Redefinição de senha — Pingo");
+      expect(subject).toBe("Redefinição de senha — Kacto CRM");
     });
   });
 
@@ -65,10 +65,10 @@ describe("renderPasswordResetEmail", () => {
       expect(result.text).toContain("Dra. Marina");
     });
 
-    it("renders the Pingo logo image with the absolute URL", () => {
+    it("renders the Kacto CRM logo image with the absolute URL", () => {
       const { html } = renderPasswordResetEmail(baseVars);
-      expect(html).toContain('src="https://app.example.com/pingo-icon.svg"');
-      expect(html).toContain('alt="Pingo"');
+      expect(html).toContain('src="https://app.example.com/kacto-icon.svg"');
+      expect(html).toContain('alt="Kacto CRM"');
     });
   });
 

@@ -1,4 +1,4 @@
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 
 export interface RegisterInstagramDeviceData {
   accountId: string;

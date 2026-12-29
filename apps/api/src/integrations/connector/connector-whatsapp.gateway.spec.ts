@@ -55,7 +55,7 @@ describe("ConnectorWhatsAppGateway", () => {
     expect(await sut.listGroups("d")).toHaveLength(1);
   });
 
-  it("sends the receipts of the messages read in Pingo", async () => {
+  it("sends the receipts of the messages read in Kacto CRM", async () => {
     answer({ sent: 2 });
     await sut.sendReadReceipts("d", "1@g.us", [
       { waMessageId: "A", senderJid: "9@lid" },

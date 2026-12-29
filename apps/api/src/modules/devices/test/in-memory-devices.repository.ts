@@ -1,6 +1,6 @@
 import type { DeviceWindow } from "@modules/devices/domain/repository/devices-repository.interface";
 import { RECOVERY_BATCH } from "@shared/util/recovery";
-import type { DeviceType, WaitingSettings } from "@pingo/shared-types";
+import type { DeviceType, WaitingSettings } from "@kacto/shared-types";
 import {
   InstagramDevice,
   type InstagramDeviceProps,
@@ -359,7 +359,7 @@ export class InMemoryDevicesRepository implements IDevicesRepository {
     const device = makeDevice({
       id: `notifier-${accountId}`,
       accountId,
-      name: "pingo-notifier",
+      name: "kacto-notifier",
       status: "DISCONNECTED",
       identifier: null,
     });

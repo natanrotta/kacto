@@ -5,7 +5,7 @@ import { Box, Button, chakra, Flex, SimpleGrid, Text } from "@chakra-ui/react";
 import {
   CUSTOM_FIELD_TYPES,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TemplateFieldRow } from "@/modules/custom-fields/components/TemplateFieldRow";
 
 import { FiFilter, FiPlus } from "@/design-system/foundations/icons";

@@ -1,4 +1,4 @@
-import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@kacto/shared-types";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import type { IAccountEventRelayRepository } from "@modules/webhooks/domain/repository/account-event-relay-repository.interface";

@@ -4,7 +4,7 @@ D=${FOUNDATION_OUT:-roadmaps/fundacao-web/execucao}/logs
 mkdir -p "$D" || exit 1
 failed=0
 unset E2E_PRODUCTION E2E_RETRIES
-export COMPOSE_PROJECT_NAME=pingo-foundation-e2e
+export COMPOSE_PROJECT_NAME=kacto-foundation-e2e
 unset API_TEST_DATABASE_URL API_TEST_REDIS_PORT
 run_check() {
   local name="$1"
@@ -16,7 +16,7 @@ run_check() {
   echo "$name · saída $rc · $D/$name.log"
   echo "$(date +%T) $name $rc" >> "$D/result.log"
 }
-web() { local name="$1"; shift; run_check "$name" yarn workspace @pingo/web "$@"; }
+web() { local name="$1"; shift; run_check "$name" yarn workspace @kacto/web "$@"; }
 case "${1:-}" in
   unit|e2e|full|review|volume|retest) ;;
   *) echo "Use unit, e2e, full, review, volume ou retest"; exit 2 ;;
@@ -24,7 +24,7 @@ esac
 if [[ "$1" != unit ]]; then
   command -v lsof >/dev/null || exit 1
   existing=$(docker ps -a --format '{{.Names}}') || exit 1
-  if grep -Eq '^pingo-(postgres|redis)-e2e$' <<< "$existing"; then
+  if grep -Eq '^kacto-(postgres|redis)-e2e$' <<< "$existing"; then
     echo "Pilha E2E já existente. Use um ambiente isolado."
     exit 1
   fi
@@ -52,8 +52,8 @@ if [[ "$1" != unit ]]; then
     done
   fi
 else
-  run_check theme yarn workspace @pingo/theme type-check
-  run_check contracts yarn workspace @pingo/shared-types type-check
+  run_check theme yarn workspace @kacto/theme type-check
+  run_check contracts yarn workspace @kacto/shared-types type-check
   run_check shared yarn shared:build
   run_check build yarn build:web
   web types type-check
@@ -62,8 +62,8 @@ else
   web http test httpClient sessionBoundary queryKeys
   web cache test inboxCache messageCache useInbox usePipelineLive InboxPage DataTable LoadMoreFooter
   web unit test --maxWorkers=4 --minWorkers=1
-  run_check api-types yarn workspace @pingo/api type-check
-  run_check api-lint yarn workspace @pingo/api lint
-  run_check api-unit yarn workspace @pingo/api test --maxWorkers=3 --minWorkers=1
+  run_check api-types yarn workspace @kacto/api type-check
+  run_check api-lint yarn workspace @kacto/api lint
+  run_check api-unit yarn workspace @kacto/api test --maxWorkers=3 --minWorkers=1
 fi
 exit "$failed"

@@ -1,11 +1,11 @@
-import type { EventOperationsFilter } from "@pingo/shared-types";
+import type { EventOperationsFilter } from "@kacto/shared-types";
 import { useQuery } from "@tanstack/react-query";
 
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";
 
-/** The account's webhooks. Pingo pauses one and counts its failures on its
+/** The account's webhooks. Kacto CRM pauses one and counts its failures on its
  *  own, so the list is read again while it is open. */
 export function useAccountWebhooksQuery() {
   return useQuery({

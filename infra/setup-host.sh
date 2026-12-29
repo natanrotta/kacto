@@ -3,7 +3,7 @@
 # segredos, banco, Redis e Caddy. Falta só a versão da API: yarn deploy.
 #
 # Uso (da sua máquina, com infra/deploy.env preenchido):  make host-setup
-# O alvo copia o infra/ commitado para /opt/pingo/app e roda este script por SSH.
+# O alvo copia o infra/ commitado para /opt/kacto/app e roda este script por SSH.
 #
 # Idempotente: re-rodar atualiza o que é configuração e NUNCA troca um segredo
 # nem um .env que já existe. Nenhum segredo é impresso.
@@ -16,7 +16,7 @@ set -euo pipefail
 # As chaves fazem o bash ler o script inteiro antes de rodar: ele chega por stdin,
 # e um comando que leia stdin engoliria o resto.
 {
-INFRA=/opt/pingo/app/infra
+INFRA=/opt/kacto/app/infra
 CERTS=/etc/caddy/certs
 API_URL="${API_URL:?defina API_URL em infra/deploy.env}"
 WEB_URL="${WEB_URL:?defina WEB_URL em infra/deploy.env}"
@@ -27,6 +27,11 @@ die() { printf '\033[31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "rode como root."
 [ -n "${SSH_CONNECTION:-}" ] || die "rode por SSH (make host-setup)."
 [ -f "$INFRA/data/docker-compose.data.yml" ] || die "$INFRA não existe: use make host-setup."
+# A renamed checkout must never silently bootstrap a second database on an existing host.
+if [ -f /opt/pingo/app/infra/.env.prod ] || docker container inspect pingo-db >/dev/null 2>&1 ||
+  docker volume inspect pingo-data_pgdata >/dev/null 2>&1; then
+  die "Instalação anterior encontrada. Conclua a migração descrita em DEPLOY.md antes de preparar o host."
+fi
 for url in "$API_URL" "$WEB_URL"; do
   [[ "$url" =~ ^https://[a-z0-9.-]+$ ]] || die "endereço inválido: '$url' (esperado https://host, sem caminho)."
 done
@@ -76,8 +81,8 @@ setup_swap() {
   mkswap /swapfile >/dev/null
   swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  echo 'vm.swappiness=10' > /etc/sysctl.d/90-pingo.conf
-  sysctl -q -p /etc/sysctl.d/90-pingo.conf
+  echo 'vm.swappiness=10' > /etc/sysctl.d/90-kacto.conf
+  sysctl -q -p /etc/sysctl.d/90-kacto.conf
 }
 
 # 80/443 só a partir do Cloudflare: é o que torna o CF-Connecting-IP confiável.
@@ -103,7 +108,7 @@ setup_firewall() {
 harden_ssh() {
   log "SSH só por chave"
   # "Existe uma chave" não basta para desligar a senha: prova que ESTA sessão usou uma.
-  local port accepted dropin=/etc/ssh/sshd_config.d/00-pingo-hardening.conf
+  local port accepted dropin=/etc/ssh/sshd_config.d/00-kacto-hardening.conf
   port="$(awk '{print $2}' <<<"${SSH_CONNECTION:-}")"
   [ -n "$port" ] || die "rode por SSH: preciso conferir a chave desta sessão."
   accepted="$(journalctl --since '-60 min' --no-pager -o cat | grep "Accepted publickey for root .* port ${port} " | tail -1 || true)"
@@ -161,10 +166,10 @@ create_secrets() {
   mkdir -p "$INFRA/data/secrets"
   # Com um banco que já existe, um segredo novo não serve: a senha não o abriria, e
   # outra MESSAGE_ENCRYPTION_KEY deixaria os segredos dos webhooks ilegíveis.
-  check_data_volume pingo-db /var/lib/postgresql/data PINGO_PG_VOLUME pingo-data_pgdata
-  check_data_volume pingo-redis /data PINGO_REDIS_VOLUME pingo-data_redisdata
-  if grep -qE '^PINGO_(PG|REDIS)_VOLUME=.+' "$data_env" 2>/dev/null ||
-    docker volume inspect pingo-data_pgdata >/dev/null 2>&1; then
+  check_data_volume kacto-db /var/lib/postgresql/data KACTO_PG_VOLUME kacto-data_pgdata
+  check_data_volume kacto-redis /data KACTO_REDIS_VOLUME kacto-data_redisdata
+  if grep -qE '^KACTO_(PG|REDIS)_VOLUME=.+' "$data_env" 2>/dev/null ||
+    docker volume inspect kacto-data_pgdata >/dev/null 2>&1; then
     for key in "$secret" "$data_env" "$prod"; do
       [ -s "$key" ] || die "o banco já existe, mas $key sumiu. Recupere-o do cofre."
     done
@@ -173,7 +178,7 @@ create_secrets() {
   [ -s "$data_env" ] || printf 'REDIS_PASSWORD=%s\n' \
     "$(openssl rand -hex 32)" > "$data_env"
   db_password="$(cat "$secret")"
-  db_url="postgresql://pingo:${db_password}@db:5432/pingo?schema=public"
+  db_url="postgresql://kacto:${db_password}@db:5432/kacto?schema=public"
 
   if [ ! -s "$prod" ]; then
     token="$(openssl rand -hex 32)"
@@ -189,7 +194,7 @@ create_secrets() {
     set_env "$prod.next" FRONTEND_URL "$WEB_URL"
     set_env "$prod.next" COOKIE_DOMAIN "$COOKIE_DOMAIN"
     set_env "$prod.next" API_PUBLIC_URL "$API_URL"
-    set_env "$prod.next" MAIL_FROM "Pingo <no-reply@${COOKIE_DOMAIN#.}>"
+    set_env "$prod.next" MAIL_FROM "Kacto <no-reply@${COOKIE_DOMAIN#.}>"
     mv "$prod.next" "$prod"
     echo ".env.prod criado"
     printf '\033[33m!\033[0m Guarde uma cópia do %s no cofre, longe dos backups do banco.\n' "$prod"
@@ -218,8 +223,8 @@ create_secrets() {
 
 start_data() {
   log "Banco e Redis"
-  docker network inspect pingo >/dev/null 2>&1 || docker network create pingo >/dev/null
-  (cd "$INFRA/data" && unset PINGO_PG_VOLUME PINGO_REDIS_VOLUME && docker compose -f docker-compose.data.yml up -d --quiet-pull --wait --wait-timeout 180)
+  docker network inspect kacto >/dev/null 2>&1 || docker network create kacto >/dev/null
+  (cd "$INFRA/data" && unset KACTO_PG_VOLUME KACTO_REDIS_VOLUME && docker compose -f docker-compose.data.yml up -d --quiet-pull --wait --wait-timeout 180)
 }
 
 # A chave privada nasce aqui e nunca sai: o Cloudflare assina só o CSR. Até lá,

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 import { channelPermissions } from "./channel-permissions";
 

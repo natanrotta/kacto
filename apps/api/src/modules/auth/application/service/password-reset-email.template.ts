@@ -1,6 +1,6 @@
 /**
  * Renders the HTML + plain-text bodies for the password-reset e-mail.
- * Locale-aware (pt-BR / en / es) and built on the shared Pingo e-mail layout,
+ * Locale-aware (pt-BR / en / es) and built on the shared Kacto CRM e-mail layout,
  * matching the e-mail-verification-PIN template.
  *
  * Locale comes from the user's `user.language` (we already loaded the
@@ -12,7 +12,7 @@ import {
   EMAIL_PALETTE,
   type EmailLocale,
   renderEmailButton,
-  renderPingoEmailLayout,
+  renderKactoEmailLayout,
   resolveEmailLocale,
   stripHtml,
 } from "@shared/util/email/email-layout";
@@ -24,7 +24,7 @@ export interface PasswordResetEmailVars {
   resetUrl: string;
   /** Token TTL in minutes — surfaced in the copy so users know the window. */
   ttlMinutes: number;
-  /** Absolute URL to the Pingo logo (e.g. `${FRONTEND_URL}/pingo-icon.svg`).
+  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-icon.svg`).
    *  Must be absolute — e-mail clients can't resolve app-relative paths. */
   logoUrl: string;
   /** Defaults to pt-BR when omitted or unknown. */
@@ -51,10 +51,10 @@ interface CopyBundle {
 
 const COPY: Record<PasswordResetEmailLocale, CopyBundle> = {
   "pt-BR": {
-    subject: "Redefinição de senha — Pingo",
-    preheader: "Crie uma nova senha para acessar sua conta na Pingo.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Seu gateway de mensagens",
+    subject: "Redefinição de senha — Kacto CRM",
+    preheader: "Crie uma nova senha para acessar sua conta na Kacto CRM.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Olá, ${name}`,
     bodyIntro: (ttl) =>
       `Recebemos uma solicitação para redefinir a senha da sua conta. Clique no botão abaixo para criar uma nova senha — o link expira em <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutos</strong> e só pode ser usado uma vez.`,
@@ -65,10 +65,10 @@ const COPY: Record<PasswordResetEmailLocale, CopyBundle> = {
       "Se você não solicitou essa redefinição, pode ignorar este e-mail com segurança.",
   },
   en: {
-    subject: "Reset your password — Pingo",
-    preheader: "Create a new password to access your Pingo account.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Your messaging gateway",
+    subject: "Reset your password — Kacto CRM",
+    preheader: "Create a new password to access your Kacto CRM account.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hi ${name},`,
     bodyIntro: (ttl) =>
       `We received a request to reset your account password. Click the button below to set a new one — the link expires in <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutes</strong> and can only be used once.`,
@@ -79,10 +79,11 @@ const COPY: Record<PasswordResetEmailLocale, CopyBundle> = {
       "If you didn't request this reset, you can safely ignore this email.",
   },
   es: {
-    subject: "Restablecer contraseña — Pingo",
-    preheader: "Crea una nueva contraseña para acceder a tu cuenta de Pingo.",
-    brand: "Pingo",
-    brandTagline: "Pingo · Tu gateway de mensajería",
+    subject: "Restablecer contraseña — Kacto CRM",
+    preheader:
+      "Crea una nueva contraseña para acceder a tu cuenta de Kacto CRM.",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hola, ${name}`,
     bodyIntro: (ttl) =>
       `Recibimos una solicitud para restablecer la contraseña de tu cuenta. Haz clic en el botón para crear una nueva — el enlace expira en <strong style="color:${EMAIL_PALETTE.textStrong};">${ttl} minutos</strong> y solo se puede usar una vez.`,
@@ -125,7 +126,7 @@ export function renderPasswordResetEmail(
                   ${escapeHtml(copy.ignore)}
                 </p>`;
 
-  const html = renderPingoEmailLayout({
+  const html = renderKactoEmailLayout({
     locale,
     subject,
     previewText: copy.preheader,

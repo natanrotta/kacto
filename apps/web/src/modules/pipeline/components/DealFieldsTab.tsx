@@ -6,7 +6,7 @@ import {
   DEAL_STATUSES,
   MAX_DEAL_VALUE_CENTS,
   type AgentRefDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TagSelect, type TagWithCount } from "@/modules/contacts";
 import type {
   DealCard,

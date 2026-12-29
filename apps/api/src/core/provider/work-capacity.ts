@@ -52,7 +52,7 @@ export class PostgresWorkCapacity implements WorkCapacity {
       for (let slot = 0; slot < this.limits[kind]; slot++) {
         const { rows } = await client.query<{ ok: boolean }>(
           "SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS ok",
-          ["pingo:capacity:" + kind + ":" + accountId + ":" + slot],
+          ["kacto:capacity:" + kind + ":" + accountId + ":" + slot],
         );
         if (rows[0]?.ok) {
           admitted = true;

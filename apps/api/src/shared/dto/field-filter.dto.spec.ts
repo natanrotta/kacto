@@ -1,4 +1,4 @@
-import { MAX_FIELD_CONDITIONS, type FieldFilterDTO } from "@pingo/shared-types";
+import { MAX_FIELD_CONDITIONS, type FieldFilterDTO } from "@kacto/shared-types";
 import { fieldFilterSchema } from "./field-filter.dto";
 
 const id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";

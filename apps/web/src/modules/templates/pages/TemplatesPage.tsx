@@ -7,7 +7,7 @@ import { Box, Button, Flex, Icon, Text } from "@chakra-ui/react";
 import {
   PICKER_SEARCH_MAX_LENGTH,
   ACCOUNT_TEMPLATES_LIMIT,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   FiCircleDot,

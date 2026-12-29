@@ -1,6 +1,6 @@
-# MCP do Pingo • diagnóstico e guia de operação
+# MCP do Kacto • diagnóstico e guia de operação
 
-Para os contratos atuais de trabalho, administração, histórico e consumo, consulte [Operar o Pingo pelo MCP](mcp-operacao.md). Esta análise registra a revisão indicada abaixo.
+Para os contratos atuais de trabalho, administração, histórico e consumo, consulte [Operar o Kacto pelo MCP](mcp-operacao.md). Esta análise registra a revisão indicada abaixo.
 
 A revisão considera `develop` em `64853e68`. Comparei o [catálogo](../apps/api/src/modules/public-api/infrastructure/provider/mcp-catalog.ts), as [rotas públicas](../apps/api/src/modules/public-api/infrastructure/route/public-api.routes.ts), os casos de uso do painel e as consultas que produzem os indicadores. Os testes usam dados sintéticos. As conclusões sobre desempenho descrevem o trabalho que a API faz por chamada. A latência em produção ainda precisa ser medida.
 
@@ -10,7 +10,7 @@ Em relação a `develop`, o catálogo passou de 94 para **105 ferramentas** e de
 
 | Pergunta | Como investigar | Erro que a mudança evita |
 | --- | --- | --- |
-| O cliente recebeu o envio? | `messages_status` com o dispositivo e o `messageId` do Pingo | Reenviar quando o provedor já pode ter aceitado a mensagem |
+| O cliente recebeu o envio? | `messages_status` com o dispositivo e o `messageId` do Kacto | Reenviar quando o provedor já pode ter aceitado a mensagem |
 | Quanto trabalho foi concluído? | `reports_agent_work` com o início e o fim do período | Contar entregas de webhook como conclusões |
 | O webhook chegou ao destino? | `work_attempts` com `workId` | Atribuir uma falha de transporte à decisão do agente |
 | O que o agente tentou executar? | `work_executions`, depois `actions_get` se houver decisão pendente | Confundir ação solicitada com ação executada |
@@ -100,7 +100,7 @@ Comece sem `cursor`. Mantenha a mesma conta, registro e filtros, passando `nextC
 
 ## Escolher um catálogo menor
 
-Na configuração por token, abra **API e MCP → Conectar → MCP → Token** e escolha **Perfil de ferramentas**. Copie a configuração gerada. Também é possível acrescentar `?profile=analytics` ao endereço da conta ou de um agente, por exemplo `/api/mcp/a/vendas?profile=analytics`. Com OAuth, mantenha a URL original e envie o cabeçalho `X-Pingo-MCP-Profile` com o nome do perfil se o cliente aceitar cabeçalhos personalizados.
+Na configuração por token, abra **API e MCP → Conectar → MCP → Token** e escolha **Perfil de ferramentas**. Copie a configuração gerada. Também é possível acrescentar `?profile=analytics` ao endereço da conta ou de um agente, por exemplo `/api/mcp/a/vendas?profile=analytics`. Com OAuth, mantenha a URL original e envie o cabeçalho `X-Kacto-MCP-Profile` com o nome do perfil se o cliente aceitar cabeçalhos personalizados.
 
 Use o mesmo perfil em todas as requisições da conexão. Atualize a lista de ferramentas no cliente ao trocar de perfil. O padrão `full` mantém a compatibilidade. Os [perfis](../apps/api/src/modules/public-api/application/service/mcp-profile.ts) filtram descoberta, prompts e execução. Eles são uma preferência do cliente. A autorização continua na credencial, nos módulos e na política do agente. Um cliente pode mudar de perfil. Valores desconhecidos ou conflitantes são rejeitados.
 
@@ -109,8 +109,8 @@ Use o mesmo perfil em todas as requisições da conexão. Atualize a lista de fe
 Para repetir a medição, execute na raiz do repositório com as dependências instaladas e o cliente Prisma gerado. O [script](../scripts/measure-mcp-catalog.mjs) chama o servidor em memória e dispensa credenciais. Os percentis variam com a carga local.
 
 ```sh
-yarn workspace @pingo/shared-types build
-yarn workspace @pingo/api build
+yarn workspace @kacto/shared-types build
+yarn workspace @kacto/api build
 node scripts/measure-mcp-catalog.mjs
 ```
 
@@ -137,6 +137,6 @@ As próximas medições devem usar dados representativos de diferentes volumes, 
 
 ## Verificação
 
-Para repetir a validação, rode `yarn type-check`, `yarn lint` e `yarn workspace @pingo/web test` na raiz. Para a API, execute `yarn workspace @pingo/api test` com `API_TEST_REDIS_PORT` definido para o Redis local. Depois execute `yarn workspace @pingo/api test .db.spec.ts` separadamente, com `API_TEST_DATABASE_URL` apontando para uma base local descartável já migrada. Para testar a configuração no navegador, execute `yarn workspace @pingo/web test:e2e settings/integrations.spec.ts`.
+Para repetir a validação, rode `yarn type-check`, `yarn lint` e `yarn workspace @kacto/web test` na raiz. Para a API, execute `yarn workspace @kacto/api test` com `API_TEST_REDIS_PORT` definido para o Redis local. Depois execute `yarn workspace @kacto/api test .db.spec.ts` separadamente, com `API_TEST_DATABASE_URL` apontando para uma base local descartável já migrada. Para testar a configuração no navegador, execute `yarn workspace @kacto/web test:e2e settings/integrations.spec.ts`.
 
 Os testes de contrato cobrem o catálogo e as respostas estruturadas via SDK, o isolamento de contas, agentes e módulos, o recorte de datas, a paginação com empates, as etiquetas sobrepostas, a medição de etapas e os perfis. As integrações usam PostgreSQL e Redis descartáveis. A página de conexão foi testada com troca de agente e de perfil. Não foram feitos envios reais nem testes de carga com dados de clientes.

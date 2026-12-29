@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DeviceEventPayloads, MessageStatus } from "@pingo/shared-types";
+import type { DeviceEventPayloads, MessageStatus } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
 import type { UnannouncedSummary } from "@modules/replies/domain/repository/replies-repository.interface";
@@ -59,7 +59,7 @@ describe.skipIf(noTestDatabase)("PrismaRepliesRepository (Postgres)", () => {
     });
     return id;
   };
-  /** A send of Pingo: a message of its chat from the moment it is accepted. */
+  /** A send of Kacto CRM: a message of its chat from the moment it is accepted. */
   const addSend = async (
     chatJid: string,
     minutesAgo: number,
@@ -191,12 +191,15 @@ describe.skipIf(noTestDatabase)("PrismaRepliesRepository (Postgres)", () => {
       ["SERVER_ACK", false],
       ["READ", false],
       ["FAILED", true],
-    ])("after a Pingo answer that is %s: %s", async (status, stillWaits) => {
-      await addChat("ana@lid");
-      await addMessage("ana@lid", 20);
-      await addSend("ana@lid", 10, status);
-      expect(await waiting()).toEqual(stillWaits ? ["ana@lid"] : []);
-    });
+    ])(
+      "after a Kacto CRM answer that is %s: %s",
+      async (status, stillWaits) => {
+        await addChat("ana@lid");
+        await addMessage("ana@lid", 20);
+        await addSend("ana@lid", 10, status);
+        expect(await waiting()).toEqual(stillWaits ? ["ana@lid"] : []);
+      },
+    );
 
     it("again when the answer expired before it left", async () => {
       await addChat("ana@lid");

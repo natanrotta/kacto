@@ -1,4 +1,4 @@
-import { AVATAR_REFS, USER_AVATAR_REFS } from "@pingo/shared-types";
+import { AVATAR_REFS, USER_AVATAR_REFS } from "@kacto/shared-types";
 import { userAvatarUrl } from "@/shared/utils/format/userAvatarImage";
 
 describe("userAvatarUrl", () => {

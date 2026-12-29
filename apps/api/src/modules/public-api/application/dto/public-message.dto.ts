@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AGENT_KEY_PATTERN } from "@pingo/shared-types";
+import { AGENT_KEY_PATTERN } from "@kacto/shared-types";
 import {
   chatJidField,
   DeleteChatMessageQuerySchema,
@@ -19,7 +19,7 @@ export const PublicAgentKeyParamSchema = z
   .object({ key: z.string().regex(AGENT_KEY_PATTERN) })
   .strict();
 
-/** A chat of the device, by Pingo's id or, on WhatsApp, by its jid. */
+/** A chat of the device, by Kacto CRM's id or, on WhatsApp, by its jid. */
 const chatTarget = z.union([
   z.object({ chatId }).strict(),
   z.object({ chatJid: chatJidField }).strict(),

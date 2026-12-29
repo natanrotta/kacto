@@ -4,7 +4,7 @@ import type {
   DealPageDTO,
   DealSort,
   DealStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { dealCardDTO } from "@modules/pipeline/application/service/deal-card";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";

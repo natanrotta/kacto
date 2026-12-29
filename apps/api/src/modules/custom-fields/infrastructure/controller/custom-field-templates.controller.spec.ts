@@ -1,4 +1,4 @@
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import type { Request, Response } from "express";
 import { CustomFieldTemplatesController } from "./custom-field-templates.controller";
 

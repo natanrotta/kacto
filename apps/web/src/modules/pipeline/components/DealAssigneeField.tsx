@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { AgentRefDTO } from "@pingo/shared-types";
+import type { AgentRefDTO } from "@kacto/shared-types";
 import { Field } from "@/design-system/primitives/field";
 import { useUserAvatarRef } from "@/modules/auth";
 import type { DealCard } from "@/modules/pipeline/domain/entities/Pipeline";

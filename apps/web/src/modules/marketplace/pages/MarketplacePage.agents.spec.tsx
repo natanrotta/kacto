@@ -6,7 +6,7 @@ import {
   MAX_AGENTS_PER_ACCOUNT,
   PLATFORM_FEATURES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import type {
   MarketplaceModelDetail,

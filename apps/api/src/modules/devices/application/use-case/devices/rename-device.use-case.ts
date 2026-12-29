@@ -1,7 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
-import type { DeviceResponseDTO } from "@pingo/shared-types";
+import type { DeviceResponseDTO } from "@kacto/shared-types";
 import type { RenameDeviceDTO } from "@modules/devices/application/dto/device.dto";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 

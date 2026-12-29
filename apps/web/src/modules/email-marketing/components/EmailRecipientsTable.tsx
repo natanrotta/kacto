@@ -1,6 +1,6 @@
 import { Box, Flex, IconButton, Text } from "@chakra-ui/react";
 
-import { EMAIL_RECIPIENT_STATUSES } from "@pingo/shared-types";
+import { EMAIL_RECIPIENT_STATUSES } from "@kacto/shared-types";
 import {
   FiChevronLeft,
   FiChevronRight,

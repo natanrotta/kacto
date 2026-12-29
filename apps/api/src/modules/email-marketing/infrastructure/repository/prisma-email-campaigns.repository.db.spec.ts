@@ -957,7 +957,7 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     await turn();
 
     const keys = provider.sent
-      .filter((s) => s.email.tags["pingo_campaign"])
+      .filter((s) => s.email.tags["kacto_campaign"])
       .map((s) => s.email.idempotencyKey);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toHaveLength(30);

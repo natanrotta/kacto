@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { OfficialMessageStatusDTO } from "@pingo/shared-types";
+import type { OfficialMessageStatusDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IOfficialSendsRepository } from "@modules/whatsapp-official/domain/repository/official-sends-repository.interface";
 import { NotFoundError } from "@shared/error";

@@ -21,7 +21,7 @@ import {
   MAX_FIELD_CONDITIONS,
   type FieldConditionDTO,
   type FieldFilterDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   FiSliders,
   FiPlus,

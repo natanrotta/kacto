@@ -1,4 +1,4 @@
-import { OAUTH_SCOPE } from "@pingo/shared-types";
+import { OAUTH_SCOPE } from "@kacto/shared-types";
 import { OAUTH_PATHS } from "@modules/oauth/constant/oauth";
 import type { McpResource } from "@modules/oauth/domain/value-object/mcp-resource";
 import { PKCE_METHOD } from "@modules/oauth/domain/value-object/pkce";
@@ -40,6 +40,6 @@ export function buildProtectedResourceMetadata(
     authorization_servers: [oauthIssuer(apiPublicUrl)],
     scopes_supported: [OAUTH_SCOPE],
     bearer_methods_supported: ["header"],
-    resource_name: "Pingo",
+    resource_name: "Kacto CRM",
   };
 }

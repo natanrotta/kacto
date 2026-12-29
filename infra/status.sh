@@ -3,28 +3,28 @@
 #
 # Responde "está tudo ok?" numa tela só. Read-only: não altera nada.
 # Uso (da sua máquina):  make db-status
-#      (no host):        bash /opt/pingo/app/infra/status.sh
-# Atalho opcional:       ln -s /opt/pingo/app/infra/status.sh /usr/local/bin/pingo-status
+#      (no host):        bash /opt/kacto/app/infra/status.sh
+# Atalho opcional:       ln -s /opt/kacto/app/infra/status.sh /usr/local/bin/kacto-status
 #
 # Par do infra/status-app.sh. Sobrescreva os defaults via env se mudar os
 # caminhos/nomes (ex.: DATA_DIR=/outro/checkout/infra/data).
 set -uo pipefail
 
-DATA_DIR="${DATA_DIR:-/opt/pingo/app/infra/data}"
-PG_CONTAINER="${PG_CONTAINER:-pingo-db}"
-REDIS_CONTAINER="${REDIS_CONTAINER:-pingo-redis}"
-PG_USER="${PG_USER:-pingo}"
-PG_DB="${PG_DB:-pingo}"
+DATA_DIR="${DATA_DIR:-/opt/kacto/app/infra/data}"
+PG_CONTAINER="${PG_CONTAINER:-kacto-db}"
+REDIS_CONTAINER="${REDIS_CONTAINER:-kacto-redis}"
+PG_USER="${PG_USER:-kacto}"
+PG_DB="${PG_DB:-kacto}"
 
 c_ok()  { printf '  \033[32m✓\033[0m %s\n' "$1"; }
 c_no()  { printf '  \033[31m✗\033[0m %s\n' "$1"; }
 c_wn()  { printf '  \033[33m!\033[0m %s\n' "$1"; }
 psqlq() { docker exec "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -tAc "$1" 2>/dev/null; }
 
-echo "================ PINGO · STATUS · $(date '+%F %T %Z') ================"
+echo "================ KACTO · STATUS · $(date '+%F %T %Z') ================"
 
 echo; echo "## Containers"
-docker ps --filter "name=pingo-" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null \
+docker ps --filter "name=kacto-" --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null \
   || c_no "docker indisponível"
 
 echo; echo "## Postgres"
@@ -66,14 +66,14 @@ USEP=$(df --output=pcent / | tail -1 | tr -dc '0-9')
 if [ "${USEP:-0}" -ge 80 ]; then c_no "disco em ${USEP}% (acima de 80%!)"; else c_ok "disco em ${USEP}%"; fi
 
 echo; echo "## Backup (Nível 1)"
-if systemctl list-timers 'pingo-backup*' >/dev/null 2>&1; then
-  systemctl list-timers 'pingo-backup*' --no-pager 2>/dev/null | sed 's/^/  /' | head -4
+if systemctl list-timers 'kacto-backup*' >/dev/null 2>&1; then
+  systemctl list-timers 'kacto-backup*' --no-pager 2>/dev/null | sed 's/^/  /' | head -4
 fi
 # Contagem de dumps em daily/ vs o teto de retenção (count-based, default 5).
-if command -v rclone >/dev/null 2>&1 && [ -f /etc/pingo/backup.env ]; then
+if command -v rclone >/dev/null 2>&1 && [ -f /etc/kacto/backup.env ]; then
   # shellcheck disable=SC1091
-  . /etc/pingo/backup.env 2>/dev/null || true
-  N=$(rclone lsf "${RCLONE_REMOTE:-r2}:${RCLONE_BUCKET:-pingo-backups}/daily/" --files-only 2>/dev/null | grep -c . || echo 0)
+  . /etc/kacto/backup.env 2>/dev/null || true
+  N=$(rclone lsf "${RCLONE_REMOTE:-r2}:${RCLONE_BUCKET:-kacto-backups}/daily/" --files-only 2>/dev/null | grep -c . || echo 0)
   KEEP="${DAILY_RETENTION_COUNT:-5}"
   if [ "${N:-0}" -eq 0 ]; then
     c_wn "nenhum dump em daily/ ainda (backup rodou? ver dead-man switch)"
@@ -85,8 +85,8 @@ if command -v rclone >/dev/null 2>&1 && [ -f /etc/pingo/backup.env ]; then
 else
   c_wn "rclone/backup.env indisponível — pulei a contagem de dumps"
 fi
-if [ -f /var/log/pingo-backup.log ]; then
-  tail -2 /var/log/pingo-backup.log | sed 's/^/  /'
+if [ -f /var/log/kacto-backup.log ]; then
+  tail -2 /var/log/kacto-backup.log | sed 's/^/  /'
 else
   c_wn "sem log ainda — ative o backup: make backup-setup (infra/RUNBOOK.md › B)"
 fi

@@ -1,4 +1,4 @@
-import { DEVICE_STATUSES } from "@pingo/shared-types";
+import { DEVICE_STATUSES } from "@kacto/shared-types";
 import {
   makeDevice,
   makeInstagramDevice,

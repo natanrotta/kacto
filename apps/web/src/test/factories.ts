@@ -3,7 +3,7 @@ import {
   DEFAULT_AGENT_POLICY,
   type CustomFieldDTO,
   type CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   MarketplaceAgentDTO,
   MarketplaceModelDTO,
@@ -27,7 +27,7 @@ import type {
   OfficialDeviceDTO,
   WhatsAppDeviceDTO,
   ContactImportDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What the API answers, for the specs. */
 

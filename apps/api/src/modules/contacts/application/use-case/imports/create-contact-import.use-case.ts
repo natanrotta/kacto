@@ -3,7 +3,7 @@ import { inject, injectable } from "tsyringe";
 import {
   CONTACT_IMPORT_MAX_ROWS,
   type ContactImportPreviewDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   contactImportEmpty,

@@ -114,14 +114,14 @@ describe("SaveEmailConnectionUseCase", () => {
     expect(connections.rows.size).toBe(0);
   });
 
-  it("registers Pingo's webhook with its own secret and the events it uses", async () => {
+  it("registers Kacto CRM's webhook with its own secret and the events it uses", async () => {
     const saved = await sut.execute(input);
 
     const [id, webhook] = [...provider.webhooks.entries()][0]!;
     const row = connections.rows.get("a")!;
     expect(webhook).toMatchObject({
       apiKey: KEY,
-      endpoint: `https://api.pingo.test/api/webhooks/millionsend/${row.id}`,
+      endpoint: `https://api.kacto.test/api/webhooks/millionsend/${row.id}`,
       events: expect.arrayContaining([
         "email.delivered",
         "email.clicked",

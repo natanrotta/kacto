@@ -3,7 +3,7 @@ import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { isWith } from "./conversation-reports";
-import { type UserAvatarRef } from "@pingo/shared-types";
+import { type UserAvatarRef } from "@kacto/shared-types";
 import { personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -157,14 +157,14 @@ export async function listInbox(
         : reply === "sent"
           ? Prisma.sql`AND c.answered_at IS NOT NULL AND c.waiting_since IS NULL`
           : Prisma.empty;
-    // QR chats and Instagram posts without a Direct have no window.
+    // Only WhatsApp Official has a dashboard service window.
     // An official number with no inbound message yet requires a template.
     const now = new Date();
     const windowFilter =
       window === "open"
-        ? Prisma.sql`AND c.type IN ('WHATSAPP_OFFICIAL', 'INSTAGRAM') AND c.close_window_at > ${now}`
+        ? Prisma.sql`AND c.type = 'WHATSAPP_OFFICIAL' AND c.close_window_at > ${now}`
         : window === "closed"
-          ? Prisma.sql`AND (c.type = 'WHATSAPP_OFFICIAL' OR (c.type = 'INSTAGRAM' AND c.close_window_at IS NOT NULL))
+          ? Prisma.sql`AND c.type = 'WHATSAPP_OFFICIAL'
               AND (c.close_window_at IS NULL OR c.close_window_at <= ${now})`
           : Prisma.empty;
     const matches = term ? chatSearch(accountId, term) : Prisma.empty;

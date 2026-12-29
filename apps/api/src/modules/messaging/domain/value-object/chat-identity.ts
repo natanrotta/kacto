@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 
 type Channel = "WHATSAPP_WEB" | "WHATSAPP_CLOUD" | "INSTAGRAM";
 

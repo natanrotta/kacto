@@ -6,7 +6,7 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
+	"kacto/connector/internal/db"
 )
 
 // CanonicalChat gives a conversation one identity. WhatsApp addresses the same

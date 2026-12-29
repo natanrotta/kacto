@@ -1,4 +1,4 @@
-import type { DeviceGroupDTO } from "@pingo/shared-types";
+import type { DeviceGroupDTO } from "@kacto/shared-types";
 
 /** A number as WhatsApp really addresses it. */
 /** A received message whose receipt is owed, as the connector stored it. */
@@ -73,7 +73,7 @@ export interface IWhatsAppGateway {
     deviceId: string,
     phone: string,
   ): Promise<ResolvedRecipient | null>;
-  /** Sends the read receipts of messages that Pingo already marked as read.
+  /** Sends the read receipts of messages that Kacto CRM already marked as read.
    *  `DEVICE_OFFLINE` when the session is not connected: nothing was sent. */
   sendReadReceipts(
     deviceId: string,

@@ -6,7 +6,7 @@ import {
   AI_ACTION_STATUSES,
   AI_ACTION_TARGET_TYPES,
   MAX_AI_ACTION_DECISION_REASON,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export const AI_ACTIONS_PAGE_SIZE = 30;
 

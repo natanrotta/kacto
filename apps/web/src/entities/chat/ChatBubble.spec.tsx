@@ -5,7 +5,7 @@ import {
   STORED_MESSAGE_TYPES,
   type StoredContent,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
 import { ChatBubble } from "./ChatBubble";
@@ -108,7 +108,7 @@ describe("ChatBubble", () => {
     expect(queryCy("bubble-reactions")).not.toBeInTheDocument();
   });
 
-  it("says when we deleted it only in Pingo", () => {
+  it("says when we deleted it only in Kacto CRM", () => {
     renderWithProviders(
       <ChatBubble
         message={message({

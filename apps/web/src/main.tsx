@@ -1,3 +1,4 @@
+import "./core/security/upgradeBrandStorage";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
 import "./core/security/invitation";
 import React from "react";
@@ -7,7 +8,7 @@ import { initErrorReporter } from "./shared/lib/error-reporter";
 import { installStaleChunkReloadListener } from "./app/router/chunkReload";
 import { applyTextSize, readTextSize } from "./shared/utils/string/textSize";
 // Geist and Geist Mono, self-hosted by the design system: no third-party font request.
-import "@pingo/theme/fonts";
+import "@kacto/theme/fonts";
 import "./shared/i18n";
 import { App } from "./app/App";
 import { guardHistoryNavigation } from "./shared/hooks/useUnsavedChangesGuard";

@@ -1,6 +1,6 @@
 import { Button, Icon, Text } from "@chakra-ui/react";
 
-import { DEAL_STATUSES } from "@pingo/shared-types";
+import { DEAL_STATUSES } from "@kacto/shared-types";
 import {
   MenuRoot,
   MenuContent,

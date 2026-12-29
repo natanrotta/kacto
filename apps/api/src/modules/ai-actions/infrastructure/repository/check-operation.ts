@@ -1,7 +1,7 @@
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
 import type { Reservation } from "@core/database/reserve-operation";
-import { AI_ACTION_KINDS, type OperationDecision } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, type OperationDecision } from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { OperationCheck } from "../../domain/provider/agent-work-gateway.interface";

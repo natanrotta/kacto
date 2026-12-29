@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { Box, Button, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { renderEmailSubject } from "@pingo/shared-types";
+import { renderEmailSubject } from "@kacto/shared-types";
 import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import { EmailMissingVariables } from "@/modules/email-marketing/components/EmailMissingVariables";
 import { EmailPlaceholders } from "@/modules/email-marketing/components/EmailPlaceholders";

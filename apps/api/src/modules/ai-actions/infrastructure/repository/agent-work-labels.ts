@@ -3,7 +3,7 @@ import {
   isFeatureActive,
   PLATFORM_FEATURES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { WorkSubject } from "@modules/ai-actions/domain/value-object/agent-dispatch";
 

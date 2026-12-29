@@ -3,7 +3,7 @@ name: cleanup-task
 description: Sweeps leftover git worktrees so no finished task keeps using disk. Removes every worktree (or the one named) that is clean, fully pushed and not in use, and its local branch; never touches unpushed work and never archives Claude sessions. /finish-task already removes its own worktree — use this for leftovers, a crash before Phase 8, or "libera espaço / fecha os worktrees".
 ---
 
-# Cleanup Task — Pingo Orchestrator
+# Cleanup Task — Kacto Orchestrator
 
 No finished task leaves a worktree behind (`CLAUDE.md` § 3). `/finish-task` Phase 8 removes the task's
 worktree after the PR opens; this skill sweeps whatever is still on disk.
@@ -22,7 +22,7 @@ Arguments: `$ARGUMENTS` — optional branch name or worktree path. Empty = sweep
 
 1. **List:** `git -C <main> fetch origin` (no `--prune` yet), then
    `git -C <main> worktree list --porcelain`. Candidates are every
-   worktree except the main checkout — the `/start-task` ones in the `pingo-worktrees/` folder beside it and the
+   worktree except the main checkout — the `/start-task` ones in the `kacto-worktrees/` folder beside it and the
    ones the app opened under `.claude/worktrees/`. With `$ARGUMENTS`, keep only the matching one.
 2. **Classify each candidate** with `git -C <path>`:
    - `status --porcelain` not empty → **keep** (uncommitted work).

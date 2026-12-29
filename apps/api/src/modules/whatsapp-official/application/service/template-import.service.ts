@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";
 import type {
@@ -12,7 +12,7 @@ import type { IOfficialAccountsRepository } from "@modules/whatsapp-official/dom
 import { MetaApiError } from "@modules/whatsapp-official/domain/value-object/meta-error";
 import type { IJobQueue } from "@shared/provider";
 import { ServiceUnavailableError } from "@shared/error";
-import { metaErrorRule, type MetaErrorReason } from "@pingo/shared-types";
+import { metaErrorRule, type MetaErrorReason } from "@kacto/shared-types";
 export const TEMPLATE_QUEUE = "meta-template-import";
 
 /** Far past what a WABA has (Meta's limit is in the hundreds, 100 a page):

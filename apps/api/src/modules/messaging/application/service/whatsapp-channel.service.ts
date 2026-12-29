@@ -3,7 +3,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   MarkChatReadResponseDTO,
   SentMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { isCarrier } from "@shared/util/message-carrier";
 import { AppError, BadRequestError } from "@shared/error";
@@ -209,7 +209,7 @@ export class WhatsAppChannel implements IChannel {
       : null;
   }
 
-  /** The receipts of what Pingo read. A session that is not connected sends
+  /** The receipts of what Kacto CRM read. A session that is not connected sends
    *  none: they are a courtesy, and the read is already saved. */
   async sendReadReceipt(target: ReadReceiptTarget): Promise<void> {
     if (!target.jid || !this.gateway.isEnabled()) return;

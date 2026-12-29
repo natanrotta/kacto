@@ -9,7 +9,7 @@ import type { ReadReceiptWork } from "@modules/conversations/domain/value-object
 export const READ_RECEIPT_LIMIT = 300;
 
 /**
- * Tells the person, through the chat's channel, what Pingo already marked as
+ * Tells the person, through the chat's channel, what Kacto CRM already marked as
  * read. It runs after the request that marked it (`announceReadReceipt`): the
  * read is saved before, and an error here never undoes it.
  */

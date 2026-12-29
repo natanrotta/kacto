@@ -8,7 +8,7 @@ import type {
   EmailProviderRejectedDetails,
   EmailScheduleInvalidDetails,
   EmailTemplateVariableRefusedDetails,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   ConflictError,
   NotFoundError,
@@ -60,7 +60,7 @@ export const emailProviderRejected = (
   );
 
 /** The stored key did not open with the API's own cipher (a key rotated or
- *  lost here): a fault of Pingo, not a key MillionSend refused. As a 5xx the
+ *  lost here): a fault of Kacto CRM, not a key MillionSend refused. As a 5xx the
  *  HTTP error handler reports it. */
 export const emailKeyUnreadable = (): ServiceUnavailableError =>
   new ServiceUnavailableError(
@@ -95,7 +95,7 @@ export const emailTemplateVariableRefused = (
 ): ValidationError =>
   new ValidationError(
     details.reason === "unknown"
-      ? `The ${details.field} has a variable Pingo does not know: ${details.variables.join(", ")}`
+      ? `The ${details.field} has a variable Kacto CRM does not know: ${details.variables.join(", ")}`
       : "The subject is only variables with no fallback: it would be blank for some contacts",
     details,
     ErrorCodes.EMAIL_TEMPLATE_VARIABLE_REFUSED,

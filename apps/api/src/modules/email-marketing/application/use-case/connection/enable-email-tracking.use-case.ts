@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   EMAIL_TRACKING_SUBDOMAIN,
   type EmailTrackingDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   markInvalidOnRefusal,

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { TagDTO } from "@pingo/shared-types";
+import type { TagDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { CreateTagDTO } from "@modules/contacts/application/dto/tag.dto";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";

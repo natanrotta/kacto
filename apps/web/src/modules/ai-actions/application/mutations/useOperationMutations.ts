@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { OperationInput } from "@pingo/shared-types";
+import type { OperationInput } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 
 import { useErrorHandler } from "@/core/query/useErrorHandler";

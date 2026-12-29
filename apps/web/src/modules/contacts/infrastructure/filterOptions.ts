@@ -1,5 +1,5 @@
 import { httpClient } from "@/core/http/httpClient";
-import type { CursorCollection } from "@pingo/shared-types";
+import type { CursorCollection } from "@kacto/shared-types";
 import type { CampaignOption } from "@/modules/contacts/domain/entities/Contact";
 
 export type CampaignCursor = { at: string; id: string };

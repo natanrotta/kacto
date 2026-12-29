@@ -1,4 +1,4 @@
-import type { FieldConditionDTO, FieldFilterDTO } from "@pingo/shared-types";
+import type { FieldConditionDTO, FieldFilterDTO } from "@kacto/shared-types";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import {
   SYSTEM_ORIGIN,

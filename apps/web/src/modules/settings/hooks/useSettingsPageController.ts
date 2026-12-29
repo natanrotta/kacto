@@ -11,7 +11,6 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  FiBriefcase,
   FiCode,
   FiFileText,
   FiListOrdered,
@@ -39,7 +38,6 @@ const ICONS = {
   api: FiCode,
   profile: FiUser,
   team: FiUsers,
-  account: FiBriefcase,
   devices: FiSmartphone,
   templates: FiMessageCircle,
   preferences: FiSettings,
@@ -82,7 +80,6 @@ export function useSettingsPageController({
     () =>
       SETTINGS_SECTIONS.filter(
         (value) =>
-          (value !== "account" || canManage) &&
           (value !== "team" || canManage) &&
           (value !== "devices" || canSeeDevices) &&
           (value !== "templates" || canSeeTemplates) &&

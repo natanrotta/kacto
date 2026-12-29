@@ -4,7 +4,7 @@ import {
 } from "../../../domain/value-object/contact-access";
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
-import type { TagPageDTO } from "@pingo/shared-types";
+import type { TagPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import type { PickerPageQuery } from "@shared/dto/common.dto";

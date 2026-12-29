@@ -4,7 +4,7 @@ import type {
 } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
 import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { ForbiddenError } from "@shared/error";
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 import { activeDevice } from "@core/database/account-features";
 import { tellScheduledMessages } from "@core/database/scheduled-message-events";
 import { injectable } from "tsyringe";

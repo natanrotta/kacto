@@ -14,7 +14,7 @@ import {
   ROUTING_EVENTS,
   type RoutingRule,
   type OperationOption,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
 

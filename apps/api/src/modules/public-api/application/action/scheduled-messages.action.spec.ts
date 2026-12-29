@@ -1,5 +1,5 @@
 import { SCHEDULED_MESSAGES_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-runtime";
-import { CHANNEL_CAPABILITIES, type DeviceType } from "@pingo/shared-types";
+import { CHANNEL_CAPABILITIES, type DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import {

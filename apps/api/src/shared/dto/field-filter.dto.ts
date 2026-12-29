@@ -13,7 +13,7 @@ import {
   MAX_FIELD_CONDITIONS,
   MAX_FILTER_TEXT_LENGTH,
   type FieldConditionDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { timeZone } from "./time-zone";
 
 const day = z

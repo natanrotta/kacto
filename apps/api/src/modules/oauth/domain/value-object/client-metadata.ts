@@ -1,4 +1,4 @@
-import { isAllowedWebhookPort } from "@pingo/shared-types";
+import { isAllowedWebhookPort } from "@kacto/shared-types";
 import {
   MAX_CLIENT_NAME_LENGTH,
   MAX_REDIRECT_URIS,
@@ -6,7 +6,7 @@ import {
 } from "@modules/oauth/constant/oauth";
 import { isAllowedRedirectUri } from "./redirect-uri";
 
-/** What Pingo keeps of a client, however it introduced itself. */
+/** What Kacto CRM keeps of a client, however it introduced itself. */
 export interface ClientMetadata {
   name: string;
   redirectUris: string[];

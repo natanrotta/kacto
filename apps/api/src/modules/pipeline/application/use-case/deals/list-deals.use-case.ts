@@ -1,7 +1,7 @@
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { DealPageDTO } from "@pingo/shared-types";
+import type { DealPageDTO } from "@kacto/shared-types";
 import type { ListDealsDTO } from "@modules/pipeline/application/dto/deal.dto";
 import { dealCardDTO } from "@modules/pipeline/application/service/deal-card";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";

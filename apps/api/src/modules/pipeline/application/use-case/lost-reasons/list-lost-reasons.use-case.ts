@@ -1,7 +1,7 @@
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { LostReasonPageDTO } from "@pingo/shared-types";
+import type { LostReasonPageDTO } from "@kacto/shared-types";
 import type { ILostReasonsRepository } from "@modules/pipeline/domain/repository/lost-reasons-repository.interface";
 import type { PickerPageQuery } from "@shared/dto/common.dto";
 import {

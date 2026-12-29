@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Stack, Text } from "@chakra-ui/react";
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { Pagination } from "@/design-system/navigation/Pagination";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { LoadMoreButton } from "@/design-system/feedback/LoadMoreButton";

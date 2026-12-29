@@ -1,4 +1,4 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { SearchEmptyState } from "@/design-system/feedback/EmptyState";
 import { GroupTile } from "./GroupTile";
 import { memo, useMemo, useRef, useState } from "react";

@@ -2,7 +2,7 @@ import type {
   DeviceType,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { fillText, type FilledTemplate } from "@/modules/templates";
 import type { ChannelMessageRequest } from "@/modules/messaging/domain/entities/Message";
 

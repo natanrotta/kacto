@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailCampaignDTO } from "@pingo/shared-types";
+import type { EmailCampaignDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";
 import { copyOf } from "@modules/email-marketing/application/service/campaign-audience.service";

@@ -1,54 +1,69 @@
 import { GoogleLogin } from "@react-oauth/google";
-import { Box } from "@chakra-ui/react";
+import google from "@/assets/auth/google.svg";
+import { useTranslation } from "react-i18next";
+import { Box, Flex } from "@chakra-ui/react";
 
 import { useGoogleSignInButtonController } from "@/modules/auth/hooks/useGoogleSignInButtonController";
 import type { GoogleSignInButtonProps } from "@/modules/auth/hooks/useGoogleSignInButtonController";
 
-/**
- * Google sign-in button standardized to the login card: follows the app color
- * mode (dark → filled_black, light → outline), spans the card width, and is
- * localized to the active UI language. It still emits the GSI `credential`
- * (id_token JWT) consumed by the existing `POST /auth/google` flow — behavior is
- * unchanged, only the presentation.
- *
- * `useColorMode` here is the deliberate exception to the "no color-mode
- * conditionals" rule: `theme` is the ONLY way to make a third-party GSI widget
- * follow light/dark, and a semantic token can't drive a JS string prop.
- * Toggling the color mode re-renders `GoogleLogin` with a new `theme`, which
- * re-inits the GSI button — that re-init is expected; it's how the button
- * tracks the theme.
- */
+/** The Google widget receives focus and clicks directly and returns the
+ *  credential. Its visible label follows the rest of the entry card. */
 export function GoogleSignInButton(props: GoogleSignInButtonProps) {
   const { onSuccess, onError, colorMode, containerRef, width } =
     useGoogleSignInButtonController(props);
 
+  const { t } = useTranslation("auth");
   return (
     <Box
       ref={containerRef}
       data-cy="google-signin"
-      w="100%"
-      minH="40px"
-      display="flex"
-      justifyContent="center"
+      position="relative"
+      h="44px"
+      borderRadius="10px"
+      borderWidth="1px"
+      borderColor="border.default"
+      overflow="hidden"
+      _hover={{ bg: "bg.muted", borderColor: "border.strong" }}
+      _focusWithin={{ boxShadow: "input-focus", borderColor: "border.focus" }}
     >
-      {/* Render only after the first measurement: GSI needs a real px width
-          (it ignores "100%"), and the minH above reserves space so swapping in
-          the measured button doesn't shift the layout. */}
-      {width > 0 && (
-        <GoogleLogin
-          onSuccess={(response) => {
-            if (response.credential) {
-              onSuccess(response.credential);
-            }
-          }}
-          onError={onError}
-          theme={colorMode === "dark" ? "filled_black" : "outline"}
-          size="large"
-          shape="rectangular"
-          text="continue_with"
-          width={String(width)}
-        />
-      )}
+      <Flex
+        aria-hidden
+        h="full"
+        align="center"
+        justify="center"
+        gap="10px"
+        fontSize="md"
+        fontWeight="600"
+        color="text.primary"
+        pointerEvents="none"
+      >
+        <img src={google} alt="" width="18" height="18" />
+        {t("signIn.google")}
+      </Flex>
+      <Flex
+        position="absolute"
+        inset={0}
+        align="center"
+        justify="center"
+        opacity={0}
+        transform="scaleY(1.1)"
+      >
+        {width > 0 && (
+          <GoogleLogin
+            onSuccess={(response) => {
+              if (response.credential) {
+                onSuccess(response.credential);
+              }
+            }}
+            onError={onError}
+            theme={colorMode === "dark" ? "filled_black" : "outline"}
+            size="large"
+            shape="rectangular"
+            text="signin_with"
+            width={String(width)}
+          />
+        )}
+      </Flex>
     </Box>
   );
 }

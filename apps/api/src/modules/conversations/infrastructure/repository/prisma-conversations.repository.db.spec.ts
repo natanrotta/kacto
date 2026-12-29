@@ -8,7 +8,7 @@ import {
   metaErrorReason,
   metaErrorRule,
   type InboxAssigneeFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   mergeChatActivity,
   recordChatActivity,

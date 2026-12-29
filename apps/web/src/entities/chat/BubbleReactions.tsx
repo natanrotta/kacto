@@ -1,5 +1,5 @@
 import { chakra } from "@chakra-ui/react";
-import type { MessageReactionDTO } from "@pingo/shared-types";
+import type { MessageReactionDTO } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 interface BubbleReactionsProps {
@@ -64,7 +64,7 @@ export function BubbleReactions({ reactions, fromMe }: BubbleReactionsProps) {
       fontSize="sm"
       lineHeight="1"
       boxShadow="0 0 0 1.5px {colors.chat.bg}, {shadows.xs}"
-      animation="pingo-reaction-pop 350ms {easings.spring}"
+      animation="kacto-reaction-pop 350ms {easings.spring}"
     >
       {groups.map((group) => (
         <chakra.span

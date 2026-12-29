@@ -1,4 +1,4 @@
-import type { AssigneeDTO, UserAvatarRef } from "@pingo/shared-types";
+import type { AssigneeDTO, UserAvatarRef } from "@kacto/shared-types";
 
 /** A member as the one something is with. */
 export const userAssignee = ({

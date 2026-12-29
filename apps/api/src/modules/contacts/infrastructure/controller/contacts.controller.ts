@@ -11,7 +11,7 @@ import { ContactProjection } from "../../application/service/contact-projection"
 import type {
   AccountHistoryDTO,
   ApiSuccessResponse,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { ContactHistoryQuery } from "@modules/contacts/application/dto/contact.dto";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import {

@@ -1,6 +1,6 @@
 /**
  * What the agents did and what waits for a person. The wire contract is
- * declared once in `@pingo/shared-types`; these aliases only give it the
+ * declared once in `@kacto/shared-types`; these aliases only give it the
  * module's names.
  */
 import type {
@@ -11,7 +11,7 @@ import type {
   AiActionListDTO,
   AiActionsSummaryDTO,
   ListAiActionsRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   AiActionBlock,
@@ -20,7 +20,7 @@ export type {
   AiActionStatus,
   AiActionTargetType,
   AiActionVia,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A line of Pendentes or of Histórico. */
 export type AiAction = AiActionDTO;

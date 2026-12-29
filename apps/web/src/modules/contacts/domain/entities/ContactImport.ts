@@ -1,6 +1,6 @@
 /**
  * The imports of contacts from a CSV file. The wire contract is declared once
- * in `@pingo/shared-types`.
+ * in `@kacto/shared-types`.
  */
 import type {
   ContactImportCountersDTO,
@@ -9,18 +9,18 @@ import type {
   ContactImportPageDTO,
   ContactImportPreviewDTO,
   ContactImportProgressDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   ContactImportField,
   ContactImportStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 export {
   CONTACT_IMPORT_FIELDS,
   CONTACT_IMPORT_IDENTIFIER_FIELDS,
   CONTACT_IMPORT_MAX_BYTES,
   CONTACT_IMPORT_MAX_ROWS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type ContactImport = ContactImportDTO;
 export type ContactImportCounters = ContactImportCountersDTO;

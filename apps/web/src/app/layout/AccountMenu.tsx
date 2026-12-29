@@ -1,5 +1,3 @@
-import { useAccountBrand } from "./useAccountBrand";
-import { BrandHeader } from "@/entities/branding/BrandHeader";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -17,13 +15,19 @@ import {
 } from "@/design-system/primitives/menu";
 import { useColorMode } from "@/design-system/primitives/color-mode";
 import { Tooltip } from "@/design-system/primitives/tooltip";
-import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/design-system/foundations/icons";
+import {
+  FiLogOut,
+  FiMoon,
+  FiSettings,
+  FiSun,
+} from "@/design-system/foundations/icons";
 import { AppVersion } from "@/app/layout/AppVersion";
 import { UserAvatar } from "@/design-system/media/UserAvatar";
+import { BrandLogo } from "@/design-system/media/BrandMark";
 import { useAuth, useChangeLanguage, useSelectAccount } from "@/modules/auth";
 import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
 import { originOf, playScreenTransition } from "@/design-system/motion";
-import { LanguageFlag } from "@/app/layout/LanguageFlag";
+import { LanguageFlag } from "@/design-system/media/LanguageFlag";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 interface AccountMenuProps {
@@ -35,7 +39,6 @@ interface AccountMenuProps {
  *  the language, sign-out and the build version. Nothing without a user. */
 export function AccountMenu({ placement }: AccountMenuProps) {
   const { t } = useTranslation("common");
-  const brand = useAccountBrand();
   const { user, signOut, isSubmitting } = useAuth();
   const { language, languages, changeLanguage } = useChangeLanguage();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -91,23 +94,20 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             <UserAvatar avatarRef={user.avatarRef} size={32} />
             {isRail && (
               <Flex
-                as="span"
                 aria-hidden
+                data-cy="account-gear"
                 position="absolute"
-                bottom="-1"
-                right="-1"
-                boxSize="5"
+                bottom="-4px"
+                right="-6px"
+                boxSize="19px"
                 align="center"
                 justify="center"
                 borderRadius="full"
                 bg="bg.surface"
-                color="text.brand"
-                borderWidth="1px"
-                borderColor="border.subtle"
-                shadow="sm"
-                pointerEvents="none"
+                boxShadow="sm"
+                color="text.primary"
               >
-                <Icon boxSize="3.5">
+                <Icon boxSize="13px">
                   <FiSettings />
                 </Icon>
               </Flex>
@@ -116,9 +116,17 @@ export function AccountMenu({ placement }: AccountMenuProps) {
         </MenuTrigger>
       </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
-        <Box mx="-1" mt="-1" mb="1" borderTopRadius="xl" overflow="hidden">
-          <BrandHeader {...brand} />
-        </Box>
+        <Flex
+          bg="bg.backdrop"
+          mx="-1"
+          mt="-1"
+          mb="1"
+          borderTopRadius="xl"
+          px="3.5"
+          py="4"
+        >
+          <BrandLogo variant="crm" reversed width="158px" />
+        </Flex>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />
           <Box minW={0}>

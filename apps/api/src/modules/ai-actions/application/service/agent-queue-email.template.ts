@@ -38,10 +38,10 @@ const paused = <T>(text: T, loop: T): Record<Reason, T> => ({
 const COPY: Record<EmailLocale, Copy> = {
   "pt-BR": {
     subject: paused(
-      "A fila de um agente foi pausada — Pingo",
-      "Um agente está em ciclo — Pingo",
+      "A fila de um agente foi pausada — Kacto CRM",
+      "Um agente está em ciclo — Kacto CRM",
     ),
-    brandTagline: "Pingo · Seu gateway de mensagens",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Olá, ${name}`,
     why: {
       failures: (agent, count) =>
@@ -56,14 +56,15 @@ const COPY: Record<EmailLocale, Copy> = {
       "Seguramos as próximas chamadas sobre esse assunto até a hora passar. Os outros assuntos continuam normalmente. Veja na fila do agente o que o chamou.",
     ),
     cta: "Ver agentes",
-    footer: "Você recebeu este e-mail porque administra esta conta na Pingo.",
+    footer:
+      "Você recebeu este e-mail porque administra esta conta na Kacto CRM.",
   },
   en: {
     subject: paused(
-      "The queue of an agent was paused — Pingo",
-      "An agent is in a loop — Pingo",
+      "The queue of an agent was paused — Kacto CRM",
+      "An agent is in a loop — Kacto CRM",
     ),
-    brandTagline: "Pingo · Your messaging gateway",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hi ${name},`,
     why: {
       failures: (agent, count) =>
@@ -78,14 +79,14 @@ const COPY: Record<EmailLocale, Copy> = {
       "We hold the next calls about that subject until the hour passes. Every other subject goes on as usual. See in the agent's queue what called it.",
     ),
     cta: "See agents",
-    footer: "You got this email because you manage this account on Pingo.",
+    footer: "You got this email because you manage this account on Kacto CRM.",
   },
   es: {
     subject: paused(
-      "Se pausó la cola de un agente — Pingo",
-      "Un agente está en un bucle — Pingo",
+      "Se pausó la cola de un agente — Kacto CRM",
+      "Un agente está en un bucle — Kacto CRM",
     ),
-    brandTagline: "Pingo · Tu gateway de mensajería",
+    brandTagline: "Kacto CRM",
     headline: (name) => `Hola, ${name}`,
     why: {
       failures: (agent, count) =>
@@ -100,7 +101,8 @@ const COPY: Record<EmailLocale, Copy> = {
       "Retenemos las próximas llamadas sobre ese asunto hasta que pase la hora. Los demás asuntos siguen con normalidad. Mira en la cola del agente qué lo llamó.",
     ),
     cta: "Ver agentes",
-    footer: "Recibiste este correo porque administras esta cuenta en Pingo.",
+    footer:
+      "Recibiste este correo porque administras esta cuenta en Kacto CRM.",
   },
 };
 

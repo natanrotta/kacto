@@ -2,7 +2,7 @@ import {
   PAGE_SIZE,
   type AssigneeDTO,
   type CursorPage,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   decodeLabelCursor,
   encodeLabelCursor,

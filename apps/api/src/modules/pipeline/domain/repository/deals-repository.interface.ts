@@ -1,5 +1,5 @@
-import type { FieldFilterDTO } from "@pingo/shared-types";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO } from "@kacto/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import type {
   AssigneeDTO,
   AssigneeFilter,
@@ -7,7 +7,7 @@ import type {
   DealSort,
   DealStatus,
   TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AssigneeTarget,
   ChangeOrigin,

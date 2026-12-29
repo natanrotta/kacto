@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { CreateApiTokenResponseDTO } from "@pingo/shared-types";
+import type { CreateApiTokenResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { CreateApiTokenDTO } from "@modules/account/application/dto/api-token.dto";
 import { generateApiToken } from "@modules/account/application/service/api-token.generator";

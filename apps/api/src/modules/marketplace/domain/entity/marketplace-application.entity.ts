@@ -1,4 +1,4 @@
-import type { MarketplaceApplicationDTO } from "@pingo/shared-types";
+import type { MarketplaceApplicationDTO } from "@kacto/shared-types";
 
 export type AppliedPart = MarketplaceApplicationDTO["parts"][number];
 

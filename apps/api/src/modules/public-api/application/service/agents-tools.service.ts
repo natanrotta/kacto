@@ -28,7 +28,7 @@ import {
   AI_ACTION_VALID_HOURS,
   MAX_WORK_EVENTS,
   isFeatureActive,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { bodyForAgent } from "@modules/public-api/application/action/action-body";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";

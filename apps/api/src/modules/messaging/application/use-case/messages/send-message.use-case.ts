@@ -3,7 +3,7 @@ import type {
   MessageRecipientDTO,
   MessageSource,
   SendMessageResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 import { messageNotDeletable } from "@modules/conversations/domain/entity/chat-message.entity";

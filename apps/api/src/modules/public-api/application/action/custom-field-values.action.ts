@@ -5,7 +5,7 @@ import {
   type CustomFieldValuesDTO,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
   type RecordCustomFieldsDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { GetContactUseCase } from "@modules/contacts/application/use-case/contacts";
 import {
   GetRecordCustomFieldsUseCase,
@@ -47,7 +47,7 @@ const argsSchema = z
 
 type Answers = z.output<typeof argsSchema>["fields"];
 
-/** By label, as it was read: the ids are Pingo's. An option that does not
+/** By label, as it was read: the ids are Kacto CRM's. An option that does not
  *  exist goes as it came, and the field refuses it. */
 const valuesOf = (
   { templates }: RecordCustomFieldsDTO,

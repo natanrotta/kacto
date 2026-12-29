@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Tabs } from "@chakra-ui/react";
 import { editable, sample, type CatalogEntry } from "./entry";
 import {
-  FiBriefcase,
+  FiUsers,
   FiGrid,
   FiKanban,
   FiPackage,
@@ -25,10 +25,10 @@ const sections = [
     hint: "Tema, texto e idioma",
   },
   {
-    value: "account",
-    icon: FiBriefcase,
-    label: "Conta",
-    hint: "Nome, logo e cores",
+    value: "team",
+    icon: FiUsers,
+    label: "Equipe",
+    hint: "Pessoas e módulos",
   },
 ];
 

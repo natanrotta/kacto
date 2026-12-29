@@ -207,7 +207,7 @@ describe("DeleteMessageUseCase", () => {
         NOW,
       );
       expect(deleted).toHaveLength(1);
-      // Only Pingo sees a delete for me: nobody is contacted.
+      // Only Kacto CRM sees a delete for me: nobody is contacted.
       await expect(
         useCase.execute(
           input({ messageId: "ours-2", recipientRule: "known" }),

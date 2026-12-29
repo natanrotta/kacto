@@ -1,5 +1,5 @@
 import { visibleItems } from "@/shared/utils/array/visibleItems";
-import { STAGE_AGE_DAYS, type TagColor } from "@pingo/shared-types";
+import { STAGE_AGE_DAYS, type TagColor } from "@kacto/shared-types";
 import type {
   DealCard,
   DealTag,

@@ -14,7 +14,7 @@ if (
   process.env["API_PORT"] !== "3334" ||
   !["localhost", "127.0.0.1", "[::1]"].includes(database.hostname) ||
   database.port !== "5433" ||
-  database.pathname !== "/pingo_e2e"
+  database.pathname !== "/kacto_e2e"
 ) {
   throw new Error("The test mailbox requires the isolated E2E API");
 }

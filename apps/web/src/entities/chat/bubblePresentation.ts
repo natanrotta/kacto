@@ -1,4 +1,4 @@
-import type { StoredInteractive } from "@pingo/shared-types";
+import type { StoredInteractive } from "@kacto/shared-types";
 
 import { FiFileText } from "@/design-system/foundations/icons";
 

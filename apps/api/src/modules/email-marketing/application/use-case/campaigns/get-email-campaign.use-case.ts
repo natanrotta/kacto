@@ -5,7 +5,7 @@ import {
   missingEmailVariables,
   type EmailMissingVariableDTO,
   type EmailCampaignDetailDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { copyOf } from "@modules/email-marketing/application/service/campaign-audience.service";
 import { loadCampaign } from "@modules/email-marketing/application/service/campaign-lookup.service";

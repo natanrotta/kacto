@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   EMAIL_CAMPAIGN_LIMITS,
   type EmailCampaignDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";

@@ -1,7 +1,7 @@
 import type { IDeviceProfileQueue } from "@modules/devices/domain/provider/device-profile-queue.interface";
 import { refreshConnectedProfile } from "@modules/devices/application/service/refresh-connected-profile";
 import { inject, injectable } from "tsyringe";
-import type { InstagramDeviceDTO } from "@pingo/shared-types";
+import type { InstagramDeviceDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import type { UpdateInstagramCredentialsDTO } from "@modules/instagram/application/dto/instagram.dto";

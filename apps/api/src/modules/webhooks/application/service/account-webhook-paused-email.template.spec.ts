@@ -6,7 +6,7 @@ const vars = {
   reason: "failures" as const,
   failures: 20,
   settingsUrl: "https://app.example.com/settings?tab=webhooks",
-  logoUrl: "https://app.example.com/pingo-icon.svg",
+  logoUrl: "https://app.example.com/kacto-icon.svg",
 };
 
 describe("renderAccountWebhookPausedEmail", () => {

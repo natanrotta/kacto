@@ -1,7 +1,7 @@
 import {
   INFINITE_PAGE_SIZE,
   PICKER_SEARCH_MAX_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { z } from "zod";
 
 const position = z

@@ -1,4 +1,4 @@
-import type { EmailProviderRejectedDetails } from "@pingo/shared-types";
+import type { EmailProviderRejectedDetails } from "@kacto/shared-types";
 import { AppError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

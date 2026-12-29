@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { InboxSummaryDTO } from "@pingo/shared-types";
+import type { InboxSummaryDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 

@@ -4,7 +4,7 @@ import {
   type StoredContent,
   type StoredMessageType,
   type StoredReferral,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { TemplateChange } from "../repository/message-templates-repository.interface";
 import type {
   IdentityChange,
@@ -15,7 +15,7 @@ import type {
   StoredMetaError,
 } from "../repository/official-inbox-repository.interface";
 
-/** The webhook fields that Pingo reads, for who sets them up. */
+/** The webhook fields that Kacto CRM reads, for who sets them up. */
 export const WEBHOOK_FIELDS = [
   "messages",
   "message_template_status_update",
@@ -271,7 +271,7 @@ function readChange(
           },
         ];
   }
-  return []; // a field that Pingo has no use for
+  return []; // a field that Kacto CRM has no use for
 }
 
 function readTemplateChange(

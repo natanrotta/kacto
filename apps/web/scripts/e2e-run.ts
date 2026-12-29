@@ -96,7 +96,7 @@ function buildApiEnv(): NodeJS.ProcessEnv {
     !["postgresql:", "postgres:"].includes(database.protocol) ||
     !loopback.includes(database.hostname) ||
     database.port !== "5433" ||
-    database.pathname !== "/pingo_e2e" ||
+    database.pathname !== "/kacto_e2e" ||
     !["", "?schema=public"].includes(database.search) ||
     !loopback.includes(merged.REDIS_HOST ?? "") ||
     merged.REDIS_PORT !== "6380"
@@ -189,7 +189,7 @@ function seedUserPresent(): boolean {
       "-U",
       "postgres",
       "-d",
-      "pingo_e2e",
+      "kacto_e2e",
       "-tAc",
       `SELECT COUNT(*) FROM "user" WHERE email = '${SEED_USER_EMAIL}';`,
     ],
@@ -207,7 +207,7 @@ function dockerDown(label: string) {
   // crashed run — or from the same compose file invoked from another worktree
   // (different compose project) — slip past `down -v` and collide on the next
   // `up`. Force-remove by name; silent if they don't exist.
-  spawnSync("docker", ["rm", "-f", "pingo-postgres-e2e", "pingo-redis-e2e"], {
+  spawnSync("docker", ["rm", "-f", "kacto-postgres-e2e", "kacto-redis-e2e"], {
     stdio: "ignore",
   });
 }
@@ -244,7 +244,7 @@ async function main() {
   // Validate before touching Docker or migrating. Even --keep needs a new API
   // process since the mail directory belongs to this runner invocation.
   const apiEnv = buildApiEnv();
-  const mailbox = mkdtempSync(resolve(tmpdir(), "pingo-e2e-"));
+  const mailbox = mkdtempSync(resolve(tmpdir(), "kacto-e2e-"));
   process.on("exit", () => rmSync(mailbox, { recursive: true, force: true }));
   apiEnv.E2E_MAIL_DIR = mailbox;
 
@@ -274,7 +274,7 @@ async function main() {
   }
 
   // Step 5 — spawn API.
-  log("api", "spawning API on :3334 (DB=pingo_e2e)…");
+  log("api", "spawning API on :3334 (DB=kacto_e2e)…");
   apiProcess = spawn(process.execPath, ["--import", "tsx", "e2e/server.ts"], {
     cwd: API_DIR,
     env: apiEnv,

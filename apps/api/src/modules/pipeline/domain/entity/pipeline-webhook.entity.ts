@@ -9,7 +9,7 @@ import {
   type PipelineWebhookField,
   type PipelineWebhookFieldMapDTO,
   type PipelineWebhookMode,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { pipelineWebhookInvalidMapping } from "../value-object/pipeline-errors";
 
 /** What a submission needs of its webhook: the receiver reads it from the

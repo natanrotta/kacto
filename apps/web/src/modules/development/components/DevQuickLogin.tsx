@@ -17,7 +17,7 @@ import { FiTerminal } from "@/design-system/foundations/icons";
 
 /**
  * Local quick login: a floating button and a side drawer, so it never competes
- * with the sign-in card. Only `SignInPage` mounts it, in `vite dev`.
+ * with the sign-in card. Only `AuthEntryPage` mounts it, in `vite dev`.
  */
 export function DevQuickLogin() {
   const { t } = useTranslation("auth");

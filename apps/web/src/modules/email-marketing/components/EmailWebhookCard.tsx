@@ -3,7 +3,7 @@ import { Button, Flex, SimpleGrid, Text } from "@chakra-ui/react";
 import {
   EMAIL_WEBHOOK_EVENTS,
   EMAIL_WEBHOOK_UNUSED_EVENTS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CopyField } from "@/design-system/forms/CopyField";
 import { InfoRow } from "@/design-system/data/InfoRow";
 import { Notice } from "@/design-system/feedback/Notice";
@@ -37,7 +37,7 @@ function EventList({ events }: { events: readonly string[] }) {
   );
 }
 
-/** Pingo's webhook at MillionSend: where it delivers, when the last event
+/** Kacto CRM's webhook at MillionSend: where it delivers, when the last event
  *  came, what it sends, and "Registrar de novo" (a new secret). */
 export function EmailWebhookCard(props: { webhook: EmailWebhookStatus }) {
   const { webhook, t, showSuccess, register, isRegistered } =

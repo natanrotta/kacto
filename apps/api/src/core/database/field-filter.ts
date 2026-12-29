@@ -3,7 +3,7 @@ import type {
   FieldConditionDTO,
   FieldFilterDTO,
   StandardFilterField,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { Prisma } from "@generated/prisma/client";
 import { containsPattern, searchFold } from "@shared/util/search-terms";
 

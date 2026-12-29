@@ -1,7 +1,7 @@
 import type {
   AccountWebhookDeliveryDTO,
   WebhookDeliveryDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AnyDeliveryWork,
   DeliveryWork,

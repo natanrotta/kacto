@@ -11,7 +11,7 @@ import { sqlStateOf } from "@core/database/prisma/prisma-error-mapper";
 import { inTransaction } from "@core/database/transaction";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { noTestDatabase } from "@test/database";
-import type { DealStatus, FieldFilterDTO } from "@pingo/shared-types";
+import type { DealStatus, FieldFilterDTO } from "@kacto/shared-types";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   DealColumnQuery,

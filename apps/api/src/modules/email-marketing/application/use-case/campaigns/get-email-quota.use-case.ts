@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   DEFAULT_EMAIL_DAILY_LIMIT,
   type EmailQuotaDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";
 import type { IEmailConnectionsRepository } from "@modules/email-marketing/domain/repository/email-connections-repository.interface";
@@ -13,7 +13,7 @@ import {
 import { CAMPAIGN_LIST_LIMIT } from "./list-email-campaigns.use-case";
 
 /** "Cota de hoje N/100": what the account's campaigns sent in the UTC day
- *  (Pingo's own count; the send job also asks MillionSend, which counts test
+ *  (Kacto CRM's own count; the send job also asks MillionSend, which counts test
  *  sends and other apps), and none left once MillionSend said it is over. */
 @injectable()
 export class GetEmailQuotaUseCase {

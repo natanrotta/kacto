@@ -3,7 +3,7 @@ import type {
   AccountEventPayloads,
   AccountEventType,
   AssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AssigneeTarget, ChangeOrigin } from "../value-object/actor";
 
 /** What an event is about, and who had it right after. */
@@ -42,7 +42,7 @@ export interface AccountEventProps {
   origin: ChangeOrigin;
   payload: AccountEventPayloads[AccountEventType];
   occurredAt: Date;
-  /** By name: null for Pingo or the contact, and for a user gone for good. */
+  /** By name: null for Kacto CRM or the contact, and for a user gone for good. */
   author: AssigneeDTO | null;
   pipelineName: string | null;
 }

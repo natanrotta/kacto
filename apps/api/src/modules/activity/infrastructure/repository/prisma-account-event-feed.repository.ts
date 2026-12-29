@@ -4,7 +4,7 @@ import type {
   AccountEventSource,
   AccountEventType,
   WebhookAssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { deleteInBatches } from "@core/database/delete-in-batches";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

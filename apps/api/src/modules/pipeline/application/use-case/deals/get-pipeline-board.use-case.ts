@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { PipelineBoardDTO } from "@pingo/shared-types";
+import type { PipelineBoardDTO } from "@kacto/shared-types";
 import type { DealFilterDTO } from "@modules/pipeline/application/dto/deal.dto";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import type { IPipelineStagesRepository } from "@modules/pipeline/domain/repository/pipeline-stages-repository.interface";

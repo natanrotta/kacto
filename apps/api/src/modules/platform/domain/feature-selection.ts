@@ -1,7 +1,7 @@
 import {
   normalizeFeatureKeys,
   normalizeSeatFeatures,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError } from "@shared/error";
 export function featureSelection(current: string[], requested: string[]) {
   const previous = normalizeFeatureKeys(current);

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { type MetaErrorReason, metaErrorReason } from "@pingo/shared-types";
+import { type MetaErrorReason, metaErrorReason } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { OfficialMetaService } from "@modules/whatsapp-official/application/service/official-meta.service";
 import type { IMetaCloudApi } from "@modules/whatsapp-official/domain/provider/meta-cloud-api.interface";

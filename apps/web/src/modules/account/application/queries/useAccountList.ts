@@ -1,5 +1,5 @@
 import { useInfiniteQuery, type QueryKey } from "@tanstack/react-query";
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorPage } from "@kacto/shared-types";
 
 /** A server from before the page contract returns the whole array. */
 export function useAccountList<T extends { id: string }>(

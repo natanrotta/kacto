@@ -4,7 +4,7 @@ import {
   aiActionKind,
   type AiActionKind,
   type AiActionMode,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ActionNoticeService } from "@modules/ai-actions/application/service/action-notice.service";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";

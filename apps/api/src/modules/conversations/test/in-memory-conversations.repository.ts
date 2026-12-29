@@ -1,5 +1,5 @@
 import type { AssigneeWindow } from "@shared/util/assignee-page";
-import type { DeviceType, UserAvatarRef } from "@pingo/shared-types";
+import type { DeviceType, UserAvatarRef } from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import {
   agentOrigin,
@@ -372,8 +372,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
               ? !!chat.waitingSince
               : !!chat.answeredAt && !chat.waitingSince)) &&
           (!window ||
-            (chat.type !== "WHATSAPP" &&
-              (chat.type !== "INSTAGRAM" || !!chat.windowClosesAt) &&
+            (chat.type === "WHATSAPP_OFFICIAL" &&
               (window === "open") ===
                 (!!chat.windowClosesAt && chat.windowClosesAt > now))) &&
           isWith(chat.assignee ?? null, assignee) &&

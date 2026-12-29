@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { AI_NOTICE_TYPES } from "@pingo/shared-types";
+import { AI_NOTICE_TYPES } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 import { useDebounce } from "@/shared/hooks/useDebounce";

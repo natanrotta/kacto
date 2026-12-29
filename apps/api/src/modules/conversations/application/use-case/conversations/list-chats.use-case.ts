@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ChatDTO, DeviceType } from "@pingo/shared-types";
+import type { ChatDTO, DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListChatsDTO } from "@modules/conversations/application/dto/conversation.dto";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

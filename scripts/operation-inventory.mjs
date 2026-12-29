@@ -120,15 +120,6 @@ function walk(router, prefix, account = false, userBudget = false) {
         const method = verb === "_all" ? "ALL" : verb.toUpperCase();
         const template =
           (prefix + path).replace(/\/{2,}/g, "/").replace(/\/$/, "") || "/";
-        // The root PUT only installs a JSON parser. The actual branding
-        // handler belongs to its module and is inventoried there.
-        if (
-          router === app._router &&
-          method === "PUT" &&
-          template === "/api/account/branding" &&
-          layer.route.stack.every((item) => item.handle.name === "jsonParser")
-        )
-          continue;
         const guards = layer.route.stack.map((item) => item.handle);
         operations.push({
           activeAccount: account || guards.includes(activeAccount),

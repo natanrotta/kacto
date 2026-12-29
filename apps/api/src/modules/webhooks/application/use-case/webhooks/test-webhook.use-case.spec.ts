@@ -1,4 +1,4 @@
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { TestWebhookUseCase } from "./test-webhook.use-case";
 import { InMemoryDevicesRepository } from "@modules/devices/test/in-memory-devices.repository";
 import {
@@ -10,7 +10,7 @@ import { ErrorCodes } from "@shared/error/error-codes";
 import { fakeContentCipher, mockLoggerProvider } from "@test/mocks";
 
 const ACCOUNT = "account-a";
-const URL = "https://hooks.example.com/pingo?token=abc";
+const URL = "https://hooks.example.com/kacto?token=abc";
 const NO_HOOKS: DeviceWebhooks = {
   onConnect: null,
   onDisconnect: null,

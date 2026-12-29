@@ -6,7 +6,7 @@ import {
   AI_ACTION_MODES,
   MAX_AGENT_INSTRUCTIONS,
   MAX_AGENT_NAME_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   ReceiverSecretSchema,
   WebhookUrlSchema,

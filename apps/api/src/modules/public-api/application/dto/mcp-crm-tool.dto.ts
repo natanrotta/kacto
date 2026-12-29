@@ -5,7 +5,7 @@ import {
   MAX_CONTACTS_PER_BATCH,
   MAX_STAGES_PER_PIPELINE,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateContactDTOSchema,
   ImportContactsDTOSchema,

@@ -1,5 +1,5 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
-import type { CursorPage, AiActionEventDTO } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
+import type { CursorPage, AiActionEventDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AiActionRepository } from "@/modules/ai-actions/domain/repositories/AiActionRepository";
 import type {

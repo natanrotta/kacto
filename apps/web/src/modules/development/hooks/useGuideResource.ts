@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 export async function loadUsage() {
-  return import("virtual:pingo-guide-usage");
+  return import("virtual:kacto-guide-usage");
 }
 
 export function useGuideResource<T>(load: () => Promise<T>) {

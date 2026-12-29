@@ -1,4 +1,4 @@
-import type { DealSort } from "@pingo/shared-types";
+import type { DealSort } from "@kacto/shared-types";
 import { BadRequestError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

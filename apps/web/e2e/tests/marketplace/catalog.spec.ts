@@ -1,5 +1,28 @@
 import { test, expect } from "../../fixtures/auth.fixture";
 import { waitForSettledUi } from "../../fixtures/visual";
+import { AppShellPage } from "../../pages/shell/AppShell.page";
+
+test("changes the illustration with the account theme without moving the controls", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/marketplace");
+  const shell = new AppShellPage(page);
+  const banner = page.getByTestId("marketplace-carousel");
+  const scene = banner.locator(":scope > [aria-hidden=true] > div").first();
+  const action = page.getByTestId("marketplace-featured");
+  await expect(action).toBeVisible();
+  await waitForSettledUi(page);
+  await expect(scene).toHaveCSS("background-image", /#sales-light/);
+  const bounds = await action.boundingBox();
+  await shell.toggleColorMode();
+  await expect(scene).toHaveCSS("background-image", /#sales-dark/);
+  expect(await action.boundingBox()).toEqual(bounds);
+  await banner.getByRole("button", { name: "Próximo destaque" }).click();
+  await expect(
+    banner.locator(":scope > [aria-hidden=true] > div").nth(1),
+  ).toHaveCSS("background-image", /#support-dark/);
+});
 
 test("previews and configures a pipeline before installing it on the account", async ({
   page,

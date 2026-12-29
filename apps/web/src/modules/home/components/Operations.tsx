@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Box, chakra, Flex, Grid, Icon, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import type { HomeAgentDTO, HomeOverviewDTO } from "@pingo/shared-types";
+import type { HomeAgentDTO, HomeOverviewDTO } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { agentPath, AiActionWhen } from "@/modules/ai-actions";
 import {

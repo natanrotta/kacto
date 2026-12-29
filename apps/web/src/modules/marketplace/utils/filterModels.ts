@@ -2,7 +2,7 @@ import {
   type MarketplaceArea,
   type MarketplaceEmailIntent,
   renderEmailSubject,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
 import { type EmailShape, emailShapeOf } from "./emailShape";
 

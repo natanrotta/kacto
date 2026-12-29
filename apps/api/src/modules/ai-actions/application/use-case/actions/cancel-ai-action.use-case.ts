@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiActionDetailDTO } from "@pingo/shared-types";
+import type { AiActionDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import { agentOrigin } from "@modules/activity/domain/value-object/actor";

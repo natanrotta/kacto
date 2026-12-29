@@ -12,7 +12,7 @@ it("clears the receiving tab and preserves device preferences without rebroadcas
   const reset = vi.fn(() => cache.clear());
   const dispose = observeSessionChange(reset);
   publishSessionChange();
-  const key = "pingo:account-change";
+  const key = "kacto:account-change";
   const marker = localStorage.getItem(key);
   expect(marker).toBeTruthy();
   expect(reset).not.toHaveBeenCalled();

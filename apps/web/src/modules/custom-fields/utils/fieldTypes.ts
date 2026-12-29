@@ -1,4 +1,4 @@
-import type { CustomFieldType } from "@pingo/shared-types";
+import type { CustomFieldType } from "@kacto/shared-types";
 import {
   FiAlignLeft,
   FiCalendar,

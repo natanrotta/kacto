@@ -2,7 +2,11 @@ import { memo, useId, useRef } from "react";
 import { Box, Button, chakra, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import type { MarketplaceModel } from "@/modules/marketplace/domain/entities/MarketplaceModel";
-import { FiCheckCircle, FiDownload, FiEye } from "@/design-system/foundations/icons";
+import {
+  FiCheckCircle,
+  FiPlus,
+  FiEye,
+} from "@/design-system/foundations/icons";
 import { usePopIn } from "@/design-system/motion";
 import { ModelIcon } from "./ModelIcon";
 
@@ -32,11 +36,12 @@ export const ModelCard = memo(function ModelCard({
       p="4"
       bg="bg.surface"
       borderWidth="1px"
-      borderColor="border.default"
+      borderColor="border.subtle"
       borderRadius="xl"
-      boxShadow="shadow.card"
+      boxShadow="none"
       transition="box-shadow 200ms ease, border-color 150ms ease"
-      _hover={{ boxShadow: "shadow.cardHover", borderColor: "border.strong" }}
+      _hover={{ boxShadow: "shadow.card", borderColor: "border.default" }}
+      _focusWithin={{ borderColor: "border.strong" }}
     >
       <Flex gap="2.5" align="center">
         <ModelIcon kind={kind} compact />
@@ -124,14 +129,19 @@ export const ModelCard = memo(function ModelCard({
             type="button"
             variant="plain"
             position="relative"
-            bg="bg.brand.subtle"
+            bg="bg.shell"
+            boxShadow="inset 0 0 0 1px {colors.border.default}"
             color="text.brand"
-            _hover={{ bg: "bg.brand.subtle-hover" }}
+            _hover={{
+              bg: "bg.brand.solid",
+              color: "text.onBrand",
+              boxShadow: "none",
+            }}
             aria-label={t("card.installModel", { name })}
             data-cy="marketplace-install"
             onClick={() => onOpen(key, true)}
           >
-            <FiDownload aria-hidden />
+            <FiPlus aria-hidden />
             {t("card.install")}
           </Button>
         )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CustomFieldType, FieldConditionDTO } from "@pingo/shared-types";
+import type { CustomFieldType, FieldConditionDTO } from "@kacto/shared-types";
 import { conditionProblem, emptyCondition, operatorKey } from "./fieldFilter";
 
 const choice = (type: CustomFieldType) => ({

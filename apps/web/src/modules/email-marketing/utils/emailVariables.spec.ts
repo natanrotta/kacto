@@ -3,7 +3,7 @@ import {
   EMAIL_VARIABLES,
   emailTemplateRefusal,
   renderEmailHtml,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { variableToken } from "./emailVariables";
 
 describe("variableToken", () => {

@@ -1,4 +1,4 @@
-import { ErrorCodes, type FailedSendDetailsDTO } from "@pingo/shared-types";
+import { ErrorCodes, type FailedSendDetailsDTO } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 
 const RETRY_DELAY_MS = 1_000;

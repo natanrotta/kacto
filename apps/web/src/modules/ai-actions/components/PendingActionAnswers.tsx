@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { isAiActionRunning } from "@pingo/shared-types";
+import { isAiActionRunning } from "@kacto/shared-types";
 import { Button, Flex, Icon, IconButton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {

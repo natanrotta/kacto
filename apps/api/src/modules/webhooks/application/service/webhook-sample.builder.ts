@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DeviceWebhookHook } from "@pingo/shared-types";
+import type { DeviceWebhookHook } from "@kacto/shared-types";
 import type { AnyDevice } from "@modules/devices/domain/entity/official-device.entity";
 import type {
   WebhookData,
@@ -62,9 +62,9 @@ function sampleOf(
           ...ref,
           chatJid,
           phone,
-          senderName: "Pingo",
+          senderName: "Kacto CRM",
           messageType: "text",
-          preview: "Teste do Pingo",
+          preview: "Teste do Kacto CRM",
         },
       };
     case "onSend":
@@ -77,7 +77,7 @@ function sampleOf(
           chatJid,
           phone,
           messageType: "text",
-          origin: "pingo",
+          origin: "kacto",
           assignee: null,
         },
       };

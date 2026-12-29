@@ -1,3 +1,4 @@
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { useAuth } from "@/modules/auth";
 import { memo, useRef } from "react";
 import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
@@ -136,9 +137,13 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
         h={10}
         borderRadius="full"
       >
-        <Icon boxSize="19px" strokeWidth={1.7} position="relative">
-          <ItemIcon />
-        </Icon>
+        {item.id === "marketplace" ? (
+          <MarketplaceTile compact />
+        ) : (
+          <Icon boxSize="19px" strokeWidth={1.7} position="relative">
+            <ItemIcon />
+          </Icon>
+        )}
         {count > 0 &&
           (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
       </Flex>

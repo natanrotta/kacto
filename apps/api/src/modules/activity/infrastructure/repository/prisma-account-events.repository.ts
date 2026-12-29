@@ -5,7 +5,7 @@ import {
   type AccountEventType,
   type AssigneeDTO,
   type UserAvatarRef,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { bounded } from "@core/database/bounded-read";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

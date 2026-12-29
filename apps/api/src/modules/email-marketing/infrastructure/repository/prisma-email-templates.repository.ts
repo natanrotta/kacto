@@ -1,7 +1,7 @@
 import { likeLiteral } from "@shared/util/search-terms";
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
-import type { EmailBodyDTO } from "@pingo/shared-types";
+import type { EmailBodyDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { bulkClient } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

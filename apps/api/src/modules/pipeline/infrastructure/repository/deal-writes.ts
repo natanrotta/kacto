@@ -2,7 +2,7 @@ import {
   changeDealTag,
   dealTagIds,
 } from "@modules/pipeline/domain/value-object/deal-tags";
-import { MAX_DEAL_TAGS } from "@pingo/shared-types";
+import { MAX_DEAL_TAGS } from "@kacto/shared-types";
 import { ConflictError } from "@shared/error";
 import { lockAssignee } from "@core/database/active-member";
 import { replaceCustomFields } from "@core/database/custom-field-tables";

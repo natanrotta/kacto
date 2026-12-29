@@ -233,7 +233,7 @@ describe("MillionSendEmailProvider", () => {
     replyTo: "oi@cuidda.digital",
     subject: "[Teste] Oi",
     html: "<p>Oi</p>",
-    tags: { pingo_kind: "test", pingo_template: "t-1" },
+    tags: { kacto_kind: "test", kacto_template: "t-1" },
     idempotencyKey: "key-1",
   };
 
@@ -255,8 +255,8 @@ describe("MillionSendEmailProvider", () => {
       html: "<p>Oi</p>",
       reply_to: "oi@cuidda.digital",
       tags: [
-        { name: "pingo_kind", value: "test" },
-        { name: "pingo_template", value: "t-1" },
+        { name: "kacto_kind", value: "test" },
+        { name: "kacto_template", value: "t-1" },
       ],
     });
   });
@@ -296,14 +296,14 @@ describe("MillionSendEmailProvider", () => {
     });
   });
 
-  it("registers a webhook with Pingo's endpoint, events and its own secret", async () => {
+  it("registers a webhook with Kacto CRM's endpoint, events and its own secret", async () => {
     route({
       "/webhooks": () =>
         json(200, { object: "webhook", id: "wh_1", signing_secret: "whsec_x" }),
     });
     await expect(
       sut.createWebhook(KEY, {
-        endpoint: "https://api.pingo.app/api/webhooks/millionsend/c-1",
+        endpoint: "https://api.kacto.app/api/webhooks/millionsend/c-1",
         events: ["email.sent", "email.delivered"],
         signingSecret: "whsec_c2VjcmV0",
       }),
@@ -312,7 +312,7 @@ describe("MillionSendEmailProvider", () => {
     expect(url.pathname).toBe("/webhooks");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({
-      endpoint: "https://api.pingo.app/api/webhooks/millionsend/c-1",
+      endpoint: "https://api.kacto.app/api/webhooks/millionsend/c-1",
       events: ["email.sent", "email.delivered"],
       signing_secret: "whsec_c2VjcmV0",
     });

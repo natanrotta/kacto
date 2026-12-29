@@ -1,4 +1,4 @@
-import type { EmailVariable } from "@pingo/shared-types";
+import type { EmailVariable } from "@kacto/shared-types";
 
 const KEYS = {
   "contato.nome": "name",

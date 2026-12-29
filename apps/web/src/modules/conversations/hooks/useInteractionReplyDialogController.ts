@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 
 import { useNotify } from "@/shared/hooks/useNotify";

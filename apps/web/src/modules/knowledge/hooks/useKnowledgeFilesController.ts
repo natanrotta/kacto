@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBreakpointValue } from "@chakra-ui/react";
 
 import { useTranslation } from "react-i18next";
-import type { KnowledgeFile } from "@pingo/shared-types";
+import type { KnowledgeFile } from "@kacto/shared-types";
 
 import { useConfirm } from "@/shared/hooks/useConfirm";
 

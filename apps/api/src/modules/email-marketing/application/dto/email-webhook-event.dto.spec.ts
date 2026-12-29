@@ -4,7 +4,7 @@ const base = { created_at: "2026-12-06T10:00:00.000Z" };
 const email = { email_id: "em_1", from: "A <a@b.com>", to: ["c@d.com"] };
 
 describe("parseEmailWebhookPayload", () => {
-  it("reads the e-mail events Pingo uses", () => {
+  it("reads the e-mail events Kacto CRM uses", () => {
     expect(
       parseEmailWebhookPayload({
         ...base,
@@ -101,7 +101,7 @@ describe("parseEmailWebhookPayload", () => {
     ).toMatchObject({ metric: "bounce_rate", rate: 0.05, limit: 0.04 });
   });
 
-  it("says other for an event Pingo does not subscribe to, null for a body that is none", () => {
+  it("says other for an event Kacto CRM does not subscribe to, null for a body that is none", () => {
     expect(
       parseEmailWebhookPayload({ ...base, type: "contact.created", data: {} }),
     ).toEqual({ type: "other" });

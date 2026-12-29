@@ -1,5 +1,5 @@
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
-import type { PipelineWebhookFieldMapDTO } from "@pingo/shared-types";
+import type { PipelineWebhookFieldMapDTO } from "@kacto/shared-types";
 import { webhookWorld } from "@modules/pipeline/test/pipeline-world";
 import { customTemplateArchived } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 

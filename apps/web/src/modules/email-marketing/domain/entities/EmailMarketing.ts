@@ -1,6 +1,6 @@
 /**
  * The account's MillionSend connection, its e-mail templates and campaigns. The wire
- * contract is declared once in `@pingo/shared-types`.
+ * contract is declared once in `@kacto/shared-types`.
  */
 import type {
   CreateEmailCampaignRequestDTO,
@@ -25,13 +25,13 @@ import type {
   SaveEmailConnectionRequestDTO,
   UpdateEmailSenderRequestDTO,
   UpdateEmailTemplateRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   EmailConnectionStatus,
   EmailDailyLimitAbovePlanDetails,
   EmailDomainNotVerifiedDetails,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type EmailConnection = EmailConnectionDTO;
 export type EmailWebhookStatus = EmailWebhookStatusDTO;
@@ -56,7 +56,7 @@ export type {
   EmailRate,
   EmailBodyDTO as EmailBody,
   EmailFormat,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type EmailCampaign = EmailCampaignDTO;
 export type EmailCampaignMetrics = EmailCampaignMetricsDTO;

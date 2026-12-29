@@ -1,4 +1,4 @@
-import type { TagDTO } from "@pingo/shared-types";
+import type { TagDTO } from "@kacto/shared-types";
 import type { AccountEventFact } from "@modules/activity/domain/entity/account-event.entity";
 import type { Contact } from "../entity/contact.entity";
 

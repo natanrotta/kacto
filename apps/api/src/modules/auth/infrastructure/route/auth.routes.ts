@@ -49,7 +49,10 @@ authRoutes.post(
   "/sign-in/verify",
   loginVerifyLimit,
   validateRequest({
-    body: challenge.extend({ code: z.string().regex(/^[0-9]{6}$/) }),
+    body: challenge.extend({
+      remember: z.boolean().optional(),
+      code: z.string().regex(/^[0-9]{6}$/),
+    }),
   }),
   asyncHandler(authController.verifyLogin.bind(authController)),
 );

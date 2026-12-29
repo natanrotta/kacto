@@ -39,12 +39,12 @@ export class HttpDeviceRepository implements DeviceRepository {
   list(
     signal: AbortSignal,
     params: DeviceListQuery,
-  ): Promise<import("@pingo/shared-types").CursorPage<Device> | Device[]>;
+  ): Promise<import("@kacto/shared-types").CursorPage<Device> | Device[]>;
   list(signal?: AbortSignal, params?: DeviceListQuery) {
     if (params)
       return httpClient.get<
         never,
-        import("@pingo/shared-types").CursorPage<Device> | Device[]
+        import("@kacto/shared-types").CursorPage<Device> | Device[]
       >("/devices", { headers: pageHeaders, params, signal });
     return collection<Device>("/devices", signal);
   }

@@ -1,6 +1,6 @@
 import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
 
-import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { TagColorPicker, TagDot } from "@/modules/contacts";
 
 import { EmojiGrid } from "@/modules/pipeline/components/EmojiGrid";

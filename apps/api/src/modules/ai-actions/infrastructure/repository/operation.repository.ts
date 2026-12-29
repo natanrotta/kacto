@@ -8,7 +8,7 @@ import {
   type OperationConfig,
   type OperationTrace,
   type OperationDecision,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
 import { currentOperation } from "./operation-revision";

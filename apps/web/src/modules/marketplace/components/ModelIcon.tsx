@@ -1,40 +1,32 @@
-import { Flex } from "@chakra-ui/react";
-import type { MarketplaceKind } from "@pingo/shared-types";
-import { KIND_ICONS } from "@/modules/marketplace/utils/kindIcons";
+import { Box } from "@chakra-ui/react";
+import type { MarketplaceKind } from "@kacto/shared-types";
+import kits from "@/assets/marketplace/kits.svg";
+import pipeline from "@/assets/marketplace/pipeline.svg";
+import agents from "@/assets/marketplace/agents.svg";
+import emails from "@/assets/marketplace/emails.svg";
+import tags from "@/assets/marketplace/tags.svg";
+import lostReasons from "@/assets/marketplace/lostReasons.svg";
+import customFields from "@/assets/marketplace/customFields.svg";
 
-const TINTS = {
-  kits: "agent.1",
-  pipeline: "agent.0",
-  agents: "agent.6",
-  emails: "agent.2",
-  tags: "agent.4",
-  lostReasons: "agent.3",
-  customFields: "agent.5",
+export const MODEL_MARKS = {
+  kits,
+  pipeline,
+  agents,
+  emails,
+  tags,
+  lostReasons,
+  customFields,
 } satisfies Record<MarketplaceKind, string>;
-
 export function ModelIcon({
   kind,
-  compact,
+  compact = false,
 }: {
   kind: MarketplaceKind;
   compact?: boolean;
 }) {
-  const Icon = KIND_ICONS[kind];
   return (
-    <Flex
-      aria-hidden
-      align="center"
-      justify="center"
-      flexShrink="0"
-      boxSize={compact ? "38px" : "46px"}
-      borderRadius={compact ? "11px" : "14px"}
-      color="text.onBrand"
-      bg={TINTS[kind]}
-      bgImage="radial-gradient(110% 95% at 20% 0%, {colors.bg.brand.sheen}, transparent), linear-gradient(175deg, transparent 50%, {colors.bg.backdrop-tint})"
-      boxShadow="inset 0 0 0 1px {colors.border.rail-strong}, inset 0 2px 2px {colors.bg.brand.sheen}, 0 2px 4px {colors.bg.backdrop-tint}"
-      fontSize={compact ? "2xl" : "3xl"}
-    >
-      <Icon strokeWidth={1.8} />
-    </Flex>
+    <Box aria-hidden boxSize={compact ? "38px" : "46px"} flexShrink="0">
+      <img src={MODEL_MARKS[kind]} alt="" width="100%" height="100%" />
+    </Box>
   );
 }

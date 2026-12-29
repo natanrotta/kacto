@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailTemplateDTO } from "@pingo/shared-types";
+import type { EmailTemplateDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { emailTemplateNotFound } from "@modules/email-marketing/application/service/email-errors";
 import type { IEmailTemplatesRepository } from "@modules/email-marketing/domain/repository/email-templates-repository.interface";

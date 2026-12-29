@@ -7,6 +7,7 @@ interface TagProps {
   children: ReactNode;
   /** A leading glyph or logo, 12px. */
   icon?: ReactNode;
+  tint?: { background: string; ink: string };
   /** Shows an × that removes the tag (an active filter). */
   onRemove?: () => void;
   /** The accessible name of the × (defaults to "Remover <children>"). */
@@ -14,12 +15,13 @@ interface TagProps {
 }
 
 /**
- * The tag (`.tag`): a small gray chip that names a category, a scope or an
- * active filter. Quieter than a pill: it carries no state, so no color.
+ * A small chip that names a category, a scope or an
+ * active filter. Contact labels can supply a tint from their palette.
  */
 export const Tag = memo(function Tag({
   children,
   icon,
+  tint,
   onRemove,
   removeLabel,
 }: TagProps) {
@@ -35,8 +37,8 @@ export const Tag = memo(function Tag({
       pl="7px"
       pr={onRemove ? "2px" : "7px"}
       borderRadius="sm"
-      bg="bg.hover"
-      color="text.secondary"
+      bg={tint?.background ?? "bg.hover"}
+      color={tint?.ink ?? "text.secondary"}
       textStyle="tag"
       whiteSpace="nowrap"
       maxW="full"

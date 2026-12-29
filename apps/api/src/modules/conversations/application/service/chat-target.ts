@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import { BadRequestError, NotFoundError } from "@shared/error";
@@ -13,7 +13,7 @@ export type ChatTarget =
   | { key: string };
 
 /**
- * The chat as its channel names it (WhatsApp's `jid`, or Pingo's `id`), or a
+ * The chat as its channel names it (WhatsApp's `jid`, or Kacto CRM's `id`), or a
  * phone, digits only. A chat's id is looked up, in the device, when the
  * channel names chats by jid.
  */

@@ -26,7 +26,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
   });
   afterEach(() => target.remove());
 
-  /** A text Pingo is sending: PENDING until Meta answers. */
+  /** A text Kacto CRM is sending: PENDING until Meta answers. */
   const beginSend = async (
     chatId: string,
     idempotencyKey: string,
@@ -441,7 +441,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     expect(sent[0]!.idempotency_key).toBe("key-1");
     expect(await eventTypes(target.deviceId)).toEqual([
       "message.received",
-      "message.sent:pingo",
+      "message.sent:kacto",
     ]);
   });
 
@@ -492,10 +492,10 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
         where: { chat_id: chatId, status: "PENDING" },
       }),
     ).toBe(0);
-    // Told once, as Pingo's.
+    // Told once, as Kacto CRM's.
     expect(await eventTypes(target.deviceId)).toEqual([
       "message.received",
-      "message.sent:pingo",
+      "message.sent:kacto",
     ]);
     const [told] = await prisma.device_event.findMany({
       where: { device_id: target.deviceId, type: "message.sent" },
@@ -561,7 +561,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     expect((await row()).status).toBe("READ");
   });
 
-  it("a receipt is told once per message, only of what Pingo sent", async () => {
+  it("a receipt is told once per message, only of what Kacto CRM sent", async () => {
     const { chatId } = await saveKept(target, instagramMessage());
     const [first, second] = [
       await beginSend(chatId, "key-a", "um"),
@@ -605,7 +605,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     const { chatId } = await saveKept(target, instagramMessage());
     const send = await beginSend(chatId, "key-3", "olá", "dashboard");
     await sends.complete(send, SEND_ID);
-    // Another text: no send of Pingo's says that.
+    // Another text: no send of Kacto CRM's says that.
     const typed = instagramMessage({
       mid: ECHO_ID,
       isEcho: true,
@@ -624,7 +624,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     ]);
     expect(await eventTypes(target.deviceId)).toEqual([
       "message.received",
-      "message.sent:pingo",
+      "message.sent:kacto",
       "message.sent:phone",
     ]);
   });

@@ -6,9 +6,9 @@ import { playScreenTransition } from "@/design-system/motion";
 import { useAuth } from "@/modules/auth/context/useAuth";
 
 const LANGUAGES = [
-  { value: "pt-BR", flag: "🇧🇷", code: "pt-br" },
-  { value: "en", flag: "🇺🇸", code: "en" },
-  { value: "es", flag: "🇪🇸", code: "es" },
+  { value: "pt-BR", flag: "🇧🇷", code: "pt-BR" },
+  { value: "en", flag: "🇺🇸", code: "en-US" },
+  { value: "es", flag: "🇪🇸", code: "es-ES" },
 ] as const;
 
 export interface LanguageOption {

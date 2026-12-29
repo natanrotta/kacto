@@ -3,7 +3,7 @@ import type {
   KnowledgeFailure,
   KnowledgePage,
   KnowledgeReference,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface FileKey {
   accountId: string;

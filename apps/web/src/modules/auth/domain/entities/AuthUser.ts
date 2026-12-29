@@ -1,9 +1,9 @@
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 
 /** Authenticated identity with optional active account and authorized seats. */
 export interface AuthUser {
-  accounts?: import("@pingo/shared-types").AccountSeatDTO[];
-  active?: import("@pingo/shared-types").AccountSeatDTO;
+  accounts?: import("@kacto/shared-types").AccountSeatDTO[];
+  active?: import("@kacto/shared-types").AccountSeatDTO;
   id: string;
   name: string;
   email: string;
@@ -49,6 +49,7 @@ export interface SignUpResult {
 }
 
 export interface GoogleSignInInput {
+  remember?: boolean;
   credential: string;
   /** Same semantics as SignUpInput.language. */
   language?: string;

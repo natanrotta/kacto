@@ -1,11 +1,11 @@
-import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
 import type {
   AssigneeDTO,
   ContactDealPageDTO,
   ListLostReasonsQueryDTO,
   LostReasonDTO,
   LostReasonPageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CreateDealInput,
   UpdateDealInput,
@@ -50,7 +50,7 @@ export interface PipelineRepository {
     signal: AbortSignal,
     query: { cursor?: string; search?: string },
   ): Promise<
-    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+    import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
   >;
   createGroup(input: CreatePipelineGroupInput): Promise<PipelineGroup>;
   updateGroup(
@@ -147,7 +147,7 @@ export interface PipelineRepository {
     signal?: AbortSignal,
     cursor?: string | null,
   ): Promise<
-    AssigneeDTO[] | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+    AssigneeDTO[] | import("@kacto/shared-types").CursorPage<AssigneeDTO>
   >;
   deleteWebhook(id: string): Promise<void>;
   /** What this JSON would make, without making anything. */

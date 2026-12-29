@@ -1,4 +1,4 @@
-import { DEVICE_TYPE_WEBHOOKS } from "@pingo/shared-types";
+import { DEVICE_TYPE_WEBHOOKS } from "@kacto/shared-types";
 import {
   makeDevice,
   makeInstagramDevice,

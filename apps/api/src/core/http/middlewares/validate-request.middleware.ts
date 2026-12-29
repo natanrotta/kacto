@@ -1,4 +1,4 @@
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { acceptsPage } from "@core/http/page-response";
 import { Request, Response, NextFunction } from "express";
 import { ZodError, ZodTypeAny } from "zod";
 import { ValidationError } from "@shared/error";
@@ -43,5 +43,5 @@ export function validatePageRequest(
   const page = validateRequest(current);
   const previous = validateRequest({ ...current, ...compatibility });
   return (req: Request, res: Response, next: NextFunction) =>
-    (req.headers.accept === PAGE_MEDIA_TYPE ? page : previous)(req, res, next);
+    (acceptsPage(req) ? page : previous)(req, res, next);
 }

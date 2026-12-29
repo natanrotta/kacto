@@ -6,7 +6,7 @@ import {
   type AiActionStatus,
   normalizeSeatFeatures,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
@@ -220,7 +220,7 @@ export function eventPage(
         id: string;
         seq: number;
         visible: number;
-        routing: import("@pingo/shared-types").WorkRouting | null;
+        routing: import("@kacto/shared-types").WorkRouting | null;
       }[]
     >`
         SELECT e.id, e.seq, (count(*) OVER ())::int AS visible,

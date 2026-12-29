@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { OfficialSetupDTO } from "@pingo/shared-types";
+import type { OfficialSetupDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { WEBHOOK_FIELDS } from "@modules/whatsapp-official/domain/value-object/webhook-payload";
 import type { AppConfig } from "@shared/provider/app-config.interface";

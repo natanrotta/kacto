@@ -210,7 +210,10 @@ describe("ConversationComposer", () => {
 
   it("writes an Instagram chat in the Direct while its window is open, with no way to answer a comment here", async () => {
     const { onSend } = renderComposer({
-      chat: makeChat({ type: "INSTAGRAM" }),
+      chat: makeChat({
+        type: "INSTAGRAM",
+        lastInboundAt: "2026-01-01T12:00:00Z",
+      }),
       device: makeInstagramDevice(),
     });
     expect(field()).toHaveAttribute("placeholder", "Enviar mensagem no Direct");
@@ -220,8 +223,8 @@ describe("ConversationComposer", () => {
     expect(repositories.instagram.reply).not.toHaveBeenCalled();
   });
 
-  it("closes an Instagram chat once its window closed", () => {
-    renderComposer({
+  it("keeps manual replies available in an older Direct conversation", async () => {
+    const { onSend } = renderComposer({
       chat: makeChat({
         type: "INSTAGRAM",
         lastInboundAt: "2026-01-01T12:00:00Z",
@@ -229,8 +232,11 @@ describe("ConversationComposer", () => {
       device: makeInstagramDevice(),
       messagingWindow: CLOSED,
     });
-    expect(screen.getByText(/A janela de 24 h fechou/)).toBeInTheDocument();
-    expect(field()).toBeDisabled();
+    expect(
+      screen.queryByText(/A janela de 24 h fechou/),
+    ).not.toBeInTheDocument();
+    await userEvent.type(field(), "Oi{Enter}");
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
   });
 
   it("closes an Instagram chat that only has comments and mentions", () => {

@@ -3,7 +3,7 @@ import type { createConversationActions } from "@modules/public-api/application/
 import {
   SCHEDULED_MESSAGE_LIMITS,
   type ScheduledMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import {
   scheduledMessageNotFound,

@@ -13,9 +13,9 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/outbox"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/outbox"
+	"kacto/connector/internal/wa"
 )
 
 func (s *Session) onMessage(client *whatsmeow.Client, e *events.Message) bool {

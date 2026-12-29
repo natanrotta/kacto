@@ -1,5 +1,5 @@
 import { pageHeaders } from "@/core/http/page";
-import type { CursorPage, EmailTemplateSummaryDTO } from "@pingo/shared-types";
+import type { CursorPage, EmailTemplateSummaryDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { EmailTemplateRepository } from "@/modules/email-marketing/domain/repositories/EmailTemplateRepository";
 import type {

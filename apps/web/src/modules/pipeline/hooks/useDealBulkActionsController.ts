@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { type BulkDealActionDTO } from "@pingo/shared-types";
+import { type BulkDealActionDTO } from "@kacto/shared-types";
 
 import { useTagOptions } from "@/core/access/FeatureContext";
 import { type TagWithCount } from "@/modules/contacts";

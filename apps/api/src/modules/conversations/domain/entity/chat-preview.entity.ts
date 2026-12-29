@@ -4,7 +4,7 @@ import type {
   ChatPreviewDTO,
   LastMessageDTO,
   StoredContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { type Chat, type ChatAssignee, toAssigneeDTO } from "./chat.entity";
 
 export interface LastMessageProps extends Omit<LastMessageDTO, "sentAt"> {

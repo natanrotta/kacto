@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { accountEventKind, MAX_AGENT_NAME_LENGTH } from "@pingo/shared-types";
+import { accountEventKind, MAX_AGENT_NAME_LENGTH } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { AgentReachFields } from "@/modules/ai-actions";
 import type { MarketplacePart } from "@/modules/marketplace/domain/entities/MarketplaceModel";

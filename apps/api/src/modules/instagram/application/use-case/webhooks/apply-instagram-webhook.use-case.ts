@@ -29,7 +29,7 @@ type Item<K extends InstagramWebhookItem["kind"]> = Extract<
   { kind: K }
 >;
 
-/** The device of an account of Meta's; null when it is not one of Pingo's. */
+/** The device of an account of Meta's; null when it is not one of Kacto CRM's. */
 type FindTarget = (instagramId: string) => Promise<InstagramTarget | null>;
 
 /** How long Meta is asked for something while it waits for the answer to its
@@ -197,7 +197,7 @@ export class ApplyInstagramWebhookUseCase {
       return "done";
     }
     const target = await find(item.accountId);
-    // Not an account of Pingo's.
+    // Not an account of Kacto CRM's.
     if (!target || (asksMeta(item) && target.interactionsEnabled === false))
       return "done";
     switch (item.kind) {
@@ -276,7 +276,7 @@ export class ApplyInstagramWebhookUseCase {
       ? await this.completeComment(target, received)
       : received;
     // Meta also tells about the comments of the account itself, such as the
-    // answers that Pingo posts: nobody must answer them again. The others go
+    // answers that Kacto CRM posts: nobody must answer them again. The others go
     // to the chat of their author, by username.
     const isOurs =
       item.author.id === target.instagramId ||

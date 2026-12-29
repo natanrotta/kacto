@@ -1,12 +1,12 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AccountEventType,
   ResendAllDeliveriesDTO,
   TestAccountWebhookDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type {
   AccountWebhook,

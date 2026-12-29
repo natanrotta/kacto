@@ -341,7 +341,7 @@ export class GraphMetaCloudApi implements IMetaCloudApi {
     phoneNumberId: string,
     file: MetaUpload,
   ): Promise<string> {
-    const boundary = `pingo-${randomUUID()}`;
+    const boundary = `kacto-${randomUUID()}`;
     const field = (name: string, value: string): string =>
       `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
     // Percent-encoded, so a name can never end its header.

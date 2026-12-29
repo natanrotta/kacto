@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AgentQueueMessage, PlatformFeature } from "@pingo/shared-types";
+import type { AgentQueueMessage, PlatformFeature } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { AgentQueuePlanner } from "@modules/ai-actions/application/service/agent-queue-planner";
 import { AgentWorkMessages } from "@modules/ai-actions/application/service/agent-work-messages";

@@ -1,5 +1,5 @@
 import type { CreatedWindow } from "@shared/util/created-page";
-import type { ApiTokenAgentAccess } from "@pingo/shared-types";
+import type { ApiTokenAgentAccess } from "@kacto/shared-types";
 import { ApiToken } from "../entity/api-token.entity";
 
 export interface CreateApiTokenData {

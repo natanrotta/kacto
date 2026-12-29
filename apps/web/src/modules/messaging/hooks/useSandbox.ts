@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorCodes, type MessageErrorDTO } from "@pingo/shared-types";
+import { ErrorCodes, type MessageErrorDTO } from "@kacto/shared-types";
 import { AppError, retryAfterSeconds } from "@/core/errors/AppError";
 import { useFormState } from "@/shared/hooks/useFormState";
 import { newIdempotencyKey } from "@/core/http/idempotencyKey";

@@ -6,7 +6,7 @@ import {
   type MediaUploadDTO,
   mediaKindOf,
   UPLOAD_MIME_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { baseMimeType } from "@modules/conversations/domain/value-object/media-file";
 import {

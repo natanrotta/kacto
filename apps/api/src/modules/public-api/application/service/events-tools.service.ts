@@ -7,7 +7,7 @@ import {
   HISTORY_EVENT_TYPES,
   PLATFORM_FEATURES,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import { toEventMessage } from "@modules/activity/domain/value-object/event-message";

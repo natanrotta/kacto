@@ -1,5 +1,5 @@
 import { chakra } from "@chakra-ui/react";
-import { AVATAR_REFS, type AvatarRef } from "@pingo/shared-types";
+import { AVATAR_REFS, type AvatarRef } from "@kacto/shared-types";
 import { avatarIllustrationUrl } from "@/shared/utils/format/avatarIllustration";
 import { AvatarPicker, type AvatarGalleryProps } from "@/design-system/forms/AvatarPicker";
 

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { AiNoticeVariable } from "@pingo/shared-types";
+import type { AiNoticeVariable } from "@kacto/shared-types";
 import {
   useUpdateAiNoticeSettings,
   type AiNoticeSettings,
@@ -112,7 +112,7 @@ export function useNoticeMessageForm(settings: AiNoticeSettings) {
     /** The required variables the text lacks. */
     missing,
     isDirty,
-    /** Nothing on the form nor saved differs from Pingo's own message. */
+    /** Nothing on the form nor saved differs from Kacto CRM's own message. */
     isDefault,
     canSave: isDirty && missing.length === 0 && hasWords,
     isSaving: update.isPending,

@@ -1,5 +1,5 @@
 import { chatIdentity } from "@modules/messaging/domain/value-object/chat-identity";
-import type { AvatarRef } from "@pingo/shared-types";
+import type { AvatarRef } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 
 type Db = Prisma.TransactionClient;

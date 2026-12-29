@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MarkChatReadResponseDTO } from "@pingo/shared-types";
+import type { MarkChatReadResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { announceReadReceipt } from "@modules/conversations/application/service/announce-read-receipt";
 import { SendChatReadReceiptUseCase } from "@modules/conversations/application/use-case/conversations/send-chat-read-receipt.use-case";
@@ -12,7 +12,7 @@ import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 /**
- * Marks a chat as read. Pingo's database is the truth: the messages are read
+ * Marks a chat as read. Kacto CRM's database is the truth: the messages are read
  * here first, whatever Meta answers. The receipt (the person's blue ticks)
  * goes after, in the background (`announceReadReceipt`), and never undoes the read.
  */

@@ -4,7 +4,7 @@ import type {
   OperationDecision,
   DeviceType,
   PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { WorkSubject } from "@modules/ai-actions/domain/value-object/agent-dispatch";
 import type { DeliveredEvent } from "../entity/webhook-delivery.entity";
 

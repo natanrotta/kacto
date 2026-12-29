@@ -11,7 +11,7 @@ import {
   type AiActionMode,
   DEFAULT_AGENT_HEARS,
   DEFAULT_AGENT_POLICY,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface AgentProps {
   id: string;
@@ -40,7 +40,7 @@ export interface AgentProps {
 export const agentWebhookSecretContext = (agentId: string): string =>
   `agent-webhook:${agentId}`;
 
-/** An external agent that works in the account through MCP. Pingo only keeps
+/** An external agent that works in the account through MCP. Kacto CRM only keeps
  *  who it is and what it may do. */
 export class Agent {
   constructor(private readonly props: AgentProps) {}

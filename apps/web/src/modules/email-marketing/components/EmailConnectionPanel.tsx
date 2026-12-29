@@ -302,7 +302,7 @@ function QuotaToday() {
   );
 }
 
-/** "Limite por dia": the sends a day Pingo makes, 1 to the plan's quota. */
+/** "Limite por dia": the sends a day Kacto CRM makes, 1 to the plan's quota. */
 function DailyLimitField(props: { connection: EmailConnection }) {
   const {
     t,

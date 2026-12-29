@@ -13,7 +13,7 @@ import {
 import {
   MAX_CUSTOM_FIELD_LABEL_LENGTH,
   MAX_CUSTOM_FIELD_OPTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { removeOption } from "@/modules/custom-fields/utils/templateDraft";
 import { FiPlus, FiX } from "@/design-system/foundations/icons";
 import { useFieldOptionsEditorController } from "@/modules/custom-fields/hooks/useFieldOptionsEditorController";

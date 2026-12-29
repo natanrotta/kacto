@@ -1,4 +1,4 @@
-import { SCHEDULE_WINDOW } from "@pingo/shared-types";
+import { SCHEDULE_WINDOW } from "@kacto/shared-types";
 
 /** A schedule (a campaign, a message of a chat) is set in São Paulo's time, which keeps UTC−03:00 all
  *  year (no daylight saving since 2019); the API stores the instant. */

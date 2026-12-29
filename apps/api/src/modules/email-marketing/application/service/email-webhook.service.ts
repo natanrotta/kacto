@@ -3,7 +3,7 @@ import {
   EMAIL_WEBHOOK_EVENTS,
   type EmailProviderRejectedDetails,
   type EmailWebhookProblem,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { EmailConnection } from "@modules/email-marketing/domain/entity/email-connection.entity";
@@ -16,7 +16,7 @@ import { emailWebhookUrlUnusable } from "./email-errors";
 /** Bytes of a new signing secret (MillionSend takes 24–64). */
 const SECRET_BYTES = 32;
 
-/** A new `whsec_` secret: Pingo's own, so the user never copies one. */
+/** A new `whsec_` secret: Kacto CRM's own, so the user never copies one. */
 export const newWebhookSecret = (): string =>
   `whsec_${randomBytes(SECRET_BYTES).toString("base64")}`;
 
@@ -28,7 +28,7 @@ export const connectionDTO = (
 
 /** Deletes the webhook at MillionSend with the first key that can (a key
  *  being replaced may already be revoked); one already gone counts.
- *  Best effort: a webhook left behind only gets 401s from Pingo, and is
+ *  Best effort: a webhook left behind only gets 401s from Kacto CRM, and is
  *  logged by its id (never a key or a secret). */
 export async function deleteWebhookQuietly(
   provider: IEmailCampaignProvider,
@@ -87,8 +87,8 @@ export interface WebhookRegistrationDeps {
 }
 
 /**
- * Registers Pingo's webhook for the connection with a new secret of its own
- * and the events Pingo uses, records it, and only then deletes the one it
+ * Registers Kacto CRM's webhook for the connection with a new secret of its own
+ * and the events Kacto CRM uses, records it, and only then deletes the one it
  * replaces (`connection.webhookId`, with `apiKey` or `oldKeys`), so events
  * keep arriving all along. When it cannot (no public URL, MillionSend refused
  * or did not answer), the old webhook and its secret stay and the reason is

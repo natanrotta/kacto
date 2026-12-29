@@ -7,7 +7,7 @@ import {
 import type {
   EmailTemplateHtmlRefusal,
   EmailTemplateHtmlRefusedDetails,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ValidationError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

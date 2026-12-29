@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { OAUTH_SCOPE } from "@pingo/shared-types";
+import { OAUTH_SCOPE } from "@kacto/shared-types";
 import {
   OAUTH_ACCESS_TOKEN_TTL_SECONDS,
   OAUTH_REFRESH_TOKEN_TTL_MS,

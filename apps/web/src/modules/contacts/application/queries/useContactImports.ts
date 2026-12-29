@@ -1,4 +1,4 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { nextPage } from "@/core/query/pagination";
 import { useCallback, useEffect, useRef } from "react";
 import {

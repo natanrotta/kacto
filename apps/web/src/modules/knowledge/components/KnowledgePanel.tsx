@@ -15,7 +15,7 @@ import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 import { formatDateTime } from "@/shared/utils/date/date";
 import { useTranslation } from "react-i18next";
-import type { KnowledgeFile } from "@pingo/shared-types";
+import type { KnowledgeFile } from "@kacto/shared-types";
 import {
   FiDownload,
   FiFileText,

@@ -16,9 +16,9 @@ const TONES: Record<WindowBand, string> = {
 /** The ping of the dot: slow while open, fast when it is about to close,
  *  none once closed. */
 const PING: Record<WindowBand, string | undefined> = {
-  open: "pingo-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
-  ending: "pingo-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
-  expiring: "pingo-ping 1.1s cubic-bezier(0, 0, 0.2, 1) infinite",
+  open: "kacto-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
+  ending: "kacto-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite",
+  expiring: "kacto-ping 1.1s cubic-bezier(0, 0, 0.2, 1) infinite",
   closed: undefined,
 };
 

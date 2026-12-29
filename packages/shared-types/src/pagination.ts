@@ -17,7 +17,7 @@ export interface NumberedCollection<Item> {
   totalPages: number;
 }
 /** The dashboard requests this representation explicitly during migration. */
-export const PAGE_MEDIA_TYPE = "application/vnd.pingo.page+json";
+export const PAGE_MEDIA_TYPE = "application/vnd.kacto.page+json";
 export const MAX_NUMBERED_PAGE_SIZE = 100;
 export type CursorPage<T> = {
   items: T[];

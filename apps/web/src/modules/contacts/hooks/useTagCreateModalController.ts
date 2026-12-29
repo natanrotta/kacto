@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import type { Tag } from "@/modules/contacts/domain/entities/Contact";
 
 import { useCreateTagMutation } from "@/modules/contacts/application/mutations/useTagsMutations";

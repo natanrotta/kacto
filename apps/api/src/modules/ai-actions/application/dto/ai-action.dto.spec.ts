@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AI_ACTION_STATUSES } from "@pingo/shared-types";
+import { AI_ACTION_STATUSES } from "@kacto/shared-types";
 import {
   AdjustAiActionDTOSchema,
   AI_ACTIONS_PAGE_SIZE,

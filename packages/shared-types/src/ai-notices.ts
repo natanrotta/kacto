@@ -1,8 +1,8 @@
 // The WhatsApp notices of Ações da IA (Configurações › Aprovações): the
-// notifier number, the user's verified number and the message Pingo writes.
+// notifier number, the user's verified number and the message Kacto writes.
 import type { DeviceStatus } from "./devices.js";
 
-/** The three messages, all written by Pingo from the same variables. */
+/** The three messages, all written by Kacto from the same variables. */
 export const AI_NOTICE_TYPES = ["approval", "handoff", "failure"] as const;
 
 export type AiNoticeType = (typeof AI_NOTICE_TYPES)[number];

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { EmailVariableContact } from "@pingo/shared-types";
+import type { EmailVariableContact } from "@kacto/shared-types";
 import { useAuth } from "@/modules/auth";
 
 /** The signed-in member as a contact: whose data a test send carries, and a

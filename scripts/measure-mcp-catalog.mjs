@@ -10,7 +10,7 @@ require("dotenv").config({
   path: fileURLToPath(new URL(".env.example", api)),
   quiet: true,
 });
-const { MCP_PROFILES, PLATFORM_FEATURES } = require("@pingo/shared-types");
+const { MCP_PROFILES, PLATFORM_FEATURES } = require("@kacto/shared-types");
 const {
   createWhatsAppMcpHandler,
 } = require("./dist/modules/public-api/infrastructure/provider/mcp-handler.js");
@@ -39,7 +39,7 @@ const cases = [
 ];
 
 async function sample(identity) {
-  const request = new Request("http://pingo.internal/api/mcp", {
+  const request = new Request("http://kacto.internal/api/mcp", {
     method: "POST",
     headers: {
       accept: "application/json, text/event-stream",

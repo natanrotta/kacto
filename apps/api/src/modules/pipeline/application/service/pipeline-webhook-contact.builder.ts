@@ -1,7 +1,7 @@
 import type {
   PipelineWebhookField,
   PipelineWebhookFieldMapDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   emailField,
   MAX_CONTACT_NAME,

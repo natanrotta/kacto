@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ApiTokenRecipientRule, MessageSource } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, MessageSource } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChannelSendResult } from "@modules/conversations/domain/provider/channel.interface";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";

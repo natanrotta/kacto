@@ -1,4 +1,4 @@
-import type { VerifyLoginDTO } from "@pingo/shared-types";
+import type { VerifyLoginDTO } from "@kacto/shared-types";
 import { createContext } from "react";
 import type {
   AuthSession,

@@ -6,7 +6,7 @@ import type {
   AssigneeFilter,
   DeviceType,
   InboxTab,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AssigneeTarget,
   ChangeOrigin,
@@ -161,7 +161,7 @@ export type ChatClaim = "claimed" | "own" | "taken" | "chat_not_found";
 
 /**
  * The inbox of every type of device. The connector, `whatsapp-official` and
- * `instagram` write it: nothing here creates a message, and only Pingo's own
+ * `instagram` write it: nothing here creates a message, and only Kacto CRM's own
  * state of one (deleted for me, read by us) changes here. A message
  * comes with its reactions (its `reaction` rows), read for the whole page in one
  * query.
@@ -230,7 +230,7 @@ export interface IConversationsRepository {
    * "Apagar conversa": the chat leaves every list, search and count of the
    * account, for good: its messages stay, what the person sends afterwards
    * is dropped (`inbound_dropped`), and a conversation a user starts with them
-   * is a new chat. Its inbound messages are read (in Pingo only, no receipt)
+   * is a new chat. Its inbound messages are read (in Kacto CRM only, no receipt)
    * and nobody waits in it any more. A message newer than `now` that landed meanwhile wins:
    * the chat stays (true). False when the account has no such chat; one
    * already deleted stays as it was (true).
@@ -268,7 +268,7 @@ export interface IConversationsRepository {
   ): Promise<ChatMessage[]>;
   /**
    * "Delete for me" (D9): the message keeps its place in the chat without what
-   * it said, and its file goes (the daily task `deletedFiles` deletes it). Only in Pingo: the
+   * it said, and its file goes (the daily task `deletedFiles` deletes it). Only in Kacto CRM: the
    * other person still has it.
    */
   deleteForMe(
@@ -280,7 +280,7 @@ export interface IConversationsRepository {
   /**
    * Marks as read, at `now`, every inbound message of the chat that is not
    * read yet, in one transaction (the trigger recounts `unread_count`).
-   * Pingo's read state: no provider is asked. Returns how many.
+   * Kacto CRM's read state: no provider is asked. Returns how many.
    */
   markChatRead(
     accountId: string,

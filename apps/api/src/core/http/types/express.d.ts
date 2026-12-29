@@ -1,5 +1,5 @@
 import { Logger } from "pino";
-import type { ApiTokenAgentAccess } from "@pingo/shared-types";
+import type { ApiTokenAgentAccess } from "@kacto/shared-types";
 
 declare global {
   namespace Express {
@@ -39,7 +39,7 @@ declare global {
        * the token may connect as (`ApiAccess` in the `account` module). Present only there.
        */
       apiAuth?: {
-        features?: import("@pingo/shared-types").PlatformFeature[];
+        features?: import("@kacto/shared-types").PlatformFeature[];
         accountId: string;
         tokenId: string;
         agentAccess: ApiTokenAgentAccess;

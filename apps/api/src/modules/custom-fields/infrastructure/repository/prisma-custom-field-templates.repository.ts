@@ -8,7 +8,7 @@ import {
   type CustomFieldValue,
   MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { bulkClient, inTransaction } from "@core/database/transaction";

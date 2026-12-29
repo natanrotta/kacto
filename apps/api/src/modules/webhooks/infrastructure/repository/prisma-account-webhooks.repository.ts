@@ -1,11 +1,11 @@
-import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
+import { MAX_ACCOUNT_WEBHOOKS } from "@kacto/shared-types";
 import type { DeliveryClaim } from "@modules/webhooks/domain/repository/webhook-deliveries-repository.interface";
 import { currentClaim, replayable } from "./delivery-claim";
 import { injectable } from "tsyringe";
 import type {
   AccountEventType,
   AccountWebhookPauseReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { listAccountAdmins } from "@core/database/account-admins";
 import { hasModules } from "@core/database/account-features";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -137,7 +137,7 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
       const where = { account_id: accountId, id };
       await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         await tx.account_webhook.updateMany({
           where,
           data: {
@@ -194,7 +194,7 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
     try {
       const { count } = await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         return tx.account_webhook.deleteMany({
           where: { account_id: accountId, id },
         });

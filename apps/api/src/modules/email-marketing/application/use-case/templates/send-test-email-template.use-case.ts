@@ -4,7 +4,7 @@ import {
   renderEmailBody,
   renderEmailSubject,
   type EmailTestSendDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   markInvalidOnRefusal,
@@ -75,7 +75,7 @@ export class SendTestEmailTemplateUseCase {
         replyTo: connection.replyTo,
         subject: `[Teste] ${renderEmailSubject(template.subject, member)}`,
         ...renderEmailBody(template.body, member, null),
-        tags: { pingo_kind: "test", pingo_template: template.id },
+        tags: { kacto_kind: "test", kacto_template: template.id },
         idempotencyKey: randomUUID(),
       }),
     );

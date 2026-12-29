@@ -1,6 +1,6 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 import { memo } from "react";
 import { Box, chakra, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_REPLY_BUTTONS } from "@pingo/shared-types";
+import { MAX_REPLY_BUTTONS } from "@kacto/shared-types";
 import { chatJidField } from "@modules/conversations/application/dto/conversation.dto";
 import {
   buttonsShapeOf,

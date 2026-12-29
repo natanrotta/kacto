@@ -3,13 +3,13 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const id = "virtual:pingo-guide-usage";
+const id = "virtual:kacto-guide-usage";
 const src = fileURLToPath(new URL("../src/", import.meta.url));
 
 // Only requested by the usage tab. Send the index, never application sources.
 export function guideUsage() {
   return {
-    name: "pingo:guide-usage",
+    name: "kacto:guide-usage",
     apply: "serve" as const,
     resolveId(source: string) {
       if (source === id) return "\0" + id;

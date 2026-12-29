@@ -209,7 +209,7 @@ export function WebhookDetail(props: WebhookDetailProps) {
             <Box as="tr" bg="bg.subtle">
               <HeaderCell>{t("webhooks.detail.jsonField")}</HeaderCell>
               <HeaderCell aria-hidden />
-              <HeaderCell>{t("webhooks.detail.pingoField")}</HeaderCell>
+              <HeaderCell>{t("webhooks.detail.kactoField")}</HeaderCell>
             </Box>
           </thead>
           <tbody>

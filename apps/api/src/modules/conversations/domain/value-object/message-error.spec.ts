@@ -1,4 +1,4 @@
-import { metaErrorRule } from "@pingo/shared-types";
+import { metaErrorRule } from "@kacto/shared-types";
 import { readMessageError, toMessageError } from "./message-error";
 
 describe("toMessageError", () => {

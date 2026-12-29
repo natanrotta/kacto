@@ -5,7 +5,7 @@ import {
   DEVICE_TYPE_WEBHOOKS,
   DEVICE_WEBHOOK_HOOKS,
   type DeviceResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { UpdateDeviceWebhooksDTO } from "@modules/devices/application/dto/device.dto";
 import {
   receiveSecretContext,

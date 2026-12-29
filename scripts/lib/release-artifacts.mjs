@@ -28,8 +28,8 @@ export function hashDirectory(root) {
 }
 
 export const imagesFor = (target, sha) => ({
-  api: "pingo-api:" + target + "-" + sha,
-  connector: "pingo-connector:" + target + "-" + sha,
+  api: "kacto-api:" + target + "-" + sha,
+  connector: "kacto-connector:" + target + "-" + sha,
 });
 
 export function validateWeb(root, sha, target) {

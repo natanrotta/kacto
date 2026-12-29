@@ -1,5 +1,5 @@
 import { Code, Flex, Heading, Stack, Text } from "@chakra-ui/react";
-import { textStyles } from "@pingo/theme";
+import { textStyles } from "@kacto/theme";
 import type { CatalogEntry } from "@/modules/development/catalog/entry";
 
 const textStyleNames = Object.keys(textStyles);
@@ -10,7 +10,7 @@ function TypographySection() {
         {textStyleNames.map((name) => (
           <Flex key={name} gap={4} align="baseline" wrap="wrap">
             <Code minW="120px">{name}</Code>
-            <Text textStyle={name}>Pingo — gateway de mensagens</Text>
+            <Text textStyle={name}>Kacto CRM — gateway de mensagens</Text>
           </Flex>
         ))}
       </Stack>

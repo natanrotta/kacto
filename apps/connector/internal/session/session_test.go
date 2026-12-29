@@ -18,10 +18,10 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/outbox"
-	"pingo/connector/internal/policy"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/outbox"
+	"kacto/connector/internal/policy"
+	"kacto/connector/internal/wa"
 )
 
 type harness struct {

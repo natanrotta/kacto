@@ -1,4 +1,4 @@
-import type { LostReasonDTO } from "@pingo/shared-types";
+import type { LostReasonDTO } from "@kacto/shared-types";
 
 export interface LostReasonProps {
   id: string;

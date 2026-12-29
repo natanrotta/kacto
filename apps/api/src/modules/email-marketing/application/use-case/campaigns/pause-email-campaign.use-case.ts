@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailCampaignDTO } from "@pingo/shared-types";
+import type { EmailCampaignDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import { loadCampaign } from "@modules/email-marketing/application/service/campaign-lookup.service";

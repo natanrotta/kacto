@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 import { navigationFor } from "./navigation";
 
 const seat = (features: AccountSeatDTO["features"]): AccountSeatDTO => ({

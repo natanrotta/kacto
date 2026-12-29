@@ -17,7 +17,7 @@ import {
   type PlatformFeature,
   PLATFORM_FEATURES,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { PublicListContactsDTOSchema } from "@modules/contacts/application/dto/contact.dto";
 import {
   GetContactUseCase,

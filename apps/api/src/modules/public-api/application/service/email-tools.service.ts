@@ -12,7 +12,7 @@ import {
   type EmailCampaignDTO,
   type EmailTemplateDTO,
   emailVariablesOf,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   GetEmailCampaignUseCase,
   GetEmailQuotaUseCase,

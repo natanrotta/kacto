@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   InstagramInteractionDTO,
   MessageSource,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ReplyInstagramInteractionDTO } from "@modules/instagram/application/dto/instagram.dto";
 import { InstagramApiService } from "@modules/instagram/application/service/instagram-api.service";

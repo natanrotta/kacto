@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAG_COLORS } from "@pingo/shared-types";
+import { TAG_COLORS } from "@kacto/shared-types";
 import { TAG_COLOR_TOKENS, tagColorToken, tagTint } from "./tagColors";
 
 describe("tagColors", () => {

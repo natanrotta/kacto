@@ -12,7 +12,7 @@ flowchart TD
   IN --> EXT
   G --> D[(PostgreSQL)]
   EXT --> D
-  UI[Painel React] --> API[API do Pingo]
+  UI[Painel React] --> API[API do Kacto]
   API --> CRM[Casos de uso e transações]
   CRM --> D
   D --> EV[(account_event)]
@@ -52,7 +52,7 @@ flowchart LR
   I[Intenção com chave] --> K{Já executada?}
   K -->|sim, mesmo escopo| P[Retornar resultado autorizado]
   K -->|nova| TX
-  subgraph TX[Transação curta no Pingo]
+  subgraph TX[Transação curta no Kacto]
     V[Revalidar conta, dono e fatos] --> B{Ainda válido?}
     B -->|sim| E[Aplicar o conjunto de mudanças]
     E --> A[Gravar histórico e efeito pendente]
@@ -81,7 +81,7 @@ Ao enviar para fora, persistir a intenção e confirmar a transação antes da r
 | Webhook de saída | [Entrega por linha](../../apps/api/src/modules/webhooks/application/service/line-deliverer.ts) usa reserva e resolução de destino a cada tentativa. | Orçamento e classificação de falha por alvo. Um retorno HTTP indica aceitação do transporte. Observar confirmação e execução separadamente. |
 | Aviso no painel | [Listener](../../apps/api/src/modules/events/infrastructure/provider/pg-live-events.listener.ts) e [controlador SSE](../../apps/api/src/modules/events/infrastructure/controller/live-events.controller.ts). | Um cliente pode não ver um aviso. Reconectar, reler o mínimo consistente e não reproduzir sons antigos. |
 
-O PostgreSQL entrega notificações depois do commit e pode reunir avisos iguais da mesma transação. Para começar a acompanhar uma fonte com segurança, estabelecer a assinatura e então reconciliar o estado. O Pingo deve continuar a usar o registro durável para recuperar perdas. [NOTIFY](https://www.postgresql.org/docs/15/sql-notify.html) · [LISTEN](https://www.postgresql.org/docs/15/sql-listen.html).
+O PostgreSQL entrega notificações depois do commit e pode reunir avisos iguais da mesma transação. Para começar a acompanhar uma fonte com segurança, estabelecer a assinatura e então reconciliar o estado. O Kacto deve continuar a usar o registro durável para recuperar perdas. [NOTIFY](https://www.postgresql.org/docs/15/sql-notify.html) · [LISTEN](https://www.postgresql.org/docs/15/sql-listen.html).
 
 **Mudança proposta.** Documentar versão do contrato por tipo, compatibilidade de leitores, causa original e correlação entre entrada, evento, decisão, trabalho, ação e envio. Reutilizar identificadores que já existem, inclusive origem e `aiActionId`. Um trabalho agregado pode ter várias causas. Manter os vínculos em vez de sobrescrever tudo pelo último evento. Guardar motivos de quarentena e uma forma explícita de recompor a partir da origem quando o payload já expirou. Se não houver material para replay, mostrar essa limitação ao operador.
 

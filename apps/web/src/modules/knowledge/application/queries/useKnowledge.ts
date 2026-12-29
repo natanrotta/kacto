@@ -2,7 +2,7 @@ import { useKnowledgeMutations } from "../mutations/useKnowledgeMutations";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { KnowledgeFile, NumberedCollection } from "@pingo/shared-types";
+import type { KnowledgeFile, NumberedCollection } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 

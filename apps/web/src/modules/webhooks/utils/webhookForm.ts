@@ -1,4 +1,4 @@
-import { accountEventKind, type AccountEventType } from "@pingo/shared-types";
+import { accountEventKind, type AccountEventType } from "@kacto/shared-types";
 import type { Scope } from "@/entities/events/ScopeField";
 import type { ValidationSchema } from "@/shared/hooks/useFormState";
 import { validateWebhookUrl } from "@/shared/utils/validation/webhookUrl";

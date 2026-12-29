@@ -1,8 +1,8 @@
 import type {
   ScheduledMessageLimitDetails,
   ScheduledMessageTimeInvalidDetails,
-} from "@pingo/shared-types";
-import { SCHEDULED_MESSAGE_LIMITS } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import { SCHEDULED_MESSAGE_LIMITS } from "@kacto/shared-types";
 import { ConflictError, NotFoundError, ValidationError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { i18n } from "@shared/i18n";

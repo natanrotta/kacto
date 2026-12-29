@@ -1,6 +1,6 @@
 # Componentes globais
 
-Os tokens, receitas, tipografia e movimento vêm de `@pingo/theme`. O tema web agrega adaptações do Chakra. Importe o controle da categoria ou do arquivo específico. Para emoji, editores e GSAP use a entrada assíncrona do fluxo que os utiliza. Primitivos Chakra têm importação direta e ficam sob os controles públicos.
+Os tokens, receitas, tipografia e movimento vêm de `@kacto/theme`. O tema web agrega adaptações do Chakra. Importe o controle da categoria ou do arquivo específico. Para emoji, editores e GSAP use a entrada assíncrona do fluxo que os utiliza. Primitivos Chakra têm importação direta e ficam sob os controles públicos.
 
 | Necessidade | Contrato |
 | --- | --- |

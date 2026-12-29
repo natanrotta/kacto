@@ -1,4 +1,4 @@
-import { AGENT_COLOR_COUNT, AGENT_KEY_PATTERN } from "@pingo/shared-types";
+import { AGENT_COLOR_COUNT, AGENT_KEY_PATTERN } from "@kacto/shared-types";
 
 export const isAgentKey = (value: string): boolean =>
   AGENT_KEY_PATTERN.test(value);

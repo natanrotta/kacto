@@ -3,13 +3,13 @@ import {
   DEVICE_WEBHOOK_HOOKS,
   WAITING_LIMITS,
   type WaitingSettings,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   RegisterDeviceRequestDTO,
   RenameDeviceRequestDTO,
   RequestPairingCodeRequestDTO,
   UpdateDeviceWebhooksRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   RefreshProfileQuerySchema,
   RegisterDeviceDTOSchema,
@@ -227,7 +227,7 @@ describe("RequestPairingCodeDTOSchema", () => {
   });
 });
 
-describe("device request DTOs ↔ @pingo/shared-types", () => {
+describe("device request DTOs ↔ @kacto/shared-types", () => {
   it("accept exactly the body the shared contract declares", () => {
     // Type-level — enforced by `yarn type-check`: a schema that drifts from
     // the contract the web client sends breaks the build.

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
   CustomFieldTemplateDetailDTO,
   BulkOperationDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { BulkTemplateUseCase } from "@modules/custom-fields/application/use-case/records/bulk-template.use-case";

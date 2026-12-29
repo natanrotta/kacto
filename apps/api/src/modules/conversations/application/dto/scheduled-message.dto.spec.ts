@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type {
   CreateScheduledMessageRequestDTO,
   UpdateScheduledMessageRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateScheduledMessageDTOSchema,
   UpdateScheduledMessageDTOSchema,

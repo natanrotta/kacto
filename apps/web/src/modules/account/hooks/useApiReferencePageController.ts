@@ -7,7 +7,7 @@ import {
   WEBHOOK_EVENT_TYPES,
   accountEventKind,
   SAMPLE_BATCH_COMPLETED,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { useMcpReferenceQuery } from "@/modules/account/application/queries/useMcpReference";
 import { resolveApiEndpoints } from "@/modules/account/utils/apiUrl";

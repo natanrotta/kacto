@@ -1,5 +1,5 @@
 import { chakra, Icon } from "@chakra-ui/react";
-import type { StoredContent } from "@pingo/shared-types";
+import type { StoredContent } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FiExternalLink, FiMapPin } from "@/design-system/foundations/icons";
 

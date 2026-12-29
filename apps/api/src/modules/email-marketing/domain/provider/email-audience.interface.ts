@@ -1,4 +1,4 @@
-import type { ContactCampaignFilterDTO, TagMatch } from "@pingo/shared-types";
+import type { ContactCampaignFilterDTO, TagMatch } from "@kacto/shared-types";
 
 /** Contacts picked one by one, or every contact a filter matches. */
 export type AudienceSelection =

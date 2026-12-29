@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { AI_NOTICE_CODE_LENGTH } from "@pingo/shared-types";
+import { AI_NOTICE_CODE_LENGTH } from "@kacto/shared-types";
 import {
   maskPhone,
   toInternationalDigits,

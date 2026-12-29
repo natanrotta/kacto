@@ -5,7 +5,7 @@ import type {
   PreviewEmailAudienceRequestDTO,
   ScheduleEmailCampaignRequestDTO,
   UpdateEmailCampaignRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   CreateEmailCampaignDTOSchema,
   EmailAudienceSchema,

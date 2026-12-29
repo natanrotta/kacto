@@ -91,7 +91,7 @@ export function StyleguideGallery() {
         <PageHeader
           icon={FiGrid}
           title="Styleguide"
-          description="Componentes e fundamentos do Pingo."
+          description="Componentes e fundamentos do Kacto CRM."
           actions={
             <Button size="sm" onClick={() => navigate(firstPage)}>
               Explorar catálogo

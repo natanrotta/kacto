@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { chakra, Icon, useDisclosure } from "@chakra-ui/react";
-import type { MediaStatus, StoredMedia } from "@pingo/shared-types";
+import type { MediaStatus, StoredMedia } from "@kacto/shared-types";
 import { useReducedMotion } from "@/design-system/motion";
 import { useTranslation } from "react-i18next";
 import { FiPlay, LuSticker } from "@/design-system/foundations/icons";

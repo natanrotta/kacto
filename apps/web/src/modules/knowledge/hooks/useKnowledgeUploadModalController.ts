@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { KNOWLEDGE_FORMATS, KNOWLEDGE_MAX_BYTES } from "@pingo/shared-types";
+import { KNOWLEDGE_FORMATS, KNOWLEDGE_MAX_BYTES } from "@kacto/shared-types";
 
 export const extensions = Object.keys(KNOWLEDGE_FORMATS).map(
   (format) => "." + format,

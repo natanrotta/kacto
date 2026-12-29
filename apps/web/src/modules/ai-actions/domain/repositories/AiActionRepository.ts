@@ -1,4 +1,4 @@
-import type { CursorPage, AiActionEventDTO } from "@pingo/shared-types";
+import type { CursorPage, AiActionEventDTO } from "@kacto/shared-types";
 import type {
   AiActionDetail,
   AiActionPage,

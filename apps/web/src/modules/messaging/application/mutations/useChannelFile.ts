@@ -2,7 +2,7 @@ import { useUploadProgress } from "@/shared/hooks/useUploadProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 import type {

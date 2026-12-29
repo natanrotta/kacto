@@ -107,7 +107,7 @@ export const META_ERROR_CATALOG = {
   /** Instagram: the comment was answered in private already, is older than 7
    *  days, or the live is over. */
   private_reply_unavailable: { codes: [] },
-  /** From endpoints that Pingo does not call: templates (creation, insights),
+  /** From endpoints that Kacto does not call: templates (creation, insights),
    *  registration, migration, synchronization, Flows, usernames and the
    *  Marketing Messages API. */
   not_applicable: {

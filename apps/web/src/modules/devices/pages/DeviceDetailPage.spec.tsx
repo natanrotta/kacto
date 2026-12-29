@@ -9,7 +9,7 @@ import {
   makeWhatsAppDevice,
 } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import { formatDateTime } from "@/shared/utils/date/date";
@@ -122,7 +122,7 @@ beforeEach(() => {
   devices.listHistorySyncs.mockResolvedValue([]);
   devices.getOfficialSetup.mockResolvedValue({
     enabled: true,
-    callbackUrl: "https://api.pingo.test/webhook",
+    callbackUrl: "https://api.kacto.test/webhook",
     verifyToken: "verify-me",
     fields: ["messages"],
   });
@@ -1074,7 +1074,7 @@ describe("the credentials", () => {
     const INSTAGRAM_LOGIN = { ...LOGIN, configId: "789" };
     const SETUP = {
       enabled: true,
-      callbackUrl: "https://api.pingo.test/webhook",
+      callbackUrl: "https://api.kacto.test/webhook",
       verifyToken: "verify-me",
       fields: ["messages"],
     };

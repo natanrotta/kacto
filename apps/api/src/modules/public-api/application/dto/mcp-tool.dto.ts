@@ -5,7 +5,7 @@ import {
   INBOX_TABS,
   MAX_REPLY_BUTTONS,
   SCHEDULED_MESSAGE_LIMITS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MAX_PAGE_SIZE,
   ListMessagesDTOSchema,

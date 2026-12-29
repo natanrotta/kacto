@@ -86,6 +86,15 @@ describe("AppShell on a wide screen", () => {
     expect(screen.getByText("page")).toBeInTheDocument();
   });
 
+  it("returns home from the cactus without adding a duplicate to arrow navigation", async () => {
+    useWideScreen();
+    renderShell("/inbox");
+    await userEvent.click(
+      screen.getByRole("link", { name: /Kacto CRM · Início/ }),
+    );
+    expect(link(/^Início$/)).toHaveAttribute("aria-current", "page");
+  });
+
   it("moves between the items with the arrows, Home and End", async () => {
     useWideScreen();
     renderShell("/inbox");
@@ -183,7 +192,7 @@ describe("AppShell on a narrow screen", () => {
       "narrow",
     );
     expect(
-      screen.queryByRole("img", { name: "Pingo" }),
+      screen.queryByRole("img", { name: "Kacto CRM" }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");

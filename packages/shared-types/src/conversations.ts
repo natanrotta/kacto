@@ -11,7 +11,7 @@ import type { InstagramContext, InstagramPostRef } from "./instagram.js";
 import type { MessageErrorDTO } from "./meta-errors.js";
 import type { MessageStatus } from "./messaging.js";
 
-/** Kind of a stored message. `unsupported` means something arrived that Pingo
+/** Kind of a stored message. `unsupported` means something arrived that Kacto
  *  cannot represent (a poll, an event, …). `reaction` is never listed: a
  *  reaction is not a message (`ChatMessageDTO.reactions`), and only the row
  *  that carries one an official number sends has it. Instagram
@@ -163,7 +163,7 @@ export interface StoredContent {
     footer?: string;
     buttons?: string[];
   };
-  /** What arrived and Pingo does not show (type `unsupported`): the provider's
+  /** What arrived and Kacto does not show (type `unsupported`): the provider's
    *  own name for it, such as `poll` or `event`. */
   unsupported?: { kind: string };
   /** WhatsApp's id of the message this one answers. */
@@ -178,7 +178,7 @@ export interface StoredContent {
 }
 
 /** Who a deleted message was deleted for: `everyone` (by its author, on the
- *  provider) or `me` (only in Pingo, with its content and its file). */
+ *  provider) or `me` (only in Kacto, with its content and its file). */
 export const MESSAGE_DELETED_SCOPES = ["everyone", "me"] as const;
 
 export type MessageDeletedScope = (typeof MESSAGE_DELETED_SCOPES)[number];
@@ -211,7 +211,7 @@ export interface ChatDTO {
 }
 
 /** Where the file of a message is. `pending`: not copied yet, read live from
- *  the channel. `stored`: Pingo keeps it for good. `failed`: copying gave up.
+ *  the channel. `stored`: Kacto keeps it for good. `failed`: copying gave up.
  *  `unavailable`: the channel no longer has it. `not_stored`: never copied (an
  *  Instagram story mention), read live while the channel has it. */
 export const MEDIA_STATUSES = [
@@ -475,7 +475,7 @@ export interface MarkChatReadResponseDTO {
 }
 
 // ------------------------------------------------------------------
-// Scheduled messages — a text Pingo holds and sends to a chat at its time
+// Scheduled messages — a text Kacto holds and sends to a chat at its time
 // (`/api/chats/:id/scheduled-messages`, `/api/scheduled-messages/:id`).
 // ------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-// Command connector owns Pingo's WhatsApp sessions. Exactly one instance runs at
+// Command connector owns Kacto CRM's WhatsApp sessions. Exactly one instance runs at
 // a time, and deploying it is always stop, then start: never a rolling update.
 package main
 
@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"pingo/connector/internal/config"
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/httpapi"
-	"pingo/connector/internal/session"
+	"kacto/connector/internal/config"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/httpapi"
+	"kacto/connector/internal/session"
 )
 
 const (

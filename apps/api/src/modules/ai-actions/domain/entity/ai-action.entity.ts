@@ -11,7 +11,7 @@ import {
   type AiActionStatus,
   type AiActionTargetType,
   type AiActionVia,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface AiActionProps {
   id: string;

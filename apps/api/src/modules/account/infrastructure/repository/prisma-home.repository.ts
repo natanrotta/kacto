@@ -9,7 +9,7 @@ import {
   type HomeActionDTO,
   type HomeAgentDTO,
   type HomeDealDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { Prisma, type ai_action_status } from "@generated/prisma/client";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";

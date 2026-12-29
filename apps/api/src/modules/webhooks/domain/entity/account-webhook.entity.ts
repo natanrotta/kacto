@@ -2,7 +2,7 @@ import type {
   AccountEventType,
   AccountWebhookDTO,
   AccountWebhookPauseReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What the secret of a webhook of the account is sealed under. */
 export const accountWebhookSecretContext = (id: string): string =>

@@ -1,4 +1,4 @@
-import type { PipelineWebhookFieldMapDTO } from "@pingo/shared-types";
+import type { PipelineWebhookFieldMapDTO } from "@kacto/shared-types";
 import {
   ignoredWebhookKeys,
   isJsonObject,

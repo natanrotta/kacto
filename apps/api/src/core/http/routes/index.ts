@@ -10,14 +10,13 @@ import {
   requireTagAccess,
 } from "../middlewares/account-access";
 import { Router } from "express";
-import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
+import { MARKETPLACE_ACCESS } from "@kacto/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
 import {
   accountRoutes,
-  brandingRoutes,
   homeRoutes,
 } from "@modules/account/infrastructure/route/account.routes";
 import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
@@ -110,8 +109,6 @@ router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
 // Home returns only the modules enabled for the active seat.
 router.use("/account/home", homeRoutes);
-// Every active seat sees its account's brand, independently of API access.
-router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(
   "/account-webhooks",

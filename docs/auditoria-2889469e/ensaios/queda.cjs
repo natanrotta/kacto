@@ -1,4 +1,4 @@
-// Run from the repo root after building @pingo/api, on a fresh audit_roles database.
+// Run from the repo root after building @kacto/api, on a fresh audit_roles database.
 const assert = require("node:assert/strict");
 const { spawnSync } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
@@ -43,7 +43,7 @@ const actions = new PrismaAiActionsRepository();
 const silent = { warn: () => {}, error: () => {}, notify: async () => {} };
 async function trial(phase, accountId, agentId, id, file) {
   const drop = () => {
-    assert.equal(process.env.PINGO_FAULT_CHILD, "yes");
+    assert.equal(process.env.KACTO_FAULT_CHILD, "yes");
     process.kill(process.pid, "SIGKILL");
   };
   if (phase === "import") repo.recordBatch = drop;
@@ -73,7 +73,7 @@ async function trial(phase, accountId, agentId, id, file) {
       process.execPath,
       [__filename, where, accountId, agentId, id, file],
       {
-        env: { ...process.env, PINGO_FAULT_CHILD: "yes" },
+        env: { ...process.env, KACTO_FAULT_CHILD: "yes" },
         timeout: 30000,
         stdio: "inherit",
       },
@@ -120,7 +120,7 @@ async function main() {
   const accountId = account.id;
   const file = path.join(
     require("node:os").tmpdir(),
-    "pingo-probe-" + randomUUID(),
+    "kacto-probe-" + randomUUID(),
   );
   try {
     const agent = await prisma.agent.create({

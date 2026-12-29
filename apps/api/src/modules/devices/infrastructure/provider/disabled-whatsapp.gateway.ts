@@ -1,5 +1,5 @@
 import { injectable } from "tsyringe";
-import type { DeviceGroupDTO } from "@pingo/shared-types";
+import type { DeviceGroupDTO } from "@kacto/shared-types";
 import type {
   ConnectorHealth,
   DownloadedMedia,

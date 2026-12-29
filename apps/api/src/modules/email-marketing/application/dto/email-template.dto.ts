@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 import { toRawText } from "@shared/util/raw-text";
 
 /** The subject is a header sent as it is: one line, no control character

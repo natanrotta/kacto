@@ -1,4 +1,4 @@
-import { OFFICIAL_MEDIA, type OfficialMediaType } from "@pingo/shared-types";
+import { OFFICIAL_MEDIA, type OfficialMediaType } from "@kacto/shared-types";
 import { acceptOfTypes, mimeTypeOf } from "@/shared/utils/file/fileType";
 
 const MB = 1024 * 1024;

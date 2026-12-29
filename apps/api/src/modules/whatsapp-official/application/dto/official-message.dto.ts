@@ -12,7 +12,7 @@ import {
   OFFICIAL_TEXT_MAX,
   type OfficialMediaSource,
   type OfficialRecipient,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const phone = z
   .string()

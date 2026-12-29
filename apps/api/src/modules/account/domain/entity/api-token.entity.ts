@@ -1,4 +1,4 @@
-import type { ApiTokenAgentAccess, ApiTokenDTO } from "@pingo/shared-types";
+import type { ApiTokenAgentAccess, ApiTokenDTO } from "@kacto/shared-types";
 
 export interface ApiTokenProps {
   id: string;
@@ -51,7 +51,7 @@ export class ApiToken {
 /** The authenticated context of a token request. A token only authenticates:
  *  what an agent may do is the agent's policy. */
 export interface ApiAccess {
-  features?: import("@pingo/shared-types").PlatformFeature[];
+  features?: import("@kacto/shared-types").PlatformFeature[];
   tokenId: string;
   accountId: string;
   agentAccess: ApiTokenAgentAccess;

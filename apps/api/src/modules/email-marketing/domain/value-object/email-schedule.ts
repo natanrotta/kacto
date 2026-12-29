@@ -1,4 +1,4 @@
-// A campaign's schedule is the window every schedule of Pingo has.
+// A campaign's schedule is the window every schedule of Kacto CRM has.
 export { scheduleRefusal } from "@shared/util/schedule-window";
 
 const MINUTE_MS = 60_000;

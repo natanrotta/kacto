@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { SentMessageResponseDTO } from "@pingo/shared-types";
+import type { SentMessageResponseDTO } from "@kacto/shared-types";
 import { readUpload } from "@core/http/helpers/file-transfer";
 import {
   GetSentMessageUseCase,
@@ -31,6 +31,7 @@ export class MessageController {
       replyToMessageId: body.replyToMessageId,
       idempotencyKey: this.requireIdempotencyKey(req),
       source: "dashboard",
+      manualReply: true,
       allowedRecipients: [],
       recipientRule: "anyone",
       allowMediaUrls: true,
@@ -55,6 +56,7 @@ export class MessageController {
       messageId,
       idempotencyKey: this.requireIdempotencyKey(req),
       source: "dashboard",
+      manualReply: true,
       allowedRecipients: [],
       recipientRule: "anyone",
       userId: req.auth.userId,

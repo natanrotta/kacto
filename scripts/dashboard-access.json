@@ -86,7 +86,6 @@
     "POST /api/knowledge-files/:id/retry",
     "POST /api/team/invitations",
     "POST /api/team/members/:id",
-    "PUT /api/account/branding",
     "PUT /api/email-marketing/connection",
     "PUT /api/knowledge-files/:id",
     "PUT /api/pipeline/webhooks/:id/assignee"
@@ -240,7 +239,6 @@
     "PUT /api/pipeline/webhooks/:id"
   ],
   "member,empty,channelsOff": [
-    "GET /api/account/branding",
     "GET /api/account/home",
     "GET /api/bulk-operations",
     "GET /api/events/live",

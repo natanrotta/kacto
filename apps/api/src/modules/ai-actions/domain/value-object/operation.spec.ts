@@ -1,4 +1,4 @@
-import type { RoutingRule, OperationConfig } from "@pingo/shared-types";
+import type { RoutingRule, OperationConfig } from "@kacto/shared-types";
 import { decideOperation, recipients, type RoutingInput } from "./operation";
 const input: RoutingInput = {
   eventId: "e",

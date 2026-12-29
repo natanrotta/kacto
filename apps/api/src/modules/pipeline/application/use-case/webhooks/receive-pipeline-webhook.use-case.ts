@@ -1,7 +1,7 @@
 import type { ILeadReceipts } from "@shared/provider/event-inbox.interface";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { inject, injectable } from "tsyringe";
-import type { PipelineWebhookReceiptDTO } from "@pingo/shared-types";
+import type { PipelineWebhookReceiptDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
@@ -49,7 +49,7 @@ export interface ReceivePipelineWebhookInput {
   idempotencyKey?: string;
 }
 
-/** Nobody in particular wrote it: the sender of a form, through Pingo. */
+/** Nobody in particular wrote it: the sender of a form, through Kacto CRM. */
 const WEBHOOK_ORIGIN: ChangeOrigin = { actor: null, source: "webhook" };
 
 const isTaken = (error: unknown): boolean =>

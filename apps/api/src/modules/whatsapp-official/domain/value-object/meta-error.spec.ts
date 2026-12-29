@@ -1,4 +1,4 @@
-import { META_ERROR_REASONS, metaErrorRule } from "@pingo/shared-types";
+import { META_ERROR_REASONS, metaErrorRule } from "@kacto/shared-types";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { MetaApiError, MetaUnreachableError } from "./meta-error";
 

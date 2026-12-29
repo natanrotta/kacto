@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import en from "../shared/i18n/locales/en/settings.json";
 import es from "../shared/i18n/locales/es/settings.json";
 import pt from "../shared/i18n/locales/pt-BR/settings.json";

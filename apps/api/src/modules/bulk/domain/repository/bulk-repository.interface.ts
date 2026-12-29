@@ -1,4 +1,4 @@
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO } from "@kacto/shared-types";
 export type BulkScope = {
   accountId: string;
   userId: string;

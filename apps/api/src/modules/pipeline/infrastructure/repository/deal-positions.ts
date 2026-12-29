@@ -1,4 +1,4 @@
-import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
+import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 import { Prisma, type pipeline_stage } from "@generated/prisma/client";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type { DealPlace } from "@modules/pipeline/domain/repository/deals-repository.interface";

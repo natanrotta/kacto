@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { InstagramSetupDTO } from "@pingo/shared-types";
+import type { InstagramSetupDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { INSTAGRAM_WEBHOOK_FIELDS } from "@modules/instagram/domain/value-object/instagram-webhook";
 import type { AppConfig } from "@shared/provider/app-config.interface";

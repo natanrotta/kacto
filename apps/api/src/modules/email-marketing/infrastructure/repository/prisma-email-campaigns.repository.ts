@@ -8,7 +8,7 @@ import {
   type ContactEmailDTO,
   type EmailRecipientEventDTO,
   type EmailRecipientEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { retryDeadlock } from "@core/database/transaction";

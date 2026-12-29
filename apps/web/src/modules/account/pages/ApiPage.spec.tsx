@@ -2,7 +2,7 @@ import { chooseOption } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ApiTokenDTO } from "@pingo/shared-types";
+import type { ApiTokenDTO } from "@kacto/shared-types";
 import { makeAgent } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
 
@@ -280,7 +280,7 @@ describe("ApiPage", () => {
     renderWithProviders(<ApiPage />);
     const connect = await screen.findByRole("complementary");
     // Signing in comes first: the server's URL is all the agent needs, and
-    // the account and the agent are chosen on Pingo's own screen.
+    // the account and the agent are chosen on Kacto CRM's own screen.
     expect(
       within(connect).getByRole("radio", { name: "Entrar com a conta" }),
     ).toBeChecked();
@@ -309,7 +309,7 @@ describe("ApiPage", () => {
       ) as unknown;
     expect(config()).toEqual({
       mcpServers: {
-        pingo: {
+        kacto: {
           type: "http",
           url: `${MCP_URL}/a/sdr-bot`,
           headers: { Authorization: "Bearer pgo_SEU_TOKEN" },
@@ -327,14 +327,14 @@ describe("ApiPage", () => {
       within(connect).getByText(`${MCP_URL}/a/recepcao`),
     ).toBeInTheDocument();
     expect(config()).toMatchObject({
-      mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao` } },
+      mcpServers: { kacto: { url: `${MCP_URL}/a/recepcao` } },
     });
     await chooseOption(
       within(connect).getByRole("combobox", { name: "Perfil de ferramentas" }),
       "Análises · leitura",
     );
     expect(config()).toMatchObject({
-      mcpServers: { pingo: { url: `${MCP_URL}/a/recepcao?profile=analytics` } },
+      mcpServers: { kacto: { url: `${MCP_URL}/a/recepcao?profile=analytics` } },
     });
     expect(
       within(connect).getByText(`${MCP_URL}/a/recepcao?profile=analytics`),
@@ -382,7 +382,7 @@ describe("ApiPage", () => {
     );
     expect(download.downloadJson).toHaveBeenCalledTimes(1);
     const [name, collection] = download.downloadJson.mock.calls[0]!;
-    expect(name).toBe("pingo-api.postman_collection.json");
+    expect(name).toBe("kacto-api.postman_collection.json");
     expect(JSON.stringify(collection)).toContain(REST_URL);
   });
 });

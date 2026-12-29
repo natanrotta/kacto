@@ -1,4 +1,4 @@
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { Pipeline } from "../entity/pipeline.entity";
 import type { PipelineStage } from "../entity/pipeline-stage.entity";

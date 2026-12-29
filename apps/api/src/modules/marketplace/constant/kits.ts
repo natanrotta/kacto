@@ -1,4 +1,4 @@
-import type { MarketplaceArea } from "@pingo/shared-types";
+import type { MarketplaceArea } from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { modelOf } from "@modules/marketplace/util/kit";
 import { kitContents } from "@modules/marketplace/util/kit-contents";

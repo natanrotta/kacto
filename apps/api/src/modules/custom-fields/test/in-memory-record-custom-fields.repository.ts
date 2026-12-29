@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import type {
   CustomFieldsChangeDTO,
   CustomFieldValue,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { SendOfficialMessageRequestDTO } from "@pingo/shared-types";
+import type { SendOfficialMessageRequestDTO } from "@kacto/shared-types";
 import {
   MarkOfficialChatReadDTOSchema,
   SendOfficialMessageDTOSchema,
@@ -45,7 +45,7 @@ describe("SendOfficialMessageDTOSchema", () => {
         type: "buttons",
         text: "Confirma?",
         header: "Agenda",
-        footer: "Pingo",
+        footer: "Kacto CRM",
         buttons: [
           { id: "yes", title: "Sim" },
           { id: "no", title: "Não" },
@@ -273,7 +273,7 @@ describe("MarkOfficialChatReadDTOSchema", () => {
   });
 });
 
-describe("official message DTOs ↔ @pingo/shared-types", () => {
+describe("official message DTOs ↔ @kacto/shared-types", () => {
   it("accept exactly the bodies the shared contract declares", () => {
     // Type-level — enforced by `yarn type-check`.
     expectTypeOf<

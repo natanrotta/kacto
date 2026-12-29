@@ -3,7 +3,7 @@ import {
   observeSessionChange,
   publishSessionChange,
 } from "@/core/http/sessionBoundary";
-import type { VerifyLoginDTO } from "@pingo/shared-types";
+import type { VerifyLoginDTO } from "@kacto/shared-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";

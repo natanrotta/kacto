@@ -97,8 +97,8 @@ describe.skipIf(noTestDatabase)("modular context (Postgres)", () => {
       );
     }
 
-    const dir=process.env["PINGO_PROBE_DIR"]!;
-    const proc=process.env["PINGO_PROBE_ID"]!;
+    const dir=process.env["KACTO_PROBE_DIR"]!;
+    const proc=process.env["KACTO_PROBE_ID"]!;
     const key="ctx:probe:"+proc;
     const ready=async()=>{
       await vi.waitFor(async()=>{

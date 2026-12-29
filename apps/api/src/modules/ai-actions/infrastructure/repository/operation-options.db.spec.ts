@@ -44,7 +44,7 @@ describe.skipIf(noTestDatabase)("Operation choices", () => {
         action: "choices",
         query: { field: "agentId", ...query },
       }),
-    ) as Promise<import("@pingo/shared-types").OperationChoicePage>;
+    ) as Promise<import("@kacto/shared-types").OperationChoicePage>;
   it("keeps old editors populated without expanding the current view", async () => {
     const command = { action: "get" as const, includeTraces: false };
     const legacy = await manage.legacyEditor(access, command);

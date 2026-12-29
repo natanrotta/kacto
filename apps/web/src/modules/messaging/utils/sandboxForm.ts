@@ -7,7 +7,7 @@ import {
   OFFICIAL_TEXT_MAX,
   REPLY_BUTTONS_MAX,
   type DeviceType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { ValidationSchema } from "@/shared/hooks/useFormState";
 import { toInternationalDigits, unformatPhone } from "@/shared/utils/phone/phone";
 import type { FilledTemplate } from "@/modules/templates";

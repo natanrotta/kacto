@@ -2,7 +2,7 @@ import { selectedTags } from "./selected-tags";
 import { bounded } from "@core/database/bounded-read";
 import { bulkClient } from "@core/database/transaction";
 import { injectable } from "tsyringe";
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma, type tag as PrismaTag } from "@generated/prisma/client";

@@ -41,7 +41,7 @@ import {
 } from "./foundations/typography";
 
 /**
- * The Pingo design system, as a Chakra v3 config fragment.
+ * The Kacto design system, as a Chakra v3 config fragment.
  *
  * This package owns WHAT the brand looks like — palettes, semantic aliases,
  * type scale, radii, elevation, motion and the component recipes. The only
@@ -51,14 +51,14 @@ import {
  * overrides) stays in the app. A consumer composes its own system on top:
  *
  * ```ts
- * export const system = createSystem(defaultConfig, pingoThemeConfig, appConfig);
+ * export const system = createSystem(defaultConfig, kactoThemeConfig, appConfig);
  * ```
  *
  * `createSystem` deep-merges left to right, so the app config layers over these
  * foundations without forking them. The app's theme specs guard the result
  * (`apps/web/src/app/theme/*Contract.spec.ts`).
  */
-export const pingoThemeConfig = defineConfig({
+export const kactoThemeConfig = defineConfig({
   theme: {
     tokens: {
       colors,
@@ -154,4 +154,3 @@ export {
   fontWeights,
   letterSpacings,
 } from "./foundations/typography";
-export { accountAccents, accountThemeVariables } from "./foundations/account-themes";

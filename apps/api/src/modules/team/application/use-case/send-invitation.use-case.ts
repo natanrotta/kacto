@@ -24,7 +24,7 @@ export class SendInvitationUseCase {
     const token = randomBytes(32).toString("base64url");
     const url = new URL(this.config.FRONTEND_URL);
     url.hash = "invite=" + token;
-    const subject = "Convite para uma conta no Pingo";
+    const subject = "Convite para uma conta no Kacto CRM";
     const text = "Entre com este e-mail para revisar o convite em até 7 dias.";
     const mail = {
       to: input.email,

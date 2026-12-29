@@ -8,7 +8,7 @@ import {
   type AccountHistoryDTO,
   type DeviceType,
   HISTORY_EVENT_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAccountEventsRepository } from "@modules/activity/domain/repository/account-events-repository.interface";
 import { historyLimit } from "@modules/activity/domain/value-object/history-limit";

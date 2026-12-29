@@ -1,6 +1,6 @@
 /**
  * Device vocabulary for the web module. The wire contract is declared once in
- * `@pingo/shared-types` (the API types its responses with the same DTOs); these
+ * `@kacto/shared-types` (the API types its responses with the same DTOs); these
  * aliases only give it the module's names.
  */
 import type {
@@ -31,7 +31,7 @@ import type {
   UpdateDeviceWebhooksRequestDTO,
   WebhookDeliveryDTO,
   WhatsAppDeviceDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   HistorySyncStatus,
@@ -40,7 +40,7 @@ export type {
   DeviceWebhookHook,
   DeviceWebhooks,
   OfficialDeviceStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** Of any type. */
 export type Device = DeviceResponseDTO;

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, keepPreviousData } from "@tanstack/react-query";
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { nextPage } from "./pagination";
 
 export function usePickerPages<

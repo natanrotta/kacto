@@ -5,7 +5,7 @@ import type {
   SendList,
   SharedContact,
   SharedLocation,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   buttonsShape,
   linkButtonShape,
@@ -239,7 +239,7 @@ describe("linkButtonShape (Meta's cta_url)", () => {
   });
 });
 
-describe("channel content DTOs ↔ @pingo/shared-types", () => {
+describe("channel content DTOs ↔ @kacto/shared-types", () => {
   it("read exactly the shapes the shared contract declares", () => {
     // Type-level — enforced by `yarn type-check`.
     expectTypeOf<

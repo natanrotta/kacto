@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { metaErrorRule } from "@pingo/shared-types";
+import { metaErrorRule } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { InstagramAccess } from "@modules/instagram/domain/provider/instagram-graph-api.interface";
 import type {

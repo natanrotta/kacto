@@ -6,7 +6,7 @@ import {
 } from "@shared/dto/common.dto";
 import { ValidationError } from "@shared/error";
 import type { Request, Response } from "express";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import { cursorResponse, numberedResponse } from "./page-response";
 function setup(accept: string) {
   const req = {
@@ -27,23 +27,27 @@ it("keeps a legacy payload without the dashboard media type", () => {
   cursorResponse(req, res, data, "tags");
   expect(json).toHaveBeenCalledWith({ ok: true, data });
 });
-it("keeps the live watermark and only one copy of the items", () => {
-  const { req, res, json } = setup(PAGE_MEDIA_TYPE);
-  cursorResponse(
-    req,
-    res,
-    { chats: ["one"], serverTime: "now", nextCursor: "a" },
-    "chats",
-  );
-  expect(json).toHaveBeenCalledWith({
-    ok: true,
-    data: {
-      items: ["one"],
-      serverTime: "now",
-      meta: { mode: "cursor", limit: 20, nextCursor: "a" },
-    },
-  });
-});
+it.each([PAGE_MEDIA_TYPE, "application/vnd.pingo.page+json"])(
+  "keeps the watermark and the negotiated type for %s",
+  (accept) => {
+    const { req, res, json } = setup(accept);
+    cursorResponse(
+      req,
+      res,
+      { chats: ["one"], serverTime: "now", nextCursor: "a" },
+      "chats",
+    );
+    expect(res.type).toHaveBeenCalledWith(accept);
+    expect(json).toHaveBeenCalledWith({
+      ok: true,
+      data: {
+        items: ["one"],
+        serverTime: "now",
+        meta: { mode: "cursor", limit: 20, nextCursor: "a" },
+      },
+    });
+  },
+);
 it("uses the same items envelope with page counts", () => {
   const { req, res, json } = setup(PAGE_MEDIA_TYPE);
   const meta = { limit: 20, page: 1, total: 0, totalPages: 0 };

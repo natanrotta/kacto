@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { AccountEventSource } from "@pingo/shared-types";
+import type { AccountEventSource } from "@kacto/shared-types";
 
 /**
  * Who did something to a chat or a deal: the account's user, an agent of the
- * account, or nobody in particular (Pingo itself, a contact, an import).
+ * account, or nobody in particular (Kacto CRM itself, a contact, an import).
  */
 export type Actor =
   { type: "user"; userId: string } | { type: "agent"; agentId: string } | null;
@@ -30,7 +30,7 @@ export const inBatch = (
 ): ChangeOrigin =>
   records > 1 ? { ...origin, batchId: origin.batchId ?? randomUUID() } : origin;
 
-/** A change made by Pingo itself, with no author. */
+/** A change made by Kacto CRM itself, with no author. */
 export const SYSTEM_ORIGIN: ChangeOrigin = { actor: null, source: "system" };
 
 export const userOrigin = (

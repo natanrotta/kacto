@@ -9,7 +9,7 @@ import {
   logRefusedDrop,
 } from "@core/database/chat-contact";
 import { injectable } from "tsyringe";
-import type { StoredContent } from "@pingo/shared-types";
+import type { StoredContent } from "@kacto/shared-types";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { findChatPerson } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -236,7 +236,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
           RETURNING id, content_type, source, occurred_at)
           SELECT id, content_type, source::text AS source FROM moved
           ORDER BY occurred_at, id`;
-        // As on the other channels, only of what Pingo sent. An answer to a
+        // As on the other channels, only of what Kacto CRM sent. An answer to a
         // comment is not of the conversation.
         for (const { id, content_type, source } of moved) {
           if (source === "phone" || content_type === "comment") continue;
@@ -399,7 +399,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
 
   /**
    * What the account sent. Meta's send answers with an id of its own, and the
-   * echo of that message comes with another: so one that Pingo sent is found
+   * echo of that message comes with another: so one that Kacto CRM sent is found
    * by the echo's id (already claimed, or Meta sent it again) or, failing
    * that, it is the oldest send of the chat that no echo claimed yet and that
    * says the same, sent around that time. That row takes the echo's id, which
@@ -445,7 +445,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
           chatId,
           chatJid: null,
           messageType: ours.type,
-          origin: "pingo",
+          origin: "kacto",
           outboxId: ours.id,
         });
       }
@@ -471,11 +471,11 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   }
 
   /**
-   * The send of Pingo's that an echo is, locked: the oldest of the chat that
+   * The send of Kacto CRM's that an echo is, locked: the oldest of the chat that
    * still has the id of Meta's send, or none because Meta did not answer yet,
    * with the same content, sent up to `ECHO_WINDOW_MS` from the echo. The
    * oldest first, so two equal texts sent in a row get one echo each. An echo
-   * of several files is no send of Pingo's, which sends one at a time.
+   * of several files is no send of Kacto CRM's, which sends one at a time.
    */
   private async claimSend(
     tx: Tx,
@@ -574,7 +574,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   }
 }
 
-/** An echo is the message that Pingo sent when it says the same. */
+/** An echo is the message that Kacto CRM sent when it says the same. */
 function sameContent(stored: string, echoed: StoredContent): boolean {
   const ours = parseJson<StoredContent>(stored);
   if (!ours) return false;

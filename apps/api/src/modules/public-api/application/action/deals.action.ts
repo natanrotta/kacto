@@ -19,7 +19,7 @@ import {
   type AiActionKind,
   type DealCardDTO,
   type PipelineDetailDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { z } from "zod";
 
 import type { ActionDescription } from "@modules/ai-actions/domain/value-object/action-description";

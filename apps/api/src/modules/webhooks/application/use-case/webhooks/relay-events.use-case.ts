@@ -5,7 +5,7 @@ import type {
   DeviceStatus,
   DeviceWebhookHook,
   WebhookAssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";

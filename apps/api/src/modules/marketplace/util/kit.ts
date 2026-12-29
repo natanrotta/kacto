@@ -1,7 +1,7 @@
 import type {
   MarketplaceFieldTemplateDTO,
   MarketplaceTagDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   MarketplaceEmail,
   MarketplaceModel,

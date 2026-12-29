@@ -1,4 +1,4 @@
-import type { EmailTrackingDTO } from "@pingo/shared-types";
+import type { EmailTrackingDTO } from "@kacto/shared-types";
 import type { ProviderDomainTracking } from "@modules/email-marketing/domain/provider/email-campaign-provider.interface";
 
 /** MillionSend says a record that resolves as `verified`. */

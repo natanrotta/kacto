@@ -1,18 +1,18 @@
 # OpenBot com webhooks de agente e MCP
 
-O Pingo envia um trabalho à rotina de webhook do OpenBot. O agente usa o MCP do Pingo para consultar o contexto, agir e confirmar a conclusão. Não é preciso interpretar a saída do modelo em outro serviço.
+O Kacto envia um trabalho à rotina de webhook do OpenBot. O agente usa o MCP do Kacto para consultar o contexto, agir e confirmar a conclusão. Não é preciso interpretar a saída do modelo em outro serviço.
 
 Consulte [Contexto dos agentes](contexto-agentes.md) para configurar o perfil `agent`, selecionar campos e conferir versões antes de agir.
 
 ## Configurar cada agente
 
 1. Crie um agente e uma rotina de webhook no OpenBot. Guarde a URL HTTPS e a chave de assinatura `whsec_…` da rotina.
-2. No Pingo, abra **Ações da IA → Agentes**. Configure o destino do agente com essa URL e a chave do receptor. Escolha `chat.message_received`, restrinja o escopo às conversas atribuídas e habilite a confirmação por `work_done`. Para testar, bloqueie o envio real e libere apenas as operações necessárias sobre o CRM.
+2. No Kacto, abra **Ações da IA → Agentes**. Configure o destino do agente com essa URL e a chave do receptor. Escolha `chat.message_received`, restrinja o escopo às conversas atribuídas e habilite a confirmação por `work_done`. Para testar, bloqueie o envio real e libere apenas as operações necessárias sobre o CRM.
 3. Gere um token de API restrito a esse agente. Cadastre no OpenBot uma conexão MCP Streamable HTTP com `https://<host>/api/mcp/a/<slug-do-agente>` e o cabeçalho protegido `Authorization: Bearer <token>`. Dê acesso a essa conexão apenas ao agente correspondente. Mantenha as credenciais fora das instruções e do chat.
 4. Salve as regras permanentes do agente e as instruções da rotina. Use `data.workId` e `data.chatId` do evento. Consulte `context_get`, confira a atribuição e as últimas mensagens e execute as ações necessárias. Registre a resposta e só então chame `work_done` com o identificador recebido. Antes de repetir uma operação, consulte `work_executions` e o histórico para evitar notas ou mudanças duplicadas.
 5. Libere a fila. Confira a tentativa de entrega e a confirmação separadamente. Um HTTP 2xx indica recebimento pela rotina. Para conferir repasses humanos pendentes, consulte `actions_list`. Uma conversa já respondida pode estar fora de `reports_unanswered` e ainda aguardar um humano.
 
-Use o webhook **do agente** para essa rotina. Os webhooks da conta são independentes. A chave do receptor ativa Standard Webhooks. A API aceita `responseWebhookReceiverSecret` somente junto com `responseWebhookUrl`, cifra a chave e não a devolve. Para rotacionar, informe a URL atual e a nova chave. Trocar a URL sem fornecer chave gera uma chave do Pingo. Editar outros campos preserva a chave existente.
+Use o webhook **do agente** para essa rotina. Os webhooks da conta são independentes. A chave do receptor ativa Standard Webhooks. A API aceita `responseWebhookReceiverSecret` somente junto com `responseWebhookUrl`, cifra a chave e não a devolve. Para rotacionar, informe a URL atual e a nova chave. Trocar a URL sem fornecer chave gera uma chave do Kacto. Editar outros campos preserva a chave existente.
 
 ## Consultar documentos da conta
 
@@ -64,13 +64,13 @@ A migração `20270215000010_operation` habilita o registro de decisões. Atuali
 | Qualificação → Proposta | Pedro ouve mudança de etapa, assume de Lia e filtra pelo funil e pela etapa de destino | A atribuição do negócio muda na transação da decisão. O repasse opcional da conversa exige um único chat individual daquele contato com Lia |
 | Clique em campanha | Filtrar pelo ID da campanha e definir o responsável | O trabalho só pode editar dados, campos ou etiquetas do contato correspondente, conforme a política. Não autoriza iniciar conversa nem escolher um negócio |
 
-Na rotina do OpenBot passe o `workId` recebido nas chamadas de escrita. O Pingo verifica o trabalho, o responsável, o recurso e a versão. Um observador só acompanha. Um colaborador pode adicionar nota a negócio próprio dentro do contexto autorizado. Ações sobre negócio a partir de uma conversa exigem um único negócio aberto correspondente. Para novo atendimento, confira o contexto de novo. Um trabalho antigo não serve como autorização permanente.
+Na rotina do OpenBot passe o `workId` recebido nas chamadas de escrita. O Kacto verifica o trabalho, o responsável, o recurso e a versão. Um observador só acompanha. Um colaborador pode adicionar nota a negócio próprio dentro do contexto autorizado. Ações sobre negócio a partir de uma conversa exigem um único negócio aberto correspondente. Para novo atendimento, confira o contexto de novo. Um trabalho antigo não serve como autorização permanente.
 
 A decisão cobre início de chat e mensagem recebida, entrada de lead, criação, mudança de etapa, ganho, perda e reabertura de negócio e cinco interações de e-mail. Lotes, avisos de fila, repasses, aprovações e demais notificações conservam seus mecanismos de entrega. Webhooks gerais da conta continuam independentes. Em modo ativo, uma notificação sem decisão não autoriza escrever no chat ou negócio.
 
 ### Administrar pelo MCP
 
-Um administrador designa em **Agentes → Distribuição** um token exclusivo com acesso a todos os agentes. Use o perfil completo em uma conexão de gestão separada. O Jev pode usar essa conexão quando solicitado. A resolução comum funciona no Pingo sem chamada a outro modelo.
+Um administrador designa em **Agentes → Distribuição** um token exclusivo com acesso a todos os agentes. Use o perfil completo em uma conexão de gestão separada. O Jev pode usar essa conexão quando solicitado. A resolução comum funciona no Kacto sem chamada a outro modelo.
 
 | Ferramenta | Uso |
 | --- | --- |

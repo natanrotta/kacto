@@ -1,7 +1,7 @@
 import { assigneeRows } from "@core/database/assignee-window";
 import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { injectable } from "tsyringe";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";

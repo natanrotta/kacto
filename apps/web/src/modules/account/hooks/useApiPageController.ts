@@ -40,7 +40,7 @@ export function useApiPageController() {
 
   const handleDownloadCollection = useCallback(() => {
     downloadJson(
-      "pingo-api.postman_collection.json",
+      "kacto-api.postman_collection.json",
       buildPostmanCollection(endpoints.rest),
     );
     showSuccess(t("apiPage.collection.success"));

@@ -448,7 +448,7 @@ export interface AiActionDetailDTO extends AiActionDTO {
   /** What woke the agent: the work it answers. Only in this read, and only
    *  what the reader's modules show. */
   work?: AiActionWorkDTO | null;
-  /** "Se você aprovar: …": what a yes does, written by Pingo for the kind of
+  /** "Se você aprovar: …": what a yes does, written by Kacto for the kind of
    *  action. Only while it waits for an approval. */
   approvalEffect: string | null;
 }

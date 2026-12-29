@@ -1,8 +1,6 @@
-import { SaveButton } from "@/design-system/actions/SaveButton";
-
 import { Box, Flex, Grid, Separator, Stack, Text } from "@chakra-ui/react";
 
-import { EMAIL_FORMATS, EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_FORMATS, EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 import { FieldError } from "@/design-system/forms/FieldError";
 import { FormField } from "@/design-system/forms/FormField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -80,16 +78,13 @@ export function EmailTemplateEditor(props: EmailTemplateEditorProps) {
       maxW="1120px"
       height="min(760px, calc(100dvh - 4rem))"
       isBodyFlush
-      hideFooter
+      primaryActionLabel={t("common:actions.save")}
+      onPrimaryAction={handleSave}
+      isPrimaryLoading={isSaving && !sendTest.isPending}
+      isPrimaryDisabled={!isDirty || isBusy}
+      isLocked={isBusy}
       headerActions={
         <>
-          <SaveButton
-            onClick={handleSave}
-            isSaving={isSaving && !sendTest.isPending}
-            isDirty={isDirty}
-            disabled={isBusy}
-            data-cy="email-template-save"
-          />
           <ActionMenu
             triggerLabel={t("editor.moreActions")}
             items={[
@@ -117,8 +112,8 @@ export function EmailTemplateEditor(props: EmailTemplateEditorProps) {
       }
     >
       <Grid
-        templateColumns={{ base: "1fr", lg: "260px minmax(0, 1fr)" }}
-        h="full"
+        templateColumns={{ base: "minmax(0, 1fr)", lg: "280px minmax(0, 1fr)" }}
+        h={{ base: "auto", lg: "full" }}
         minH="0"
         data-cy="email-template-editor"
       >
@@ -142,11 +137,19 @@ export function EmailTemplateEditor(props: EmailTemplateEditorProps) {
             data-cy="email-template-name"
           />
           <Stack gap="1" align="flex-start">
-            <FormField
+            <TextAreaField
               ref={subjectRef}
+              rows={2}
+              autoresize
+              maxH="150px"
+              resize="none"
+              fontSize="md"
+              lineHeight="1.45"
               label={t("editor.subject")}
               value={draft.subject}
-              onChange={change("subject")}
+              onChange={(value) =>
+                change("subject")(value.replace(/[\r\n]+/g, " "))
+              }
               error={message("subject")}
               maxLength={EMAIL_TEMPLATE_LIMITS.subject}
               data-cy="email-template-subject"
@@ -187,7 +190,11 @@ export function EmailTemplateEditor(props: EmailTemplateEditorProps) {
           </Text>
         </Stack>
 
-        <Flex direction="column" minH="0" bg="bg.sunken">
+        <Flex
+          direction="column"
+          minH={{ base: "420px", lg: "0" }}
+          bg="bg.sunken"
+        >
           <EmailTemplateToolbar
             format={draft.format}
             view={view}

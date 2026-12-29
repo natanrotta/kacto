@@ -5,11 +5,11 @@ export interface ToolHints {
   destructive: boolean;
   /** Called again with the same arguments, it changes nothing more. */
   idempotent: boolean;
-  /** Goes out of Pingo: to a person, or to a channel. */
+  /** Goes out of Kacto CRM: to a person, or to a channel. */
   openWorld: boolean;
 }
 
-/** It only reads what Pingo has. */
+/** It only reads what Kacto CRM has. */
 export const READS: ToolHints = {
   destructive: false,
   idempotent: true,

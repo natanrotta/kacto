@@ -1,4 +1,4 @@
-import type { EmailVariableTemplate } from "@pingo/shared-types";
+import type { EmailVariableTemplate } from "@kacto/shared-types";
 
 /** A text between square brackets with a letter in it: `[seu produto]`. */
 const PLACEHOLDER = /\[([^[\]]{1,80})\]/g;

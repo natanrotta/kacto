@@ -1,4 +1,4 @@
-import { HOME_MAX_DAYS, HOME_WAIT_DAYS } from "@pingo/shared-types";
+import { HOME_MAX_DAYS, HOME_WAIT_DAYS } from "@kacto/shared-types";
 import { z } from "zod";
 import { timeZone } from "@shared/dto/time-zone";
 

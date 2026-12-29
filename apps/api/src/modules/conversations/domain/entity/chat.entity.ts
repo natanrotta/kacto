@@ -3,7 +3,7 @@ import type {
   UserAvatarRef,
   ChatDTO,
   DeviceType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** Who answers a chat: the account's user (with its illustration) or an
  *  agent. An agent that was deleted keeps its name and colour here. */

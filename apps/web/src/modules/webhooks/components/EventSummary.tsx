@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Button, Flex, SimpleGrid, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { EventOperations } from "@pingo/shared-types";
+import type { EventOperations } from "@kacto/shared-types";
 import {
   FiChevronDown,
   FiChevronUp,

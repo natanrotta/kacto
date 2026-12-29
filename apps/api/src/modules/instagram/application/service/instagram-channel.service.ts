@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   MarkChatReadResponseDTO,
   SentMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AvatarTarget,
   ChannelMedia,
@@ -162,6 +162,7 @@ export class InstagramChannel implements IChannel {
       deviceId: input.deviceId,
       idempotencyKey: input.idempotencyKey,
       source: input.source,
+      ...(input.manualReply && { manualReply: true }),
       allowedRecipients: input.allowedRecipients,
       allowMediaUrls: input.allowMediaUrls,
       lastMessageId: input.lastMessageId,

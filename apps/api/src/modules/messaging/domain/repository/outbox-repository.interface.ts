@@ -2,7 +2,7 @@ import type {
   MessageSource,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { SentFile } from "@modules/conversations/domain/provider/channel.interface";
 import { OutboxMessage } from "../entity/outbox-message.entity";
 import { type MessageType } from "../value-object/message-type";

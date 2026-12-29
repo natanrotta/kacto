@@ -1,7 +1,7 @@
 import type {
   MarketplaceArea,
   MarketplaceEmailIntent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 import {
   bulletin,

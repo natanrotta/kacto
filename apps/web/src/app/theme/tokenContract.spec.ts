@@ -2,22 +2,22 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { defaultConfig } from "@chakra-ui/react";
-import { ACCOUNT_THEMES, TAG_COLORS } from "@pingo/shared-types";
-import * as pingoTheme from "@pingo/theme";
-import { colors, semanticTokens } from "@pingo/theme";
+import { TAG_COLORS } from "@kacto/shared-types";
+import * as kactoTheme from "@kacto/theme";
+import { colors, semanticTokens } from "@kacto/theme";
 import { system } from "@/design-system/foundations/theme";
 
 /**
  * Guards the design system at the seam where a new design gets applied: the
- * foundation values in `@pingo/theme` can change freely, but these must hold, and nothing else in the toolchain checks them.
+ * foundation values in `@kacto/theme` can change freely, but these must hold, and nothing else in the toolchain checks them.
  *
  *  1. Every semantic token has a light AND a dark value — a token without
  *     `_dark` renders its light value on the dark canvas.
  *  2. No value falls in the yellow/orange/amber range (hard project rule;
  *     attention is violet).
- *  3. The interface is black and gray: color only marks a state (`status.*`),
- *     draws the conversation (`chat.*`), the dot of a contact tag (`tag.*`),
- *     the avatar of an AI agent (`agent.*`) or a connected device's pulse.
+ *  3. Green marks actions and navigation. Other colors mark a state (`status.*`),
+ *     draws the conversation (`chat.*`), a contact tag (`tag.*`),
+ *     the avatar of an AI agent (`agent.*`) a connected device's pulse or the illustrated banner.
  *  4. The pairs of text and surface that carry the UI reach WCAG AA (4.5:1)
  *     in both modes; the focus ring, the marks that carry meaning (ticks,
  *     status dots) and the rail icons reach 3:1.
@@ -61,10 +61,8 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   // with the theme.
   "colors.chat.overlay",
   "colors.chat.on-overlay",
-  // The backdrop around the panel is night in both modes, and so is what the
-  // rail draws on it.
+  // The solid graphite frame and its controls stay dark in both modes.
   "colors.bg.backdrop",
-  "colors.bg.backdrop-glow",
   "colors.bg.rail",
   "colors.bg.rail-hover",
   "colors.text.rail",
@@ -72,10 +70,7 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   "colors.border.rail",
   "colors.border.rail-strong",
   "colors.border.rail-active",
-  "colors.bg.backdrop-tint",
-  "colors.bg.rail-tint",
   "shadows.shadow.rail",
-  // White on the electric blue, in both modes.
   "colors.text.onBrand",
   "colors.brand.contrast",
   // An agent's colour is its identity: the same in both modes.
@@ -149,7 +144,7 @@ function isWarm(r: number, g: number, b: number): boolean {
 
 /** Where color is allowed. Error rings are part of the error state. */
 const COLORED_TOKEN =
-  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.(backdrop-tint|rail-tint|nav-dot))$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
+  /^colors\.(status|chat|tag|agent|brand|bg\.brand)\.|^colors\.(text\.(brand|link|onBrand)|border\.(brand|focus)|bg\.nav-dot|bg\.landscape)$|^shadows\.(shadow\.(live(Low|High)|solid|selected|tile|navDot)|input-(error|focus))$/;
 const COLORED_PALETTE_REF =
   /\{colors\.(red|pink|purple|cyan|blue|teal|green)\./;
 
@@ -250,7 +245,7 @@ function knownTokens(
 }
 
 /** Every recipe the package exports (a new one is covered by its name). */
-const RECIPES = Object.entries(pingoTheme).filter(([name]) =>
+const RECIPES = Object.entries(kactoTheme).filter(([name]) =>
   /Recipe$|^fieldBase$/.test(name),
 );
 
@@ -316,10 +311,13 @@ const TEXT_PAIRS: [text: string, surfaces: string[]][] = [
   ["text.onBrand", ["bg.surface", "bg.brand.solid-active"]],
   ...["text.primary", "text.secondary", "text.muted", "text.brand"].flatMap(
     (text) =>
-      ["bg.canvas", "bg.shell", "bg.surface", "bg.elevated"].map(
+      ["bg.canvas", "bg.shell", "bg.surface", "bg.elevated", "bg.panel"].map(
         (surface): [string, string[]] => [text, [surface]],
       ),
   ),
+  ["text.primary", ["bg.landscape"]],
+  ["text.secondary", ["bg.landscape"]],
+  ["bg.backdrop", ["bg.nav-dot"]],
   // The header band of a list.
   ["text.muted", ["bg.surface", "bg.muted"]],
   ["text.onInk", ["bg.ink"]],
@@ -430,30 +428,6 @@ function ratioOf(text: string, surfaces: string[], mode: Mode): number {
 }
 
 describe("design token contract", () => {
-  it.each(ACCOUNT_THEMES)(
-    "keeps %s account colors legible in both modes",
-    (theme) => {
-      const { solid, ink, tint } = pingoTheme.accountAccents[theme];
-      const light: Rgb = [255, 255, 255];
-      const dark = over(literalOf("bg.shell", "_dark"), light);
-      expect(contrast(light, over(solid, light))).toBeGreaterThanOrEqual(AA);
-      expect(contrast(light, over(ink, light))).toBeGreaterThanOrEqual(AA);
-      expect(contrast(dark, over(tint, dark))).toBeGreaterThanOrEqual(AA);
-    },
-  );
-
-  it("overrides only variables defined in the design system", () => {
-    const variables = new Set(
-      system.tokens.allTokens.map((token) => token.extensions.cssVar?.var),
-    );
-    for (const mode of ["light", "dark"] as const) {
-      const overrides = pingoTheme.accountThemeVariables("ocean", mode);
-      for (const key of Object.keys(overrides))
-        expect(variables.has(key), key).toBe(true);
-      expect(pingoTheme.accountThemeVariables("default", mode)).toEqual({});
-    }
-  });
-
   it.each(["_light", "_dark"] as const)(
     "keeps UI text at WCAG AA (%s)",
     (mode) => {
@@ -489,10 +463,10 @@ describe("design token contract", () => {
     (mode) => {
       const failures = (
         [
-          // Icons at rest, under the pointer, and the unread dot.
-          ["text.rail", ["bg.backdrop", "bg.rail"]],
-          ["text.rail-hover", ["bg.backdrop", "bg.rail", "bg.rail-hover"]],
-          ["status.success.onInk", ["bg.backdrop", "bg.rail"]],
+          // Icons at rest, under the pointer and on the current page.
+          ["text.rail", ["bg.rail"]],
+          ["text.rail-hover", ["bg.rail", "bg.rail-hover"]],
+          ["text.brand", ["bg.shell", "bg.canvas"]],
         ] as const
       )
         .map(
@@ -508,7 +482,7 @@ describe("design token contract", () => {
     },
   );
 
-  it("uses color only for states", () => {
+  it("keeps color scoped to semantic accents and the illustrated banner", () => {
     const offenders = [
       ...collectLeaves(colors, "colors.", []),
       ...semanticLeaves.filter(

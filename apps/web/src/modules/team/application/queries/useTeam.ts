@@ -3,7 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Team } from "@/modules/team/domain/team";
 import { repositories } from "@/core/di/repositories";
 
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 import { useTeamMutation } from "../mutations/useTeamMutation";
 export function useTeamInfiniteQuery(account: AccountSeatDTO, search: string) {
   const { team } = repositories;

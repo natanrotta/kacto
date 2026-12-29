@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react";
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import { FiGrid, FiInbox, FiSend } from "@/design-system/foundations/icons";
 import { StatusBadge } from "@/design-system/data/StatusBadge";
 import { ToneTile } from "@/design-system/layout/ToneTile";

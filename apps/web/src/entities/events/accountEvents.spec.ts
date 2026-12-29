@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_EVENT_TYPES } from "@pingo/shared-types";
+import { ACCOUNT_EVENT_TYPES } from "@kacto/shared-types";
 import { groupEvents } from "./accountEvents";
 
 describe("groupEvents", () => {

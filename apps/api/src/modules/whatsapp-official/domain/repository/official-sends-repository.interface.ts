@@ -5,7 +5,7 @@ import type {
   MessageStatus,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { StoredMessageError } from "@modules/conversations/domain/value-object/message-error";
 import type { OfficialOutgoing } from "../value-object/official-outgoing";
 import type { OfficialIdentity } from "./official-inbox-repository.interface";

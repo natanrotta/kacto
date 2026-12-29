@@ -1,7 +1,7 @@
 import type {
   PipelineWebhookFieldMapDTO,
   PipelineWebhookMode,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 import type {
   PipelineWebhook,

@@ -1,5 +1,5 @@
 import { FieldError } from "@/design-system/forms/FieldError";
-import { FIELD_HEIGHT } from "@pingo/theme";
+import { FIELD_HEIGHT } from "@kacto/theme";
 
 import { Button, Flex, SimpleGrid, Stack, Text } from "@chakra-ui/react";
 

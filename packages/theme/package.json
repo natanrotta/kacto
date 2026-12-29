@@ -1,8 +1,8 @@
 {
-  "name": "@pingo/theme",
+  "name": "@kacto/theme",
   "version": "0.1.0",
   "private": true,
-  "description": "Pingo design system foundations (Chakra v3 tokens, semantic tokens, text styles and recipes) consumed by every Pingo frontend.",
+  "description": "Kacto design system foundations (Chakra v3 tokens, semantic tokens, text styles and recipes) consumed by every Kacto frontend.",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

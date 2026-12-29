@@ -4,7 +4,7 @@ import type {
   CustomFieldRollout,
   CustomFieldTemplateDetailDTO,
   CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface CustomField extends CustomFieldDTO {
   /** Out of the last version; its answers stay where they were given. */

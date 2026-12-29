@@ -2,7 +2,7 @@ import { FieldError } from "@/design-system/forms/FieldError";
 import { useMemo } from "react";
 import { Box, Button, SimpleGrid, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { AccountEventType } from "@pingo/shared-types";
+import type { AccountEventType } from "@kacto/shared-types";
 import { CheckboxField } from "@/design-system/forms/CheckboxField";
 import { OptionGroupHeader } from "@/design-system/forms/OptionGroupHeader";
 import { groupEvents } from "@/entities/events/accountEvents";
