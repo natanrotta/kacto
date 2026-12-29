@@ -74,6 +74,16 @@ describe("motion runtime", () => {
     playCascade(nodes);
     // two animations (fade + move) per item, for the capped number of items
     expect(animate).toHaveBeenCalledTimes((MOTION.maxStaggered + 2) * 2);
+    expect(animate).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      expect.objectContaining({
+        duration: MOTION.base,
+        delay: MOTION.maxStaggered * MOTION.stagger,
+      }),
+    );
+    expect(
+      MOTION.base + MOTION.maxStaggered * MOTION.stagger,
+    ).toBeLessThanOrEqual(350);
   });
 });
 

@@ -62,7 +62,7 @@ interface PageHeaderProps {
  * scrolls under it.
  *
  * Entering a page: the tile pops in with a small overshoot, then the title
- * block and the actions rise in, one after the other (all in by ~340ms). A tab
+ * block and the actions rise in, one after the other (all in by ~320ms). A tab
  * change inside the page keeps the header mounted, so it does not replay.
  */
 function PageHeaderComponent({
@@ -87,15 +87,15 @@ function PageHeaderComponent({
       ...(tile
         ? playComposite(
             tile,
-            { scale: 0.6, rotate: -8, opacity: 0 },
+            { scale: 0.84, rotate: -5, opacity: 0.6 },
             { scale: 1, rotate: 0, opacity: 1 },
-            { durationMs: 420, easing: EASE.bounce },
+            { durationMs: MOTION.enter, easing: EASE.bounce },
           )
         : []),
       ...playCascade(root.querySelectorAll(":scope > [data-enter]"), {
         y: 4,
-        durationMs: 260,
-        delayMs: MOTION.stagger,
+        durationMs: MOTION.base,
+        opacity: 0.55,
       }),
     ];
     return () => cancelAll(animations);

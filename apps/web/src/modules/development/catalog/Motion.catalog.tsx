@@ -114,7 +114,7 @@ export default {
   group: "fundamentos",
   components: ["PageTransition"],
   description: "Entrada das páginas, cascata da lista e estados vazios.",
-  rule: "Respeite a preferência por movimento reduzido. Use os tempos do tema.",
+  rule: "Mostre o conteúdo assim que estiver pronto. Em esperas acima de 150 ms, use um esqueleto na primeira carga e mantenha os dados anteriores visíveis ao filtrar. Respeite a preferência por movimento reduzido.",
   avoid:
     "Evite animar cada atualização de dados. Prefira uma entrada por mudança de contexto e respeite a preferência de movimento.",
   order: 90,

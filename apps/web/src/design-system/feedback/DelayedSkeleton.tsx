@@ -1,15 +1,18 @@
 import type { PropsWithChildren } from "react";
 import { Box } from "@chakra-ui/react";
+import { MOTION } from "@/design-system/motion";
 
-/** Reserve space immediately, but skip the flash of a fast load. */
+/** Reserve space from the first frame. Never make ready data wait on a timer. */
 export function DelayedSkeleton({ children }: PropsWithChildren) {
   return (
     <Box
       aria-busy="true"
-      animationName="fade-in"
-      animationDuration="moderate"
-      animationDelay="300ms"
-      animationFillMode="backwards"
+      _motionSafe={{
+        animationName: "kacto-fade-in",
+        animationDuration: "fast",
+        animationDelay: MOTION.pendingDelay + "ms",
+        animationFillMode: "backwards",
+      }}
     >
       {children}
     </Box>

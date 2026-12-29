@@ -64,6 +64,13 @@ for (const mobile of [false, true]) {
       .getByRole("link", { name: "Voltar ao Kacto CRM" })
       .filter({ hasText: "Kacto CRM" });
     await expect(logo).toHaveAttribute("href", "/");
+    const mark = logo.locator("img");
+    await expect(mark).toHaveCSS("object-fit", "contain");
+    await expect
+      .poll(() =>
+        mark.evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBeGreaterThan(0);
     await logo.click();
     await expect(page).toHaveURL("/");
     await expect(page.getByTestId("home")).toBeVisible();

@@ -6,7 +6,11 @@ import {
   playEnter,
   type EnterOptions,
 } from "@/design-system/motion/presets/composite";
-import { EASE, MOTION, canAnimate } from "@/design-system/motion/presets/tokens";
+import {
+  EASE,
+  MOTION,
+  canAnimate,
+} from "@/design-system/motion/presets/tokens";
 
 export type IndicatorAxis = "x" | "y";
 
@@ -140,12 +144,10 @@ export function useEnterOnChange(
   key: unknown,
   options: EnterOptions = { y: 6, durationMs: MOTION.base },
 ) {
-  const first = useRef(true);
+  const previous = useRef(key);
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (Object.is(previous.current, key)) return;
+    previous.current = key;
     const node = nodeRef.current;
     if (!node) return;
     const animations = playEnter(node, options);
@@ -163,7 +165,7 @@ export function useCascade(
 ) {
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || !canAnimate()) return;
     const animations = playCascade(pick(root), options);
     return () => cancelAll(animations);
     // eslint-disable-next-line react-hooks/exhaustive-deps

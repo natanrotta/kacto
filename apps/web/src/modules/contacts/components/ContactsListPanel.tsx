@@ -1,3 +1,4 @@
+import { refreshFeedback } from "@/design-system/motion";
 import { ActiveFieldFilters, FieldFilterButton } from "@/modules/custom-fields";
 import { retryDeadline } from "@/core/errors/AppError";
 import { Box, Flex } from "@chakra-ui/react";
@@ -88,8 +89,7 @@ export function ContactsListPanel({
         flexDirection="column"
         flex="1"
         minH={0}
-        opacity={listQuery.isPlaceholderData ? 0.6 : 1}
-        transition="opacity 150ms ease"
+        {...refreshFeedback(listQuery.isPlaceholderData)}
       >
         <ContactsTable
           contacts={contacts}
@@ -104,14 +104,16 @@ export function ContactsListPanel({
           isLoadingMore={listQuery.isFetching || listQuery.isPlaceholderData}
           onLoadMore={loadMore}
           empty={
-            <EmptyState
-              icon={FiSearch}
-              title={t("noResults.title")}
-              description={t("noResults.description")}
-              actionLabel={t("noResults.clear")}
-              onAction={filters.clear}
-              size="sm"
-            />
+            contacts.length === 0 && (
+              <EmptyState
+                icon={FiSearch}
+                title={t("noResults.title")}
+                description={t("noResults.description")}
+                actionLabel={t("noResults.clear")}
+                onAction={filters.clear}
+                size="sm"
+              />
+            )
           }
         />
       </Box>

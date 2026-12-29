@@ -1,4 +1,5 @@
-import { memo } from "react";
+import { memo, useRef } from "react";
+import { MOTION, useEnterOnChange } from "@/design-system/motion";
 import { chakra } from "@chakra-ui/react";
 
 interface CountBadgeProps {
@@ -36,10 +37,18 @@ export const CountBadge = memo(function CountBadge({
   variant = "solid",
   ariaLabel,
 }: CountBadgeProps) {
-  if (count <= 0) return null;
+  const ref = useRef<HTMLSpanElement>(null);
   const text = count > max ? `${max}+` : String(count);
+  useEnterOnChange(ref, text, {
+    opacity: 0.55,
+    y: 2,
+    scale: 0.92,
+    durationMs: MOTION.base,
+  });
+  if (count <= 0) return null;
   return (
     <chakra.span
+      ref={ref}
       data-cy={variant === "navigation" ? "nav-count" : "count-badge"}
       aria-hidden={variant === "navigation" || undefined}
       aria-label={ariaLabel}

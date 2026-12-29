@@ -1,3 +1,10 @@
+import {
+  refreshFeedback,
+  useEnterOnChange,
+  MOTION,
+} from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useRef } from "react";
 import { Box, Flex, Heading, Icon, IconButton, Text } from "@chakra-ui/react";
 
 import {
@@ -71,9 +78,21 @@ export function InboxPage() {
     periodLabel,
   } = useInboxPageController();
 
+  const conversation = useRef<HTMLDivElement>(null);
+  useEnterOnChange(conversation, openChatNow?.id, {
+    opacity: 0.55,
+    y: 0,
+    x: 5,
+    durationMs: MOTION.base,
+  });
+
   const renderList = () => {
     if (devicesQuery.isLoading || (hasDevices && inbox.isLoading)) {
-      return <ChatListSkeleton />;
+      return (
+        <DelayedSkeleton>
+          <ChatListSkeleton />
+        </DelayedSkeleton>
+      );
     }
     if (!hasDevices) {
       return devicesQuery.isError ? (
@@ -333,14 +352,14 @@ export function InboxPage() {
             direction="column"
             flex="1"
             minH={0}
-            opacity={inbox.isPlaceholderData ? 0.6 : 1}
-            transition="opacity 150ms ease"
+            {...refreshFeedback(inbox.isPlaceholderData)}
           >
             {renderList()}
           </Flex>
         </Flex>
 
         <Box
+          ref={conversation}
           display={{ base: openChatNow ? "block" : "none", lg: "block" }}
           flex="1"
           minW={0}

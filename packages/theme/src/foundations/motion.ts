@@ -25,7 +25,9 @@ export const MOTION = {
   enter: 320,
   slide: 380,
   /** Delay between two items of a cascade. */
-  stagger: 35,
+  stagger: 12,
+  /** Skip loading flashes on fast reads, without holding the response. */
+  pendingDelay: 150,
   /** Only the first items cascade: the rest are off-screen and would only delay the settle. */
   maxStaggered: 10,
   /** How far an entering element travels, in px. */

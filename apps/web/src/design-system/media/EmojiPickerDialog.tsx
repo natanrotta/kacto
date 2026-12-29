@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { lazy, Suspense } from "react";
 import { Skeleton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +34,13 @@ export function EmojiPickerDialog({
       hideFooter
       isBodyFlush
     >
-      <Suspense fallback={<Skeleton h="360px" />}>
+      <Suspense
+        fallback={
+          <DelayedSkeleton>
+            <Skeleton h="min(430px, 100dvh - 165px)" />
+          </DelayedSkeleton>
+        }
+      >
         <EmojiPicker
           theme={colorMode}
           emojiStyle="apple"
