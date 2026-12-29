@@ -55,10 +55,14 @@ const History = editable(Timeline, {
   items: { items: { content: "text", meta: "text" } },
 });
 
+const Flag = editable(LanguageFlag, { language: ["pt-BR", "en", "es"] });
+
 export default {
   preview: "block",
   example: sample("Timeline · props", () => <History items={TIMELINE_ITEMS} />),
   variants: [
+    sample("Bandeira de idioma", () => <Flag language="pt-BR" />),
+
     sample("Evento único", () => (
       <History items={TIMELINE_ITEMS.slice(0, 1)} />
     )),

@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
-import { groups, type CatalogEntry } from "@/modules/development/catalog/entry";
+import {
+  groups,
+  type CatalogEntry,
+  type CatalogSample,
+} from "@/modules/development/catalog/entry";
 
 const entries = import.meta.glob<CatalogEntry>(
   [
@@ -19,6 +23,17 @@ const sources = import.meta.glob<string>(
 
 function normalize(text: string) {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+// Preserve existing message links. Grouped components use their sample name,
+// so reordering the examples does not change a shared URL.
+export function sampleId(item: CatalogSample) {
+  return (
+    item.id ??
+    normalize(item.name)
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+  );
 }
 
 export const catalog = Object.entries(entries)

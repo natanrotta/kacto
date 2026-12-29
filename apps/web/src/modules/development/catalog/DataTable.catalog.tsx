@@ -284,12 +284,52 @@ const TableExample = editable(
   { scenario: true },
 );
 
+const Rows = editable(TableSkeleton, {
+  rows: { min: 1, max: 12 },
+  columns: { min: 1, max: 6 },
+  hasAvatar: true,
+});
+const Surface = editable(Panel, {
+  title: "text",
+  description: "text",
+  children: "text",
+});
+const Drawer = editable(AppDrawer, {
+  title: "text",
+  children: "text",
+  size: ["xs", "sm", "md", "lg"],
+});
+function DrawerExample() {
+  const drawer = useDisclosure();
+  return (
+    <>
+      <Button onClick={drawer.onOpen}>Abrir painel</Button>
+      <Drawer
+        isOpen={drawer.open}
+        onClose={drawer.onClose}
+        title="Contato"
+        size="md"
+      >
+        Ana Souza
+      </Drawer>
+    </>
+  );
+}
+
 export default {
   preview: "block",
   example: sample("DataTable · props", () => (
     <TableExample rows={DEVICES.length} />
   )),
   variants: [
+    sample("Painel", () => (
+      <Surface title="Contatos" description="Importação concluída">
+        12 contatos
+      </Surface>
+    )),
+    sample("Carregando tabela", () => <Rows rows={3} columns={2} hasAvatar />),
+    sample("Painel lateral", () => <DrawerExample />),
+
     sample("Agrupada", () => <TableExample grouped rows={DEVICES.length} />),
     sample("Lista virtual", () => (
       <TableExample volume rows={RECOVERED_DEVICES.length} />

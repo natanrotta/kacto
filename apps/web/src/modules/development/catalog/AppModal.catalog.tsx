@@ -141,11 +141,44 @@ function OpenDialog({
   );
 }
 
+function Notification({
+  tone,
+  message,
+}: {
+  tone: "success" | "info" | "warning" | "error";
+  message: string;
+}) {
+  const { showSuccess, showInfo, showWarning, showError } = useNotify();
+  const show = {
+    success: showSuccess,
+    info: showInfo,
+    warning: showWarning,
+    error: (text: string) => showError(new Error(text), text),
+  };
+  return (
+    <Button variant="outline" onClick={() => show[tone](message)}>
+      Mostrar notificação
+    </Button>
+  );
+}
+
+const Toast = editable(
+  Notification,
+  {
+    tone: ["success", "info", "warning", "error"],
+    message: "text",
+  },
+  { scenario: true },
+);
+
 export default {
   avoid:
     "Evite pedir confirmação para ações que podem ser desfeitas imediatamente.",
   example: sample("AppModal · props", () => <OpenDialog />),
   variants: [
+    sample("Toast · useNotify", () => (
+      <Toast tone="success" message="Alterações salvas" />
+    )),
     sample("Confirmação", () => <OpenDialog confirm />),
     sample("Ação destrutiva", () => <OpenDialog confirm danger />),
   ],

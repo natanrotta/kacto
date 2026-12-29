@@ -45,11 +45,18 @@ function Loading() {
   );
 }
 
-function RouteState({ state }: { state: string }) {
+function RouteState({
+  state,
+  skeletonVariant,
+}: {
+  state: string;
+  skeletonVariant?: "single" | "two-column" | "profile";
+}) {
   return state === "loading" ? (
     <RouteContentSkeleton />
   ) : (
     <DetailPageGuard
+      skeletonVariant={skeletonVariant}
       isLoading={state === "detail"}
       error={state === "error"}
       entity={null}
@@ -60,7 +67,10 @@ function RouteState({ state }: { state: string }) {
 }
 const PageExample = editable(
   RouteState,
-  { state: ["loading", "detail", "missing", "error"] },
+  {
+    state: ["loading", "detail", "missing", "error"],
+    skeletonVariant: ["single", "two-column", "profile"],
+  },
   { scenario: true },
 );
 
@@ -69,7 +79,11 @@ export default {
   example: sample("Carregamento da rota", () => (
     <PageExample state="loading" />
   )),
-  variants: [sample("Detalhe", () => <PageExample state="detail" />)],
+  variants: [
+    sample("Detalhe", () => (
+      <PageExample state="detail" skeletonVariant="profile" />
+    )),
+  ],
   states: [
     sample("Ausente", () => <PageExample state="missing" />),
     sample("Falha", () => <PageExample state="error" />),

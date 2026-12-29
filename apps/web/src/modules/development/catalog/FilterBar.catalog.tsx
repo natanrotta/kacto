@@ -141,10 +141,36 @@ function FilterExample() {
   );
 }
 
+const Calendar = editable(DayRangeCalendar, { ariaLabel: "text" });
+const PeriodMenu = editable(DayRangeFilterMenu, { label: "text" });
+function PeriodExample({ menu = false }: { menu?: boolean }) {
+  const [range, setRange] = useState<{
+    from: string | null;
+    to: string | null;
+  }>({ from: null, to: null });
+  const onChange = (from: string | null, to: string | null) =>
+    setRange({ from: from || null, to: to || null });
+  return menu ? (
+    <PeriodMenu
+      label="Enviado em"
+      {...range}
+      onChange={onChange}
+      onClear={() => setRange({ from: null, to: null })}
+    />
+  ) : (
+    <Box maxW="280px">
+      <Calendar ariaLabel="Período" {...range} onChange={onChange} />
+    </Box>
+  );
+}
+
 export default {
   preview: "block",
   example: sample("FilterBar · props", () => <SearchExample />),
   variants: [
+    sample("Calendário", () => <PeriodExample />),
+    sample("Filtro por período", () => <PeriodExample menu />),
+
     sample("Compacto", () => <SearchExample compact />),
     sample("Filtro por status", () => <FilterExample />),
   ],

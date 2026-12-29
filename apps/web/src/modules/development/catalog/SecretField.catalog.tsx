@@ -107,11 +107,25 @@ function KeyExample({
 }
 const Copy = editable(CopyField, { label: "text", value: "text" });
 
+const Schedule = editable(ScheduleFields, { error: "text" });
+function ScheduleExample() {
+  const [value, setValue] = useState(defaultSchedule);
+  return (
+    <Schedule
+      dataCy="styleguide-schedule-example"
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
 export default {
   preview: "block",
   avoid: "Nunca cole credenciais reais nos exemplos do catálogo.",
   example: sample("SecretField · props", () => <KeyExample />),
   variants: [
+    sample("Agendamento", () => <ScheduleExample />),
+
     sample("Somente leitura", () => <KeyExample readOnly />),
     sample("Copiar valor", () => (
       <Copy label="Identificador" value="contato_123" />

@@ -239,11 +239,41 @@ function Ownership() {
   );
 }
 
+const OwnerAvatar = editable(AssigneeAvatar, {
+  name: "text",
+  size: { min: 16, max: 96 },
+});
+const OwnerMenu = editable(AssigneeMenu, {
+  variant: ["compact", "field"],
+  isBusy: false,
+});
+function OwnerExample() {
+  const [value, setValue] = useState<AssigneeDTO | null>(null);
+  return (
+    <OwnerMenu
+      value={value}
+      agents={AGENTS}
+      userAvatarRef={USER_AVATAR}
+      variant="field"
+      onChange={(target) => setValue(assigneeOf(target))}
+    />
+  );
+}
+
 export default {
   example: sample("AgentAvatar · props", () => (
     <Face name="SDR Bot" color={0} size={36} />
   )),
   variants: [
+    sample("Avatar do responsável", () => (
+      <OwnerAvatar
+        name="Você"
+        assignee={{ type: "user", avatarRef: USER_AVATAR }}
+        size={32}
+      />
+    )),
+    sample("Escolher responsável", () => <OwnerExample />),
+
     sample("Responsável", () => <Ownership />),
     sample("Compacto", () => <Face color={3} size={16} name="Follow-up" />),
   ],

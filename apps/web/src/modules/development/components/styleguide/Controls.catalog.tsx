@@ -18,7 +18,6 @@ import {
 } from "@/modules/development/catalog/entry";
 
 function ControlSection() {
-  const languageOptions = useChangeLanguage();
   const [search, setSearch] = useState("");
   const [device, setDevice] = useState("official");
   return (
@@ -60,7 +59,7 @@ function ControlSection() {
           <SaveButton isDirty={false} isSaving={false} onClick={() => {}} />
           <ColorModeToggle />
           <ColorModeToggle shape="pill" />
-          <LanguageSelector {...languageOptions} />
+          <LanguageExample />
         </Flex>
       </Stack>
     </>
@@ -110,9 +109,63 @@ function MenuExample() {
 }
 const Copy = editable(CopyButton, { value: "text", ariaLabel: "text" });
 
+const Mode = editable(ColorModeToggle, {
+  shape: ["rounded", "pill", "labeled"],
+});
+const Language = editable(
+  LanguageSelector,
+  {
+    language: ["pt-BR", "en", "es"],
+    languages: { items: { code: "text", label: "text" } },
+  },
+  { bind: { language: "changeLanguage" } },
+);
+
+function LanguageExample() {
+  // Reuse the app's choices without writing the demo selection to the profile.
+  const { language: current, languages } = useChangeLanguage();
+  const [language, setLanguage] = useState(current);
+  return (
+    <Language
+      language={language}
+      languages={languages}
+      changeLanguage={async (next) => setLanguage(next)}
+    />
+  );
+}
+
+const Format = editable(
+  InlineSelect,
+  {
+    variant: ["native", "menu"],
+    value: ["text", "image"],
+    options: { items: { label: "text" } },
+  },
+  { bind: { value: "onChange" } },
+);
+
+function FormatExample() {
+  const [value, setValue] = useState("image");
+  return (
+    <Format
+      ariaLabel="Formato"
+      variant="menu"
+      value={value}
+      onChange={setValue}
+      options={[
+        { value: "text", label: "Texto" },
+        { value: "image", label: "Imagem" },
+      ]}
+    />
+  );
+}
+
 export default {
   example: sample("ActionMenu · props", () => <MenuExample />),
   variants: [
+    sample("Seletor de idioma", () => <LanguageExample />),
+    sample("Seletor de tema", () => <Mode shape="rounded" />),
+    sample("Seleção em linha", () => <FormatExample />),
     sample("Botão salvar", () => <SaveAction />),
     sample("Copiar", () => <Copy value="pingo" ariaLabel="Copiar nome" />),
   ],

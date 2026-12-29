@@ -53,6 +53,32 @@ const Alert = editable(Notice, {
   children: "text",
   tone: ["info", "warning", "error"],
 });
+const Card = editable(SectionCardSkeleton, { lines: { min: 1, max: 12 } });
+function Placeholders({
+  count,
+  kind,
+}: {
+  count: number;
+  kind: "filters" | "cards";
+}) {
+  return (
+    <Stack>
+      {Array.from({ length: count }, (_, index) =>
+        kind === "filters" ? (
+          <FilterBarSkeleton key={index} />
+        ) : (
+          <EntityCardSkeleton key={index} />
+        ),
+      )}
+    </Stack>
+  );
+}
+const Loading = editable(
+  Placeholders,
+  { count: { min: 1, max: 12 } },
+  { scenario: true },
+);
+
 export default {
   preview: "block",
   example: sample("Notice · props", () => (
@@ -61,6 +87,10 @@ export default {
     </Alert>
   )),
   variants: [
+    sample("Carregando seção", () => <Card lines={3} />),
+    sample("Carregando filtros", () => <Loading kind="filters" count={1} />),
+    sample("Carregando cartões", () => <Loading kind="cards" count={2} />),
+
     sample("Atenção", () => (
       <Alert tone="warning" title="Limite próximo">
         Restam 10 envios.

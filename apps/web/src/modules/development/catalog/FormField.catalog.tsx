@@ -195,11 +195,114 @@ function AreaExample() {
   return <Area label="Observações" rows={3} value={text} onChange={setText} />;
 }
 
+function Toggle({
+  checked,
+  onChange,
+  children,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  children: string;
+  disabled: boolean;
+}) {
+  return (
+    <Switch
+      checked={checked}
+      onCheckedChange={({ checked }) => onChange(checked)}
+      disabled={disabled}
+    >
+      {children}
+    </Switch>
+  );
+}
+
+const Preference = editable(
+  Toggle,
+  { checked: false, disabled: false, children: "text" },
+  { bind: { checked: "onChange" } },
+);
+
+function SwitchExample({ disabled = false }: { disabled?: boolean }) {
+  const [checked, setChecked] = useState(true);
+  return (
+    <Preference checked={checked} onChange={setChecked} disabled={disabled}>
+      Notificações
+    </Preference>
+  );
+}
+
+const Numeric = editable(
+  NumberField,
+  { label: "text", value: { min: 0, max: 10 }, error: "text", disabled: false },
+  { bind: { value: "onChange" } },
+);
+function QuantityExample() {
+  const [count, setCount] = useState(3);
+  return <Numeric label="Quantidade" value={count} onChange={setCount} />;
+}
+
+const Password = editable(
+  PasswordField,
+  {
+    label: "text",
+    value: "text",
+    error: "text",
+    helperText: "text",
+    placeholder: "text",
+  },
+  { bind: { value: "onChange" } },
+);
+function PasswordExample() {
+  const [password, setPassword] = useState("Abc123!x");
+  return (
+    <Stack>
+      <Password
+        label="Senha de exemplo"
+        value={password}
+        onChange={setPassword}
+      />
+      <PasswordStrengthIndicator password={password} />
+    </Stack>
+  );
+}
+
+const Select = editable(
+  SelectField,
+  {
+    label: "text",
+    value: ["text", "image"],
+    error: "text",
+    isDisabled: false,
+    options: { items: { label: "text" } },
+  },
+  { bind: { value: "onChange" } },
+);
+function SelectExample() {
+  const [kind, setKind] = useState("text");
+  return (
+    <Select
+      label="Tipo de mensagem"
+      value={kind}
+      onChange={setKind}
+      options={[
+        { value: "text", label: "Texto" },
+        { value: "image", label: "Imagem" },
+      ]}
+    />
+  );
+}
+
 export default {
   preview: "block",
   avoid: "Não use apenas o placeholder para identificar o campo.",
   example: sample("FormField · props", () => <InputExample />),
   variants: [
+    sample("Número", () => <QuantityExample />),
+    sample("Senha e indicador de força", () => <PasswordExample />),
+    sample("Seleção", () => <SelectExample />),
+
+    sample("Switch · interruptor", () => <SwitchExample />),
     sample("Rótulo longo · pt-BR", () => <InputExample language="pt-BR" />),
     sample("Rótulo longo · en", () => <InputExample language="en" />),
     sample("Rótulo longo · es", () => <InputExample language="es" />),

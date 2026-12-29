@@ -1,6 +1,6 @@
 import { Flex } from "@chakra-ui/react";
 import { DEVICE_TYPES } from "@pingo/shared-types";
-import { FiGrid } from "@/design-system/foundations/icons";
+import { FiGrid, FiInbox, FiSend } from "@/design-system/foundations/icons";
 import { StatusBadge } from "@/design-system/data/StatusBadge";
 import { ToneTile } from "@/design-system/layout/ToneTile";
 import { PageIconTile } from "@/design-system/layout/PageIconTile";
@@ -48,9 +48,21 @@ const Channel = editable(DeviceTypeIcon, {
   boxSize: { min: 3, max: 12 },
 });
 
+const symbols = { inbox: FiInbox, grid: FiGrid, send: FiSend };
+function PageSymbol({ symbol }: { symbol: keyof typeof symbols }) {
+  return <PageIconTile icon={symbols[symbol]} />;
+}
+const PageIcon = editable(
+  PageSymbol,
+  { symbol: Object.keys(symbols) },
+  { scenario: true },
+);
+
 export default {
   example: sample("ToneTile · props", () => <Tile icon={FiGrid} tone="info" />),
   variants: [
+    sample("Ícone da página", () => <PageIcon symbol="grid" />),
+
     sample("Canal", () => <Channel type="WHATSAPP" showLabel />),
     sample("Sucesso", () => <Tile icon={FiGrid} tone="success" />),
   ],
