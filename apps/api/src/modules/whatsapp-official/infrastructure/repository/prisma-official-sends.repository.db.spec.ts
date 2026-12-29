@@ -230,7 +230,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialSendsRepository", () => {
     const image = {
       outgoing: {
         type: "image" as const,
-        image: { link: "https://s3.test/a" },
+        image: { link: "https://r2.test/a" },
       },
       content: { media: {} },
       hasMedia: true,

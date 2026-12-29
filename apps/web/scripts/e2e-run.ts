@@ -112,9 +112,10 @@ function buildApiEnv(): NodeJS.ProcessEnv {
     JEV_API_KEY: "",
     PROCESS_ROLE: "combined",
     CONTEXT_REDIS_HOST: "",
-    AWS_ACCESS_KEY_ID: "",
-    AWS_SECRET_ACCESS_KEY: "",
-    AWS_S3_BUCKET: "",
+    R2_ACCOUNT_ID: "",
+    R2_ACCESS_KEY_ID: "",
+    R2_SECRET_ACCESS_KEY: "",
+    R2_BUCKET: "",
     DEV_QUICK_LOGIN_ENABLED: "false",
     // The auth specs hit the IP-keyed auth limiter more than its default (10 /
     // 15 min) allows across one run.

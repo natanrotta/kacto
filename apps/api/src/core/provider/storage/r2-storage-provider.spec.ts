@@ -8,35 +8,35 @@ const { mockSend, mockGetSignedUrl } = vi.hoisted(() => ({
 
 vi.mock("@aws-sdk/client-s3", () => ({
   S3Client: vi.fn(() => ({ send: mockSend })),
-  PutObjectCommand: vi.fn((input: any) => ({
+  PutObjectCommand: vi.fn((input: object) => ({
     __type: "PutObjectCommand",
     ...input,
   })),
-  DeleteObjectCommand: vi.fn((input: any) => ({
+  DeleteObjectCommand: vi.fn((input: object) => ({
     __type: "DeleteObjectCommand",
     ...input,
   })),
-  GetObjectCommand: vi.fn((input: any) => ({
+  GetObjectCommand: vi.fn((input: object) => ({
     __type: "GetObjectCommand",
     ...input,
   })),
-  HeadBucketCommand: vi.fn((input: any) => ({
+  HeadBucketCommand: vi.fn((input: object) => ({
     __type: "HeadBucketCommand",
     ...input,
   })),
-  CopyObjectCommand: vi.fn((input: any) => ({
+  CopyObjectCommand: vi.fn((input: object) => ({
     __type: "CopyObjectCommand",
     ...input,
   })),
-  HeadObjectCommand: vi.fn((input: any) => ({
+  HeadObjectCommand: vi.fn((input: object) => ({
     __type: "HeadObjectCommand",
     ...input,
   })),
-  ListObjectsV2Command: vi.fn((input: any) => ({
+  ListObjectsV2Command: vi.fn((input: object) => ({
     __type: "ListObjectsV2Command",
     ...input,
   })),
-  DeleteObjectsCommand: vi.fn((input: any) => ({
+  DeleteObjectsCommand: vi.fn((input: object) => ({
     __type: "DeleteObjectsCommand",
     ...input,
   })),
@@ -52,37 +52,58 @@ vi.mock("@core/http/logger", () => ({
 
 vi.mock("../../config", () => ({
   env: {
-    AWS_S3_BUCKET: "test-bucket",
-    AWS_REGION: "us-east-1",
-    AWS_ACCESS_KEY_ID: "test-key",
-    AWS_SECRET_ACCESS_KEY: "test-secret",
+    R2_BUCKET: "test-bucket",
+    R2_ACCOUNT_ID: "a".repeat(32),
+    R2_ACCESS_KEY_ID: "test-key",
+    R2_SECRET_ACCESS_KEY: "test-secret",
   },
 }));
 
-import { S3StorageProvider } from "./s3-storage-provider";
+import { S3Client } from "@aws-sdk/client-s3";
+import { R2StorageProvider } from "./r2-storage-provider";
 import { InternalError } from "@shared/error";
 import { env } from "../../config";
 import { logger } from "@core/http/logger";
 
 const mutableEnv = env as unknown as {
-  AWS_S3_BUCKET: string;
-  AWS_ACCESS_KEY_ID: string;
-  AWS_SECRET_ACCESS_KEY: string;
+  R2_BUCKET: string;
+  R2_ACCESS_KEY_ID: string;
+  R2_SECRET_ACCESS_KEY: string;
 };
 
-describe("S3StorageProvider", () => {
-  let sut: S3StorageProvider;
+describe("R2StorageProvider", () => {
+  let sut: R2StorageProvider;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mutableEnv.AWS_S3_BUCKET = "test-bucket";
-    mutableEnv.AWS_ACCESS_KEY_ID = "test-key";
-    mutableEnv.AWS_SECRET_ACCESS_KEY = "test-secret";
-    sut = new S3StorageProvider();
+    mutableEnv.R2_BUCKET = "test-bucket";
+    mutableEnv.R2_ACCESS_KEY_ID = "test-key";
+    mutableEnv.R2_SECRET_ACCESS_KEY = "test-secret";
+    sut = new R2StorageProvider();
+  });
+
+  it("uses only the account R2 endpoint and the configured credentials", () => {
+    expect(S3Client).toHaveBeenCalledWith({
+      endpoint: `https://${"a".repeat(32)}.r2.cloudflarestorage.com`,
+      region: "auto",
+      forcePathStyle: true,
+      credentials: { accessKeyId: "test-key", secretAccessKey: "test-secret" },
+      requestChecksumCalculation: "WHEN_REQUIRED",
+    });
+  });
+
+  it("never falls back to ambient credentials when storage is disabled", async () => {
+    mutableEnv.R2_SECRET_ACCESS_KEY = "";
+    vi.clearAllMocks();
+    const disabled = new R2StorageProvider();
+    expect(disabled.isConfigured()).toBe(false);
+    await expect(disabled.getSignedUrl("photo")).rejects.toThrow(InternalError);
+    expect(S3Client).not.toHaveBeenCalled();
+    expect(mockGetSignedUrl).not.toHaveBeenCalled();
   });
 
   describe("upload", () => {
-    it("should send PutObjectCommand and return URL + key", async () => {
+    it("stores the bytes by key without returning a public URL", async () => {
       mockSend.mockResolvedValue({});
 
       const result = await sut.upload(
@@ -98,14 +119,11 @@ describe("S3StorageProvider", () => {
           ContentType: "image/jpeg",
         }),
       );
-      expect(result).toEqual({
-        url: "https://test-bucket.s3.amazonaws.com/uploads/file.jpg",
-        key: "uploads/file.jpg",
-      });
+      expect(result).toBeUndefined();
     });
 
-    it("should throw InternalError on S3 failure", async () => {
-      mockSend.mockRejectedValue(new Error("S3 error"));
+    it("should throw InternalError on R2 failure", async () => {
+      mockSend.mockRejectedValue(new Error("R2 error"));
 
       await expect(
         sut.upload(Buffer.from("data"), "key", "image/png"),
@@ -132,8 +150,8 @@ describe("S3StorageProvider", () => {
       );
     });
 
-    it("throws InternalError on S3 failure", async () => {
-      mockSend.mockRejectedValueOnce(new Error("S3 down"));
+    it("throws InternalError on R2 failure", async () => {
+      mockSend.mockRejectedValueOnce(new Error("R2 down"));
 
       await expect(
         sut.uploadStream(Readable.from([]), "k", "image/png", 1),
@@ -157,8 +175,8 @@ describe("S3StorageProvider", () => {
       );
     });
 
-    it("throws InternalError on S3 failure", async () => {
-      mockSend.mockRejectedValueOnce(new Error("S3 down"));
+    it("throws InternalError on R2 failure", async () => {
+      mockSend.mockRejectedValueOnce(new Error("R2 down"));
 
       await expect(sut.copy("a", "b")).rejects.toThrow(InternalError);
     });
@@ -178,8 +196,8 @@ describe("S3StorageProvider", () => {
       );
     });
 
-    it("should throw InternalError on S3 failure", async () => {
-      mockSend.mockRejectedValue(new Error("S3 error"));
+    it("should throw InternalError on R2 failure", async () => {
+      mockSend.mockRejectedValue(new Error("R2 error"));
 
       await expect(sut.delete("key")).rejects.toThrow(InternalError);
     });
@@ -215,7 +233,7 @@ describe("S3StorageProvider", () => {
     });
 
     it("throws InternalError on any other failure", async () => {
-      mockSend.mockRejectedValueOnce(new Error("S3 down"));
+      mockSend.mockRejectedValueOnce(new Error("R2 down"));
 
       await expect(sut.stat("k")).rejects.toThrow(InternalError);
     });
@@ -334,30 +352,6 @@ describe("S3StorageProvider", () => {
     });
   });
 
-  describe("getPresignedPutUrl", () => {
-    it("signs a PutObjectCommand with the requested mime type", async () => {
-      mockGetSignedUrl.mockResolvedValue("https://signed-url.com/put");
-
-      const url = await sut.getPresignedPutUrl(
-        "imports/acc-1/job-1.csv",
-        "text/csv",
-        900,
-      );
-
-      expect(url).toBe("https://signed-url.com/put");
-      expect(mockGetSignedUrl).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({
-          __type: "PutObjectCommand",
-          Bucket: "test-bucket",
-          Key: "imports/acc-1/job-1.csv",
-          ContentType: "text/csv",
-        }),
-        { expiresIn: 900 },
-      );
-    });
-  });
-
   describe("checkHealth", () => {
     it("returns configured+reachable when HeadBucket succeeds", async () => {
       mockSend.mockResolvedValue({});
@@ -384,8 +378,8 @@ describe("S3StorageProvider", () => {
     });
 
     it("returns not configured (no probe) when the bucket is unset", async () => {
-      mutableEnv.AWS_S3_BUCKET = "";
-      const result = await new S3StorageProvider().checkHealth();
+      mutableEnv.R2_BUCKET = "";
+      const result = await new R2StorageProvider().checkHealth();
 
       expect(result).toEqual({ configured: false, reachable: false });
       expect(mockSend).not.toHaveBeenCalled();
@@ -393,17 +387,17 @@ describe("S3StorageProvider", () => {
   });
 
   describe("getDownloadStream", () => {
-    it("returns the S3 response body as a readable stream", async () => {
+    it("returns the R2 response body as a readable stream", async () => {
       const fakeStream = { on: vi.fn(), pipe: vi.fn() };
       mockSend.mockResolvedValue({ Body: fakeStream });
 
-      const result = await sut.getDownloadStream("imports/acc-1/job-1.csv");
+      const result = await sut.getDownloadStream("media/acc-1/device/file");
 
       expect(result).toBe(fakeStream);
       expect(mockSend).toHaveBeenCalledWith(
         expect.objectContaining({
           Bucket: "test-bucket",
-          Key: "imports/acc-1/job-1.csv",
+          Key: "media/acc-1/device/file",
         }),
       );
     });
@@ -414,8 +408,8 @@ describe("S3StorageProvider", () => {
       await expect(sut.getDownloadStream("k")).rejects.toThrow(InternalError);
     });
 
-    it("throws InternalError on S3 failure", async () => {
-      mockSend.mockRejectedValue(new Error("S3 error"));
+    it("throws InternalError on R2 failure", async () => {
+      mockSend.mockRejectedValue(new Error("R2 error"));
 
       await expect(sut.getDownloadStream("k")).rejects.toThrow(InternalError);
     });

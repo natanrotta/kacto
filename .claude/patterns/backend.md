@@ -174,7 +174,7 @@ export class GetDeviceUseCase {
 }
 ```
 
-**Rules:** one operation per use case, in this order: preconditions (typed errors with `ErrorCodes`) → mutation through the repository → side effects (event, row state and the job asked for, cache eviction, file cleanup) → response DTO, never the raw entity; `@injectable()` + `@inject(DI_TOKENS.X)` for **all** deps — including concrete classes (the dev runtime `tsx` does not emit `design:paramtypes`, see `backend-modules.md` §5); receives validated DTOs, returns response DTOs; **never** touches `Request`/`Response`; throws `AppError` subclass with `ErrorCodes`; hands background work to a job by writing its state in the same transaction as the mutation, then asking for the job through its module's queue port (§ Background work): the rows are the truth, so an ask that is lost is made again by the catch-up at boot; evicts caches immediately after writes; the write-before-send contract for anything that leaves the process (persist the outbox row, **then** call the gateway/webhook — the id in the 202 must already be committed); use CAS for state transitions with concurrent access; use `safeS3Delete()` for file cleanup (idempotent).
+**Rules:** one operation per use case, in this order: preconditions (typed errors with `ErrorCodes`) → mutation through the repository → side effects (event, row state and the job asked for, cache eviction, file cleanup) → response DTO, never the raw entity; `@injectable()` + `@inject(DI_TOKENS.X)` for **all** deps — including concrete classes (the dev runtime `tsx` does not emit `design:paramtypes`, see `backend-modules.md` §5); receives validated DTOs, returns response DTOs; **never** touches `Request`/`Response`; throws `AppError` subclass with `ErrorCodes`; hands background work to a job by writing its state in the same transaction as the mutation, then asking for the job through its module's queue port (§ Background work): the rows are the truth, so an ask that is lost is made again by the catch-up at boot; evicts caches immediately after writes; the write-before-send contract for anything that leaves the process (persist the outbox row, **then** call the gateway/webhook — the id in the 202 must already be committed); use CAS for state transitions with concurrent access; use `safeStorageDelete()` for file cleanup (idempotent).
 
 - **Mutually exclusive inputs are a discriminated union**, with `?: never` on the side that must be absent. Two optional fields plus a `!` let a caller pass neither.
 - **Many variants of one flow share one use case.** Every surface (dashboard, REST, MCP) sends through `SendMessageUseCase`, so a rule written there holds for all of them. A variant is one more member of `OutgoingMessage`; `toContent` maps it to the fields the connector reads.
@@ -289,7 +289,7 @@ Default. `delete()` = `update({ deleted_at: new Date() })`. Every read includes 
 throw new NotFoundError("Device not found", undefined, ErrorCodes.DEVICE_NOT_FOUND);
 throw new ConflictError("Email already in use", undefined, ErrorCodes.AUTH_EMAIL_ALREADY_EXISTS);
 throw new BadRequestError("Invalid image file type", undefined, ErrorCodes.FILE_INVALID_TYPE);
-throw new InternalError("S3 upload failed", originalError, ErrorCodes.FILE_UPLOAD_FAILED);
+throw new InternalError("R2 upload failed", originalError, ErrorCodes.FILE_UPLOAD_FAILED);
 ```
 
 | Error | HTTP | Use when |
@@ -402,7 +402,7 @@ A spec that needs the real database is named `*.db.spec.ts` (`API_TEST_DATABASE_
 | Scenario | Background? | Why |
 |----------|-------------|-----|
 | Webhook delivery to the customer's URL | **Yes** — a `webhook_delivery` row, delivered by the URL's `webhook-deliver` job | External, slow, can fail; each URL keeps its order |
-| Copying a message's file to S3 | **Yes** — a state on the row, copied by the device's `media-store` job, asked for by the message's event | Slow; a failure leaves the message, with its file FAILED |
+| Copying a message's file to R2 | **Yes** — a state on the row, copied by the device's `media-store` job, asked for by the message's event | Slow; a failure leaves the message, with its file FAILED |
 | A webhook of a provider (Meta) | **No** — applied in the request, before the 200 | Meta repeats what is not answered; a failure that may pass answers 5xx |
 | Sending an e-mail | **No** — in the request | Fast enough |
 | A campaign's e-mails to its contacts | **Yes** — recipient rows, sent by the account's `email-send` job in turns inside the daily quota (a lease on the connection row); a schedule is an `email-campaign-start` job at its time | Thousands of sends over days; quota and retries are rows |
@@ -419,7 +419,7 @@ A spec that needs the real database is named `*.db.spec.ts` (`API_TEST_DATABASE_
 | Multi-table signup (Account + User — `user-signup.transaction.ts`) | **Yes** | Atomic |
 | Cascading delete with relations | **Yes** | All-or-nothing |
 | Single-table CRUD | **No** | Prisma op already atomic |
-| Update + S3 cleanup | **No** | Cleanup is idempotent (use `safeS3Delete`) |
+| Update + R2 cleanup | **No** | Cleanup is idempotent (use `safeStorageDelete`) |
 
 ### Logging
 
@@ -451,7 +451,7 @@ Before creating anything new, check this table.
 | `JwtProvider` | `IJwtProvider` | `core/provider/jwt` | Sign/verify tokens, refresh pairs, scoped tokens |
 | `HashProvider` | `IHashProvider` | `core/provider/hash` (bcrypt) | Password hashing — never import `bcrypt` directly |
 | `CacheProvider` | `ICacheProvider` | `core/provider/cache` (Redis) | Generic caching |
-| `StorageProvider` | `IStorageProvider` | `core/provider/storage` (S3) | Upload / delete / signed URL |
+| `StorageProvider` | `IStorageProvider` | `core/provider/storage` (R2) | Upload / delete / signed URL |
 | `DeviceEventsListener` | port in `modules/events/domain/provider` | `PgDeviceEventsListener` | `LISTEN`: a device has new events, whoever wrote them |
 | `MetaCloudApi` | port in `modules/whatsapp-official/domain/provider` | `GraphMetaCloudApi` | Meta's Cloud API. Call it through `OfficialMetaService.call`, which saves what an error says about the device |
 | `CredentialsCipher` | `IContentCipher` | `core/provider/cipher` | Seals Meta's tokens, with a key that only the API has |
@@ -479,8 +479,7 @@ Before creating anything new, check this table.
 
 | Utility | Location | Purpose |
 |---------|----------|---------|
-| `safeS3Delete()` | `shared/util/safe-s3-delete.ts` | Delete S3 object without throwing |
-| `extractS3Key()` | `shared/util/extract-s3-key.ts` | Extract object key from S3 URL |
+| `safeStorageDelete()` | `shared/util/safe-storage-delete.ts` | Delete R2 object without throwing |
 | `withCache()`, `invalidateCache()` | `shared/util/with-cache.ts` | Read-aside cache over `ICacheProvider`, fail-open |
 | `assertSafeOutboundUrl()` | `shared/util/ssrf-guard.ts` | Required before any fetch to a URL a customer typed (`SEC-C6`) |
 | `parseExpiresIn()` | `shared/util/parse-expires-in.ts` | `15m` / `30d` → milliseconds |

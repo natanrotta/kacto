@@ -92,7 +92,7 @@ During implementation: anything not covered by an AC does not get built (R27). I
 | Multi-table signup (Account + User — `user-signup.transaction.ts`) | Yes | Atomic |
 | Cascading delete | Yes | All-or-nothing |
 | Single-table CRUD | No | Prisma op already atomic |
-| Update + S3 cleanup | No | Cleanup is idempotent (use `safeS3Delete`) |
+| Update + R2 cleanup | No | Cleanup is idempotent (use `safeStorageDelete`) |
 
 ### When to queue vs sync
 
@@ -100,7 +100,7 @@ During implementation: anything not covered by an AC does not get built (R27). I
 |----------|--------|-----|
 | Email / notification | Yes | External, retry needed |
 | Bulk delete (>10 items) | Yes | Timeout risk; needs per-item retry |
-| Heavy file ops (S3 cleanup, media processing) | Yes | Slow |
+| Heavy file ops (R2 cleanup, media processing) | Yes | Slow |
 | Webhook delivery | Not yet | Fire-and-forget with bounded in-process retries (`HttpWebhookSender`); it must never block the send path |
 | LLM call / embedding generation | Yes | Slow + expensive |
 | Simple CRUD | No | Fast; user expects immediate response |

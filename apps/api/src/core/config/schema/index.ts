@@ -4,7 +4,7 @@ import { databaseSchema } from "./database.schema";
 import { redisSchema } from "./redis.schema";
 import { authSchema } from "./auth.schema";
 import { mailSchema } from "./mail.schema";
-import { storageSchema } from "./storage.schema";
+import { storageSchema, refineStorage } from "./storage.schema";
 import { observabilitySchema } from "./observability.schema";
 import { rateLimitSchema } from "./rate-limit.schema";
 import { whatsAppSchema, refineWhatsApp } from "./whatsapp.schema";
@@ -39,6 +39,7 @@ export const envObjectSchema = z.object({
 
 export const envSchema = envObjectSchema
   .superRefine(refineCore)
+  .superRefine(refineStorage)
   .superRefine(refineWhatsApp)
   .superRefine(refineOfficial)
   .superRefine(refineEmailMarketing)

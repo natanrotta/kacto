@@ -24,7 +24,6 @@ vi.mock("@core/config", () => ({
     REDIS_HOST: "localhost",
     REDIS_PORT: 6379,
     REDIS_DB: 0,
-    AWS_REGION: "us-east-1",
     COOKIE_DOMAIN: undefined,
   },
 }));

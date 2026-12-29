@@ -112,7 +112,7 @@ is only the cache and the rate-limit store.
 | `event-relay` (account) | a new event of the account (`LISTEN account_events`); numbers the account's events and fans them out into `webhook_delivery`, for its webhooks and its agents; again when a mass operation may be over | yes: the account's position is locked |
 | `event-deliver` (webhook, or agent) | the relay, a decided action, a resend; the job asks for itself at the next attempt | yes: each line is leased, in order |
 | `event-sweep` | a pg-boss cron, every minute: asks for the relays and the lines that have something due and no job | yes: one cron for all processes |
-| `media-store` (device) | a new event of the device; copies its pending files to S3 (4 a job, a 5 min lease; a failed copy is FAILED and read live) and fetches its due photos (again after 7 days) | yes: `FOR UPDATE SKIP LOCKED` |
+| `media-store` (device) | a new event of the device; copies its pending files to R2 (4 a job, a 5 min lease; a failed copy is FAILED and read live) and fetches its due photos (again after 7 days) | yes: `FOR UPDATE SKIP LOCKED` |
 | `device-profile` (device) | Meta signup or credential replacement, successful dashboard QR pairing, or manual `POST /devices/:id/profile-refresh`. No periodic refresh. | yes: one job per device |
 | `replies` | a pg-boss cron, every minute: calls the agents of the chats waiting for an answer | yes: one cron for all processes; a chat is announced once (`announced_at`) |
 | daily tasks (not pg-boss) | 03:00 America/Sao_Paulo | yes: `pg_try_advisory_xact_lock`; each task may run twice harmlessly |
@@ -123,7 +123,7 @@ devices with pending files.
 
 The daily tasks delete the device events and the webhook deliveries after 7 days, expired PINs and reset tokens after
 1, empty the `raw` of messages (and what a settled send sent) after 30, and mark disconnected the devices whose Meta
-token (official and Instagram) has ended: only a new login renews it. They also delete the files of deleted messages from S3. They drop the files of contacts uploaded for an import and never started (after 6 hours). A task that fails is logged and runs again the next day; a replica down at 03:00
+token (official and Instagram) has ended: only a new login renews it. They also delete the files of deleted messages from R2. They drop the files of contacts uploaded for an import and never started (after 6 hours). A task that fails is logged and runs again the next day; a replica down at 03:00
 misses that day. Messages and chats are never deleted by a timer.
 
 Done in the request instead: the read receipts (sent after the read, never retried), the template import ("Sincronizar"
@@ -158,12 +158,29 @@ credentials from the web's domain).
 - Disk: the status scripts flag ≥ 80%.
 - The `NOTIFY` queue of the live stream: `pg_notification_queue_usage()` stays near 0 (see "Live stream" above).
 
-## Media in S3 (outside the pg_dump scope)
+## Media in R2 (outside the pg_dump scope)
 
-When S3 is unconfigured, device photos use `device_avatar` (one per device, up to 2 MiB for uploads or 5 MiB for provider photos) and are included in database backups.
+When R2 is unconfigured, device photos use `device_avatar` (one per device, up to 2 MiB for uploads or 5 MiB for provider photos) and are included in database backups.
 
-Other files live in `AWS_S3_BUCKET`, **not** in the database backup. Enable **versioning** on the bucket, plus the one
-lifecycle rule below. The prefixes the API writes:
+The API stores files in private Cloudflare R2 buckets. Use **pingo-local** for development and **pingo-prod** for production.
+Keep the database backup bucket and its credentials separate. The static web Worker needs no binding or secrets.
+
+1. Create a Standard bucket for each environment. Leave public access disabled.
+2. Create a separate **Object Read & Write** token for each bucket. Select **Apply to specific buckets only** and
+   select just that bucket. Use a user token for development and an account token for production.
+3. Set `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` together in `apps/api/.env` locally
+   or `/opt/pingo/app/infra/.env.prod` on the server. Use the access key pair shown when creating the token.
+   Leave all four empty to disable storage. Partial configuration prevents startup.
+4. Set the bucket CORS policy to the web origin of that environment (`http://localhost:4000` locally and the
+   production `FRONTEND_URL` in production). Allow `GET` and `HEAD` with the `Range` header, expose `Content-Range`,
+   `Accept-Ranges` and `ETag`, and set max age to 3600 seconds. Uploads go through the API for validation.
+5. Add an object lifecycle rule that deletes uploaded objects **only under `uploads/` after 7 days**.
+   Keep the default rule that aborts incomplete multipart uploads. It does not expire completed uploads.
+
+The API uses the [Cloudflare R2 SDK configuration](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-js-v3/)
+with region `auto` and the account endpoint `https://<account-id>.r2.cloudflarestorage.com`. The database stores
+object keys. The API authorizes reads and returns short-lived signed links or streams the bytes. Treat signed
+links as credentials. A database dump does not contain these objects.
 
 | Prefix | What | Who deletes it |
 |---|---|---|
@@ -171,9 +188,8 @@ lifecycle rule below. The prefixes the API writes:
 | `media/<accountId>/<deviceId>/<id>` | the file of a message: copied from its channel, or from the upload it was sent with | the API: the daily task `deletedFiles` after its message is deleted, and the deletion of its device (the whole folder) |
 | `avatars/<accountId>/<deviceId>/…` | the photo of a chat (fetched again every 7 days) and of the device | the API: when a photo is replaced, and the deletion of the device (the whole folder) |
 
-No rule on `media/` or `avatars/`: the database points at them. The API deletes those best-effort, with no list of what is left to delete: a file it could not delete (the storage was down) stays, unreachable, until somebody removes it by hand. The old `instagram/` prefix is gone; delete what is
-left of it, if any. So are the users' uploaded photos (`avatars/<userId>.<random>.<ext>`, files right under `avatars/`): a user's
-picture is now a file of the web app, and nothing reads or deletes those.
+Keep `media/` and `avatars/` free of expiration rules. The database references those files. Cleanup after a
+replacement or a deletion is best-effort. An outage can leave orphaned objects that require manual review.
 
 ## Operator decisions / secrets
 

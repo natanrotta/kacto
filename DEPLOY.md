@@ -140,7 +140,7 @@ make ssh-app                  # SSH into the server
 - **`.env.connector`:** next to it (template `infra/.env.connector.example`), also outside the image and created by `make host-setup`. `DATABASE_URL` and `CONNECTOR_TOKEN` must match `.env.prod`. After a change: `make deploy-direct-connector TAG=<its version>`.
 - **Never run `docker compose up -d` without a service name** on the server: it can recreate the connector too, which drops the connections.
 - **The rebuild:** its first deploy wipes the databases and every number is paired again (the warning above). `yarn rollback` across it does not work: go back by restoring the backup taken before.
-- **Background work, S3 and the live stream:** what runs in which process (once per cluster or per replica), the bucket's lifecycle rule and what the proxy must do for `GET /api/events/live` are in `infra/README.md`.
+- **Background work, R2 and the live stream:** what runs in which process (once per cluster or per replica), the bucket's lifecycle rule and what the proxy must do for `GET /api/events/live` are in `infra/README.md`.
 - **Web:** automatic on push to `main` (Cloudflare Workers, `infra/RUNBOOK.md` › A). Its `VITE_*` variables are configured there, not in `infra/`.
 
 ## Meta app configuration

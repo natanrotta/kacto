@@ -68,7 +68,7 @@ real data** → `yarn monitor-status`, `make restore-drill`. Step by step: `infr
 ## Gaps / backlog
 - External uptime monitor on `/healthz` — **gate before real traffic.**
 - Runner (optional) in the `docker` group = root-equivalent on the server (accepted risk) → rootless Docker or a socket proxy.
-- PITR / pgBackRest (tier 2) when the data justifies it; S3 bucket versioning + the `uploads/` lifecycle rule (7 days) are an operator step, not checked by any status script.
+- PITR / pgBackRest (tier 2) when the data justifies it; the R2 lifecycle rule for `uploads/` (7 days) is configured per bucket.
 - One server for everything: losing it takes the API and the database together, so the offsite backup is what brings Pingo back. Moving the database out needs a private tunnel (there was a WireGuard setup in the git history).
 - `restore-drill.sh` leaves the downloaded dump / test container behind when it fails midway (no `trap`).
 - `yarn drop:all` removes every Docker container on the machine, not only Pingo's.

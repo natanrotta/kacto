@@ -472,7 +472,7 @@ describe("WHATSAPP_TOOLS", () => {
       sizeBytes: 1024,
       modifiedAt: new Date(),
     });
-    storage.getSignedUrl.mockResolvedValue("https://s3.test/u?sig");
+    storage.getSignedUrl.mockResolvedValue("https://r2.test/u?sig");
     await call("messages_send", {
       to: "9@lid",
       type: "image",
@@ -484,7 +484,7 @@ describe("WHATSAPP_TOOLS", () => {
       expect.objectContaining({
         message: expect.objectContaining({
           type: "image",
-          media: "https://s3.test/u?sig",
+          media: "https://r2.test/u?sig",
           uploadId: upload.id,
           file: {
             key: expect.stringMatching(/^media\/a\/[^/]+\/[0-9a-f]{32}$/),

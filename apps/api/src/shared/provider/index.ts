@@ -23,7 +23,6 @@ export {
   IStorageProvider,
   SignedUrlOptions,
   StoredFileInfo,
-  UploadResult,
 } from "./storage-provider.interface";
 export { ExternalDependencyHealth } from "./health.interface";
 export { IMailProvider, SendMailInput } from "./mail-provider.interface";

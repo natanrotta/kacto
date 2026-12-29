@@ -74,6 +74,6 @@ make restore-drill AGE_KEY=/caminho/backup-age.key
 5. Suba a API e confira `curl -s https://<api-host>/api/health` + `yarn monitor-status` (bloco Banco: migrations).
 
 ## Fora do escopo (não esquecer)
-- **Mídia (avatares/uploads) vive no S3**, não no `pg_dump` → ligar **versioning + lifecycle** no bucket.
+- **O dump do banco não inclui a mídia do R2.** Mantenha o bucket e o token de backup separados dos de mídia. A [regra de expiração](../README.md#media-in-r2-outside-the-pg_dump-scope) remove apenas os uploads temporários.
 - **Redis** (cache e limites de requisições) não entra no backup: não guarda trabalho nem estado, e se recompõe sozinho.
 - **PITR (Nível 2, WAL)**: adiado até o volume de clientes justificar (pgBackRest).

@@ -94,7 +94,7 @@ describe("RefreshDeviceProfileUseCase", () => {
     });
   });
 
-  it("stores the channel photo in Postgres without S3", async () => {
+  it("stores the channel photo in Postgres without R2", async () => {
     const { devices, profiles, storage, sut } = setup();
     storage.isConfigured.mockReturnValue(false);
     const device = devices.seedInstagram({ accountId: "a" });
@@ -110,16 +110,16 @@ describe("RefreshDeviceProfileUseCase", () => {
   });
 
   it.each([true, false])(
-    "replaces an earlier manual upload on click (S3 %s)",
-    async (useS3) => {
+    "replaces an earlier manual upload on click (R2 %s)",
+    async (useR2) => {
       const { devices, profiles, storage, sut } = setup();
-      storage.isConfigured.mockReturnValue(useS3);
+      storage.isConfigured.mockReturnValue(useR2);
       storage.delete.mockResolvedValue(undefined);
       const uploaded = new Date(1000);
       const device = devices.seedOfficial({
         accountId: "a",
         profile: {
-          avatarKey: useS3 ? "avatars/old" : "db/old",
+          avatarKey: useR2 ? "avatars/old" : "db/old",
           avatarUploadedAt: uploaded,
           name: null,
           about: null,
@@ -130,8 +130,8 @@ describe("RefreshDeviceProfileUseCase", () => {
       await sut.execute({ deviceId: device.id, replaceAvatarBefore: 2000 });
       const saved = profiles.saveInternal.mock.calls[0]![1];
       expect(saved?.replaceUploadedAt).toEqual(uploaded);
-      expect(saved?.avatarKey).toMatch(useS3 ? /^avatars[/]/ : /^db[/]/);
-      if (useS3) expect(storage.delete).toHaveBeenCalledWith("avatars/old");
+      expect(saved?.avatarKey).toMatch(useR2 ? /^avatars[/]/ : /^db[/]/);
+      if (useR2) expect(storage.delete).toHaveBeenCalledWith("avatars/old");
       else expect(saved?.localPhoto).toEqual(PROFILE.photo);
     },
   );
@@ -225,7 +225,7 @@ describe("RefreshDeviceProfileUseCase", () => {
       expect(storage.delete.mock.calls).toEqual([[key]]);
     });
 
-    it("does not try to delete an S3 object when storage is disabled", async () => {
+    it("does not try to delete an R2 object when storage is disabled", async () => {
       const { devices, storage, sut } = setup();
       storage.isConfigured.mockReturnValue(false);
       const device = withPhoto(devices);
@@ -235,7 +235,7 @@ describe("RefreshDeviceProfileUseCase", () => {
 
     it("a file that cannot be deleted does not fail the refresh", async () => {
       const { devices, storage, sut } = setup();
-      storage.delete.mockRejectedValue(new Error("s3 down"));
+      storage.delete.mockRejectedValue(new Error("R2 down"));
       const device = withPhoto(devices);
       await expect(
         sut.execute({ deviceId: device.id }),

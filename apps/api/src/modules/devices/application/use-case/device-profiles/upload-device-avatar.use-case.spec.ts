@@ -35,7 +35,7 @@ describe("UploadDeviceAvatarUseCase", () => {
     return { devices, profiles, storage, sut };
   }
 
-  it("stores a manual upload in Postgres without S3", async () => {
+  it("stores a manual upload in Postgres without R2", async () => {
     const { devices, profiles, storage, sut } = setup();
     storage.isConfigured.mockReturnValue(false);
     const device = devices.seedOfficial({ accountId: "a" });
@@ -98,7 +98,7 @@ describe("UploadDeviceAvatarUseCase", () => {
     expect(storage.delete).not.toHaveBeenCalled();
 
     profiles.findAvatarKey.mockResolvedValue("avatars/a/d/device/old");
-    storage.delete.mockRejectedValue(new Error("s3 down"));
+    storage.delete.mockRejectedValue(new Error("R2 down"));
     await expect(sut.execute("a", device.id, image())).resolves.toMatchObject({
       id: device.id,
     });

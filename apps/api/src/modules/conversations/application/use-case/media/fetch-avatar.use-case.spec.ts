@@ -85,7 +85,7 @@ describe("FetchAvatarUseCase", () => {
       saved: true,
       replaced: "avatars/a/d/c/old",
     });
-    storage.delete.mockRejectedValue(new Error("s3 down"));
+    storage.delete.mockRejectedValue(new Error("R2 down"));
     await expect(sut.execute("c")).resolves.toBeUndefined();
   });
 

@@ -148,7 +148,7 @@ describe("SendMessageUseCase", () => {
       const enqueue = vi.spyOn(outbox, "enqueue");
       await send({
         source: "api",
-        message: upload("https://s3.test/a?sig=1", "upload-1"),
+        message: upload("https://r2.test/a?sig=1", "upload-1"),
       });
       expect(enqueue).toHaveBeenCalledWith(
         expect.objectContaining({ media: FILE }),
@@ -162,17 +162,17 @@ describe("SendMessageUseCase", () => {
     it("an upload is the same request whatever link it was given", async () => {
       const first = await send({
         idempotencyKey: "k",
-        message: upload("https://s3.test/a?sig=1", "upload-1"),
+        message: upload("https://r2.test/a?sig=1", "upload-1"),
       });
       const again = await send({
         idempotencyKey: "k",
-        message: upload("https://s3.test/a?sig=2", "upload-1"),
+        message: upload("https://r2.test/a?sig=2", "upload-1"),
       });
       expect(again.messageId).toBe(first.messageId);
       await expect(
         send({
           idempotencyKey: "k",
-          message: upload("https://s3.test/a?sig=1", "upload-2"),
+          message: upload("https://r2.test/a?sig=1", "upload-2"),
         }),
       ).rejects.toMatchObject({ code: ErrorCodes.IDEMPOTENCY_KEY_CONFLICT });
     });
