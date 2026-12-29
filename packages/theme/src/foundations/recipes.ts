@@ -44,13 +44,42 @@ export const buttonRecipe = defineRecipe({
   variants: {
     variant: {
       solid: {
+        position: "relative",
+        overflow: "hidden",
+        isolation: "isolate",
         bg: "bg.brand.solid",
+        bgImage:
+          "linear-gradient(180deg, {colors.bg.brand.from} 0%, {colors.bg.brand.solid} 55%, {colors.bg.brand.to} 100%)",
         color: "text.onBrand",
         borderWidth: "1px",
         borderColor: "transparent",
-        _hover: { bg: "bg.brand.solid-hover" },
-        _active: { bg: "bg.brand.solid-active" },
+        boxShadow: "shadow.solid",
+        _after: {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "-1",
+          pointerEvents: "none",
+          bgImage:
+            "linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%)",
+          transform: "translateX(-120%)",
+        },
+        _hover: {
+          bg: "bg.brand.solid-hover",
+          filter: "brightness(1.05)",
+          _after: {
+            transform: "translateX(120%)",
+            transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
+          },
+        },
+        _active: {
+          bg: "bg.brand.solid-active",
+          filter: "brightness(0.97)",
+          transform: "scale(0.97)",
+        },
+        // A solid button that opens a menu keeps its fill while open.
         _expanded: { bg: "bg.brand.solid-hover" },
+        _motionReduce: { _after: { display: "none" } },
       },
       // Secondary (`.btn`): the panel color, a hairline edge and a contact
       // shadow — the everyday action.

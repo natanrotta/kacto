@@ -62,6 +62,7 @@ export const SignUpDTOSchema = z.object({
 export type SignUpDTO = z.infer<typeof SignUpDTOSchema>;
 
 export const GoogleSignInDTOSchema = z.object({
+  remember: z.boolean().optional(),
   invitation: z
     .string()
     .regex(/^[\w-]{43}$/)

@@ -15,7 +15,7 @@ import { system } from "@/design-system/foundations/theme";
  *     `_dark` renders its light value on the dark canvas.
  *  2. No value falls in the yellow/orange/amber range (hard project rule;
  *     attention is violet).
- *  3. The interface is black and gray: color only marks a state (`status.*`),
+ *  3. Green marks actions and navigation. Other colors mark a state (`status.*`),
  *     draws the conversation (`chat.*`), a contact tag (`tag.*`),
  *     the avatar of an AI agent (`agent.*`) a connected device's pulse or the illustrated banner.
  *  4. The pairs of text and surface that carry the UI reach WCAG AA (4.5:1)
@@ -61,9 +61,18 @@ const SAME_IN_BOTH_MODES = new Set<string>([
   // with the theme.
   "colors.chat.overlay",
   "colors.chat.on-overlay",
-  // The backdrop behind the reversed logo and the brand accent are fixed.
+  // The solid graphite frame and its controls stay dark in both modes.
   "colors.bg.backdrop",
-  "colors.bg.nav-dot",
+  "colors.bg.rail",
+  "colors.bg.rail-hover",
+  "colors.text.rail",
+  "colors.text.rail-hover",
+  "colors.border.rail",
+  "colors.border.rail-strong",
+  "colors.border.rail-active",
+  "shadows.shadow.rail",
+  "colors.text.onBrand",
+  "colors.brand.contrast",
   // An agent's colour is its identity: the same in both modes.
   "colors.agent.0",
   "colors.agent.1",
@@ -302,7 +311,7 @@ const TEXT_PAIRS: [text: string, surfaces: string[]][] = [
   ["text.onBrand", ["bg.surface", "bg.brand.solid-active"]],
   ...["text.primary", "text.secondary", "text.muted", "text.brand"].flatMap(
     (text) =>
-      ["bg.canvas", "bg.shell", "bg.surface", "bg.elevated"].map(
+      ["bg.canvas", "bg.shell", "bg.surface", "bg.elevated", "bg.panel"].map(
         (surface): [string, string[]] => [text, [surface]],
       ),
   ),

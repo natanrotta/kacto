@@ -142,6 +142,7 @@ export class HttpAuthRepository implements AuthRepository {
       "/auth/google",
       {
         credential: input.credential,
+        ...(input.remember === false && { remember: false }),
         ...(invitation && { invitation }),
         ...(input.language && { language: input.language }),
       },

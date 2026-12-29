@@ -23,10 +23,11 @@ import {
 } from "@/design-system/foundations/icons";
 import { AppVersion } from "@/app/layout/AppVersion";
 import { UserAvatar } from "@/design-system/media/UserAvatar";
+import { BrandLogo } from "@/design-system/media/BrandMark";
 import { useAuth, useChangeLanguage, useSelectAccount } from "@/modules/auth";
 import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
 import { originOf, playScreenTransition } from "@/design-system/motion";
-import { LanguageFlag } from "@/app/layout/LanguageFlag";
+import { LanguageFlag } from "@/design-system/media/LanguageFlag";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 interface AccountMenuProps {
@@ -91,6 +92,26 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             }}
           >
             <UserAvatar avatarRef={user.avatarRef} size={32} />
+            {isRail && (
+              <Flex
+                aria-hidden
+                data-cy="account-gear"
+                position="absolute"
+                bottom="-4px"
+                right="-6px"
+                boxSize="19px"
+                align="center"
+                justify="center"
+                borderRadius="full"
+                bg="bg.surface"
+                boxShadow="sm"
+                color="text.primary"
+              >
+                <Icon boxSize="13px">
+                  <FiSettings />
+                </Icon>
+              </Flex>
+            )}
           </chakra.button>
         </MenuTrigger>
       </Tooltip>
@@ -104,12 +125,7 @@ export function AccountMenu({ placement }: AccountMenuProps) {
           px="3.5"
           py="4"
         >
-          <img
-            src="/kacto-logo.svg"
-            width={124}
-            height={40}
-            alt={t("platform.name")}
-          />
+          <BrandLogo variant="crm" reversed width="158px" />
         </Flex>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />

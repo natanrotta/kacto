@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+   <stop stop-color="#142133"/><stop offset=".48" stop-color="#2b4058"/><stop offset=".72" stop-color="#596d81"/><stop offset="1" stop-color="#ac9382"/>
+  </linearGradient>
+  <pattern id="stars" width="242" height="250" patternUnits="userSpaceOnUse" fill="#fbfaf3">
+   <circle cx="51" cy="64" r=".55"/><circle cx="9" cy="103" r=".85"/><circle cx="214" cy="26" r=".7"/><circle cx="158" cy="131" r=".55"/><circle cx="110" cy="104" r=".6"/><circle cx="202" cy="167" r=".9"/><circle cx="118" cy="210" r=".65"/><circle cx="22" cy="217" r=".55"/>
+  </pattern>
+ </defs>
+ <rect width="800" height="800" fill="url(#sky)"/>
+ <rect width="800" height="610" fill="url(#stars)" opacity=".53"/>
+</svg>

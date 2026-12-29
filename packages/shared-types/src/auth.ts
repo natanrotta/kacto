@@ -133,6 +133,7 @@ export interface LoginChallengeDTO {
 }
 
 export interface VerifyLoginDTO {
+  remember?: boolean;
   challengeId: string;
   code: string;
 }

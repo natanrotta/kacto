@@ -5,46 +5,50 @@ import { defineSemanticTokens } from "@chakra-ui/react";
 // `fg.*`, `border.*`, `shadows.xs…2xl`), which use `_light`. The merge would keep
 // both keys, and Chakra's `_light` would beat our `base` in light mode.
 //
-// Neutrals carry the hierarchy. Green marks the brand and small signals.
+// Neutrals carry the hierarchy. Green marks primary actions and navigation.
 export const semanticTokens = defineSemanticTokens({
   colors: {
     bg: {
       // Chakra's own neutral slots, restated so every stock component (menu,
       // popover, dialog, select…) paints from the same palette.
-      DEFAULT: { value: { _light: "#ffffff", _dark: "#1b1c1e" } },
+      DEFAULT: { value: { _light: "#ffffff", _dark: "#0f0f10" } },
       subtle: { value: { _light: "{colors.neutral.50}", _dark: "#151516" } },
       emphasized: {
         value: { _light: "{colors.neutral.100}", _dark: "#1b1b1d" },
       },
-      // The floating layers (menus, popovers, dialogs, drawers): the panel
-      // itself, lifted by its shadow ring rather than by a lighter fill.
-      panel: { value: { _light: "#ffffff", _dark: "#1b1c1e" } },
+      // One neutral step above the table so a dialog stays visible at night.
+      panel: { value: { _light: "#ffffff", _dark: "#1b1b1d" } },
       // The page under the panels (`--canvas`), and the auth screens.
-      canvas: { value: { _light: "#ffffff", _dark: "#141516" } },
+      canvas: { value: { _light: "#f6f6f7", _dark: "#0a0a0b" } },
       // The content panel, beside the rail.
-      shell: { value: { _light: "#ffffff", _dark: "#141516" } },
-      surface: { value: { _light: "#ffffff", _dark: "#1b1c1e" } },
-      elevated: { value: { _light: "#ffffff", _dark: "#1b1c1e" } },
+      shell: { value: { _light: "#ffffff", _dark: "#0f0f10" } },
+      surface: { value: { _light: "#ffffff", _dark: "#0f0f10" } },
+      elevated: { value: { _light: "#ffffff", _dark: "#1b1b1d" } },
       // A quiet box inside a panel: the header band of a table, a read-only or
       // copy field (`--bg-2`).
       sunken: { value: { _light: "{colors.neutral.50}", _dark: "#151516" } },
       muted: { value: { _light: "{colors.neutral.50}", _dark: "#151516" } },
       // The hover of a ghost control, the track of a segmented control and a
       // tag (`--bg-3`).
-      hover: { value: { _light: "{colors.neutral.100}", _dark: "#252628" } },
+      hover: { value: { _light: "{colors.neutral.100}", _dark: "#1b1b1d" } },
       active: { value: { _light: "{colors.neutral.200}", _dark: "#212123" } },
       // The open item of a list that sits on the canvas (the open chat): one
       // step darker than the canvas in light, lighter in dark, so it shows on
       // the page gray, where `hover` does not. Its quiet text is `secondary`.
-      selected: { value: { _light: "#f3f5f5", _dark: "#242629" } },
+      selected: { value: { _light: "#e6e6e6", _dark: "#242426" } },
       // Tooltip chip and the notice at the bottom of the screen: ink in both
       // modes, with a rim of light in dark.
       ink: { value: { _light: "{colors.neutral.900}", _dark: "#09090a" } },
-      // A fixed dark backdrop behind the reversed wordmark.
-      backdrop: { value: { _light: "#0E1013", _dark: "#0E1013" } },
-      rail: { value: { _light: "#f8f9f9", _dark: "#111213" } },
-      "rail-hover": { value: { _light: "#eceeef", _dark: "#2d2e30" } },
+      // Solid graphite navigation in both modes. The selected tab extends the page.
+      backdrop: { value: { _light: "#060607", _dark: "#060607" } },
+      rail: { value: { _light: "#161719", _dark: "#161719" } },
       landscape: { value: { _light: "#eff3f5", _dark: "#25313e" } },
+      "rail-hover": {
+        value: {
+          _light: "rgba(255, 255, 255, 0.07)",
+          _dark: "rgba(255, 255, 255, 0.07)",
+        },
+      },
       // A streak of light across a raised tile (the empty state's).
       shine: {
         value: {
@@ -52,15 +56,28 @@ export const semanticTokens = defineSemanticTokens({
           _dark: "rgba(255, 255, 255, 0.12)",
         },
       },
-      "nav-dot": { value: { _light: "#00CD5D", _dark: "#00CD5D" } },
+      // Sinal by day, Folha by night. Only the indicators use the vivid
+      // highlight directly. The button center carries the white label.
+      "nav-dot": { value: { _light: "#00cd5d", _dark: "#94d12f" } },
       brand: {
-        subtle: { value: { _light: "#eceeef", _dark: "#2d2e30" } },
-        "subtle-hover": { value: { _light: "#e1e3e6", _dark: "#3b3c40" } },
-        emphasis: { value: { _light: "#191a1c", _dark: "#f2f3f4" } },
-        solid: { value: { _light: "#1c1d20", _dark: "#f5f5f3" } },
-        "solid-hover": { value: { _light: "#303135", _dark: "#e5e5e3" } },
-        "solid-active": { value: { _light: "#111213", _dark: "#dcdcdc" } },
-        from: { value: { _light: "#96a2af", _dark: "#7d8997" } },
+        subtle: {
+          value: { _light: "#e6faef", _dark: "rgba(170, 234, 100, 0.12)" },
+        },
+        "subtle-hover": {
+          value: { _light: "#d6f7e5", _dark: "rgba(170, 234, 100, 0.18)" },
+        },
+        emphasis: { value: { _light: "#007537", _dark: "#aaea64" } },
+        solid: { value: { _light: "#00843d", _dark: "#477c0f" } },
+        "solid-hover": { value: { _light: "#007537", _dark: "#396709" } },
+        "solid-active": { value: { _light: "#006630", _dark: "#315d07" } },
+        from: { value: { _light: "#39c974", _dark: "#8fc92d" } },
+        to: { value: { _light: "#006630", _dark: "#315d07" } },
+        sheen: {
+          value: {
+            _light: "rgba(255, 255, 255, 0.38)",
+            _dark: "rgba(255, 255, 255, 0.30)",
+          },
+        },
       },
       // Modal scrim: the page recedes behind a dim, slightly blurred veil.
       overlay: {
@@ -74,51 +91,73 @@ export const semanticTokens = defineSemanticTokens({
     // Chakra's foreground slots (stock components read `fg`, `fg.muted`).
     fg: {
       DEFAULT: { value: { _light: "{colors.neutral.900}", _dark: "#ededed" } },
-      muted: { value: { _light: "#65686d", _dark: "#a1a5ab" } },
+      muted: { value: { _light: "#6e6e6e", _dark: "#8a8a8a" } },
       subtle: { value: { _light: "#9a9a9a", _dark: "#5e5e60" } },
     },
     text: {
-      primary: { value: { _light: "#191a1c", _dark: "#f2f3f4" } },
+      primary: { value: { _light: "{colors.neutral.900}", _dark: "#ededed" } },
       secondary: {
         value: {
-          _light: "#4d5257",
-          _dark: "#c1c4ca",
+          _light: "{colors.neutral.600}",
+          _dark: "{colors.neutral.400}",
         },
       },
       // `--text-3`, one notch darker in light mode so it keeps AA on the canvas.
-      muted: { value: { _light: "#65686d", _dark: "#a1a5ab" } },
+      muted: { value: { _light: "#6e6e6e", _dark: "#8a8a8a" } },
       // Close to `muted` and never below AA: an example is text too. What tells
       // an empty field from a filled one is the grey against `text.primary`.
-      placeholder: { value: { _light: "#676b70", _dark: "#989ca2" } },
+      placeholder: { value: { _light: "#757575", _dark: "#7c7c7e" } },
       disabled: { value: { _light: "#c4c4c4", _dark: "#434346" } },
       inverse: { value: { _light: "#ffffff", _dark: "{colors.neutral.900}" } },
       // `--brand-ink`: a link, an action in text ("Alterar"), the active item.
-      link: { value: { _light: "#1c1d20", _dark: "#f2f3f4" } },
-      brand: { value: { _light: "#1c1d20", _dark: "#f2f3f4" } },
-      rail: { value: { _light: "#4d5257", _dark: "#c1c4ca" } },
-      "rail-hover": { value: { _light: "#191a1c", _dark: "#f2f3f4" } },
+      link: { value: { _light: "#007537", _dark: "#aaea64" } },
+      brand: { value: { _light: "#007537", _dark: "#aaea64" } },
+      // Icons of the rail at rest, and under the pointer (on `bg.backdrop`).
+      rail: {
+        value: {
+          _light: "rgba(255, 255, 255, 0.52)",
+          _dark: "rgba(255, 255, 255, 0.52)",
+        },
+      },
+      "rail-hover": { value: { _light: "#ffffff", _dark: "#ffffff" } },
       // On the ink chip (`bg.ink`).
       onInk: { value: { _light: "{colors.neutral.50}", _dark: "#ededed" } },
-      // Labels on primary actions.
-      onBrand: { value: { _light: "#ffffff", _dark: "#181819" } },
+      // On `bg.brand.solid`: white in both modes.
+      onBrand: { value: { _light: "#ffffff", _dark: "#ffffff" } },
     },
     border: {
-      DEFAULT: { value: { _light: "#e8e9ea", _dark: "#2b2d30" } },
-      muted: { value: { _light: "#eff0f1", _dark: "#212224" } },
-      subtle: { value: { _light: "#e8e9ea", _dark: "#2b2d30" } },
-      default: { value: { _light: "#dedfe2", _dark: "#343639" } },
+      // `--line`: the hairline between surfaces and rows.
+      DEFAULT: { value: { _light: "{colors.neutral.200}", _dark: "#212123" } },
+      muted: { value: { _light: "{colors.neutral.100}", _dark: "#1b1b1d" } },
+      subtle: { value: { _light: "{colors.neutral.200}", _dark: "#212123" } },
+      // `--line-2`: the edge of a control (button, field, checkbox).
+      default: { value: { _light: "{colors.neutral.300}", _dark: "#2c2c2f" } },
       emphasized: { value: { _light: "#d4d4d4", _dark: "#36363a" } },
       // The edge of a control under the pointer.
       strong: { value: { _light: "#c4c4c4", _dark: "#434346" } },
-      rail: { value: { _light: "#e8e9ea", _dark: "#2b2d30" } },
-      "rail-strong": { value: { _light: "#dadbdd", _dark: "#3b3c40" } },
-      "rail-active": { value: { _light: "#696d73", _dark: "#a3a6ac" } },
+      // On the backdrop: the edge of the rail's capsule, and the ring of the
+      // account button at rest and open.
+      rail: {
+        value: {
+          _light: "rgba(255, 255, 255, 0.07)",
+          _dark: "rgba(255, 255, 255, 0.07)",
+        },
+      },
+      "rail-strong": {
+        value: {
+          _light: "rgba(255, 255, 255, 0.14)",
+          _dark: "rgba(255, 255, 255, 0.14)",
+        },
+      },
+      "rail-active": {
+        value: {
+          _light: "rgba(255, 255, 255, 0.55)",
+          _dark: "rgba(255, 255, 255, 0.55)",
+        },
+      },
       // The keyboard focus ring and the edge of what is picked.
-      brand: { value: { _light: "#191a1c", _dark: "#f2f3f4" } },
-      // The edge of a focused field: the accent, softened into the hairline
-      // (`color-mix(brand 55%, line-2)`, darkened to 3:1), under the
-      // `input-focus` halo.
-      focus: { value: { _light: "#00823E", _dark: "#00CD5D" } },
+      brand: { value: { _light: "#00843d", _dark: "#aaea64" } },
+      focus: { value: { _light: "#00843d", _dark: "#94d12f" } },
     },
     status: {
       // Success: connected, delivered, saved.
@@ -186,7 +225,7 @@ export const semanticTokens = defineSemanticTokens({
             _dark: "{colors.neutral.400}",
           },
         },
-        bg: { value: { _light: "{colors.neutral.100}", _dark: "#1b1b1d" } },
+        bg: { value: { _light: "{colors.neutral.100}", _dark: "#282a2e" } },
         border: { value: { _light: "{colors.neutral.300}", _dark: "#2c2c2f" } },
       },
     },
@@ -234,7 +273,10 @@ export const semanticTokens = defineSemanticTokens({
       // the white drawn on it. A picture is a picture in both modes. Dark
       // enough that the white keeps AA even over a white picture.
       overlay: {
-        value: { _light: "rgba(0, 0, 0, 0.56)", _dark: "rgba(0, 0, 0, 0.56)" },
+        value: {
+          _light: "rgba(0, 0, 0, 0.56)",
+          _dark: "rgba(0, 0, 0, 0.56)",
+        },
       },
       "on-overlay": { value: { _light: "#ffffff", _dark: "#ffffff" } },
       // What sits on the blue play button of a voice note.
@@ -262,7 +304,7 @@ export const semanticTokens = defineSemanticTokens({
       lime: { value: { _light: "#668514", _dark: "#b0d956" } },
       violet: { value: { _light: "#9339c7", _dark: "#ce8bff" } },
       fuchsia: { value: { _light: "#b522a2", _dark: "#e75cdb" } },
-      wine: { value: { _light: "#891e49", _dark: "#d44c73" } },
+      wine: { value: { _light: "#891e49", _dark: "#e86086" } },
       slate: { value: { _light: "#475569", _dark: "#7d90ac" } },
       gray: {
         value: {
@@ -285,16 +327,21 @@ export const semanticTokens = defineSemanticTokens({
       "7": { value: { _light: "#111113", _dark: "#4a4a55" } },
       "8": { value: { _light: "#8a8a94", _dark: "#8a8a94" } },
     },
-    // colorPalette slots: without them, `colorPalette="brand"` renders nothing.
-    // Checkbox, radio, switch and the like fill with them.
+    // Use the same accent for Chakra's checkbox, radio and switch palette.
     brand: {
-      solid: { value: { _light: "#1c1d20", _dark: "#f5f5f3" } },
-      contrast: { value: { _light: "#ffffff", _dark: "#181819" } },
-      fg: { value: { _light: "#191a1c", _dark: "#f2f3f4" } },
-      muted: { value: { _light: "#e1e3e6", _dark: "#38393c" } },
-      subtle: { value: { _light: "#eceeef", _dark: "#2d2e30" } },
-      emphasized: { value: { _light: "#d1d3d7", _dark: "#434346" } },
-      focusRing: { value: { _light: "#00823E", _dark: "#00CD5D" } },
+      solid: { value: { _light: "#00843d", _dark: "#477c0f" } },
+      contrast: { value: { _light: "#ffffff", _dark: "#ffffff" } },
+      fg: { value: { _light: "#007537", _dark: "#aaea64" } },
+      muted: {
+        value: { _light: "#d6f7e5", _dark: "rgba(170, 234, 100, 0.16)" },
+      },
+      subtle: {
+        value: { _light: "#e6faef", _dark: "rgba(170, 234, 100, 0.12)" },
+      },
+      emphasized: {
+        value: { _light: "#c2f3d8", _dark: "rgba(170, 234, 100, 0.24)" },
+      },
+      focusRing: { value: { _light: "#00843d", _dark: "#aaea64" } },
     },
   },
   shadows: {
@@ -328,7 +375,7 @@ export const semanticTokens = defineSemanticTokens({
         _light:
           "0 0 0 1px rgba(0, 0, 0, 0.06), 0 14px 36px -10px rgba(0, 0, 0, 0.22), 0 3px 8px -3px rgba(0, 0, 0, 0.08)",
         _dark:
-          "0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 40px -10px rgba(0, 0, 0, 0.70)",
+          "0 0 0 1px rgba(255, 255, 255, 0.18), 0 18px 40px -10px rgba(0, 0, 0, 0.70)",
       },
     },
     xl: {
@@ -390,14 +437,32 @@ export const semanticTokens = defineSemanticTokens({
           _dark: "0 1px 1px rgba(0, 0, 0, 0.40)",
         },
       },
+      // The primary button: a light top edge, a green rim and a soft green glow
+      // under it.
       solid: {
-        value: { _light: "0 1px 1px #0000000a", _dark: "0 1px 1px #00000033" },
+        value: {
+          _light:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px #006630, 0 1px 2px rgba(0, 0, 0, 0.18), 0 8px 18px -8px rgba(0, 205, 93, 0.45)",
+          _dark:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px #315d07, 0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 18px -8px rgba(148, 209, 47, 0.50)",
+        },
       },
+      // A card or option that is picked: a green edge and a faint green lift.
       selected: {
-        value: { _light: "0 0 0 1px #191a1c", _dark: "0 0 0 1px #f2f3f4" },
+        value: {
+          _light: "0 0 0 1px #00843d, 0 8px 20px -12px rgba(0, 205, 93, 0.45)",
+          _dark:
+            "0 0 0 1px #aaea64, 0 8px 20px -12px rgba(170, 234, 100, 0.40)",
+        },
       },
+      // The tile of a page header: the green gradient's rim and drop.
       tile: {
-        value: { _light: "0 0 0 1px #e8e9ea", _dark: "0 0 0 1px #2b2d30" },
+        value: {
+          _light:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.18), 0 0 0 1px #006630, 0 1px 2px rgba(0, 0, 0, 0.15), 0 10px 20px -10px rgba(0, 205, 93, 0.45)",
+          _dark:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.10), inset 0 -2px 4px rgba(0, 0, 0, 0.25), 0 0 0 1px #315d07, 0 1px 2px rgba(0, 0, 0, 0.40), 0 10px 20px -10px rgba(148, 209, 47, 0.50)",
+        },
       },
       // The active chip of a segmented control.
       segment: {
@@ -415,14 +480,29 @@ export const semanticTokens = defineSemanticTokens({
             "0 0 0 1px #2c2c2f, 0 16px 30px -12px rgba(0, 0, 0, 0.90), inset 0 1px 0 rgba(255, 255, 255, 0.07)",
         },
       },
+      // The rail's capsule: a lit top edge and a long soft drop.
+      rail: {
+        value: {
+          _light:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.80)",
+          _dark:
+            "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.80)",
+        },
+      },
+      // The dot of a nav item: a ring of the backdrop and a green glow.
       navDot: {
-        value: { _light: "0 0 0 2px #f8f9f9", _dark: "0 0 0 2px #111213" },
+        value: {
+          _light: "0 0 0 2px #060607, 0 0 10px rgba(0, 205, 93, 0.85)",
+          _dark: "0 0 0 2px #060607, 0 0 10px rgba(148, 209, 47, 0.85)",
+        },
       },
       // A drawer, against the page it covers.
       drawer: {
         value: {
-          _light: "-18px 0 40px -18px rgba(0, 0, 0, 0.35)",
-          _dark: "-18px 0 40px -18px rgba(0, 0, 0, 0.80)",
+          _light:
+            "0 0 0 1px rgba(255, 255, 255, 0.16), -18px 0 40px -18px rgba(0, 0, 0, 0.35)",
+          _dark:
+            "0 0 0 1px rgba(255, 255, 255, 0.16), -18px 0 40px -18px rgba(0, 0, 0, 0.80)",
         },
       },
       // The notice at the bottom of the screen.
@@ -463,8 +543,8 @@ export const semanticTokens = defineSemanticTokens({
     // `--focus`: the soft halo around a focused field.
     "input-focus": {
       value: {
-        _light: "0 0 0 4px rgba(0, 172, 78, 0.18)",
-        _dark: "0 0 0 4px rgba(0, 205, 93, 0.20)",
+        _light: "0 0 0 4px rgba(0, 205, 93, 0.18)",
+        _dark: "0 0 0 4px rgba(148, 209, 47, 0.20)",
       },
     },
     "input-error": {

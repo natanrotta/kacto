@@ -18,6 +18,7 @@ vi.mock("@shared/util/parse-expires-in", () => ({
 
 import {
   readAuthCookie,
+  remembersSession,
   setAuthCookies,
   setAccessTokenCookie,
   clearAuthCookies,
@@ -60,6 +61,24 @@ describe("auth-cookies helpers", () => {
     expect(clearCookie).toHaveBeenCalledWith("pingo_rt", { path: "/api/auth" });
     for (const key of ["pingo_at", "pingo_csrf"])
       expect(clearCookie).toHaveBeenCalledWith(key, { path: "/" });
+  });
+
+  it("keeps an unchecked login session-only through refresh", () => {
+    const { cookie, res } = mockRes();
+    setAuthCookies(res, "rt", "csrf", false);
+    setAccessTokenCookie(res, "jwt", false);
+    const cookies = Object.fromEntries(
+      cookie.mock.calls.map(([key, value]) => [key, value]),
+    );
+    expect(cookies).toMatchObject({
+      kacto_rt: "rt",
+      kacto_at: "jwt",
+      kacto_csrf: "csrf",
+    });
+    for (const [, , options] of cookie.mock.calls)
+      expect(options).not.toHaveProperty("maxAge");
+    expect(remembersSession({ cookies })).toBe(false);
+    expect(remembersSession({ cookies: {} })).toBe(true);
   });
 
   describe("setAuthCookies", () => {

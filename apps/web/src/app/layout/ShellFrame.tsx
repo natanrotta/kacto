@@ -35,7 +35,7 @@ export function ShellFrame({
       direction={isWide ? "row" : "column"}
       h="100dvh"
       overflow="hidden"
-      bg="bg.rail"
+      bg="bg.backdrop"
       pt={isWide ? 2 : 1}
       pe={isWide ? 2 : 1}
       pb={isWide ? 2 : 0}

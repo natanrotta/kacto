@@ -40,7 +40,7 @@ for (const scheme of SCHEMES) {
     test("the sign-in screen matches its baseline", async ({ page }) => {
       await page.goto("/sign-in");
       await expect(
-        page.getByRole("heading", { name: /acesse sua conta/i }),
+        page.getByRole("heading", { name: /bem-vindo de volta/i }),
       ).toBeVisible();
       await waitForSettledUi(page);
 

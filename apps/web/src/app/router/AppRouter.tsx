@@ -26,8 +26,7 @@ import { ContactImportWidget } from "@/modules/contacts";
 import { CornerStack } from "@/app/layout/CornerStack";
 
 import {
-  SignInPage,
-  RegisterPage,
+  AuthEntryPage,
   EmailVerificationPage,
   ForgotPasswordPage,
   ResetPasswordPage,
@@ -68,7 +67,7 @@ function PublicLayout() {
   return (
     <RouteErrorBoundary locationKey={location.key}>
       <Suspense fallback={null}>
-        <PageTransition />
+        <PageTransition pageOf={pageOf} />
       </Suspense>
     </RouteErrorBoundary>
   );
@@ -102,6 +101,7 @@ function ShellWithInbox({ children }: PropsWithChildren) {
 // Settings keeps its shell while the template editor swaps a new draft's URL
 // for the saved template's.
 const pageOf = (pathname: string): string => {
+  if (pathname === ROUTE_PATHS.register) return ROUTE_PATHS.signIn;
   if (matchPath(ROUTE_PATHS.pipeline, pathname))
     return ROUTE_PATHS.pipelineBoard;
   if (pathname.startsWith(ROUTE_PATHS.styleguide + "/"))
@@ -159,30 +159,25 @@ export function AppRouter() {
             }
           />
         )}
-        <Route
-          path={ROUTE_PATHS.signIn}
-          element={
-            <PublicOnlyRoute>
-              <SignInPage
-                quickLogin={
-                  DevQuickLogin && (
-                    <Suspense fallback={null}>
-                      <DevQuickLogin />
-                    </Suspense>
-                  )
-                }
-              />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path={ROUTE_PATHS.register}
-          element={
-            <PublicOnlyRoute>
-              <RegisterPage />
-            </PublicOnlyRoute>
-          }
-        />
+        {[ROUTE_PATHS.signIn, ROUTE_PATHS.register].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <PublicOnlyRoute>
+                <AuthEntryPage
+                  quickLogin={
+                    DevQuickLogin && (
+                      <Suspense fallback={null}>
+                        <DevQuickLogin />
+                      </Suspense>
+                    )
+                  }
+                />
+              </PublicOnlyRoute>
+            }
+          />
+        ))}
         {/* E-mail confirmation step (between sign-up and the app). Standalone:
             the user holds a scoped verify-email token, not a full session, so
             neither PublicOnlyRoute nor ProtectedRoute applies. */}

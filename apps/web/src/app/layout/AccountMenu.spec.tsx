@@ -69,7 +69,10 @@ describe("AccountMenu", () => {
     renderMenu();
     await openMenu();
 
-    expect(screen.getByRole("img", { name: "Kacto CRM" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Kacto CRM" })).toHaveAttribute(
+      "src",
+      "/kacto-logo.svg#crm",
+    );
     expect(screen.getByText("Ana Teste")).toBeInTheDocument();
     expect(screen.getByText("ana@teste.com")).toBeInTheDocument();
     // __APP_VERSION__ is "test" under Vitest.
@@ -79,6 +82,14 @@ describe("AccountMenu", () => {
     expect(
       screen.queryByRole("menuitem", { name: /ajuda|fale conosco/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("opens the account menu from the gear on the avatar", async () => {
+    renderMenu();
+    const gear = trigger().querySelector('[data-cy="account-gear"]');
+    expect(gear).toBeVisible();
+    await userEvent.click(gear!);
+    expect(await screen.findByRole("menu")).toBeVisible();
   });
 
   it("opens Configurações", async () => {

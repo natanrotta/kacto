@@ -11,6 +11,11 @@
   .sales:target ~ .horizon .sales,
   .email:target ~ .horizon .email,
   .support:target ~ .horizon .support {display:inline}
+  .entry:target ~ .horizon .sky {display:none}
+  .entry:target ~ .horizon {--lineart:#243634;--land:#e4e3ca;--mid:#a6bcaf;--back:#c4d2cd;--far:#859b9b;--paper:#fffcf4}
+  .entry.dark:target ~ .horizon {--lineart:#111f29;--land:#475965;--mid:#394f60;--back:#34465a;--far:#647f92;--paper:#9eb9c9}
+  .entry:target ~ .horizon .edge {display:inline}
+  .edge {display:none}
   @media (prefers-reduced-motion:no-preference) {
     .plane {animation:bob 6s ease-in-out infinite}
     .trail {animation:trace 38s linear infinite}
@@ -21,6 +26,7 @@
 <g id="sales-light" class="sales"/><g id="sales-dark" class="sales dark"/>
 <g id="support-light" class="support"/><g id="support-dark" class="support dark"/>
 <g id="email-light" class="email"/><g id="email-dark" class="email dark"/>
+<g id="entry-light" class="entry"/><g id="entry-dark" class="entry dark"/>
 <g id="land-light"/><g id="land-dark" class="dark"/>
 <g id="sales-light-icon" class="sales icon"/><g id="sales-dark-icon" class="sales dark icon"/>
 <g id="support-light-icon" class="support icon"/><g id="support-dark-icon" class="support dark icon"/>
@@ -31,11 +37,14 @@
  <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".7" fill="var(--lineart)"/><circle cx="5" cy="5" r=".45" fill="var(--lineart)"/></pattern>
 </defs>
 <g class="landscape">
+<g class="sky">
 <g class="day"><ellipse cx="539" cy="107" rx="51" ry="51" fill="var(--sun)"/></g>
 <g class="night"><ellipse cx="541" cy="83" rx="38" ry="38" fill="#FFDE95"/><ellipse cx="518" cy="72" rx="39" ry="39" fill="var(--sky)"/><ellipse cx="85.83" cy="67.68" rx="0.58" ry="0.9" fill="#ffffffab"/><ellipse cx="618.56" cy="66.36" rx="0.7" ry="0.9" fill="#ffffffab"/><ellipse cx="154.83" cy="60.21" rx="1.43" ry="0.9" fill="#ffffffab"/><ellipse cx="257.06" cy="119.12" rx="0.92" ry="0.9" fill="#ffffffab"/><ellipse cx="185.52" cy="15.51" rx="0.86" ry="0.9" fill="#ffffffab"/><ellipse cx="100.8" cy="92.04" rx="1.19" ry="0.9" fill="#ffffffab"/><ellipse cx="658.34" cy="63.14" rx="0.84" ry="0.9" fill="#ffffffab"/><ellipse cx="321.82" cy="117.01" rx="0.96" ry="0.9" fill="#ffffffab"/><ellipse cx="292.8" cy="111.28" rx="1.33" ry="0.9" fill="#ffffffab"/><ellipse cx="261.18" cy="84.96" rx="1.14" ry="0.9" fill="#ffffffab"/><ellipse cx="576.46" cy="69.37" rx="0.81" ry="0.9" fill="#ffffffab"/><ellipse cx="467.71" cy="16.01" rx="1.08" ry="0.9" fill="#ffffffab"/><ellipse cx="244.3" cy="120.62" rx="1.38" ry="0.9" fill="#ffffffab"/><ellipse cx="388.46" cy="111.76" rx="0.8" ry="0.9" fill="#ffffffab"/><ellipse cx="663.17" cy="71.26" rx="1.06" ry="0.9" fill="#ffffffab"/><ellipse cx="121.16" cy="24.72" rx="1.33" ry="0.9" fill="#ffffffab"/><ellipse cx="667.1" cy="89.93" rx="0.87" ry="0.9" fill="#ffffffab"/><ellipse cx="317.05" cy="61.21" rx="0.87" ry="0.9" fill="#ffffffab"/><ellipse cx="482.71" cy="120.53" rx="0.78" ry="0.9" fill="#ffffffab"/><ellipse cx="379.61" cy="66.55" rx="0.88" ry="0.9" fill="#ffffffab"/><ellipse cx="313.21" cy="78.7" rx="1.39" ry="0.9" fill="#ffffffab"/><ellipse cx="204.21" cy="113.08" rx="1.2" ry="0.9" fill="#ffffffab"/><ellipse cx="394.92" cy="60.12" rx="0.53" ry="0.9" fill="#ffffffab"/><ellipse cx="253.39" cy="44.81" rx="1.2" ry="0.9" fill="#ffffffab"/><ellipse cx="624.73" cy="88.99" rx="0.58" ry="0.9" fill="#ffffffab"/><ellipse cx="317.16" cy="52.3" rx="1.04" ry="0.9" fill="#ffffffab"/><ellipse cx="574.74" cy="73.7" rx="1.11" ry="0.9" fill="#ffffffab"/><ellipse cx="434.76" cy="112.61" rx="0.77" ry="0.9" fill="#ffffffab"/><ellipse cx="245.67" cy="95" rx="0.7" ry="0.9" fill="#ffffffab"/><ellipse cx="733.5" cy="54.67" rx="0.7" ry="0.9" fill="#ffffffab"/><ellipse cx="262.83" cy="104.11" rx="0.8" ry="0.9" fill="#ffffffab"/><ellipse cx="400.77" cy="52.4" rx="0.61" ry="0.9" fill="#ffffffab"/><ellipse cx="237.87" cy="19.21" rx="0.56" ry="0.9" fill="#ffffffab"/><ellipse cx="727.14" cy="79.78" rx="0.78" ry="0.9" fill="#ffffffab"/></g>
 <path d="M76 55 q7 -14 25 -11 c8 -20 40 -24 48 -1 q14 -6 24 11 l-61 1 M58 62 h75 M143 62 h9" stroke="var(--far)" fill="none" stroke-width="1.1" class="cloud-left"/>
 <path d="M594 55 q7 -10 17 -7 c9 -22 32 -21 39 -8 q16 -3 21 10 l14 5 h-69 M607 61 h47" stroke="var(--far)" fill="none" stroke-width="1.1" />
 <g class="day"><g transform="translate(242 40) scale(0.72)"><path d="M0 0 q8 -1 12 5 q3 -8 13 -8 q-10 3 -12 11 q-6 -6 -13 -8" stroke="var(--lineart)" fill="var(--lineart)" stroke-width="1" /></g><g transform="translate(260 24) scale(0.46)"><path d="M0 0 q8 -1 12 5 q3 -8 13 -8 q-10 3 -12 11 q-6 -6 -13 -8" stroke="var(--lineart)" fill="var(--lineart)" stroke-width="1" /></g><g transform="translate(697 79) scale(0.67)"><path d="M0 0 q8 -1 12 5 q3 -8 13 -8 q-10 3 -12 11 q-6 -6 -13 -8" stroke="var(--lineart)" fill="var(--lineart)" stroke-width="1" /></g></g>
+</g>
+<path class="edge" d="M-12 173 L18 187 44 184 78 198 118 204 116 258H-12Z" stroke="var(--lineart)" fill="var(--mid)" stroke-width="1.3"/>
 <path d="M-9 259 L120 193 152 186 185 165 196 166 222 146 244 158 265 154 295 167 337 134 362 147 377 143 423 161 498 113 505 114 513 100 524 101 547 135 588 125 645 164 740 149 743 245 Z" stroke="var(--far)" fill="var(--back)" stroke-width="1.05" />
 <path d="M218 149 l6 -2 13 14 -4 -2 10 18 -29 -6 -11 8 16 -21 -11 4 M337 135 l14 29 -12 -8 -19 23 10 -29 -17 12 M373 148 l25 27 -26 -12 4 -11 M516 104 l-26 50 10 -32 -24 22 4 -15 M523 103 l2 19 22 15" stroke="var(--far)" fill="none" stroke-width="1" />
 <path d="M-30 253 Q48 227 135 192 L198 177 Q241 174 279 185 Q316 176 373 181 L462 150 496 147 546 123 584 115 590 99 602 93 605 74 617 74 621 79 626 110 681 140 744 122 V253 H-30" stroke="var(--lineart)" fill="var(--mid)" stroke-width="1.35" />

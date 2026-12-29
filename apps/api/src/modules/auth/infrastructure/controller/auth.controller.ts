@@ -31,6 +31,7 @@ import {
   setAccessTokenCookie,
   setCsrfCookie,
   clearAuthCookies,
+  remembersSession,
   readAuthCookie,
   REFRESH_TOKEN_COOKIE,
   CSRF_TOKEN_COOKIE,
@@ -68,8 +69,9 @@ export class AuthController {
       .resolve(LoginChallengeUseCase)
       .verify(req.body.challengeId, req.body.code);
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = req.body.remember !== false;
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(200).json({
       ok: true,
@@ -184,8 +186,9 @@ export class AuthController {
     const result = await useCase.execute(req.body);
 
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = req.body.remember !== false;
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(result.kind === "sign-up" ? 201 : 200).json({
       ok: true,
@@ -228,8 +231,9 @@ export class AuthController {
     }
 
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = remembersSession(req);
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(200).json({
       ok: true,

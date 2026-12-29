@@ -2,7 +2,7 @@ import { FIELD_HEIGHT } from "@kacto/theme";
 /**
  * The look of every segmented control (`.seg`): a subtle track with a 2px
  * gutter, and the brand-colored chip under the active
- * option. `SegmentedControl`, `ColorModeToggle` and `LanguageSelector` all
+ * option. `SegmentedControl` and `ColorModeToggle`
  * wear it.
  */
 export const segmentedTrack = {

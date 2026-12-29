@@ -1,9 +1,6 @@
 import { lazyWithRetry } from "@/app/router/lazyWithRetry";
-export const SignInPage = lazyWithRetry(() =>
-  import("./pages/SignInPage").then((m) => ({ default: m.SignInPage })),
-);
-export const RegisterPage = lazyWithRetry(() =>
-  import("./pages/RegisterPage").then((m) => ({ default: m.RegisterPage })),
+export const AuthEntryPage = lazyWithRetry(() =>
+  import("./pages/AuthEntryPage").then((m) => ({ default: m.AuthEntryPage })),
 );
 export const EmailVerificationPage = lazyWithRetry(() =>
   import("./pages/EmailVerificationPage").then((m) => ({

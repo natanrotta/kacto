@@ -49,6 +49,7 @@ export interface SignUpResult {
 }
 
 export interface GoogleSignInInput {
+  remember?: boolean;
   credential: string;
   /** Same semantics as SignUpInput.language. */
   language?: string;

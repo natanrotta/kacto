@@ -9,7 +9,7 @@ export function AuthDivider({ label }: AuthDividerProps) {
   return (
     <Flex align="center" my={4}>
       <Separator flex="1" />
-      <Text px={3} color="text.secondary" fontSize="sm" whiteSpace="nowrap">
+      <Text px={3} color="text.muted" fontSize="xs" whiteSpace="nowrap">
         {label}
       </Text>
       <Separator flex="1" />

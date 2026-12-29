@@ -6,6 +6,7 @@ const isProduction =
   env.NODE_ENV === "production" || env.NODE_ENV === "staging";
 
 const REFRESH_TOKEN_COOKIE = "kacto_rt";
+const SESSION_ONLY_COOKIE = "kacto_session_only";
 const CSRF_TOKEN_COOKIE = "kacto_csrf";
 // Session access JWT. httpOnly so JS can never read it (closes XSS→session
 // theft) — the browser sends it automatically with `withCredentials`. Path "/"
@@ -37,15 +38,17 @@ export function readAuthCookie(
  * `email:verify` token still drives authenticated POSTs (send/verify PIN)
  * that must pass the double-submit CSRF check. Also reused by `setAuthCookies`.
  */
-export function setCsrfCookie(res: Response, csrfToken: string): void {
-  const maxAge = parseExpiresIn(env.REFRESH_TOKEN_EXPIRES_IN);
-
+export function setCsrfCookie(
+  res: Response,
+  csrfToken: string,
+  remember = true,
+): void {
   res.cookie(CSRF_TOKEN_COOKIE, csrfToken, {
     httpOnly: false, // Must be readable by JS for CSRF header
     secure: isProduction,
     sameSite: isProduction ? "strict" : "lax",
     path: "/",
-    maxAge,
+    ...lifetime(remember),
     ...(env.COOKIE_DOMAIN && { domain: env.COOKIE_DOMAIN }),
   });
 }
@@ -57,15 +60,17 @@ export function setCsrfCookie(res: Response, csrfToken: string): void {
  * `setAuthCookies` so the access/refresh tokens can never be swapped by a
  * positional-argument mistake.
  */
-export function setAccessTokenCookie(res: Response, accessToken: string): void {
-  const maxAge = parseExpiresIn(env.REFRESH_TOKEN_EXPIRES_IN);
-
+export function setAccessTokenCookie(
+  res: Response,
+  accessToken: string,
+  remember = true,
+): void {
   res.cookie(ACCESS_TOKEN_COOKIE, accessToken, {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? "strict" : "lax",
     path: "/",
-    maxAge,
+    ...lifetime(remember),
     ...(env.COOKIE_DOMAIN && { domain: env.COOKIE_DOMAIN }),
   });
 }
@@ -74,19 +79,41 @@ export function setAuthCookies(
   res: Response,
   refreshToken: string,
   csrfToken: string,
+  remember = true,
 ): void {
-  const maxAge = parseExpiresIn(env.REFRESH_TOKEN_EXPIRES_IN);
-
   res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, {
     httpOnly: true,
     secure: isProduction,
     sameSite: isProduction ? "strict" : "lax",
     path: "/api/auth",
-    maxAge,
+    ...lifetime(remember),
     ...(env.COOKIE_DOMAIN && { domain: env.COOKIE_DOMAIN }),
   });
 
-  setCsrfCookie(res, csrfToken);
+  setCsrfCookie(res, csrfToken, remember);
+  // A refresh rotates the three cookies. Keep the choice on the same scope
+  // as the refresh token, without exposing the credentials to the client.
+  if (remember) {
+    res.clearCookie(SESSION_ONLY_COOKIE, { path: "/api/auth", ...domainOpt() });
+  } else {
+    res.cookie(SESSION_ONLY_COOKIE, "1", {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? "strict" : "lax",
+      path: "/api/auth",
+      ...domainOpt(),
+    });
+  }
+}
+
+export function remembersSession(req: Pick<Request, "cookies">): boolean {
+  return req.cookies?.[SESSION_ONLY_COOKIE] !== "1";
+}
+
+function lifetime(remember: boolean) {
+  return remember
+    ? { maxAge: parseExpiresIn(env.REFRESH_TOKEN_EXPIRES_IN) }
+    : {};
 }
 
 // A cookie set with a `domain` attribute can only be cleared by a clearCookie
@@ -98,6 +125,7 @@ function domainOpt(): { domain?: string } {
 
 export function clearAuthCookies(res: Response): void {
   for (const name of [
+    SESSION_ONLY_COOKIE,
     REFRESH_TOKEN_COOKIE,
     previousCookies[REFRESH_TOKEN_COOKIE],
   ]) {

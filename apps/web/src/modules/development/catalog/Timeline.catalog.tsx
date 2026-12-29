@@ -1,5 +1,5 @@
 import { Box, HStack, Stack, Text } from "@chakra-ui/react";
-import { LanguageFlag } from "@/app/layout/LanguageFlag";
+import { LanguageFlag } from "@/design-system/media/LanguageFlag";
 import { Timeline } from "@/design-system/data/Timeline";
 import { StyleguideLabel } from "@/modules/development/catalog/StyleguideLabel";
 import {
