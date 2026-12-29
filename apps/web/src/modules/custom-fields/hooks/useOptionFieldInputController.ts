@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { createListCollection } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { CustomFieldOption } from "@/modules/custom-fields/domain/entities/CustomField";
@@ -31,21 +30,17 @@ export function useOptionFieldInputController({
     [options, value],
   );
   // An archived choice can be removed but cannot be selected again.
-  const collection = useMemo(
+  const items = useMemo(
     () =>
-      createListCollection({
-        items: options
-          .filter(
-            (option) => !option.isArchived || selected.includes(option.id),
-          )
-          .map((option) => ({
-            value: option.id,
-            label: option.isArchived
-              ? t("fields.archivedOption", { label: option.label })
-              : option.label,
-          })),
-      }),
+      options
+        .filter((option) => !option.isArchived || selected.includes(option.id))
+        .map((option) => ({
+          value: option.id,
+          label: option.isArchived
+            ? t("fields.archivedOption", { label: option.label })
+            : option.label,
+        })),
     [options, selected, t],
   );
-  return { multiple, onChange, field, t, selected, collection };
+  return { multiple, onChange, field, t, selected, items };
 }

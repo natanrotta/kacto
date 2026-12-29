@@ -48,7 +48,6 @@ function FilterMenuComponent<T extends string>({
 
   return (
     <InlineSelect
-      variant="menu"
       onOpenChange={onOpenChange}
       ariaLabel={label}
       value={value}

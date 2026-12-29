@@ -82,8 +82,9 @@ export class SandboxPage {
     await chooser.setFiles(file);
   }
 
-  async selectGroup(groupJid: string) {
-    await this.groupSelect.selectOption(groupJid);
+  async selectGroup(name: string) {
+    await this.groupSelect.click();
+    await this.page.getByRole("option", { name, exact: true }).click();
   }
 
   async fillPhone(value: string) {

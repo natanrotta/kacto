@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { Box, chakra, Icon } from "@chakra-ui/react";
+import { chakra, Icon } from "@chakra-ui/react";
 import {
   MenuContent,
   MenuRadioItem,
@@ -13,7 +13,7 @@ import { FiChevronDown } from "@/design-system/foundations/icons";
 export interface InlineSelectOption<T extends string> {
   value: T;
   label: string;
-  /** Before the label. Only the `menu` variant can show it. */
+  /** Before the label. */
   icon?: ReactNode;
   /** Status marker in the menu. Omit for the unfiltered option. */
   tone?: StatusTone;
@@ -25,80 +25,14 @@ interface InlineSelectProps<T extends string> {
   options: InlineSelectOption<T>[];
   ariaLabel: string;
   dataCy?: string;
-  /** `menu` when the options have icons: a native option is only text. */
-  variant?: "native" | "menu";
   /** FilterMenu supplies the outlined trigger when the menu sits outside a field. */
   onOpenChange?: (open: boolean) => void;
   trigger?: ReactNode;
   portalled?: boolean;
 }
 
-/**
- * A borderless select that sits inside another control's chrome (the
- * `FilterBar`'s status picker). It is a `chakra.select` rather than the
- * `NativeSelectField` snippet on purpose: that snippet brings its own border
- * and height, which would draw a second box inside the bar.
- */
+/** A borderless picker for filter bars, or a custom trigger in FilterMenu. */
 function InlineSelectComponent<T extends string>({
-  variant = "native",
-  ...props
-}: InlineSelectProps<T>) {
-  return variant === "menu" ? (
-    <MenuSelect {...props} />
-  ) : (
-    <NativeSelect {...props} />
-  );
-}
-
-type VariantProps<T extends string> = Omit<InlineSelectProps<T>, "variant">;
-
-function NativeSelect<T extends string>({
-  value,
-  onChange,
-  options,
-  ariaLabel,
-  dataCy,
-}: VariantProps<T>) {
-  return (
-    <Box position="relative" display="flex" alignItems="center" h="100%">
-      <chakra.select
-        data-cy={dataCy}
-        aria-label={ariaLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        appearance="none"
-        border="0"
-        outline="none"
-        bg="transparent"
-        h="100%"
-        pl={3}
-        pr={8}
-        color="text.secondary"
-        fontSize="xs"
-        cursor="pointer"
-        transition="color 150ms ease"
-        _hover={{ color: "text.primary" }}
-      >
-        {options.map((option) => (
-          <chakra.option key={option.value} value={option.value}>
-            {option.label}
-          </chakra.option>
-        ))}
-      </chakra.select>
-      <Icon
-        boxSize={3}
-        color="text.muted"
-        position="absolute"
-        right={3}
-        pointerEvents="none"
-      >
-        <FiChevronDown />
-      </Icon>
-    </Box>
-  );
-}
-
-function MenuSelect<T extends string>({
   value,
   onChange,
   options,
@@ -107,7 +41,7 @@ function MenuSelect<T extends string>({
   onOpenChange,
   trigger,
   portalled,
-}: VariantProps<T>) {
+}: InlineSelectProps<T>) {
   const selected = options.find((option) => option.value === value);
 
   return (
@@ -149,6 +83,7 @@ function MenuSelect<T extends string>({
         )}
       </MenuTrigger>
       <MenuContent
+        _motionReduce={{ animationName: "none" }}
         portalled={portalled}
         {...(trigger
           ? { minW: "220px", p: "1.5", borderRadius: "xl" }

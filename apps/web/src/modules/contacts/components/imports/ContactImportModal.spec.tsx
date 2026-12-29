@@ -68,8 +68,12 @@ describe("ContactImportModal", () => {
     expect(
       await modal.findByText("Etapa 2 de 4 · Mapear colunas"),
     ).toBeInTheDocument();
-    expect(modal.getByLabelText("Campo da coluna Email")).toHaveValue("email");
-    expect(modal.getByLabelText("Campo da coluna Cidade")).toHaveValue("");
+    expect(modal.getByLabelText("Campo da coluna Email")).toHaveTextContent(
+      "E-mail",
+    );
+    expect(modal.getByLabelText("Campo da coluna Cidade")).toHaveTextContent(
+      "Não importar",
+    );
 
     await user.click(modal.getByRole("button", { name: "Continuar" }));
     expect(modal.getByText("Etapa 3 de 4 · Confirmar")).toBeInTheDocument();

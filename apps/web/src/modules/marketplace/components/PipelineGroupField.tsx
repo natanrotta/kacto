@@ -1,15 +1,22 @@
-import { Skeleton } from "@chakra-ui/react";
-
-import { SelectField } from "@/design-system/forms/SelectField";
+import { Skeleton, Text } from "@chakra-ui/react";
+import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { SearchSelect } from "@/design-system/forms/SearchSelect";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
-import { usePipelineGroupFieldController } from "@/modules/marketplace/hooks/usePipelineGroupFieldController";
 import type { PipelineGroupFieldProps } from "@/modules/marketplace/hooks/usePipelineGroupFieldController";
 
-/** Where the pipelines of a model go. An account with no group yet gets the
- *  default one when the model is applied. */
-export function PipelineGroupField(props: PipelineGroupFieldProps) {
-  const { value, onChange, t, query } = usePipelineGroupFieldController(props);
-
+export function PipelineGroupField({
+  t,
+  query,
+  chosen,
+  label,
+  items,
+  search,
+  setSearch,
+  onChange,
+  onCreate,
+  hasLabel,
+  isCreating,
+}: PipelineGroupFieldProps) {
   if (query.isPending) return <Skeleton h="14" />;
   if (query.isError)
     return (
@@ -20,20 +27,35 @@ export function PipelineGroupField(props: PipelineGroupFieldProps) {
         onRetry={() => void query.refetch()}
       />
     );
-  const groups = query.data;
-  const chosen = value ?? groups.find(({ isDefault }) => isDefault)?.id ?? "";
-  const options = groups.map(({ id, emoji, name }) => ({
-    value: id,
-    label: `${emoji} ${name}`,
-  }));
-  if (!groups.some(({ isDefault }) => isDefault))
-    options.unshift({ value: "", label: t("pipeline.defaultGroup") });
   return (
-    <SelectField
+    <SearchSelect
       label={t("pipeline.group")}
-      value={chosen}
-      onChange={onChange}
-      options={options}
+      placeholder={t("pipeline.defaultGroup")}
+      searchPlaceholder={t("pipeline.searchGroup")}
+      value={
+        label ? (
+          <Text fontSize="sm" truncate>
+            {label}
+          </Text>
+        ) : null
+      }
+      search={search}
+      onSearchChange={setSearch}
+      items={items}
+      getKey={(item) => item.id}
+      renderItem={(item) => (
+        <Text fontSize="sm" truncate>
+          {item.label}
+        </Text>
+      )}
+      isSelected={(item) => item.id === chosen}
+      onSelect={(item) => onChange(item.id)}
+      createLabel={t("pipeline:groupModal.create")}
+      onCreate={onCreate}
+      isCreating={isCreating}
+      hasLabel={hasLabel}
+      maxLength={MAX_PIPELINE_NAME_LENGTH}
+      emptyText={t("pipeline:switcher.noResults")}
       data-cy="marketplace-pipeline-group"
     />
   );

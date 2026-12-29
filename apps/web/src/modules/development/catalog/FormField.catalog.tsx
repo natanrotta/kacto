@@ -8,7 +8,7 @@ import { FormField } from "@/design-system/forms/FormField";
 import { PasswordField } from "@/design-system/forms/PasswordField";
 import { PasswordStrengthIndicator } from "@/modules/auth";
 import { ScopeField } from "@/entities/events/ScopeField";
-import { SelectField } from "@/design-system/forms/SelectField";
+import { SelectControl, SelectField } from "@/design-system/forms/SelectField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
 import { NumberField } from "@/design-system/forms/NumberField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -293,6 +293,24 @@ function SelectExample() {
   );
 }
 
+function MultipleSelectExample() {
+  const [selected, setSelected] = useState(["text"]);
+  return (
+    <SelectControl
+      label="Tipos de mensagem"
+      selected={selected}
+      onChange={setSelected}
+      multiple
+      clearable
+      placeholder="Escolha os tipos"
+      options={[
+        { value: "text", label: "Texto" },
+        { value: "image", label: "Imagem" },
+      ]}
+    />
+  );
+}
+
 export default {
   preview: "block",
   avoid: "Não use apenas o placeholder para identificar o campo.",
@@ -301,7 +319,7 @@ export default {
     sample("Número", () => <QuantityExample />),
     sample("Senha e indicador de força", () => <PasswordExample />),
     sample("Seleção", () => <SelectExample />),
-
+    sample("Seleção múltipla", () => <MultipleSelectExample />),
     sample("Switch · interruptor", () => <SwitchExample />),
     sample("Rótulo longo · pt-BR", () => <InputExample language="pt-BR" />),
     sample("Rótulo longo · en", () => <InputExample language="en" />),
@@ -322,6 +340,7 @@ export default {
     "PasswordField",
     "PasswordStrengthIndicator",
     "SelectField",
+    "SelectControl",
     "NumberField",
     "TextAreaField",
     "CheckboxField",

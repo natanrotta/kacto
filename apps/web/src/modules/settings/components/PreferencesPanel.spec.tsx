@@ -1,3 +1,4 @@
+import { chooseOption } from "@/test/chooseOption";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -96,9 +97,9 @@ describe("PreferencesPanel", () => {
       .mockResolvedValue(i18n.t);
     renderWithProviders(<PreferencesPanel />);
 
-    await userEvent.selectOptions(
+    await chooseOption(
       screen.getByRole("combobox", { name: "Idioma" }),
-      "en",
+      "English",
     );
 
     expect(changeLanguage).toHaveBeenCalledWith("en");

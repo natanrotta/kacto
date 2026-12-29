@@ -77,6 +77,7 @@
     "nameTaken": "There is already a pipeline with this name.",
     "serviceHint": "In support, won means solved, and lost means closed without a solution.",
     "defaultGroup": "Default group",
+    "searchGroup": "Search groups",
     "groupError": "Could not load groups."
   },
   "fields": {
