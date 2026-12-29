@@ -22,7 +22,7 @@ export const NumberInputRoot = React.forwardRef<
   );
 });
 
-// Same story as `NativeSelectField`: NumberInput is a slot recipe, so the
+// NumberInput is a slot recipe, so the
 // `input` recipe does not reach its field. `rest` stays last so call sites can
 // still override.
 export const NumberInputField = React.forwardRef<

@@ -23,7 +23,7 @@ export const NO_FILTERS: ModelFilters = {
 
 const NOBODY = { name: null, email: null, phone: null };
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
 /** By name, description or what is inside, whatever the case and accents. */

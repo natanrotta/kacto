@@ -1,5 +1,6 @@
+import { chooseOption, openSelect } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
@@ -66,10 +67,10 @@ describe("startsChats", () => {
 });
 
 describe("NewChatModal", () => {
-  it("offers only the WhatsApp devices that are connected", () => {
+  it("offers only the WhatsApp devices that are connected", async () => {
     renderModal();
-    const options = within(deviceSelect())
-      .getAllByRole("option")
+    const list = await openSelect(deviceSelect());
+    const options = list.getAllByRole("option")
       .map((option) => option.textContent);
     expect(options).toEqual(["Vendas", "Oficial"]);
   });
@@ -120,7 +121,7 @@ describe("NewChatModal", () => {
     renderModal();
     expect(screen.queryByText(/precisa ser um modelo/)).not.toBeInTheDocument();
 
-    await userEvent.selectOptions(deviceSelect(), "official");
+    await chooseOption(deviceSelect(), "Oficial");
 
     expect(screen.getByText(/precisa ser um modelo/)).toBeInTheDocument();
   });

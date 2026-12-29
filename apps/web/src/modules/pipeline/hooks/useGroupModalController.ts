@@ -3,7 +3,11 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { type TagColor } from "@kacto/shared-types";
 
-import type { PipelineGroup } from "@/modules/pipeline/domain/entities/Pipeline";
+import {
+  DEFAULT_GROUP_COLOR,
+  DEFAULT_GROUP_EMOJI,
+  type PipelineGroup,
+} from "@/modules/pipeline/domain/entities/Pipeline";
 
 import {
   useCreatePipelineGroupMutation,
@@ -28,8 +32,10 @@ export function useGroupModalController({
   const { t } = useTranslation("pipeline");
   const { showError } = useNotify();
   const [name, setName] = useState(group?.name ?? "");
-  const [color, setColor] = useState<TagColor>(group?.color ?? "blue");
-  const [emoji, setEmoji] = useState(group?.emoji ?? "🗂️");
+  const [color, setColor] = useState<TagColor>(
+    group?.color ?? DEFAULT_GROUP_COLOR,
+  );
+  const [emoji, setEmoji] = useState(group?.emoji ?? DEFAULT_GROUP_EMOJI);
   const [error, setError] = useState<string | null>(null);
   const create = useCreatePipelineGroupMutation();
   const update = useUpdatePipelineGroupMutation();

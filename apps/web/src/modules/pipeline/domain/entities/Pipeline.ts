@@ -51,6 +51,8 @@ export type {
 } from "@kacto/shared-types";
 
 export type PipelineGroup = PipelineGroupDTO;
+export const DEFAULT_GROUP_COLOR: PipelineGroup["color"] = "blue";
+export const DEFAULT_GROUP_EMOJI = "🗂️";
 /** A group with its origins, as the selector shows it. */
 export type PipelineGroupWithPipelines = PipelineGroupWithPipelinesDTO;
 export type Pipeline = PipelineDTO;

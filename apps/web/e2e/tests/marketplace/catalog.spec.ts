@@ -38,6 +38,11 @@ test("previews and configures a pipeline before installing it on the account", a
   await dialog.getByRole("button", { name: /^Instalar/ }).click();
   const group = dialog.getByTestId("marketplace-pipeline-group");
   await expect(group).toBeVisible();
+  await group.click();
+  const groupName = `Equipe E2E ${Date.now()}`;
+  await page.getByRole("textbox", { name: "Buscar grupo" }).fill(groupName);
+  await page.getByRole("button", { name: `Criar “${groupName}”` }).click();
+  await expect(group).toContainText(groupName);
   const name = dialog.getByRole("textbox", { name: "Nome da pipeline" });
   const chosenName = `Vendas E2E ${Date.now()}`;
   await name.fill(chosenName);
@@ -45,6 +50,7 @@ test("previews and configures a pipeline before installing it on the account", a
   await expect(dialog.getByText(chosenName, { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Voltar aos ajustes" }).click();
   await expect(name).toHaveValue(/^Vendas E2E/);
+  await expect(group).toContainText(groupName);
   await dialog.getByRole("button", { name: "Aplicar" }).click();
   await expect(
     dialog.getByRole("button", { name: "Abrir pipeline" }),

@@ -180,7 +180,8 @@ test.describe("Sandbox Send — connected device", () => {
         },
       });
     });
-    await sandbox.typeSelect.selectOption("image");
+    await sandbox.typeSelect.click();
+    await page.getByRole("option", { name: /^imagem$|^image$/i }).click();
     await sandbox.fillPhone(PHONE);
     await sandbox.chooseImage(image);
     await sandbox.captionInput.fill("A test caption");
@@ -209,7 +210,7 @@ test.describe("Sandbox Send — connected device", () => {
       }),
     );
     await sandbox.groupMode.click();
-    await sandbox.selectGroup(groupJid);
+    await sandbox.selectGroup("QA Group");
     await sandbox.fillText("Hello group");
     await sandbox.send();
 

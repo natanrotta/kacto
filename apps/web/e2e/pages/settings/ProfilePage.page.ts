@@ -33,7 +33,9 @@ export class ProfilePage {
       .click();
     await this.page
       .getByRole("combobox", { name: /idioma|language/i })
-      .selectOption(code);
+      .click();
+    const names = { "pt-BR": /^Português/, en: /^English/, es: /^Español/ };
+    await this.page.getByRole("option", { name: names[code] }).click();
   }
 
   async fillFullName(value: string) {

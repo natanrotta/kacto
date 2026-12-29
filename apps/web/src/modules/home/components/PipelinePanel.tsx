@@ -55,7 +55,6 @@ export function PipelinePanel(props: {
           <>
             {origins.size > 1 && (
               <InlineSelect
-                variant="menu"
                 ariaLabel={t("origin")}
                 value={origin}
                 onChange={(pipelineId) =>

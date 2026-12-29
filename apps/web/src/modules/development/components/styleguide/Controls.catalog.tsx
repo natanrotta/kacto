@@ -29,7 +29,6 @@ function ControlSection() {
           onSearchChange={() => {}}
           trailing={
             <InlineSelect
-              variant="menu"
               ariaLabel="Dispositivo"
               value={device}
               onChange={setDevice}
@@ -137,7 +136,6 @@ function LanguageExample() {
 const Format = editable(
   InlineSelect,
   {
-    variant: ["native", "menu"],
     value: ["text", "image"],
     options: { items: { label: "text" } },
   },
@@ -149,7 +147,6 @@ function FormatExample() {
   return (
     <Format
       ariaLabel="Formato"
-      variant="menu"
       value={value}
       onChange={setValue}
       options={[

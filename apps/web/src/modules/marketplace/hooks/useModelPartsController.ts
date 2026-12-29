@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 import type {
@@ -20,6 +20,7 @@ export interface ModelPartsProps {
   isApplied: boolean;
   isPending: boolean;
   choices: ModelChoices;
+  groupField: ReactNode;
   nameRef: RefObject<HTMLInputElement | null>;
   hasTakenName: boolean;
   onNameChange: (name: string) => void;
@@ -60,8 +61,6 @@ export function useModelPartsController({
   const agents = parts
     .filter((part) => part.type === "agent")
     .filter((part) => part.isNew);
-  const hasGroup =
-    !isApplied && own?.type !== "pipeline" && choices.hasPipeline;
   const nameField = { nameRef, name: choices.name, onNameChange };
   return {
     model,
@@ -82,7 +81,6 @@ export function useModelPartsController({
     inside,
     sensitive,
     agents,
-    hasGroup,
     nameField,
   };
 }

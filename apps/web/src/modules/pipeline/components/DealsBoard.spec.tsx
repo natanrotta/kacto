@@ -1,3 +1,4 @@
+import { chooseOption, openSelect } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -411,9 +412,9 @@ describe("DealsBoard", () => {
     const save = within(dialog).getByRole("button", { name: "Salvar" });
     expect(save).toBeDisabled();
 
-    await userEvent.selectOptions(
+    await chooseOption(
       within(dialog).getByRole("combobox", { name: "Status" }),
-      "WON",
+      "Ganho",
     );
     expect(
       within(dialog).getByRole("combobox", { name: "Etapa" }),
@@ -499,10 +500,10 @@ describe("DealsBoard", () => {
       const dialog = await openModal();
       const stage = within(dialog).getByRole("combobox", { name: "Etapa" });
       expect(stage).toBeEnabled();
-      await userEvent.selectOptions(stage, "s1");
+      await chooseOption(stage, "Proposta");
       expect(
         within(dialog).getByRole("combobox", { name: "Status" }),
-      ).toHaveValue("OPEN");
+      ).toHaveTextContent("Em aberto");
 
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Salvar" }),
@@ -518,9 +519,9 @@ describe("DealsBoard", () => {
     it("opens it again where it came from when only the status changes", async () => {
       render();
       const dialog = await openModal();
-      await userEvent.selectOptions(
+      await chooseOption(
         within(dialog).getByRole("combobox", { name: "Status" }),
-        "OPEN",
+        "Em aberto",
       );
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Salvar" }),
@@ -586,10 +587,11 @@ describe("DealsBoard", () => {
     render();
     const dialog = await openModal();
     const select = within(dialog).getByRole("combobox", { name: "Etapa" });
+    const list = await openSelect(select);
     expect(
-      within(select).queryByRole("option", { name: "Concluído" }),
+      list.queryByRole("option", { name: "Concluído" }),
     ).not.toBeInTheDocument();
-    await userEvent.selectOptions(select, "s1");
+    await userEvent.click(list.getByRole("option", { name: "Proposta" }));
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Salvar" }),
     );
