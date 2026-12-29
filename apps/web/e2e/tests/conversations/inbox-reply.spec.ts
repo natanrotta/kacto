@@ -274,7 +274,28 @@ test.describe("Inbox Reply", () => {
 
     const message = (number: number) =>
       inboxPage.messageWith(new RegExp(`Mensagem número ${number}\\b`));
+    // Virtuoso can retry a scroll for 150 ms after measuring a row. A visible
+    // message alone doesn't mean the previous scroll has finished.
+    const waitForSettledThread = async () => {
+      let previous: string | undefined;
+      await expect
+        .poll(
+          async () => {
+            const position = await inboxPage.thread.evaluate((el) =>
+              el.getAttribute("aria-busy") === "true"
+                ? null
+                : `${el.scrollTop}:${el.scrollHeight}`,
+            );
+            const settled = position !== null && position === previous;
+            previous = position ?? undefined;
+            return settled;
+          },
+          { intervals: [200] },
+        )
+        .toBe(true);
+    };
     await expect(message(50)).toBeInViewport();
+    await waitForSettledThread();
     expect([...offsets]).toEqual([0]);
     for (const [oldest, offset] of [
       [31, 20],
@@ -292,6 +313,7 @@ test.describe("Inbox Reply", () => {
       await expect
         .poll(() => inboxPage.thread.evaluate((el) => el.scrollHeight))
         .toBeGreaterThan(height);
+      await waitForSettledThread();
       // What was on screen stays there. A scroll stuck at the top would show
       // the new page, and load every other one in a row.
       await expect(message(oldest)).toBeInViewport();
