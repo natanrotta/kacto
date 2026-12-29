@@ -4,7 +4,7 @@ import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useMemo } from "react";
 import { Box, Button, Icon } from "@chakra-ui/react";
 
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH, DEVICE_TYPES } from "@pingo/shared-types";
 import {
   FiCircleDot,
   FiGrid,
@@ -131,19 +131,10 @@ export function DevicesListPage() {
         </Button>
       </SettingsHeader>
       <Panel>
-        {failedEmpty ? (
-          <Box p="4">
-            <RetryNotice
-              title={t("list.error.title")}
-              description={t("list.error.description")}
-              retryLabel={tc("actions.retry")}
-              disabled={retryBlocked || listQuery.isFetching}
-              onRetry={() => void refetch()}
-            />
-          </Box>
-        ) : !isLoading &&
-          devices.length === 0 &&
-          !Object.keys(filters).length ? (
+        {!isLoading &&
+        !isError &&
+        devices.length === 0 &&
+        !Object.keys(filters).length ? (
           <EmptyState
             icon={FiSmartphone}
             title={t("list.empty.title")}
@@ -152,6 +143,7 @@ export function DevicesListPage() {
         ) : (
           <>
             <PanelToolbar
+              maxLength={PICKER_SEARCH_MAX_LENGTH}
               searchValue={search}
               onSearchChange={setSearch}
               searchPlaceholder={t("list.searchPlaceholder")}
@@ -196,7 +188,17 @@ export function DevicesListPage() {
                 </Button>
               )}
             </PanelToolbar>
-            {isLoading ? (
+            {failedEmpty ? (
+              <Box p="4">
+                <RetryNotice
+                  title={t("list.error.title")}
+                  description={t("list.error.description")}
+                  retryLabel={tc("actions.retry")}
+                  disabled={retryBlocked || listQuery.isFetching}
+                  onRetry={() => void refetch()}
+                />
+              </Box>
+            ) : isLoading ? (
               <TableSkeleton rows={5} columns={4} />
             ) : (
               <DevicesTable

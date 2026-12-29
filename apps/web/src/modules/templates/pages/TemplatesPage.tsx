@@ -4,7 +4,10 @@ import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useMemo } from "react";
 import { Box, Button, Flex, Icon, Text } from "@chakra-ui/react";
 
-import { ACCOUNT_TEMPLATES_LIMIT } from "@pingo/shared-types";
+import {
+  PICKER_SEARCH_MAX_LENGTH,
+  ACCOUNT_TEMPLATES_LIMIT,
+} from "@pingo/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   FiCircleDot,
@@ -241,6 +244,7 @@ export function TemplatesPage() {
     return (
       <>
         <PanelToolbar
+          maxLength={PICKER_SEARCH_MAX_LENGTH}
           searchValue={search}
           onSearchChange={setSearch}
           searchPlaceholder={t("searchPlaceholder")}

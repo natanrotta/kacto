@@ -1,3 +1,4 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
 import { SearchEmptyState } from "@/design-system/feedback/EmptyState";
 import { GroupTile } from "./GroupTile";
 import { memo, useMemo, useRef, useState } from "react";
@@ -202,6 +203,7 @@ export const OriginSwitcher = memo(function OriginSwitcher({
           </Flex>
           <FilterBar
             size="sm"
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
             searchValue={search}
             onSearchChange={(value) => {
               setSearch(value);

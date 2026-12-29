@@ -171,7 +171,15 @@ A atualização requer a extensão `vector`. No ensaio isolado, os 63 scripts ad
 
 `EVENTS_PG_MAJOR=15 bash scripts/test-event-load.sh --rollout` monta o HTTP de `c15ef417` com seu próprio Prisma e a versão de trabalho no mesmo banco descartável migrado. Distribuição de leituras do atendimento e do quadro em 0%, 10%, 50%, 100% e volta a 0% na versão nova. Em duas execuções houve 200 leituras por rodada, com mesmos IDs e ordem. Na segunda, p95 em ms de 32, 34, 28, 25 e 28. Cada fase troca uma escrita de perfil entre versões. O catálogo de 101 funis foi igual nas duas APIs e nas seis páginas negociadas. O limite local de regressão usa o maior entre 100 ms e o dobro do primeiro p95. O ensaio cobre troca do processo HTTP mantendo as migrações. Filas em produção, clientes externos e restauração de dados ficam fora do ensaio.
 
-### Última execução completa da API
+### Integração com develop
+
+A primeira revisão da PR passou nas verificações de tipos, arquitetura e lint. A CI executou 6.957 testes da API sem serviços, 1.004 com PostgreSQL e três de carga com Redis, além de 2.460 do painel. O teste de contadores entre réplicas exigia Redis e ficava fora dessa rodada. Agora a CI o inclui com os outros três. Os quatro passaram juntos em uma instância local isolada.
+
+A revisão seguinte alinhou a busca de opções ao limite compartilhado de 200 caracteres e preservou os filtros após falha. A lista paginada oculta exclusões em andamento, remove somente as confirmadas e reflete alterações de perfil. Os testes cobrem duas exclusões simultâneas com uma falha. As rodadas locais focadas tiveram 102 aprovações no painel e 136 na API.
+
+No Chromium passaram 27 de 28 cenários locais de atendimento, dispositivos e modelos antes do ajuste de rolagem. A altura do separador de data afetava a posição ao inserir mensagens anteriores. Após a correção, três repetições seguidas preservaram a mensagem visível nas transições de 20 em 20, sem tentativas automáticas. O cenário com mil conversas e mensagens também passou nas duas execuções dedicadas.
+
+### Regressão da API antes da integração com develop
 
 | Parte na ordem de execução | Arquivos | Testes aprovados | Falhas |
 | --- | ---: | ---: | ---: |

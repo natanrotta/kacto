@@ -1,3 +1,4 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 
@@ -69,6 +70,14 @@ export function TemplatesPanel() {
         </Button>
       </SettingsHeader>
       <Panel>
+        {(search || templates.length > 0 || term) && (
+          <PanelToolbar
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t("record.search")}
+          />
+        )}
         {active.isError || archived.isError ? (
           <Box p="5">
             <RetryNotice
@@ -94,11 +103,6 @@ export function TemplatesPanel() {
           />
         ) : (
           <>
-            <PanelToolbar
-              searchValue={search}
-              onSearchChange={setSearch}
-              searchPlaceholder={t("record.search")}
-            />
             {!visible.length ? (
               <SearchEmptyState
                 title={t("panel.noResults")}

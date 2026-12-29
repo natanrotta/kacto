@@ -1,6 +1,10 @@
-import { PAGE_SIZE, MAX_NUMBERED_PAGE_SIZE } from "@pingo/shared-types";
 import { z } from "zod";
-import { PICKER_PAGE_SIZE } from "@pingo/shared-types";
+import {
+  PAGE_SIZE,
+  MAX_NUMBERED_PAGE_SIZE,
+  PICKER_SEARCH_MAX_LENGTH,
+  PICKER_PAGE_SIZE,
+} from "@pingo/shared-types";
 
 /**
  * Request schemas every module shares. No custom messages on purpose: a
@@ -24,7 +28,7 @@ export const PickerPageQuerySchema = z
     search: z
       .string()
       .trim()
-      .max(200)
+      .max(PICKER_SEARCH_MAX_LENGTH)
       .transform((term) => term || undefined)
       .optional(),
     cursor: z.string().min(1).max(1000).optional(),

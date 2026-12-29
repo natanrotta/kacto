@@ -456,6 +456,19 @@ describe("DevicesListPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the search editable after a failure and caps the input at the API limit", async () => {
+    render();
+    await table();
+    const input = screen.getByRole("textbox", { name: "Buscar dispositivo" });
+    expect(input).toHaveAttribute("maxlength", "200");
+    devices.list.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(input, { target: { value: "recep" } });
+    await screen.findByRole("button", { name: "Tentar novamente" });
+    expect(input).toBeInTheDocument();
+    await userEvent.clear(input);
+    await waitFor(() => expect(rowNames()).toContain("Vendas"));
+  });
+
   it("says when the list could not load, and retries", async () => {
     devices.list.mockRejectedValueOnce(new Error("offline"));
     render();

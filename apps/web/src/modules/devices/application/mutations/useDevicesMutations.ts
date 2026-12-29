@@ -1,3 +1,4 @@
+import { storeDevice, updateDevicePages } from "../cache/deviceLists";
 import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
@@ -32,10 +33,7 @@ export function useRefreshDeviceProfileMutation(
       await queryClient.cancelQueries({
         queryKey: queryKeys.devices.detail(id),
       });
-      queryClient.setQueryData(queryKeys.devices.detail(id), device);
-      queryClient.setQueryData<Device[]>(queryKeys.devices.list(), (list) =>
-        list?.map((item) => (item.id === device.id ? device : item)),
-      );
+      storeDevice(queryClient, device);
     },
     onError: (error) => handleError(error),
   });
@@ -49,10 +47,7 @@ export function useUploadDeviceAvatarMutation(id: string) {
   return useMutation({
     mutationFn: (file: File) => repositories.devices.uploadAvatar(id, file),
     onSuccess: (device) => {
-      queryClient.setQueryData(queryKeys.devices.detail(id), device);
-      queryClient.setQueryData<Device[]>(queryKeys.devices.list(), (list) =>
-        list?.map((item) => (item.id === device.id ? device : item)),
-      );
+      storeDevice(queryClient, device);
     },
     onError: (error) => handleError(error),
   });
@@ -129,6 +124,7 @@ export function useDeleteDeviceMutation() {
       handleError(error);
     },
     onSuccess: (_result, { id }) => {
+      updateDevicePages(queryClient, id);
       // Inactive only: an observer still mounted (the detail page navigating
       // away) would refetch a removed query and hit a 404.
       for (const queryKey of [
@@ -259,10 +255,7 @@ export function useRenameDeviceMutation(id: string) {
       await queryClient.cancelQueries({
         queryKey: queryKeys.devices.detail(id),
       });
-      queryClient.setQueryData(queryKeys.devices.detail(id), device);
-      queryClient.setQueryData<Device[]>(queryKeys.devices.list(), (list) =>
-        list?.map((item) => (item.id === device.id ? device : item)),
-      );
+      storeDevice(queryClient, device);
       queryClient.invalidateQueries({ queryKey: queryKeys.devices.list() });
     },
     onError: (error) => {

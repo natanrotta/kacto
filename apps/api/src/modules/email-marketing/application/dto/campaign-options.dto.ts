@@ -1,4 +1,7 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import {
+  INFINITE_PAGE_SIZE,
+  PICKER_SEARCH_MAX_LENGTH,
+} from "@pingo/shared-types";
 import { z } from "zod";
 
 const position = z
@@ -6,7 +9,7 @@ const position = z
   .strict();
 export const campaignOptionsQuery = z
   .object({
-    search: z.string().trim().max(200).optional(),
+    search: z.string().trim().max(PICKER_SEARCH_MAX_LENGTH).optional(),
     cursor: position.optional(),
     ids: z
       .array(z.string().regex(/^[\w-]{1,64}$/))

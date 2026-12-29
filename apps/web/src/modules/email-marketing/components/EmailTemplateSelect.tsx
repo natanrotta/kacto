@@ -1,3 +1,4 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
 import { memo } from "react";
@@ -104,6 +105,7 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
         <Box p="2" borderBottomWidth="1px" borderColor="border.subtle">
           <FilterBar
             size="sm"
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
             searchValue={search}
             onSearchChange={setSearch}
             searchPlaceholder={t("newCampaign.templateSearch")}

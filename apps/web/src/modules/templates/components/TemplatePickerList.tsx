@@ -1,3 +1,4 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
 import { memo } from "react";
 import { Button, chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -36,19 +37,13 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
   } = useTemplatePickerListController(props);
 
   if (isLoading && !search) return <SectionCardSkeleton lines={4} />;
-  if (isError && !data) {
-    return (
-      <EmptyState
-        icon={FiFileText}
-        title={t("error.title")}
-        description={t("error.description")}
-        actionLabel={tc("actions.retry")}
-        onAction={() => void refetch()}
-        size="sm"
-      />
-    );
-  }
-  if (sendable.length === 0 && !hasNextPage && !search && !debouncedSearch) {
+  if (
+    !isError &&
+    sendable.length === 0 &&
+    !hasNextPage &&
+    !search &&
+    !debouncedSearch
+  ) {
     return (
       <EmptyState
         icon={FiFileText}
@@ -64,11 +59,21 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
   return (
     <Stack gap={3}>
       <FilterBar
+        maxLength={PICKER_SEARCH_MAX_LENGTH}
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder={t("searchPlaceholder")}
       />
-      {isLoading ? (
+      {isError && !data ? (
+        <EmptyState
+          icon={FiFileText}
+          title={t("error.title")}
+          description={t("error.description")}
+          actionLabel={tc("actions.retry")}
+          onAction={() => void refetch()}
+          size="sm"
+        />
+      ) : isLoading ? (
         <SectionCardSkeleton lines={3} />
       ) : found.length === 0 && hasNextPage ? null : found.length === 0 ? (
         <EmptyState

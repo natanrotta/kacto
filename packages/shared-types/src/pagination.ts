@@ -1,5 +1,6 @@
 /** Client request size, independent from maximums, cache retention and write batches. */
 export const PAGE_SIZE = 20;
+export const PICKER_SEARCH_MAX_LENGTH = 200;
 export const INFINITE_PAGE_SIZE = PAGE_SIZE;
 
 export interface CursorCollection<Item, Cursor = string> {

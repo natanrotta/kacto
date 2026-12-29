@@ -97,6 +97,7 @@ export function MessageTimeline(props: MessageTimelineProps) {
     unseen,
     handleAtBottom,
     goToEnd,
+    scrollerRef,
     handleStartReached,
   } = useMessageTimelineController(props);
 
@@ -114,6 +115,7 @@ export function MessageTimeline(props: MessageTimelineProps) {
         }}
       >
         <Virtuoso<TimelineEntry, EdgeContext>
+          scrollerRef={scrollerRef}
           ref={virtuoso}
           style={{ height: "100%" }}
           data={entries}

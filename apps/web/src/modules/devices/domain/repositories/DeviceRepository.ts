@@ -25,7 +25,7 @@ import type {
 
 /**
  * Purpose-built contract rather than a generic CRUD one: the device domain is
- * non-CRUD (no pagination, `create` returns a one-time secret, `update` is
+ * non-CRUD (`create` returns a one-time secret, `update` is
  * replaced by the webhook-only `updateWebhooks`, plus the pairing-specific
  * `connect`/`getQr`).
  */

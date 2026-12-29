@@ -161,7 +161,7 @@ jobs:
       - name: Redis load and recovery
         env:
           API_TEST_REDIS_PORT: "6379"
-        run: yarn workspace @pingo/api vitest run redis-load.spec.ts
+        run: yarn workspace @pingo/api vitest run redis-load.spec.ts counter-replicas.spec.ts
 
       # -p 1: the packages share this database and its one connector lock.
       - name: Tests

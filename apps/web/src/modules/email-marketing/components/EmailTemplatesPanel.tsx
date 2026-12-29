@@ -1,3 +1,4 @@
+import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { useMemo } from "react";
 import { Box, Flex, Icon, Text } from "@chakra-ui/react";
@@ -135,18 +136,6 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
     [t],
   );
 
-  if (isError && !templates) {
-    return (
-      <EmptyState
-        icon={FiMail}
-        title={t("templates.loadError")}
-        description={t("templates.loadErrorDescription")}
-        actionLabel={t("campaigns.retry")}
-        actionDisabled={retryBlocked || listQuery.isFetching}
-        onAction={() => void refetch()}
-      />
-    );
-  }
   if (!search && !isPending && templates?.length === 0) {
     return (
       <EmptyState
@@ -173,6 +162,7 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
         <Box w={{ base: "full", md: "260px" }}>
           <FilterBar
             size="sm"
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
             searchValue={search}
             onSearchChange={setSearch}
             searchPlaceholder={t("templates.search")}
@@ -184,7 +174,16 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
       flexBasis="0px"
       minH="360px"
     >
-      {isPending ? (
+      {isError && !templates ? (
+        <EmptyState
+          icon={FiMail}
+          title={t("templates.loadError")}
+          description={t("templates.loadErrorDescription")}
+          actionLabel={t("campaigns.retry")}
+          actionDisabled={retryBlocked || listQuery.isFetching}
+          onAction={() => void refetch()}
+        />
+      ) : isPending ? (
         <TableSkeleton rows={4} columns={4} hasAvatar={false} />
       ) : (
         <DataTable

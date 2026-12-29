@@ -1,3 +1,4 @@
+import { devicePagesKey } from "../cache/deviceLists";
 import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mocked } from "vitest";
@@ -28,6 +29,7 @@ import {
   useDeviceGroupsQuery,
   useDeviceQr,
   useDevicesListQuery,
+  useDevicePages,
   usePrefetchDevice,
   useRefreshDevice,
 } from "./useDevices";
@@ -455,6 +457,64 @@ describe("useRefreshDevice", () => {
 });
 
 describe("useDeleteDevice", () => {
+  it("restores only the failed deletion in paginated lists", async () => {
+    const first = deferred<void>();
+    const second = deferred<void>();
+    devicesRepository.list.mockResolvedValue([deviceA, deviceB, deviceC]);
+    devicesRepository.delete.mockImplementation(({ id }) =>
+      id === deviceA.id ? first.promise : second.promise,
+    );
+    const { result } = renderHook(
+      () => ({
+        list: useDevicePages({ search: "test" }),
+        removeA: useDeleteDeviceMutation(),
+        removeB: useDeleteDeviceMutation(),
+      }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    await waitFor(() =>
+      expect(result.current.list.data).toEqual([deviceA, deviceB, deviceC]),
+    );
+    act(() => {
+      result.current.removeA.mutate(deviceA);
+      result.current.removeB.mutate(deviceB);
+    });
+    await waitFor(() => expect(result.current.list.data).toEqual([deviceC]));
+    await act(async () => {
+      first.resolve();
+    });
+    await waitFor(() => expect(result.current.removeA.isSuccess).toBe(true));
+    expect(result.current.list.data).toEqual([deviceC]);
+    devicesRepository.list.mockResolvedValue([deviceB, deviceC]);
+    await act(async () => {
+      second.reject(new Error("failed"));
+    });
+    await waitFor(() =>
+      expect(result.current.list.data).toEqual([deviceB, deviceC]),
+    );
+  });
+
+  it("hides an in-flight deletion in paged results and restores it on failure", async () => {
+    const pending = deferred<void>();
+    devicesRepository.delete.mockReturnValue(pending.promise);
+    devicesRepository.list.mockResolvedValue([deviceA, deviceB]);
+    const { result } = renderHook(
+      () => ({ list: useDevicePages({}), remove: useDeleteDeviceMutation() }),
+      { wrapper: createWrapper(queryClient) },
+    );
+    await waitFor(() =>
+      expect(result.current.list.data).toEqual([deviceA, deviceB]),
+    );
+    act(() => result.current.remove.mutate(deviceA));
+    await waitFor(() => expect(result.current.list.data).toEqual([deviceB]));
+    await act(async () => {
+      pending.reject(new Error("failed"));
+    });
+    await waitFor(() =>
+      expect(result.current.list.data).toEqual([deviceA, deviceB]),
+    );
+  });
+
   it("removes the device from the list before the repository call resolves", async () => {
     queryClient.setQueryData(queryKeys.devices.list(), [
       deviceA,
@@ -1347,6 +1407,14 @@ describe("useRefreshDeviceProfile", () => {
   it("asks for the refresh and stores the device that is refreshing", async () => {
     queryClient.setQueryData(queryKeys.devices.list(), [deviceA, deviceB]);
     queryClient.setQueryData(queryKeys.devices.detail("a"), deviceA);
+    const key = [...devicePagesKey, { channel: "WHATSAPP" }];
+    const pageParams = [null, "next"];
+    const meta = { mode: "cursor", limit: 20, nextCursor: null };
+    const first = { items: [deviceB], meta: { ...meta, nextCursor: "next" } };
+    queryClient.setQueryData(key, {
+      pages: [first, { items: [deviceA], meta }],
+      pageParams,
+    });
     const refreshing = makeDevice("a", {
       profile: { ...deviceA.profile, refreshing: true },
     });
@@ -1357,6 +1425,10 @@ describe("useRefreshDeviceProfile", () => {
     });
     await act(() => result.current.mutateAsync());
 
+    expect(queryClient.getQueryData(key)).toEqual({
+      pages: [first, { items: [refreshing], meta }],
+      pageParams,
+    });
     expect(devicesRepository.refreshProfile).toHaveBeenCalledWith("a", false);
     expect(queryClient.getQueryData(queryKeys.devices.detail("a"))).toEqual(
       refreshing,
