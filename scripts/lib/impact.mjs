@@ -61,9 +61,9 @@ export function classify(files) {
   return { risk: "médio", reason: "módulos conhecidos" };
 }
 
-// Resolve only the aliases declared by the Web and API workspaces.
+// Resolve only the aliases declared by the Web, site and API workspaces.
 function resolveSource(sources, file, specifier) {
-  const root = file.startsWith("apps/api/") ? "apps/api/src" : "apps/web/src";
+  const root = file.split("/").slice(0, 2).join("/") + "/src";
   const name = specifier.replace(/\.js$/, "");
   const path = name.startsWith(".")
     ? join(dirname(file), name)
@@ -161,9 +161,11 @@ export function closure(files, graph) {
 export function plan(input = changes()) {
   const { files } = input;
   let { risk, reason } = classify(files);
-  const apps = ["api", "web"].filter((app) => files.some((f) => f.startsWith("apps/" + app + "/")));
+  const apps = ["api", "web", "site"].filter((app) =>
+    files.some((f) => f.startsWith("apps/" + app + "/"))
+  );
   const modules = new Set(files.map(moduleOf).filter(Boolean));
-  const specs = { api: [], web: [] };
+  const specs = { api: [], web: [], site: [] };
   const e2e = new Set(
     files
       .filter((f) => /^apps\/web\/e2e\/tests\/.+\.spec\.ts$/.test(f))
@@ -193,7 +195,7 @@ export function plan(input = changes()) {
       const module = moduleOf(path);
       if (module) modules.add(module);
       if (/\.(spec|test)\.tsx?$/.test(path) && sources.has(path))
-        specs[path.split("/")[1]].push(path.slice(9));
+        specs[path.split("/")[1]].push(path.split("/").slice(2).join("/"));
       if (sensitive.test(path) || (module && !journeys[module]))
         widen("consumidor sensível ou desconhecido");
       if (sources.has(path) && /import\(\s*[^"'\s]/.test(sources.get(path)))
@@ -208,7 +210,7 @@ export function plan(input = changes()) {
               modules.has(moduleOf(f)) &&
               /\.(spec|test)\.tsx?$/.test(f)
           )
-          .map((f) => f.slice(9));
+          .map((f) => f.slice(("apps/" + app + "/").length));
         if (!specs[app].length) widen("sem specs relacionadas");
       }
   }

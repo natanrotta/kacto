@@ -6,9 +6,11 @@ const db = /\.db\.spec\.ts$/;
 export function vitestSummary(
   profile,
   report,
-  files = globSync(profile === "web" ? "src/**/*.spec.{ts,tsx}" : "src/**/*.{test,spec}.ts", {
-    cwd: profile === "web" ? "apps/web" : "apps/api",
-  })
+  files = profile === "site"
+    ? globSync("src/**/*.{spec,test}.{ts,tsx}", { cwd: "apps/site" })
+    : profile === "web"
+      ? globSync("src/**/*.spec.{ts,tsx}", { cwd: "apps/web" })
+      : globSync("src/**/*.{test,spec}.ts", { cwd: "apps/api" })
 ) {
   const expected = new Set(
     files.filter((file) =>

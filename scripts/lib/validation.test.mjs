@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { terminateGroup, watchHealth } from "./processes.mts";
 import { classify, closure, reverseGraph } from "./impact.mjs";
@@ -144,7 +144,7 @@ test("eligibility precedes installation, preparation cannot publish or skip any 
   assert.ok(!prepare.some((step) => /criar tag|Boot smoke/.test(step.title)));
   assert.deepEqual(
     prepare.filter((s) => s.block).map((s) => s.block),
-    ["unit-api", "unit-web", "integration", "chromium"]
+    ["unit-api", "unit-web", "unit-site", "integration", "chromium"]
   );
 });
 
@@ -392,4 +392,19 @@ test("a denied final signal preserves the primary failure and the cleanup path",
     [-1234, "SIGKILL"],
   ]);
   assert.match(warnings[0], /EPERM/);
+});
+
+test("every workspace with a test script has a required unit block", () => {
+  const { workspaces } = JSON.parse(readFileSync("package.json", "utf8"));
+  const required = workspaces.packages
+    .flatMap((pattern) => globSync(pattern + "/package.json"))
+    .filter((path) => JSON.parse(readFileSync(path, "utf8")).scripts?.test)
+    .map((path) => "unit-" + path.split("/").at(-2))
+    .sort();
+  const blocks = buildSteps({ check: true, sha: "a".repeat(40), target: "v0.0" })
+    .map((step) => step.block)
+    .filter((id) => id?.startsWith("unit-"))
+    .sort();
+  assert.deepEqual(blocks, required);
+  assert.throws(() => vitestSummary("site", { suites: [], errors: 0 }), /Vitest incompleto/);
 });

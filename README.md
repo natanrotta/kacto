@@ -57,7 +57,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 | `yarn backend:up-d` | Same, **detached** (logs → `~/.kacto/dev/<checkout>/api.log`) |
 | `yarn connector:up` / `yarn connector:up-d` | Build and run the connector with the settings of `apps/api/.env` (detached: logs → `~/.kacto/dev/<checkout>/connector.log`). Run it again after a Go change |
 | `yarn connector:down` | Stop the connector, letting it close its sessions |
-| `yarn backend:down` | Stop the API + connector + web dev servers and the Docker services |
+| `yarn backend:down` | Stop this checkout's detached API and connector and its local Docker services |
 | `yarn web:up` | Web dev server on `:4000` |
 | `yarn site:up` | Marketing site on `:4001`. Proxies `/api` to the local API on `:4444` |
 | `yarn services:up` / `yarn services:down` | Postgres + Redis only (`docker-compose.local.yml`) |

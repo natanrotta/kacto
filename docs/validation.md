@@ -19,7 +19,7 @@ O plano parte do ancestral comum com `origin/develop`, incluindo commits, índic
 
 - **Baixo** cobre apenas Markdown de documentação em caminhos previstos. O PR verifica o diff e os hooks.
 - **Médio** exige módulos conhecidos. O grafo segue imports TypeScript, aliases e reexportações. O catálogo de operações liga handlers da API a clientes Web. O PR inclui jornadas por módulo, arquitetura Web e, quando há API, a integração e os contratos. Sem uma spec direta, a seleção cresce para o módulo ou workspace.
-- **Alto** inclui autenticação, isolamento entre contas, permissões, webhooks, filas, conector, schema, pacotes compartilhados, infraestrutura, dependências, política de validação, remoções e escopo incerto. O PR executa a regressão completa com build Web. Na edição, investigue primeiro a causa mais provável.
+- **Alto** inclui autenticação, isolamento entre contas, permissões, webhooks, filas, conector, schema, pacotes compartilhados, infraestrutura, dependências, política de validação, remoções e escopo incerto. O PR executa a regressão completa com builds separados para Web e site. Na edição, investigue primeiro a causa mais provável.
 
 O mapa em [impact.mjs](../scripts/lib/impact.mjs) é conservador e precisa de revisão ao criar módulos ou jornadas. Imports calculados, consumidores externos e efeitos de dados podem escapar à análise estática. Use `--full` diante de dúvidas. Por exemplo, `boardFilters.ts` alcança a página do pipeline. O índice também exporta uma consulta usada em webhooks. Alterar o índice inclui ambos os consumidores. Alterar apenas o filtro conserva a jornada do pipeline.
 
@@ -31,12 +31,13 @@ O merge temporário fixa a data pelos pais. Alterações de usuário Git, assina
 
 ### O que pode ser reaproveitado
 
-Há quatro blocos independentes. Cada um deve terminar por inteiro.
+Há cinco blocos independentes. Cada um deve terminar por inteiro.
 
-1. Vitest da API. As specs que dependem dos serviços descartáveis são conferidas no terceiro bloco.
+1. Vitest da API. As specs que dependem dos serviços descartáveis são conferidas no quarto bloco.
 2. Vitest Web.
-3. Migrations em Postgres, specs de banco, Redis e Go com detector de corridas. A ordem protege os dados compartilhados.
-4. Chromium integral com inventário por arquivo, incluindo setup. Sem comparações visuais da plataforma, não há recibo desse bloco.
+3. Vitest do site e da lista de espera.
+4. Migrations em Postgres, specs de banco, Redis e Go com detector de corridas. A ordem protege os dados compartilhados.
+5. Chromium integral com inventário por arquivo, incluindo setup. Sem comparações visuais da plataforma, não há recibo desse bloco.
 
 Os recibos locais em `~/.kacto/validation-v1` têm autenticação HMAC, escrita atômica e prazo de **12 horas desde a conclusão original**. Reutilizar não renova o prazo. O executor confere SHA, árvore, origem, base, fonte, versão, lockfiles, schema, ambiente permitido, sistema, ferramentas, binário Chromium e IDs das imagens de teste. O Git cobre os scripts, migrations, fixtures e baselines versionados. A geração confere novamente a identidade e os recibos usados antes de publicar. O manifesto protege o relatório junto dos artefatos.
 
