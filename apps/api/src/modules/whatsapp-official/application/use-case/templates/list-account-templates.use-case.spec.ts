@@ -27,11 +27,72 @@ function setup() {
     },
   ]);
   const templates = mockMessageTemplatesRepository();
-  const sut = new ListAccountTemplatesUseCase(accounts, templates);
-  return { accounts, templates, sut };
+  const jobs = {
+    oldestPending: vi.fn<() => Promise<Date | null>>().mockResolvedValue(null),
+  };
+  const sut = new ListAccountTemplatesUseCase(accounts, templates, jobs);
+  return { accounts, templates, sut, jobs };
 }
 
 describe("ListAccountTemplatesUseCase", () => {
+  it("reads a single ID outside the first page and refuses another account cursor", async () => {
+    const { sut, templates, accounts } = setup();
+    const first = makeTemplate({ id: "template-a" });
+    const second = makeTemplate({ id: "template-b" });
+    templates.listByAccount
+      .mockResolvedValueOnce([first, second])
+      .mockResolvedValueOnce([second]);
+    const page = await sut.page("a", null, { limit: 1 });
+    expect(page.items.map((t) => t.id)).toEqual(["template-a"]);
+    const cursor = page.meta.nextCursor!;
+    await expect(sut.page("b", null, { cursor })).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    expect(
+      (await sut.page("a", null, { cursor })).items.map((t) => t.id),
+    ).toEqual(["template-b"]);
+    accounts.listAccounts.mockResolvedValue([
+      {
+        officialAccountId: "official-account-1",
+        wabaId: "100",
+        deviceIds: ["device-1"],
+      },
+    ]);
+    templates.find.mockResolvedValue(second);
+    expect((await sut.find("a", "device-1", "template-b"))?.id).toBe(
+      "template-b",
+    );
+    expect(templates.find).toHaveBeenCalledWith(
+      "official-account-1",
+      "template-b",
+    );
+    expect(templates.listByAccount).toHaveBeenCalledTimes(2);
+  });
+  it("tracks pending work on the 101st WABA, then missing and failed imports", async () => {
+    const { accounts, templates, jobs, sut } = setup();
+    const rows = Array.from({ length: 101 }, (_, i) => ({
+      officialAccountId: String(i),
+      wabaId: String(i),
+      deviceIds: [],
+    }));
+    accounts.listAccounts.mockImplementation(async (_accountId, window) =>
+      window?.after ? rows.slice(100) : rows.slice(0, 100),
+    );
+    jobs.oldestPending.mockResolvedValueOnce(null).mockResolvedValueOnce(NOW);
+    expect((await sut.execute("a", null)).sync?.status).toBe("PENDING");
+    expect(jobs.oldestPending).toHaveBeenLastCalledWith(
+      "meta-template-import",
+      ["100"],
+    );
+    expect((await sut.execute("a", null)).sync).toBeNull();
+    templates.lastSyncs
+      .mockResolvedValueOnce(new Map())
+      .mockResolvedValueOnce(
+        new Map([["100", makeSync({ status: "FAILED" })]]),
+      );
+    expect((await sut.execute("a", null)).sync?.status).toBe("FAILED");
+  });
+
   it("lists the templates of every WABA of the account, with their sends", async () => {
     const { sut, accounts, templates } = setup();
     const first = makeTemplate({ id: "template-a" });
@@ -45,7 +106,10 @@ describe("ListAccountTemplatesUseCase", () => {
 
     const result = await sut.execute("account-1", null, NOW);
 
-    expect(accounts.listAccounts).toHaveBeenCalledWith("account-1");
+    expect(accounts.listAccounts).toHaveBeenCalledWith(
+      "account-1",
+      expect.objectContaining({ take: 100, deviceId: null }),
+    );
     expect(templates.listByAccount).toHaveBeenCalledWith(
       "account-1",
       null,
@@ -56,6 +120,7 @@ describe("ListAccountTemplatesUseCase", () => {
       "account-1",
       new Date("2026-03-01T12:00:00.000Z"),
       null,
+      ["template-a", "template-b"],
     );
     expect(result.templates).toEqual([
       {
@@ -77,6 +142,12 @@ describe("ListAccountTemplatesUseCase", () => {
 
   it("narrows to the WABA of one device, and counts only its sends", async () => {
     const { sut, templates } = setup();
+    templates.listByAccount.mockResolvedValue([
+      makeTemplate({
+        id: "template-b",
+        officialAccountId: "official-account-2",
+      }),
+    ]);
     await sut.execute("account-1", "device-3", NOW);
     expect(templates.listByAccount).toHaveBeenCalledWith(
       "account-1",
@@ -87,6 +158,7 @@ describe("ListAccountTemplatesUseCase", () => {
       "account-1",
       expect.any(Date),
       "device-3",
+      ["template-b"],
     );
     expect(templates.lastSyncs).toHaveBeenCalledWith(["official-account-2"]);
   });

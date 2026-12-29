@@ -29,8 +29,13 @@ describe("RequestDeviceProfileRefreshUseCase", () => {
         "a",
         device.id,
         expect.any(Date),
+        expect.any(Function),
       );
-      expect(queue.refresh).toHaveBeenCalledWith(device.id, undefined);
+      expect(queue.refresh).toHaveBeenCalledWith(
+        device.id,
+        undefined,
+        profiles.request.mock.calls[0]![2].getTime(),
+      );
     },
   );
 
@@ -41,26 +46,24 @@ describe("RequestDeviceProfileRefreshUseCase", () => {
     expect(queue.refresh).toHaveBeenCalledWith(
       device.id,
       profiles.request.mock.calls[0]![2].getTime(),
+      profiles.request.mock.calls[0]![2].getTime(),
     );
   });
 
   it("never touches another account's device", async () => {
     const { profiles, queue, sut } = setup();
-    profiles.request.mockResolvedValue(false);
+    profiles.request.mockResolvedValue(null);
     await expect(sut.execute("a", "foreign")).rejects.toMatchObject({
       code: ErrorCodes.DEVICE_NOT_FOUND,
     });
     expect(queue.refresh).not.toHaveBeenCalled();
   });
 
-  it("a refresh the queue cannot take ends at once (not refreshing forever) and is raised", async () => {
+  it("propagates an enqueue failure without clearing an earlier request", async () => {
     const { devices, profiles, queue, sut } = setup();
     const device = devices.seed({ accountId: "a" });
     queue.refresh.mockRejectedValue(new Error("queue down"));
     await expect(sut.execute("a", device.id)).rejects.toThrow("queue down");
-    expect(profiles.endInternal).toHaveBeenCalledWith(
-      device.id,
-      expect.any(Date),
-    );
+    expect(profiles.endInternal).not.toHaveBeenCalled();
   });
 });

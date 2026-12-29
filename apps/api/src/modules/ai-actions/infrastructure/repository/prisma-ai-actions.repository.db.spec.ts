@@ -53,6 +53,32 @@ describe.skipIf(noTestDatabase)("PrismaAiActionsRepository", () => {
     await prisma.account.delete({ where: { id: accountId } });
   });
 
+  it("records a handoff exactly once under competing closures", async () => {
+    const id = await old("HANDOFF_OPEN");
+    const chatId = randomUUID();
+    await prisma.ai_action.update({ where: { id }, data: { chat_id: chatId } });
+    expect(
+      await repo.findOpenHandoffs(accountId, { chatId }, { agentId, take: 1 }),
+    ).toEqual([{ id, code: "AB23" }]);
+    const close = () =>
+      repo.assumeHandoffs(accountId, { chatId }, [id], admins[0]!, "dashboard");
+    expect((await Promise.all([close(), close()])).sort()).toEqual([0, 1]);
+    expect(
+      await prisma.ai_action_event.count({
+        where: { action_id: id, type: "assumed" },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.account_event.count({
+        where: {
+          account_id: accountId,
+          chat_id: chatId,
+          type: "handoff.assumed",
+        },
+      }),
+    ).toBe(1);
+  });
+
   it("persists a single standalone intention before the effect even on two connections", async () => {
     const call = "direct:" + randomUUID();
     const start = () =>

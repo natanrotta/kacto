@@ -2,6 +2,10 @@ import type { z } from "zod";
 import type { SetAssigneeRequestDTO } from "@pingo/shared-types";
 import {
   chatJidField,
+  LegacyChatMessagesSchema,
+  LegacyInboxSearchSchema,
+  LegacyChatPreviewsSchema,
+  DashboardInboxPageSchema,
   ListChatMessagesDTOSchema,
   ListChatPreviewsDTOSchema,
   ListChatsDTOSchema,
@@ -42,7 +46,7 @@ describe("conversation DTOs", () => {
     const deviceId = "7d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e";
     expect(ListChatPreviewsDTOSchema.parse({})).toEqual({
       tab: "all",
-      limit: 50,
+      limit: 20,
     });
     expect(
       ListChatPreviewsDTOSchema.parse({
@@ -58,7 +62,7 @@ describe("conversation DTOs", () => {
       types: ["INSTAGRAM"],
       chatIds: [deviceId],
       cursor: "1_x",
-      limit: 50,
+      limit: 20,
     });
     for (const assignee of ["user", "agent", "both", "none"]) {
       expect(ListChatPreviewsDTOSchema.parse({ assignee }).assignee).toBe(
@@ -107,7 +111,7 @@ describe("conversation DTOs", () => {
       tab: "all",
       from: new Date("2026-12-03T03:00:00.000Z"),
       to: new Date("2026-12-04T02:59:59.999Z"),
-      limit: 50,
+      limit: 20,
     });
     // One end only is a range too.
     expect(
@@ -118,7 +122,7 @@ describe("conversation DTOs", () => {
   it("a search in the messages needs two letters", () => {
     expect(SearchInboxMessagesDTOSchema.parse({ query: " oi " })).toEqual({
       query: "oi",
-      limit: 50,
+      limit: 20,
     });
     expect(SearchInboxMessagesDTOSchema.safeParse({ query: "o" }).success).toBe(
       false,
@@ -129,7 +133,7 @@ describe("conversation DTOs", () => {
     const chatId = "7d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e";
     expect(ListChatMessagesDTOSchema.parse({ chatId })).toEqual({
       chatId,
-      limit: 50,
+      limit: 20,
     });
     for (const input of [
       {},
@@ -217,4 +221,21 @@ describe("conversation DTOs", () => {
       expect(SetChatAssigneeDTOSchema.safeParse(body).success).toBe(false);
     });
   });
+});
+
+it("keeps the previous defaults and cap for non-negotiated chat reads", () => {
+  for (const [legacy, current, body] of [
+    [
+      LegacyChatMessagesSchema,
+      ListChatMessagesDTOSchema,
+      { chatId: "7d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e" },
+    ],
+    [LegacyInboxSearchSchema, SearchInboxMessagesDTOSchema, { query: "oi" }],
+    [LegacyChatPreviewsSchema, DashboardInboxPageSchema, {}],
+  ] as const) {
+    expect(legacy.parse(body).limit).toBe(50);
+    expect(legacy.parse({ ...body, limit: 100 }).limit).toBe(100);
+    expect(current.parse(body).limit).toBe(20);
+    expect(current.safeParse({ ...body, limit: 21 }).success).toBe(false);
+  }
 });

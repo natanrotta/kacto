@@ -117,7 +117,7 @@ export class PipelineWebhookCustomFields {
       return planLines(lines, kind, payload, live, current ?? NOTHING, false);
     }
     // A new one starts with the templates that apply by themselves.
-    const all = await this.templates.list(accountId);
+    const all = await this.templates.forPreview(accountId, ids, kind);
     const byThemselves = all
       .filter((template) => {
         const { appliesToContacts, appliesToDeals } = template.toJSON();

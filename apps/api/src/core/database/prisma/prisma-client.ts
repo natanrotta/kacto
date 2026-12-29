@@ -9,7 +9,8 @@ const prismaClientSingleton = () => {
   });
   return new PrismaClient({
     adapter,
-    log: env.NODE_ENV === "local" ? ["error", "warn"] : ["error"],
+    // Prisma diagnostics can contain bind values and customer data.
+    log: [],
   });
 };
 

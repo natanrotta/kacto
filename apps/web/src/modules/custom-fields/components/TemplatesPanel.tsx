@@ -41,7 +41,10 @@ import { useTemplatesPanelController } from "@/modules/custom-fields/hooks/useTe
 export function TemplatesPanel() {
   const {
     t,
-    query,
+    active,
+    archived,
+    term,
+    next,
     deleting,
     setDeleting,
     open,
@@ -66,22 +69,24 @@ export function TemplatesPanel() {
         </Button>
       </SettingsHeader>
       <Panel>
-        {query.isError ? (
+        {active.isError || archived.isError ? (
           <Box p="5">
             <RetryNotice
               title={t("loadError.title")}
               description={t("loadError.description")}
               retryLabel={t("loadError.retry")}
-              onRetry={() => void query.refetch()}
+              onRetry={() =>
+                void Promise.all([active.refetch(), archived.refetch()])
+              }
             />
           </Box>
-        ) : query.isPending ? (
+        ) : active.isPending || archived.isPending ? (
           <Stack gap="3" p="5" aria-hidden data-cy="custom-templates-skeleton">
             <Skeleton h="12" />
             <Skeleton h="12" />
             <Skeleton h="12" />
           </Stack>
-        ) : templates.length === 0 ? (
+        ) : templates.length === 0 && !search && !term ? (
           <EmptyState
             icon={FiLayoutTemplate}
             title={t("panel.empty.title")}
@@ -232,6 +237,16 @@ export function TemplatesPanel() {
                 </Flex>
               ))}
             </Box>
+            {next.hasNextPage ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={next.isFetching || next.isPlaceholderData}
+                onClick={() => void next.fetchNextPage()}
+              >
+                {t("common:searchSelect.loadMore")}
+              </Button>
+            ) : null}
           </>
         )}
       </Panel>

@@ -664,3 +664,15 @@ export function estimateSendDays(
   const ahead = others.reduce((sum, left) => sum + Math.min(left, own), 0);
   return Math.ceil((own + ahead) / dailyLimit);
 }
+
+/** The editor reads a body separately by ID. */
+export type EmailTemplateSummaryDTO = Pick<
+  EmailTemplateDTO,
+  | "id"
+  | "name"
+  | "format"
+  | "subject"
+  | "campaignCount"
+  | "createdAt"
+  | "updatedAt"
+>;

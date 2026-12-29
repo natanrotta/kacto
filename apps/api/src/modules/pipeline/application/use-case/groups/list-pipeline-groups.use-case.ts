@@ -1,35 +1,85 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineGroupWithPipelinesDTO } from "@pingo/shared-types";
+import { z } from "zod";
+import {
+  PAGE_SIZE,
+  type PipelineGroupWithPipelinesDTO,
+  type CursorPage,
+} from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { IPipelineGroupsRepository } from "@modules/pipeline/domain/repository/pipeline-groups-repository.interface";
-import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
+import { BadRequestError, ConflictError } from "@shared/error";
+import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
+import type { PageQuery } from "@shared/util/created-page";
+import type { IPipelineGroupsRepository } from "../../../domain/repository/pipeline-groups-repository.interface";
 
-/** The selector: every group, the default first (made on the first visit),
- *  each with its pipelines and their counts. */
+const anchor = z
+  .object({
+    revision: z.string().min(1).max(100),
+    groupId: z.string().min(1).max(128),
+    pipelineId: z.string().min(1).max(128).nullable(),
+  })
+  .strict();
+function decode(value: string) {
+  try {
+    if (!/^[a-zA-Z0-9_-]{1,980}$/.test(value)) throw new Error();
+    return anchor.parse(
+      JSON.parse(Buffer.from(value, "base64url").toString("utf8")),
+    );
+  } catch {
+    throw new BadRequestError("Invalid navigation cursor");
+  }
+}
+
 @injectable()
 export class ListPipelineGroupsUseCase {
   constructor(
     @inject(DI_TOKENS.PipelineGroupsRepository)
     private readonly groups: IPipelineGroupsRepository,
-    @inject(DI_TOKENS.PipelinesRepository)
-    private readonly pipelines: IPipelinesRepository,
   ) {}
-
-  async execute(accountId: string): Promise<PipelineGroupWithPipelinesDTO[]> {
-    await this.groups.ensureDefault(accountId);
-    const [groups, summaries] = await Promise.all([
-      this.groups.list(accountId),
-      this.pipelines.listSummaries(accountId),
-    ]);
-    return groups.map((group) => ({
-      ...group.toJSON(),
-      pipelines: summaries
-        .filter(({ pipeline }) => pipeline.groupId === group.id)
-        .map(({ pipeline, dealCount, stageCount }) => ({
-          ...pipeline.toJSON(),
-          dealCount,
-          stageCount,
-        })),
-    }));
+  async execute(
+    accountId: string,
+    {
+      cursor,
+      limit = PAGE_SIZE,
+      search,
+    }: PageQuery & { search?: string | undefined } = {},
+  ): Promise<CursorPage<PipelineGroupWithPipelinesDTO>> {
+    const scope = scopedCursor(
+      cursorScope("pipeline-navigation", accountId, search),
+    );
+    const after = cursor ? decode(scope.decode(cursor)) : undefined;
+    if (!after) await this.groups.ensureDefault(accountId);
+    const { revision, rows } = await this.groups.navigation(accountId, {
+      after,
+      take: limit + 1,
+      search,
+    });
+    if (after && (after.revision !== revision || !rows.length))
+      throw new ConflictError("Pipeline order changed. Restart pagination.");
+    const groups = new Map<string, PipelineGroupWithPipelinesDTO>();
+    for (const { group, pipeline } of rows.slice(0, limit)) {
+      const entry: PipelineGroupWithPipelinesDTO = groups.get(group.id) ?? {
+        ...group,
+        pipelines: [],
+      };
+      if (pipeline) entry.pipelines.push(pipeline);
+      groups.set(group.id, entry);
+    }
+    const last = rows[limit - 1];
+    const nextCursor =
+      rows.length > limit && last
+        ? scope.encode(
+            Buffer.from(
+              JSON.stringify({
+                revision,
+                groupId: last.group.id,
+                pipelineId: last.pipeline?.id ?? null,
+              }),
+            ).toString("base64url"),
+          )
+        : null;
+    return {
+      items: [...groups.values()],
+      meta: { mode: "cursor", limit, nextCursor },
+    };
   }
 }

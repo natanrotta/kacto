@@ -14,7 +14,6 @@ import {
   useEmailCampaignsQuery,
   useEmailQuotaQuery,
 } from "@/modules/email-marketing/application/queries/useEmailCampaigns";
-import { useEmailTemplatesQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
 import { filterCampaigns } from "@/modules/email-marketing/utils/campaignDisplay";
 
 export const ALL = "all";
@@ -38,7 +37,6 @@ export function useEmailCampaignsPanelController({
   const listQuery = useEmailCampaignsQuery();
   const retryBlocked = useRetryBlocked(retryDeadline(listQuery));
   const { data: campaigns, isPending, isError, refetch } = listQuery;
-  const { data: templates = [] } = useEmailTemplatesQuery();
   const { data: quota } = useEmailQuotaQuery();
 
   const shown = useMemo(() => {
@@ -69,7 +67,7 @@ export function useEmailCampaignsPanelController({
     isPending,
     isError,
     refetch,
-    templates,
+
     quota,
     shown,
   };

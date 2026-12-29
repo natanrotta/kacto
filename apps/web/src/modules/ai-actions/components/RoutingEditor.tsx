@@ -10,6 +10,7 @@ import type { Agent } from "@/modules/ai-actions/domain/entities/Agent";
 
 import { useRoutingEditorController } from "@/modules/ai-actions/hooks/useRoutingEditorController";
 import { useEditorController } from "@/modules/ai-actions/hooks/useEditorController";
+import { OperationChoiceField } from "./OperationChoiceField";
 import { Rule } from "./RoutingRuleFields";
 
 export function RoutingEditor(props: { agent?: Agent }) {
@@ -25,6 +26,7 @@ function Editor(props: { agent?: Agent; view: OperationView }) {
   const {
     agent,
     view,
+    remember,
     t,
     draft,
     setDraft,
@@ -81,6 +83,7 @@ function Editor(props: { agent?: Agent; view: OperationView }) {
               key={index}
               rule={rule}
               view={view}
+              remember={remember}
               agent={agent}
               update={(next) =>
                 edit(config.rules.map((r, j) => (j === index ? next : r)))
@@ -124,16 +127,13 @@ function Editor(props: { agent?: Agent; view: OperationView }) {
                 setPreview(undefined);
               }}
             />
-            <SelectField
+            <OperationChoiceField
+              field="tokens"
+              remember={remember}
               label={t("op.token")}
+              placeholder={t("op.none")}
               value={(token === undefined ? view.managerTokenId : token) ?? ""}
-              options={[
-                { value: "", label: t("op.none") },
-                ...(view.options.tokens ?? []).map((o) => ({
-                  label: o.name,
-                  value: o.id,
-                })),
-              ]}
+              options={view.options.tokens ?? []}
               onChange={(v) => {
                 setToken(v || null);
                 setDraft(config);

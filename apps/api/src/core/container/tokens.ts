@@ -11,6 +11,7 @@
  */
 export const DI_TOKENS = {
   LlmProvider: "LlmProvider",
+  ContextReaders: "ContextReaders",
   ContextSource: "ContextSource",
   KnowledgeRepository: "KnowledgeRepository",
   AiUsageRepository: "AiUsageRepository",
@@ -18,6 +19,9 @@ export const DI_TOKENS = {
   EmbeddingService: "EmbeddingService",
 
   // ── Repositories ────────────────────────────────────────────────────────
+  TeamRepository: "TeamRepository",
+  PlatformRepository: "PlatformRepository",
+  BulkDashboard: "BulkDashboard",
   BulkStore: "BulkStore",
   SessionStore: "SessionStore",
   LoginChallenge: "LoginChallenge",
@@ -42,6 +46,7 @@ export const DI_TOKENS = {
 
   // Ações da IA
   AgentsRepository: "AgentsRepository",
+  OperationRepository: "OperationRepository",
   AiActionsRepository: "AiActionsRepository",
   AgentWorkGateway: "AgentWorkGateway",
   AgentActionCatalog: "AgentActionCatalog",
@@ -205,6 +210,7 @@ export const DI_TOKENS = {
    *  application code consumes config via DI instead of importing
    *  `@core/config` (BASELINE R8 / B-C10). */
   AppConfig: "AppConfig",
+  GoogleIdentity: "GoogleIdentity",
   GoogleClientId: "GoogleClientId",
   /** Public FE base URL used when application use cases compose links the user
    *  will click (password-reset emails). Injected as a string so the

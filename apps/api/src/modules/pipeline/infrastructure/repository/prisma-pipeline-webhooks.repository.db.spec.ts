@@ -1,3 +1,4 @@
+import { ListLeadAssigneesUseCase } from "../../application/use-case/webhooks/list-lead-assignees.use-case";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { ErrorCodes } from "@shared/error/error-codes";
@@ -201,6 +202,28 @@ describe.skipIf(noTestDatabase)("pipeline webhooks (Postgres)", () => {
           email: `${crypto.randomUUID()}@db.spec`,
         },
       });
+
+    it("crosses from agents to members, including tied names and a removed anchor", async () => {
+      const list = new ListLeadAssigneesUseCase(assignees);
+      await newAgent("Zulu");
+      const a = await newMember("Ana"),
+        b = await newMember("Ana");
+      const [firstId, lastId] = [a.id, b.id].sort();
+      const page = await list.execute(accountId, { limit: 2 });
+      expect(page.items.map((item) => item.type)).toEqual(["agent", "user"]);
+      expect(page.items[1]?.id).toBe(firstId);
+      await prisma.account_membership.updateMany({
+        where: { account_id: accountId, user_id: firstId },
+        data: { deleted_at: new Date() },
+      });
+      const cursor = page.meta.nextCursor!;
+      const rest = await list.execute(accountId, { limit: 2, cursor });
+      expect(rest.items.map((row) => row.id)).toEqual([lastId]);
+      expect(rest.meta.nextCursor).toBeNull();
+      await expect(
+        list.execute(otherAccountId, { cursor }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    });
 
     it("lists the agents that are on, then the members, only of the account", async () => {
       const sdr = await newAgent("SDR");

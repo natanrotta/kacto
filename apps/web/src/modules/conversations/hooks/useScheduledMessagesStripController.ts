@@ -24,7 +24,14 @@ export function useScheduledMessagesStripController({
   const { t } = useTranslation("conversations");
   const { showSuccess } = useNotify();
   const listId = useId();
-  const { items } = useScheduledMessagesQuery(chatId);
+  const {
+    items,
+    summary,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useScheduledMessagesQuery(chatId);
   const cancel = useCancelScheduledMessage(chatId);
   const [isOpen, setIsOpen] = useState(false);
   const [editing, setEditing] = useState<ScheduledMessage | null>(null);
@@ -40,6 +47,11 @@ export function useScheduledMessagesStripController({
     showSuccess,
     listId,
     items,
+    summary,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
     cancel,
     isOpen,
     setIsOpen,

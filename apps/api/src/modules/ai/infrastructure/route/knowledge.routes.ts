@@ -1,3 +1,4 @@
+import { NumberedPageSchema } from "@shared/dto/common.dto";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
 import multer from "multer";
@@ -54,12 +55,9 @@ knowledgeRoutes.use((req, _res, next) =>
 knowledgeRoutes.get(
   "/",
   validateRequest({
-    query: z
-      .object({
-        page: z.coerce.number().int().min(1).max(1000000).default(1),
-        search: PickerPageQuerySchema.shape.search,
-      })
-      .strict(),
+    query: NumberedPageSchema.extend({
+      search: PickerPageQuerySchema.shape.search,
+    }).strict(),
   }),
   asyncHandler(controller.list),
 );

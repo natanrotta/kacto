@@ -10,6 +10,7 @@
     "moduleResolution": "node16",
     "rootDir": "./src",
     "paths": {
+      "@integrations/*": ["./src/integrations/*"],
       "@modules/*": ["./src/modules/*"],
       "@core/*": ["./src/core/*"],
       "@test/*": ["./src/test/*"],

@@ -1,3 +1,5 @@
+import { assigneeRows } from "@core/database/assignee-window";
+import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { injectable } from "tsyringe";
 import type { AssigneeDTO } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -20,22 +22,32 @@ const liveMembers = (accountId: string) => ({
 
 @injectable()
 export class PrismaLeadAssigneesRepository implements ILeadAssigneesRepository {
-  async list(accountId: string): Promise<AssigneeDTO[]> {
+  async list(
+    accountId: string,
+    win: AssigneeWindow = { take: 21 },
+  ): Promise<AssigneeDTO[]> {
     try {
-      const [agents, members] = await Promise.all([
-        prisma.agent.findMany({
-          where: liveAgents(accountId),
-          select: { id: true, name: true, color: true },
-          orderBy: [{ name: "asc" }, { id: "asc" }],
-        }),
-        prisma.account_membership.findMany({
-          where: liveMembers(accountId),
-          select: {
-            user: { select: { id: true, name: true, avatar_ref: true } },
-          },
-          orderBy: [{ user: { name: "asc" } }, { user_id: "asc" }],
-        }),
-      ]);
+      const first = assigneeRows(win, "agent", true);
+      const agents = first
+        ? await prisma.agent.findMany({
+            where: { ...liveAgents(accountId), ...first.where },
+            take: first.take,
+            select: { id: true, name: true, color: true },
+            orderBy: [{ name: "asc" }, { id: "asc" }],
+          })
+        : [];
+      const second = assigneeRows(win, "user", false, agents.length);
+      const active = liveMembers(accountId);
+      const members = second
+        ? await prisma.account_membership.findMany({
+            where: { ...active, user: { ...active.user, ...second.where } },
+            take: second.take,
+            select: {
+              user: { select: { id: true, name: true, avatar_ref: true } },
+            },
+            orderBy: [{ user: { name: "asc" } }, { user_id: "asc" }],
+          })
+        : [];
       return [
         ...agents.map((agent) => ({ type: "agent" as const, ...agent })),
         ...members.map(({ user }) => userAssignee(user)),

@@ -19,13 +19,14 @@ import {
   CreateDealDTOSchema,
   CreateDealNoteDTOSchema,
   DealFilterDTOSchema,
+  LegacyListDealsSchema,
   ListDealsDTOSchema,
   UpdateDealDTOSchema,
 } from "@modules/pipeline/application/dto/deal.dto";
 import { CreatePipelineDTOSchema } from "@modules/pipeline/application/dto/pipeline.dto";
 import { CreatePipelineGroupDTOSchema } from "@modules/pipeline/application/dto/pipeline-group.dto";
 import { SavePipelineStagesDTOSchema } from "@modules/pipeline/application/dto/pipeline-stages.dto";
-import { PickerPageQuerySchema } from "@shared/dto/common.dto";
+import { LegacyPickerPageSchema } from "@shared/dto/common.dto";
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
 const id = z.string().uuid();
@@ -86,8 +87,6 @@ export const TagsDeleteArgsSchema = z.object({ tagId: id }).strict();
 // Deals and pipelines: what an agent reads
 // ------------------------------------------------------------------
 
-export const PipelinesListArgsSchema = z.object({}).strict();
-
 /** How far back "stopped for N days" looks: ten years. */
 const MAX_STOPPED_DAYS = 3650;
 
@@ -100,6 +99,7 @@ export const DealsListArgsSchema = ListDealsDTOSchema.omit({ fields: true })
     stageId: id.optional(),
     contactId: id.optional(),
     stoppedDays: z.number().int().min(0).max(MAX_STOPPED_DAYS).optional(),
+    limit: LegacyListDealsSchema.shape.limit,
     sort: ListDealsDTOSchema.shape.sort.removeDefault().optional(),
     assignee: z
       .union([z.literal("me"), DealFilterDTOSchema.shape.assignee.unwrap()])
@@ -117,7 +117,7 @@ export const DealsHistoryArgsSchema = z
   })
   .strict();
 
-export const DealsLostReasonsArgsSchema = PickerPageQuerySchema;
+export const DealsLostReasonsArgsSchema = LegacyPickerPageSchema;
 
 // ------------------------------------------------------------------
 // Deals and pipelines: what an agent asks for

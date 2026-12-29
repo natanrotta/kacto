@@ -1,3 +1,5 @@
+import { wantsPage } from "@core/http/page-response";
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import { readUpload } from "@core/http/helpers/file-transfer";
@@ -109,18 +111,25 @@ export class OfficialController {
 
   async listTemplates(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(ListTemplatesUseCase)
-      .execute(req.auth.accountId, id);
-    return res.status(200).json({ ok: true, data });
+    const templates = container.resolve(ListTemplatesUseCase);
+    const accountId = req.auth.accountId;
+    const deviceId = id;
+    return cursorList(
+      req,
+      res,
+      (query) => templates.execute(accountId, deviceId, query),
+      "templates",
+    );
   }
 
   /** Of every official device, or of the WABA of one. */
   async listAccountTemplates(req: Request, res: Response): Promise<Response> {
-    const { deviceId } = req.query as ListAccountTemplatesQuery;
-    const data = await container
-      .resolve(ListAccountTemplatesUseCase)
-      .execute(req.auth.accountId, deviceId ?? null);
+    const { deviceId, ...query } =
+      req.query as unknown as ListAccountTemplatesQuery;
+    const list = container.resolve(ListAccountTemplatesUseCase);
+    const data = wantsPage(req, res)
+      ? await list.page(req.auth.accountId, deviceId ?? null, query, true)
+      : await list.execute(req.auth.accountId, deviceId ?? null);
     return res.status(200).json({ ok: true, data });
   }
 
@@ -129,7 +138,6 @@ export class OfficialController {
     const data = await container
       .resolve(SyncAccountTemplatesUseCase)
       .execute(req.auth.accountId, deviceId ?? null);
-    // The import ran in the request: this is how it ended.
-    return res.status(200).json({ ok: true, data });
+    return res.status(202).json({ ok: true, data });
   }
 }

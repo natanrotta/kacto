@@ -48,6 +48,7 @@ const toWork = (row: {
 });
 
 // Allow at least the sweep interval plus a delivery lease before retention.
+import { replayDeliveries } from "./replay-deliveries";
 import { replayable } from "./delivery-claim";
 
 /** The rows of a line, and whether its destination takes anything now. */
@@ -173,22 +174,14 @@ export class PrismaWebhookDeliveriesRepository implements IWebhookDeliveriesRepo
 
   async resendOfWebhook(
     work: AccountWebhookWork,
+    userId: string,
     id?: string,
   ): Promise<number> {
-    try {
-      const { count } = await prisma.webhook_delivery.updateMany({
-        where: { ...this.deadOf(work), ...(id !== undefined && { id }) },
-        data: {
-          status: "PENDING",
-          cycle: { increment: 1 },
-          attempts: 0,
-          next_attempt_at: new Date(),
-        },
-      });
-      return count;
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
+    const result = await replayDeliveries(work.accountId, userId, {
+      webhookId: work.webhookId,
+      id,
+    });
+    return result.resent;
   }
 
   private deadOf({
@@ -207,28 +200,12 @@ export class PrismaWebhookDeliveriesRepository implements IWebhookDeliveriesRepo
     accountId: string,
     deviceId: string,
     id: string,
+    userId: string,
   ): Promise<DeliveryWork | null> {
-    try {
-      const [row] = await prisma.webhook_delivery.updateManyAndReturn({
-        where: {
-          id,
-          device_id: deviceId,
-          status: "DEAD",
-          created_at: replayable(),
-          device: { account_id: accountId },
-        },
-        data: {
-          status: "PENDING",
-          cycle: { increment: 1 },
-          attempts: 0,
-          next_attempt_at: new Date(),
-        },
-        select: { device_id: true, hook: true },
-      });
-      return row ? toWork(row) : null;
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
+    const result = await replayDeliveries(accountId, userId, { deviceId, id });
+    return result.resent
+      ? toWork({ device_id: deviceId, hook: result.hook })
+      : null;
   }
 
   async findStream(

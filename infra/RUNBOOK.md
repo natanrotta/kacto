@@ -102,6 +102,16 @@ yarn monitor-status
 Before the domain works, only the last step of `yarn deploy` fails (the check from outside). The version is live on the
 server: `make app-status` shows it.
 
+### Upgrade from v1.12 with existing data
+
+The v1.12 API depends on `deal.description`. It cannot run against the new schema. Do not use the ordinary migrate-before-stop sequence or reset the database for this upgrade.
+
+1. Verify the current tag, the candidate images and a tested encrypted backup. Check for non-null deal descriptions again under the final write freeze and stop if any exist. Preserve the full text before proceeding.
+2. Rehearse a logical restore in an isolated PG15 instance with vector available, no workers, connector or network access. Check database locale and encoding, migration history, account, deal, contact, chat, message and device counts and invalid indexes. Keep backup keys outside the server.
+3. During the approved window, block incoming requests, stop API, jobs and connector gracefully and preserve the previous images, configuration, Redis state and PostgreSQL volume. Restore the final consistent dump to a separate volume. Apply the release migrations there, check the counts, migrations, extensions and indexes again. Preserve the old volume intact.
+4. Before accepting traffic, verify readiness using the new API, the dedicated context cache, and the primary Redis configured for no eviction. A safe rollback to the original database requires that no new writes, worker effects or connector session changes have occurred. If this check fails, restore the previous configuration and services on the preserved volume.
+5. Once jobs, connector or writes have resumed, prefer a forward fix. Before any database switch reconcile changed messages, connector credentials, pending deliveries, idempotency records and external effects. Never replay all jobs or switch to the old image against the new schema. Confirm the connector and public health, then release the matching dashboard.
+
 ### Release notes that change how to deploy
 
 **A schema reset (the first release with the migrations `20270109000000_baseline` onward, cut with
@@ -484,3 +494,27 @@ The latency measures row creation, not the exact commit instant. Check intention
 | No answer, failed or discarded | Operator checks work attempts and the receiver before resuming or reassigning. |
 | Executing too long or unconfirmed | Operator compares the provider receipt and action ID in History. Resolve the interrupted action only with evidence. Never automatically issue a fresh intent. |
 | Interrupted import or manual sync | On-call checks the import cursor and per-line receipts. A sync has a five-minute renewable lease. Verify cancellation or expiry before manual restart. |
+
+### Manual webhook reconciliation
+
+Use the authorized account and delivery identifiers from the operations view.
+Run the read-only query from the repository root in the intended database
+with `psql -v account_id="$ACCOUNT_ID" -v delivery_id="$DELIVERY_ID" -f scripts/reconcile-webhook.sql`.
+It returns up to 20 cycles and omits payloads, destinations and credentials.
+An empty result can mean a different tenant, a removed delivery or expiration.
+Stop and check scope and retention before taking action.
+
+1. Match the event ID against the receiver's receipt. If the outcome is uncertain,
+   obtain confirmation from the receiver before allowing a repeat. If already
+   accepted, do not request another send.
+2. Confirm the channel and account are active. Use the dashboard's single
+   delivery action for a confirmed failure. Use account-wide replay only
+   after reconciling every affected event. Never edit the queue rows by hand.
+3. Rerun the query. Expect the same delivery, one new cycle and a recorded actor.
+   A cycle can be pending before it has a reservation. Confirm a single effect
+   at the receiver. On divergence, suspend manual retries and investigate the
+   worker and receiver together. The original seven-day window still applies.
+
+The [job inventory](../scripts/job-inventory.json) lists the statically
+registered worker, producers, concurrency and UTC schedule for each queue.
+Run `node scripts/job-inventory.mjs --update` only after reviewing a change.

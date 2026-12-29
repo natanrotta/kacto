@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { InboxAssigneesDTO } from "@pingo/shared-types";
+import { assigneePage, type AssigneeQuery } from "@shared/util/assignee-page";
 import { DI_TOKENS } from "@core/container/tokens";
 import { toAssigneeDTO } from "@modules/conversations/domain/entity/chat.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -15,14 +15,17 @@ export class ListInboxAssigneesUseCase {
     accountId: string,
     userId: string,
     deviceIds?: string[],
-  ): Promise<InboxAssigneesDTO> {
-    const owners = await this.conversations.listInboxAssignees(
-      accountId,
-      deviceIds,
+    query: AssigneeQuery = {},
+  ) {
+    const page = await assigneePage(
+      ["inbox", accountId, userId, deviceIds?.slice().sort()],
+      query,
+      (win) => this.conversations.listInboxAssignees(accountId, deviceIds, win),
     );
     return {
+      ...page,
       userId,
-      assignees: owners.map(toAssigneeDTO).filter((owner) => owner !== null),
+      items: page.items.map(toAssigneeDTO).filter((owner) => owner !== null),
     };
   }
 }

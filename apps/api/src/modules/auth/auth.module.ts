@@ -1,3 +1,5 @@
+import type { GoogleIdentity } from "./domain/provider/google-identity.interface";
+import { GoogleIdentityAdapter } from "@integrations/google/google-identity";
 import { PrismaSessionStore } from "./infrastructure/repository/prisma-session-store";
 import { PrismaLoginChallenge } from "./infrastructure/repository/prisma-login-challenge";
 import type { DependencyContainer } from "tsyringe";
@@ -16,6 +18,10 @@ import { AuthProfileBuilder } from "@modules/auth/application/service/auth-profi
  * chassis (core), not here — they are cross-cutting.
  */
 export function registerAuthModule(container: DependencyContainer): void {
+  container.registerSingleton<GoogleIdentity>(
+    DI_TOKENS.GoogleIdentity,
+    GoogleIdentityAdapter,
+  );
   container.registerSingleton(DI_TOKENS.SessionStore, PrismaSessionStore);
   container.registerSingleton(DI_TOKENS.LoginChallenge, PrismaLoginChallenge);
   container.registerSingleton<IPasswordResetTokenRepository>(

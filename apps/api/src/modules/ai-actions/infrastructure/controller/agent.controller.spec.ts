@@ -5,7 +5,12 @@ const mockExecute = vi.fn();
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
-  container: { resolve: vi.fn(() => ({ execute: mockExecute })) },
+  container: {
+    resolve: vi.fn(() => ({
+      execute: mockExecute,
+      reader: (id: string) => () => mockExecute(id),
+    })),
+  },
 }));
 
 function mockReqRes(overrides: Partial<Request> = {}) {
@@ -28,7 +33,7 @@ describe("AgentController", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("list → 200, for the session's account", async () => {
-    mockExecute.mockResolvedValue([]);
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res, json } = mockReqRes();
     await controller.list(req, res);
     expect(mockExecute).toHaveBeenCalledWith("acc-1");

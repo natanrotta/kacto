@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { CONTACT_IMPORT_FIELDS } from "@pingo/shared-types";
 
-/** As many columns as a file sensibly has; a mapping past it was made up. */
-const MAX_MAPPED_COLUMNS = 200;
-
+import { MAX_MAPPED_COLUMNS } from "../../domain/value-object/import-limits";
 /** `POST /contacts/imports/:id/start`: each column of the file the screen
  *  mapped → its field. The use case checks it against the file. */
 export const StartContactImportDTOSchema = z

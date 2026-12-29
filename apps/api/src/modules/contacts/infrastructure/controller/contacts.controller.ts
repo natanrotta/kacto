@@ -1,16 +1,16 @@
+import { cursorResponse } from "@core/http/page-response";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
-import { ForbiddenError } from "@shared/error";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
-  ACCOUNT_EVENT_TYPES,
-  type AccountHistoryDTO,
-  type ContactDTO,
-  type ApiSuccessResponse,
-  channelsFor,
-  DEVICE_TYPES,
-  readableEventTypes,
+  contactInput,
+  contactHistory,
+} from "../../domain/value-object/contact-access";
+import { ContactProjection } from "../../application/service/contact-projection";
+import type {
+  AccountHistoryDTO,
+  ApiSuccessResponse,
 } from "@pingo/shared-types";
 import type { ContactHistoryQuery } from "@modules/contacts/application/dto/contact.dto";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
@@ -23,54 +23,26 @@ import {
   UpdateContactUseCase,
 } from "@modules/contacts/application/use-case/contacts";
 
-type Seat = NonNullable<Request["auth"]["active"]>;
-
-const readsTags = (seat: Seat): boolean =>
-  !!seat.tagOptions || seat.features.includes("TAGS");
-
-function contactInput(req: Request) {
-  const seat = req.auth.active;
-  if (!seat) return req.body;
-  if (req.body.campaigns && !seat.features.includes("EMAIL_MARKETING"))
-    throw new ForbiddenError("Campaign filters unavailable");
-  if (readsTags(seat)) return req.body;
-  if (req.body.tagId || req.body.tagIds?.length)
-    throw new ForbiddenError("Tag selection unavailable");
-  // Preserve existing associations when the editor cannot read them.
-  return { ...req.body, tagIds: undefined };
+function projection({ auth }: Request) {
+  return new ContactProjection(
+    auth.accountId,
+    auth.active,
+    container.resolve(ContactAvatarsUseCase),
+  );
 }
-async function visibleContacts(req: Request, contacts: ContactDTO[]) {
-  const seat = req.auth.active;
-  const visible =
-    !seat || readsTags(seat)
-      ? contacts
-      : contacts.map((contact) => ({ ...contact, tags: [] }));
-  return seat?.features.includes("INBOX")
-    ? container
-        .resolve(ContactAvatarsUseCase)
-        .execute(req.auth.accountId, visible, channelsFor(seat.features))
-    : visible;
-}
-
-/** Use the same access rules on the list and individual records. */
-async function visibleContact(req: Request, contact: ContactDTO) {
-  const [visible] = await visibleContacts(req, [contact]);
-  return visible;
-}
-
 /** The account's contacts, in the dashboard. */
 export class ContactsController {
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListContactsUseCase)
-      .execute({ ...contactInput(req), accountId: req.auth.accountId });
-    return res.status(200).json({
-      ok: true,
-      data: {
-        ...data,
-        contacts: await visibleContacts(req, data.contacts),
-      },
+    const data = await container.resolve(ListContactsUseCase).execute({
+      ...contactInput(req.body, req.auth.active),
+      accountId: req.auth.accountId,
     });
+    return cursorResponse(
+      req,
+      res,
+      { ...data, contacts: await projection(req).many(data.contacts) },
+      "contacts",
+    );
   }
 
   async get(req: Request, res: Response): Promise<Response> {
@@ -80,7 +52,7 @@ export class ContactsController {
       .execute(req.auth.accountId, id);
     return res
       .status(200)
-      .json({ ok: true, data: await visibleContact(req, data) });
+      .json({ ok: true, data: await projection(req).one(data) });
   }
 
   async history(req: Request, res: Response): Promise<Response> {
@@ -90,10 +62,7 @@ export class ContactsController {
       ...(req.query as ContactHistoryQuery),
       accountId: req.auth.accountId,
       contactId: id,
-      types: seat
-        ? readableEventTypes(seat.features, readsTags(seat))
-        : ACCOUNT_EVENT_TYPES,
-      channels: seat ? channelsFor(seat.features) : DEVICE_TYPES,
+      ...contactHistory(seat),
     });
     return res.status(200).json({
       ok: true,
@@ -103,26 +72,26 @@ export class ContactsController {
 
   async create(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(CreateContactUseCase).execute({
-      ...contactInput(req),
+      ...contactInput(req.body, req.auth.active),
       accountId: req.auth.accountId,
       origin: userOrigin(req.auth.userId),
     });
     return res
       .status(201)
-      .json({ ok: true, data: await visibleContact(req, data) });
+      .json({ ok: true, data: await projection(req).one(data) });
   }
 
   async update(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container.resolve(UpdateContactUseCase).execute({
-      ...contactInput(req),
+      ...contactInput(req.body, req.auth.active),
       accountId: req.auth.accountId,
       id,
       origin: userOrigin(req.auth.userId),
     });
     return res
       .status(200)
-      .json({ ok: true, data: await visibleContact(req, data) });
+      .json({ ok: true, data: await projection(req).one(data) });
   }
 
   async delete(req: Request, res: Response): Promise<Response> {
@@ -138,7 +107,7 @@ export class ContactsController {
       .resolve(BulkOperations)
       .submit(
         { accountId: req.auth.accountId, userId: req.auth.userId },
-        { type: "contacts", input: contactInput(req) },
+        { type: "contacts", input: contactInput(req.body, req.auth.active) },
       );
     return res.status(202).json({ ok: true, data });
   }

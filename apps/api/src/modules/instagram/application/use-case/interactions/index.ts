@@ -2,3 +2,4 @@ export { GetInstagramInteractionUseCase } from "./get-instagram-interaction.use-
 export { GetInstagramInteractionsByIdsUseCase } from "./get-instagram-interactions-by-ids.use-case";
 export { ListInstagramInteractionsUseCase } from "./list-instagram-interactions.use-case";
 export { ReplyInstagramInteractionUseCase } from "./reply-instagram-interaction.use-case";
+export { ListInstagramRepliesUseCase } from "./list-instagram-replies.use-case";

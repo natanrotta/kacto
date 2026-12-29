@@ -1,5 +1,10 @@
+import { collection } from "@/core/http/collection";
 import { httpClient } from "@/core/http/httpClient";
-import type { DeviceRepository } from "@/modules/devices/domain/repositories/DeviceRepository";
+import { pageHeaders } from "@/core/http/page";
+import type {
+  DeviceListQuery,
+  DeviceRepository,
+} from "@/modules/devices/domain/repositories/DeviceRepository";
 import type {
   Device,
   CreateDeviceInput,
@@ -30,8 +35,18 @@ import type {
 // The httpClient response interceptor unwraps `{ ok, data }` → each call
 // resolves to the inner `data` directly.
 export class HttpDeviceRepository implements DeviceRepository {
-  list(signal?: AbortSignal): Promise<Device[]> {
-    return httpClient.get<never, Device[]>("/devices", { signal });
+  list(signal?: AbortSignal): Promise<Device[]>;
+  list(
+    signal: AbortSignal,
+    params: DeviceListQuery,
+  ): Promise<import("@pingo/shared-types").CursorPage<Device> | Device[]>;
+  list(signal?: AbortSignal, params?: DeviceListQuery) {
+    if (params)
+      return httpClient.get<
+        never,
+        import("@pingo/shared-types").CursorPage<Device> | Device[]
+      >("/devices", { headers: pageHeaders, params, signal });
+    return collection<Device>("/devices", signal);
   }
 
   getById(id: string, signal?: AbortSignal): Promise<Device> {
@@ -60,7 +75,9 @@ export class HttpDeviceRepository implements DeviceRepository {
 
   refreshProfile(id: string, replaceAvatar = false): Promise<Device> {
     const query = replaceAvatar ? "?replaceAvatar=true" : "";
-    return httpClient.post<never, Device>(`/devices/${id}/profile-refresh${query}`);
+    return httpClient.post<never, Device>(
+      `/devices/${id}/profile-refresh${query}`,
+    );
   }
 
   uploadAvatar(id: string, file: File): Promise<Device> {

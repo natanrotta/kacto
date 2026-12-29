@@ -1,3 +1,4 @@
+import { PIPELINE_WEBHOOK_LIMITS } from "@pingo/shared-types";
 import { injectable } from "tsyringe";
 import type {
   AssigneeDTO,
@@ -166,6 +167,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhook[]> {
     try {
       const rows = await prisma.pipeline_webhook.findMany({
+        take: PIPELINE_WEBHOOK_LIMITS.perPipeline,
         where: { account_id: accountId, pipeline_id: pipelineId },
         orderBy: [{ created_at: "desc" }, { id: "desc" }],
         include: include(accountId),

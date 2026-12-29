@@ -15,7 +15,10 @@ import type {
 } from "@/modules/conversations/domain/entities/Conversation";
 
 export interface ConversationRepository {
-  listInboxAssignees(signal?: AbortSignal): Promise<InboxAssigneesDTO>;
+  listInboxAssignees(
+    signal?: AbortSignal,
+    params?: { kind?: "user" | "agent"; id?: string; cursor?: string },
+  ): Promise<InboxAssigneesDTO & { nextCursor?: string | null }>;
   /** A page of the inbox (`limit`: 50 by default, at most 100). */
   listInbox(
     filter: InboxFilter,

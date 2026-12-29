@@ -1,3 +1,5 @@
+import type { AnyDevice } from "@modules/devices/domain/entity/official-device.entity";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { inject, injectable } from "tsyringe";
 import type {
   DeviceEventPayloads,
@@ -40,27 +42,48 @@ export class AnnounceWaitingChatsUseCase {
   ) {}
 
   async execute(): Promise<void> {
-    const devices = await this.devicesRepository.listWaitingInternal(
-      new Date(Date.now() - SETTLE_MS),
-    );
-    const agents = await this.agents.listTakingWorkInternal(
-      [...new Set(devices.map(({ accountId }) => accountId))],
-      QUEUE_MODULES,
-    );
+    const connectedBefore = new Date(Date.now() - SETTLE_MS);
+    let after: string | undefined;
+    for (;;) {
+      const devices = await this.devicesRepository.listWaitingInternal(
+        connectedBefore,
+        after,
+      );
+      if (!devices.length) return;
+      await this.announcePage(devices);
+      if (devices.length < RECOVERY_BATCH) return;
+      after = devices.at(-1)?.id;
+    }
+  }
+
+  private async announcePage(devices: AnyDevice[]): Promise<void> {
+    const accountIds = [...new Set(devices.map(({ accountId }) => accountId))];
+    const now = new Date();
+    const listeners = new Map<string, string[]>();
+    let after: string | undefined;
+    for (;;) {
+      const page = await this.agents.listTakingWorkInternal(
+        accountIds,
+        QUEUE_MODULES,
+        after,
+      );
+      for (const agent of page) {
+        if (!agent.isWokenBy("chats.waiting", now)) continue;
+        const ids = listeners.get(agent.accountId) ?? [];
+        ids.push(agent.id);
+        listeners.set(agent.accountId, ids);
+      }
+      if (page.length < RECOVERY_BATCH) break;
+      after = page.at(-1)?.id;
+    }
     for (const device of devices) {
       const { id, accountId, type, waitingSince: since, waiting } = device;
       if (!since) continue;
-      const now = new Date();
-      const told = agents.filter(
-        (agent) =>
-          agent.accountId === accountId &&
-          agent.isWokenBy("chats.waiting", now),
-      );
       try {
         await this.replies.announce(
           id,
           { type, since, now },
-          told.map((agent) => agent.id),
+          listeners.get(accountId) ?? [],
           (summary) => decide(summary, waiting, now),
         );
       } catch (error) {
@@ -68,7 +91,7 @@ export class AnnounceWaitingChatsUseCase {
         this.logger.error(
           {
             deviceId: id,
-            message: error instanceof Error ? error.message : String(error),
+            error: error instanceof Error ? error.name : "unknown",
           },
           "could not check the chats that wait for an answer",
         );

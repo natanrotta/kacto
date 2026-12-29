@@ -9,6 +9,7 @@ export {
   type TextBudget,
 } from "@/modules/instagram/utils/instagramText";
 export {
+  useInteractionReplies,
   useInstagramInteractionsQuery,
   usePostPreviewQuery,
   type PreviewSource,

@@ -20,11 +20,13 @@ export class ResendDeliveryUseCase {
     accountId: string,
     deviceId: string,
     deliveryId: string,
+    userId: string,
   ): Promise<void> {
     const target = await this.deliveries.resend(
       accountId,
       deviceId,
       deliveryId,
+      userId,
     );
     if (!target) {
       throw new NotFoundError(

@@ -52,23 +52,23 @@ describe("ScheduledMessageController", () => {
   });
 
   it("list is scoped to the session's account, in the request's language", async () => {
-    mockExecute.mockResolvedValue({ items: [] });
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res, status, json } = mockReqRes();
 
     await controller.list(req, res);
 
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "c1", "en");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "c1", "en", {}, false);
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({ ok: true, data: { items: [] } });
   });
 
   it("falls back to the user's language when the request names none", async () => {
-    mockExecute.mockResolvedValue({ items: [] });
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res } = mockReqRes({ locale: "" } as Partial<Request>);
 
     await controller.list(req, res);
 
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "c1", "pt-BR");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "c1", "pt-BR", {}, false);
   });
 
   it("update changes the scheduled message of the path (200)", async () => {

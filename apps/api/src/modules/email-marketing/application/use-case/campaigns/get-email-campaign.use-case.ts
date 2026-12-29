@@ -73,21 +73,44 @@ export class GetEmailCampaignUseCase {
       ? null
       : await this.templates.findById(accountId, campaign.templateId);
     const content = campaign.copy ?? (template && copyOf(template));
-    if (!content || emailVariablesOf(content).length === 0) return [];
-    const contactIds = await this.campaigns.recipientContactIds(
-      accountId,
-      campaign.id,
-    );
-    const contacts = await this.audience.find(
-      accountId,
-      { contactIds },
-      contactIds.length,
-    );
-    return missingEmailVariables(
-      content,
-      contacts.filter(
-        ({ email, emailUnsubscribed }) => email && !emailUnsubscribed,
-      ),
-    );
+    if (!content) return [];
+    const variables = emailVariablesOf(content);
+    if (!variables.length) return [];
+    const batchSize = 250;
+    let after: string | undefined;
+    const totals = new Map<
+      EmailMissingVariableDTO["variable"],
+      EmailMissingVariableDTO
+    >();
+    for (;;) {
+      const contactIds = await this.campaigns.recipientContactIds(
+        accountId,
+        campaign.id,
+        batchSize,
+        after,
+      );
+      if (!contactIds.length) break;
+      const contacts = await this.audience.find(
+        accountId,
+        { contactIds },
+        contactIds.length,
+      );
+      const missing = missingEmailVariables(
+        content,
+        contacts.filter(
+          ({ email, emailUnsubscribed }) => email && !emailUnsubscribed,
+        ),
+      );
+      for (const item of missing) {
+        const previous = totals.get(item.variable);
+        totals.set(item.variable, {
+          ...item,
+          count: (previous?.count ?? 0) + item.count,
+        });
+      }
+      if (contactIds.length < batchSize) break;
+      after = contactIds.at(-1);
+    }
+    return variables.flatMap((variable) => totals.get(variable) ?? []);
   }
 }

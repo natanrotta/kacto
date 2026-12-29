@@ -1,5 +1,6 @@
+import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
-import { memo, useMemo, useState } from "react";
+import { memo } from "react";
 import { Box, chakra, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
@@ -8,12 +9,16 @@ import {
   PopoverTrigger,
 } from "@/design-system/primitives/popover";
 import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
-import { FiCheck, FiChevronDown, FiFileText } from "@/design-system/foundations/icons";
+import {
+  FiCheck,
+  FiChevronDown,
+  FiFileText,
+} from "@/design-system/foundations/icons";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
-import { searchTemplates } from "@/modules/email-marketing/utils/templateForm";
+import { useEmailTemplateOptions } from "../hooks/useEmailTemplateOptions";
 
 interface EmailTemplateSelectProps {
-  templates: EmailTemplate[];
+  selected: EmailTemplate | null;
   value: string;
   onChange: (templateId: string) => void;
   /** The accessible name of the field. */
@@ -26,7 +31,7 @@ interface EmailTemplateSelectProps {
  *  name or subject, each with its subject under its name. It renders inside
  *  the modal it sits in. */
 export const EmailTemplateSelect = memo(function EmailTemplateSelect({
-  templates,
+  selected,
   value,
   onChange,
   label,
@@ -34,11 +39,8 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
   isLoading = false,
 }: EmailTemplateSelectProps) {
   const { t } = useTranslation("emailMarketing");
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const shown = useMemo(() => searchTemplates(templates, search), [templates, search]);
-  const selected = templates.find((template) => template.id === value) ?? null;
-
+  const { open, setOpen, search, setSearch, query, shown } =
+    useEmailTemplateOptions();
   return (
     <PopoverRoot
       open={open}
@@ -64,13 +66,20 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
           px="2.5"
           textAlign="start"
           borderColor={error ? "status.error.fg" : "border.default"}
-          _expanded={{borderColor:"border.focus",boxShadow:"input-focus"}}
+          _expanded={{ borderColor: "border.focus", boxShadow: "input-focus" }}
           data-cy="email-template-select"
         >
-          <Icon boxSize="4" color="text.secondary" aria-hidden><FiFileText /></Icon>
+          <Icon boxSize="4" color="text.secondary" aria-hidden>
+            <FiFileText />
+          </Icon>
           <Box flex="1" minW={0}>
             {selected ? (
-              <Box display="flex" alignItems="center" gap="2" title={selected.subject}>
+              <Box
+                display="flex"
+                alignItems="center"
+                gap="2"
+                title={selected.subject}
+              >
                 <Text fontSize="sm" fontWeight="500" truncate>
                   {selected.name}
                 </Text>
@@ -80,7 +89,9 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
               </Box>
             ) : (
               <Text fontSize="sm" color="text.muted">
-                {isLoading ? t("newCampaign.templateLoading") : t("newCampaign.templatePlaceholder")}
+                {isLoading
+                  ? t("newCampaign.templateLoading")
+                  : t("newCampaign.templatePlaceholder")}
               </Text>
             )}
           </Box>
@@ -109,7 +120,7 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
         >
           {shown.length === 0 ? (
             <Text as="li" px="2" py="2" fontSize="sm" color="text.muted">
-              {templates.length === 0
+              {!search
                 ? t("newCampaign.noTemplates")
                 : t("newCampaign.noTemplateResults")}
             </Text>
@@ -164,6 +175,15 @@ export const EmailTemplateSelect = memo(function EmailTemplateSelect({
                 </chakra.li>
               );
             })
+          )}
+          {query.hasNextPage && (
+            <li>
+              <LoadMoreFooter
+                isLoading={query.isFetching}
+                failed={query.isFetchNextPageError}
+                onLoadMore={() => void query.fetchNextPage()}
+              />
+            </li>
           )}
         </Stack>
       </PopoverContent>

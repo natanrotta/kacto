@@ -157,6 +157,23 @@ export function useAiActionQuery(id: string | null) {
   });
 }
 
+/** Keep the detail cache intact when paging the rest of its history. */
+export function useActionHistory(id?: string, firstCursor?: string) {
+  return useInfiniteQuery({
+    queryKey: [
+      ...queryKeys.aiActions.action(id ?? ""),
+      "events",
+      firstCursor ?? null,
+    ],
+    initialPageParam: firstCursor ?? "",
+    queryFn: ({ pageParam, signal }) =>
+      repositories.aiActions.events(id!, pageParam, signal),
+    // After the first click, keep loaded pages current on live invalidation.
+    enabled: (query) => Boolean(id && firstCursor && query.state.data),
+    getNextPageParam: (page) => page.meta.nextCursor,
+  });
+}
+
 export function invalidateLists(queryClient: QueryClient) {
   return Promise.all(
     [

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   type ApiAccess,
@@ -63,13 +63,7 @@ export class ResolveAgentUseCase {
   private async create(access: ApiAccess, key: string): Promise<Agent | null> {
     if (access.agentAccess !== "all") return null;
     const { accountId } = access;
-    if ((await this.agents.count(accountId)) >= MAX_AGENTS_PER_ACCOUNT) {
-      throw new ConflictError(
-        "The account reached its limit of agents",
-        undefined,
-        ErrorCodes.AGENT_LIMIT_REACHED,
-      );
-    }
+
     try {
       const created = await this.agents.create({
         accountId,
@@ -89,7 +83,10 @@ export class ResolveAgentUseCase {
     } catch (error) {
       // Two first requests of the same new agent: the other one created it.
       if (error instanceof ConflictError) {
-        return this.agents.findByKey(accountId, key);
+        const existing = await this.agents.findByKey(accountId, key);
+        if (!existing && error.code === ErrorCodes.AGENT_LIMIT_REACHED)
+          throw error;
+        return existing;
       }
       throw error;
     }

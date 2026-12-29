@@ -1,5 +1,5 @@
-import type { SessionStore } from "../../domain/repository/session-store";
-import { LoginCode } from "../../application/service/login-code";
+import { LoginChallengeUseCase } from "../../application/use-case/auth/login-challenge.use-case";
+import { SelectAccountUseCase } from "../../application/use-case/auth/select-account.use-case";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import { randomUUID } from "crypto";
@@ -12,7 +12,6 @@ import type {
   VerifyEmailPinResponseDTO,
 } from "@pingo/shared-types";
 import {
-  SignInUseCase,
   SignUpUseCase,
   SignOutUseCase,
   GetMeUseCase,
@@ -51,24 +50,23 @@ function carriesSessionCookie(req: Request): boolean {
 
 export class AuthController {
   async signIn(req: Request, res: Response): Promise<Response> {
-    const signInUseCase = container.resolve(SignInUseCase);
-    const user = await signInUseCase.execute(req.body);
-    return res
-      .status(202)
-      .json({ ok: true, data: await container.resolve(LoginCode).send(user) });
+    const data = await container
+      .resolve(LoginChallengeUseCase)
+      .execute(req.body);
+    return res.status(202).json({ ok: true, data });
   }
   async resendLogin(req: Request, res: Response) {
     return res.status(202).json({
       ok: true,
-      data: await container.resolve(LoginCode).resend(req.body.challengeId),
+      data: await container
+        .resolve(LoginChallengeUseCase)
+        .resend(req.body.challengeId),
     });
   }
   async verifyLogin(req: Request, res: Response) {
-    const user = await container
-      .resolve(LoginCode)
+    const result = await container
+      .resolve(LoginChallengeUseCase)
       .verify(req.body.challengeId, req.body.code);
-    const result = await container.resolve(SignInUseCase).issue(user);
-
     const csrfToken = randomUUID();
     setAuthCookies(res, result.refreshToken, csrfToken);
     setAccessTokenCookie(res, result.token);
@@ -148,13 +146,9 @@ export class AuthController {
   }
 
   async selectAccount(req: Request, res: Response) {
-    if (
-      !req.auth.sessionId ||
-      !(await container
-        .resolve<SessionStore>("SessionStore")
-        .select(req.auth.sessionId, req.auth.userId, req.body.accountId))
-    )
-      throw new UnauthorizedError("Invalid account");
+    await container
+      .resolve(SelectAccountUseCase)
+      .execute(req.auth.sessionId, req.auth.userId, req.body.accountId);
     return res.status(204).send();
   }
   async me(req: Request, res: Response): Promise<Response> {

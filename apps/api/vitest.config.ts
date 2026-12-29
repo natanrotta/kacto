@@ -4,6 +4,7 @@ import path from "path";
 export default defineConfig({
   resolve: {
     alias: {
+      "@integrations": path.resolve(__dirname, "src/integrations"),
       "@modules": path.resolve(__dirname, "src/modules"),
       "@core": path.resolve(__dirname, "src/core"),
       "@test": path.resolve(__dirname, "src/test"),

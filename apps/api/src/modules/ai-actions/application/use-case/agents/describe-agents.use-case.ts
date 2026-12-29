@@ -1,3 +1,5 @@
+import { agentPage } from "../../service/agent-catalog";
+import type { PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
 import {
   AGENT_EVENT_TYPES,
@@ -57,8 +59,9 @@ export class DescribeAgentsUseCase {
     private readonly agents: IAgentsRepository,
   ) {}
 
-  async execute(accountId: string): Promise<AgentPolicyView[]> {
-    return (await this.agents.list(accountId)).map(describe);
+  async execute(accountId: string, query: PageQuery = {}) {
+    const { items, meta } = await agentPage(this.agents, accountId, query);
+    return { items: items.map(describe), meta };
   }
 
   async one(accountId: string, key: string): Promise<AgentPolicyView> {

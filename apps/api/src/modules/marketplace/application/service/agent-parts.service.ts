@@ -8,7 +8,7 @@ import {
 } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { CreateAgentUseCase } from "@modules/ai-actions/application/use-case/agents";
-import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
+import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import {
@@ -17,7 +17,10 @@ import {
   type ModelContents,
   pipelinePart,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { matchPart } from "@modules/marketplace/util/match-part";
+import {
+  matchPart,
+  matchingBatches,
+} from "@modules/marketplace/util/match-part";
 import { ForbiddenError } from "@shared/error";
 
 @injectable()
@@ -37,7 +40,7 @@ export class AgentPartsService {
     previous?: AppliedPart[],
   ): Promise<{ parts: MarketplacePartDTO[]; room?: number }> {
     if (agents.length === 0) return { parts: [] };
-    const existing = await this.agents.list(accountId);
+    const { existing, count } = await this.catalog(accountId, agents, previous);
     return {
       parts: this.named(agents, existing, previous).map(
         ({ part, policy, instructions }) => ({
@@ -48,7 +51,7 @@ export class AgentPartsService {
           },
         }),
       ),
-      room: Math.max(0, MAX_AGENTS_PER_ACCOUNT - existing.length),
+      room: Math.max(0, MAX_AGENTS_PER_ACCOUNT - count),
     };
   }
 
@@ -64,7 +67,12 @@ export class AgentPartsService {
     if (userId === null)
       throw new ForbiddenError("Only a person creates an agent");
     const isModel = kind === "agents";
-    const existing = await this.agents.list(accountId);
+    const { existing, count } = await this.catalog(
+      accountId,
+      agents,
+      previous,
+      isModel ? chosen.name : undefined,
+    );
     const parts: AppliedPart[] = [];
     for (const { part, policy, instructions, found } of this.named(
       agents,
@@ -80,7 +88,7 @@ export class AgentPartsService {
         accountId,
         userId,
         name: (isModel && chosen.name) || part.label,
-        color: (existing.length + parts.length) % AGENT_COLOR_COUNT,
+        color: (count + parts.length) % AGENT_COLOR_COUNT,
         active: true,
         startsPaused: true,
         policy,
@@ -106,9 +114,29 @@ export class AgentPartsService {
     return parts;
   }
 
+  private async catalog(
+    accountId: string,
+    agents: MarketplaceAgent[],
+    previous?: AppliedPart[],
+    chosen?: string,
+  ) {
+    let count = 0;
+    const existing = await matchingBatches(
+      agentBatches((window) => this.agents.choices(accountId, window)),
+      agents,
+      previous,
+      "agent",
+      chosen,
+      () => {
+        count++;
+      },
+    );
+    return { existing, count };
+  }
+
   private named(
     agents: MarketplaceAgent[],
-    existing: Agent[],
+    existing: { id: string; name: string }[],
     previous?: AppliedPart[],
     chosen?: string,
   ) {

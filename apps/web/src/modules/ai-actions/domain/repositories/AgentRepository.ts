@@ -1,5 +1,6 @@
 import type {
   OperationView,
+  OperationChoicePage,
   OperationPreview,
   OperationInput,
   OperationConfig,
@@ -21,6 +22,7 @@ export interface AgentRepository {
     signal?: AbortSignal,
   ): Promise<
     | OperationView
+    | OperationChoicePage
     | OperationPreview
     | OperationConfig
     | { agentId: string; eventId: string }

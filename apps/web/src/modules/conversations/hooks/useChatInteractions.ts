@@ -63,6 +63,9 @@ export function useChatInteractions(
       timer.current = setTimeout(() => {
         timer.current = undefined;
         void queryClient.invalidateQueries({
+          queryKey: queryKeys.instagram.repliesForDevice(chat.deviceId),
+        });
+        void queryClient.invalidateQueries({
           queryKey: queryKeys.instagram.allInteractions(),
         });
       }, LIVE_BATCH_MS);

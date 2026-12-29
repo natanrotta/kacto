@@ -444,6 +444,7 @@ export type AiActionWorkDTO = Pick<
 export interface AiActionDetailDTO extends AiActionDTO {
   body: AiActionBodyDTO | null;
   events: AiActionEventDTO[];
+  eventsNextCursor?: string;
   /** What woke the agent: the work it answers. Only in this read, and only
    *  what the reader's modules show. */
   work?: AiActionWorkDTO | null;

@@ -1,3 +1,5 @@
+import { PAGE_SIZE } from "@pingo/shared-types";
+import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   DEVICE_TYPES,
@@ -49,44 +51,49 @@ const devicesField = z
   .optional();
 
 /** The dashboard's inbox: every device of the account, or the ones asked for. */
-export const ListChatPreviewsDTOSchema = z
-  .object({
-    tab: z.enum(INBOX_TABS).default("all"),
-    assignee: z
-      .union([
-        z.enum(INBOX_ASSIGNEE_TYPES),
-        z.literal("none"),
-        z.object({ userId: z.string().uuid() }).strict(),
-        z.object({ agentId: z.string().uuid() }).strict(),
-      ])
-      .optional(),
-    reply: z.enum(["waiting", "sent"]).optional(),
-    window: z.enum(["open", "closed"]).optional(),
-    deviceIds: devicesField,
-    types: z
-      .array(z.enum(DEVICE_TYPES))
-      .min(1)
-      .max(DEVICE_TYPES.length)
-      .optional(),
-    /** The person (contact name, e-mail, phone, username) from 3 characters;
-     *  a shorter term finds groups by name only. */
-    search: z.string().trim().min(1).max(100).optional(),
-    /** Only chats whose last message is in this range (inclusive). */
-    from: instantField.optional(),
-    to: instantField.optional(),
-    /** Only these chats, and only if they still match the rest: how the
-     *  dashboard reads again the chats that a live event names. */
-    chatIds: z.array(z.string().uuid()).min(1).max(MAX_PAGE_SIZE).optional(),
-    /** `nextCursor` of the previous page. */
-    cursor: cursorField.optional(),
-    limit: limitField,
-  })
-  .strict()
-  .refine(({ from, to }) => !from || !to || from <= to, {
-    message: "`from` must not be after `to`",
-    path: ["from"],
-  });
+const inboxSchema = (limit: typeof limitField) =>
+  z
+    .object({
+      tab: z.enum(INBOX_TABS).default("all"),
+      assignee: z
+        .union([
+          z.enum(INBOX_ASSIGNEE_TYPES),
+          z.literal("none"),
+          z.object({ userId: z.string().uuid() }).strict(),
+          z.object({ agentId: z.string().uuid() }).strict(),
+        ])
+        .optional(),
+      reply: z.enum(["waiting", "sent"]).optional(),
+      window: z.enum(["open", "closed"]).optional(),
+      deviceIds: devicesField,
+      types: z
+        .array(z.enum(DEVICE_TYPES))
+        .min(1)
+        .max(DEVICE_TYPES.length)
+        .optional(),
+      /** The person (contact name, e-mail, phone, username) from 3 characters;
+       *  a shorter term finds groups by name only. */
+      search: z.string().trim().min(1).max(100).optional(),
+      /** Only chats whose last message is in this range (inclusive). */
+      from: instantField.optional(),
+      to: instantField.optional(),
+      /** Only these chats, and only if they still match the rest: how the
+       *  dashboard reads again the chats that a live event names. */
+      chatIds: z.array(z.string().uuid()).min(1).max(MAX_PAGE_SIZE).optional(),
+      /** `nextCursor` of the previous page. */
+      cursor: cursorField.optional(),
+      limit,
+    })
+    .strict()
+    .refine(({ from, to }) => !from || !to || from <= to, {
+      message: "`from` must not be after `to`",
+      path: ["from"],
+    });
 
+export const ListChatPreviewsDTOSchema = inboxSchema(
+  limitField.removeDefault().default(PAGE_SIZE),
+);
+export const LegacyChatPreviewsSchema = inboxSchema(limitField);
 const pageFields = {
   /** `nextBefore` of a page: the older messages. */
   before: cursorField.optional(),
@@ -104,9 +111,16 @@ export const ListMessagesDTOSchema = z
 
 /** The dashboard and the official devices: any type of chat. */
 export const ListChatMessagesDTOSchema = z
-  .object({ chatId: z.string().uuid(), ...pageFields })
+  .object({
+    chatId: z.string().uuid(),
+    ...pageFields,
+    limit: CursorLimitSchema,
+  })
   .strict();
 
+export const LegacyChatMessagesSchema = ListChatMessagesDTOSchema.extend({
+  limit: limitField,
+});
 export const SearchMessagesDTOSchema = z
   .object({
     query: z.string().trim().min(2).max(100),
@@ -122,7 +136,7 @@ export const SearchInboxMessagesDTOSchema = z
     deviceIds: devicesField,
     chatId: z.string().uuid().optional(),
     cursor: cursorField.optional(),
-    limit: limitField,
+    limit: CursorLimitSchema,
   })
   .strict();
 
@@ -192,3 +206,8 @@ export type SearchOfficialMessagesDTO = Omit<SearchMessagesDTO, "chatJid"> & {
 };
 export type StartChatDTO = z.infer<typeof StartChatDTOSchema>;
 export type SetChatAssigneeDTO = z.infer<typeof SetChatAssigneeDTOSchema>;
+
+export const DashboardInboxPageSchema = inboxSchema(CursorLimitSchema);
+export const LegacyInboxSearchSchema = SearchInboxMessagesDTOSchema.extend({
+  limit: limitField,
+});

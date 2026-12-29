@@ -9,7 +9,7 @@ import type {
 
 import { useCreateEmailCampaignMutation } from "@/modules/email-marketing/application/mutations/useEmailCampaignsMutations";
 
-import { useEmailTemplatesQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
+import { useEmailTemplateQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
 import {
   emptyCampaign,
   NEW_CAMPAIGN_STEPS,
@@ -44,17 +44,10 @@ export function useEmailCampaignCreateModalController({
   }));
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState<Set<NewCampaignStep>>(new Set());
-  const {
-    data: templates = [],
-    isPending: templatesPending,
-    isFetching: templatesFetching,
-  } = useEmailTemplatesQuery();
+  const { data: template = null, isFetching: templatesFetching } =
+    useEmailTemplateQuery(state.templateId || undefined);
   const create = useCreateEmailCampaignMutation();
   const step = NEW_CAMPAIGN_STEPS[index] ?? "config";
-  const template =
-    templates.find((item) => item.id === state.templateId) ?? null;
-  // A template that is gone is as none chosen. One just created may not be in
-  // the list until it is read again.
   const checked =
     template || templatesFetching ? state : { ...state, templateId: "" };
   const patch = (next: Partial<NewCampaignState>) =>
@@ -123,8 +116,7 @@ export function useEmailCampaignCreateModalController({
     state,
     index,
     setIndex,
-    templates,
-    templatesPending,
+    templatesFetching,
     create,
     step,
     template,

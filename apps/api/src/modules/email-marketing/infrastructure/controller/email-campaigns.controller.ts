@@ -1,3 +1,6 @@
+import { ListCampaignOptionsUseCase } from "../../application/use-case/campaigns/list-campaign-options.use-case";
+import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { cursorResponse } from "@core/http/page-response";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -41,6 +44,12 @@ function logAction(req: Request, campaignId: string, action: CampaignAction) {
 /** The account's campaigns and the day's quota. Every call is the session's
  *  account; the body never chooses it. */
 export class EmailCampaignsController {
+  async campaignOptions(req: Request, res: Response) {
+    const data = await container
+      .resolve(ListCampaignOptionsUseCase)
+      .execute(req.auth.accountId, req.body);
+    return res.status(200).json({ ok: true, data });
+  }
   async quota(req: Request, res: Response): Promise<Response> {
     const data = await container
       .resolve(GetEmailQuotaUseCase)
@@ -90,12 +99,11 @@ export class EmailCampaignsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(ListEmailCampaignRecipientsUseCase)
-      .execute(
-        req.auth.accountId,
-        id,
-        req.query as unknown as ListEmailRecipientsQuery,
-      );
-    return res.status(200).json({ ok: true, data });
+      .execute(req.auth.accountId, id, {
+        ...(req.query as unknown as ListEmailRecipientsQuery),
+        ...(req.headers?.accept === PAGE_MEDIA_TYPE && { scoped: true }),
+      });
+    return cursorResponse(req, res, data, "recipients");
   }
 
   async contactEmails(req: Request, res: Response): Promise<Response> {

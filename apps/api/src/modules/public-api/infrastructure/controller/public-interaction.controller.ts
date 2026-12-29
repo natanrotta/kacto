@@ -3,6 +3,7 @@ import { container } from "tsyringe";
 import {
   GetInstagramInteractionUseCase,
   ListInstagramInteractionsUseCase,
+  ListInstagramRepliesUseCase,
   ReplyInstagramInteractionUseCase,
 } from "@modules/instagram/application/use-case/interactions";
 import { BadRequestError } from "@shared/error";
@@ -29,6 +30,18 @@ export class PublicInteractionController {
     const data = await container
       .resolve(GetInstagramInteractionUseCase)
       .execute(requireAccess(req).accountId, deviceOf(res).id, interactionId);
+    return res.status(200).json({ ok: true, data });
+  }
+
+  async replies(req: Request, res: Response): Promise<Response> {
+    const data = await container
+      .resolve(ListInstagramRepliesUseCase)
+      .execute(
+        requireAccess(req).accountId,
+        deviceOf(res).id,
+        (req.params as { interactionId: string }).interactionId,
+        req.query as unknown as { cursor?: string; limit: number },
+      );
     return res.status(200).json({ ok: true, data });
   }
 

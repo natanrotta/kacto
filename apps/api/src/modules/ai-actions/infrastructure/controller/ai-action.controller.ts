@@ -1,3 +1,4 @@
+import type { PageQuery } from "@shared/util/created-page";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type { AdjustAiActionDTO } from "@modules/ai-actions/application/dto/ai-action.dto";
@@ -28,6 +29,14 @@ export class AiActionController {
       actionId: id,
       ...(modules && { modules }),
     });
+    return res.status(200).json({ ok: true, data });
+  }
+
+  async events(req: Request, res: Response): Promise<Response> {
+    const { id } = req.params as { id: string };
+    const data = await container
+      .resolve(GetAiActionUseCase)
+      .events(req.auth.accountId, id, req.query as unknown as PageQuery);
     return res.status(200).json({ ok: true, data });
   }
 

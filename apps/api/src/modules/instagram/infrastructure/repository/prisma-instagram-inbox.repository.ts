@@ -1,3 +1,4 @@
+import { likeLiteral } from "@shared/util/search-terms";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
@@ -46,9 +47,7 @@ const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** The rows of one message of Meta's: `mid`, and `mid#1`… for its other files. */
 const rowsOf = (mid: string) => Prisma.sql`
-  (wa_message_id = ${mid} OR wa_message_id LIKE ${`${escapeLike(mid)}#%`})`;
-
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, "\\$&");
+  (wa_message_id = ${mid} OR wa_message_id LIKE ${`${likeLiteral(mid)}#%`})`;
 
 /** The id that Meta's send answers with is "new_ig_dm_item:…" in base64; its
  *  echo comes with another one ("ig_dm_item:…"). */

@@ -1,3 +1,9 @@
+import { mockLoggerProvider } from "@test/mocks";
+import { PgBossJobQueue } from "@core/provider/queue";
+import {
+  DEVICE_PROFILE_QUEUE,
+  JobDeviceProfileQueue,
+} from "@modules/devices/infrastructure/provider/job-device-profile-queue.provider";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   noTestDatabase,
@@ -12,6 +18,7 @@ describe.skipIf(noTestDatabase)(
   "PrismaDeviceProfilesRepository (Postgres)",
   () => {
     const sut = new PrismaDeviceProfilesRepository();
+    const enqueue = async () => {};
     let device: SeededDevice;
     let official: SeededOfficialDevice;
 
@@ -32,6 +39,54 @@ describe.skipIf(noTestDatabase)(
     afterEach(async () => {
       await Promise.all([device.remove(), official.remove()]);
     });
+
+    it("commits the revision and its job together, including an interruption after enqueue", async () => {
+      const { accountId, deviceId } = device;
+      const producer = new PgBossJobQueue(mockLoggerProvider());
+      const jobs = new JobDeviceProfileQueue(producer);
+      const at = new Date();
+      const key = deviceId + ":" + at.getTime();
+      const queued = () => prisma.$queryRaw<
+        { requestedAt: string; replaceAvatarBefore: string }[]
+      >`
+        SELECT data->>'requestedAt' AS "requestedAt",
+               data->>'replaceAvatarBefore' AS "replaceAvatarBefore"
+        FROM pgboss.job WHERE name=${DEVICE_PROFILE_QUEUE} AND singleton_key=${key}
+        LIMIT 2`;
+      const dispatch = (revision: Date) =>
+        jobs.refresh(deviceId, at.getTime(), revision.getTime());
+      let accepted = false;
+      try {
+        await expect(
+          sut.request(accountId, deviceId, at, async (revision) => {
+            await dispatch(revision);
+            accepted = true;
+            throw new Error("interrupted");
+          }),
+        ).rejects.toThrow();
+        expect(accepted).toBe(true);
+        expect((await row(deviceId)).profile_requested_at).toBeNull();
+        expect(await queued()).toEqual([]);
+        expect(await sut.request(accountId, deviceId, at, dispatch)).toEqual(
+          at,
+        );
+        expect((await row(deviceId)).profile_requested_at).toEqual(at);
+        expect(await queued()).toEqual([
+          {
+            requestedAt: String(at.getTime()),
+            replaceAvatarBefore: String(at.getTime()),
+          },
+        ]);
+        await producer.stop();
+        await expect(
+          sut.request(accountId, deviceId, at, dispatch),
+        ).rejects.toThrow();
+        expect((await row(deviceId)).profile_requested_at).toEqual(at);
+      } finally {
+        await producer.stop();
+        await prisma.$executeRaw`DELETE FROM pgboss.job WHERE name=${DEVICE_PROFILE_QUEUE} AND singleton_key=${key}`;
+      }
+    }, 30000);
 
     it("atomically replaces local photos and protects a manual upload from a late refresh", async () => {
       const { accountId, deviceId } = device;
@@ -71,12 +126,22 @@ describe.skipIf(noTestDatabase)(
 
     it("scopes the request and the photo by account (R1)", async () => {
       expect(
-        await sut.request(official.accountId, device.deviceId, new Date()),
-      ).toBe(false);
+        await sut.request(
+          official.accountId,
+          device.deviceId,
+          new Date(),
+          enqueue,
+        ),
+      ).toBeNull();
       expect((await row(device.deviceId)).profile_requested_at).toBeNull();
       expect(
-        await sut.request(device.accountId, device.deviceId, new Date()),
-      ).toBe(true);
+        await sut.request(
+          device.accountId,
+          device.deviceId,
+          new Date(),
+          enqueue,
+        ),
+      ).toBeInstanceOf(Date);
 
       await prisma.device.update({
         where: { id: device.deviceId },
@@ -91,7 +156,12 @@ describe.skipIf(noTestDatabase)(
     });
 
     it("saves the profile and the handle of each type, and ends the refresh", async () => {
-      await sut.request(device.accountId, device.deviceId, new Date());
+      const revision = await sut.request(
+        device.accountId,
+        device.deviceId,
+        new Date(),
+        enqueue,
+      );
       const now = new Date();
       expect(
         await sut.saveInternal(
@@ -103,6 +173,7 @@ describe.skipIf(noTestDatabase)(
             avatarKey: "avatars/a/d/device/v2",
           },
           now,
+          revision,
         ),
       ).toBe(true);
       expect(await row(device.deviceId)).toMatchObject({
@@ -223,14 +294,33 @@ describe.skipIf(noTestDatabase)(
       });
     });
 
+    it("keeps the later request through stale completions, failures and same-ms clicks", async () => {
+      const { accountId, deviceId } = device;
+      const at = new Date();
+      const first = await sut.request(accountId, deviceId, at, enqueue);
+      const second = await sut.request(accountId, deviceId, at, enqueue);
+      expect(second!.getTime()).toBeGreaterThan(first!.getTime());
+      await sut.endInternal(deviceId, at, first);
+      expect(await sut.saveInternal(deviceId, null, at, first)).toBe(false);
+      expect(await sut.saveInternal(deviceId, null, at, null)).toBe(false);
+      expect((await row(deviceId)).profile_requested_at).toEqual(second);
+      expect(await sut.saveInternal(deviceId, null, at, second)).toBe(true);
+      expect(await sut.saveInternal(deviceId, null, at, second)).toBe(false);
+    });
+
     it("a failure ends the refresh and keeps the profile", async () => {
       await prisma.device.update({
         where: { id: device.deviceId },
         data: { profile_name: "Loja" },
       });
-      await sut.request(device.accountId, device.deviceId, new Date());
+      const revision = await sut.request(
+        device.accountId,
+        device.deviceId,
+        new Date(),
+        enqueue,
+      );
       const failedAt = new Date();
-      await sut.endInternal(device.deviceId, failedAt);
+      await sut.endInternal(device.deviceId, failedAt, revision);
       expect(await row(device.deviceId)).toMatchObject({
         profile_name: "Loja",
         profile_requested_at: null,

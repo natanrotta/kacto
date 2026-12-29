@@ -13,7 +13,7 @@ describe("DeleteAgentUseCase", () => {
 
     await remove.execute({ ...who, agentId: agent.id });
 
-    expect(await list.execute("a")).toHaveLength(0);
+    expect((await list.execute("a")).items).toHaveLength(0);
     const [kept] = await agents.findManyByIds("a", [agent.id]);
     expect(kept?.name).toBe("SDR Bot");
     expect(kept?.isDeleted).toBe(true);

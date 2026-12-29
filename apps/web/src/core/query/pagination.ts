@@ -1,8 +1,8 @@
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorCollection } from "@pingo/shared-types";
 
 /** Keep directional wire cursors intact. Never request an empty or already visited page. */
 export function nextPage<C>(
-  page: CursorPage<unknown, C>,
+  page: CursorCollection<unknown, C>,
   seen: readonly (C | null)[],
 ): C | undefined {
   const cursor = page.nextCursor;

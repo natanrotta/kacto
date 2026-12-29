@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import {
   useIsMutating,
   useQuery,
+  useInfiniteQuery,
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ export function devicesPollInterval(
 export const DELETE_DEVICE_MUTATION_KEY = ["devices", "delete"] as const;
 
 /** The device list (GET /devices). Small, non-paginated per account. */
-export function useDevicesListQuery() {
+function useDeviceUpdates() {
   // A poll during a delete would bring back the device that just left the list.
   const isDeleting =
     useIsMutating({ mutationKey: DELETE_DEVICE_MUTATION_KEY }) > 0;
@@ -63,6 +64,44 @@ export function useDevicesListQuery() {
       });
     },
   });
+  return isDeleting;
+}
+
+export function useDevicePages(
+  filters: import("../../domain/repositories/DeviceRepository").DeviceListQuery,
+) {
+  const isDeleting = useDeviceUpdates();
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.devices.list(), "pages", filters],
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam, signal }) => {
+      const response = await repositories.devices.list(signal, {
+        ...filters,
+        ...(pageParam && { cursor: pageParam }),
+      });
+      return Array.isArray(response)
+        ? { items: response, meta: { nextCursor: null } }
+        : response;
+    },
+    getNextPageParam: (page) => page.meta.nextCursor,
+    select: ({ pages }) => [
+      ...new Map(
+        pages
+          .flatMap((page) => page.items)
+          .map((device) => [device.id, device]),
+      ).values(),
+    ],
+    refetchInterval: (query) =>
+      isDeleting
+        ? false
+        : devicesPollInterval(
+            query.state.data?.pages.flatMap((page) => page.items),
+          ),
+  });
+}
+
+export function useDevicesListQuery() {
+  const isDeleting = useDeviceUpdates();
   return useQuery({
     queryKey: queryKeys.devices.list(),
     queryFn: ({ signal }) => repositories.devices.list(signal),

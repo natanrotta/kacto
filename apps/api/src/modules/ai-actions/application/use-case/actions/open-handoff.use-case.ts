@@ -67,12 +67,15 @@ export class OpenHandoffUseCase {
 
     const target = chatId ? { chatId } : { dealId: dealId as string };
     const findOpen = async () =>
-      (await this.actions.findOpenHandoffs(accountId, target)).find(
-        (action) => action.agentId === agent.id,
-      );
+      (
+        await this.actions.findOpenHandoffs(accountId, target, {
+          agentId: agent.id,
+          take: 1,
+        })
+      )[0];
     const same = (open: NonNullable<Awaited<ReturnType<typeof findOpen>>>) => ({
       actionId: open.id,
-      code: open.toJSON().code,
+      code: open.code,
       duplicate: true,
     });
     const open = await findOpen();

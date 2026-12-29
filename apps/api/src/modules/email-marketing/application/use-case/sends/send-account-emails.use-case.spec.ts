@@ -72,6 +72,16 @@ describe("SendAccountEmailsUseCase", () => {
     vi.useRealTimers();
   });
 
+  it("loads a campaign body once for the selected recipients and none for an empty turn", async () => {
+    const { at, campaign, audience, campaigns } = setup();
+    audience.add(3);
+    const sending = await campaign({ action: "start" });
+    const copies = vi.spyOn(campaigns, "sendingCampaignsInternal");
+    expect((await at(NOW)).sent).toBe(3);
+    expect((await at(NOW)).next).toBeNull();
+    expect(copies).toHaveBeenCalledExactlyOnceWith(ACCOUNT, [sending.id]);
+  });
+
   it("sends the template as it is, with its own unsubscribe footer, keyed by the recipient", async () => {
     const { at, campaign, audience, provider, recipientsOf, statusOf } =
       setup();
@@ -572,8 +582,7 @@ describe("SendAccountEmailsUseCase", () => {
   });
 
   it("does not ask MillionSend's usage once Pingo's own count spends the day", async () => {
-    const { at, campaign, audience, campaigns, connections, provider } =
-      setup();
+    const { at, campaign, audience, connections, provider } = setup();
     audience.add(2);
     await campaign({ action: "start" });
     connections.rows.get(ACCOUNT)!.dailyLimit = 1;

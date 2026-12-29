@@ -1,10 +1,11 @@
+import type { AssigneeWindow } from "@shared/util/assignee-page";
 import type { AssigneeDTO } from "@pingo/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 
 /** Whom an inbound webhook can give its leads to. */
 export interface ILeadAssigneesRepository {
   /** The active agents, then the members who can sign in, each by name. */
-  list(accountId: string): Promise<AssigneeDTO[]>;
+  list(accountId: string, win: AssigneeWindow): Promise<AssigneeDTO[]>;
   /** An agent that is on, or a member who can sign in. */
   isAvailable(
     accountId: string,

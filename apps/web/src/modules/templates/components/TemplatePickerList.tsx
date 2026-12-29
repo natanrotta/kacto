@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
+import { Button, chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import { FiFileText } from "@/design-system/foundations/icons";
@@ -24,13 +24,18 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
     isLoading,
     isError,
     refetch,
+    debouncedSearch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
     search,
     setSearch,
     sendable,
     found,
   } = useTemplatePickerListController(props);
 
-  if (isLoading) return <SectionCardSkeleton lines={4} />;
+  if (isLoading && !search) return <SectionCardSkeleton lines={4} />;
   if (isError && !data) {
     return (
       <EmptyState
@@ -43,7 +48,7 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
       />
     );
   }
-  if (sendable.length === 0) {
+  if (sendable.length === 0 && !hasNextPage && !search && !debouncedSearch) {
     return (
       <EmptyState
         icon={FiFileText}
@@ -63,7 +68,9 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
         onSearchChange={setSearch}
         searchPlaceholder={t("searchPlaceholder")}
       />
-      {found.length === 0 ? (
+      {isLoading ? (
+        <SectionCardSkeleton lines={3} />
+      ) : found.length === 0 && hasNextPage ? null : found.length === 0 ? (
         <EmptyState
           icon={FiFileText}
           title={t("noResults.title")}
@@ -78,6 +85,19 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
             </li>
           ))}
         </Flex>
+      )}
+      {hasNextPage && (
+        <Button
+          data-cy="templates-more"
+          size="sm"
+          variant="ghost"
+          loading={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
+          {isFetchNextPageError
+            ? tc("actions.retry")
+            : tc("searchSelect.loadMore")}
+        </Button>
       )}
     </Stack>
   );

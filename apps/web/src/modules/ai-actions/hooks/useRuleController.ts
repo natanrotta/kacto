@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   readableEventTypes,
   type OperationView,
+  type OperationChoice,
   type RoutingRule,
 } from "@pingo/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
@@ -11,6 +12,7 @@ import { FeatureContext } from "@/core/access/FeatureContext";
 import type { Agent } from "@/modules/ai-actions/domain/entities/Agent";
 
 export interface RuleProps {
+  remember: (key: string, choice: OperationChoice) => void;
   rule: RoutingRule;
   view: OperationView;
   agent: Agent;
@@ -19,6 +21,7 @@ export interface RuleProps {
 }
 export function useRuleController({
   rule: r,
+  remember,
   view,
   agent,
   update,
@@ -40,5 +43,6 @@ export function useRuleController({
     features,
     readable,
     patch,
+    remember,
   };
 }

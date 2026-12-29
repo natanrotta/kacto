@@ -37,7 +37,7 @@ describe("planDispatch", () => {
       "a",
       "b",
     ]);
-    const busy = queueState(due, { out: [deal] });
+    const busy = queueState(due.slice(2), { occupied: 1 });
     expect(ids(planDispatch(busy, LIMITS, NOW).give)).toEqual(["b"]);
   });
 
@@ -47,12 +47,12 @@ describe("planDispatch", () => {
       isClosed: true,
     });
     const full = queueState([waitingWork("a"), answer], {
-      out: [deal, { type: "chat", id: "c" }],
+      occupied: 2,
     });
     expect(ids(planDispatch(full, LIMITS, NOW).give)).toEqual(["yes"]);
     // Nor does it take the place of a subject.
     const idle = queueState([answer, waitingWork("a"), waitingWork("b")], {
-      out: [{ type: "action", id: "y" }],
+      occupied: 0,
     });
     expect(planDispatch(idle, LIMITS, NOW).give).toHaveLength(3);
   });
@@ -169,9 +169,7 @@ describe("planDispatch", () => {
       nextAt: nextDueAt,
     });
     // One that only waits for its turn is looked at when a turn ends.
-    const waits = queueState([waitingWork("a", { subject: deal })], {
-      out: [deal],
-    });
+    const waits = queueState([], { occupied: 1 });
     expect(planDispatch(waits, LIMITS, NOW).nextAt).toBeNull();
   });
 });

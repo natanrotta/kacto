@@ -168,6 +168,52 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
   );
 
   describe("templates", () => {
+    it("seeks past a removed template and scopes archived label search to one account", async () => {
+      const a = await newTemplate({ name: "A" });
+      const b = await newTemplate({ name: "B" }, [{ label: "Preço %_" }]);
+      const c = await newTemplate({ name: "C", appliesToDeals: true });
+      await newTemplate({ name: "B" }, [{ label: "Preço %_" }], otherAccountId);
+      await templates.setArchived(accountId, b.id, true);
+      expect(
+        (await templates.list(accountId, { take: 1 })).map((t) => t.id),
+      ).toEqual([a.id]);
+      await prisma.custom_field_template.update({
+        where: { id: a.id },
+        data: { deleted_at: new Date() },
+      });
+      const after = { label: a.name, id: a.id };
+      expect(
+        (
+          await templates.list(accountId, {
+            take: 20,
+            after,
+            state: "active",
+            include: [b.id],
+          })
+        ).map((t) => t.id),
+      ).toEqual([b.id, c.id]);
+      expect(
+        (
+          await templates.list(accountId, { take: 1, after, state: "active" })
+        ).map((t) => t.id),
+      ).toEqual([c.id]);
+      expect(
+        (
+          await templates.list(accountId, {
+            take: 1,
+            after,
+            state: "archived",
+            search: "preco %_",
+          })
+        ).map((t) => t.id),
+      ).toEqual([b.id]);
+      expect(
+        (await templates.forPreview(accountId, [a.id, b.id], "deal")).map(
+          (t) => t.id,
+        ),
+      ).toEqual([c.id]);
+    });
+
     it("keeps one name per account, whatever its case, until it is deleted", async () => {
       const first = await newTemplate({ name: "Dados" });
       const taken = { code: ErrorCodes.CUSTOM_FIELD_TEMPLATE_NAME_TAKEN };

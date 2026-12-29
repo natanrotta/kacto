@@ -16,3 +16,8 @@ export interface EnqueueOptions {
 export interface IJobQueue {
   enqueue(queue: string, data: object, options: EnqueueOptions): Promise<void>;
 }
+
+/** Only inspect keys already resolved for the caller's account. */
+export interface IJobStatus {
+  oldestPending(queue: string, keys: readonly string[]): Promise<Date | null>;
+}

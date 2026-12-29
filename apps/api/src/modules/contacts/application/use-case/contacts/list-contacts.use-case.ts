@@ -5,7 +5,7 @@ import type { ListContactsDTO } from "@modules/contacts/application/dto/contact.
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import {
   cursorScope,
-  checkCursorScope,
+  scopedCursor,
   decodeCursor,
   encodeCursor,
 } from "@shared/util/page-cursor";
@@ -45,15 +45,15 @@ export class ListContactsUseCase {
       filter.campaigns?.clicked?.slice().sort(),
       ...(filter.fields ? [filter.fields] : []),
     );
-    if (cursor !== undefined) checkCursorScope(scope, cursor.split(".", 1)[0]);
+    const position = scopedCursor(scope);
     const page = await this.contacts.list(accountId, {
       ...filter,
       search: term,
-      after: cursor ? decodeCursor(cursor.slice(scope.length + 1)) : undefined,
+      after: cursor ? decodeCursor(position.decode(cursor)) : undefined,
     });
     return {
       contacts: page.contacts.map((contact) => contact.toJSON()),
-      nextCursor: page.next ? scope + "." + encodeCursor(page.next) : null,
+      nextCursor: page.next ? position.encode(encodeCursor(page.next)) : null,
       total: page.total,
     };
   }

@@ -18,7 +18,9 @@ const setup = () => {
   webhooks.update.mockResolvedValue(saved);
   const queue = mockEventDeliveryQueue();
   const pipelines = {
-    listSummaries: vi.fn(async () => [{ pipeline: { id: "p1" } }]),
+    countOwned: vi.fn(async (_accountId: string, ids: string[]) =>
+      Number(ids.includes("p1")),
+    ),
   };
   const cipher = fakeContentCipher();
   const logger = mockLoggerProvider();

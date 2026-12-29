@@ -4,7 +4,7 @@ import { CHANNEL_CAPABILITIES } from "@pingo/shared-types";
 import { streamDownload } from "@core/http/helpers/file-transfer";
 import { PublicApiController } from "./public-api.controller";
 
-const useCase = { execute: vi.fn(), byMessage: vi.fn() };
+const useCase = { page: vi.fn(), execute: vi.fn(), byMessage: vi.fn() };
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
@@ -54,20 +54,28 @@ describe("PublicApiController", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("lists every device of the account, with what each can do and no settings", async () => {
-    useCase.execute.mockResolvedValue([
-      {
-        id: "d1",
-        type: "WHATSAPP_OFFICIAL",
-        name: "um",
-        webhooks: { onSend: "https://x" },
-      },
-      { id: "d2", type: "WHATSAPP", name: "dois" },
-    ]);
+    useCase.page.mockResolvedValue({
+      meta: { nextCursor: null },
+      items: [
+        {
+          id: "d1",
+          type: "WHATSAPP_OFFICIAL",
+          name: "um",
+          webhooks: { onSend: "https://x" },
+        },
+        { id: "d2", type: "WHATSAPP", name: "dois" },
+      ],
+    });
     const { req, res, json } = mockReqRes();
 
     await controller.listDevices(req, res);
 
-    expect(useCase.execute).toHaveBeenCalledWith("acc-1");
+    expect(useCase.page).toHaveBeenCalledWith(
+      "acc-1",
+      {},
+      undefined,
+      undefined,
+    );
     const { data } = json.mock.calls[0]![0] as {
       data: Record<string, unknown>[];
     };
@@ -305,9 +313,13 @@ describe("PublicApiController", () => {
   });
 
   it("lists the templates of the device", async () => {
-    useCase.execute.mockResolvedValue({ templates: [] });
+    useCase.execute.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+      sync: null,
+    });
     const { req, res } = mockReqRes();
     await controller.listTemplates(req, res);
-    expect(useCase.execute).toHaveBeenCalledWith("acc-1", "d1");
+    expect(useCase.execute).toHaveBeenCalledWith("acc-1", "d1", {});
   });
 });

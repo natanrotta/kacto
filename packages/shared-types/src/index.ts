@@ -2,6 +2,7 @@
 // and @pingo/web (which compiles this TypeScript source directly). Keep the
 // explicit `.js` specifiers: the package's own `node16` build requires them.
 export * from "./api.js";
+export * from "./pagination.js";
 export * from "./schedule.js";
 export * from "./error-codes.js";
 export * from "./auth.js";
@@ -38,4 +39,3 @@ export * from "./knowledge.js";
 export * from "./operation.js";
 export * from "./home.js";
 export * from "./marketplace.js";
-export * from "./pagination";

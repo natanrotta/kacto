@@ -24,6 +24,10 @@ export interface SaveInteractionData {
 }
 
 /** A position in the list, newest to oldest. */
+export interface ReplyPageInput {
+  limit: number;
+  after?: { at: Date; id: string };
+}
 export interface InteractionPosition {
   occurredAt: Date;
   id: string;
@@ -59,14 +63,19 @@ export type SentReply =
  */
 export interface IInstagramInteractionsRepository {
   list(
-    deviceIds: string[],
+    deviceIds:
+      string[] | { accountId: string; allowed?: readonly string[] | undefined },
     filter: {
       kind?: InstagramInteractionKind | undefined;
       before?: InteractionPosition | undefined;
       limit: number;
     },
   ): Promise<InstagramInteraction[]>;
-  find(deviceId: string, id: string): Promise<InstagramInteraction | null>;
+  find(
+    deviceId: string,
+    id: string,
+    page?: ReplyPageInput,
+  ): Promise<InstagramInteraction | null>;
   /** The ones of the device among `ids`; the others are left out. */
   findMany(deviceId: string, ids: string[]): Promise<InstagramInteraction[]>;
   /** The message that used this key. `interactionId` is null when it is not

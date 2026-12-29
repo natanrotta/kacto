@@ -57,6 +57,7 @@ function mockReqRes() {
   const log = { error: vi.fn(), warn: vi.fn() };
   const req = {
     originalUrl: "/api/test",
+    route: { path: "/api/test" },
     method: "GET",
     locale: "pt-BR",
     log,
@@ -127,6 +128,7 @@ describe("errorHandlerMiddleware", () => {
 
   it("strips the query string from the logged URL on a 5xx AppError (SEC-C7)", () => {
     const { req, log } = mockReqRes();
+    req.route = { path: "/api/patients" };
     req.originalUrl = "/api/patients?search=joao+silva&cpf=123";
     const next = vi.fn() as unknown as NextFunction;
     const res = {
@@ -150,6 +152,7 @@ describe("errorHandlerMiddleware", () => {
 
   it("strips the query string from the logged URL on an unhandled (non-App) error (SEC-C7)", () => {
     const { req, log } = mockReqRes();
+    req.route = { path: "/api/consultations" };
     req.originalUrl = "/api/consultations?note=secret";
     const next = vi.fn() as unknown as NextFunction;
     const res = {

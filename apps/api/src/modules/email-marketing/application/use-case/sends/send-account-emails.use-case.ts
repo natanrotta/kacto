@@ -143,17 +143,17 @@ export class SendAccountEmailsUseCase {
     );
     if (size <= 0) return nextUtcDay(new Date());
 
-    const campaigns = new Map(
-      (await this.sends.sendingCampaignsInternal(accountId)).map((c) => [
-        c.id,
-        c,
-      ]),
-    );
     const batch = await this.sends.claimableInternal(accountId, size);
     if (batch.length === 0) {
       await this.sends.completeFinishedInternal(accountId, new Date());
       return null;
     }
+    const campaignIds = [...new Set(batch.map(({ campaignId }) => campaignId))];
+    const copies = await this.sends.sendingCampaignsInternal(
+      accountId,
+      campaignIds,
+    );
+    const campaigns = new Map(copies.map((copy) => [copy.id, copy]));
     for (const recipient of batch) {
       if (performance.now() > deadline) break;
       const campaign = campaigns.get(recipient.campaignId);

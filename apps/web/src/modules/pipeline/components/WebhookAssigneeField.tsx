@@ -1,4 +1,4 @@
-import { Flex, Icon, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 
 import type { AssigneeDTO } from "@pingo/shared-types";
 
@@ -72,6 +72,18 @@ export function WebhookAssigneeField(props: WebhookAssigneeFieldProps) {
                 {isSame(choice, assignee) ? <FiCheck aria-hidden /> : null}
               </PickerOption>
             ))}
+            {choices.hasNextPage && (
+              <Button
+                size="sm"
+                loading={choices.isFetchingNextPage}
+                variant="ghost"
+                onClick={() => void choices.fetchNextPage()}
+              >
+                {choices.isFetchNextPageError
+                  ? t("common:actions.retry")
+                  : t("common:searchSelect.loadMore")}
+              </Button>
+            )}
             {choices.isError ? (
               <Text px="3" py="1.5" fontSize="xs" color="status.error.fg">
                 {t("webhooks.assignee.failed")}

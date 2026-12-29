@@ -11,13 +11,13 @@ import {
 
 export function useConfigStepController({
   state,
-  templates,
+  template,
   templatesPending,
   onChange,
   errors,
 }: {
   state: NewCampaignState;
-  templates: EmailTemplate[];
+  template: EmailTemplate | null;
   templatesPending: boolean;
   onChange: (next: Partial<NewCampaignState>) => void;
   errors: {
@@ -33,7 +33,7 @@ export function useConfigStepController({
   const picks = useMemo(() => quickSchedules(), []);
   return {
     state,
-    templates,
+    template,
     templatesPending,
     onChange,
     errors,

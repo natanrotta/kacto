@@ -83,9 +83,7 @@ describe("AuthController", () => {
   it("signIn starts a challenge without session cookies", async () => {
     const { req, res, status, json } = mockReqRes();
     const challenge = { challengeId: "challenge" };
-    vi.mocked(container.resolve)
-      .mockReturnValueOnce({ execute: mockExecute } as never)
-      .mockReturnValueOnce({ send: async () => challenge } as never);
+    mockExecute.mockResolvedValueOnce(challenge);
     await sut.signIn(req, res);
     expect(status).toHaveBeenCalledWith(202);
     expect(json).toHaveBeenCalledWith({ ok: true, data: challenge });

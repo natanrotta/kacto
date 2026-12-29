@@ -11,7 +11,7 @@ import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import type { Device } from "@/modules/devices/domain/entities/Device";
 
 import {
-  useDevicesListQuery,
+  useDevicePages,
   usePrefetchDevice,
 } from "@/modules/devices/application/queries/useDevices";
 import {
@@ -36,7 +36,17 @@ export function useDevicesListPageController() {
   const navigate = useNavigate();
   const { showSuccess } = useNotify();
 
-  const listQuery = useDevicesListQuery();
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
+  const [channel, setChannel] = useState<DeviceChannelFilter>("all");
+  const [status, setStatus] = useState<DeviceStatusFilter>("all");
+  const filters = {
+    ...(debouncedSearch.trim() && { search: debouncedSearch.trim() }),
+    ...(channel !== "all" && { channel }),
+    ...(status !== "all" && { status }),
+  };
+  const listQuery = useDevicePages(filters);
+
   const retryBlocked = useRetryBlocked(retryDeadline(listQuery));
   const { data: devices = [], isLoading, isError, refetch } = listQuery;
   const deleteDevice = useDeleteDeviceMutation();
@@ -45,10 +55,6 @@ export function useDevicesListPageController() {
   const prefetchDevice = usePrefetchDevice();
   const createModal = useDisclosure();
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
-  const [channel, setChannel] = useState<DeviceChannelFilter>("all");
-  const [status, setStatus] = useState<DeviceStatusFilter>("all");
   const [layout, setLayout] = useDevicesLayout();
 
   // Kept after the dialog closes: its name is still on screen while it leaves.
@@ -137,6 +143,7 @@ export function useDevicesListPageController() {
     t,
     tc,
     listQuery,
+    filters,
     retryBlocked,
     devices,
     isLoading,

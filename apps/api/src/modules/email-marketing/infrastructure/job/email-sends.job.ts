@@ -1,3 +1,8 @@
+import {
+  RECOVERY_BATCH,
+  recoverBoth,
+  recoverPages,
+} from "@shared/util/recovery";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { runOrAskAgain, type JobWorkers } from "@core/provider/queue";
@@ -6,7 +11,10 @@ import {
   StartScheduledEmailCampaignUseCase,
 } from "@modules/email-marketing/application/use-case/sends";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";
-import type { IEmailSendsRepository } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
+import type {
+  IEmailSendsRepository,
+  ScheduledSend,
+} from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
 import type { IEmailWebhookEventsRepository } from "@modules/email-marketing/domain/repository/email-webhook-events-repository.interface";
 import {
   EMAIL_CAMPAIGN_START_QUEUE,
@@ -93,11 +101,19 @@ export async function startEmailSendJobs(
       );
     },
   );
-  const pending = await container
-    .resolve<IEmailSendsRepository>(DI_TOKENS.EmailSendsRepository)
-    .pendingInternal();
-  for (const accountId of pending.accountIds) await queue.sendFor(accountId);
-  for (const { campaignId, scheduledAt } of pending.scheduled) {
-    await queue.startAt(campaignId, scheduledAt);
-  }
+  const sends = container.resolve<IEmailSendsRepository>(
+    DI_TOKENS.EmailSendsRepository,
+  );
+  await recoverBoth(
+    recoverPages<string>(
+      RECOVERY_BATCH,
+      (after) => sends.sendingAccountsInternal(after),
+      (accountId) => queue.sendFor(accountId),
+    ),
+    recoverPages<ScheduledSend>(
+      RECOVERY_BATCH,
+      (after) => sends.scheduledInternal(after?.campaignId),
+      ({ campaignId, scheduledAt }) => queue.startAt(campaignId, scheduledAt),
+    ),
+  );
 }

@@ -1,0 +1,44 @@
+[
+  {
+    "status": "input",
+    "reason": "mine() scopes subject IDs to one work page (ListAgentWorksDTOSchema, max 100) or a single work.",
+    "reads": [
+      "ai-actions/repository/agent-work-labels.ts#labelsOfWorks.deal",
+      "ai-actions/repository/agent-work-labels.ts#labelsOfWorks.contact",
+      "ai-actions/repository/agent-work-labels.ts#labelsOfWorks.chat",
+      "ai-actions/repository/agent-work-labels.ts#labelsOfWorks.ai_action",
+      "ai-actions/repository/agent-work-labels.ts#labelsOfWorks.device"
+    ]
+  },
+  {
+    "status": "input",
+    "reason": "At most 100 works per page or a single work. Delivery is unique on agent_id and event_id.",
+    "reads": [
+      "ai-actions/repository/work-queries.ts#pendingAttempts.webhook_delivery"
+    ]
+  },
+  {
+    "status": "input",
+    "reason": "The contact query caps selection at maxRecipients + 1 (10001). findSuppressed deduplicates addresses and queries at most 1000 per batch.",
+    "reads": [
+      "email-marketing/repository/prisma-email-suppressions.repository.ts#findSuppressed.email_suppression"
+    ]
+  },
+  {
+    "status": "input",
+    "reason": "InstagramInteractionsByIdsDTOSchema limits the AND predicate to 100 message IDs per device.",
+    "reads": [
+      "instagram/repository/prisma-instagram-interactions.repository.ts#findMany.message"
+    ]
+  },
+  {
+    "status": "domain",
+    "reason": "Account features belong to the finite feature catalog with unique account and feature.",
+    "reads": [
+      "public-api/middleware/public-feature-guard.ts#publicFeatureGuard.account_feature",
+      "public-api/provider/agent-action.catalog.ts#runApproved.account_feature",
+      "webhooks/repository/event-operations.ts#readEventOperations.account_feature",
+      "webhooks/repository/prisma-account-event-relay.repository.ts#activeModules.account_feature"
+    ]
+  }
+]

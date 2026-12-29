@@ -1,3 +1,4 @@
+import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   AI_ACTION_STATUSES,
@@ -136,9 +137,25 @@ export const CancelScheduledMessageArgsSchema = z
   .object({ scheduledMessageId: z.string().uuid() })
   .strict();
 export const ListScheduledMessagesArgsSchema = z
-  .object({ deviceId, chatJid: chatRefField.optional() })
-  .strict();
+  .object({
+    deviceId,
+    chatJid: chatRefField.optional(),
+    cursor: z.string().min(1).max(1000).optional(),
+  })
+  .strict()
+  .refine((input) => !input.cursor || !!input.chatJid, {
+    path: ["cursor"],
+    message: "chatJid required for cursor",
+  });
 
+export const InstagramRepliesArgsSchema = z
+  .object({
+    deviceId,
+    interactionId: z.string().uuid(),
+    cursor: z.string().min(1).max(1000).optional(),
+    limit: CursorLimitSchema,
+  })
+  .strict();
 export const InstagramInteractionsArgsSchema =
   ListInstagramInteractionsDTOSchema.omit({ deviceId: true })
     .extend({ deviceId })
@@ -391,6 +408,9 @@ export const GetActionArgsSchema = z
   .object({ actionId: z.string().uuid() })
   .strict();
 
+export const ActionDetailArgsSchema = GetActionArgsSchema.extend({
+  cursor: z.string().min(1).max(1000).optional(),
+});
 export const MAX_ACTIONS_PAGE = 50;
 export const MAX_WORK_SUMMARY = 500;
 

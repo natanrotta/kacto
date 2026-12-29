@@ -45,26 +45,34 @@ export function useTemplatesPageController() {
   const device = devices.find(({ id }) => id === requested) ?? null;
   const deviceId = device?.id ?? null;
 
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 250);
+  const [status, setStatus] = useState<TemplateStatusFilter>(ALL);
+  const [category, setCategory] = useState<string>(ALL);
+  const [language, setLanguage] = useState<string>(ALL);
+  const filters = {
+    ...(debouncedSearch.trim() && { search: debouncedSearch.trim() }),
+    ...(status !== ALL && { status }),
+    ...(category !== ALL && { category }),
+    ...(language !== ALL && { language }),
+  };
   const catalogQuery = useAccountTemplatesQuery(
     deviceId,
     devicesQuery.isSuccess && devices.length > 0,
+    filters,
   );
   const catalog = catalogQuery.data;
   const deviceWait = useRetryBlocked(retryDeadline(devicesQuery));
   const catalogWait = useRetryBlocked(retryDeadline(catalogQuery));
   const syncTemplates = useSyncAccountTemplatesMutation();
   const isSyncing =
-    syncTemplates.isPending && syncTemplates.variables === deviceId;
+    catalog?.sync?.status === "PENDING" ||
+    (syncTemplates.isPending && syncTemplates.variables === deviceId);
   const startSync = useCallback(
     () => syncTemplates.mutate(deviceId),
     [syncTemplates, deviceId],
   );
 
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 250);
-  const [status, setStatus] = useState<TemplateStatusFilter>(ALL);
-  const [category, setCategory] = useState<string>(ALL);
-  const [language, setLanguage] = useState<string>(ALL);
   const [layout, setLayout] = useState<TemplatesLayout>("list");
   const rules = useDisclosure();
   const detail = useDisclosure();
@@ -117,13 +125,19 @@ export function useTemplatesPageController() {
   const handleNewTemplate = useCallback(() => {
     // Of the WABA in view, when there is only one.
     const wabas = new Set(all.map(({ wabaId }) => wabaId));
-    const wabaId = wabas.size === 1 ? [...wabas][0]! : null;
+    const wabaId = catalog?.facets
+      ? catalog.facets.wabaId
+      : !catalog?.nextCursor && !catalog?.truncated && wabas.size === 1
+        ? [...wabas][0]!
+        : null;
     window.open(metaManagerUrl(wabaId), "_blank", "noopener,noreferrer");
-  }, [all]);
+  }, [all, catalog]);
+
   return {
     t,
     i18n,
     tc,
+    filters,
     tOfficial,
     navigate,
     admin,

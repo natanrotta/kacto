@@ -98,7 +98,7 @@ export interface ListTagPageQueryDTO {
 
 /** `GET /tags/page` 200. */
 export interface TagPageDTO {
-  tags: TagWithCountDTO[];
+  tags: (TagDTO & { contactCount?: number })[];
   nextCursor: string | null;
 }
 

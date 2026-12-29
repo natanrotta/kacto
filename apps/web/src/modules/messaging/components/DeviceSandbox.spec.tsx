@@ -179,7 +179,10 @@ describe("the kinds of message", () => {
       expect(
         await screen.findByRole("textbox", { name: "Texto: 1" }),
       ).toHaveValue("Bia");
-      expect(templates.list).toHaveBeenCalledWith("o1", expect.anything());
+      expect(templates.list).toHaveBeenCalledTimes(1);
+      expect(templates.list).toHaveBeenCalledWith("o1", expect.anything(), {
+        id: "t1",
+      });
 
       await userEvent.click(
         screen.getByRole("button", { name: "Usar modelo" }),
@@ -763,7 +766,7 @@ describe("the recipient", () => {
       },
       null,
       expect.any(AbortSignal),
-      100,
+      20,
     );
   });
 });

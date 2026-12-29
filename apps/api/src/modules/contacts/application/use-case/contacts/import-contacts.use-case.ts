@@ -26,7 +26,14 @@ import {
   contactPhoneTaken,
 } from "@modules/contacts/application/service/contact-errors";
 import type { Contact } from "@modules/contacts/domain/entity/contact.entity";
-import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
+import {
+  importIndex,
+  ImportMatchChanged,
+} from "../../../domain/value-object/import-match";
+import type {
+  IContactsRepository,
+  ImportMatch,
+} from "@modules/contacts/domain/repository/contacts-repository.interface";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import {
   type Phone,
@@ -232,6 +239,18 @@ export class ImportContactsUseCase {
       const all = [...new Set([...item.dropped, ...fields])].sort();
       if (all.length > 0) kept.push({ index: item.indexes[0]!, fields: all });
     };
+    const group = [...items.values()];
+    const match = importIndex(
+      await this.contacts.findImportMatches(
+        accountId,
+        [...new Set(group.flatMap((item) => (item.email ? [item.email] : [])))],
+        [
+          ...new Set(
+            group.flatMap((item) => (item.phone ? [item.phone.e164] : [])),
+          ),
+        ],
+      ),
+    );
     let created = 0;
     let updated = 0;
     for (const item of items.values()) {
@@ -239,15 +258,21 @@ export class ImportContactsUseCase {
         (label) => tagIdOf.get(label.toLowerCase()) ?? [],
       );
       try {
-        const write = () => this.upsert(by, item, tagIds, !!receipt);
+        const initial = match(item.email, item.phone?.e164 ?? null);
+        const write = () => this.upsert(by, item, tagIds, !!receipt, initial);
+        const refresh = () => this.upsert(by, item, tagIds, !!receipt);
         const fields = receipt
           ? await receipt(item.indexes[0]!, write).catch((error: unknown) => {
               // The failed INSERT aborted the transaction. Re-read the winner
               // in a fresh receipt transaction, once, under the same cursor.
-              if (!isTaken(error)) throw error;
-              return receipt(item.indexes[0]!, write);
+              if (!isTaken(error) && !(error instanceof ImportMatchChanged))
+                throw error;
+              return receipt(item.indexes[0]!, refresh);
             })
-          : await write();
+          : await write().catch((error: unknown) => {
+              if (error instanceof ImportMatchChanged) return refresh();
+              throw error;
+            });
         if (fields === null) {
           created += 1;
           report(item, []);
@@ -310,8 +335,12 @@ export class ImportContactsUseCase {
     item: ImportItem,
     tagIds: string[],
     transactional = false,
+    prefetched?: ImportMatch | null,
   ): Promise<ImportContactKeptField[] | null> {
-    const match = await this.find(by.accountId, item);
+    const match =
+      prefetched === undefined
+        ? await this.find(by.accountId, item)
+        : prefetched;
     if (match) return this.fill(by, match, item, tagIds);
     try {
       await this.contacts.create({
@@ -345,7 +374,7 @@ export class ImportContactsUseCase {
 
   private async fill(
     { accountId, origin }: Omit<ImportContactsInput, "rows">,
-    match: Contact,
+    match: ImportMatch,
     item: ImportItem,
     tagIds: string[],
   ): Promise<ImportContactKeptField[]> {
@@ -361,6 +390,7 @@ export class ImportContactsUseCase {
       accountId,
       match.id,
       {
+        expectedImport: match,
         ...(renamed ? { name: item.name, nameSource: "USER" as const } : {}),
         ...(item.email && !match.email ? { email: item.email } : {}),
         ...(item.phone && !match.phone ? { phone: item.phone } : {}),

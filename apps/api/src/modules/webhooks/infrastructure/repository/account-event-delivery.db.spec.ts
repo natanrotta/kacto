@@ -192,8 +192,13 @@ describe.skipIf(noTestDatabase)("an account's events (Postgres)", () => {
 
     sender.result = { ok: true, statusCode: 200 };
     const other = { ...work, accountId: randomUUID() };
-    expect(await deliveries.resendOfWebhook(other)).toBe(0);
-    expect(await deliveries.resendOfWebhook(work, dead!.id)).toBe(1);
+    expect(await deliveries.resendOfWebhook(other, "actor")).toBe(0);
+    expect(await deliveries.resendOfWebhook(work, "actor", dead!.id)).toBe(1);
+    expect(
+      await prisma.webhook_delivery_replay.findUnique({
+        where: { delivery_id_cycle: { delivery_id: dead!.id, cycle: 2 } },
+      }),
+    ).toMatchObject({ account_id: accountId, user_id: "actor" });
     await deliver.execute(work);
     expect(new Set(sent().map(({ eventId }) => eventId)).size).toBe(1);
     expect(await deliveries.listDeadOfWebhook(work, 50)).toEqual([]);
@@ -970,7 +975,7 @@ describe.skipIf(noTestDatabase)("an account's events (Postgres)", () => {
         "interrupted",
       ]);
       expect(attempts[2]?.error).toBe("outcome_unknown");
-      expect(await deliveries.resendOfWebhook(work)).toBe(1);
+      expect(await deliveries.resendOfWebhook(work, "actor")).toBe(1);
       await deliver.execute(work);
       expect((await rows())[0]).toMatchObject({
         cycle: 2,

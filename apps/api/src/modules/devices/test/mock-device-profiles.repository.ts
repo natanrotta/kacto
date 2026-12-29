@@ -7,7 +7,10 @@ export const mockDeviceProfilesRepository = () => ({
     .mockResolvedValue(null),
   request: vi
     .fn<IDeviceProfilesRepository["request"]>()
-    .mockResolvedValue(true),
+    .mockImplementation(async (_accountId, _deviceId, at, enqueue) => {
+      await enqueue(at);
+      return at;
+    }),
   findAvatarKey: vi
     .fn<IDeviceProfilesRepository["findAvatarKey"]>()
     .mockResolvedValue(null),

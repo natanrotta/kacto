@@ -1,4 +1,4 @@
-import { matchPart } from "./match-part";
+import { matchPart, matchingParts } from "./match-part";
 
 describe("matchPart", () => {
   it.each(["agent", "pipeline", "email", "fieldTemplate"] as const)(
@@ -38,4 +38,35 @@ describe("matchPart", () => {
       matchPart(existing.slice(0, 1), previous, "pipeline", "key", "Venda"),
     ).toBe(existing[0]);
   });
+});
+
+it("matches a renamed installation on page three without retaining the rest of the catalog", async () => {
+  const parts = Array.from({ length: 201 }, (_, i) => ({
+    id: String(i + 100),
+    name: i === 0 ? "Recepção" : String(i),
+  }));
+  const previous = [
+    {
+      type: "pipeline" as const,
+      key: "key",
+      label: "Recepção",
+      stages: [],
+      isNew: true,
+      id: "300",
+    },
+  ];
+  const read = vi.fn(async (after?: string) =>
+    parts.filter((item) => !after || item.id > after).slice(0, 100),
+  );
+  const selected = await matchingParts(
+    read,
+    [{ name: " Recepção ".normalize("NFD") }],
+    previous,
+    "pipeline",
+  );
+  expect(read.mock.calls).toEqual([[undefined], ["199"], ["299"]]);
+  expect(selected).toHaveLength(2);
+  expect(matchPart(selected, previous, "pipeline", "key", "Recepção")?.id).toBe(
+    "300",
+  );
 });

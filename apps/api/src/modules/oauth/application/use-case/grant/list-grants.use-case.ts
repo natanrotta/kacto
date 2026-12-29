@@ -1,5 +1,6 @@
+import { createdPage, type PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
-import type { OAuthGrantDTO } from "@pingo/shared-types";
+import type { CursorPage, OAuthGrantDTO } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";
 import type { IOAuthGrantsRepository } from "@modules/oauth/domain/repository/oauth-grants-repository.interface";
@@ -16,13 +17,21 @@ export class ListGrantsUseCase {
     private readonly agents: IAgentsRepository,
   ) {}
 
-  async execute(accountId: string): Promise<OAuthGrantDTO[]> {
-    const grants = await this.grants.list(accountId);
-    if (grants.length === 0) return [];
+  async execute(
+    accountId: string,
+    query: PageQuery = {},
+  ): Promise<CursorPage<OAuthGrantDTO>> {
+    const page = createdPage("grants", accountId, query);
+    const rows = await this.grants.list(accountId, page.window);
+    const grants = rows.slice(0, page.limit);
+    if (!grants.length) return page.result<OAuthGrantDTO>([], false);
     const agents = await this.agents.findManyByIds(accountId, [
       ...new Set(grants.map((grant) => grant.agentId)),
     ]);
     const byId = new Map(agents.map((agent) => [agent.id, agent]));
-    return grants.map((grant) => grant.toJSON(byId.get(grant.agentId) ?? null));
+    return page.result(
+      grants.map((grant) => grant.toJSON(byId.get(grant.agentId) ?? null)),
+      rows.length > page.limit,
+    );
   }
 }

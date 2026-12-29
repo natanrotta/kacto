@@ -24,13 +24,18 @@ export class ResendAccountDeliveriesUseCase {
   async execute(
     accountId: string,
     webhookId: string,
+    userId: string,
     deliveryId?: string,
   ): Promise<ResendAllDeliveriesDTO> {
     if (!(await this.webhooks.findById(accountId, webhookId))) {
       throw accountWebhookNotFound();
     }
     const work = { accountId, webhookId };
-    const resent = await this.deliveries.resendOfWebhook(work, deliveryId);
+    const resent = await this.deliveries.resendOfWebhook(
+      work,
+      userId,
+      deliveryId,
+    );
     if (deliveryId && resent === 0) {
       throw new NotFoundError(
         "Webhook delivery not found",

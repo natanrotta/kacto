@@ -2,6 +2,7 @@ import { THIRD_PARTY_NOTICE, wrapUntrusted } from "./untrusted-data.builder";
 
 /** What `structuredContent` carries, in the shape of `answerSchema`. */
 export interface StructuredAnswer<T> {
+  meta?: import("@pingo/shared-types").CursorPage<unknown>["meta"];
   notice?: string;
   data: T;
 }
@@ -99,4 +100,19 @@ export function writeAnswer(answer: ToolContent[]): ToolContent[] {
     { ...content, structured: result },
     ...answer.slice(first?.type === "text" ? 1 : 0),
   ];
+}
+
+export function untrustedPage<T>(
+  items: T[],
+  meta: NonNullable<StructuredAnswer<T>["meta"]>,
+): ToolContent<T[]>[] {
+  return wholeUntrusted(items).map((part) =>
+    part.type === "text" && part.structured
+      ? {
+          ...part,
+          structured: { ...part.structured, meta },
+          text: part.text + "\n" + JSON.stringify({ meta }),
+        }
+      : part,
+  );
 }

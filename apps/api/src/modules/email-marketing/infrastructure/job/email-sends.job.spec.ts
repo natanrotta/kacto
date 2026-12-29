@@ -37,10 +37,10 @@ const setup = async () => {
   const send = { execute: vi.fn().mockResolvedValue(null) };
   const start = { execute: vi.fn().mockResolvedValue(true) };
   const sends = {
-    pendingInternal: vi.fn().mockResolvedValue({
-      accountIds: ["a", "b"],
-      scheduled: [{ campaignId: "c", scheduledAt: LATER }],
-    }),
+    sendingAccountsInternal: vi.fn().mockResolvedValue(["a", "b"]),
+    scheduledInternal: vi
+      .fn()
+      .mockResolvedValue([{ campaignId: "c", scheduledAt: LATER }]),
   };
   registry.set(DI_TOKENS.EmailSendQueue, queue);
   registry.set(DI_TOKENS.EmailSendsRepository, sends);

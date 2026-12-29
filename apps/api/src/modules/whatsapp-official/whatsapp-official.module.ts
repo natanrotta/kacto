@@ -10,7 +10,7 @@ import type { IMessageTemplatesRepository } from "@modules/whatsapp-official/dom
 import type { IOfficialAccountsRepository } from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
 import type { IOfficialInboxRepository } from "@modules/whatsapp-official/domain/repository/official-inbox-repository.interface";
 import type { IOfficialSendsRepository } from "@modules/whatsapp-official/domain/repository/official-sends-repository.interface";
-import { GraphMetaCloudApi } from "@modules/whatsapp-official/infrastructure/provider/graph-meta-cloud-api";
+import { GraphMetaCloudApi } from "@integrations/meta/graph-meta-cloud-api";
 import { PrismaMessageTemplatesRepository } from "@modules/whatsapp-official/infrastructure/repository/prisma-message-templates.repository";
 import { PrismaOfficialAccountsRepository } from "@modules/whatsapp-official/infrastructure/repository/prisma-official-accounts.repository";
 import { PrismaOfficialInboxRepository } from "@modules/whatsapp-official/infrastructure/repository/prisma-official-inbox.repository";

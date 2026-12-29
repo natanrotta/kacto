@@ -6,7 +6,7 @@ import {
   textOf,
 } from "@modules/public-api/test/channels-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { EMAIL_TOOLS } from "./email-tools.service";
+import { EMAIL_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

@@ -1,3 +1,5 @@
+import type { TemplatePage } from "../domain/repository/email-templates-repository.interface";
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { randomUUID } from "node:crypto";
 import type { EmailFormat } from "@pingo/shared-types";
 import {
@@ -67,10 +69,38 @@ export class InMemoryEmailTemplatesRepository
     return row && row.accountId === accountId && !row.deletedAt ? row : null;
   }
 
-  async list(accountId: string): Promise<EmailTemplate[]> {
+  async listSummaries(accountId: string, page: TemplatePage) {
+    return (await this.list(accountId, page)).map((row) => {
+      const { id, name, subject, format, createdAt, updatedAt, campaignCount } =
+        row.toJSON();
+      return { id, name, subject, format, createdAt, updatedAt, campaignCount };
+    });
+  }
+  async list(
+    accountId: string,
+    { take, before, search }: TemplatePage = { take: 21 },
+  ): Promise<EmailTemplate[]> {
     return [...this.rows.values()]
       .filter((row) => row.accountId === accountId && !row.deletedAt)
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .filter(
+        (row) =>
+          !before ||
+          row.updatedAt < before.at ||
+          (+row.updatedAt === +before.at && row.id < before.id),
+      )
+      .filter(
+        (row) =>
+          !search ||
+          [row.name, row.subject].some((val) =>
+            val.toLowerCase().includes(search.toLowerCase()),
+          ),
+      )
+      .sort(
+        (a, b) =>
+          b.updatedAt.getTime() - a.updatedAt.getTime() ||
+          b.id.localeCompare(a.id),
+      )
+      .slice(0, take)
       .map((row) => new EmailTemplate(row));
   }
 
@@ -79,8 +109,16 @@ export class InMemoryEmailTemplatesRepository
     return row ? new EmailTemplate(row) : null;
   }
 
-  async names(accountId: string): Promise<{ id: string; name: string }[]> {
-    return (await this.list(accountId)).map(({ id, name }) => ({ id, name }));
+  async names(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return [...this.rows.values()]
+      .filter((row) => row.accountId === accountId && !row.deletedAt)
+      .filter((row) => !after || row.id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, CATALOG_BATCH)
+      .map(({ id, name }) => ({ id, name }));
   }
 
   async create(

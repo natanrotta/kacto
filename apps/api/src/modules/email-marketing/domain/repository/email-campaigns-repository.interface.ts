@@ -75,6 +75,10 @@ export interface RecipientPageQuery {
 
 /** The account's campaigns and their recipients. */
 export interface IEmailCampaignsRepository {
+  campaignOptions(
+    accountId: string,
+    input: CampaignOptionInput,
+  ): Promise<{ id: string; name: string; created_at: Date }[]>;
   /** The newest first, at most `limit`. */
   list(
     accountId: string,
@@ -89,6 +93,7 @@ export interface IEmailCampaignsRepository {
     limit: number,
     after?: { at: Date; id: string },
   ): Promise<EmailCampaign[]>;
+  exists(accountId: string, id: string): Promise<boolean>;
   findById(accountId: string, id: string): Promise<EmailCampaign | null>;
   create(
     accountId: string,
@@ -126,7 +131,12 @@ export interface IEmailCampaignsRepository {
     query: RecipientPageQuery,
   ): Promise<{ recipients: EmailRecipient[]; next: string | null }>;
   /** Every contact of the campaign, of the recipients still to be sent. */
-  recipientContactIds(accountId: string, campaignId: string): Promise<string[]>;
+  recipientContactIds(
+    accountId: string,
+    campaignId: string,
+    limit: number,
+    after?: string,
+  ): Promise<string[]>;
   /** The e-mails a contact, or one merged into it, was sent, the newest
    *  first. */
   listByContact(
@@ -145,3 +155,10 @@ export interface IEmailCampaignsRepository {
    *  included. */
   countSentSince(accountId: string, since: Date): Promise<number>;
 }
+
+export type CampaignOptionInput = {
+  ids?: string[] | undefined;
+  search?: string | undefined;
+  cursor?: { at: string; id: string } | undefined;
+  limit: number;
+};

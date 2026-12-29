@@ -22,17 +22,18 @@ import {
 } from "../dto/mcp-context-tool.dto";
 import { cachedBlock, cachedFieldSets, fingerprint } from "./context-cache";
 import type { ContextSource, TemplateHead } from "./context-source";
-import {
-  dealsOf,
-  historyOf,
-  emailsOf,
-  requestsOf,
-} from "./context-tools.service";
+import type { createContextTools } from "./context-tools.service";
+import type { createScheduledTools } from "./scheduled-messages-tools.service";
 import { readableAnswer } from "./record-fields.service";
-import { waitingInChat } from "./scheduled-messages-tools.service";
+
 import { transcriptLine } from "./whatsapp-tools.service";
 import { allowsTool } from "./tool-features";
 
+export type ContextReaders = Pick<
+  ReturnType<typeof createContextTools>,
+  "dealsOf" | "historyOf" | "emailsOf" | "requestsOf"
+> &
+  Pick<ReturnType<typeof createScheduledTools>, "waitingInChat">;
 export interface Reader {
   access: ApiAccess;
   agent: { id: string } | null;
@@ -114,6 +115,7 @@ export class ContextService {
     private readonly records: IRecordCustomFieldsRepository,
     @inject(ListMessagesUseCase)
     private readonly messages: Pick<ListMessagesUseCase, "execute">,
+    @inject(DI_TOKENS.ContextReaders) private readonly lookups: ContextReaders,
   ) {}
 
   async read(args: ContextGetArgs, reader: Reader): Promise<Snapshot> {
@@ -271,18 +273,18 @@ export class ContextService {
         recent,
       };
     });
-    add("chat.scheduled", () => waitingInChat(accountId, chatId!));
+    add("chat.scheduled", () => this.lookups.waitingInChat(accountId, chatId!));
     add("contact.deals", async () =>
-      contactId ? dealsOf(accountId, contactId, dealId) : [],
+      contactId ? this.lookups.dealsOf(accountId, contactId, dealId) : [],
     );
     add("contact.history", async () =>
-      contactId ? historyOf(access, contactId) : [],
+      contactId ? this.lookups.historyOf(access, contactId) : [],
     );
     add("campaigns", async () =>
-      contactId ? emailsOf(access, contactId) : [],
+      contactId ? this.lookups.emailsOf(access, contactId) : [],
     );
     add("pending", () =>
-      requestsOf(reader, {
+      this.lookups.requestsOf(reader, {
         contactId: args.contactId ?? null,
         dealIds: dealId ? [dealId] : [],
         chatIds: chatId ? [chatId] : [],

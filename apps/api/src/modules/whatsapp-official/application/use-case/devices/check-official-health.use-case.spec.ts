@@ -107,7 +107,7 @@ describe("CheckOfficialHealthUseCase", () => {
     meta.answer("getHealth", new MetaApiError(190, null));
     await expect(execute()).resolves.toBe(false);
     expect(accounts.setStatusInternal).toHaveBeenCalledWith(
-      ["device-1", "device-2"],
+      { officialAccountId: "official-account-1" },
       "CREDENTIALS_INVALID",
       "auth_invalid",
     );

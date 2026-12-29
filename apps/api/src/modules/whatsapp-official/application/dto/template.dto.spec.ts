@@ -12,8 +12,13 @@ describe.each([
   ["SyncAccountTemplatesDTOSchema", SyncAccountTemplatesDTOSchema],
 ])("%s", (_name, schema) => {
   it("accepts every device, or one", () => {
-    expect(schema.parse({})).toEqual({});
-    expect(schema.parse({ deviceId: DEVICE })).toEqual({ deviceId: DEVICE });
+    const defaults =
+      schema === ListAccountTemplatesQuerySchema ? { limit: 20 } : {};
+    expect(schema.parse({})).toEqual(defaults);
+    expect(schema.parse({ deviceId: DEVICE })).toEqual({
+      ...defaults,
+      deviceId: DEVICE,
+    });
   });
 
   it.each([{ deviceId: "device-1" }, { deviceId: "" }, { accountId: DEVICE }])(

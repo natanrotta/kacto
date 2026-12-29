@@ -1,3 +1,4 @@
+import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
 import type { DeliveryClaim } from "@modules/webhooks/domain/repository/webhook-deliveries-repository.interface";
 import { currentClaim, replayable } from "./delivery-claim";
 import { injectable } from "tsyringe";
@@ -69,6 +70,7 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
   ): Promise<AccountWebhook[]> {
     try {
       const rows = await prisma.account_webhook.findMany({
+        take: MAX_ACCOUNT_WEBHOOKS,
         where,
         include: withFailed(),
         orderBy: [{ created_at: "asc" }, { id: "asc" }],

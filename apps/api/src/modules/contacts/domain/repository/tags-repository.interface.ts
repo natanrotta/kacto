@@ -8,10 +8,11 @@ export interface TagPageQuery {
   /** The last one of the previous page. */
   after?: LabelPosition;
   limit: number;
+  includeCount?: boolean;
 }
 
 export interface TagPage {
-  tags: TagWithCount[];
+  tags: { tag: Tag; contactCount?: number }[];
   /** Where the next page starts; null on the last one. */
   next: LabelPosition | null;
 }
@@ -24,8 +25,9 @@ export interface FoundOrCreatedTag {
 /** A label is one tag's per account, whatever its case (409
  *  `TAG_LABEL_TAKEN`). */
 export interface ITagsRepository {
-  /** By label. */
-  list(accountId: string): Promise<TagWithCount[]>;
+  selectedTags(accountId: string, ids: string[]): Promise<{ id: string }[]>;
+  count(accountId: string): Promise<number>;
+  findWithCount(accountId: string, id: string): Promise<TagWithCount | null>;
   /** A page of them by label, then id, for a picker. */
   page(accountId: string, query: TagPageQuery): Promise<TagPage>;
   /** The ones the account has, of the ids given. */

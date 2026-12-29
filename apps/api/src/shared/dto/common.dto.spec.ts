@@ -1,4 +1,8 @@
-import { PickerPageQuerySchema, UuidParamSchema } from "./common.dto";
+import {
+  NumberedPageSchema,
+  PickerPageQuerySchema,
+  UuidParamSchema,
+} from "./common.dto";
 
 describe("UuidParamSchema", () => {
   it("accepts a UUID id", () => {
@@ -37,13 +41,21 @@ describe("PickerPageQuerySchema", () => {
     ).toBeUndefined();
   });
 
-  it("refuses a limit outside 1–100, or a field it does not know", () => {
-    for (const limit of ["0", "101", "1.5", "x"]) {
+  it("refuses a limit outside 1–20, or a field it does not know", () => {
+    for (const limit of ["0", "21", "101", "1.5", "x"]) {
       expect(PickerPageQuerySchema.safeParse({ limit }).success).toBe(false);
     }
-    expect(PickerPageQuerySchema.safeParse({ limit: "100" }).success).toBe(
-      true,
-    );
+    expect(PickerPageQuerySchema.safeParse({ limit: "20" }).success).toBe(true);
     expect(PickerPageQuerySchema.safeParse({ page: "1" }).success).toBe(false);
   });
+});
+
+it("validates numbered pages independently of cursors", () => {
+  expect(NumberedPageSchema.parse({})).toEqual({ page: 1, limit: 20 });
+  expect(NumberedPageSchema.parse({ page: "2", limit: "100" })).toEqual({
+    page: 2,
+    limit: 100,
+  });
+  for (const input of [{ page: 0 }, { limit: 101 }, { page: 1, cursor: "a" }])
+    expect(NumberedPageSchema.safeParse(input).success).toBe(false);
 });

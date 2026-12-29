@@ -1,3 +1,4 @@
+import { pageHeaders, numberedPage } from "@/core/http/page";
 import type {
   KnowledgeFile,
   KnowledgeResult,
@@ -7,10 +8,13 @@ import { httpClient } from "@/core/http/httpClient";
 
 export const knowledge = {
   list: (page: number, signal: AbortSignal, search: string) =>
-    httpClient.get<never, KnowledgePage>("/knowledge-files", {
-      signal,
-      params: { page, search: search || undefined },
-    }),
+    httpClient
+      .get<never, KnowledgePage>("/knowledge-files", {
+        headers: pageHeaders,
+        signal,
+        params: { page, search: search || undefined },
+      })
+      .then(numberedPage),
   search: (query: string) =>
     httpClient.post<{ query: string }, KnowledgeResult>(
       "/knowledge-files/search",

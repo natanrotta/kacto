@@ -5,6 +5,12 @@ it("lists whom the account's webhooks can give their leads to", async () => {
   const sdr = { type: "agent" as const, id: "ag-1", name: "SDR", color: 1 };
   const assignees = fakeLeadAssignees([sdr]);
   const sut = new ListLeadAssigneesUseCase(assignees);
-  expect(await sut.execute("a")).toEqual({ assignees: [sdr] });
-  expect(assignees.list).toHaveBeenCalledWith("a");
+  expect(await sut.execute("a")).toEqual({
+    items: [sdr],
+    meta: { mode: "cursor", limit: 20, nextCursor: null },
+  });
+  expect(assignees.list).toHaveBeenCalledWith(
+    "a",
+    expect.objectContaining({ take: 21 }),
+  );
 });

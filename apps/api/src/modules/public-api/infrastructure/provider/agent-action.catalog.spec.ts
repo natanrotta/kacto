@@ -9,7 +9,7 @@ vi.mock("@core/database/prisma/prisma-client", () => ({
   prisma: { account_feature: { findMany } },
 }));
 vi.mock(
-  "@modules/public-api/application/action/agent-action",
+  "@modules/public-api/infrastructure/provider/mcp-runtime",
   async (original) => ({
     ...((await original()) as object),
     runApprovedAction,

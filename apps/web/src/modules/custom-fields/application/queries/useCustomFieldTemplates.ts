@@ -1,6 +1,8 @@
 import {
   type QueryClient,
   useQuery,
+  useInfiniteQuery,
+  keepPreviousData,
   useQueryClient,
 } from "@tanstack/react-query";
 import { AppError } from "@/core/errors/AppError";
@@ -9,17 +11,45 @@ import { queryKeys } from "@/core/query/queryKeys";
 
 import type { CustomFieldTemplateDetail } from "@/modules/custom-fields/domain/entities/CustomField";
 
-/** Every template of the account, by name. `isFresh` reads them again when the
+/** Active templates and any archived ones already mapped in this webhook. `isFresh` reads them again when the
  *  user comes back to the tab. */
 export function useCustomFieldTemplatesQuery({
   enabled = true,
   isFresh = false,
-} = {}) {
+  include = [],
+}: { enabled?: boolean; isFresh?: boolean; include?: string[] } = {}) {
   return useQuery({
-    queryKey: queryKeys.customFields.templates(),
-    queryFn: ({ signal }) => repositories.customFields.listTemplates(signal),
+    queryKey: [...queryKeys.customFields.templates(), "active", include],
+    queryFn: ({ signal }) =>
+      repositories.customFields.listTemplates(signal, include),
     enabled,
     refetchOnWindowFocus: isFresh ? "always" : false,
+  });
+}
+
+export function useTemplatePages(state: "active" | "archived", term: string) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.customFields.templates(), "pages", state, term],
+    initialPageParam: null as string | null,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal, pageParam }) => {
+      const result = await repositories.customFields.templatePage(signal, {
+        state,
+        ...(pageParam && { cursor: pageParam }),
+        ...(term && { search: term }),
+      });
+      if (!Array.isArray(result)) return result;
+      return {
+        items: result.filter((t) => t.isArchived === (state === "archived")),
+        meta: { nextCursor: null },
+      };
+    },
+    getNextPageParam: (page) => page.meta.nextCursor,
+    select: ({ pages }) => [
+      ...new Map(
+        pages.flatMap((page) => page.items).map((item) => [item.id, item]),
+      ).values(),
+    ],
   });
 }
 

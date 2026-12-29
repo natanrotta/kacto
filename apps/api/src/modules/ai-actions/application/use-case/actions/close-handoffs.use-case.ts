@@ -33,24 +33,25 @@ export class CloseHandoffsUseCase {
     via = "dashboard",
   }: CloseHandoffsInput): Promise<number> {
     try {
-      const open = await this.actions.findOpenHandoffs(accountId, target);
       let closed = 0;
-      for (const handoff of open) {
-        const done = await this.actions.transition(
+      let after: string | undefined;
+      const take = 100;
+      for (;;) {
+        const open = await this.actions.findOpenHandoffs(accountId, target, {
+          take,
+          ...(after && { after }),
+        });
+        if (!open.length) return closed;
+        closed += await this.actions.assumeHandoffs(
           accountId,
-          handoff.id,
-          ["handoff_open"],
-          {
-            status: "handoff_assumed",
-            decidedVia: via,
-            decidedByUserId: userId,
-            event: { type: "assumed", detail: { via } },
-          },
+          target,
+          open.map((row) => row.id),
+          userId,
+          via,
         );
-        if (!done) continue;
-        closed += 1;
+        if (open.length < take) return closed;
+        after = open.at(-1)!.id;
       }
-      return closed;
     } catch (error) {
       this.logger.error(
         { err: error, accountId, target },

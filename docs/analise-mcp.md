@@ -2,7 +2,7 @@
 
 Para os contratos atuais de trabalho, administração, histórico e consumo, consulte [Operar o Pingo pelo MCP](mcp-operacao.md). Esta análise registra a revisão indicada abaixo.
 
-A revisão considera `develop` em `64853e68`. Comparei o [catálogo](../apps/api/src/modules/public-api/application/service/mcp-catalog.ts), as [rotas públicas](../apps/api/src/modules/public-api/infrastructure/route/public-api.routes.ts), os casos de uso do painel e as consultas que produzem os indicadores. Os testes usam dados sintéticos. As conclusões sobre desempenho descrevem o trabalho que a API faz por chamada. A latência em produção ainda precisa ser medida.
+A revisão considera `develop` em `64853e68`. Comparei o [catálogo](../apps/api/src/modules/public-api/infrastructure/provider/mcp-catalog.ts), as [rotas públicas](../apps/api/src/modules/public-api/infrastructure/route/public-api.routes.ts), os casos de uso do painel e as consultas que produzem os indicadores. Os testes usam dados sintéticos. As conclusões sobre desempenho descrevem o trabalho que a API faz por chamada. A latência em produção ainda precisa ser medida.
 
 ## O que mudou para o agente
 

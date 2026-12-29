@@ -27,7 +27,7 @@ export function summarizeScheduled(
  * not settled yet. `null`: nothing waits.
  */
 export function nextSettleDelay(
-  items: readonly ScheduledMessage[],
+  items: readonly Pick<ScheduledMessage, "scheduledAt" | "status">[],
   now: number,
 ): number | null {
   const times = items

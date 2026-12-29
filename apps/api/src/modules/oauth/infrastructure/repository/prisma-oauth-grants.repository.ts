@@ -1,3 +1,5 @@
+import { createdBefore } from "@core/database/created-before";
+import type { CreatedWindow } from "@shared/util/created-page";
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -16,7 +18,9 @@ import type {
 } from "@modules/oauth/domain/repository/oauth-grants-repository.interface";
 import { toOAuthClientKind } from "./prisma-oauth-clients.repository";
 
-type GrantRow = PrismaOAuthGrant & { client: PrismaOAuthClient };
+type GrantRow = PrismaOAuthGrant & {
+  client: Pick<PrismaOAuthClient, "client_id" | "name" | "kind" | "client_uri">;
+};
 
 const tokenRows = (grantId: string, tokens: NewOAuthTokens) => [
   {
@@ -54,12 +58,29 @@ export class PrismaOAuthGrantsRepository implements IOAuthGrantsRepository {
     });
   }
 
-  async list(accountId: string): Promise<OAuthGrant[]> {
+  async list(
+    accountId: string,
+    { take, before }: CreatedWindow,
+  ): Promise<OAuthGrant[]> {
     try {
       const rows = await prisma.oauth_grant.findMany({
-        where: { account_id: accountId, revoked_at: null },
-        include: { client: true },
-        orderBy: { created_at: "desc" },
+        where: {
+          account_id: accountId,
+          revoked_at: null,
+          ...createdBefore(before),
+        },
+        take,
+        include: {
+          client: {
+            select: {
+              client_id: true,
+              name: true,
+              kind: true,
+              client_uri: true,
+            },
+          },
+        },
+        orderBy: [{ created_at: "desc" }, { id: "desc" }],
       });
       return rows.map((row) => this.toEntity(row));
     } catch (error) {

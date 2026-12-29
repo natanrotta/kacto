@@ -47,6 +47,31 @@ describe("ListInboxUseCase", () => {
       })
     ).chats.map((chat) => [chat.deviceId, chat.lastMessage?.content?.text]);
 
+  it("resumes a pre-upgrade position but rejects replay of a new cursor under another filter", async () => {
+    const query = { tab: "all", limit: 1 } as const;
+    const first = await sut.execute("a", query);
+    const cursor = first.nextCursor!;
+    const legacy = cursor.slice(cursor.indexOf(".") + 1);
+    const rest = await sut.execute("a", {
+      ...query,
+      cursor: legacy,
+      allowLegacyCursor: true,
+    });
+    expect(rest.chats).toHaveLength(1);
+    expect(rest.chats[0]?.deviceId).not.toEqual(first.chats[0]?.deviceId);
+    await expect(
+      sut.execute("a", { ...query, cursor: legacy }),
+    ).rejects.toThrow();
+    await expect(
+      sut.execute("a", {
+        ...query,
+        cursor,
+        allowLegacyCursor: true,
+        search: "changed",
+      }),
+    ).rejects.toThrow();
+  });
+
   it("lists every device of the account, and never another account's", async () => {
     const found = await list("a");
     expect(found).toHaveLength(2);

@@ -1,3 +1,4 @@
+import { ValidationError } from "@shared/error";
 /** The separators a spreadsheet saves with: `;` where the comma is the
  *  decimal mark (a pt-BR Excel), `,` elsewhere. */
 const DELIMITERS = [",", ";"] as const;
@@ -47,12 +48,18 @@ export function detectDelimiter(text: string): CsvDelimiter {
  * line break and `""` for a quote. A line with only blank cells is left out.
  * Cells are not trimmed.
  */
-export function parseCsv(text: string, delimiter: CsvDelimiter): string[][] {
+export function parseCsv(
+  text: string,
+  delimiter: CsvDelimiter,
+  maxColumns = Number.POSITIVE_INFINITY,
+): string[][] {
   const lines: string[][] = [];
   let line: string[] = [];
   let cell = "";
   let quoted = false;
   const endCell = () => {
+    if (line.length >= maxColumns)
+      throw new ValidationError("Too many CSV columns");
     line.push(cell);
     cell = "";
   };

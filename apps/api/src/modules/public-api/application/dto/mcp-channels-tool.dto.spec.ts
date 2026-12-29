@@ -101,9 +101,16 @@ describe("MCP e-mail and channels tool arguments", () => {
         recipients: { limit: 101 },
       }).success,
     ).toBe(false);
+    expect(TemplatesListArgsSchema.safeParse({ limit: 21 }).success).toBe(
+      false,
+    );
     for (const schema of [TemplatesListArgsSchema, TemplatesSyncArgsSchema]) {
-      expect(schema.parse({})).toEqual({});
-      expect(schema.parse({ deviceId: id })).toEqual({ deviceId: id });
+      const defaults = schema === TemplatesListArgsSchema ? { limit: 20 } : {};
+      expect(schema.parse({})).toEqual(defaults);
+      expect(schema.parse({ deviceId: id })).toEqual({
+        ...defaults,
+        deviceId: id,
+      });
       expect(schema.safeParse({ deviceId: "1" }).success).toBe(false);
     }
   });

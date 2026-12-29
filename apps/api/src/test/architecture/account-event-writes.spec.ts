@@ -20,7 +20,7 @@ const WRITES: Record<string, Record<string, number>> = {
   "api/src/core/database/release-work.ts": { "chat assignee": 1, deal: 1 },
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":
     { contact: 4, contact_tag: 4 },
-  "api/src/modules/conversations/infrastructure/repository/prisma-conversations.repository.ts":
+  "api/src/modules/conversations/infrastructure/repository/chat-assignment.ts":
     { "chat assignee": 1 },
   // The photo a channel gave, not an edit: no event.
   "api/src/modules/conversations/infrastructure/repository/prisma-message-media.repository.ts":
@@ -33,10 +33,18 @@ const WRITES: Record<string, Record<string, number>> = {
       deal_custom_template: 2,
       deal_custom_value: 1,
     },
-  // Who calls it logs, in the unit `IDealHistory.atomic`; two only reorder.
-  "api/src/modules/pipeline/infrastructure/repository/prisma-deals.repository.ts":
-    { deal: 11 },
-  "api/src/modules/pipeline/infrastructure/repository/prisma-pipeline-stages.repository.ts":
+  // The caller logs in the unit `IDealHistory.atomic`.
+  "api/src/modules/pipeline/infrastructure/repository/deal-writes.ts": {
+    deal: 7,
+  },
+  "api/src/modules/pipeline/infrastructure/repository/deal-assignment.ts": {
+    deal: 2,
+  },
+  // Three statements re-key a stage in a single transaction, preserving order.
+  "api/src/modules/pipeline/infrastructure/repository/deal-positions.ts": {
+    deal: 3,
+  },
+  "api/src/modules/pipeline/infrastructure/repository/transfer-stage-deals.ts":
     { deal: 1 },
   // Asks for the photo again: no event.
   "connector/internal/db/changes.go": { contact: 1 },

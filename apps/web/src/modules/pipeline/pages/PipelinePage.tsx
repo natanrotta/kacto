@@ -36,6 +36,9 @@ export function PipelinePage() {
     navigate,
     pipelineId,
     groupsQuery,
+    setSearch,
+    visible,
+    options,
     tagsQuery,
     detailQuery,
     deleteGroup,
@@ -65,7 +68,7 @@ export function PipelinePage() {
         />
       );
     }
-    if (groups && !hasOrigins) {
+    if (groups && !hasOrigins && !groupsQuery.hasNextPage) {
       return (
         <EmptyState
           icon={FiKanban}
@@ -119,7 +122,12 @@ export function PipelinePage() {
                 /
               </Text>
               <OriginSwitcher
-                groups={groups}
+                groups={visible.data ?? []}
+                currentDetail={detail}
+                onSearch={setSearch}
+                hasNext={visible.hasNextPage}
+                loading={visible.isFetching}
+                loadMore={() => void visible.loadMore()}
                 currentId={pipelineId}
                 onSelect={(id) => navigate(pipelinePath(id))}
                 onCreateGroup={() => open({ kind: "group", group: null })}
@@ -198,7 +206,7 @@ export function PipelinePage() {
           key={opened.opening}
           isOpen
           onClose={() => setOpened(null)}
-          groups={groups ?? []}
+          groups={options ?? groups ?? []}
           origin={opened.origin}
           initialGroupId={opened.groupId}
           onCreated={(id) => navigate(pipelinePath(id))}
@@ -210,7 +218,7 @@ export function PipelinePage() {
           isOpen
           onClose={() => setOpened(null)}
           detail={detail}
-          groups={groups ?? []}
+          groups={options ?? groups ?? []}
           initialStageId={opened.stageId}
           tags={tagsQuery.data ?? []}
         />
@@ -238,7 +246,7 @@ export function PipelinePage() {
           isOpen
           onClose={() => setOpened(null)}
           detail={detail}
-          groups={groups ?? []}
+          groups={options ?? groups ?? []}
           tags={tagsQuery.data ?? []}
           canAssign={isAdmin}
         />

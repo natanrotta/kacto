@@ -46,6 +46,58 @@ test.describe("Instagram Interaction List", () => {
     await expect(inbox.privateReply).toBeDisabled();
   });
 
+  test("continues a comment's answers only when requested", async ({
+    page,
+  }) => {
+    await mockInstagramChat(page);
+    const reply = (id: number) => ({
+      id: String(id),
+      kind: "PUBLIC",
+      status: "SERVER_ACK",
+      source: "dashboard",
+      createdAt: COMMENT.occurredAt,
+      text: "answer-" + id,
+    });
+    await page.route("**/interactions/by-ids", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: [
+            {
+              ...COMMENT,
+              replies: Array.from({ length: 20 }, (_, i) => reply(i)),
+              repliesNextCursor: "next",
+            },
+          ],
+        },
+      }),
+    );
+    let reads = 0;
+    await page.route("**/interactions/*/replies?cursor=next", (route) => {
+      reads++;
+      return route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            items: [reply(20)],
+            meta: { mode: "cursor", limit: 20, nextCursor: null },
+          },
+        },
+      });
+    });
+    await inbox.goto();
+    await inbox.openChat(CHAT.name);
+    const replies = page.getByTestId("interaction-replies");
+    await replies.getByRole("button", { name: /20\+/ }).click();
+    expect(reads).toBe(0);
+    await replies
+      .getByRole("button", { name: /carregar mais|load more/i })
+      .click();
+    await expect(replies.getByText("answer-20", { exact: true })).toBeVisible();
+    await expect(replies.getByRole("listitem")).toHaveCount(21);
+    expect(reads).toBe(1);
+  });
+
   test("filters conversations by channel and Instagram account", async ({
     page,
   }) => {

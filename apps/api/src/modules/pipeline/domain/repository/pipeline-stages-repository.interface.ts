@@ -4,6 +4,11 @@ import type { WantedStage } from "../value-object/stages-plan";
 
 export interface IPipelineStagesRepository {
   /** By position: Base first, Concluído last. */
+  stagePresence(
+    accountId: string,
+    pipelineId: string,
+    stageId: string,
+  ): Promise<{ pipeline: boolean; stage: boolean }>;
   listByPipeline(
     accountId: string,
     pipelineId: string,

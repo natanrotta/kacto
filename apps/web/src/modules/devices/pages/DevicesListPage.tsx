@@ -43,6 +43,7 @@ export function DevicesListPage() {
     t,
     tc,
     listQuery,
+    filters,
     retryBlocked,
     devices,
     isLoading,
@@ -140,7 +141,9 @@ export function DevicesListPage() {
               onRetry={() => void refetch()}
             />
           </Box>
-        ) : !isLoading && devices.length === 0 ? (
+        ) : !isLoading &&
+          devices.length === 0 &&
+          !Object.keys(filters).length ? (
           <EmptyState
             icon={FiSmartphone}
             title={t("list.empty.title")}
@@ -180,6 +183,18 @@ export function DevicesListPage() {
                 onChange={setStatus}
                 dataCy="devices-status-filter"
               />
+              {listQuery.hasNextPage && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={listQuery.isFetching}
+                  onClick={() => void listQuery.fetchNextPage()}
+                >
+                  {listQuery.isFetchNextPageError
+                    ? tc("actions.retry")
+                    : tc("searchSelect.loadMore")}
+                </Button>
+              )}
             </PanelToolbar>
             {isLoading ? (
               <TableSkeleton rows={5} columns={4} />

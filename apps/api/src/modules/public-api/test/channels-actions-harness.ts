@@ -1,3 +1,7 @@
+import {
+  runApprovedAction,
+  toTool,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { described } from "./described-answer";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -48,11 +52,7 @@ import {
 import { ListPipelineGroupsUseCase } from "@modules/pipeline/application/use-case/groups";
 import { GetPipelineUseCase } from "@modules/pipeline/application/use-case/pipelines";
 import { pipelineWorld } from "@modules/pipeline/test/pipeline-world";
-import {
-  type AgentAction,
-  runApprovedAction,
-  toTool,
-} from "@modules/public-api/application/action/agent-action";
+import { type AgentAction } from "@modules/public-api/application/action/agent-action";
 import { AccountLanguageService } from "@modules/public-api/application/service/account-language.service";
 import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
 import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
@@ -63,7 +63,7 @@ import {
   SyncAccountTemplatesUseCase,
 } from "@modules/whatsapp-official/application/use-case/templates";
 import { mockMessageTemplatesRepository } from "@modules/whatsapp-official/test/mock-official.repositories";
-import { makeSync } from "@modules/whatsapp-official/test/official.factory";
+
 import { makeOfficialContext } from "@modules/whatsapp-official/test/official.sut";
 import { i18n } from "@shared/i18n";
 import {
@@ -126,9 +126,7 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
   official.accounts.listAccounts.mockResolvedValue([]);
   const waTemplates = mockMessageTemplatesRepository();
   const imports = {
-    import: vi.fn<TemplateImportService["import"]>(async () =>
-      makeSync({ savedTemplates: 3 }),
-    ),
+    importLater: vi.fn<TemplateImportService["importLater"]>(),
   };
 
   const tags = new InMemoryTagsRepository();
@@ -220,12 +218,14 @@ export async function channelsWorld(instances: Map<unknown, unknown>) {
     )
     .set(
       ListAccountTemplatesUseCase,
-      new ListAccountTemplatesUseCase(official.accounts, waTemplates),
+      new ListAccountTemplatesUseCase(official.accounts, waTemplates, {
+        oldestPending: async () => null,
+      }),
     )
     .set(ListTagsUseCase, new ListTagsUseCase(tags))
     .set(
       ListPipelineGroupsUseCase,
-      new ListPipelineGroupsUseCase(pipeline.groups, pipeline.pipelines),
+      new ListPipelineGroupsUseCase(pipeline.groups),
     )
     .set(
       GetPipelineUseCase,

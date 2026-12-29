@@ -7,7 +7,7 @@ import { InMemoryMarketplaceApplicationsRepository } from "@modules/marketplace/
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";
 import { crmWorld, dataOf } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { MARKETPLACE_TOOLS } from "./marketplace-tools.service";
+import { MARKETPLACE_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock("tsyringe", async (original) => ({

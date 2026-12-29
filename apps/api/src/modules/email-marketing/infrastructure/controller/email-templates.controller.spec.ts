@@ -31,9 +31,13 @@ describe("EmailTemplatesController", () => {
 
   it("list → 200", async () => {
     const { req, res, json } = mockReqRes();
+    mockExecute.mockResolvedValueOnce({
+      items: [{ id: "t-1" }],
+      meta: { nextCursor: null },
+    });
     await controller.list(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
-    expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "t-1" } });
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", {});
+    expect(json).toHaveBeenCalledWith({ ok: true, data: [{ id: "t-1" }] });
   });
 
   it("get → 200", async () => {

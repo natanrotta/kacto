@@ -27,11 +27,13 @@ type Tx = Prisma.TransactionClient;
 
 /** The rank of the row's status, as SQL (`RECIPIENT_STATUS_RANK`; any other
  *  status is 0). Built from constants only. */
-const STATUS_RANK = Prisma.raw(
-  `(CASE status ${Object.entries(RECIPIENT_STATUS_RANK)
-    .map(([status, rank]) => `WHEN '${status}' THEN ${rank}`)
-    .join(" ")} ELSE 0 END)`,
-);
+const STATUS_RANK = Prisma.sql`(CASE status ${Prisma.join(
+  Object.entries(RECIPIENT_STATUS_RANK).map(
+    ([status, rank]) =>
+      Prisma.sql`WHEN ${status}::email_recipient_status THEN ${rank}::int`,
+  ),
+  " ",
+)} ELSE 0 END)`;
 
 /** The connection's pause when MillionSend stops the team's sends. */
 const DELIVERABILITY_PAUSED = "deliverability_paused";

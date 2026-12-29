@@ -1,7 +1,12 @@
+import {
+  agentBatches,
+  agentPage,
+} from "../../application/service/agent-catalog";
 import { randomUUID } from "node:crypto";
 import {
   DEFAULT_AGENT_HEARS,
   MAX_AGENT_INSTRUCTIONS,
+  MAX_AGENTS_PER_ACCOUNT,
   type PlatformFeature,
 } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -37,6 +42,50 @@ describe.skipIf(noTestDatabase)(
       accountId = account.id;
     });
     afterEach(() => prisma.account.delete({ where: { id: accountId } }));
+
+    it("does not drop legacy agents after the quota, including tied timestamps", async () => {
+      const at = new Date();
+      await prisma.agent.createMany({
+        data: Array.from({ length: 51 }, () => ({
+          account_id: accountId,
+          key: randomUUID(),
+          name: "Agent",
+          source: "DASHBOARD" as const,
+          created_at: at,
+        })),
+      });
+      const ids: string[] = [];
+      for await (const batch of agentBatches((window) =>
+        agents.choices(accountId, window),
+      ))
+        ids.push(...batch.map((a) => a.id));
+      expect(new Set(ids).size).toBe(51);
+      const page = await agentPage(agents, accountId, {});
+      expect(page.items.map((a) => a.id)).toEqual(ids.slice(0, 20));
+      await prisma.agent.delete({ where: { id: ids[19]! } });
+      expect(
+        (
+          await agentPage(agents, accountId, { cursor: page.meta.nextCursor! })
+        ).items.map((a) => a.id),
+      ).toEqual(ids.slice(20, 40));
+    });
+
+    it("serializes concurrent claims for the last available agent", async () => {
+      await prisma.agent.createMany({
+        data: Array.from({ length: MAX_AGENTS_PER_ACCOUNT - 1 }, () => ({
+          account_id: accountId,
+          key: randomUUID(),
+          name: "Agent",
+          source: "DASHBOARD" as const,
+        })),
+      });
+      const results = await Promise.allSettled([create(), create()]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect(results.find((r) => r.status === "rejected")).toMatchObject({
+        reason: { code: "AGENT_LIMIT_REACHED" },
+      });
+      expect(await agents.count(accountId)).toBe(MAX_AGENTS_PER_ACCOUNT);
+    });
 
     it("one that is not told what to hear hears the answers to its requests", async () => {
       const { id } = await create();

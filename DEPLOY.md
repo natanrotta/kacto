@@ -254,6 +254,13 @@ and maximum elapsed milliseconds, volume, 429s, aborts and server failures by
 surface, resource, method and registered template. Unmatched requests and
 non-string patterns use `other`. Compare equal windows. Elapsed time includes
 I/O and streaming. Treat missing operations as unmeasured.
+`p95UpperMs` is a histogram upper bound (1 ms buckets through 2 seconds,
+50 ms through 60 seconds, null above that). Compare `measuredSql` and
+`measuredBytes` with `count` before using the totals or maxima. SQL counts
+cover Prisma adapter calls within the request context, excluding transaction
+control. Other clients and deferred jobs are outside this measure. Bytes
+come from Content-Length on completed responses. A missing length, common
+with streaming, contributes no sample.
 
 Use `http operation` records for latency, aborts, 429s and errors by surface,
 resource and method. Keep IDs out of aggregation labels. The API creates a
@@ -437,3 +444,42 @@ Use `node apps/web/scripts/table-sample.mjs --fields` for isolated layout
 measurements. Name, template, send mode, date and time share the responsive
 field height (32 px desktop and 40 px narrow). The date and time share two
 equal columns. Multiline fields and wrapping selections may grow.
+
+### Account preflight
+
+Run `psql -X -v account_id=... -f scripts/backend-preflight.sql` with an
+authorized read-only connection for each account in the rollout. A missing
+row means the account was not found. A timeout leaves the check unresolved.
+Review counts above 50 non-deleted agents or 100 active field templates with
+the account owner. For deals with more than 50 tag links, full replacement
+returns HTTP 409 to preserve existing links. Resolve these cases with the
+owner before enabling workflows that replace the entire set.
+
+### Transactional mail and template import rollout
+
+Apply the additive migrations before enabling the new API. Start compatible workers with the same message encryption key and sender configuration. Replace older device-profile workers before enabling manual requests with revisions. Keep a compatible worker processing the device-profile queue until all versioned requests and delayed retries have finished during a rollback. The API and pg-boss must use the same PostgreSQL database for transactional profile dispatch. During a rollback, keep that worker until `transactional-mail`, `transactional-mail-recovery` and `meta-template-import` have drained and there are no pending or leased mail intents. Check the outbox by state and age only. Reconcile uncertain deliveries with the provider before manual retry. Keep the encryption key unchanged while there are live intents. Retain the additive schema during rollback. The CSV cleanup trigger removes offsets and headers when an older worker clears the file. Verify the concurrent tag index is valid before retrying an interrupted migration.
+
+Migration `20270215000026_instagram_reply_page` creates a partial index concurrently.
+Check `pg_index.indisvalid` and `indisready` for
+`message_device_reply_created_id_idx` before enabling the replies endpoint.
+If the build is interrupted, inspect the exact index definition and remove only
+an invalid remnant of that migration before resolving the failed migration
+as rolled back and retrying. Keep the index during application rollback.
+Deploy the API before the dashboard. Clients that need a complete Instagram
+thread must follow `repliesNextCursor`. MCP clients must follow
+`instagram_replies` for replies. Follow `meta.nextCursor` for `tags_list`,
+`email_templates_list`, `custom_field_templates_list`, `devices_list` and
+`devices_capabilities`. Continue `account_overview.devicesNextCursor`
+through `devices_list`. When device visibility changes, discard the previous
+cursor and restart with the new permissions. Keep the legacy JSON streams until older editors
+have drained. Deploy a compatible template worker before enabling the new
+manual sync endpoint. It returns HTTP 202 and the dashboard polls the catalog
+while the result is PENDING. Drain outstanding imports before worker rollback.
+
+Apply `20270215000027_webhook_replay` before enabling manual replay on the
+new API. The transaction has a three-second lock timeout. On timeout, verify
+rollback of the table, correct the lock contention and resolve the failed
+migration as rolled back before retrying. Keep the table on application
+rollback. An older writer does not record the operator, so avoid manual
+replay until all writers support the audit. Existing history expires with
+the corresponding delivery. See [reconciliation](infra/RUNBOOK.md#manual-webhook-reconciliation).

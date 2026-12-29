@@ -1,5 +1,10 @@
+import type { InstagramInteraction } from "../../domain/entities/Instagram";
 import { useEffect, useMemo, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
@@ -76,5 +81,35 @@ export function usePostPreviewQuery(
     url,
     isLoading: query.isLoading,
     isUnavailable: query.isError,
+  };
+}
+
+/** Initial replies arrive with the visible comment. Later pages load on demand. */
+export function useInteractionReplies(interaction: InstagramInteraction) {
+  const cursor = interaction.repliesNextCursor ?? null;
+  const more = useInfiniteQuery({
+    queryKey: queryKeys.instagram.replies(
+      interaction.deviceId,
+      interaction.id,
+      cursor,
+    ),
+    initialPageParam: cursor,
+    queryFn: ({ pageParam, signal }) =>
+      repositories.instagram.listReplies(interaction, pageParam!, signal),
+    getNextPageParam: (page) => page.meta.nextCursor,
+    enabled: (query) => !!cursor && !!query.state.data,
+  });
+  const replies = useMemo(() => {
+    const byId = new Map(interaction.replies.map((reply) => [reply.id, reply]));
+    for (const page of more.data?.pages ?? [])
+      for (const reply of page.items) byId.set(reply.id, reply);
+    return [...byId.values()];
+  }, [interaction.replies, more.data]);
+  return {
+    replies,
+    hasMore: !!cursor && (!more.data || more.hasNextPage),
+    loading: more.isFetching,
+    failed: more.isError,
+    load: () => more.fetchNextPage(),
   };
 }

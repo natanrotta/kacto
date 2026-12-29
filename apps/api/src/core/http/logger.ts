@@ -1,24 +1,14 @@
+import { logMetadata } from "../provider/logger/log-metadata";
 import { operationContext } from "../operation-context";
 import pino from "pino";
 import pinoHttp from "pino-http";
 import crypto from "node:crypto";
 import { DEVICE_WEBHOOK_HOOKS } from "@pingo/shared-types";
-import { pathOnly as safePath } from "./path-only";
+import { registeredRoute } from "./registered-route";
 import { env } from "../config";
 
-// PHI/secret redaction. Pino redacts each path to "[REDACTED]" before
-// serializing the log record. Two log shapes carry request data and BOTH must
-// be covered, because pino's fast-redact matches exact path strings:
-//   - the pino-http built-in serializer keys: `req.*` / `res.*`
-//   - the `customProps` block below, which mirrors the request under `request.*`
-//     on a 4xx/5xx. Without the `request.*` mirror, every failed request logged
-//     the Authorization header, cookies, the CSRF token, and clinical PHI in
-//     plaintext (the original SEC-C7 leak this list closes).
-//
-// Single source of truth: the sensitive field names live here once and the
-// concrete redact paths are generated for every prefix, so a field can never be
-// covered under `req.*` but missed under `request.*`.
-
+// Secondary protection for explicitly logged structured data. The HTTP
+// middleware itself never copies headers, parameters, query, or body.
 // Headers carrying credentials/session material. Node lower-cases header keys.
 const SENSITIVE_HEADERS = [
   "authorization",
@@ -138,94 +128,54 @@ export const redactPaths = [
   ...buildBodyPaths("req.body"),
   "res.headers.authorization",
   'res.headers["set-cookie"]',
-  // customProps `request.*` mirror (emitted on 4xx/5xx below)
+  // Legacy structured logs
   ...buildHeaderPaths("request.headers"),
   ...buildBodyPaths("request.body"),
 ];
 
-export const logger = pino({
+export const loggerOptions: pino.LoggerOptions = {
   level: env.LOG_LEVEL,
+  formatters: {
+    log(object) {
+      const safe = logMetadata(object);
+      // pino-http serializes these separately. No other nested objects.
+      if ("res" in object && "responseTime" in object)
+        safe["res"] = object["res"];
+      return safe;
+    },
+  },
+};
+export const logger = pino({
+  ...loggerOptions,
   transport:
     env.NODE_ENV !== "production" ? { target: "pino-pretty" } : undefined,
 });
 
-// The same rule as the error handler, so logs and Bugsnag agree.
-export function pathOnly(url: string | undefined): string | undefined {
-  return url === undefined ? undefined : safePath(url);
-}
-
-/** Requests whose body is a stranger's JSON of any shape (a pipeline's
- *  inbound webhook): no redact path can know its keys. */
-const privateBodies = new WeakSet<object>();
-
-/** None of this request's body reaches a log. */
-export function keepBodyOutOfLogs(req: object): void {
-  privateBodies.add(req);
-}
-
-/**
- * A raw body (the signed Meta webhooks) is bytes that no redact path reads: it
- * carries phones and message text, so only its size is logged. A body marked
- * by `keepBodyOutOfLogs` is not logged at all.
- */
-export function loggableBody(body: unknown, req?: object): unknown {
-  if (req && privateBodies.has(req)) return "[REDACTED]";
-  return Buffer.isBuffer(body) ? { bytes: body.length } : body;
-}
-
-export const httpLogger = pinoHttp({
-  logger,
-  genReqId: () => {
-    const source = operationContext.getStore();
-    return source && "requestId" in source
-      ? source.requestId
-      : crypto.randomUUID();
-  },
-  redact: { paths: redactPaths, censor: "[REDACTED]" },
-  customLogLevel: (_req, res, err) => {
-    if (err) return "error";
-    if (res.statusCode >= 500) return "error";
-    if (res.statusCode >= 400) return "warn";
-    return "info";
-  },
-  customProps(req, res) {
-    if (res.statusCode >= 400) {
-      const expressReq = req as unknown as Record<string, unknown>;
-      return {
-        request: {
-          method: req.method,
-          // Query string stripped (PHI/token); structured `query` intentionally
-          // NOT echoed — it carries the same PHI the URL would.
-          url: pathOnly(req.url),
-          params: expressReq["params"],
-          // headers/body are redacted via the `request.*` paths above.
-          headers: req.headers,
-          body: loggableBody(expressReq["body"], req),
-          remoteAddress: req.socket?.remoteAddress,
-        },
-      };
-    }
-    return {};
-  },
-  serializers: {
-    req(req) {
-      return {
-        method: req.method,
-        url: pathOnly(req.url),
-      };
+export const createHttpLogger = (destination: pino.Logger) =>
+  pinoHttp({
+    logger: destination,
+    wrapSerializers: false,
+    genReqId: () => {
+      const source = operationContext.getStore();
+      return source && "requestId" in source
+        ? source.requestId
+        : crypto.randomUUID();
     },
-    res(res) {
-      return {
-        statusCode: res.statusCode,
-      };
+    redact: { paths: redactPaths, censor: "[REDACTED]" },
+    customLogLevel: (_req, res, err) => {
+      if (err) return "error";
+      if (res.statusCode >= 500) return "error";
+      if (res.statusCode >= 400) return "warn";
+      return "info";
     },
-  },
-  customSuccessMessage(req, res) {
-    const method = req.method?.padEnd(7) ?? "???";
-    return `${method} ${pathOnly(req.url)} → ${res.statusCode}`;
-  },
-  customErrorMessage(req, res) {
-    const method = req.method?.padEnd(7) ?? "???";
-    return `${method} ${pathOnly(req.url)} → ${res.statusCode}`;
-  },
-});
+    serializers: {
+      req: (req) => ({ id: req.id, method: req.method }),
+      res: (res) => ({ statusCode: res.statusCode }),
+      err: () => ({ type: "RequestError" }),
+    },
+    customSuccessMessage: (req, res) =>
+      `${req.method} ${registeredRoute(req)} → ${res.statusCode}`,
+    customErrorMessage: (req, res) =>
+      `${req.method} ${registeredRoute(req)} → ${res.statusCode}`,
+  });
+export const httpLogger = createHttpLogger(logger);

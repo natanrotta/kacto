@@ -1,3 +1,4 @@
+import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";
 import {
@@ -218,6 +219,7 @@ export async function resolveWorkContext(
     if (deal.status === "OPEN") {
       if (allowed("move_deal", "deals_move")) {
         const stages = await prisma.pipeline_stage.findMany({
+          take: MAX_STAGES_PER_PIPELINE,
           where: {
             account_id: accountId,
             pipeline_id: deal.pipeline_id,

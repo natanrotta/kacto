@@ -18,6 +18,9 @@ export interface ApiTokenProps {
 export class ApiToken {
   constructor(private readonly props: ApiTokenProps) {}
 
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
   get id(): string {
     return this.props.id;
   }

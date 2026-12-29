@@ -14,7 +14,16 @@ import type {
 /** Writes what the API answered into every read that has it. */
 function useWriteInteraction() {
   const queryClient = useQueryClient();
-  return (updated: InstagramInteraction) =>
+  return (updated: InstagramInteraction) => {
+    if (updated.repliesNextCursor) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.instagram.replies(
+          updated.deviceId,
+          updated.id,
+          updated.repliesNextCursor,
+        ),
+      });
+    }
     queryClient.setQueriesData<InstagramInteraction[]>(
       { queryKey: queryKeys.instagram.allInteractions() },
       (data) =>
@@ -22,6 +31,7 @@ function useWriteInteraction() {
           ? data.map((one) => (one.id === updated.id ? updated : one))
           : data,
     );
+  };
 }
 
 export interface ReplyArgs {

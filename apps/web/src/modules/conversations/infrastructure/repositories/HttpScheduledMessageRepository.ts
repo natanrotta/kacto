@@ -1,7 +1,9 @@
+import { pageHeaders } from "@/core/http/page";
 import type {
   CreateScheduledMessageRequestDTO,
   ScheduledMessageDTO,
   ScheduledMessagesResponseDTO,
+  ScheduledMessagesPage,
   UpdateScheduledMessageRequestDTO,
 } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
@@ -15,12 +17,17 @@ export class HttpScheduledMessageRepository implements ScheduledMessageRepositor
   async list(
     chatId: string,
     signal?: AbortSignal,
-  ): Promise<ScheduledMessage[]> {
-    const { items } = await httpClient.get<never, ScheduledMessagesResponseDTO>(
-      `/chats/${chatId}/scheduled-messages`,
-      { signal },
-    );
-    return items;
+    cursor?: string | null,
+  ): Promise<ScheduledMessagesPage | ScheduledMessage[]> {
+    const page = await httpClient.get<
+      never,
+      ScheduledMessagesResponseDTO | ScheduledMessagesPage
+    >(`/chats/${chatId}/scheduled-messages`, {
+      signal,
+      headers: pageHeaders,
+      params: cursor ? { cursor } : {},
+    });
+    return "meta" in page ? page : page.items;
   }
 
   create(

@@ -1,3 +1,4 @@
+import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { DealPageDTO } from "@pingo/shared-types";
@@ -16,6 +17,7 @@ import {
 
 export interface ListDealsInput extends ListDealsDTO {
   accountId: string;
+  allowLegacyCursor?: boolean;
   pipelineId: string;
 }
 
@@ -35,15 +37,24 @@ export class ListDealsUseCase {
     stageId,
     sort,
     cursor,
+    allowLegacyCursor,
     limit,
     ...filter
   }: ListDealsInput): Promise<DealPageDTO> {
-    const after = cursor ? decodeDealCursor(cursor, sort) : undefined;
-    const stages = await this.stages.listByPipeline(accountId, pipelineId);
-    if (stages.length === 0) throw pipelineNotFound();
-    if (!stages.some((stage) => stage.id === stageId)) {
-      throw pipelineStageNotFound();
-    }
+    const position = scopedCursor(
+      cursorScope("deals", accountId, pipelineId, stageId, sort, filter),
+      allowLegacyCursor,
+    );
+    const after = cursor
+      ? decodeDealCursor(position.decode(cursor), sort)
+      : undefined;
+    const presence = await this.stages.stagePresence(
+      accountId,
+      pipelineId,
+      stageId,
+    );
+    if (!presence.pipeline) throw pipelineNotFound();
+    if (!presence.stage) throw pipelineStageNotFound();
     const page = await this.deals.listColumn(accountId, {
       pipelineId,
       stageId,
@@ -54,7 +65,9 @@ export class ListDealsUseCase {
     });
     return {
       deals: page.cards.map(dealCardDTO),
-      nextCursor: page.next ? encodeDealCursor(page.next) : null,
+      nextCursor: page.next
+        ? position.encode(encodeDealCursor(page.next))
+        : null,
     };
   }
 }

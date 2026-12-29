@@ -66,6 +66,7 @@ export interface IWebhookDeliveriesRepository {
     accountId: string,
     deviceId: string,
     id: string,
+    userId: string,
   ): Promise<DeliveryWork | null>;
   /** The same two, for a webhook of the account. */
   listDeadOfWebhook(
@@ -73,7 +74,11 @@ export interface IWebhookDeliveriesRepository {
     limit: number,
   ): Promise<WebhookDelivery<AccountWebhookWork>[]>;
   /** This one, or every one; how many were queued again. */
-  resendOfWebhook(work: AccountWebhookWork, id?: string): Promise<number>;
+  resendOfWebhook(
+    work: AccountWebhookWork,
+    userId: string,
+    id?: string,
+  ): Promise<number>;
 
   // ── System-triggered (no tenant scope; never reachable from a request) ───
   /** How far the fan-out of a device got; null when it has no events. */

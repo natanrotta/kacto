@@ -16,6 +16,11 @@ import type {
 /** In-memory tags for specs, with the label unique per account whatever its
  *  case. `countOf` stands for the contacts that have each one. */
 export class InMemoryTagsRepository implements ITagsRepository {
+  async selectedTags(accountId: string, ids: string[]) {
+    return [...this.rows.values()]
+      .filter((t) => t.accountId === accountId && ids.includes(t.id))
+      .map(({ id }) => ({ id }));
+  }
   readonly rows = new Map<string, TagProps>();
   countOf: (tagId: string) => number = () => 0;
 
@@ -42,20 +47,24 @@ export class InMemoryTagsRepository implements ITagsRepository {
     if (taken) throw tagLabelTaken();
   }
 
-  async list(accountId: string): Promise<TagWithCount[]> {
-    return this.ofAccount(accountId)
-      .sort((a, b) => a.label.localeCompare(b.label))
-      .map((row) => ({
-        tag: new Tag(row),
-        contactCount: this.countOf(row.id),
-      }));
+  async count(accountId: string) {
+    return this.ofAccount(accountId).length;
+  }
+  async findWithCount(
+    accountId: string,
+    id: string,
+  ): Promise<TagWithCount | null> {
+    const row = this.rows.get(id);
+    return row?.accountId === accountId
+      ? { tag: new Tag(row), contactCount: this.countOf(id) }
+      : null;
   }
 
   /** By label, then id (plain code-point order here; the specs use labels
    *  where it agrees with the database's). */
   async page(
     accountId: string,
-    { search, after, limit }: TagPageQuery,
+    { search, after, limit, includeCount = true }: TagPageQuery,
   ): Promise<TagPage> {
     const compare = (
       a: { label: string; id: string },
@@ -82,7 +91,7 @@ export class InMemoryTagsRepository implements ITagsRepository {
     return {
       tags: page.map((row) => ({
         tag: new Tag(row),
-        contactCount: this.countOf(row.id),
+        ...(includeCount && { contactCount: this.countOf(row.id) }),
       })),
       next:
         rows.length > limit && last ? { label: last.label, id: last.id } : null,

@@ -1,0 +1,262 @@
+[
+  {
+    "name": "agent-dispatch",
+    "producers": [
+      "modules/ai-actions/infrastructure/provider/job-agent-queue.provider.ts"
+    ],
+    "worker": "modules/ai-actions/infrastructure/job/agent-works.job.ts",
+    "concurrency": 8
+  },
+  {
+    "name": "agent-work-sweep",
+    "producers": [],
+    "worker": "modules/ai-actions/infrastructure/job/agent-works.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "ai-action-notice",
+    "producers": [
+      "modules/ai-actions/application/service/action-notice.service.ts",
+      "modules/ai-actions/infrastructure/job/action-notice.job.ts"
+    ],
+    "worker": "modules/ai-actions/infrastructure/job/action-notice.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "ai-action-run",
+    "producers": [
+      "modules/ai-actions/application/service/action-run-queue.ts"
+    ],
+    "worker": "modules/ai-actions/infrastructure/job/ai-actions.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "ai-action-sweep",
+    "producers": [],
+    "worker": "modules/ai-actions/infrastructure/job/ai-actions.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "ai-action-webhook",
+    "producers": [
+      "modules/ai-actions/application/service/action-decided-notifier.ts",
+      "modules/ai-actions/infrastructure/job/action-webhook.job.ts"
+    ],
+    "worker": "modules/ai-actions/infrastructure/job/action-webhook.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "ai-notice-replies",
+    "producers": [
+      "modules/ai-actions/infrastructure/job/action-notice.job.ts"
+    ],
+    "worker": "modules/ai-actions/infrastructure/job/action-notice.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "contact-import",
+    "producers": [
+      "modules/contacts/infrastructure/provider/job-contact-import-queue.provider.ts"
+    ],
+    "worker": "modules/contacts/infrastructure/job/contact-imports.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "crm-bulk",
+    "producers": [
+      "modules/bulk/infrastructure/repository/prisma-bulk-store.ts"
+    ],
+    "worker": "modules/bulk/infrastructure/worker/bulk-worker.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "crm-bulk-sweep",
+    "producers": [],
+    "worker": "modules/bulk/infrastructure/worker/bulk-worker.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "custom-field-erasure",
+    "producers": [
+      "modules/custom-fields/infrastructure/provider/job-custom-field-erasure-queue.provider.ts"
+    ],
+    "worker": "modules/custom-fields/infrastructure/job/custom-field-erasure.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "custom-field-rollout",
+    "producers": [
+      "modules/custom-fields/infrastructure/provider/job-custom-field-rollout-queue.provider.ts"
+    ],
+    "worker": "modules/custom-fields/infrastructure/job/custom-field-rollout.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "device-profile",
+    "producers": [
+      "modules/devices/infrastructure/job/device-profile.job.ts",
+      "modules/devices/infrastructure/provider/job-device-profile-queue.provider.ts"
+    ],
+    "worker": "modules/devices/infrastructure/job/device-profile.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "email-campaign-start",
+    "producers": [
+      "modules/email-marketing/infrastructure/provider/job-email-send-queue.provider.ts"
+    ],
+    "worker": "modules/email-marketing/infrastructure/job/email-sends.job.ts",
+    "concurrency": 1
+  },
+  {
+    "name": "email-click",
+    "producers": [
+      "modules/email-marketing/infrastructure/provider/job-email-send-queue.provider.ts"
+    ],
+    "worker": "modules/email-marketing/infrastructure/job/email-sends.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "email-send",
+    "producers": [
+      "modules/email-marketing/infrastructure/provider/job-email-send-queue.provider.ts"
+    ],
+    "worker": "modules/email-marketing/infrastructure/job/email-sends.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "event-deliver",
+    "producers": [
+      "modules/webhooks/infrastructure/provider/job-event-delivery-queue.provider.ts"
+    ],
+    "worker": "modules/webhooks/infrastructure/job/account-events.job.ts",
+    "concurrency": 32
+  },
+  {
+    "name": "event-inbox",
+    "producers": [
+      "core/database/event-inbox.ts"
+    ],
+    "worker": "core/service/background/event-inbox-jobs.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "event-inbox-sweep",
+    "producers": [],
+    "worker": "core/service/background/event-inbox-jobs.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "event-relay",
+    "producers": [
+      "modules/webhooks/infrastructure/provider/job-event-delivery-queue.provider.ts"
+    ],
+    "worker": "modules/webhooks/infrastructure/job/account-events.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "event-sweep",
+    "producers": [],
+    "worker": "modules/webhooks/infrastructure/job/account-events.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "knowledge-process",
+    "producers": [
+      "modules/ai/application/use-case/knowledge-files.use-case.ts"
+    ],
+    "worker": "modules/ai/infrastructure/job/knowledge.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "knowledge-recover",
+    "producers": [],
+    "worker": "modules/ai/infrastructure/job/knowledge.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "maintenance-daily",
+    "producers": [
+      "core/service/background/background-jobs.ts"
+    ],
+    "worker": "core/service/background/background-jobs.ts",
+    "concurrency": 1,
+    "cron": "0 * * * *"
+  },
+  {
+    "name": "media-store",
+    "producers": [
+      "modules/conversations/infrastructure/job/media.job.ts"
+    ],
+    "worker": "modules/conversations/infrastructure/job/media.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "meta-template-import",
+    "producers": [
+      "modules/whatsapp-official/application/service/template-import.service.ts"
+    ],
+    "worker": "modules/whatsapp-official/infrastructure/job/template-import.job.ts",
+    "concurrency": 2
+  },
+  {
+    "name": "replies",
+    "producers": [],
+    "worker": "modules/replies/infrastructure/job/replies.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "scheduled-message-send",
+    "producers": [
+      "modules/conversations/infrastructure/provider/job-scheduled-message-queue.provider.ts"
+    ],
+    "worker": "modules/conversations/infrastructure/job/scheduled-messages.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "transactional-mail",
+    "producers": [
+      "core/provider/mail/deferred-mail.ts",
+      "core/service/background/mail-jobs.ts"
+    ],
+    "worker": "core/service/background/mail-jobs.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "transactional-mail-recovery",
+    "producers": [],
+    "worker": "core/service/background/mail-jobs.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
+    "name": "webhook-deliver",
+    "producers": [
+      "modules/webhooks/infrastructure/provider/job-webhook-queue.provider.ts"
+    ],
+    "worker": "modules/webhooks/infrastructure/job/webhook.job.ts",
+    "concurrency": 32
+  },
+  {
+    "name": "webhook-relay",
+    "producers": [
+      "modules/webhooks/infrastructure/provider/job-webhook-queue.provider.ts"
+    ],
+    "worker": "modules/webhooks/infrastructure/job/webhook.job.ts",
+    "concurrency": 4
+  },
+  {
+    "name": "webhook-sweep",
+    "producers": [],
+    "worker": "modules/webhooks/infrastructure/job/webhook.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  }
+]

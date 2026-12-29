@@ -20,7 +20,7 @@ vi.mock("tsyringe", async (importOriginal) => ({
   container: { resolve: (token: unknown) => registry.get(token) },
 }));
 
-const setup = async () => {
+const setup = async (rows = [{ accountId: "a", id: "i1" }]) => {
   const handlers = new Map<string, JobHandler<object>>();
   const workers: JobWorkers = {
     work: vi.fn(async (name: string, _options, given) => {
@@ -32,9 +32,9 @@ const setup = async () => {
   const runImport = { execute: vi.fn().mockResolvedValue(false) };
   const imports = {
     finish: vi.fn().mockResolvedValue(null),
-    processingInternal: vi
-      .fn()
-      .mockResolvedValue([{ accountId: "a", id: "i1" }]),
+    processingInternal: vi.fn(async (after?: string) =>
+      rows.filter((row) => !after || row.id > after).slice(0, 100),
+    ),
   };
   registry.set(DI_TOKENS.ContactImportQueue, queue);
   registry.set(DI_TOKENS.ContactImportsRepository, imports);
@@ -46,6 +46,21 @@ const setup = async () => {
 };
 
 describe("contact import jobs", () => {
+  it("resumes every import once across complete and partial pages", async () => {
+    const rows = Array.from({ length: 201 }, (_, i) => ({
+      accountId: String(i % 3),
+      id: String(100 + i),
+    }));
+    const { imports, queue } = await setup(rows);
+    expect(imports.processingInternal.mock.calls).toEqual([
+      [undefined],
+      ["199"],
+      ["299"],
+    ]);
+    expect(queue.runs).toEqual(
+      rows.map(({ accountId, id }) => ({ accountId, importId: id })),
+    );
+  });
   it("works the queue and asks, at boot, for the imports left running", async () => {
     const { workers, queue } = await setup();
     expect(workers.work).toHaveBeenCalledWith(

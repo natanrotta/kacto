@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { Router } from "express";
 import { z } from "zod";
 import {
@@ -103,6 +104,14 @@ instagramRoutes.post(
   asyncHandler(controller.getInteractionsByIds.bind(controller)),
 );
 
+instagramRoutes.get(
+  "/devices/:id/interactions/:interactionId/replies",
+  validateRequest({
+    params: InstagramInteractionParamSchema,
+    query: PickerPageQuerySchema.omit({ search: true }),
+  }),
+  asyncHandler(controller.replies.bind(controller)),
+);
 instagramRoutes.post(
   "/devices/:id/interactions/:interactionId/reply",
   validateRequest({

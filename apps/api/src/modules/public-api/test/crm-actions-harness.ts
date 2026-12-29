@@ -1,3 +1,7 @@
+import {
+  runApprovedAction,
+  toTool,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import {
   BulkOperations,
@@ -74,11 +78,7 @@ import { InMemoryAccountEventsRepository } from "@modules/activity/test/in-memor
 import { InMemoryDealNotesRepository } from "@modules/pipeline/test/in-memory-deal-notes.repository";
 import { InMemoryLostReasonsRepository } from "@modules/pipeline/test/in-memory-lost-reasons.repository";
 import { boardWorld } from "@modules/pipeline/test/pipeline-world";
-import {
-  type AgentAction,
-  runApprovedAction,
-  toTool,
-} from "@modules/public-api/application/action/agent-action";
+import { type AgentAction } from "@modules/public-api/application/action/agent-action";
 import { AccountLanguageService } from "@modules/public-api/application/service/account-language.service";
 import type { ToolContent } from "@modules/public-api/application/service/tool-answer";
 import type { WhatsAppTool } from "@modules/public-api/application/service/whatsapp-tools.service";
@@ -277,10 +277,7 @@ export async function crmWorld(instances: Map<unknown, unknown>) {
     .set(SearchDealsUseCase, new SearchDealsUseCase(stages, deals))
     .set(ListContactDealsUseCase, new ListContactDealsUseCase(deals))
     .set(ListContactChatsUseCase, new ListContactChatsUseCase(conversations))
-    .set(
-      ListPipelineGroupsUseCase,
-      new ListPipelineGroupsUseCase(groups, pipelines),
-    )
+    .set(ListPipelineGroupsUseCase, new ListPipelineGroupsUseCase(groups))
     .set(ListLostReasonsUseCase, new ListLostReasonsUseCase(reasons))
     .set(GetPipelineUseCase, new GetPipelineUseCase(groups, pipelines, stages))
     .set(

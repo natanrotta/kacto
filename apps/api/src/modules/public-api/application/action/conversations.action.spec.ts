@@ -1,3 +1,8 @@
+import {
+  runApprovedAction,
+  toTool,
+  CONVERSATIONS_ACTIONS,
+} from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { FindWorkCallUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { givenWork } from "@modules/ai-actions/test/mock-agent-works.repository";
 import { CHANNEL_CAPABILITIES, type DeviceType } from "@pingo/shared-types";
@@ -38,8 +43,6 @@ import { ListAccountTemplatesUseCase } from "@modules/whatsapp-official/applicat
 import { DismissWaitingChatUseCase } from "@modules/replies/application/use-case/replies";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { mockLoggerProvider } from "@test/mocks";
-import { runApprovedAction, toTool } from "./agent-action";
-import { CONVERSATIONS_ACTIONS } from "./conversations.action";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 
@@ -136,7 +139,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
       .set(ReplyInstagramInteractionUseCase, { execute: reply })
       .set(AssignChatUseCase, { execute: assign })
       .set(DeleteMessageUseCase, { execute: remove })
-      .set(ListAccountTemplatesUseCase, { execute: templates })
+      .set(ListAccountTemplatesUseCase, { find: templates })
       .set(
         ClaimChatForAgentUseCase,
         new ClaimChatForAgentUseCase(conversations),
@@ -539,18 +542,14 @@ describe("CONVERSATIONS_ACTIONS", () => {
     beforeEach(() => {
       listDevices.mockResolvedValue([makeOfficialDevice({ id: D1 }).toJSON()]);
       templates.mockResolvedValue({
-        templates: [
-          {
-            id: TEMPLATE,
-            name: "retorno",
-            language: "pt_BR",
-            body: "Olá {{1}}, falamos {{2}}? {{3}}",
-            variables: [
-              { key: "body.1", label: "1" },
-              { key: "body.2", label: "2" },
-              { key: "body.3", label: "3" },
-            ],
-          },
+        id: TEMPLATE,
+        name: "retorno",
+        language: "pt_BR",
+        body: "Olá {{1}}, falamos {{2}}? {{3}}",
+        variables: [
+          { key: "body.1", label: "1" },
+          { key: "body.2", label: "2" },
+          { key: "body.3", label: "3" },
         ],
       });
     });
@@ -560,7 +559,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
 
       expect(asked).toMatchObject({ status: "pending_approval" });
       expect(send).not.toHaveBeenCalled();
-      expect(templates).toHaveBeenCalledWith(ACCOUNT, D1);
+      expect(templates).toHaveBeenCalledWith(ACCOUNT, D1, TEMPLATE);
       expect(last()).toMatchObject({
         kind: "send_wa_template",
         mode: "approval",
@@ -623,7 +622,7 @@ describe("CONVERSATIONS_ACTIONS", () => {
     });
 
     it("names a template it does not find by its id", async () => {
-      templates.mockResolvedValue({ templates: [] });
+      templates.mockResolvedValue(undefined);
       await call("messages_send", { ...args, variables: undefined });
       expect(last()).toMatchObject({ summary: TEMPLATE });
       expect(last().body).toMatchObject({

@@ -1,5 +1,7 @@
-import { MAX_DEAL_TAGS } from "@pingo/shared-types";
-import { ConflictError } from "@shared/error";
+import {
+  changeDealTag,
+  dealTagIds,
+} from "@modules/pipeline/domain/value-object/deal-tags";
 import type { InMemoryPipelinesRepository } from "./in-memory-pipelines.repository";
 import type { InMemoryPipelineGroupsRepository } from "./in-memory-pipeline-groups.repository";
 import type { ContactDealDTO } from "@pingo/shared-types";
@@ -430,11 +432,11 @@ export class InMemoryDealsRepository implements IDealsRepository {
   ): Promise<DealTagsChange | null> {
     const row = this.rows.get(id);
     if (row?.accountId !== accountId) return null;
-    const ids = new Set(row.tagIds);
-    if (action === "tag") ids.add(tagId);
-    else ids.delete(tagId);
-    if (ids.size > MAX_DEAL_TAGS) throw new ConflictError("Too many deal tags");
-    return this.setTags(accountId, id, [...ids]);
+    return this.setTags(
+      accountId,
+      id,
+      changeDealTag(row.tagIds, tagId, action),
+    );
   }
 
   async setTags(
@@ -444,6 +446,7 @@ export class InMemoryDealsRepository implements IDealsRepository {
   ): Promise<DealTagsChange | null> {
     const row = this.rows.get(id);
     if (row?.accountId !== accountId) return null;
+    tagIds = dealTagIds(tagIds);
     const saved = { ...row, tagIds };
     this.rows.set(id, saved);
     const only = (some: string[], others: string[]) =>
@@ -642,6 +645,7 @@ export class InMemoryDealsRepository implements IDealsRepository {
     accountId: string,
     { from, to }: { from: Date; to: Date },
     onlyPipelineId?: string,
+    detailIds?: string[],
   ): Promise<DealsReport> {
     const within = (at: Date | null): boolean =>
       at !== null && at >= from && at < to;
@@ -668,7 +672,12 @@ export class InMemoryDealsRepository implements IDealsRepository {
         (onlyPipelineId && deal.pipelineId !== onlyPipelineId)
       )
         continue;
-      const { pipelineId, stageId, status, lostReason } = deal;
+      const shown =
+        onlyPipelineId || !detailIds || detailIds.includes(deal.pipelineId);
+      const { status } = deal;
+      const pipelineId = shown ? deal.pipelineId : null;
+      const stageId = shown ? deal.stageId : null;
+      const lostReason = shown ? deal.lostReason : null;
       const totals =
         status === "OPEN"
           ? rowOf(report.open, { pipelineId, stageId }, zeroTotals())

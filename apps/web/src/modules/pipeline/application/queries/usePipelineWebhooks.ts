@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";
@@ -21,9 +21,15 @@ export function usePipelineWebhooksQuery(pipelineId: string | undefined) {
 /** Whom a webhook can give its leads to; read only for an ADMIN, the only one
  *  who chooses. */
 export function useWebhookAssigneesQuery(isEnabled: boolean) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: queryKeys.pipeline.webhookAssignees(),
-    queryFn: ({ signal }) => repositories.pipeline.listWebhookAssignees(signal),
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) =>
+      repositories.pipeline.listWebhookAssignees(signal, pageParam),
+    getNextPageParam: (page) =>
+      Array.isArray(page) ? null : page.meta.nextCursor,
+    select: (data) =>
+      data.pages.flatMap((page) => (Array.isArray(page) ? page : page.items)),
     enabled: isEnabled,
     staleTime: STALE_TIMES.volatile,
   });

@@ -1,7 +1,16 @@
 import { SearchEmptyState } from "@/design-system/feedback/EmptyState";
 import { GroupTile } from "./GroupTile";
 import { memo, useMemo, useRef, useState } from "react";
-import { Box, Button, chakra, Flex, Icon, IconButton, Stack, Text } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  chakra,
+  Flex,
+  Icon,
+  IconButton,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   PopoverContent,
@@ -26,6 +35,12 @@ import {
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 
 interface OriginSwitcherProps {
+  currentDetail?:
+    import("../domain/entities/Pipeline").PipelineDetail | undefined;
+  onSearch?: (term: string) => void;
+  hasNext?: boolean;
+  loading?: boolean;
+  loadMore?: () => void;
   groups: PipelineGroupWithPipelines[];
   currentId: string | undefined;
   onSelect: (id: string) => void;
@@ -54,6 +69,11 @@ const hoverOnly = {
  *  and a new group or a new origin at the foot. */
 export const OriginSwitcher = memo(function OriginSwitcher({
   groups,
+  currentDetail,
+  onSearch,
+  hasNext,
+  loading,
+  loadMore,
   currentId,
   onSelect,
   onCreateGroup,
@@ -76,8 +96,8 @@ export const OriginSwitcher = memo(function OriginSwitcher({
       const pipeline = group.pipelines.find(({ id }) => id === currentId);
       if (pipeline) return { group, pipeline };
     }
-    return null;
-  }, [groups, currentId]);
+    return currentDetail ?? null;
+  }, [groups, currentId, currentDetail]);
 
   // Every action leaves the selector, and runs once it is closed: a modal
   // opened sooner loses its focus to the trigger the selector hands it back
@@ -93,7 +113,10 @@ export const OriginSwitcher = memo(function OriginSwitcher({
       open={open}
       onOpenChange={({ open: next }) => {
         setOpen(next);
-        if (!next) setSearch("");
+        if (!next) {
+          setSearch("");
+          onSearch?.("");
+        }
       }}
       positioning={{ placement: "bottom-start", gutter: 6 }}
       onExitComplete={() => {
@@ -117,7 +140,10 @@ export const OriginSwitcher = memo(function OriginSwitcher({
           bg="bg.surface"
           aria-label={
             current
-              ? t("switcher.current", { group: current.group.name, origin: current.pipeline.name })
+              ? t("switcher.current", {
+                  group: current.group.name,
+                  origin: current.pipeline.name,
+                })
               : t("switcher.choose")
           }
           data-cy="pipeline-origin-switcher"
@@ -125,13 +151,24 @@ export const OriginSwitcher = memo(function OriginSwitcher({
           {current ? (
             <>
               <GroupTile group={current.group} size="sm" />
-              <Text as="span" color="text.muted" fontWeight="normal" truncate maxW="120px">
+              <Text
+                as="span"
+                color="text.muted"
+                fontWeight="normal"
+                truncate
+                maxW="120px"
+              >
                 {current.group.name}
               </Text>
               <Icon boxSize="3" color="text.muted" aria-hidden>
                 <FiChevronRight />
               </Icon>
-              <Text as="span" fontWeight="semibold" color="text.primary" truncate>
+              <Text
+                as="span"
+                fontWeight="semibold"
+                color="text.primary"
+                truncate
+              >
                 {current.pipeline.name}
               </Text>
             </>
@@ -146,7 +183,14 @@ export const OriginSwitcher = memo(function OriginSwitcher({
         </Button>
       </PopoverTrigger>
       <PopoverContent w="360px" p="0" overflow="hidden" borderRadius="xl">
-        <Stack gap="2.5" px="3" pt="3" pb="2.5" borderBottomWidth="1px" borderColor="border.subtle">
+        <Stack
+          gap="2.5"
+          px="3"
+          pt="3"
+          pb="2.5"
+          borderBottomWidth="1px"
+          borderColor="border.subtle"
+        >
           <Flex align="baseline" justify="space-between" gap="2">
             <Text fontSize="sm" fontWeight="semibold" color="text.primary">
               {t("switcher.title")}
@@ -159,19 +203,46 @@ export const OriginSwitcher = memo(function OriginSwitcher({
           <FilterBar
             size="sm"
             searchValue={search}
-            onSearchChange={setSearch}
+            onSearchChange={(value) => {
+              setSearch(value);
+              onSearch?.(value);
+            }}
             searchPlaceholder={t("switcher.search")}
           />
         </Stack>
-        <Stack gap="2" maxH="min(400px, var(--available-height))" overflowY="auto" p="2">
+        <Stack
+          gap="2"
+          maxH="min(400px, var(--available-height))"
+          overflowY="auto"
+          p="2"
+        >
           {shown.length === 0 ? (
-            <SearchEmptyState size="xs" title={t("switcher.noResults")} onClear={() => setSearch("")} />
+            <SearchEmptyState
+              size="xs"
+              title={t("switcher.noResults")}
+              onClear={() => {
+                setSearch("");
+                onSearch?.("");
+              }}
+            />
           ) : (
             shown.map((group) => (
-              <Stack key={group.id} gap="1" role="group" aria-label={group.name} data-cy="pipeline-group">
+              <Stack
+                key={group.id}
+                gap="1"
+                role="group"
+                aria-label={group.name}
+                data-cy="pipeline-group"
+              >
                 <Flex data-row align="center" gap="2" px="1.5" minH="9">
                   <GroupTile group={group} size="md" />
-                  <Text minW={0} fontSize="sm" fontWeight="semibold" color="text.primary" truncate>
+                  <Text
+                    minW={0}
+                    fontSize="sm"
+                    fontWeight="semibold"
+                    color="text.primary"
+                    truncate
+                  >
                     {group.name}
                   </Text>
                   {group.isDefault ? (
@@ -192,7 +263,9 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                   <Box flex="1" />
                   <Flex gap="0.5" {...hoverOnly}>
                     <IconButton
-                      aria-label={t("switcher.editGroup", { group: group.name })}
+                      aria-label={t("switcher.editGroup", {
+                        group: group.name,
+                      })}
                       size="2xs"
                       variant="ghost"
                       color="text.muted"
@@ -202,7 +275,9 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                     </IconButton>
                     {group.isDefault ? null : (
                       <IconButton
-                        aria-label={t("switcher.deleteGroup", { group: group.name })}
+                        aria-label={t("switcher.deleteGroup", {
+                          group: group.name,
+                        })}
                         size="2xs"
                         variant="ghost"
                         color="text.muted"
@@ -216,7 +291,9 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                     {t("switcher.origins", { count: group.pipelines.length })}
                   </Text>
                   <IconButton
-                    aria-label={t("switcher.newOriginIn", { group: group.name })}
+                    aria-label={t("switcher.newOriginIn", {
+                      group: group.name,
+                    })}
                     size="2xs"
                     variant="ghost"
                     color="text.muted"
@@ -225,7 +302,13 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                     <FiPlus />
                   </IconButton>
                 </Flex>
-                <Stack gap="0.5" ms="5" ps="2.5" borderStartWidth="1px" borderColor="border.subtle">
+                <Stack
+                  gap="0.5"
+                  ms="5"
+                  ps="2.5"
+                  borderStartWidth="1px"
+                  borderColor="border.subtle"
+                >
                   {group.pipelines.length === 0 ? (
                     <Text px="2" py="1.5" fontSize="xs" color="text.muted">
                       {t("switcher.emptyGroup")}
@@ -242,7 +325,9 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                           pe="1.5"
                           borderRadius="lg"
                           bg={isCurrent ? "bg.emphasized" : undefined}
-                          _hover={{ bg: isCurrent ? "bg.emphasized" : "bg.muted" }}
+                          _hover={{
+                            bg: isCurrent ? "bg.emphasized" : "bg.muted",
+                          }}
                         >
                           <chakra.button
                             type="button"
@@ -254,20 +339,35 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                             borderRadius="lg"
                             aria-current={isCurrent || undefined}
                             onClick={then(() => onSelect(pipeline.id))}
-                            _focusVisible={{ outline: "2px solid", outlineColor: "border.brand" }}
+                            _focusVisible={{
+                              outline: "2px solid",
+                              outlineColor: "border.brand",
+                            }}
                             data-cy="pipeline-origin-option"
                           >
-                            <Text fontSize="sm" fontWeight="medium" color="text.primary" truncate>
+                            <Text
+                              fontSize="sm"
+                              fontWeight="medium"
+                              color="text.primary"
+                              truncate
+                            >
                               {pipeline.name}
                             </Text>
                             <Text fontSize="xs" color="text.muted" truncate>
-                              {t("switcher.deals", { count: pipeline.dealCount })} ·{" "}
-                              {t("switcher.stages", { count: pipeline.stageCount })}
+                              {t("switcher.deals", {
+                                count: pipeline.dealCount,
+                              })}{" "}
+                              ·{" "}
+                              {t("switcher.stages", {
+                                count: pipeline.stageCount,
+                              })}
                             </Text>
                           </chakra.button>
                           <Flex gap="0.5" {...hoverOnly}>
                             <IconButton
-                              aria-label={t("switcher.editOrigin", { origin: pipeline.name })}
+                              aria-label={t("switcher.editOrigin", {
+                                origin: pipeline.name,
+                              })}
                               size="2xs"
                               variant="ghost"
                               color="text.muted"
@@ -276,7 +376,9 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                               <FiEdit2 />
                             </IconButton>
                             <IconButton
-                              aria-label={t("switcher.deleteOrigin", { origin: pipeline.name })}
+                              aria-label={t("switcher.deleteOrigin", {
+                                origin: pipeline.name,
+                              })}
                               size="2xs"
                               variant="ghost"
                               color="text.muted"
@@ -301,8 +403,19 @@ export const OriginSwitcher = memo(function OriginSwitcher({
               </Stack>
             ))
           )}
+          {hasNext && (
+            <Button size="sm" disabled={loading} onClick={loadMore}>
+              {t("common:searchSelect.loadMore")}
+            </Button>
+          )}
         </Stack>
-        <Flex gap="2" p="2.5" bg="bg.subtle" borderTopWidth="1px" borderColor="border.subtle">
+        <Flex
+          gap="2"
+          p="2.5"
+          bg="bg.subtle"
+          borderTopWidth="1px"
+          borderColor="border.subtle"
+        >
           <Button
             size="sm"
             variant="outline"

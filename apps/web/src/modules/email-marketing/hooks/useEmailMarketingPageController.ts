@@ -6,14 +6,11 @@ import { useTranslation } from "react-i18next";
 
 import { type PageTabItem } from "@/design-system/navigation/PageTabs";
 
-import type {
-  EmailCampaign,
-  EmailTemplate,
-} from "@/modules/email-marketing/domain/entities/EmailMarketing";
+import type { EmailCampaign } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 import { useCanCreateCampaign } from "@/modules/email-marketing/hooks/useCanCreateCampaign";
 import { useEmailCampaignsLive } from "@/modules/email-marketing/application/queries/useEmailCampaigns";
-import { useEmailTemplatesQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
+import { useEmailTemplateQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
 
 import {
   NEW_CAMPAIGN_PARAM,
@@ -43,17 +40,17 @@ export function useEmailMarketingPageController() {
   const campaignId = params.get(CAMPAIGN_PARAM);
   const [isCreating, setCreating] = useState(false);
   /** `null`: a new template; `undefined`: the editor is closed. */
-  const [editing, setEditing] = useState<EmailTemplate | null | undefined>(
-    undefined,
-  );
-  const { data: templates } = useEmailTemplatesQuery();
+  const [editing, setEditing] = useState<string | null | undefined>(undefined);
+
   const linkedTemplateId = params.get(TEMPLATE_PARAM);
   const newCampaignTemplateId = params.get(NEW_CAMPAIGN_PARAM);
   const isNewCampaignLinked = newCampaignTemplateId !== null;
-  const edited =
+  const detail = useEmailTemplateQuery(
     editing === undefined
-      ? templates?.find((item) => item.id === linkedTemplateId)
-      : editing;
+      ? (linkedTemplateId ?? undefined)
+      : (editing ?? undefined),
+  );
+  const edited = editing === null ? null : detail.data;
   useEmailCampaignsLive();
 
   // The router does not add up two changes in a row: whatever opens or closes
@@ -88,14 +85,11 @@ export function useEmailMarketingPageController() {
   const openNewTemplate = useCallback(() => setEditing(null), []);
   const openTemplateById = useCallback(
     (templateId: string) => {
-      const template = templates?.find((item) => item.id === templateId);
-      if (!template) return;
       setCampaign(null);
-      setEditing(template);
+      setEditing(templateId);
     },
-    [templates, setCampaign],
+    [setCampaign],
   );
-
   const items = useMemo<PageTabItem[]>(
     () => [
       { value: "campaigns", label: t("page.tabs.campaigns") },

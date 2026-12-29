@@ -71,6 +71,7 @@ describe("buildPostmanCollection", () => {
         `GET ${message}/media`,
         "POST media",
         `GET ${device}/templates`,
+        `GET ${interaction}/replies`,
         `POST ${device}/interactions/list`,
         `GET ${interaction}`,
         `POST ${interaction}/reply`,

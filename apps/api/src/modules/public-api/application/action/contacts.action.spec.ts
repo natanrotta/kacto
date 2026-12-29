@@ -1,3 +1,4 @@
+import { toTool } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -8,8 +9,8 @@ import {
   dataOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { toTool } from "./agent-action";
-import { CONTACTS_ACTIONS } from "./contacts.action";
+
+import { CONTACTS_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

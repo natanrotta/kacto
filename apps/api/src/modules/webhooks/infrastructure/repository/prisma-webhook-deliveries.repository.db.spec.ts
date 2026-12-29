@@ -269,14 +269,25 @@ describe.skipIf(noTestDatabase)(
       expect(await claimedSeq()).toBe(2);
 
       const resend = (accountId: string, deviceId = device.deviceId) =>
-        sut.resend(accountId, deviceId, first!.id);
+        sut.resend(accountId, deviceId, first!.id, "actor");
       expect(await resend("another")).toBeNull();
       expect(await resend(device.accountId, "another")).toBeNull();
       const [dead] = await sut.listDead(device.accountId, device.deviceId, 10);
       expect(dead?.id).toBe(first!.id);
       expect(await sut.listDead("another", device.deviceId, 10)).toEqual([]);
 
-      expect(await resend(device.accountId)).toEqual(target());
+      const raced = await Promise.all([
+        resend(device.accountId),
+        resend(device.accountId),
+      ]);
+      expect(raced.filter(Boolean)).toEqual([target()]);
+      const records = await prisma.webhook_delivery_replay.findMany({
+        where: { delivery_id: first!.id },
+        take: 2,
+      });
+      expect(records).toMatchObject([
+        { account_id: device.accountId, user_id: "actor", cycle: 2 },
+      ]);
       expect(await resend(device.accountId)).toBeNull(); // not dead any more
       const again = await claim();
       expect([again?.id, again?.attempts]).toEqual([first!.id, 1]);

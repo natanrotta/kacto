@@ -55,10 +55,36 @@ describe("ListScheduledMessagesUseCase", () => {
     });
   });
 
+  it("includes old failures, summarizes the next send and scopes the cursor to the chat", async () => {
+    for (let i = 0; i < 21; i++)
+      scheduled.add({
+        id: "f" + String(i).padStart(2, "0"),
+        chatId: "c1",
+        scheduledAt: at(8),
+        status: "FAILED",
+      });
+    scheduled.add({ id: "send", chatId: "c1", scheduledAt: at(14) });
+    const first = await sut.execute("account-1", "c1", "en");
+    expect(first.items).toHaveLength(20);
+    expect(first.summary).toEqual({
+      failed: 21,
+      waiting: 1,
+      nextAt: at(14).toISOString(),
+    });
+    const cursor = first.meta.nextCursor!;
+    const second = await sut.execute("account-1", "c1", "en", { cursor });
+    expect(second.items.map((row) => row.id)).toEqual(["f20", "send"]);
+    expect(second.meta.nextCursor).toBeNull();
+    await expect(
+      sut.execute("account-1", "c2", "en", { cursor }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   it("has nothing for a chat of another account", async () => {
     scheduled.add({ chatId: "c1" });
     expect(await sut.execute("account-2", "c1", "pt-BR")).toEqual({
       items: [],
+      meta: { mode: "cursor", limit: 20, nextCursor: null },
     });
   });
 });

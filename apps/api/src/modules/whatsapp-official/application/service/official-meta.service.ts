@@ -89,7 +89,7 @@ export class OfficialMetaService {
   }
 
   private async record(
-    { deviceId }: OfficialCredentials,
+    { deviceId, officialAccountId }: OfficialCredentials,
     { reason, metaCode }: MetaApiError,
   ): Promise<void> {
     const { device: status, isOurs } = metaErrorRule(reason);
@@ -102,9 +102,7 @@ export class OfficialMetaService {
     if (!status) return;
     // The token is of the whole account. What blocks, can be of one number.
     const devices =
-      status === "CREDENTIALS_INVALID"
-        ? await this.accounts.listSiblingsInternal(deviceId)
-        : [deviceId];
+      status === "CREDENTIALS_INVALID" ? { officialAccountId } : [deviceId];
     await this.accounts.setStatusInternal(devices, status, reason);
   }
 }

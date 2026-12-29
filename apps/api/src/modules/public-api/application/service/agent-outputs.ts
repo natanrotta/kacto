@@ -105,13 +105,17 @@ const template = record({
   canSend: flag,
 });
 
-export const agentsListOutput = list(agentPolicyView);
+export const agentsListOutput = {
+  cursorPage: true as const,
+  ...list(agentPolicyView),
+};
 export const agentsGetOutput = agentPolicyView;
 export const myInstructionsOutput = record({ instructions: nullable(text) });
 export const actionsGetOutput = record({
   ...actionFields,
   body: nullable(aiActionBody),
   events: list(aiActionEvent),
+  eventsNextCursor: optional(text),
   work: optional(nullable(aiActionWork)),
   approvalEffect: nullable(text),
 });
@@ -195,6 +199,9 @@ export const eventsListOutput = record({
 });
 export const accountOverviewOutput = record({
   devices: optional(list(device)),
+  devicesNextCursor: optional(text),
+  agentsNextCursor: optional(text),
+  pipelinesNextCursor: optional(text),
   pipelineGroups: optional(
     list(
       record({
@@ -223,7 +230,12 @@ export const accountOverviewOutput = record({
     }),
   ),
   whatsappTemplates: optional(
-    record({ total: number, items: list(template), truncated: optional(flag) }),
+    record({
+      total: number,
+      items: list(template),
+      truncated: optional(flag),
+      nextCursor: optional(text),
+    }),
   ),
   agents: optional(
     list(record({ id: text, key: text, name: text, active: flag })),

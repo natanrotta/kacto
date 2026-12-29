@@ -76,7 +76,11 @@ export const DeviceArgsSchema = z.object({ deviceId: id }).strict();
 
 export const TemplatesSyncArgsSchema = SyncAccountTemplatesDTOSchema;
 
-export const TemplatesListArgsSchema = ListAccountTemplatesQuerySchema;
+export const TemplatesListArgsSchema = ListAccountTemplatesQuerySchema.pick({
+  deviceId: true,
+  limit: true,
+  cursor: true,
+});
 
 /**
  * The dashboard's webhook settings without the receivers' secrets: what an

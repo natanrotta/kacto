@@ -94,7 +94,8 @@ describe("CachedDevicesRepository", () => {
     const findAny = vi.spyOn(inner, "findAny");
 
     await sut.findAny("a1", "d1");
-    await sut.list("a1");
+    await sut.page("a1", { take: 20 });
+    await sut.reportPage("a1", { take: 20 });
     await sut.findByIdInternal("d1");
 
     expect(findAny).toHaveBeenCalledTimes(1);

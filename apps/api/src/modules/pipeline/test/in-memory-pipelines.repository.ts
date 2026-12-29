@@ -1,3 +1,4 @@
+import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { randomUUID } from "node:crypto";
 import {
   Pipeline,
@@ -11,7 +12,6 @@ import type {
   CreatePipelineData,
   MiddleStages,
   IPipelinesRepository,
-  PipelineSummary,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import { pipelineNameTaken } from "@modules/pipeline/domain/value-object/pipeline-errors";
 import type { InMemoryDealsRepository } from "./in-memory-deals.repository";
@@ -44,13 +44,40 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
     return Math.max(-1, ...inGroup.map((row) => row.position)) + 1;
   }
 
-  async listNames(accountId: string): Promise<{ id: string; name: string }[]> {
+  async listNames(
+    accountId: string,
+    after?: string,
+  ): Promise<{ id: string; name: string }[]> {
     return [...this.rows.values()]
       .filter((row) => row.accountId === accountId)
+      .filter((row) => !after || row.id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, CATALOG_BATCH)
       .map(({ id, name }) => ({ id, name }));
   }
 
-  async listSummaries(accountId: string): Promise<PipelineSummary[]> {
+  async countOwned(accountId: string, ids: string[]) {
+    return [...new Set(ids)].filter(
+      (id) => this.rows.get(id)?.accountId === accountId,
+    ).length;
+  }
+
+  async reportPipelines(accountId: string, take: number) {
+    const rows = [...this.rows.values()]
+      .filter((row) => row.accountId === accountId)
+      .sort(
+        (a, b) =>
+          a.position - b.position ||
+          a.createdAt.getTime() - b.createdAt.getTime() ||
+          a.id.localeCompare(b.id),
+      );
+    return {
+      items: rows.slice(0, take).map(({ id, name }) => ({ id, name })),
+      total: rows.length,
+    };
+  }
+
+  async listSummaries(accountId: string) {
     return [...this.rows.values()]
       .filter((row) => row.accountId === accountId)
       .sort((a, b) => a.position - b.position)

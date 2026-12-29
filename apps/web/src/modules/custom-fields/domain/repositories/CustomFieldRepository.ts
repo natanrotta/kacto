@@ -1,4 +1,4 @@
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO, CursorPage } from "@pingo/shared-types";
 import type {
   CreateTemplateInput,
   CustomFieldTemplate,
@@ -18,7 +18,14 @@ export interface CustomFieldRepository {
   ): Promise<BulkOperationDTO>;
 
   /** Every template of the account, by name. */
-  listTemplates(signal?: AbortSignal): Promise<CustomFieldTemplate[]>;
+  listTemplates(
+    signal?: AbortSignal,
+    include?: string[],
+  ): Promise<CustomFieldTemplate[]>;
+  templatePage(
+    signal: AbortSignal,
+    query: { state: "active" | "archived"; search?: string; cursor?: string },
+  ): Promise<CursorPage<CustomFieldTemplate> | CustomFieldTemplate[]>;
   /** One, with how much it is used. */
   getTemplate(
     id: string,

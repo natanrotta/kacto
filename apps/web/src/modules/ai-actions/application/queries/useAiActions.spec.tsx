@@ -9,6 +9,7 @@ import { makeAiAction, makeAiActionDetail } from "@/test/factories";
 const aiActions = vi.hoisted(() => ({
   list: vi.fn(),
   getById: vi.fn(),
+  events: vi.fn(),
   summary: vi.fn(),
   assume: vi.fn(),
   approve: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@/core/query/useErrorHandler", () => ({
 const {
   useAiActionsLive,
   useAiActionQuery,
+  useActionHistory,
   useAiActionsListInfiniteQuery,
   useAiSummaryQuery,
   useFollowAiActionRun,
@@ -188,6 +190,33 @@ describe("useAiActionsLive", () => {
     renderHook(() => useAiActionsLive(false), { wrapper });
     expect(live.listeners.size).toBe(0);
   });
+});
+
+it("continues only when requested and discards pages when switching action", async () => {
+  const { wrapper } = setup();
+  aiActions.events.mockResolvedValue({
+    items: [{ id: "event-21" }],
+    meta: { nextCursor: null },
+  });
+  const { result, rerender } = renderHook(
+    ({ id }) => useActionHistory(id, "cursor"),
+    { wrapper, initialProps: { id: "first" } },
+  );
+  expect(result.current.data).toBeUndefined();
+  expect(aiActions.events).not.toHaveBeenCalled();
+  await act(async () => {
+    await result.current.fetchNextPage();
+  });
+  await waitFor(() =>
+    expect(result.current.data?.pages[0]?.items).toEqual([{ id: "event-21" }]),
+  );
+  expect(aiActions.events).toHaveBeenCalledWith(
+    "first",
+    "cursor",
+    expect.anything(),
+  );
+  rerender({ id: "second" });
+  expect(result.current.data).toBeUndefined();
 });
 
 describe("useAiAction", () => {

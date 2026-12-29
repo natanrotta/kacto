@@ -1,3 +1,4 @@
+import type { CreatedWindow } from "@shared/util/created-page";
 import type { ApiTokenAgentAccess } from "@pingo/shared-types";
 import { ApiToken } from "../entity/api-token.entity";
 
@@ -14,7 +15,7 @@ export interface CreateApiTokenData {
 export interface IApiTokenRepository {
   // ── Tenant-scoped ───────────────────────────────────────────────────────
   /** The active tokens, newest first. */
-  list(accountId: string): Promise<ApiToken[]>;
+  list(accountId: string, page: CreatedWindow): Promise<ApiToken[]>;
   create(data: CreateApiTokenData): Promise<ApiToken>;
   /** Returns the hash, so the caller can evict it from the cache; null when
    *  there is no such active token. */

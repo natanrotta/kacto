@@ -1,3 +1,4 @@
+import { CONTEXT_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { ListAiActionsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { agentHandoff } from "@modules/ai-actions/test/actions-harness";
 import { GetContactHistoryUseCase } from "@modules/contacts/application/use-case/contacts";
@@ -14,7 +15,7 @@ import {
   textOf,
 } from "@modules/public-api/test/crm-actions-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
-import { CONTEXT_LIMITS, CONTEXT_TOOLS } from "./context-tools.service";
+import { CONTEXT_LIMITS } from "./context-tools.service";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

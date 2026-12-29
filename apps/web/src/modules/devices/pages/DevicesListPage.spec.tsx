@@ -143,6 +143,22 @@ beforeEach(() => {
 });
 
 describe("DevicesListPage", () => {
+  it("does not load the next device page before it is requested", async () => {
+    devices.list.mockResolvedValueOnce({
+      items: ALL.slice(0, 1),
+      meta: { nextCursor: "more" },
+    });
+    render();
+    await table();
+    expect(devices.list).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: /Carregar mais/i }),
+    );
+    expect(devices.list).toHaveBeenLastCalledWith(expect.anything(), {
+      cursor: "more",
+    });
+  });
+
   it("lists the devices in six columns", async () => {
     render();
     await table();

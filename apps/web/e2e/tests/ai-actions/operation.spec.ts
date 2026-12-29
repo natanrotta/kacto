@@ -31,6 +31,18 @@ test("configures and simulates distribution directly from Agents", async ({
     await dialog.getByRole("tab", { name: "Distribuição" }).click();
     await expect(dialog.getByText(/Modo em vigor/)).toBeVisible();
     await dialog.getByText("Adicionar regra", { exact: true }).click();
+    const options = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/ai/operation") &&
+        response.request().postDataJSON()?.action === "choices",
+    );
+    await dialog.getByTestId("operation-choice-deviceId").click();
+    const response = await options;
+    expect(response.status()).toBe(200);
+    expect((await response.json()).data).toMatchObject({
+      meta: { mode: "cursor", limit: 20 },
+    });
+    await page.keyboard.press("Escape");
     const apply = dialog.getByText("Aplicar alteração", { exact: true });
     await expect(apply).toBeDisabled();
     await dialog.getByText("Simular", { exact: true }).click();

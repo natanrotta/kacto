@@ -1,3 +1,5 @@
+import { numberedResponse } from "@core/http/page-response";
+import { PAGE_SIZE } from "@pingo/shared-types";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
 import { BadRequestError, ErrorCodes } from "@shared/error";
@@ -24,8 +26,9 @@ export class KnowledgeController {
         req.auth.accountId,
         Number(req.query["page"] ?? 1),
         req.query["search"] as string | undefined,
+        Number(req.query["limit"] ?? PAGE_SIZE),
       );
-    res.json({ ok: true, data });
+    numberedResponse(req, res, data);
   }
 
   async save(req: Request, res: Response) {

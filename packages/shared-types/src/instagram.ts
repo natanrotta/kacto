@@ -209,6 +209,8 @@ export interface InstagramInteractionDTO {
   canReplyInPublic: boolean;
   canReplyInPrivate: boolean;
   replies: InstagramReplyDTO[];
+  /** Continue in ascending creation order on the replies endpoint. */
+  repliesNextCursor?: string;
   /** The message of the chat that shows it; `null` when Meta did not say who
    *  wrote it, or after the message was purged. */
   messageId: string | null;

@@ -876,7 +876,8 @@ model message {
   @@index([chat_id, occurred_at, id])
   @@index([device_id, occurred_at, id])
   @@index([device_id, wa_message_id])
-  // Not modeled: `message_search_idx` (the words, by account),
+  // Not modeled: `message_device_reply_created_id_idx` (partial, for answers),
+  // `message_search_idx` (the words, by account),
   // `message_raw_created_at_idx` (partial, for the payload cleanup) and
   // `message_template_sends_idx` (partial, the sends of each template).
   @@map("message")
@@ -949,6 +950,7 @@ model scheduled_message {
 /// `device_event_stream.relayed_seq`, so an event is fanned out exactly once.
 /// The URL and the secret are read from the device at delivery time.
 model webhook_delivery {
+  replays            webhook_delivery_replay[]
   dispatch_id        String?
   cycle              Int                     @default(1)
   claim_id           String?
@@ -991,6 +993,20 @@ model webhook_delivery {
   @@index([device_id, status, created_at])
   @@index([created_at])
   @@map("webhook_delivery")
+}
+
+/// Manual replay only. Retention follows the original delivery.
+model webhook_delivery_replay {
+  delivery_id  String
+  cycle        Int
+  account_id   String
+  user_id      String
+  requested_at DateTime         @default(now())
+  delivery     webhook_delivery @relation(fields: [delivery_id], references: [id], onDelete: Cascade)
+
+  @@id([delivery_id, cycle])
+  @@index([account_id, requested_at])
+  @@map("webhook_delivery_replay")
 }
 
 /// A URL of the account that hears what happens in its CRM. Only an admin sets
@@ -1305,6 +1321,8 @@ model contact_import {
   file_name      String
   /// The file as uploaded; cleared when the import ends.
   file           Bytes?
+  /// Byte offsets for exact CSV batch resumption. Cleared with the file.
+  batch_map      Json?
   /// A column of the file → the field it fills (`ContactImportMappingDTO`).
   mapping        Json                  @default("{}")
   total_rows     Int                   @default(0)
@@ -1407,6 +1425,7 @@ model tag {
 
   @@unique([id, account_id])
   @@index([account_id])
+  @@index([account_id, label, id])
   @@map("tag")
 }
 
@@ -2241,7 +2260,7 @@ model agent_work_usage {
   output_tokens BigInt
   calls         BigInt @default(1)
   errors        BigInt @default(0)
-  work agent_work @relation(fields:[work_id],references:[id],onDelete:Cascade)
+  work          agent_work @relation(fields: [work_id], references: [id], onDelete: Cascade)
 
   @@id([work_id, source, key])
 }
@@ -2904,6 +2923,7 @@ model ai_usage {
 
   @@index([account_id, created_at])
 }
+
 model operation_revision {
   account_id String
   version Int
@@ -2912,9 +2932,11 @@ model operation_revision {
   manager_token_id String?
   changed_by String
   created_at DateTime @default(now())
-  account account @relation(fields:[account_id],references:[id],onDelete:Cascade)
+  account          account  @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
   @@id([account_id, version])
 }
+
 model operation_decision {
   event_id String @id
   account_id String
@@ -2924,17 +2946,20 @@ model operation_decision {
   owner String?
   detail Json
   created_at DateTime @default(now())
-  event account_event @relation(fields:[event_id], references:[id],onDelete:Cascade)
-  @@index([account_id,created_at,event_id])
+  event      account_event @relation(fields: [event_id], references: [id], onDelete: Cascade)
+
+  @@index([account_id, created_at, event_id])
 }
 
 model contact_import_receipt {
   import_id String
   line Int
   result Json
-  import contact_import @relation(fields:[import_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
-  @@id([import_id,line])
+  import    contact_import @relation(fields: [import_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([import_id, line])
 }
+
 model manual_history_sync {
   device_id String @id
   account_id String
@@ -2942,10 +2967,12 @@ model manual_history_sync {
   owner_id String
   state Json
   expires_at DateTime @db.Timestamptz(6)
-  device device @relation(fields:[device_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
-  account account @relation(fields:[account_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
-  @@index([account_id],map:"manual_history_sync_account")
+  device     device   @relation(fields: [device_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  account    account  @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([account_id], map: "manual_history_sync_account")
 }
+
 model maintenance_checkpoint {
   name String @id
   completed_on DateTime @db.Date
@@ -2978,4 +3005,24 @@ model marketplace_application {
   @@index([account_id, model_key, created_at(sort: Desc)])
   @@index([user_id])
   @@map("marketplace_application")
+}
+
+/// SQL CHECKs restrict kind, state, attempt count, receipt and payload lifecycle.
+/// Mail intents share the originating transaction. Only the random id is queued.
+model mail_outbox {
+  id                   String    @id
+  kind                 String
+  resource_id          String
+  previously_uncertain Boolean   @default(false)
+  payload              String?
+  state                String    @default("pending")
+  attempts             Int       @default(0)
+  receipt              String?
+  next_at              DateTime  @default(now())
+  expires_at           DateTime
+  created_at           DateTime  @default(now())
+  finished_at          DateTime?
+
+  @@index([state, next_at, id])
+  @@index([finished_at])
 }

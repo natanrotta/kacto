@@ -1,3 +1,4 @@
+import type { CreatedWindow } from "@shared/util/created-page";
 import type { OAuthGrant } from "../entity/oauth-grant.entity";
 
 export interface CreateOAuthCodeData {
@@ -49,7 +50,7 @@ export interface OAuthAccessTokenRecord {
 export interface IOAuthGrantsRepository {
   // ── Tenant-scoped (R1) ──────────────────────────────────────────────────
   /** The authorizations in use, newest first. */
-  list(accountId: string): Promise<OAuthGrant[]>;
+  list(accountId: string, page: CreatedWindow): Promise<OAuthGrant[]>;
   /** Stamps the grant and deletes its tokens, access and refresh. False when
    *  the account has no such live grant. */
   revoke(accountId: string, id: string): Promise<boolean>;

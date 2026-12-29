@@ -1,3 +1,4 @@
+import { DeviceTemplatesQuerySchema } from "@modules/whatsapp-official/application/dto/template.dto";
 import { Router } from "express";
 import {
   asyncHandler,
@@ -98,7 +99,10 @@ officialRoutes.post(
 
 officialRoutes.get(
   "/devices/:id/templates",
-  validateRequest({ params: UuidParamSchema }),
+  validateRequest({
+    params: UuidParamSchema,
+    query: DeviceTemplatesQuerySchema,
+  }),
   asyncHandler(controller.listTemplates.bind(controller)),
 );
 

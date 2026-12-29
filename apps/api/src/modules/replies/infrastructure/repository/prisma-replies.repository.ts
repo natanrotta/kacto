@@ -43,9 +43,10 @@ type WaitingRow = Pick<
  *  `mention:…`, as `instagram` saves them): it is public, so nobody waits
  *  for a direct message about it, and our public answer is no answer to the
  *  person's direct messages either. */
+const messageAlias = { o: Prisma.sql`o`, p: Prisma.sql`p`, w: Prisma.sql`w` };
 const isPostMessage = (alias: "o" | "p" | "w") => Prisma.sql`(
-  COALESCE(${Prisma.raw(alias)}.wa_message_id, '') LIKE 'comment:%'
-  OR COALESCE(${Prisma.raw(alias)}.wa_message_id, '') LIKE 'mention:%')`;
+  COALESCE(${messageAlias[alias]}.wa_message_id, '') LIKE 'comment:%'
+  OR COALESCE(${messageAlias[alias]}.wa_message_id, '') LIKE 'mention:%')`;
 
 interface ChannelRules {
   /** Only the chats whose 24 h window is open. */
@@ -198,7 +199,7 @@ const announcedUpTo = (
     ${also}
   FROM (
     SELECT r.chat_id, max(r.created_at) AS at
-    FROM ${Prisma.raw(rows)} r JOIN locked ON locked.id = r.chat_id
+    FROM ${rows === "waiting" ? Prisma.sql`waiting` : Prisma.sql`unannounced`} r JOIN locked ON locked.id = r.chat_id
     GROUP BY r.chat_id
   ) seen
   WHERE chat.id = seen.chat_id`;

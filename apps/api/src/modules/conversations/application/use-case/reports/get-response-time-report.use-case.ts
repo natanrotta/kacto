@@ -16,10 +16,12 @@ export interface ResponseTimeReportInput extends ReportPeriod {
   compare?: ReportPeriod | undefined;
   types?: ReportScope["types"];
   deviceId?: string | undefined;
+  cursor?: string | undefined;
   targetSeconds?: number | undefined;
 }
 
 export interface ResponseTimeReport extends ResponsePeriod {
+  nextCursor?: string;
   comparison?: ResponsePeriod & { delta: ResponseTimeStats };
 }
 interface ResponsePeriod {
@@ -68,16 +70,18 @@ export class GetResponseTimeReportUseCase {
       to,
       deviceId,
       targetSeconds,
+      cursor,
       types,
       assignee,
       compare,
     }: ResponseTimeReportInput,
   ): Promise<ResponseTimeReport> {
-    const devices = await reportDevices(
+    const { items: devices, nextCursor } = await reportDevices(
       this.devices,
       accountId,
       deviceId,
       types,
+      cursor,
     );
     const read = async ({
       from,
@@ -85,7 +89,15 @@ export class GetResponseTimeReportUseCase {
     }: ReportPeriod): Promise<ResponsePeriod> => {
       const { total, byDevice } = await this.conversations.responseTimes(
         accountId,
-        { from, to, deviceId, targetSeconds, types, assignee },
+        {
+          from,
+          to,
+          deviceId,
+          targetSeconds,
+          types,
+          assignee,
+          detailIds: devices.map((d) => d.deviceId),
+        },
       );
       return {
         from: from.toISOString(),
@@ -99,7 +111,10 @@ export class GetResponseTimeReportUseCase {
         }),
       };
     };
-    const current = await read({ from, to });
+    const current = {
+      ...(await read({ from, to })),
+      ...(nextCursor && { nextCursor }),
+    };
     if (!compare) return current;
     const previous = await read(compare);
     const a = current.total,

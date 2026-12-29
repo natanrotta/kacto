@@ -120,7 +120,7 @@ O evento E42 também representa o formato de saída de conta. O campo externo `s
 
 **Alcance.** O agrupador ignora ações do próprio agente. Reconhece atribuição atual e anterior, autor do agendamento e solicitante do handoff. Evita duplicar a recusa como atribuição para quem já recebe a resposta. Com `unassigned` ativo, listas vazias significam todos os pipelines ou dispositivos elegíveis. Um contato sem qualquer vínculo exige os dois escopos irrestritos. Mensagens sem responsável no chat levam em conta os negócios do contato. O cálculo de titulares ocorre no relay, portanto uma transferência entre gravação e leitura pode mudar o destinatário. Ver `WH/application/service/agent-gatherer.ts:29–113,130–309`.
 
-**Agrupamento.** A chave lógica é conta, agente, tipo e ID do assunto. Há seis tipos, deal, contact, chat, device, batch e action. O upsert soma ocorrências, guarda tipos distintos na ordem e vincula todas as linhas em blocos de 1.000. Por assunto pode haver um trabalho reunindo eventos e outro em trânsito. A decisão possui índice próprio. O envio confere a versão por `event_count` e grava `sending` junto com a entrega. Se outro fato entrou, remonta a mensagem. Ver `A/core/database/gather-agent-work.ts:38–116`, `P/migrations/20270204000000_agent_queue/migration.sql:59–91`, `R:495–676` e `A/core/database/agent-deliveries.ts:14–37`.
+**Agrupamento.** A chave lógica é conta, agente, tipo e ID do assunto. Há seis tipos, deal, contact, chat, device, batch e action. O upsert soma ocorrências, guarda tipos distintos na ordem e vincula todas as linhas em blocos de 1.000. Por assunto pode haver um trabalho reunindo eventos e outro em trânsito. A decisão possui índice próprio. O envio confere a versão por `event_count` e grava `sending` junto com a entrega. Se outro fato entrou, remonta a mensagem. Ver `A/core/database/gather-agent-work.ts:38–116`, `P/migrations/20270204000000_agent_queue/migration.sql:59–91`, `R:495–676` e `A/modules/ai-actions/infrastructure/repository/agent-deliveries.ts:14–37`.
 
 | Parâmetro | Padrão e efeito |
 |---|---|
@@ -321,7 +321,7 @@ O fluxo em [agent-queue.spec.ts](../apps/web/e2e/tests/ai-actions/agent-queue.sp
 
 **API** em `apps/api/src/`
 
-- [`core/database/agent-deliveries.ts`](../apps/api/src/core/database/agent-deliveries.ts)
+- [`modules/ai-actions/infrastructure/repository/agent-deliveries.ts`](../apps/api/src/modules/ai-actions/infrastructure/repository/agent-deliveries.ts)
 - [`core/database/gather-agent-work.ts`](../apps/api/src/core/database/gather-agent-work.ts)
 - [`modules/activity/domain/value-object/event-message.ts`](../apps/api/src/modules/activity/domain/value-object/event-message.ts)
 - [`modules/activity/infrastructure/repository/prisma-account-event-feed.repository.ts`](../apps/api/src/modules/activity/infrastructure/repository/prisma-account-event-feed.repository.ts)
@@ -357,7 +357,7 @@ O fluxo em [agent-queue.spec.ts](../apps/web/e2e/tests/ai-actions/agent-queue.sp
 - [`modules/public-api/application/service/agents-tools.service.ts`](../apps/api/src/modules/public-api/application/service/agents-tools.service.ts)
 - [`modules/public-api/application/service/events-tools.service.spec.ts`](../apps/api/src/modules/public-api/application/service/events-tools.service.spec.ts)
 - [`modules/public-api/application/service/events-tools.service.ts`](../apps/api/src/modules/public-api/application/service/events-tools.service.ts)
-- [`modules/public-api/application/service/mcp-catalog.ts`](../apps/api/src/modules/public-api/application/service/mcp-catalog.ts)
+- [`modules/public-api/infrastructure/provider/mcp-catalog.ts`](../apps/api/src/modules/public-api/infrastructure/provider/mcp-catalog.ts)
 - [`modules/public-api/application/service/tool-features.ts`](../apps/api/src/modules/public-api/application/service/tool-features.ts)
 - [`modules/public-api/infrastructure/provider/mcp-handler.spec.ts`](../apps/api/src/modules/public-api/infrastructure/provider/mcp-handler.spec.ts)
 - [`modules/webhooks/application/service/agent-gatherer.spec.ts`](../apps/api/src/modules/webhooks/application/service/agent-gatherer.spec.ts)

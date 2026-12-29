@@ -1,3 +1,4 @@
+import { responseText, responseJson } from "@shared/util/response-body";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
@@ -141,7 +142,7 @@ export class GitHubActionsCiProvider implements ICiProvider {
         );
         return { status: "unreachable", jobs: [] };
       }
-      const body = (await response.json()) as { jobs?: unknown[] };
+      const body = (await responseJson(response)) as { jobs?: unknown[] };
       return { status: "ok", jobs: normalizeJobs(body.jobs ?? []) };
     } catch (error) {
       this.logger.warn(
@@ -196,10 +197,10 @@ export class GitHubActionsCiProvider implements ICiProvider {
           );
           return { status: "unreachable", log: "" };
         }
-        text = await blob.text();
+        text = await responseText(blob);
       } else if (response.ok) {
         // Some runtimes auto-follow despite redirect:"manual" — handle a direct 200.
-        text = await response.text();
+        text = await responseText(response);
       } else {
         this.logger.warn(
           {
@@ -267,7 +268,9 @@ export class GitHubActionsCiProvider implements ICiProvider {
         );
         return null;
       }
-      const body = (await response.json()) as { workflow_runs?: unknown[] };
+      const body = (await responseJson(response)) as {
+        workflow_runs?: unknown[];
+      };
       return normalizeWorkflowRuns(body.workflow_runs ?? [], workflow);
     } catch (error) {
       this.logger.warn(

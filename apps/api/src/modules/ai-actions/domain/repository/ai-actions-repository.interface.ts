@@ -1,3 +1,5 @@
+import type { PagePosition } from "@shared/util/page-cursor";
+export type ActionEventWindow = { take: number; after?: PagePosition };
 import type {
   AiActionBodyDTO,
   AiActionEventType,
@@ -140,7 +142,11 @@ export interface IAiActionsRepository {
     accountId: string,
     work: { workId: string | null; call: string },
   ): Promise<AiAction | null>;
-  findEvents(accountId: string, actionId: string): Promise<AiActionEvent[]>;
+  findEvents(
+    accountId: string,
+    actionId: string,
+    window: ActionEventWindow,
+  ): Promise<AiActionEvent[]>;
   /** The newest first; one more than `limit` is never returned. */
   list(
     accountId: string,
@@ -187,6 +193,16 @@ export interface IAiActionsRepository {
   /** The handoffs of a chat or of a deal nobody took yet. */
   findOpenHandoffs(
     accountId: string,
-    target: { chatId: string } | { dealId: string },
-  ): Promise<AiAction[]>;
+    target: HandoffTarget,
+    query: { agentId?: string; after?: string; take: number },
+  ): Promise<{ id: string; code: string }[]>;
+  assumeHandoffs(
+    accountId: string,
+    target: HandoffTarget,
+    ids: string[],
+    userId: string,
+    via: AiActionVia,
+  ): Promise<number>;
 }
+
+export type HandoffTarget = { chatId: string } | { dealId: string };

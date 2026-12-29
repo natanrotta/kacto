@@ -150,7 +150,7 @@ what official devices had stored encrypted.
    with the chat locked, never the start of the transaction: the API's `replies` compares it with when
    a chat was announced or dismissed (`core/database/stored-at.ts` there: change both together).
    The API also creates a chat (a group too: a queued send needs its `chat_id`), by the same key,
-   when it queues a send to it or a person starts it ("Nova conversa", `core/database/open-whatsapp-chat.ts`): the inbox shows it before the
+   when it queues a send to it or a person starts it ("Nova conversa", `modules/messaging/infrastructure/repository/open-whatsapp-chat.ts`): the inbox shows it before the
    connector sends; `upsertChat` completes the row. Deleting a chat or a contact is final
    (`chat.deleted_at`, `contact.deleted_at`): the row stays with its messages and keys, and what
    comes from WhatsApp for it (a message, one typed on the phone, a reaction, an edit or delete, the

@@ -67,10 +67,10 @@ describe("AccountController", () => {
   });
 
   it("listApiTokens → 200", async () => {
-    mockExecute.mockResolvedValue([]);
+    mockExecute.mockResolvedValue({ items: [], meta: { nextCursor: null } });
     const { req, res, json } = mockReqRes();
     await controller.listApiTokens(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", {});
     expect(json).toHaveBeenCalledWith({ ok: true, data: [] });
   });
 

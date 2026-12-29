@@ -1,3 +1,4 @@
+import { assignedTo } from "@modules/activity/domain/value-object/assignment";
 import { correlationId } from "../operation-context";
 import { eventPayload } from "@modules/activity/domain/value-object/event-contract";
 import { randomUUID } from "node:crypto";
@@ -60,11 +61,7 @@ export interface AssigneeColumns {
 }
 
 export const assigneeTargetOf = (row: AssigneeColumns): AssigneeTarget =>
-  row.assignee_agent_id
-    ? { type: "agent", agentId: row.assignee_agent_id }
-    : row.assignee_user_id
-      ? { type: "user", userId: row.assignee_user_id }
-      : null;
+  assignedTo(row.assignee_user_id, row.assignee_agent_id);
 
 /** What an event about a deal or a chat is about: its contact, its pipeline
  *  and who has it now. A row that is gone leaves only its id. */

@@ -1,6 +1,7 @@
 import "reflect-metadata";
-import type { BulkStore } from "@modules/bulk/application/bulk-operations";
-import { PrismaBulkStore } from "@modules/bulk/infrastructure/prisma-bulk-store";
+import { registerTeamModule } from "@modules/team/team.module";
+import { registerPlatformModule } from "@modules/platform/platform.module";
+import { registerBulkModule } from "@modules/bulk/bulk.module";
 import { workCapacity } from "@core/provider/work-capacity";
 import { randomBytes } from "node:crypto";
 import { container } from "tsyringe";
@@ -34,7 +35,7 @@ import { EventInbox } from "@core/database/event-inbox";
 import type { IErrorReporter } from "@shared/provider/error-reporter.interface";
 import { FacadeErrorReporter } from "@core/service/error-reporter/facade-error-reporter";
 import { ConsoleMailProvider } from "@core/provider/mail/console-mail-provider";
-import { ResendMailProvider } from "@core/provider/mail/resend-mail-provider";
+import { DeferredMailProvider } from "@core/provider/mail/deferred-mail";
 
 import {
   AppConfig,
@@ -52,7 +53,7 @@ import {
 import { AesGcmContentCipher } from "@core/provider/cipher/aes-gcm-content-cipher";
 import { IWhatsAppGateway } from "@modules/devices/domain/provider/whatsapp-gateway.interface";
 import { DisabledWhatsAppGateway } from "@modules/devices/infrastructure/provider/disabled-whatsapp.gateway";
-import { ConnectorWhatsAppGateway } from "@modules/devices/infrastructure/provider/connector-whatsapp.gateway";
+import { ConnectorWhatsAppGateway } from "@integrations/connector/connector-whatsapp.gateway";
 
 import {
   BcryptHashProvider,
@@ -77,7 +78,9 @@ registerAiActionsModule(container);
 registerOAuthModule(container);
 registerCustomFieldsModule(container);
 registerContactsModule(container);
-container.registerSingleton<BulkStore>(DI_TOKENS.BulkStore, PrismaBulkStore);
+registerTeamModule(container);
+registerPlatformModule(container);
+registerBulkModule(container);
 registerPipelineModule(container);
 registerEmailMarketingModule(container);
 registerMarketplaceModule(container);
@@ -156,7 +159,7 @@ container.registerSingleton<IWhatsAppGateway>(
 // in local/dev. ConsoleMailProvider throws in production as a safety net.
 container.registerSingleton<IMailProvider>(
   DI_TOKENS.MailProvider,
-  env.RESEND_API_KEY ? ResendMailProvider : ConsoleMailProvider,
+  env.RESEND_API_KEY ? DeferredMailProvider : ConsoleMailProvider,
 );
 
 // ── Config values ──

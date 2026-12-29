@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { OfficialMedia } from "@/modules/official";
@@ -45,15 +45,17 @@ export function useTemplatePickerController({
     setShowErrors(false);
     setFilled({ template, variables: {}, headerMedia: null });
   }, []);
-  // The list of the device, shared with `TemplatePickerList`.
-  const { data: catalog } = useTemplatesQuery(
+  const [applied, setApplied] = useState(false);
+  const { data: catalog, isError } = useTemplatesQuery(
     deviceId,
-    isOpen && initial !== null,
+    isOpen && initial !== null && !applied,
+    "",
+    initial?.templateId,
   );
-  const appliedRef = useRef(false);
+
   useEffect(() => {
-    if (appliedRef.current || !initial || !catalog) return;
-    appliedRef.current = true;
+    if (applied || !initial || !catalog) return;
+    setApplied(true);
     const template = catalog.templates.find(
       ({ id, canSend }) => id === initial.templateId && canSend,
     );
@@ -64,7 +66,7 @@ export function useTemplatePickerController({
       ),
     );
     setFilled({ template, variables, headerMedia: null });
-  }, [catalog, initial]);
+  }, [catalog, initial, applied]);
 
   const handleBack = useCallback(() => setFilled(null), []);
   const handleClose = useCallback(() => {
@@ -103,6 +105,9 @@ export function useTemplatePickerController({
     submitLabel,
     t,
     tc,
+    initial,
+    applied,
+    isError,
     filled,
     showErrors,
     handleSelect,

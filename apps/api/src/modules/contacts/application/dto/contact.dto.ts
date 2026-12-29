@@ -1,3 +1,4 @@
+import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import { fieldFilterSchema } from "@shared/dto/field-filter.dto";
 import {
@@ -77,9 +78,13 @@ export const PublicListContactsDTOSchema = z
 
 // Cross-module field access is checked on the authenticated dashboard routes.
 export const ListContactsDTOSchema = PublicListContactsDTOSchema.extend({
+  limit: CursorLimitSchema,
   fields: fieldFilterSchema.optional(),
 });
 
+export const LegacyListContactsSchema = ListContactsDTOSchema.extend({
+  limit: PublicListContactsDTOSchema.shape.limit,
+});
 export type ListContactsDTO = z.infer<typeof ListContactsDTOSchema>;
 
 export const CreateContactDTOSchema = z

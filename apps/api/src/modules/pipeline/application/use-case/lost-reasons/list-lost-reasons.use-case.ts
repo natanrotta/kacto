@@ -1,3 +1,4 @@
+import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { LostReasonPageDTO } from "@pingo/shared-types";
@@ -10,6 +11,7 @@ import {
 
 export interface ListLostReasonsInput extends PickerPageQuery {
   accountId: string;
+  allowLegacyCursor?: boolean;
 }
 
 /** A page of the account's lost reasons by label (A→Z), for the picker. */
@@ -24,16 +26,23 @@ export class ListLostReasonsUseCase {
     accountId,
     search,
     cursor,
+    allowLegacyCursor,
     limit,
   }: ListLostReasonsInput): Promise<LostReasonPageDTO> {
+    const position = scopedCursor(
+      cursorScope("lost-reasons", accountId, search),
+      allowLegacyCursor,
+    );
     const page = await this.reasons.list(accountId, {
       search,
-      after: cursor ? decodeLabelCursor(cursor) : undefined,
+      after: cursor ? decodeLabelCursor(position.decode(cursor)) : undefined,
       limit,
     });
     return {
       reasons: page.reasons.map((reason) => reason.toJSON()),
-      nextCursor: page.next ? encodeLabelCursor(page.next) : null,
+      nextCursor: page.next
+        ? position.encode(encodeLabelCursor(page.next))
+        : null,
     };
   }
 }

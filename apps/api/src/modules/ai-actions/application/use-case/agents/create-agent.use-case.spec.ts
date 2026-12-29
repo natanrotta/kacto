@@ -18,8 +18,8 @@ describe("CreateAgentUseCase", () => {
       source: "dashboard",
     });
     expect(responseWebhookSecret).toBeUndefined();
-    expect(await list.execute("a")).toHaveLength(1);
-    expect(await list.execute("b")).toHaveLength(0);
+    expect((await list.execute("a")).items).toHaveLength(1);
+    expect((await list.execute("b")).items).toHaveLength(0);
   });
 
   it("keeps how it should work, and says nothing of it in the log", async () => {
@@ -83,7 +83,7 @@ describe("CreateAgentUseCase", () => {
       statusCode: 400,
       code: ErrorCodes.AGENT_POLICY_DIRECT_NOT_ALLOWED,
     });
-    expect(await list.execute("a")).toHaveLength(0);
+    expect((await list.execute("a")).items).toHaveLength(0);
   });
 
   it("refuses a name that gives no key, and an account at its limit", async () => {

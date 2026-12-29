@@ -88,6 +88,65 @@ describe.skipIf(noTestDatabase)("the works of an agent (Postgres)", () => {
   });
   afterEach(() => device.remove());
 
+  it("excludes busy subjects before paging and counts only occupied slots", async () => {
+    const now = new Date();
+    const candidate = (id: string, status: string, subjectType = "deal") => ({
+      account_id: queue.accountId,
+      agent_id: queue.agentId,
+      subject_type: subjectType,
+      subject_id: id,
+      status,
+      event_count: 1,
+      event_types: ["deal.won"],
+      due_at: LONG_AGO,
+      ...(status === "sending" && { via: "webhook", sent_at: now }),
+    });
+    const busy = Array.from({ length: 101 }, () => randomUUID());
+    const next = randomUUID();
+    await prisma.agent_work.createMany({
+      data: [
+        ...busy.flatMap((id) => [
+          candidate(id, "queued"),
+          candidate(id, "sending"),
+        ]),
+        candidate(randomUUID(), "sending", "action"),
+        { ...candidate(next, "gathering"), due_at: now },
+      ],
+    });
+    const state = await works.state(queue, now, ["PIPELINE"]);
+    expect(state?.occupied).toBe(101);
+    expect(state?.due.map((w) => w.subject.id)).toEqual([next]);
+  });
+
+  it("holds a page together but leaves a changed work alone", async () => {
+    const [a, b, c] = [deal(), deal(), deal()];
+    for (const subject of [a, b, c]) await gather(subject);
+    const { due } = (await works.state(queue, new Date(), ["PIPELINE"]))!;
+    expect(due).toHaveLength(3);
+    await gather(b);
+    const until = new Date(Date.now() + 60000);
+    const held = due.map((work) => ({ work, until }));
+    await works.hold({ ...queue, accountId: randomUUID() }, held);
+    expect(
+      await prisma.agent_work.count({
+        where: { agent_id: queue.agentId, status: "held" },
+      }),
+    ).toBe(0);
+    await works.hold(queue, held);
+    const selected = await prisma.agent_work.findMany({
+      where: {
+        agent_id: queue.agentId,
+        status: "held",
+        due_at: until,
+        error: "loop",
+      },
+      select: { subject_id: true },
+    });
+    expect(selected.map((row) => row.subject_id).sort()).toEqual(
+      [a.id, c.id].sort(),
+    );
+  });
+
   it("keeps CRM events when the connection has no chat channels, respecting modules and quarantine", async () => {
     await prisma.account_feature.createMany({
       data: [{ account_id: queue.accountId, key: "PIPELINE" }],
@@ -209,8 +268,17 @@ describe.skipIf(noTestDatabase)("the works of an agent (Postgres)", () => {
     const subject = deal();
     await gather(subject);
     expect(await works.send(queue, await dueNow(), message)).toBe(true);
-    await gather(subject);
-    const second = await dueNow();
+    const row = await gather(subject);
+    expect((await works.state(queue, new Date()))!.due).toEqual([]);
+    // Also exercise the database constraint directly, as if an earlier page
+    // had been read by another worker before this subject became busy.
+    const second = {
+      id: row.id,
+      subject,
+      eventCount: row.event_count,
+      isClosed: false,
+      eventTypes: ["deal.won" as const],
+    };
     expect(await works.send(queue, second, message)).toBe(false);
     expect(await works.take(queue, second, new Date())).toBe(false);
   });

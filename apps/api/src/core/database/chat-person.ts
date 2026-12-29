@@ -1,16 +1,8 @@
-import type { AvatarRef, DeviceType } from "@pingo/shared-types";
+import { chatIdentity } from "@modules/messaging/domain/value-object/chat-identity";
+import type { AvatarRef } from "@pingo/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 
 type Db = Prisma.TransactionClient;
-type Channel = "WHATSAPP_WEB" | "WHATSAPP_CLOUD" | "INSTAGRAM";
-
-/** The channel of a chat's identities (SQL: `chat_channel`). */
-export const CHAT_CHANNEL: Record<DeviceType, Channel> = {
-  WHATSAPP: "WHATSAPP_WEB",
-  WHATSAPP_OFFICIAL: "WHATSAPP_CLOUD",
-  INSTAGRAM: "INSTAGRAM",
-};
-
 /**
  * What a read needs to say who a chat is with: the person's contact and its
  * identities (the chat has no identity columns of its own: the guard
@@ -89,23 +81,16 @@ export function personOf(row: ChatPersonRow): ChatPerson {
     };
   }
   const contact = row.contact;
-  const channel = CHAT_CHANNEL[row.type];
-  const identity = (type: string, scope?: string | null): string | null =>
-    contact?.identities.find(
-      (found) =>
-        found.channel === channel &&
-        found.identifier_type === type &&
-        (scope === undefined || found.scope === scope),
-    )?.external_id ?? null;
-  const officialAccount = row.device.official?.official_account_id ?? null;
   return {
     contactId: contact?.id ?? null,
     // A contact of a channel that gave nothing to call it by has no name.
     name: contact?.name || null,
-    phone: identity("PHONE"),
-    username: identity("IG_USERNAME"),
-    igsid: identity("IGSID", row.device_id),
-    bsuid: officialAccount === null ? null : identity("BSUID", officialAccount),
+    ...chatIdentity(
+      row.type,
+      row.device_id,
+      row.device.official?.official_account_id ?? null,
+      contact?.identities ?? [],
+    ),
     avatarKey: contact?.avatar_key ?? null,
     avatarCheckedAt: contact?.avatar_checked_at ?? null,
     // The CHECK keeps it in the range.

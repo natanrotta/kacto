@@ -15,7 +15,10 @@ vi.mock("@/modules/webhooks", () => ({
 }));
 
 const aiNotices = vi.hoisted(() => ({ get: vi.fn(), preview: vi.fn() }));
-const customFields = vi.hoisted(() => ({ listTemplates: vi.fn() }));
+const customFields = vi.hoisted(() => ({
+  listTemplates: vi.fn(),
+  templatePage: vi.fn(),
+}));
 const seat = vi.hoisted(() => ({
   active: { role: "ADMIN", features: ["AI_ACTIONS"] },
 }));
@@ -213,6 +216,10 @@ describe("SettingsPage", () => {
 
   it("opens Campos personalizados for who has contacts or deals only", async () => {
     customFields.listTemplates.mockResolvedValue([]);
+    customFields.templatePage.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+    });
     const at = { initialEntries: ["/settings?tab=custom-fields"] };
     seat.active = { role: "MEMBER", features: ["PIPELINE"] };
     const { unmount } = renderWithProviders(<SettingsPage />, at);
@@ -232,6 +239,10 @@ describe("SettingsPage", () => {
   it("keeps the settings header and navigation mounted when opening a new model", async () => {
     seat.active.features.push("CONTACTS");
     customFields.listTemplates.mockResolvedValue([]);
+    customFields.templatePage.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+    });
     try {
       renderWithProviders(
         <Routes>

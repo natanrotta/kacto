@@ -1,3 +1,4 @@
+import type { MailIntent } from "@shared/provider/mail-provider.interface";
 export interface EmailVerificationPin {
   id: string;
   userId: string;
@@ -10,6 +11,8 @@ export interface EmailVerificationPin {
 }
 
 export interface CreateEmailVerificationPinData {
+  intent?: MailIntent;
+  cooldownSeconds?: number;
   userId: string;
   pinHash: string;
   expiresAt: Date;

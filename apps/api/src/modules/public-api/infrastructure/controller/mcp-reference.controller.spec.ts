@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { McpReferenceController } from "./mcp-reference.controller";
-import { MCP_TOOLS } from "@modules/public-api/application/service/mcp-catalog";
+import { MCP_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-catalog";
 import { MCP_PROMPTS } from "@modules/public-api/application/service/mcp-prompts";
 
 function mockRes() {

@@ -16,6 +16,7 @@ apps/api/
   prisma/          schema.prisma, migrations/, seed.ts, check-local-database.ts
   src/
     main.ts        bootstrap only: error reporter → shutdown plan → background jobs → listen
+    integrations/  external clients grouped by provider
     modules/       what Pingo does: one module per area, all at the same level
     core/          what makes the app run: the chassis, no business rule
     shared/        what everyone uses and nobody owns: the pure kernel
@@ -23,7 +24,7 @@ apps/api/
     generated/     Prisma client (build artifact, gitignored)
 ```
 
-Import aliases: `@modules/*`, `@core/*`, `@shared/*`, `@test/*`, `@generated/*`.
+Import aliases: `@modules/*`, `@integrations/*`, `@core/*`, `@shared/*`, `@test/*`, `@generated/*`.
 `@generated` points where `generator.output` in `schema.prisma` says. Don't move it.
 
 Four questions decide where a file lives, in this order:
@@ -130,7 +131,7 @@ architectural decision: add its row here in the same change.
 | `domain/provider`                | `.interface.ts`                                                           | only `interface` and `type`                                                                                                                                                                                                                                                           |
 | `application/use-case/<feature>` | `.use-case.ts` + `index.ts`                                               | one class with `execute()` per file; a helper two use cases share may sit next to them                                                                                                                                                                                                |
 | `application/service`            | `.builder.ts`, `.generator.ts`, `.template.ts`, `.service.ts`             |                                                                                                                                                                                                                                                                                       |
-| `application/action`             | `<group>.action.ts` + `index.ts`                                          | exports `<GROUP>_ACTIONS`, a list of `AgentAction`; `index.ts` joins them as `AGENT_ACTIONS`. `agent-action.ts` (the framework) and `action-body.ts` (what the user reads of an action) are its two helpers. Resolves use cases from the container, never a repository's Prisma class |
+| `application/action` | `<group>.action.ts` | Typed factories receive their dependencies from `infrastructure/provider` at catalog registration. |
 | `application/dto`                | `.dto.ts`                                                                 |                                                                                                                                                                                                                                                                                       |
 | `infrastructure/route`           | `.routes.ts`                                                              |                                                                                                                                                                                                                                                                                       |
 | `infrastructure/controller`      | `.controller.ts`                                                          | thin: resolves the use case, returns the envelope                                                                                                                                                                                                                                     |
@@ -171,25 +172,25 @@ folder or file name never changes the path it serves.
 
 ## 4. What runs outside Pingo
 
-There is no separate folder for external services. An adapter lives in one of two
-places, and the port always lives with whoever needs it:
+The consumer owns the port. Keep external protocol clients in `src/integrations/<provider>/`. Module adapters translate data between those clients and the domain. Bind each implementation in the composition root.
 
-| Kind                                               | Port                               | Adapter                                |
-| -------------------------------------------------- | ---------------------------------- | -------------------------------------- |
-| Generic: any module may use it                     | `shared/provider/<x>.interface.ts` | `core/provider/<kind>/`                |
-| Product-specific: one module owns the conversation | `modules/<m>/domain/provider/`     | `modules/<m>/infrastructure/provider/` |
+| Responsibility | Port | Implementation |
+| --- | --- | --- |
+| Generic runtime facility | `shared/provider/<x>.interface.ts` | `core/provider/<kind>/` |
+| Provider transport and SDK | `shared/provider/` or the consuming module | `integrations/<provider>/` |
+| Module mapping or orchestration | `modules/<m>/domain/provider/` | `modules/<m>/infrastructure/provider/` |
 
 | Service                                                                                                       | Adapter                                                                                                                                                                            | Port owned by                               |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| WhatsApp, through the connector's internal HTTP API                                                           | `modules/devices/infrastructure/provider/`                                                                                                                                         | `devices`                                   |
+| WhatsApp, through the connector's internal HTTP API                                                           | `integrations/connector/`                                                                                                                                         | `devices`                                   |
 | MCP (`@modelcontextprotocol/server`), which serves agents                                                     | `modules/public-api/infrastructure/provider/`                                                                                                                                      | no port: it is an entry point, like Express |
 | The cipher of the stored secrets (`node:crypto`)                                                              | `core/provider/cipher/`                                                                                                                                                            | `shared`                                    |
-| Meta's Cloud API (HTTP)                                                                                       | `modules/whatsapp-official/infrastructure/provider/`                                                                                                                               | `whatsapp-official`                         |
-| Meta's API for Instagram (graph.facebook.com)                                                                 | `modules/instagram/infrastructure/provider/`                                                                                                                                       | `instagram`                                 |
+| Meta's Cloud API (HTTP)                                                                                       | `integrations/meta/`                                                                                                                               | `whatsapp-official`                         |
+| Meta's API for Instagram (graph.facebook.com)                                                                 | `integrations/meta/`                                                                                                                                       | `instagram`                                 |
 | Postgres `LISTEN` (`pg`), which Prisma cannot do                                                              | `modules/events/infrastructure/provider/`                                                                                                                                          | `events`                                    |
-| The customer's webhook URLs (HTTP)                                                                            | `modules/webhooks/infrastructure/provider/`                                                                                                                                        | `webhooks`                                  |
-| The metadata document of an OAuth client (HTTPS, a URL a stranger chose: SSRF guard, no redirect, 5 s, 16 KB) | `modules/oauth/infrastructure/provider/`                                                                                                                                           | `oauth`                                     |
-| MillionSend, the customer's e-mail campaigns (HTTP, Resend's wire format)                                     | `modules/email-marketing/infrastructure/provider/`                                                                                                                                 | `email-marketing`                           |
+| The customer's webhook URLs (HTTP)                                                                            | `integrations/webhooks/`                                                                                                                                        | `webhooks`                                  |
+| The metadata document of an OAuth client (HTTPS, a URL a stranger chose: SSRF guard, no redirect, 5 s, 16 KB) | `integrations/oauth/`                                                                                                                                           | `oauth`                                     |
+| MillionSend, the customer's e-mail campaigns (HTTP, Resend's wire format)                                     | `integrations/millionsend/`                                                                                                                                 | `email-marketing`                           |
 | Redis: cache (and the rate-limit store, in `core/http/middlewares`)                                           | `core/provider/cache/`                                                                                                                                                             | `shared`                                    |
 | S3                                                                                                            | `core/provider/storage/`                                                                                                                                                           | `shared`                                    |
 | E-mail: Resend, plus a console stand-in                                                                       | `core/provider/mail/`                                                                                                                                                              | `shared`                                    |

@@ -1,3 +1,5 @@
+import { AssigneeQuerySchema } from "@shared/dto/common.dto";
+import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
 import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
@@ -23,6 +25,7 @@ import {
   DealFilterDTOSchema,
   ImportDealsDTOSchema,
   ListDealsDTOSchema,
+  LegacyListDealsSchema,
   MoveDealDTOSchema,
   SetDealAssigneeDTOSchema,
   SetDealTagsDTOSchema,
@@ -36,7 +39,11 @@ import {
   SetPipelineWebhookAssigneeDTOSchema,
   TestPipelineWebhookDTOSchema,
 } from "@modules/pipeline/application/dto/pipeline-webhook.dto";
-import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
+import {
+  PickerPageQuerySchema,
+  LegacyPickerPageSchema,
+  UuidParamSchema,
+} from "@shared/dto/common.dto";
 import { DealsController } from "../controller/deals.controller";
 import { LostReasonsController } from "../controller/lost-reasons.controller";
 import { PipelineGroupsController } from "../controller/pipeline-groups.controller";
@@ -52,7 +59,11 @@ const webhooks = container.resolve(PipelineWebhooksController);
 
 pipelineRoutes.use(authMiddleware());
 
-pipelineRoutes.get("/groups", asyncHandler(groups.list.bind(groups)));
+pipelineRoutes.get(
+  "/groups",
+  validateRequest({ query: PickerPageQuerySchema }),
+  asyncHandler(groups.list.bind(groups)),
+);
 pipelineRoutes.post(
   "/groups",
   validateRequest({ body: CreatePipelineGroupDTOSchema }),
@@ -115,7 +126,10 @@ pipelineRoutes.post(
 );
 pipelineRoutes.post(
   "/pipelines/:id/deals/list",
-  validateRequest({ params: UuidParamSchema, body: ListDealsDTOSchema }),
+  validatePageRequest(
+    { params: UuidParamSchema, body: ListDealsDTOSchema },
+    { body: LegacyListDealsSchema },
+  ),
   requireFieldAccess,
   asyncHandler(deals.list.bind(deals)),
 );
@@ -160,6 +174,7 @@ pipelineRoutes.patch(
 );
 pipelineRoutes.get(
   "/webhooks/assignees",
+  validateRequest({ query: AssigneeQuerySchema }),
   asyncHandler(webhooks.listAssignees.bind(webhooks)),
 );
 pipelineRoutes.put(
@@ -185,7 +200,10 @@ pipelineRoutes.delete(
 );
 pipelineRoutes.get(
   "/lost-reasons",
-  validateRequest({ query: PickerPageQuerySchema }),
+  validatePageRequest(
+    { query: PickerPageQuerySchema },
+    { query: LegacyPickerPageSchema },
+  ),
   asyncHandler(lostReasons.list.bind(lostReasons)),
 );
 pipelineRoutes.post(

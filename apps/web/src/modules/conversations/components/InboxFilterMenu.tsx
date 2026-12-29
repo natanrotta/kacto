@@ -253,6 +253,16 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
                 {name}
               </Choice>
             ))}
+            {owners.hasNextPage && !owners.isError && (
+              <Button
+                size="sm"
+                loading={owners.isFetchingNextPage}
+                variant="ghost"
+                onClick={() => void owners.fetchNextPage()}
+              >
+                {tc("searchSelect.loadMore")}
+              </Button>
+            )}
             {owners.isLoading && (
               <Text p="2" fontSize="sm">
                 {tc("searchSelect.loading")}

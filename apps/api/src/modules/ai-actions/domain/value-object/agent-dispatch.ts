@@ -40,12 +40,12 @@ export interface WaitingWork {
 export interface AgentQueueState {
   /** Whose view it is: only what they read is due. */
   modules: readonly PlatformFeature[];
-  /** What is due, in the order it goes. */
+  /** Due work whose subject has no other work in flight, in dispatch order. */
   due: WaitingWork[];
   /** When the next one is, of those that still wait. */
   nextDueAt: Date | null;
-  /** What the agent has now. */
-  out: WorkSubject[];
+  /** Slots already occupied. Action answers do not use a slot. */
+  occupied: number;
   /** What it was given in the last hour of the subjects that are due. */
   given: { subject: WorkSubject; eventTypes: AccountEventType[]; at: Date }[];
 }
@@ -96,12 +96,12 @@ const brakeKey = ({
  * to a request is its own and happens once: neither limit is for it.
  */
 export function planDispatch(
-  { due, nextDueAt, out, given }: Omit<AgentQueueState, "modules">,
+  { due, nextDueAt, occupied, given }: Omit<AgentQueueState, "modules">,
   { parallel, brake }: AgentQueueLimits,
   now: Date,
 ): DispatchPlan {
-  const busy = new Set(out.map(workLine));
-  let room = parallel - out.filter(({ type }) => type !== "action").length;
+  const busy = new Set<string>();
+  let room = parallel - occupied;
   const times = new Map<string, number[]>();
   for (const work of given) {
     const key = brakeKey(work);

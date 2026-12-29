@@ -8,6 +8,8 @@ import {
 } from "@core/http/middlewares";
 import { uploadImage } from "@core/http/middlewares/upload.middleware";
 import {
+  RefreshProfileQuerySchema,
+  DevicePageQuerySchema,
   RegisterDeviceDTOSchema,
   RenameDeviceDTOSchema,
   RequestPairingCodeDTOSchema,
@@ -29,6 +31,7 @@ deviceRoutes.post(
 
 deviceRoutes.get(
   "/",
+  validateRequest({ query: DevicePageQuerySchema }),
   asyncHandler(deviceController.list.bind(deviceController)),
 );
 
@@ -82,7 +85,10 @@ deviceRoutes.post(
 
 deviceRoutes.post(
   "/:id/profile-refresh",
-  validateRequest({ params: UuidParamSchema }),
+  validateRequest({
+    params: UuidParamSchema,
+    query: RefreshProfileQuerySchema,
+  }),
   asyncHandler(deviceController.refreshProfile.bind(deviceController)),
 );
 

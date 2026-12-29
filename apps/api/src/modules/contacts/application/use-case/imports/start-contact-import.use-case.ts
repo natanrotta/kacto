@@ -14,7 +14,7 @@ import {
 } from "@modules/contacts/application/service/contact-errors";
 import type { IContactImportQueue } from "@modules/contacts/domain/provider/contact-import-queue.interface";
 import type { IContactImportsRepository } from "@modules/contacts/domain/repository/contact-imports-repository.interface";
-import { readContactImportFile } from "@modules/contacts/util/contact-import-file";
+import { openImport } from "@modules/contacts/util/import-batches";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 export interface StartContactImportInput {
@@ -49,9 +49,9 @@ export class StartContactImportUseCase {
     const found = await this.imports.findById(accountId, id);
     if (!found) throw contactImportNotFound();
     if (!found.isPending) throw contactImportNotPending();
-    const file = await this.imports.findFile(accountId, id);
+    const file = await openImport(this.imports, accountId, id);
     if (!file) throw contactImportNotPending();
-    this.check(mapping, readContactImportFile(file).headers);
+    this.check(mapping, file.headers);
 
     const started = await this.imports.start(accountId, id, mapping);
     if (!started) throw contactImportNotPending();

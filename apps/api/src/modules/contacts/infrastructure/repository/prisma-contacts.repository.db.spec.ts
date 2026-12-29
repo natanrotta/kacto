@@ -57,6 +57,23 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     });
   });
 
+  it("uses a stable tag position after deletion, isolates accounts and skips picker counts", async () => {
+    const first = await tags.create(accountId, { label: "A%", color: "blue" });
+    await tags.create(otherId, { label: "B", color: "blue" });
+    const second = await tags.create(accountId, { label: "C", color: "blue" });
+    await create("Alice", null, null, [second.id]);
+    const page = await tags.page(accountId, { limit: 1, includeCount: false });
+    expect(page.tags[0]?.contactCount).toBeUndefined();
+    expect(
+      (await tags.page(accountId, { search: "%", limit: 20 })).tags,
+    ).toHaveLength(1);
+    await tags.delete(accountId, first.id);
+    const last = await tags.page(accountId, { limit: 1, after: page.next! });
+    expect(
+      last.tags.map(({ tag, contactCount }) => [tag.id, contactCount]),
+    ).toEqual([[second.id, 1]]);
+    expect(last.next).toBeNull();
+  });
   it("creates a contact and its custom fields together, or neither", async () => {
     const template = await prisma.custom_field_template.create({
       data: {
@@ -342,10 +359,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     expect(page.total).toBe(2);
     expect(page.contacts[0]?.toJSON().tags).toEqual([lead.toJSON()]);
     expect(
-      (await tags.list(accountId)).map(({ tag, contactCount }) => [
-        tag.label,
-        contactCount,
-      ]),
+      (await tags.page(accountId, { limit: 20 })).tags.map(
+        ({ tag, contactCount }) => [tag.label, contactCount],
+      ),
     ).toEqual([
       ["Lead", 2],
       ["VIP", 1],

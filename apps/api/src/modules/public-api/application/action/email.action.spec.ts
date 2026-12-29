@@ -10,7 +10,7 @@ import {
 import { ACCOUNT } from "@modules/email-marketing/test/email-campaign-world";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { bodyForAgent } from "./action-body";
-import { EMAIL_ACTIONS } from "./email.action";
+import { EMAIL_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-action-groups";
 
 const instances = vi.hoisted(() => new Map<unknown, unknown>());
 

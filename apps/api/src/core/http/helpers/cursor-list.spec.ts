@@ -1,0 +1,53 @@
+import { Writable } from "node:stream";
+import type { Request, Response } from "express";
+import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { cursorList } from "./cursor-list";
+
+it("streams an intact legacy envelope and reads only one page for a current dashboard", async () => {
+  const chunks: string[] = [];
+  const stream = new Writable({
+    highWaterMark: 1,
+    write(chunk, _encoding, done) {
+      chunks.push(String(chunk));
+      done();
+    },
+  });
+  const res = Object.assign(stream, {
+    status: () => res,
+    type: vi.fn(() => res),
+    vary: vi.fn(),
+    json: vi.fn(),
+  });
+  const read = vi.fn(async ({ cursor }: { cursor?: string | undefined }) => ({
+    items: cursor ? [{ id: "second" }] : [{ id: "first" }],
+    meta: {
+      mode: "cursor" as const,
+      limit: 1,
+      nextCursor: cursor ? null : "more",
+    },
+  }));
+  await cursorList(
+    { headers: {} } as Request,
+    res as unknown as Response,
+    read,
+  );
+  expect(JSON.parse(chunks.join(""))).toEqual({
+    ok: true,
+    data: [{ id: "first" }, { id: "second" }],
+  });
+  expect(read).toHaveBeenCalledTimes(2);
+  read.mockClear();
+  await cursorList(
+    { headers: { accept: PAGE_MEDIA_TYPE }, query: {} } as Request,
+    res as unknown as Response,
+    read,
+  );
+  expect(read).toHaveBeenCalledOnce();
+  expect(res.vary).toHaveBeenCalledTimes(2);
+  expect(res.type).toHaveBeenLastCalledWith(PAGE_MEDIA_TYPE);
+  expect(res.json).toHaveBeenCalledWith(
+    expect.objectContaining({
+      data: expect.objectContaining({ items: [{ id: "first" }] }),
+    }),
+  );
+});

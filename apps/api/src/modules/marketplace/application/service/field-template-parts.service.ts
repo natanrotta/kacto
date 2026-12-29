@@ -18,7 +18,7 @@ import {
   fieldTemplatePart,
   type ModelContents,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { matchPart } from "@modules/marketplace/util/match-part";
+import { matchingParts, matchPart } from "@modules/marketplace/util/match-part";
 
 const fieldsOf = ({ fields }: MarketplaceFieldTemplateDTO) =>
   fields.map(({ label, type, options = [] }) => ({
@@ -29,22 +29,11 @@ const fieldsOf = ({ fields }: MarketplaceFieldTemplateDTO) =>
     defaultValue: null,
   }));
 
-const roomOver = (existing: CustomFieldTemplateSummary[]) => {
-  const inUse = existing.filter(({ isArchived }) => !isArchived);
-  const left = (limit: number, taken: unknown[]) =>
-    Math.max(0, limit - taken.length);
-  return {
-    account: left(MAX_CUSTOM_TEMPLATES_PER_ACCOUNT, inUse),
-    contact: left(
-      MAX_CUSTOM_TEMPLATES_PER_RECORD,
-      inUse.filter(({ appliesToContacts }) => appliesToContacts),
-    ),
-    deal: left(
-      MAX_CUSTOM_TEMPLATES_PER_RECORD,
-      inUse.filter(({ appliesToDeals }) => appliesToDeals),
-    ),
-  };
-};
+const initialRoom = () => ({
+  account: MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
+  contact: MAX_CUSTOM_TEMPLATES_PER_RECORD,
+  deal: MAX_CUSTOM_TEMPLATES_PER_RECORD,
+});
 
 @injectable()
 export class FieldTemplatePartsService {
@@ -60,10 +49,24 @@ export class FieldTemplatePartsService {
     contents: ModelContents,
   ): Promise<{ parts: MarketplacePartDTO[]; room?: MarketplaceFieldRoomDTO }> {
     if (contents.fieldTemplates.length === 0) return { parts: [] };
-    const existing = await this.templates.summaries(accountId);
+    const room = initialRoom();
+    const existing = await matchingParts(
+      (after) => this.templates.summaries(accountId, { after }),
+      contents.fieldTemplates,
+      contents.previous,
+      "fieldTemplate",
+      undefined,
+      (template) => {
+        if (template.isArchived) return;
+        room.account = Math.max(0, room.account - 1);
+        if (template.appliesToContacts)
+          room.contact = Math.max(0, room.contact - 1);
+        if (template.appliesToDeals) room.deal = Math.max(0, room.deal - 1);
+      },
+    );
     return {
       parts: this.match(contents, existing).map(({ part }) => part),
-      room: roomOver(existing),
+      room,
     };
   }
 
@@ -73,10 +76,15 @@ export class FieldTemplatePartsService {
     chosen: { name?: string; autoLink?: boolean },
   ): Promise<AppliedPart[]> {
     if (contents.fieldTemplates.length === 0) return [];
-    const existing = await this.templates.summaries(accountId, {
-      forWrite: true,
-    });
     const isModel = contents.kind === "customFields";
+    const existing = await matchingParts(
+      (after) =>
+        this.templates.summaries(accountId, { after, forWrite: !after }),
+      contents.fieldTemplates,
+      contents.previous,
+      "fieldTemplate",
+      isModel ? chosen.name : undefined,
+    );
     const parts: AppliedPart[] = [];
     for (const { part, template, id } of this.match(
       contents,

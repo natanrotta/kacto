@@ -39,14 +39,15 @@ function setup() {
   templates.failImport.mockImplementation(async (_id, reason) =>
     makeSync({ status: "FAILED", errorReason: reason }),
   );
+  const queue = { enqueue: vi.fn().mockResolvedValue(undefined) };
   const sut = new TemplateImportService(
     templates,
     context.accounts,
     context.meta,
     context.official,
-    context.logger,
+    queue,
   );
-  return { ...context, templates, sut };
+  return { ...context, templates, sut, queue };
 }
 
 describe("TemplateImportService", () => {
@@ -127,6 +128,13 @@ describe("TemplateImportService", () => {
   it("is null when the WABA is gone", async () => {
     const { sut, accounts, meta } = setup();
     accounts.findAccountCredentialsInternal.mockResolvedValue(null);
+    await expect(
+      sut.importQueued("official-account-1"),
+    ).resolves.toBeUndefined();
+    expect(accounts.findAccountCredentialsInternal).toHaveBeenCalledWith(
+      "official-account-1",
+      "templates",
+    );
     await expect(sut.import("official-account-1")).resolves.toBeNull();
     expect(meta.calls).toHaveLength(0);
   });
@@ -143,41 +151,64 @@ describe("TemplateImportService", () => {
   });
 
   describe("after a webhook", () => {
-    it("imports in the background", async () => {
-      const { sut, templates } = setup();
-      sut.importLater("official-account-1");
-      await vi.waitFor(() =>
-        expect(templates.saveImport).toHaveBeenCalledOnce(),
+    it("persists a job keyed by account without running an inline import", async () => {
+      const { sut, templates, queue } = setup();
+      await sut.importLater("official-account-1");
+      expect(queue.enqueue).toHaveBeenCalledWith(
+        "meta-template-import",
+        { officialAccountId: "official-account-1" },
+        { key: "official-account-1" },
       );
+      expect(templates.saveImport).not.toHaveBeenCalled();
     });
-
-    it("one that came during an import is followed by another", async () => {
+    it("runs a fresh read after a concurrent manual import", async () => {
       const { sut, templates } = setup();
       const saving = deferred<ReturnType<typeof makeSync>>();
       templates.saveImport.mockReturnValueOnce(saving.promise);
       const running = sut.import("official-account-1");
-      sut.importLater("official-account-1");
-      sut.importLater("official-account-1");
+      const queued = sut.importQueued("official-account-1");
       saving.resolve(makeSync());
-      await running;
-      await vi.waitFor(() =>
-        expect(templates.saveImport).toHaveBeenCalledTimes(2),
+      await Promise.all([running, queued]);
+      expect(templates.saveImport).toHaveBeenCalledTimes(2);
+    });
+    it("fails transiently if the queue cannot persist, hiding transport details", async () => {
+      const { sut, queue } = setup();
+      queue.enqueue.mockRejectedValue(new Error("private"));
+      await expect(sut.importLater("id")).rejects.toMatchObject({
+        statusCode: 503,
+        message: "Template queue unavailable",
+      });
+    });
+    it("replaces a previous success on every failed save, including the final attempt", async () => {
+      const { sut, templates, meta } = setup();
+      const response = { templates: [metaTemplate("1")], nextCursor: null };
+      meta.answer(
+        "listTemplates",
+        response,
+        response,
+        response,
+        response,
+        response,
+      );
+      await sut.importQueued("official-account-1");
+      expect(templates.saveImport).toHaveBeenCalledTimes(1);
+      templates.saveImport.mockRejectedValue(new Error("write failed"));
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await expect(sut.importQueued("official-account-1")).rejects.toThrow(
+          "write failed",
+        );
+        expect(templates.failImport).toHaveBeenCalledTimes(attempt + 1);
+      }
+      expect(templates.failImport).toHaveBeenLastCalledWith(
+        "official-account-1",
+        "unknown_error",
+        now,
       );
     });
-
-    it("a failure is logged, with no detail of the account's data", async () => {
-      const { sut, meta, logger } = setup();
+    it("lets the queue retry an unreachable provider", async () => {
+      const { sut, meta } = setup();
       meta.answer("listTemplates", new MetaUnreachableError(false));
-      sut.importLater("official-account-1");
-      await vi.waitFor(() =>
-        expect(logger.error).toHaveBeenCalledWith(
-          {
-            officialAccountId: "official-account-1",
-            error: "Error",
-          },
-          expect.any(String),
-        ),
-      );
+      await expect(sut.importQueued("official-account-1")).rejects.toThrow();
     });
   });
 });

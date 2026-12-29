@@ -1,4 +1,10 @@
-import { buildUserJid, isGroupJid, phoneOfJid, toDigits } from "./wa-jid";
+import {
+  buildUserJid,
+  isConversationJid,
+  isGroupJid,
+  phoneOfJid,
+  toDigits,
+} from "./wa-jid";
 
 describe("wa-jid", () => {
   it("strips any phone mask", () => {
@@ -14,6 +20,20 @@ describe("wa-jid", () => {
   it("never mistakes a LID or a group id for a phone", () => {
     expect(phoneOfJid("99887766554433@lid")).toBeNull();
     expect(phoneOfJid("5511999999999-123@g.us")).toBeNull();
+  });
+
+  it("opens chats only for an individual or a group", () => {
+    for (const jid of ["123@lid", "123@s.whatsapp.net", "123-4@g.us"])
+      expect(isConversationJid(jid)).toBe(true);
+    for (const jid of [
+      "@lid",
+      "1 2@lid",
+      "1@2@lid",
+      "1@lid@",
+      "status@broadcast",
+      "1@newsletter",
+    ])
+      expect(isConversationJid(jid)).toBe(false);
   });
 
   it("recognizes groups only", () => {

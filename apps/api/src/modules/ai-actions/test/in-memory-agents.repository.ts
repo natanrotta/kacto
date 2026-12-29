@@ -1,3 +1,7 @@
+import type { AgentWindow } from "@modules/ai-actions/domain/repository/agents-repository.interface";
+import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { assertAgentCapacity } from "@modules/ai-actions/domain/value-object/agent-capacity";
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import {
   Agent,
@@ -53,16 +57,50 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
     );
   }
 
-  async list(accountId: string): Promise<Agent[]> {
-    return this.live(accountId).map((row) => new Agent(row));
+  async list(
+    accountId: string,
+    { take, after }: AgentWindow = { take: MAX_AGENTS_PER_ACCOUNT },
+  ) {
+    return this.live(accountId)
+      .filter(
+        (a) =>
+          !after ||
+          a.createdAt > after.at ||
+          (a.createdAt.getTime() === after.at.getTime() && a.id > after.id),
+      )
+      .sort(
+        (a, b) =>
+          a.createdAt.getTime() - b.createdAt.getTime() ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, take)
+      .map((row) => new Agent(row));
+  }
+  async choices(accountId: string, window: AgentWindow) {
+    return (await this.list(accountId, window)).map(
+      ({ id, key, name, color, active, createdAt }) => ({
+        id,
+        key,
+        name,
+        color,
+        active,
+        createdAt,
+      }),
+    );
   }
 
   /** Every module is on, for the accounts of a spec. */
-  async listTakingWorkInternal(accountIds: string[]): Promise<Agent[]> {
+  async listTakingWorkInternal(
+    accountIds: string[],
+    _modules: readonly string[],
+    after?: string,
+  ): Promise<Agent[]> {
     return accountIds
       .flatMap((accountId) => this.live(accountId))
       .map((row) => new Agent(row))
-      .filter((agent) => agent.takesWork);
+      .filter((agent) => agent.takesWork && (!after || agent.id > after))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .slice(0, RECOVERY_BATCH);
   }
 
   async count(accountId: string): Promise<number> {
@@ -86,6 +124,7 @@ export class InMemoryAgentsRepository implements IAgentsRepository {
   }
 
   async create(data: CreateAgentData): Promise<Agent> {
+    assertAgentCapacity(this.live(data.accountId).length);
     if (this.live(data.accountId).some((row) => row.key === data.key)) {
       throw new ConflictError("Unique constraint violation");
     }

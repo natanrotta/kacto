@@ -1,3 +1,4 @@
+import { RECOVERY_BATCH } from "@shared/util/recovery";
 import type { AudienceContact } from "@modules/email-marketing/domain/provider/email-audience.interface";
 import { hasModules } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
@@ -9,7 +10,7 @@ import type {
   IEmailSendsRepository,
   SendCandidate,
   SendSettlement,
-  PendingSends,
+  ScheduledSend,
   SendingCampaign,
   UnsubscribeTarget,
 } from "@modules/email-marketing/domain/repository/email-sends-repository.interface";
@@ -66,30 +67,42 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
     }
   }
 
-  async pendingInternal(): Promise<PendingSends> {
+  async sendingAccountsInternal(after?: string): Promise<string[]> {
     try {
-      const [sending, scheduled] = await Promise.all([
-        prisma.email_campaign.findMany({
-          where: { status: "SENDING", account: hasModules("EMAIL_MARKETING") },
-          select: { account_id: true },
-          distinct: ["account_id"],
-        }),
-        prisma.email_campaign.findMany({
-          where: {
-            status: "SCHEDULED",
-            account: hasModules("EMAIL_MARKETING"),
-            scheduled_at: { not: null },
-          },
-          select: { id: true, scheduled_at: true },
-        }),
-      ]);
-      return {
-        accountIds: sending.map((row) => row.account_id),
-        scheduled: scheduled.map((row) => ({
-          campaignId: row.id,
-          scheduledAt: row.scheduled_at as Date,
-        })),
-      };
+      // Deduplicate in Postgres before applying the limit.
+      const sending = await prisma.email_campaign.groupBy({
+        by: ["account_id"],
+        where: {
+          status: "SENDING",
+          account: hasModules("EMAIL_MARKETING"),
+          ...(after && { account_id: { gt: after } }),
+        },
+        orderBy: { account_id: "asc" },
+        take: RECOVERY_BATCH,
+      });
+      return sending.map((row) => row.account_id);
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async scheduledInternal(after?: string): Promise<ScheduledSend[]> {
+    try {
+      const scheduled = await prisma.email_campaign.findMany({
+        where: {
+          status: "SCHEDULED",
+          account: hasModules("EMAIL_MARKETING"),
+          scheduled_at: { not: null },
+          ...(after && { id: { gt: after } }),
+        },
+        select: { id: true, scheduled_at: true },
+        orderBy: { id: "asc" },
+        take: RECOVERY_BATCH,
+      });
+      return scheduled.map((row) => ({
+        campaignId: row.id,
+        scheduledAt: row.scheduled_at as Date,
+      }));
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -135,10 +148,13 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
 
   async sendingCampaignsInternal(
     accountId: string,
+    campaignIds: string[],
   ): Promise<SendingCampaign[]> {
     try {
+      if (!campaignIds.length) return [];
       const rows = await prisma.email_campaign.findMany({
         where: {
+          id: { in: campaignIds },
           account_id: accountId,
           status: "SENDING",
           account: hasModules("EMAIL_MARKETING"),
@@ -216,10 +232,12 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
         const [r] = await tx.$queryRaw<{ email: string; status: string }[]>`
           SELECT r.email,r.status FROM email_campaign_recipient r
           JOIN email_campaign c ON c.id=r.campaign_id AND c.account_id=r.account_id
+          JOIN account a ON a.id=r.account_id AND a.deleted_at IS NULL
+          JOIN account_feature f ON f.account_id=a.id AND f.key='EMAIL_MARKETING'
           WHERE r.account_id=${accountId} AND r.id=${recipient.id}
             AND r.contact_id=${recipient.contactId} AND c.id=${recipient.campaignId}
             AND c.status='SENDING' AND r.status IN ('QUEUED','SENDING')
-          FOR UPDATE OF r FOR SHARE OF c`;
+          FOR UPDATE OF r FOR SHARE OF c,a,f`;
         if (!r) return null;
         // Obtain the current address before checking suppression. A lock wait
         // above must not hide an opt-out committed while this job waited.

@@ -92,6 +92,7 @@ describe("DeleteOfficialDeviceUseCase", () => {
     await execute();
     expect(accounts.findAccountCredentialsInternal).toHaveBeenCalledWith(
       "official-2",
+      "resubscribe",
     );
     expect(meta.calls.map(({ method }) => method)).toEqual([
       "unsubscribe",

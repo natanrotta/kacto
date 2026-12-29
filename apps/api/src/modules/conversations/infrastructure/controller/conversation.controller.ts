@@ -1,3 +1,5 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
+import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -50,16 +52,22 @@ function inboxFilter(req: Request) {
 export class ConversationController {
   async assignees(req: Request, res: Response): Promise<Response> {
     const { accountId, userId, deviceIds } = req.auth;
-    const data = await container
-      .resolve(ListInboxAssigneesUseCase)
-      .execute(accountId, userId, deviceIds);
-    return res.json({ ok: true, data });
+    const list = container.resolve(ListInboxAssigneesUseCase);
+    return cursorList(
+      req,
+      res,
+      (query) => list.execute(accountId, userId, deviceIds, query),
+      "assignees",
+    );
   }
 
   async listChats(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListInboxUseCase);
-    const data = await useCase.execute(req.auth.accountId, inboxFilter(req));
-    return res.status(200).json({ ok: true, data });
+    const data = await useCase.execute(req.auth.accountId, {
+      ...inboxFilter(req),
+      ...legacyPosition(req),
+    });
+    return cursorResponse(req, res, data, "chats");
   }
 
   /** "Nova conversa": the chat of a number, found or created. */

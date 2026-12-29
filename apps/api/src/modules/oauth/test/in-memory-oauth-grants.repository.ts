@@ -1,3 +1,5 @@
+import { newest } from "@test/created-window";
+import type { CreatedWindow } from "@shared/util/created-page";
 import { randomUUID } from "node:crypto";
 import {
   OAuthGrant,
@@ -76,11 +78,16 @@ export class InMemoryOAuthGrantsRepository implements IOAuthGrantsRepository {
     return new OAuthGrant(this.grants.get(id)!);
   }
 
-  async list(accountId: string): Promise<OAuthGrant[]> {
-    return [...this.grants.values()]
-      .filter((row) => row.accountId === accountId && row.revokedAt === null)
-      .reverse()
-      .map((row) => new OAuthGrant(row));
+  async list(
+    accountId: string,
+    page: CreatedWindow = { take: 21 },
+  ): Promise<OAuthGrant[]> {
+    return newest(
+      [...this.grants.values()].filter(
+        (row) => row.accountId === accountId && row.revokedAt === null,
+      ),
+      page,
+    ).map((row) => new OAuthGrant(row));
   }
 
   async revoke(accountId: string, id: string): Promise<boolean> {

@@ -1,3 +1,4 @@
+import { OperationChoiceField } from "./OperationChoiceField";
 import {
   Box,
   Stack,
@@ -12,6 +13,7 @@ import {
   channelsFor,
   ROUTING_EVENTS,
   type RoutingRule,
+  type OperationOption,
 } from "@pingo/shared-types";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
@@ -31,6 +33,7 @@ export function Rule(props: RuleProps) {
     features,
     readable,
     patch,
+    remember,
   } = useRuleController(props);
 
   const field = (
@@ -38,52 +41,57 @@ export function Rule(props: RuleProps) {
     list?: readonly string[],
     optional = true,
   ) => {
-    const items = list
-      ? list.map((value) => ({
-          value,
-          label: t("op." + value, { defaultValue: value }),
-        }))
-      : (view.options[key] ?? [])
-          .filter(
-            (o) =>
-              !(key === "transferFrom" && o.id === agent.id) &&
-              (!o.pipelineId || !r.pipelineId || o.pipelineId === r.pipelineId),
-          )
-          .map((o) => ({ value: o.id, label: o.name }));
+    const onChange = (v: string) =>
+      patch({
+        [key]: v || undefined,
+        ...(key === "pipelineId"
+          ? {
+              stageId: undefined,
+              fromStageId: undefined,
+              transferFrom: undefined,
+              transferChat: undefined,
+            }
+          : {}),
+        ...(key === "stageId" || key === "transferFrom"
+          ? { transferChat: undefined }
+          : {}),
+        ...((key === "stageId" && !v) || (key === "role" && v !== "owner")
+          ? { transferFrom: undefined, transferChat: undefined }
+          : {}),
+        ...(key === "author" ? { authorAgentId: undefined } : {}),
+      });
+    const value = String(r[key] ?? "");
+    const label = t("op." + key);
+    const placeholder = t(key === "transferFrom" ? "op.noTransfer" : "op.any");
+    if (!list)
+      return (
+        <OperationChoiceField
+          field={key as OperationOption}
+          value={value}
+          label={label}
+          placeholder={placeholder}
+          options={view.options[key] ?? []}
+          onChange={onChange}
+          remember={remember}
+          pipelineId={
+            key === "stageId" || key === "fromStageId"
+              ? r.pipelineId
+              : undefined
+          }
+          excludeId={key === "transferFrom" ? agent.id : undefined}
+        />
+      );
+    const items = list.map((value) => ({
+      value,
+      label: t("op." + value, { defaultValue: value }),
+    }));
     return (
       <SelectField
-        label={t("op." + key)}
+        label={label}
+        value={value}
+        onChange={onChange}
         options={
-          optional
-            ? [
-                {
-                  value: "",
-                  label: t(key === "transferFrom" ? "op.noTransfer" : "op.any"),
-                },
-                ...items,
-              ]
-            : items
-        }
-        value={String(r[key] ?? "")}
-        onChange={(v) =>
-          patch({
-            [key]: v || undefined,
-            ...(key === "pipelineId"
-              ? {
-                  stageId: undefined,
-                  fromStageId: undefined,
-                  transferFrom: undefined,
-                  transferChat: undefined,
-                }
-              : {}),
-            ...(key === "stageId" || key === "transferFrom"
-              ? { transferChat: undefined }
-              : {}),
-            ...((key === "stageId" && !v) || (key === "role" && v !== "owner")
-              ? { transferFrom: undefined, transferChat: undefined }
-              : {}),
-            ...(key === "author" ? { authorAgentId: undefined } : {}),
-          })
+          optional ? [{ value: "", label: placeholder }, ...items] : items
         }
       />
     );

@@ -11,8 +11,8 @@ describe("ResendDeliveryUseCase", () => {
 
   it("makes it pending again, scoped to the account and the device, and asks its URL's job", async () => {
     deliveries.resend.mockResolvedValue({ deviceId: "d", hook: "onReceive" });
-    await expect(sut.execute("a", "d", "w")).resolves.toBeUndefined();
-    expect(deliveries.resend).toHaveBeenCalledWith("a", "d", "w");
+    await expect(sut.execute("a", "d", "w", "actor")).resolves.toBeUndefined();
+    expect(deliveries.resend).toHaveBeenCalledWith("a", "d", "w", "actor");
     expect(queue.deliver).toHaveBeenCalledWith({
       deviceId: "d",
       hook: "onReceive",
@@ -21,7 +21,7 @@ describe("ResendDeliveryUseCase", () => {
 
   it("reports one that is not there, not dead or not yours", async () => {
     deliveries.resend.mockResolvedValue(null);
-    await expect(sut.execute("a", "d", "w")).rejects.toMatchObject({
+    await expect(sut.execute("a", "d", "w", "actor")).rejects.toMatchObject({
       code: ErrorCodes.WEBHOOK_DELIVERY_NOT_FOUND,
     });
     expect(queue.deliver).not.toHaveBeenCalled();

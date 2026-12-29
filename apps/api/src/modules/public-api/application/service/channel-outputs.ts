@@ -182,6 +182,7 @@ const instagramInteraction = record({
   canReplyInPublic: flag,
   canReplyInPrivate: flag,
   replies: list(instagramReply),
+  repliesNextCursor: optional(nullable(text)),
   messageId: nullable(text),
   chatId: nullable(text),
 });
@@ -190,9 +191,10 @@ const instagramInteractionsPage = record({
   nextBefore: nullable(text),
 });
 
-export const devicesListOutput = list(device);
+export const devicesListOutput = { cursorPage: true as const, ...list(device) };
 export const devicesListGroupsOutput = list(deviceGroup);
 export const templatesListOutput = record({
+  nextCursor: optional(text),
   templates: list(
     record({
       header: nullable(text),
@@ -213,16 +215,19 @@ export const templatesListOutput = record({
   truncated: flag,
   sync: nullable(templateSync),
 });
-export const devicesCapabilitiesOutput = list(
-  record({
-    firstContactsPausedUntil: optional(nullable(text)),
-    deviceId: text,
-    type: text,
-    name: text,
-    status: text,
-    capabilities: channelCapabilities,
-  }),
-);
+export const devicesCapabilitiesOutput = {
+  cursorPage: true as const,
+  ...list(
+    record({
+      firstContactsPausedUntil: optional(nullable(text)),
+      deviceId: text,
+      type: text,
+      name: text,
+      status: text,
+      capabilities: channelCapabilities,
+    }),
+  ),
+};
 export const chatsListOutput = record({
   chats: list(chatLine),
   nextCursor: nullable(text),
@@ -259,6 +264,10 @@ export const mediaDownloadOutput = record({
   inline: optional(flag),
   text: optional(text),
 });
+export const instagramRepliesOutput = record({
+  items: list(instagramReply),
+  meta: record({ mode: text, limit: number, nextCursor: nullable(text) }),
+});
 export const instagramInteractionsOutput = instagramInteractionsPage;
 
 export const scheduledMessage = record({
@@ -274,6 +283,9 @@ export const scheduledMessage = record({
   createdAt: text,
 });
 export const scheduledMessagesOutput = record({
+  meta: optional(
+    record({ mode: text, limit: number, nextCursor: nullable(text) }),
+  ),
   items: list(scheduledMessage),
   hasMore: flag,
 });

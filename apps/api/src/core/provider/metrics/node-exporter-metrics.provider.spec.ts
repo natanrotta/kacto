@@ -101,7 +101,7 @@ describe("NodeExporterMetricsProvider", () => {
     it("scrapes and parses a successful response", async () => {
       fetchMock.mockResolvedValue({
         ok: true,
-        text: () => Promise.resolve(SAMPLE_METRICS),
+        body: new Response(SAMPLE_METRICS).body,
       });
 
       const result = await sut.fetchHost("http://host:9100/metrics");
@@ -113,7 +113,7 @@ describe("NodeExporterMetricsProvider", () => {
     it("returns reachable:false with reason unreachable on a non-2xx response", async () => {
       fetchMock.mockResolvedValue({
         ok: false,
-        text: () => Promise.resolve(""),
+        body: new Response("").body,
       });
 
       const result = await sut.fetchHost("http://host:9100/metrics");
@@ -137,7 +137,7 @@ describe("NodeExporterMetricsProvider", () => {
     it("fetchApp uses the configured METRICS_APP_URL", async () => {
       fetchMock.mockResolvedValue({
         ok: true,
-        text: () => Promise.resolve(SAMPLE_METRICS),
+        body: new Response(SAMPLE_METRICS).body,
       });
 
       await sut.fetchApp();

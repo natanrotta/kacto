@@ -20,7 +20,7 @@ describe("ListAgentsUseCase", () => {
     await actions.create({ ...row, mode: "approval", status: "pending" });
     work.chats.set("chat-1", { type: "agent", agentId: agent.id });
 
-    expect((await list.execute("a"))[0]!.stats).toEqual({
+    expect((await list.execute("a")).items[0]!.stats).toEqual({
       actions: 2,
       pending: 1,
       attending: 1,
@@ -31,11 +31,11 @@ describe("ListAgentsUseCase", () => {
     const { create, list } = setupAgents();
     await create.execute(freshAgent);
 
-    expect((await list.execute("a"))[0]!.stats).toEqual({
+    expect((await list.execute("a")).items[0]!.stats).toEqual({
       actions: 0,
       pending: 0,
       attending: 0,
     });
-    expect(await list.execute("b")).toEqual([]);
+    expect((await list.execute("b")).items).toEqual([]);
   });
 });

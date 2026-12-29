@@ -33,40 +33,31 @@ function setup(enabled = true) {
 }
 
 describe("SyncAccountTemplatesUseCase", () => {
-  it("imports the templates of every WABA of the account, in the request", async () => {
+  it("queues every WABA of the account and answers before the import", async () => {
     const { sut, accounts, imports } = setup();
     const sync = await sut.execute("account-1", null);
-    expect(accounts.listAccounts).toHaveBeenCalledWith("account-1");
-    expect(imports.import.mock.calls).toEqual([
+    expect(accounts.listAccounts).toHaveBeenCalledWith(
+      "account-1",
+      expect.objectContaining({ take: 100, deviceId: null }),
+    );
+    expect(imports.importLater.mock.calls).toEqual([
       ["official-account-1"],
       ["official-account-2"],
     ]);
-    expect(sync).toMatchObject({ status: "DONE", savedTemplates: 2 });
+    expect(imports.import).not.toHaveBeenCalled();
+    expect(sync).toMatchObject({ status: "PENDING", finishedAt: null });
   });
 
   it("imports only those of the WABA of one device", async () => {
     const { sut, imports } = setup();
     await sut.execute("account-1", "device-2");
-    expect(imports.import.mock.calls).toEqual([["official-account-2"]]);
+    expect(imports.importLater.mock.calls).toEqual([["official-account-2"]]);
   });
 
-  it("answers with the failure of any WABA", async () => {
+  it("does not acknowledge a failed dispatch", async () => {
     const { sut, imports } = setup();
-    imports.import.mockResolvedValueOnce(
-      makeSync({ status: "FAILED", errorReason: "TOKEN_INVALID" }),
-    );
-    await expect(sut.execute("account-1", null)).resolves.toMatchObject({
-      status: "FAILED",
-      errorReason: "TOKEN_INVALID",
-    });
-  });
-
-  it("leaves out a WABA deleted during the import", async () => {
-    const { sut, imports } = setup();
-    imports.import.mockResolvedValueOnce(null);
-    await expect(sut.execute("account-1", null)).resolves.toMatchObject({
-      savedTemplates: 1,
-    });
+    imports.importLater.mockRejectedValueOnce(new Error("unavailable"));
+    await expect(sut.execute("account-1", null)).rejects.toThrow("unavailable");
   });
 
   it("does not see a device of another account", async () => {
@@ -74,7 +65,7 @@ describe("SyncAccountTemplatesUseCase", () => {
     await expect(
       sut.execute("account-1", "device-of-another-account"),
     ).rejects.toMatchObject({ code: ErrorCodes.DEVICE_NOT_FOUND });
-    expect(imports.import).not.toHaveBeenCalled();
+    expect(imports.importLater).not.toHaveBeenCalled();
   });
 
   it("is null without an official device", async () => {
@@ -88,6 +79,6 @@ describe("SyncAccountTemplatesUseCase", () => {
     await expect(sut.execute("account-1", null)).rejects.toMatchObject({
       code: ErrorCodes.OFFICIAL_DISABLED,
     });
-    expect(imports.import).not.toHaveBeenCalled();
+    expect(imports.importLater).not.toHaveBeenCalled();
   });
 });

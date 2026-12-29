@@ -19,11 +19,11 @@ import {
 const TAG = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 
 describe("ListContactsDTOSchema", () => {
-  it("defaults to every contact, 50 per page", () => {
+  it("defaults to every contact, 20 per page", () => {
     expect(ListContactsDTOSchema.parse({})).toEqual({
       tagMatch: "any",
       email: "any",
-      limit: 50,
+      limit: 20,
     });
   });
 

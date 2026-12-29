@@ -41,15 +41,23 @@ describe("TagsController", () => {
       tagOptions: true,
     };
     const option = { id: "t1", label: "VIP", color: "blue" };
-    mockExecute.mockResolvedValue([{ ...option, contactCount: 88 }]);
+    mockExecute.mockResolvedValue({
+      items: [option],
+      meta: { nextCursor: null },
+    });
     await controller.list(req, res);
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", req.auth.active, {});
     expect(json).toHaveBeenCalledWith({ ok: true, data: [option] });
   });
   it("list → 200", async () => {
     const { req, res, json } = mockReqRes();
+    mockExecute.mockResolvedValue({
+      items: [{ id: "t1" }],
+      meta: { nextCursor: null },
+    });
     await controller.list(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
-    expect(json).toHaveBeenCalledWith({ ok: true, data: { id: "t1" } });
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", undefined, {});
+    expect(json).toHaveBeenCalledWith({ ok: true, data: [{ id: "t1" }] });
   });
 
   it("page → 200 with the query, always for the session's account", async () => {
@@ -60,6 +68,7 @@ describe("TagsController", () => {
     expect(mockExecute).toHaveBeenCalledWith({
       search: "vi",
       limit: 20,
+      includeCount: true,
       accountId: "acc-1",
     });
     expect(status).toHaveBeenCalledWith(200);

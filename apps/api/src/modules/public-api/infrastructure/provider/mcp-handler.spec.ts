@@ -7,7 +7,7 @@ import { READS } from "@modules/public-api/application/service/tool-hints";
 import { AI_ACTION_KINDS } from "@pingo/shared-types";
 import { z } from "zod";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
-import { AGENT_ACTIONS } from "@modules/public-api/application/action";
+import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
 import {
   MCP_PROMPT_TOOLS,
   MCP_PROMPTS,
@@ -302,6 +302,7 @@ describe("createWhatsAppMcpHandler", () => {
     "updates_get",
     "media_download",
     "instagram_interactions",
+    "instagram_replies",
     "contacts_list",
     "tags_list",
     "pipelines_list",

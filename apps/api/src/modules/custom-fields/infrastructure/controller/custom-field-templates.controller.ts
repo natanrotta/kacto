@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -32,10 +33,20 @@ export class CustomFieldTemplatesController {
   }
 
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListCustomFieldTemplatesUseCase)
-      .execute(req.auth.accountId);
-    return res.status(200).json({ ok: true, data });
+    const list = container.resolve(ListCustomFieldTemplatesUseCase);
+    const filters = req.query as {
+      state?: "active" | "archived";
+      search?: string;
+      include?: string[];
+    };
+    return cursorList(req, res, (query) =>
+      list.execute(req.auth.accountId, {
+        ...query,
+        state: filters.state,
+        search: filters.search,
+        include: filters.include,
+      }),
+    );
   }
 
   async get(req: Request, res: Response): Promise<Response> {

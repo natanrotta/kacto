@@ -5,7 +5,7 @@ import { OAuthClientResolver } from "@modules/oauth/application/service/client-r
 import type { IClientMetadataFetcher } from "@modules/oauth/domain/provider/client-metadata-fetcher.interface";
 import type { IOAuthClientsRepository } from "@modules/oauth/domain/repository/oauth-clients-repository.interface";
 import type { IOAuthGrantsRepository } from "@modules/oauth/domain/repository/oauth-grants-repository.interface";
-import { HttpClientMetadataFetcher } from "@modules/oauth/infrastructure/provider/http-client-metadata.fetcher";
+import { HttpClientMetadataFetcher } from "@integrations/oauth/http-client-metadata.fetcher";
 import { PrismaOAuthClientsRepository } from "@modules/oauth/infrastructure/repository/prisma-oauth-clients.repository";
 import { PrismaOAuthGrantsRepository } from "@modules/oauth/infrastructure/repository/prisma-oauth-grants.repository";
 

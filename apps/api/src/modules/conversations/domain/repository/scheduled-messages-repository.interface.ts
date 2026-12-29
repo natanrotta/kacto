@@ -1,3 +1,15 @@
+import type { PagePosition } from "@shared/util/page-cursor";
+export interface ScheduleWindow {
+  take: number;
+  after?: PagePosition;
+  waitingOnly?: boolean;
+}
+export interface OpenSummary {
+  waiting: number;
+  failed: number;
+  nextAt: string | null;
+}
+
 import type {
   AssigneeTarget,
   ChangeOrigin,
@@ -55,9 +67,11 @@ export interface IScheduledMessagesRepository {
   ): Promise<ScheduledMessage | null>;
   findById(accountId: string, id: string): Promise<ScheduledMessage | null>;
   /** The SCHEDULED and FAILED ones of a chat, the earliest first. */
+  openSummary(accountId: string, chatId: string): Promise<OpenSummary>;
   listOpenByChat(
     accountId: string,
     chatId: string,
+    window: ScheduleWindow,
   ): Promise<ScheduledMessage[]>;
   /** What waits of an agent, in every chat, the earliest first. */
   listWaitingByAgent(

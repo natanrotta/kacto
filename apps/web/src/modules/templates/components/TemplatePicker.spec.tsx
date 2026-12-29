@@ -147,6 +147,22 @@ describe("TemplatePicker", () => {
     expect(onSubmit.mock.lastCall?.[0].headerMedia).toEqual(media);
   });
 
+  it("continues when no template on the first page can be sent", async () => {
+    repositories.templates.list.mockResolvedValueOnce({
+      templates: [makeTemplate({ canSend: false })],
+      sync: null,
+      nextCursor: "more",
+    });
+    render();
+    await choose(/Carregar mais/i);
+    expect(await screen.findByText("pedido_enviado")).toBeInTheDocument();
+    expect(repositories.templates.list).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { cursor: "more" },
+    );
+  });
+
   it("says when there is nothing to send", async () => {
     repositories.templates.list.mockResolvedValue({
       templates: [],

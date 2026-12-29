@@ -27,6 +27,14 @@ export interface ContactImportBatch {
  * on the live stream (`contact_import.progress`). A removed import (or a
  * PENDING one left behind) is not found.
  */
+export type ImportLayout = {
+  version: 1;
+  batchSize: number;
+  headers: string[];
+  encoding: "utf-8" | "windows-1252";
+  delimiter: "," | ";";
+  offsets: number[];
+};
 export interface IContactImportsRepository {
   withReceipt(
     accountId: string,
@@ -40,11 +48,17 @@ export interface IContactImportsRepository {
     accountId: string;
     fileName: string;
     file: Uint8Array;
+    layout?: ImportLayout;
     totalRows: number;
   }): Promise<ContactImport>;
   findById(accountId: string, id: string): Promise<ContactImport | null>;
   /** With its file; null when it has none (it ended). */
-  findFile(accountId: string, id: string): Promise<Uint8Array | null>;
+  layout(accountId: string, id: string): Promise<ImportLayout | null>;
+  findFile(
+    accountId: string,
+    id: string,
+    range?: { start: number; end: number },
+  ): Promise<Uint8Array | null>;
   /** The one PROCESSING, if any. */
   findProcessing(accountId: string): Promise<ContactImport | null>;
   /** The ones that started, the most recent first. */
@@ -82,5 +96,7 @@ export interface IContactImportsRepository {
    *  account uploaded before `before` (a file left behind); how many. */
   discardStalePendingInternal(before: Date): Promise<number>;
   /** System-triggered (the boot): the PROCESSING imports of every account. */
-  processingInternal(): Promise<Array<{ accountId: string; id: string }>>;
+  processingInternal(
+    after?: string,
+  ): Promise<Array<{ accountId: string; id: string }>>;
 }

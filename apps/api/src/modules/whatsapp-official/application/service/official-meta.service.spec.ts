@@ -65,7 +65,7 @@ describe("OfficialMetaService", () => {
     ).rejects.toMatchObject({ reason: "auth_invalid" });
     expect(work).not.toHaveBeenCalled();
     expect(accounts.setStatusInternal).toHaveBeenCalledWith(
-      ["device-1", "device-2"],
+      { officialAccountId: "official-account-1" },
       "CREDENTIALS_INVALID",
       "auth_invalid",
     );
@@ -83,9 +83,8 @@ describe("OfficialMetaService", () => {
     await expect(
       sut.call(credentials, () => Promise.reject(error)),
     ).rejects.toBe(error);
-    expect(accounts.listSiblingsInternal).toHaveBeenCalledWith("device-1");
     expect(accounts.setStatusInternal).toHaveBeenCalledExactlyOnceWith(
-      ["device-1", "device-2"],
+      { officialAccountId: "official-account-1" },
       "CREDENTIALS_INVALID",
       reason,
     );
@@ -146,19 +145,22 @@ describe("OfficialMetaService", () => {
   });
 
   it.each([
-    ["listSiblingsInternal", 190],
+    ["setStatusInternal", 190],
     ["setStatusInternal", 131031],
-  ] as const)("keeps Meta's error when %s fails", async (method, code) => {
-    const { official: sut, accounts, logger } = makeOfficialContext();
-    accounts[method].mockRejectedValue(new TypeError("5511988887777"));
-    const error = new MetaApiError(code, null);
+  ] as const)(
+    "keeps Meta's error when %s fails for %i",
+    async (method, code) => {
+      const { official: sut, accounts, logger } = makeOfficialContext();
+      accounts[method].mockRejectedValue(new TypeError("5511988887777"));
+      const error = new MetaApiError(code, null);
 
-    await expect(
-      sut.call(credentials, () => Promise.reject(error)),
-    ).rejects.toBe(error);
-    expect(logger.error).toHaveBeenCalledWith(
-      { deviceId: "device-1", error: "TypeError" },
-      expect.any(String),
-    );
-  });
+      await expect(
+        sut.call(credentials, () => Promise.reject(error)),
+      ).rejects.toBe(error);
+      expect(logger.error).toHaveBeenCalledWith(
+        { deviceId: "device-1", error: "TypeError" },
+        expect.any(String),
+      );
+    },
+  );
 });

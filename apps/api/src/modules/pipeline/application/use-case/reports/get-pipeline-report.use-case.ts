@@ -3,9 +3,10 @@ import { inject, injectable } from "tsyringe";
 import type { PipelineStageKind } from "@pingo/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IAccountEventsRepository } from "@modules/activity/domain/repository/account-events-repository.interface";
-import type {
-  DealTotals,
-  IDealsRepository,
+import {
+  PIPELINE_REPORT_MAX_REASONS,
+  type DealTotals,
+  type IDealsRepository,
 } from "@modules/pipeline/domain/repository/deals-repository.interface";
 import type { IPipelineStagesRepository } from "@modules/pipeline/domain/repository/pipeline-stages-repository.interface";
 import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
@@ -15,8 +16,6 @@ import { pipelineNotFound } from "@modules/pipeline/domain/value-object/pipeline
 export const PIPELINE_REPORT_MAX_PIPELINES = 30;
 /** The most pairs of stages read from the history, the most frequent first. */
 export const PIPELINE_REPORT_MAX_MOVES = 200;
-/** The most lost reasons shown per pipeline, the most frequent first. */
-export const PIPELINE_REPORT_MAX_REASONS = 20;
 
 export interface PipelineReportInput {
   from: Date;
@@ -116,20 +115,23 @@ export class GetPipelineReportUseCase {
       ? await this.pipelines.findById(accountId, pipelineId)
       : null;
     if (pipelineId && !selected) throw pipelineNotFound();
-    const all = selected
-      ? [selected]
-      : (await this.pipelines.listSummaries(accountId)).map(
-          ({ pipeline }) => pipeline,
+    const { items: shown, total } = selected
+      ? { items: [selected], total: 1 }
+      : await this.pipelines.reportPipelines(
+          accountId,
+          PIPELINE_REPORT_MAX_PIPELINES,
         );
-    const shown = all.slice(0, PIPELINE_REPORT_MAX_PIPELINES);
-
+    const detailIds = shown.map((p) => p.id);
     const period = { from, to };
     const [report, stagesOf] = await Promise.all([
-      this.deals.report(accountId, period, pipelineId),
-      this.stages.listByPipelines(
+      this.deals.report(
         accountId,
-        shown.map((p) => p.id),
+        period,
+        pipelineId,
+        detailIds,
+        PIPELINE_REPORT_MAX_REASONS,
       ),
+      this.stages.listByPipelines(accountId, detailIds),
     ]);
     // Scope before LIMIT so moves elsewhere cannot hide a selected funnel.
     const foundMoves = stagesOf.length
@@ -180,6 +182,7 @@ export class GetPipelineReportUseCase {
             : null,
         lostReasonsTruncated: lostRows.length > PIPELINE_REPORT_MAX_REASONS,
         lostReasons: lostRows
+          .filter((row) => !row.overflow)
           .map(({ lostReason, deals, valueCents }) => ({
             reason: lostReason,
             deals,
@@ -202,18 +205,14 @@ export class GetPipelineReportUseCase {
     });
 
     // Summary covers every matched pipeline, even when details are capped.
-    const ids = new Set(all.map((p) => p.id));
-    const closed = report.closed.filter((r) => ids.has(r.pipelineId));
+    const { closed } = report;
     const won = sum(closed.filter((r) => r.status === "WON"));
     const lost = sum(closed.filter((r) => r.status === "LOST"));
     return {
-      pipelineCount: all.length,
+      pipelineCount: total,
       movesTruncated: foundMoves.length > moves.length,
-      created: report.created.reduce(
-        (n, r) => (ids.has(r.pipelineId) ? n + r.deals : n),
-        0,
-      ),
-      open: sum(report.open.filter((r) => ids.has(r.pipelineId))),
+      created: report.created.reduce((n, r) => n + r.deals, 0),
+      open: sum(report.open),
       winRate:
         won.deals + lost.deals ? won.deals / (won.deals + lost.deals) : null,
       from: from.toISOString(),
@@ -221,7 +220,7 @@ export class GetPipelineReportUseCase {
       won,
       lost,
       pipelines: entries,
-      hasMore: all.length > shown.length,
+      hasMore: total > shown.length,
     };
   }
 }

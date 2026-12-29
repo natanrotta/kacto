@@ -1,3 +1,4 @@
+import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";
 import { ROUTING_EVENTS } from "@pingo/shared-types";
 import {
   decideOperation,
@@ -144,15 +145,34 @@ export class AgentGatherer {
     if (!modules.includes("AI_ACTIONS") || !modules.includes("MCP")) return [];
     const possible = all.filter(isAgentEvent);
     if (possible.length === 0) return [];
-    const agents = await this.agents.list(accountId);
-    const events = possible.filter(
-      (event) =>
-        (routing && ROUTING_EVENTS.some((t) => t === event.type)) ||
-        agents.some((agent) => agent.isWokenBy(event.type, event.occurredAt)),
-    );
-    if (events.length === 0) return [];
-
-    const audience = await this.audienceOf(accountId, events);
+    // A routing decision must see every eligible ID, even on accounts above
+    // the current creation quota. Release policies after each database page.
+    const candidates = possible.map((event) => ({
+      event,
+      available: [] as string[],
+      previous: [] as string[],
+      needed: !!routing && ROUTING_EVENTS.some((t) => t === event.type),
+    }));
+    let audience: Audience | undefined;
+    for await (const batch of agentBatches((window) =>
+      this.agents.list(accountId, window),
+    )) {
+      for (const entry of candidates) {
+        const { event } = entry;
+        for (const agent of batch) {
+          if (!agent.isWokenBy(event.type, event.occurredAt)) continue;
+          entry.needed = true;
+          if (event.actor?.type === "agent" && event.actor.id === agent.id)
+            continue;
+          entry.available.push(agent.id);
+          audience ??= await this.audienceOf(accountId, possible);
+          if (this.isFor(agent, event, audience)) entry.previous.push(agent.id);
+        }
+      }
+    }
+    const matched = candidates.filter((c) => c.needed);
+    if (!matched.length) return [];
+    const events = matched.map((c) => c.event);
     const actions = events.flatMap((e) =>
       e.type === "deal.stage_moved" &&
       e.actor?.type === "agent" &&
@@ -167,21 +187,14 @@ export class AgentGatherer {
     const works = new Map<string, GatheredWork>();
     // The rows of a chat's start, one per deal, are one event.
     const started = new Set<string>();
-    for (const event of events) {
+    for (const { event, available, previous } of matched) {
       const subject = subjectOf(event);
       if (!subject) continue;
       if (event.type === "chat.started") {
         if (started.has(subject.id)) continue;
         started.add(subject.id);
       }
-      const available = agents.filter(
-        (agent) =>
-          agent.isWokenBy(event.type, event.occurredAt) &&
-          !(event.actor?.type === "agent" && event.actor.id === agent.id),
-      );
-      let selected = available.filter((agent) =>
-        this.isFor(agent, event, audience),
-      );
+      let selected = previous;
       if (
         routing &&
         ROUTING_EVENTS.some((t) => t === event.type) &&
@@ -196,24 +209,24 @@ export class AgentGatherer {
                 ? trails?.get(event.subject.aiActionId)
                 : undefined,
             },
-            previous: selected.map((a) => a.id),
-            available: available.map((a) => a.id),
+            previous,
+            available,
           },
           routing.config,
         );
         routing.decisions.push(decision);
         if (routing.config.mode === "active") {
           const ids = recipients(decision);
-          selected = available.filter((a) => ids.includes(a.id));
+          selected = available.filter((id) => ids.includes(id));
         }
       }
-      for (const agent of selected) {
-        const key = `${agent.id}/${workLine(subject)}`;
+      for (const agentId of selected) {
+        const key = `${agentId}/${workLine(subject)}`;
         const { dueAt, gatherUntil } = this.whenOf(event, subject, now);
         const work = works.get(key);
         if (!work) {
           works.set(key, {
-            agentId: agent.id,
+            agentId,
             subject,
             eventIds: [event.id],
             eventTypes: [event.type],

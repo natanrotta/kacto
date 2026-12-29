@@ -17,14 +17,13 @@ export async function assertAccountPipelines(
   chosen: readonly string[],
   saved: readonly string[] = [],
 ): Promise<void> {
-  const ids = chosen.filter((id) => !saved.includes(id));
-  if (ids.length === 0) return;
-  const known = new Set(
-    (await pipelines.listSummaries(accountId)).map(
-      ({ pipeline }) => pipeline.id,
-    ),
-  );
-  if (ids.every((id) => known.has(id))) return;
+  const existing = new Set(saved);
+  const ids = [...new Set(chosen.filter((id) => !existing.has(id)))];
+  if (
+    ids.length === 0 ||
+    (await pipelines.countOwned(accountId, ids)) === ids.length
+  )
+    return;
   throw new NotFoundError(
     "Pipeline not found",
     undefined,

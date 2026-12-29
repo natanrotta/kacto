@@ -64,7 +64,7 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
     isPending,
     isError,
     refetch,
-    templates,
+
     quota,
     shown,
   } = useEmailCampaignsPanelController(props);
@@ -162,12 +162,12 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
   const templateOptions = useMemo(
     () => [
       { value: ALL, label: t("campaigns.allTemplates") },
-      ...templates.map((template) => ({
-        value: template.id,
-        label: template.name,
-      })),
+      ...Array.from(
+        new Map((campaigns ?? []).map((c) => [c.templateId, c.templateName])),
+        ([value, label]) => ({ value, label }),
+      ),
     ],
-    [t, templates],
+    [t, campaigns],
   );
 
   if (isError && !campaigns) {

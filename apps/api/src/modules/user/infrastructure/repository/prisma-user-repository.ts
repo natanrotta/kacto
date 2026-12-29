@@ -48,8 +48,7 @@ export class PrismaUserRepository implements IUserRepository {
 
   async findById(id: string): Promise<User | null> {
     try {
-      // Soft delete is the default (R2): a soft-deleted user is not found. This
-      // also keeps the read-aside cache from ever holding a deleted user.
+      // Soft delete is the default (R2): a soft-deleted user is not found.
       const user = await prisma.user.findFirst({
         where: { id, deleted_at: null },
       });
@@ -141,45 +140,58 @@ export class PrismaUserRepository implements IUserRepository {
       await prisma.$transaction(async (tx) => {
         // Serialize ownership changes and invitation acceptance with account closure.
         // Not FOR UPDATE: see `TeamRepository`.
-        await tx.$queryRaw`SELECT id FROM account WHERE id IN (SELECT account_id FROM account_membership WHERE user_id=${id} AND deleted_at IS NULL) ORDER BY id FOR NO KEY UPDATE`;
-        const owned = await tx.account_membership.findMany({
-          where: { user_id: id, is_owner: true, deleted_at: null },
-          select: { account_id: true },
-        });
-        const ids = owned.map((m) => m.account_id);
-        const deleted_at = new Date();
-        if (ids.length) {
-          if (
-            await tx.account_membership.findFirst({
-              where: {
-                account_id: { in: ids },
-                user_id: { not: id },
-                deleted_at: null,
+        await tx.$queryRaw`SELECT count(*) FROM (
+          SELECT a.id FROM account a
+          JOIN account_membership m ON m.account_id=a.id
+          WHERE m.user_id=${id} AND m.deleted_at IS NULL
+          ORDER BY a.id FOR NO KEY UPDATE OF a
+        ) locked`;
+        const owned = {
+          memberships: {
+            some: { user_id: id, is_owner: true, deleted_at: null },
+          },
+        };
+        const shared = await tx.account.findFirst({
+          where: {
+            AND: [
+              owned,
+              {
+                memberships: {
+                  some: {
+                    user_id: { not: id },
+                    deleted_at: null,
+                  },
+                },
               },
-              select: { id: true },
-            })
-          )
-            throw new ConflictError(
-              "Transfer ownership before deleting your profile",
-            );
-          await tx.account.updateMany({
-            where: { id: { in: ids } },
-            data: { deleted_at },
+            ],
+          },
+          select: { id: true },
+        });
+        if (shared)
+          throw new ConflictError(
+            "Transfer ownership before deleting your profile",
+          );
+        const deleted_at = new Date();
+        await tx.account.updateMany({ where: owned, data: { deleted_at } });
+        await tx.account_feature.deleteMany({ where: { account: owned } });
+        // Removed memberships disappear from this scan. Never skip by offset.
+        const pageSize = 100;
+        for (;;) {
+          const seats = await tx.account_membership.updateManyAndReturn({
+            where: { user_id: id, deleted_at: null },
+            data: { deleted_at, version: { increment: 1 } },
+            select: { account_id: true },
+            limit: pageSize,
           });
-          await tx.account_feature.deleteMany({
-            where: { account_id: { in: ids } },
-          });
+          if (!seats.length) break;
+          await releaseMemberWork(
+            tx,
+            seats.map((s) => s.account_id),
+            id,
+            userOrigin(id),
+          );
+          if (seats.length < pageSize) break;
         }
-        const memberships = await tx.account_membership.findMany({
-          where: { user_id: id, deleted_at: null },
-          select: { account_id: true },
-        });
-        await tx.account_membership.updateMany({
-          where: { user_id: id, deleted_at: null },
-          data: { deleted_at, version: { increment: 1 } },
-        });
-        for (const seat of memberships)
-          await releaseMemberWork(tx, seat.account_id, id, userOrigin(id));
         await tx.auth_session.deleteMany({ where: { user_id: id } });
         await tx.user.update({
           where: { id },

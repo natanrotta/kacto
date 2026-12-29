@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { container } from "tsyringe";
+
 import {
   type ApplyMarketplaceModelRequestDTO,
   MARKETPLACE_PART_KINDS,
@@ -94,109 +94,110 @@ function created(t: Translate, parts: MarketplacePartDTO[]): FieldPair[] {
     ...each("email"),
   ];
 }
-
-export const MARKETPLACE_ACTIONS: AgentAction[] = [
-  defineAction({
-    name: "marketplace_models_apply",
-    hints: ADDS,
-    title: "Apply a marketplace model",
-    description:
-      "Creates in the account what a model of the marketplace has inside. It always waits for a person's approval, who sees every piece: see it first with marketplace_models_get. What the account already has is reused. The agents of a kit are never created here.",
-    properties: {
-      key: { type: "string", description: "From marketplace_models_list." },
-      name: {
-        type: "string",
-        description:
-          "Only for a model of one pipeline, one set of custom fields or one e-mail. Without it, the name marketplace_models_get shows.",
+export function createMarketplaceActions(deps: {
+  getMarketplaceModel: () => GetMarketplaceModelUseCase;
+  applyMarketplaceModel: () => ApplyMarketplaceModelUseCase;
+}) {
+  const MARKETPLACE_ACTIONS: AgentAction[] = [
+    defineAction({
+      name: "marketplace_models_apply",
+      hints: ADDS,
+      title: "Apply a marketplace model",
+      description:
+        "Creates in the account what a model of the marketplace has inside. It always waits for a person's approval, who sees every piece: see it first with marketplace_models_get. What the account already has is reused. The agents of a kit are never created here.",
+      properties: {
+        key: { type: "string", description: "From marketplace_models_list." },
+        name: {
+          type: "string",
+          description:
+            "Only for a model of one pipeline, one set of custom fields or one e-mail. Without it, the name marketplace_models_get shows.",
+        },
+        skip: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "The keys of the pieces to leave out, from marketplace_models_get.",
+        },
       },
-      skip: {
-        type: "array",
-        items: { type: "string" },
-        description:
-          "The keys of the pieces to leave out, from marketplace_models_get.",
+      required: ["key"],
+      args: MarketplaceModelsApplyArgsSchema,
+      plan: async (
+        { key, name, skip = [] },
+        { accountId, modules, isApproved, t },
+      ) => {
+        const { model, parts, fieldRoom } = await deps
+          .getMarketplaceModel()
+          .execute(accountId, connectionSeat(modules), key);
+        namesOf(model, name);
+        const unknown = skip.find(
+          (left) => !parts.some((part) => part.key === left),
+        );
+        if (unknown !== undefined) {
+          throw new BadRequestError(
+            `skip: this model has no piece "${unknown}"`,
+            undefined,
+            ErrorCodes.BAD_REQUEST,
+          );
+        }
+        const isLeft = (part: MarketplacePartDTO) =>
+          !!part.isBlocked || skip.includes(part.key);
+        const left = parts.filter(isLeft);
+        const kept = parts.filter((part) => !isLeft(part));
+        // The name is of what the model is, not of what comes with it.
+        const isNamed = (part: MarketplacePartDTO) =>
+          MARKETPLACE_PART_KINDS[part.type] === model.kind;
+        if (name && left.some(isNamed)) throw nameRefused();
+        const added = kept
+          .filter(({ isNew }) => isNew)
+          .map((part) =>
+            name && isNamed(part) ? { ...part, label: name } : part,
+          );
+        // Only to ask: once approved, the use case refuses what it cannot do,
+        // and tells a request it already applied by its id.
+        if (!isApproved && added.length === 0) {
+          throw new BadRequestError(
+            "Nothing to create: the account already has every piece, or it was left out",
+            undefined,
+            ErrorCodes.MARKETPLACE_NOTHING_TO_APPLY,
+          );
+        }
+        const reused = kept.filter(({ isNew }) => !isNew);
+        const isArchived = (part: MarketplacePartDTO) =>
+          part.type === "fieldTemplate" && !!part.isArchived;
+        const templates = added.filter(({ type }) => type === "fieldTemplate");
+        if (!isApproved && fieldRoom && templates.length > fieldRoom.account) {
+          throw customTemplateLimit(MAX_CUSTOM_TEMPLATES_PER_ACCOUNT);
+        }
+        const [first] = added;
+        return {
+          kind: "apply_model",
+          title: t("marketplace.title"),
+          summary: `${t(`marketplace.kinds.${model.kind}`)} · ${model.name}`,
+          body: bodyOf(
+            fields(
+              ...created(t, added),
+              [
+                t("marketplace.reused"),
+                labels(reused.filter((part) => !isArchived(part))),
+              ],
+              // Applying does not bring it back.
+              [t("marketplace.archived"), labels(reused.filter(isArchived))],
+              [t("marketplace.left"), labels(left)],
+            ),
+            text(
+              added.length === 1 && first?.type === "email" && first.body
+                ? excerptOf(first.body)
+                : null,
+            ),
+          ),
+          // What this connection cannot create stays out whoever approves it:
+          // the person said yes to what they were shown.
+          frozenArgs: { key, name, skip: left.map((part) => part.key) },
+        };
       },
-    },
-    required: ["key"],
-    args: MarketplaceModelsApplyArgsSchema,
-    plan: async (
-      { key, name, skip = [] },
-      { accountId, modules, isApproved, t },
-    ) => {
-      const { model, parts, fieldRoom } = await container
-        .resolve(GetMarketplaceModelUseCase)
-        .execute(accountId, connectionSeat(modules), key);
-      namesOf(model, name);
-      const unknown = skip.find(
-        (left) => !parts.some((part) => part.key === left),
-      );
-      if (unknown !== undefined) {
-        throw new BadRequestError(
-          `skip: this model has no piece "${unknown}"`,
-          undefined,
-          ErrorCodes.BAD_REQUEST,
-        );
-      }
-      const isLeft = (part: MarketplacePartDTO) =>
-        !!part.isBlocked || skip.includes(part.key);
-      const left = parts.filter(isLeft);
-      const kept = parts.filter((part) => !isLeft(part));
-      // The name is of what the model is, not of what comes with it.
-      const isNamed = (part: MarketplacePartDTO) =>
-        MARKETPLACE_PART_KINDS[part.type] === model.kind;
-      if (name && left.some(isNamed)) throw nameRefused();
-      const added = kept
-        .filter(({ isNew }) => isNew)
-        .map((part) =>
-          name && isNamed(part) ? { ...part, label: name } : part,
-        );
-      // Only to ask: once approved, the use case refuses what it cannot do,
-      // and tells a request it already applied by its id.
-      if (!isApproved && added.length === 0) {
-        throw new BadRequestError(
-          "Nothing to create: the account already has every piece, or it was left out",
-          undefined,
-          ErrorCodes.MARKETPLACE_NOTHING_TO_APPLY,
-        );
-      }
-      const reused = kept.filter(({ isNew }) => !isNew);
-      const isArchived = (part: MarketplacePartDTO) =>
-        part.type === "fieldTemplate" && !!part.isArchived;
-      const templates = added.filter(({ type }) => type === "fieldTemplate");
-      if (!isApproved && fieldRoom && templates.length > fieldRoom.account) {
-        throw customTemplateLimit(MAX_CUSTOM_TEMPLATES_PER_ACCOUNT);
-      }
-      const [first] = added;
-      return {
-        kind: "apply_model",
-        title: t("marketplace.title"),
-        summary: `${t(`marketplace.kinds.${model.kind}`)} · ${model.name}`,
-        body: bodyOf(
-          fields(
-            ...created(t, added),
-            [
-              t("marketplace.reused"),
-              labels(reused.filter((part) => !isArchived(part))),
-            ],
-            // Applying does not bring it back.
-            [t("marketplace.archived"), labels(reused.filter(isArchived))],
-            [t("marketplace.left"), labels(left)],
-          ),
-          text(
-            added.length === 1 && first?.type === "email" && first.body
-              ? excerptOf(first.body)
-              : null,
-          ),
-        ),
-        // What this connection cannot create stays out whoever approves it:
-        // the person said yes to what they were shown.
-        frozenArgs: { key, name, skip: left.map((part) => part.key) },
-      };
-    },
-    execute: async ({ key, name, skip }, { accountId, modules, origin }) => {
-      const seat = connectionSeat(modules);
-      const { id, parts } = await container
-        .resolve(ApplyMarketplaceModelUseCase)
-        .execute({
+      execute: async ({ key, name, skip }, { accountId, modules, origin }) => {
+        const seat = connectionSeat(modules);
+        const { id, parts } = await deps.applyMarketplaceModel().execute({
           accountId,
           userId: null,
           seat,
@@ -206,15 +207,18 @@ export const MARKETPLACE_ACTIONS: AgentAction[] = [
           // Run again after it stopped midway, it applies nothing twice.
           requestId: origin.aiActionId ?? randomUUID(),
         });
-      return {
-        applicationId: id,
-        parts: parts.map(({ type, id, label, isNew }) => ({
-          type,
-          id,
-          label,
-          isNew,
-        })),
-      };
-    },
-  }),
-];
+        return {
+          applicationId: id,
+          parts: parts.map(({ type, id, label, isNew }) => ({
+            type,
+            id,
+            label,
+            isNew,
+          })),
+        };
+      },
+    }),
+  ];
+
+  return MARKETPLACE_ACTIONS;
+}

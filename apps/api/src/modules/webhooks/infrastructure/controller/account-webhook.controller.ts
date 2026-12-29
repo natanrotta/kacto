@@ -101,7 +101,7 @@ export class AccountWebhookController {
     const { deliveryId } = req.params as { deliveryId?: string };
     const data = await container
       .resolve(ResendAccountDeliveriesUseCase)
-      .execute(req.auth.accountId, idOf(req), deliveryId);
+      .execute(req.auth.accountId, idOf(req), req.auth.userId, deliveryId);
     return res.status(202).json({
       ok: true,
       data,

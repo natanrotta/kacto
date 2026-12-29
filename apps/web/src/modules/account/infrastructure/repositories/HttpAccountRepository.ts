@@ -1,3 +1,5 @@
+import type { CursorPage } from "@pingo/shared-types";
+import { pageHeaders } from "@/core/http/page";
 import type { AccountBrandingDTO, McpReferenceDTO } from "@pingo/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AccountRepository } from "@/modules/account/domain/repositories/AccountRepository";
@@ -44,8 +46,14 @@ export class HttpAccountRepository implements AccountRepository {
     });
   }
 
-  listApiTokens(signal?: AbortSignal): Promise<ApiToken[]> {
-    return httpClient.get<never, ApiToken[]>("/account/api-tokens", { signal });
+  listApiTokens(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<CursorPage<ApiToken> | ApiToken[]> {
+    return httpClient.get<never, CursorPage<ApiToken> | ApiToken[]>(
+      "/account/api-tokens",
+      { signal, headers: pageHeaders, params: cursor ? { cursor } : {} },
+    );
   }
 
   createApiToken(input: CreateApiTokenInput): Promise<CreatedApiToken> {
@@ -79,8 +87,14 @@ export class HttpAccountRepository implements AccountRepository {
     >("/oauth/consent", input);
   }
 
-  listOAuthGrants(signal?: AbortSignal): Promise<OAuthGrant[]> {
-    return httpClient.get<never, OAuthGrant[]>("/oauth/grants", { signal });
+  listOAuthGrants(
+    signal?: AbortSignal,
+    cursor?: string | null,
+  ): Promise<CursorPage<OAuthGrant> | OAuthGrant[]> {
+    return httpClient.get<never, CursorPage<OAuthGrant> | OAuthGrant[]>(
+      "/oauth/grants",
+      { signal, headers: pageHeaders, params: cursor ? { cursor } : {} },
+    );
   }
 
   revokeOAuthGrant(id: string): Promise<void> {

@@ -26,6 +26,8 @@ it("reports the final attempt without job payload or error text", async () => {
   expect(logger.warn).toHaveBeenCalledWith(
     expect.objectContaining({
       attempt: 4,
+      rssStartBytes: expect.any(Number),
+      rssEndBytes: expect.any(Number),
       activeAtStart: 2,
       capacity: 2,
       outcome: "failed",
@@ -57,7 +59,11 @@ it("reports a recovered infrastructure failure as rescheduled", async () => {
       ),
   );
   expect(logger.info).toHaveBeenCalledWith(
-    expect.objectContaining({ outcome: "rescheduled" }),
+    expect.objectContaining({
+      outcome: "rescheduled",
+      rssStartBytes: expect.any(Number),
+      rssEndBytes: expect.any(Number),
+    }),
     "job finished",
   );
 });

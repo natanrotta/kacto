@@ -2,11 +2,10 @@ import type { AssignedPayloadDTO, AssigneeDTO } from "@pingo/shared-types";
 import { type Actor, type AssigneeTarget, isSelfAssignment } from "./actor";
 
 export const assigneeTarget = (assignee: AssigneeDTO | null): AssigneeTarget =>
-  assignee?.type === "agent"
-    ? { type: "agent", agentId: assignee.id }
-    : assignee
-      ? { type: "user", userId: assignee.id }
-      : null;
+  assignedTo(
+    assignee?.type === "user" ? assignee.id : null,
+    assignee?.type === "agent" ? assignee.id : null,
+  );
 
 /** What the log keeps of who had something: the name of the moment. The
  *  user's illustration is read live, so it is not copied. */
@@ -28,3 +27,13 @@ export function assignedPayload(
     taken: isSelfAssignment(actor, assigneeTarget(to)),
   };
 }
+
+export const assignedTo = (
+  userId: string | null,
+  agentId: string | null,
+): AssigneeTarget =>
+  agentId
+    ? { type: "agent", agentId }
+    : userId
+      ? { type: "user", userId }
+      : null;

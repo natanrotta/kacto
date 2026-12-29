@@ -49,11 +49,21 @@ export interface UpdateAgentData {
   instructions?: string | null;
 }
 
+export type AgentWindow = {
+  take: number;
+  after?: { at: Date; id: string } | undefined;
+};
+export type AgentChoice = Pick<
+  Agent,
+  "id" | "name" | "key" | "active" | "color"
+> & { createdAt: Date };
+
 /** Every method is scoped by the account (R1) and, unless it says otherwise,
  *  sees only the agents that were not deleted. */
 export interface IAgentsRepository {
   /** Oldest first: the order they were created in. */
-  list(accountId: string): Promise<Agent[]>;
+  list(accountId: string, window: AgentWindow): Promise<Agent[]>;
+  choices(accountId: string, window: AgentWindow): Promise<AgentChoice[]>;
   count(accountId: string): Promise<number>;
   findById(accountId: string, id: string): Promise<Agent | null>;
   findByKey(accountId: string, key: string): Promise<Agent | null>;
@@ -88,6 +98,7 @@ export interface IAgentsRepository {
   listTakingWorkInternal(
     accountIds: string[],
     modules: readonly PlatformFeature[],
+    after?: string,
   ): Promise<Agent[]>;
   /** System-triggered. The agents with something the brake stopped, of which
    *  nobody was told since `before`: each goes to one caller. */

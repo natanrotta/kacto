@@ -43,6 +43,8 @@ const NO_ANSWERS: readonly AiActionDecision[] = ["refuse", "close", "retry"];
 export function AiActionModal(props: AiActionModalProps) {
   const {
     t,
+    history,
+    events,
     tCommon,
     detailQuery,
     admin,
@@ -249,7 +251,23 @@ export function AiActionModal(props: AiActionModalProps) {
               <AiActionBody blocks={detail.body.blocks} />
             ) : null}
             <Section label={t("action.timeline")}>
-              <AiActionTimeline action={detail} />
+              <AiActionTimeline
+                action={events ? { ...detail, events } : detail}
+              />
+              {detail.eventsNextCursor &&
+                (!history.data || history.hasNextPage) && (
+                  <Button
+                    data-cy="action-history-more"
+                    variant="ghost"
+                    size="sm"
+                    loading={history.isFetching}
+                    onClick={() => void history.fetchNextPage()}
+                  >
+                    {history.isError
+                      ? tCommon("actions.retry")
+                      : tCommon("searchSelect.loadMore")}
+                  </Button>
+                )}
             </Section>
           </>
         ) : detailQuery.isError ? (

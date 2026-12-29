@@ -1,3 +1,4 @@
+import { storeMail } from "@core/database/mail-outbox";
 import { injectable } from "tsyringe";
 import {
   IPasswordResetTokenRepository,
@@ -37,6 +38,7 @@ export class PrismaPasswordResetTokenRepository implements IPasswordResetTokenRe
           expires_at: data.expiresAt,
         },
       });
+      await storeMail(tx, "reset", created.id, created.expires_at, data.intent);
       return this.toEntity(created);
     });
   }

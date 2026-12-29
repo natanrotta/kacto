@@ -1,3 +1,5 @@
+import { contextReaders } from "./infrastructure/provider/mcp-runtime";
+import type { ContextReaders } from "./application/service/context.service";
 import { PrismaContextSource } from "./infrastructure/provider/prisma-context-source";
 import type { DependencyContainer } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -10,6 +12,10 @@ import { NoticeChannel } from "@modules/public-api/infrastructure/provider/notic
 
 /** DI wiring of the public API: what Ações da IA reaches through its ports. */
 export function registerPublicApiModule(container: DependencyContainer): void {
+  container.registerInstance<ContextReaders>(
+    DI_TOKENS.ContextReaders,
+    contextReaders,
+  );
   container.registerSingleton(DI_TOKENS.ContextSource, PrismaContextSource);
   container.registerSingleton<IAgentWorkGateway>(
     DI_TOKENS.AgentWorkGateway,

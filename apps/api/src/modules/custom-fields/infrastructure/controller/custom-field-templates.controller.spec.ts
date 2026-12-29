@@ -1,3 +1,4 @@
+import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
 import type { Request, Response } from "express";
 import { CustomFieldTemplatesController } from "./custom-field-templates.controller";
 
@@ -27,8 +28,35 @@ describe("CustomFieldTemplatesController", () => {
     mockExecute.mockResolvedValue({ id: "t1" });
   });
 
+  it.each([true, false])(
+    "lists with the negotiated response (page = %s)",
+    async (current) => {
+      const page = {
+        items: [{ id: "a" }],
+        meta: { mode: "cursor", limit: 20, nextCursor: null },
+      };
+      mockExecute.mockResolvedValueOnce(page);
+      await controller.list(
+        {
+          ...req,
+          headers: current ? { accept: PAGE_MEDIA_TYPE } : {},
+          query: { state: "archived" },
+        } as unknown as Request,
+        { status, type: vi.fn(), vary: vi.fn() } as unknown as Response,
+      );
+      expect(mockExecute).toHaveBeenCalledWith(
+        "acc-1",
+        expect.objectContaining({ state: "archived" }),
+      );
+      expect(status).toHaveBeenCalledWith(200);
+      expect(json).toHaveBeenCalledWith({
+        ok: true,
+        data: current ? page : page.items,
+      });
+    },
+  );
+
   it.each([
-    ["list", 200, ["acc-1"]],
     ["get", 200, ["acc-1", "t1"]],
     ["create", 201, [{ name: "Dados", accountId: "acc-1", id: "x" }]],
     ["update", 200, [{ name: "Dados", accountId: "acc-1", id: "t1" }]],

@@ -8,7 +8,7 @@ import type { IAccountEventRelayRepository } from "@modules/webhooks/domain/repo
 import type { IAccountWebhooksRepository } from "@modules/webhooks/domain/repository/account-webhooks-repository.interface";
 import type { IWebhookDeliveriesRepository } from "@modules/webhooks/domain/repository/webhook-deliveries-repository.interface";
 import { DeliveryAgentWorkLine } from "@modules/webhooks/infrastructure/provider/delivery-agent-work.line";
-import { HttpWebhookSender } from "@modules/webhooks/infrastructure/provider/http-webhook-sender";
+import { HttpWebhookSender } from "@integrations/webhooks/http-webhook-sender";
 import { JobEventDeliveryQueue } from "@modules/webhooks/infrastructure/provider/job-event-delivery-queue.provider";
 import { JobWebhookQueue } from "@modules/webhooks/infrastructure/provider/job-webhook-queue.provider";
 import { PrismaAccountEventRelayRepository } from "@modules/webhooks/infrastructure/repository/prisma-account-event-relay.repository";

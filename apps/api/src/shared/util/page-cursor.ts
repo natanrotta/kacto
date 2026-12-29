@@ -58,3 +58,20 @@ export function checkCursorScope(expected: string, actual: string | undefined) {
       ErrorCodes.BAD_REQUEST,
     );
 }
+
+/** One framing for label, timestamp and manual-position cursors. */
+export function scopedCursor(scope: string, allowLegacy = false) {
+  return {
+    encode: (value: string) => scope + "." + value,
+    decode: (value: string) => {
+      // Always check scoped cursors, including those echoed by older clients.
+      if (allowLegacy && !/^[a-f0-9]{20}\./.test(value)) return value;
+      const separator = value.indexOf(".");
+      checkCursorScope(
+        scope,
+        separator < 0 ? undefined : value.slice(0, separator),
+      );
+      return value.slice(separator + 1);
+    },
+  };
+}

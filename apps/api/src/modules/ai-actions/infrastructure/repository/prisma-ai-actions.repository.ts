@@ -1,3 +1,8 @@
+import { openTarget, assumeBatch } from "./handoff-writes";
+import type {
+  ActionEventWindow,
+  HandoffTarget,
+} from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";
 import { injectable } from "tsyringe";
 import {
   AI_ACTION_OPEN_STATUSES,
@@ -309,10 +314,22 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
   async findEvents(
     accountId: string,
     actionId: string,
+    { after, take }: ActionEventWindow = { take: 21 },
   ): Promise<AiActionEvent[]> {
     try {
       const rows = await prisma.ai_action_event.findMany({
-        where: { account_id: accountId, action_id: actionId },
+        where: {
+          account_id: accountId,
+          action_id: actionId,
+          ...(after && {
+            OR: [
+              { created_at: { gt: after.at } },
+              { created_at: after.at, id: { gt: after.id } },
+            ],
+          }),
+        },
+        take,
+        select: { id: true, type: true, detail: true, created_at: true },
         orderBy: [{ created_at: "asc" }, { id: "asc" }],
       });
       const names = await this.namesOf(
@@ -619,20 +636,39 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
 
   async findOpenHandoffs(
     accountId: string,
-    target: { chatId: string } | { dealId: string },
-  ): Promise<AiAction[]> {
+    target: HandoffTarget,
+    {
+      after,
+      agentId,
+      take,
+    }: { agentId?: string; after?: string; take: number },
+  ) {
     try {
-      const rows = await prisma.ai_action.findMany({
+      return await prisma.ai_action.findMany({
         where: {
-          account_id: accountId,
-          status: "HANDOFF_OPEN",
-          ...("chatId" in target
-            ? { chat_id: target.chatId }
-            : { deal_id: target.dealId }),
+          ...openTarget(accountId, target),
+          ...(after && { id: { gt: after } }),
+          ...(agentId && { agent_id: agentId }),
         },
-        include: WITH_AGENT,
+        select: { id: true, code: true },
+        orderBy: { id: "asc" },
+        take,
       });
-      return rows.map((row) => this.toEntity(row, new Map()));
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+  async assumeHandoffs(
+    accountId: string,
+    target: HandoffTarget,
+    ids: string[],
+    userId: string,
+    via: AiActionVia,
+  ) {
+    try {
+      return await prisma.$transaction((tx) =>
+        assumeBatch(tx, accountId, target, ids, userId, via),
+      );
     } catch (error) {
       throw mapPrismaError(error);
     }

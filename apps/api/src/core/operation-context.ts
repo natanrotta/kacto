@@ -25,3 +25,17 @@ export function correlationId() {
     ("requestId" in ctx ? ctx.requestId : (ctx.traceId ?? ctx.parentJobId))
   );
 }
+
+// Keep counters out of queue payloads and child log contexts.
+const measurements = new WeakMap<Source, { sqlCalls: number }>();
+export function measureRequest(source: { requestId: string }) {
+  const counters = { sqlCalls: 0 };
+  measurements.set(source, counters);
+  return counters;
+}
+export function recordSqlCall() {
+  const context = operationContext.getStore();
+  if (!context) return;
+  const counters = measurements.get(context);
+  if (counters) counters.sqlCalls++;
+}

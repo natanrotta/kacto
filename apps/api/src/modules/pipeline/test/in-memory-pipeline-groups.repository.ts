@@ -1,3 +1,9 @@
+import type {
+  NavigationRow,
+  NavigationWindow,
+} from "../domain/repository/pipeline-groups-repository.interface";
+import type { InMemoryPipelinesRepository } from "./in-memory-pipelines.repository";
+import { cursorScope } from "@shared/util/page-cursor";
 import { randomUUID } from "node:crypto";
 import {
   PipelineGroup,
@@ -34,9 +40,56 @@ export class InMemoryPipelineGroupsRepository implements IPipelineGroupsReposito
   }
 
   /** Pipelines of a deleted group move to the default one here. */
-  pipelines?: {
-    rows: Map<string, { accountId: string; groupId: string; position: number }>;
-  };
+  pipelines?: InMemoryPipelinesRepository;
+
+  async navigation(
+    accountId: string,
+    { take, after, search }: NavigationWindow,
+  ) {
+    const groups = await this.list(accountId);
+    const summaries = (await this.pipelines?.listSummaries(accountId)) ?? [];
+    const rows: NavigationRow[] = [];
+    for (const item of groups) {
+      const group = item.toJSON();
+      const own = summaries.filter((s) => s.pipeline.groupId === group.id);
+      if (!own.length) rows.push({ group, pipeline: null });
+      for (const { pipeline, dealCount, stageCount } of own)
+        rows.push({
+          group,
+          pipeline: { ...pipeline.toJSON(), dealCount, stageCount },
+        });
+    }
+    if (search) {
+      const term = search.toLowerCase();
+      for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i]!;
+        if (
+          !row.group.name.toLowerCase().includes(term) &&
+          !row.pipeline?.name.toLowerCase().includes(term)
+        )
+          rows.splice(i, 1);
+      }
+    }
+    const start = after
+      ? rows.findIndex(
+          (r) =>
+            r.group.id === after.groupId &&
+            (r.pipeline?.id ?? null) === after.pipelineId,
+        ) + 1
+      : 0;
+    return {
+      revision: cursorScope(
+        "navigation",
+        rows.map((r) => [
+          r.group.id,
+          r.group.position,
+          r.pipeline?.id,
+          r.pipeline?.position,
+        ]),
+      ),
+      rows: rows.slice(start, start + take),
+    };
+  }
 
   async ensureDefault(accountId: string): Promise<PipelineGroup> {
     const found = this.ofAccount(accountId).find((row) => row.isDefault);

@@ -1,3 +1,4 @@
+import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -34,11 +35,9 @@ export class DeviceController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListDevicesUseCase);
-    const devices = await useCase.execute(req.auth.accountId);
-    const result = req.auth.deviceIds
-      ? devices.filter((d) => req.auth.deviceIds?.includes(d.id))
-      : devices;
-    return res.status(200).json({ ok: true, data: result });
+    return cursorList(req, res, (query) =>
+      useCase.page(req.auth.accountId, query, req.auth.deviceIds),
+    );
   }
 
   async getById(req: Request, res: Response): Promise<Response> {

@@ -9,7 +9,7 @@ import {
   type MarketplaceEmail,
   type ModelContents,
 } from "@modules/marketplace/domain/value-object/marketplace-model";
-import { matchPart } from "@modules/marketplace/util/match-part";
+import { matchPart, matchingParts } from "@modules/marketplace/util/match-part";
 
 @injectable()
 export class EmailPartsService {
@@ -68,7 +68,13 @@ export class EmailPartsService {
     chosen?: string,
   ) {
     if (emails.length === 0) return [];
-    const existing = await this.templates.names(accountId);
+    const existing = await matchingParts(
+      (after) => this.templates.names(accountId, after),
+      emails,
+      previous,
+      "email",
+      chosen,
+    );
     return emails.map(({ name, subject, day, ...body }) => {
       const key = emailPart(name);
       const found = matchPart(existing, previous, "email", key, name, chosen);
