@@ -20,6 +20,7 @@ INFRA=/opt/kacto/app/infra
 CERTS=/etc/caddy/certs
 API_URL="${API_URL:?defina API_URL em infra/deploy.env}"
 WEB_URL="${WEB_URL:?defina WEB_URL em infra/deploy.env}"
+SITE_URL="${SITE_URL:-}"
 
 log() { printf '\033[36m→\033[0m %s\n' "$*"; }
 die() { printf '\033[31m✖ %s\033[0m\n' "$*" >&2; exit 1; }
@@ -32,7 +33,7 @@ if [ -f /opt/pingo/app/infra/.env.prod ] || docker container inspect pingo-db >/
   docker volume inspect pingo-data_pgdata >/dev/null 2>&1; then
   die "Instalação anterior encontrada. Conclua a migração descrita em DEPLOY.md antes de preparar o host."
 fi
-for url in "$API_URL" "$WEB_URL"; do
+for url in "$API_URL" "$WEB_URL" ${SITE_URL:+"$SITE_URL"}; do
   [[ "$url" =~ ^https://[a-z0-9.-]+$ ]] || die "endereço inválido: '$url' (esperado https://host, sem caminho)."
 done
 API_DOMAIN="${API_URL#https://}"
@@ -190,11 +191,11 @@ create_secrets() {
     set_env "$prod.next" JWT_SECRET "$(openssl rand -hex 48)"
     set_env "$prod.next" CONNECTOR_TOKEN "$token"
     set_env "$prod.next" MESSAGE_ENCRYPTION_KEY "$(openssl rand -base64 32)"
-    set_env "$prod.next" ALLOWED_ORIGIN "$WEB_URL"
+    set_env "$prod.next" ALLOWED_ORIGIN "$WEB_URL${SITE_URL:+,$SITE_URL}"
     set_env "$prod.next" FRONTEND_URL "$WEB_URL"
     set_env "$prod.next" COOKIE_DOMAIN "$COOKIE_DOMAIN"
     set_env "$prod.next" API_PUBLIC_URL "$API_URL"
-    set_env "$prod.next" MAIL_FROM "Kacto <no-reply@${COOKIE_DOMAIN#.}>"
+    set_env "$prod.next" MAIL_FROM "Kacto CRM <no-reply@${COOKIE_DOMAIN#.}>"
     mv "$prod.next" "$prod"
     echo ".env.prod criado"
     printf '\033[33m!\033[0m Guarde uma cópia do %s no cofre, longe dos backups do banco.\n' "$prod"

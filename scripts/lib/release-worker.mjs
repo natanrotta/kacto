@@ -7,7 +7,7 @@ import {
   useToken,
   wranglerEnv,
 } from "./cloudflare.mjs";
-import { info, ok, warn, SITE_URL, WEB_URL, has, prodVersion } from "./deploy-cli.mjs";
+import { info, ok, warn, API_URL, SITE_URL, WEB_URL, has, prodVersion } from "./deploy-cli.mjs";
 import { SITE_PROJECT, validateWeb, verifySite, checksum } from "./release-artifacts.mjs";
 import { confirmRefs, promoteMain, releases, remoteRefs } from "./release-candidate.mjs";
 import { sleep } from "./steps.mjs";
@@ -63,6 +63,34 @@ export async function checkPages(request = cloudflare, url = SITE_URL) {
 export async function checkCloudflare(includeSite = !!SITE_URL) {
   await checkWorker();
   if (includeSite) await checkPages();
+}
+
+// Test the browser preflight against the newly deployed API without creating a lead.
+async function checkSiteCors() {
+  const res = await fetch(API_URL + "/api/public/site-leads", {
+    method: "OPTIONS",
+    headers: {
+      Origin: SITE_URL,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type",
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  const allows = (header, value) =>
+    res.headers
+      .get(header)
+      ?.split(",")
+      .some((item) => item.trim().toLowerCase() === value);
+  if (
+    !res.ok ||
+    res.headers.get("access-control-allow-origin") !== SITE_URL ||
+    !allows("access-control-allow-methods", "post") ||
+    !allows("access-control-allow-headers", "content-type")
+  )
+    throw new Error(
+      "A API está no ar, mas recusou o CORS da lista de espera. Confira ALLOWED_ORIGIN e SITE_URL."
+    );
 }
 
 export async function connectWorker({
@@ -181,6 +209,7 @@ export function promotionSteps(
     },
   };
   return [
+    ...(m.assets.site ? [{ title: "Conferir o CORS da lista de espera", run: checkSiteCors }] : []),
     {
       title: "Publicar o Web no Worker kacto",
       run: async (ctx) => {

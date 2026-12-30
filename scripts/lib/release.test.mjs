@@ -517,7 +517,7 @@ test("unattended CLIs resume after restore, Worker or Pages failure and verify b
   stub(
     "wrangler",
     `case "$1" in
-      deploy) test "$FAIL" != worker ;;
+      deploy) touch "$HOME/worker"; test "$FAIL" != worker ;;
       pages)
         test "$*" = "pages deploy dist --project-name kacto-site --branch production --commit-hash $COMMIT"
         test -f wrangler.json
@@ -536,7 +536,19 @@ test("unattended CLIs resume after restore, Worker or Pages failure and verify b
     mock,
     `
     import {existsSync,writeFileSync} from 'node:fs';
-    globalThis.fetch = async url => {
+    globalThis.fetch = async (url, options) => {
+      if (url === 'https://api.invalid/api/public/site-leads') {
+        const headers = new Headers(options.headers);
+        if (options.method !== 'OPTIONS' || headers.get('origin') !== 'https://site.invalid' ||
+            headers.get('access-control-request-method') !== 'POST' ||
+            headers.get('access-control-request-headers') !== 'content-type')
+          throw Error('Unexpected waitlist request');
+        return new Response(null,{status:204,headers:{
+          'Access-Control-Allow-Origin':process.env.FAIL === 'cors' ? 'https://web.invalid' : 'https://site.invalid',
+          'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers':'Accept, Content-Type'
+        }});
+      }
       if (url.includes('/api/health')) return Response.json({version:existsSync(process.env.HOME+'/api')?'v1.1':'v1.0'});
       if (url.endsWith('/pages/projects/kacto-site'))
         return Response.json({success:true,result:{name:'kacto-site',production_branch:'production',domains:['site.invalid']}});
@@ -579,6 +591,10 @@ test("unattended CLIs resume after restore, Worker or Pages failure and verify b
   assert.match(run("make-tag"), /já está validada/);
   assert.match(run("deploy", "restore"), /restauração isolada/);
   assert.throws(() => readFileSync(join(home, "compose")), /ENOENT/);
+  assert.match(run("deploy", "cors"), /ALLOWED_ORIGIN/);
+  assert.throws(() => readFileSync(join(home, "worker")), /ENOENT/);
+  assert.throws(() => readFileSync(join(home, "pages")), /ENOENT/);
+  assert.equal(remoteRefs(target).main, main);
   assert.match(run("deploy", "worker"), /Confira o Worker/);
   assert.equal(remoteRefs(target).main, main);
   assert.match(run("deploy", "pages"), /Confira o Pages/);

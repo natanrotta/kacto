@@ -26,6 +26,7 @@ APP_HOST  := $(strip $(APP_HOST))
 # O banco fica no mesmo servidor, a menos que DATA_HOST diga outro.
 DATA_HOST := $(or $(strip $(DATA_HOST)),$(APP_HOST))
 WEB_URL   := $(patsubst %/,%,$(strip $(WEB_URL)))
+SITE_URL  := $(patsubst %/,%,$(strip $(SITE_URL)))
 
 # Aborta o alvo (antes de qualquer ssh) quando uma variável obrigatória está vazia.
 require = $(if $(strip $($(1))),,$(error $(1) não definido (ou inválido) — preencha $(DEPLOY_ENV) (modelo: infra/deploy.env.example) ou passe $(1)=…))
@@ -51,7 +52,7 @@ host-setup: ## Prepara o servidor (pode repetir): Docker, firewall, SSH, segredo
 	$(call require,WEB_URL)
 	@[ -z "$$(git status --porcelain -- infra)" ] || { echo "❌ há mudanças em infra/ sem commit: elas não iriam para o servidor"; exit 1; }
 	@git archive HEAD infra ':(exclude)infra/app/docker-compose.prod.yml' | ssh $(SSH_USER)@$(APP_HOST) 'mkdir -p /opt/kacto/app && tar -x -C /opt/kacto/app'
-	@{ printf 'API_URL=%s\nWEB_URL=%s\n' "$(API_URL)" "$(WEB_URL)"; git show HEAD:infra/setup-host.sh; } | ssh $(SSH_USER)@$(APP_HOST) 'bash -s'
+	@{ printf 'API_URL=%s\nWEB_URL=%s\nSITE_URL=%s\n' "$(API_URL)" "$(WEB_URL)" "$(SITE_URL)"; git show HEAD:infra/setup-host.sh; } | ssh $(SSH_USER)@$(APP_HOST) 'bash -s'
 
 .PHONY: apply-env
 apply-env: ## Mudou o .env.prod? Recria a API com a MESMA imagem (restart não relê o arquivo).
