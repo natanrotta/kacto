@@ -61,6 +61,7 @@ export const DI_TOKENS = {
   NoticeChannel: "NoticeChannel",
 
   // Contacts
+  ContactMergeRepository: "ContactMergeRepository",
   ContactsRepository: "ContactsRepository",
   TagsRepository: "TagsRepository",
   CustomFieldTemplatesRepository: "CustomFieldTemplatesRepository",

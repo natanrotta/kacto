@@ -476,5 +476,18 @@
       "description": "Tente de novo em instantes.",
       "retry": "Tentar de novo"
     }
+  },
+  "merge": {
+    "action": "Mesclar",
+    "title": "Mesclar contatos",
+    "primary": "Ficha principal",
+    "secondary": "Ficha incorporada",
+    "notice": "A união é definitiva. A ficha principal mantém o nome e os dados preenchidos. Os dados de contato diferentes ficam como alternativos. Negócios preservados · {{deals}}. Conversas preservadas · {{chats}}.",
+    "switch": "Trocar ficha principal",
+    "value": "Em {{name}}, substituir {{old}} por {{next}}",
+    "prompt": "Para confirmar, digite {{word}}.",
+    "keyword": "MESCLAR",
+    "conflict": "Confira as permissões, os envios pendentes e as conversas ativas no mesmo dispositivo. Reabra a prévia antes de confirmar.",
+    "success": "Contatos mesclados"
   }
 }

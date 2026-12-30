@@ -215,6 +215,8 @@
     "POST /api/contacts/imports/:id/cancel",
     "POST /api/contacts/imports/:id/start",
     "POST /api/contacts/list",
+    "POST /api/contacts/merge",
+    "POST /api/contacts/merge/preview",
     "POST /api/custom-fields/templates",
     "POST /api/custom-fields/templates/:id/apply",
     "POST /api/custom-fields/templates/:id/archive",

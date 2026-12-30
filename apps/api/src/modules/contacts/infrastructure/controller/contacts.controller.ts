@@ -1,3 +1,4 @@
+import { MergeContactsUseCase } from "../../application/use-case/contacts/merge-contacts.use-case";
 import { bulkKey } from "@shared/util/bulk";
 import { cursorResponse } from "@core/http/page-response";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
@@ -35,6 +36,16 @@ function projection({ auth }: Request) {
 }
 /** The account's contacts, in the dashboard. */
 export class ContactsController {
+  async mergePreview(req: Request, res: Response) {
+    const data = await container
+      .resolve(MergeContactsUseCase)
+      .preview(req.auth, req.body);
+    return res.json({ ok: true, data });
+  }
+  async merge(req: Request, res: Response) {
+    await container.resolve(MergeContactsUseCase).confirm(req.auth, req.body);
+    return res.status(204).send();
+  }
   async list(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(ListContactsUseCase).execute({
       ...contactInput(req.body, req.auth.active),

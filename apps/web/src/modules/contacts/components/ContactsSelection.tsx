@@ -1,3 +1,4 @@
+import { MergeContacts } from "./bulk-actions/MergeContacts";
 import { BulkActionsBar } from "@/modules/contacts/components/bulk-actions/BulkActionsBar";
 
 import type { ContactsView } from "../hooks/useContactsPageController";
@@ -37,7 +38,16 @@ export function ContactsSelection({
             setPendingDelete({ kind: "selected", count: selectedIds.size })
           }
           onClear={clearSelection}
-        />
+        >
+          {selectedIds.size === 2 && (
+            <MergeContacts
+              key={[...selectedIds].join()}
+              ids={[...selectedIds]}
+              busy={bulk.isPending}
+              onDone={clearSelection}
+            />
+          )}
+        </BulkActionsBar>
       ) : null}
     </>
   );

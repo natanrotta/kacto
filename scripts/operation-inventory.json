@@ -83,6 +83,8 @@
     "contacts POST /api/contacts/imports/:id/cancel",
     "contacts POST /api/contacts/imports/:id/start",
     "contacts POST /api/contacts/list",
+    "contacts POST /api/contacts/merge",
+    "contacts POST /api/contacts/merge/preview",
     "contacts POST /api/tags",
     "conversations DELETE /api/chats/:id",
     "conversations DELETE /api/chats/:id/notes/:noteId",

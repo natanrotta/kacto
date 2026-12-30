@@ -3,6 +3,7 @@
 // explicit `.js` specifiers: the package's own `node16` build requires them.
 export * from "./api.js";
 export * from "./trash.js";
+export * from "./merge.js";
 export * from "./pagination.js";
 export * from "./schedule.js";
 export * from "./error-codes.js";

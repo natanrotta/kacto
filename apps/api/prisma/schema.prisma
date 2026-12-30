@@ -1528,6 +1528,8 @@ model whatsapp_marketing_preference {
 /// `merged_chat_ids` are the chats of a device that had one of each and
 /// joined the other; `chat_ids` the ones that moved as they were.
 model contact_merge {
+  actor_user_id String?
+  revision String?
   id              String             @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id      String
   from_contact_id String

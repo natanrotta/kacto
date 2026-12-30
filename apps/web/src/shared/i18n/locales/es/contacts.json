@@ -476,5 +476,18 @@
       "description": "Inténtalo de nuevo en unos instantes.",
       "retry": "Intentar de nuevo"
     }
+  },
+  "merge": {
+    "action": "Combinar",
+    "title": "Combinar contactos",
+    "primary": "Ficha principal",
+    "secondary": "Ficha que se incorporará",
+    "notice": "La unión es definitiva. La ficha principal conserva el nombre y los valores existentes. Otros correos y teléfonos se guardan como alternativos. Negocios conservados · {{deals}}. Conversaciones conservadas · {{chats}}.",
+    "switch": "Cambiar ficha principal",
+    "value": "En {{name}}, reemplazar {{old}} por {{next}}",
+    "prompt": "Para confirmar, escribe {{word}}.",
+    "keyword": "COMBINAR",
+    "conflict": "Revisa los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo. Vuelve a abrir la vista previa antes de confirmar.",
+    "success": "Contactos combinados"
   }
 }

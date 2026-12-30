@@ -476,5 +476,18 @@
       "description": "Try again in a moment.",
       "retry": "Try again"
     }
+  },
+  "merge": {
+    "action": "Merge",
+    "title": "Merge contacts",
+    "primary": "Primary contact",
+    "secondary": "Contact to incorporate",
+    "notice": "Merging is permanent. The primary contact keeps its name and existing values. Other addresses and numbers are saved as alternatives. Deals kept · {{deals}}. Conversations kept · {{chats}}.",
+    "switch": "Switch primary contact",
+    "value": "For {{name}}, replace {{old}} with {{next}}",
+    "prompt": "Type {{word}} to confirm.",
+    "keyword": "MERGE",
+    "conflict": "Check access, pending sends and active chats on the same device. Reopen the preview before confirming.",
+    "success": "Contacts merged"
   }
 }
