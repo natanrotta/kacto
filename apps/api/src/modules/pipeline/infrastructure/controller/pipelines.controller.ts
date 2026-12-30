@@ -28,9 +28,13 @@ export class PipelinesController {
 
   async update(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(UpdatePipelineUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, id });
+    const data = await container.resolve(UpdatePipelineUseCase).execute({
+      ...req.body,
+      accountId: req.auth.accountId,
+      id,
+      canEditContactFields:
+        req.auth.active?.features.includes("CONTACTS") ?? false,
+    });
     return res.status(200).json({ ok: true, data });
   }
 

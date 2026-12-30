@@ -39,6 +39,26 @@ describe("CreatePipelineDTOSchema", () => {
 });
 
 describe("UpdatePipelineDTOSchema", () => {
+  it("accepts a minimal layout and distinct sources but rejects ambiguous keys", () => {
+    const parse = (cardFields: string[]) =>
+      UpdatePipelineDTOSchema.safeParse({ cardFields }).success;
+    expect(parse([])).toBe(true);
+    expect(
+      parse(["age", "email", "phone", "deal:" + GROUP, "contact:" + GROUP]),
+    ).toBe(true);
+    for (const keys of [
+      ["secret"],
+      ["contact:bad"],
+      ["email", "email"],
+      ["contactLine", "phone"],
+      Array.from(
+        { length: 13 },
+        (_, i) => "deal:" + GROUP.slice(0, -2) + String(i).padStart(2, "0"),
+      ),
+    ])
+      expect(parse(keys)).toBe(false);
+  });
+
   it("refuses nothing to change", () => {
     expect(UpdatePipelineDTOSchema.safeParse({}).success).toBe(false);
     expect(UpdatePipelineDTOSchema.parse({ groupId: GROUP })).toEqual({

@@ -23,6 +23,10 @@ describe("Pipeline", () => {
     expect(stages.map(({ position }) => position)).toEqual([0, 1, 2, 3]);
   });
 
+  it("keeps an explicit minimal layout", () => {
+    expect(makePipeline({ cardFields: [] }).toJSON().cardFields).toEqual([]);
+  });
+
   it("puts its group and order on the wire", () => {
     expect(makePipeline().toJSON()).toEqual({
       id: "pipeline-1",

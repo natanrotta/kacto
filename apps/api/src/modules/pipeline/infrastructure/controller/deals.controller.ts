@@ -58,6 +58,7 @@ export class DealsController {
     const data = await container.resolve(ListDealsUseCase).execute({
       ...req.body,
       ...legacyPosition(req),
+      canReadContacts: req.auth.active?.features.includes("CONTACTS") ?? false,
       accountId: req.auth.accountId,
       pipelineId: id,
     });

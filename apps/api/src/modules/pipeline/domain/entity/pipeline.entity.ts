@@ -7,6 +7,7 @@ export interface PipelineProps {
   groupId: string;
   name: string;
   position: number;
+  cardFields?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +54,7 @@ export class Pipeline {
       groupId: this.props.groupId,
       name: this.props.name,
       position: this.props.position,
+      ...(this.props.cardFields && { cardFields: this.props.cardFields }),
     };
   }
 }

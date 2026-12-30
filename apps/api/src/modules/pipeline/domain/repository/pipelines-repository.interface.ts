@@ -8,6 +8,11 @@ export interface CreatePipelineData {
   name: string;
 }
 
+export type UpdatePipelineData = Partial<CreatePipelineData> & {
+  cardFields?: string[];
+  canEditContactFields?: boolean;
+};
+
 /** The stages between Base and Concluído, in order. */
 export type MiddleStages = { name: string; color: TagColor }[];
 
@@ -43,7 +48,7 @@ export interface IPipelinesRepository {
   update(
     accountId: string,
     id: string,
-    changes: Partial<CreatePipelineData>,
+    changes: UpdatePipelineData,
   ): Promise<Pipeline | null>;
   /** With its stages and deals, each deal with its event; false when it is
    *  not the account's. */

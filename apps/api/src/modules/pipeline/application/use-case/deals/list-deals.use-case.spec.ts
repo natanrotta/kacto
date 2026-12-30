@@ -19,6 +19,28 @@ describe("ListDealsUseCase", () => {
     return { ...world, sut, ids };
   };
 
+  it("selects contact answers only with contact access", async () => {
+    const { sut, pipelineId, base, stages, deals } = await setup();
+    const presence = {
+      pipeline: true,
+      stage: true,
+      cardFields: ["age", "deal:f", "contact:f"],
+    };
+    vi.spyOn(stages, "stagePresence").mockResolvedValue(presence);
+    const read = vi.spyOn(deals, "listColumn");
+    const input = {
+      accountId: "a",
+      pipelineId,
+      stageId: base.id,
+      sort: "manual" as const,
+      limit: 2,
+    };
+    await sut.execute(input);
+    expect(read.mock.calls[0]?.[1].cardFields).toEqual(["deal:f"]);
+    await sut.execute({ ...input, canReadContacts: true });
+    expect(read.mock.calls[1]?.[1].cardFields).toEqual(["deal:f", "contact:f"]);
+  });
+
   it("pages a column with the cursor it hands out, newest on top", async () => {
     const { sut, pipelineId, base, ids } = await setup();
     const input = {

@@ -30,14 +30,15 @@ export const pipelineStageToEntity = (
 export class PrismaPipelineStagesRepository implements IPipelineStagesRepository {
   async stagePresence(accountId: string, pipelineId: string, stageId: string) {
     const [row] = await prisma.$queryRaw<
-      { pipeline: boolean; stage: boolean }[]
+      { pipeline: boolean; stage: boolean; cardFields: string[] }[]
     >`
- SELECT EXISTS (SELECT 1 FROM pipeline_stage WHERE account_id=${accountId} AND pipeline_id=${pipelineId}) AS pipeline,
+ SELECT true AS pipeline, card_fields AS "cardFields",
         EXISTS (SELECT 1 FROM pipeline_stage WHERE account_id=${accountId} AND pipeline_id=${pipelineId} AND id=${stageId}) AS stage
+ FROM pipeline WHERE id=${pipelineId} AND account_id=${accountId}
  `.catch((error: unknown) => {
       throw mapPrismaError(error);
     });
-    return row!;
+    return row ?? { pipeline: false, stage: false, cardFields: [] };
   }
   async listByPipeline(
     accountId: string,
