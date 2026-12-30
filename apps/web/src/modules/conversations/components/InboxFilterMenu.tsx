@@ -57,10 +57,12 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     days,
     period,
     setReply,
+    setService,
     setWindow,
     setAssignee,
     setPeriod,
     reply,
+    service,
     window,
     channel,
     deviceIds,
@@ -250,6 +252,23 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
                 >
                   {t("filters.sent")}
                 </StatusChoice>
+              </Flex>
+              <Text fontSize="sm" fontWeight="medium" mt="4" mb="2">
+                {t("filters.service")}
+              </Text>
+              <Flex gap="2">
+                {(["open", "closed"] as const).map((value) => (
+                  <StatusChoice
+                    key={value}
+                    tone={value === "open" ? "success" : "info"}
+                    selected={service === value}
+                    onClick={() =>
+                      setService(service === value ? undefined : value)
+                    }
+                  >
+                    {t("service." + value)}
+                  </StatusChoice>
+                ))}
               </Flex>
               <Text fontSize="sm" fontWeight="medium" mt="4" mb="2">
                 {t("filters.window")}

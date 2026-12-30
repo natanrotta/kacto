@@ -48,7 +48,7 @@ export type QueuedAction = SentMessageResponseDTO;
 /** What the inbox shows: the same for every page of it. */
 export interface InboxFilter extends Pick<
   InboxQueryDTO,
-  "assignee" | "reply" | "window" | "sectorId"
+  "assignee" | "reply" | "service" | "window" | "sectorId"
 > {
   tab: InboxTab;
   /** Every device when empty. */

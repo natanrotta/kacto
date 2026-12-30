@@ -1,4 +1,5 @@
 import { startTemplateImportJobs } from "@modules/whatsapp-official/infrastructure/job/template-import.job";
+import { startChatHistoryJobs } from "@modules/conversations/infrastructure/job/chat-history.job";
 import { startMailJobs } from "./mail-jobs";
 import { startInboxJobs } from "./event-inbox-jobs";
 import { startBulkJobs } from "@modules/bulk/infrastructure/worker/bulk-worker";
@@ -62,6 +63,7 @@ export function startBackgroundJobs(
     await startScheduledMessageJobs(queue, logger);
     await startDeviceProfileJobs(queue, logger);
     await startReplyJobs(queue);
+    await startChatHistoryJobs(queue);
     stopBulk = await startBulkJobs(queue, logger);
     await startContactImportJobs(queue, logger);
     await startCustomFieldRolloutJobs(queue, logger);

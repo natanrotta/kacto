@@ -1,3 +1,4 @@
+import { useServiceMutation } from "../application/mutations/useConversationsMutations";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -41,6 +42,7 @@ export function useChatDetailsPanelController({
   const { t, i18n } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
+  const service = useServiceMutation();
   const { showSuccess } = useNotify();
   const contact = contactOf(chat);
   const channel = tc(`deviceType.${chat.type}`);
@@ -87,6 +89,7 @@ export function useChatDetailsPanelController({
     }
   };
   return {
+    service,
     chat,
     device,
     onDeleteChat,

@@ -76,6 +76,7 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
     chat,
     device,
     onDeleteChat,
+    service,
     t,
     navigate,
     contact,
@@ -175,6 +176,16 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
           />
         ) : null}
       </Stack>
+      <Button
+        variant="outline"
+        size="sm"
+        loading={service.isPending}
+        onClick={() =>
+          service.mutate({ id: chat.id, closed: !chat.serviceClosed })
+        }
+      >
+        {t(chat.serviceClosed ? "service.reopen" : "service.close")}
+      </Button>
       {onDeleteChat ? (
         <Flex
           borderWidth="1px"

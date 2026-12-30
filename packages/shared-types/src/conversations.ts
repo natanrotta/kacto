@@ -140,6 +140,7 @@ export interface StoredReferral {
  * what is there and ignores what it does not know.
  */
 export type ChatHistoryEvent =
+  | { kind: "service"; from: "open" | "closed"; to: "open" | "closed" }
   | { kind: "assignee" | "sector"; from: string | null; to: string | null }
   | {
       kind: "status";
@@ -336,6 +337,7 @@ export interface LastMessageDTO extends Pick<
 /** The dashboard's `POST /chats/list` item, from every device or from one. The
  *  token surfaces return `ChatDTO`. */
 export interface ChatPreviewDTO extends ChatDTO {
+  serviceClosed?: boolean;
   sector?: SectorRefDTO | null;
   /** Only for dashboard members who can see both contacts and pipeline. */
   latestDeal?: { id: string; pipelineName: string; stageName: string } | null;
@@ -384,6 +386,7 @@ export interface InboxQueryDTO {
   tab?: InboxTab;
   sectorId?: string; // UUID, or "none" for chats without a sector
   assignee?: InboxAssigneeFilter;
+  service?: "open" | "closed";
   reply?: InboxReply;
   window?: InboxWindow;
   deviceIds?: string[];

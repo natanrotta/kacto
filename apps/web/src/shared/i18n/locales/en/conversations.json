@@ -5,7 +5,8 @@
     "stage": "Stage",
     "origin": "Source",
     "status": "Deal status",
-    "nobody": "Unassigned"
+    "nobody": "Unassigned",
+    "service": "Service"
   },
   "sector": {
     "limit": "Limit of {{count}} people reached",
@@ -79,7 +80,8 @@
     "allChannels": "All channels",
     "device": "Device",
     "clear": "Clear filters",
-    "period": "Period"
+    "period": "Period",
+    "service": "Service"
   },
   "period": {
     "anyDate": "Any date",
@@ -430,5 +432,11 @@
     "edit": "Edit note",
     "remove": "Delete note",
     "confirm": "Delete this note from the conversation for the whole team?"
+  },
+  "service": {
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close service",
+    "reopen": "Reopen service"
   }
 }

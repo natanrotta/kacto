@@ -62,6 +62,7 @@ export const PREVIEW = {
   sector: { select: { id: true, name: true, emoji: true, color: true } },
   last_message: true,
   waiting_since: true,
+  service_closed: true,
   has_post_messages: true,
 } as const satisfies Prisma.chatSelect;
 

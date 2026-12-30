@@ -25,7 +25,12 @@ import {
   searchMessages,
   readReceiptTargetInternal,
 } from "./message-queries";
-import { deleteChat, deleteForMe, markChatRead } from "./conversation-writes";
+import {
+  setService,
+  deleteChat,
+  deleteForMe,
+  markChatRead,
+} from "./conversation-writes";
 import {
   setAssignee,
   claimChatForAgent,
@@ -45,6 +50,7 @@ export class PrismaConversationsRepository implements IConversationsRepository {
   readonly listInbox = listInbox;
   readonly findChatPreviews = findChatPreviews;
   readonly countUnreadChats = countUnreadChats;
+  readonly setService = setService;
   readonly deleteChat = deleteChat;
   readonly findMessage = findMessage;
   readonly findMessages = findMessages;

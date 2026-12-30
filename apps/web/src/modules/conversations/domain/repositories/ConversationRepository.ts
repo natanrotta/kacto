@@ -39,6 +39,7 @@ export interface ConversationRepository {
   startChat(deviceId: string, phone: string): Promise<Chat>;
   /** "Apagar conversa", in Kacto CRM only: the chat leaves the inbox until a new
    *  message brings it back. */
+  setService(chatId: string, closed: boolean): Promise<void>;
   deleteChat(chatId: string): Promise<void>;
   /** Hands the chat over; answers who it is with now (`null`: nobody). */
   setAssignee(

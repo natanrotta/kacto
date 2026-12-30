@@ -37,6 +37,7 @@ export class ListInboxUseCase {
       assignee,
       sectorId,
       reply,
+      service,
       window,
     }: ListChatPreviewsDTO & {
       allowLegacyCursor?: boolean;
@@ -58,6 +59,7 @@ export class ListInboxUseCase {
         reply,
         window,
         ...(sectorId ? [sectorId] : []),
+        ...(service ? ["service", service] : []),
       ),
       allowLegacyCursor,
     );
@@ -77,6 +79,7 @@ export class ListInboxUseCase {
       assignee,
       sectorId,
       reply,
+      service,
       window,
       after:
         cursor === undefined

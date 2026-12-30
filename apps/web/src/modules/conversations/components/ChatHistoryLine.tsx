@@ -14,6 +14,7 @@ import { dayLabel } from "../utils/chatDates";
 const icons = {
   assignee: FiUser,
   sector: FiLayers,
+  service: FiFlag,
   stage: FiBriefcase,
   status: FiFlag,
 };
@@ -33,6 +34,12 @@ export function ChatHistoryLine({
   const Mark = icons[event.kind];
   const label = t(`historyLine.${event.kind}`);
   const describe = () => {
+    if (event.kind === "service")
+      return {
+        title: label,
+        from: t("service." + event.from),
+        to: t("service." + event.to),
+      };
     if (event.kind === "status")
       return {
         title: `${label} · ${event.pipeline}`,

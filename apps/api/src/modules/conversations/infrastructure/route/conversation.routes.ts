@@ -103,6 +103,16 @@ conversationRoutes.delete(
 );
 
 conversationRoutes.put(
+  "/chats/:id/service",
+  guard,
+  validateRequest({
+    params: UuidParamSchema,
+    body: z.object({ closed: z.boolean() }).strict(),
+  }),
+  asyncHandler(controller.setService.bind(controller)),
+);
+
+conversationRoutes.put(
   "/chats/:id/assignee",
   guard,
   validateRequest({ params: UuidParamSchema, body: SetChatAssigneeDTOSchema }),

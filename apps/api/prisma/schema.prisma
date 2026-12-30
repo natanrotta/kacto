@@ -648,6 +648,7 @@ model device_event {
 /// `chat_assignee_user_idx` (hand-written, partial): the live chats with a
 /// person, newest first.
 model chat {
+  service_closed Boolean @default(false)
   retired_jid String?
   deletion_id String? @db.Uuid
   routing_version Int @default(0)

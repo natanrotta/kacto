@@ -144,6 +144,7 @@ export async function listInbox(
     assignee,
     sectorId,
     reply,
+    service,
     window,
     after,
     limit,
@@ -206,6 +207,7 @@ export async function listInbox(
           ${chatIds ? Prisma.sql`AND c.id = ANY(${chatIds}::text[])` : Prisma.empty}
           ${TAB_FILTER[tab]}
           ${replyFilter}
+          ${service ? Prisma.sql`AND c.service_closed=${service === "closed"}` : Prisma.empty}
           ${windowFilter}
           ${isWith(assignee)}
           ${sectorId === "none" ? Prisma.sql`AND c.sector_id IS NULL` : sectorId ? Prisma.sql`AND c.sector_id = ${sectorId}` : Prisma.empty}
@@ -281,6 +283,7 @@ export async function findChatPreviews(
         person.avatarKey,
         {
           waitingSince: row.waiting_since,
+          serviceClosed: row.service_closed,
           hasPostMessages: row.has_post_messages,
         },
         person.avatarRef,

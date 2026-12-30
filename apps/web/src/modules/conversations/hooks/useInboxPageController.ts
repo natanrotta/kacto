@@ -123,6 +123,7 @@ export function useInboxPageController() {
     filter.assignee,
     filter.sectorId,
     filter.reply,
+    filter.service,
     filter.window,
     filter.channel,
     period,

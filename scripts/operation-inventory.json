@@ -111,6 +111,7 @@
     "conversations PUT /api/chats/:id/assignee",
     "conversations PUT /api/chats/:id/notes/:noteId",
     "conversations PUT /api/chats/:id/sector",
+    "conversations PUT /api/chats/:id/service",
     "conversations PUT /api/quick-texts/:id",
     "conversations PUT /api/sectors/:id",
     "core GET /api/health",

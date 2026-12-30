@@ -129,7 +129,8 @@
     "POST /api/official/devices/:id/messages",
     "PUT /api/chats/:id/assignee",
     "PUT /api/chats/:id/notes/:noteId",
-    "PUT /api/chats/:id/sector"
+    "PUT /api/chats/:id/sector",
+    "PUT /api/chats/:id/service"
   ],
   "member,channelsOff": [
     "DELETE /api/contacts/:id",

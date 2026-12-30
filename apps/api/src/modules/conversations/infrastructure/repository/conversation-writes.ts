@@ -8,6 +8,37 @@ import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { type ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import { type LockedChat, notOfNotifier } from "./conversation-records";
 
+/** Independent from channel windows, read markers, routing and send eligibility. */
+export async function setService(
+  accountId: string,
+  chatId: string,
+  userId: string,
+  closed: boolean,
+) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const [chat] = await tx.$queryRaw<
+        { service_closed: boolean; device_id: string }[]
+      >`
+   SELECT c.service_closed,c.device_id FROM chat c JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+   WHERE c.account_id=${accountId} AND c.id=${chatId} AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND NOT d.is_notifier FOR UPDATE OF c`;
+      if (!chat) return false;
+      if (chat.service_closed === closed) return true;
+      await tx.$executeRaw`UPDATE chat SET service_closed=${closed} WHERE account_id=${accountId} AND id=${chatId}`;
+      const event = {
+        kind: "service",
+        from: closed ? "open" : "closed",
+        to: closed ? "closed" : "open",
+      };
+      await tx.$executeRaw`INSERT INTO chat_history_pending(account_id,device_id,chat_id,actor_id,kind,change)
+   VALUES(${accountId},${chat.device_id},${chatId},${userId},'event',${JSON.stringify(event)}::jsonb)`;
+      return true;
+    });
+  } catch (e) {
+    throw mapPrismaError(e);
+  }
+}
+
 export async function deleteChat(
   accountId: string,
   chatId: string,
