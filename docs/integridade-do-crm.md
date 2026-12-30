@@ -1,25 +1,39 @@
 # Integridade do CRM e regras de produto
 
-**Proposta para decisão** sobre `develop` em `7d36ad77`. A [política aprovada](operating-policy.md) continua valendo. “Hoje” descreve o código analisado. As demais regras são recomendações para debate. O [diagnóstico técnico](processamento-do-crm.md) traz as evidências, os ensaios e os critérios de implantação.
+**Decisões de produto.** O atendimento é uma flag informativa do chat. Toda entidade excluída fica na lixeira por 30 dias. O [diagnóstico técnico](processamento-do-crm.md) descreve a base `develop` em `7d36ad77`. “Hoje” indica o comportamento observado nessa revisão. A [política vigente](operating-policy.md) precisa incorporar a regra de exclusão antes da ativação do expurgo.
 
-**Primeira decisão recomendada — separar arquivar, excluir e bloquear.** Hoje, ao excluir um contato, a equipe pode perder os negócios, as respostas personalizadas e as novas mensagens daquela identidade. O registro do contato ainda existe. Isso impede prometer uma restauração completa. Na direção oposta, uma mensagem de WhatsApp QR que já entrou na fila ainda pode sair após a exclusão.
+## Atendimento em aberto ou fechado
 
-## Quatro decisões para o debate
+**Encerrar** marca o atendimento como **Fechado**. **Reabrir** marca **Em aberto**. Só uma alteração explícita muda a flag. O chat, seu histórico e sua posição na caixa permanecem os mesmos ao mudar a flag.
 
-| Decisão | Recomendação | Custo ou consequência |
+- A flag não interfere em recebimento, envio, responsável, distribuição, prioridade, prazos do canal, agendamentos ou automações. Alterá-la não gera mensagens, webhooks ou novos atendimentos.
+- Arquivar, desarquivar, excluir e restaurar preservam a flag. Só excluir inicia o prazo da lixeira.
+
+**Exemplo de aceite.** Ana encerra o atendimento às 14h. Às 14h05, o cliente escreve e Ana responde no mesmo chat. O atendimento continua fechado. Marcá-lo como em aberto só atualiza a flag.
+
+## Decisões e consequências
+
+Hoje uma exclusão de contato pode apagar negócios, notas e respostas, embora o contato ainda exista. O conector QR também pode reservar uma saída pendente após a exclusão do chat. Corrigir esses dois fluxos é condição para oferecer recuperação confiável.
+
+| Decisão | Regra proposta | Custo ou consequência |
 | --- | --- | --- |
-| O cliente volta a escrever depois que a equipe limpou a caixa. Quem recebe? | Arquivar deve ser a ação habitual. Uma mensagem nova reabre o chat arquivado na fila autorizada. Excluir mantém o histórico restrito e permite um novo atendimento separado. Bloquear é uma decisão explícita. | Hoje há entradas descartadas após exclusão. Mudar essa expectativa exige tratar separadamente as exclusões antigas. |
-| Quem pode retirar dados de toda a conta? | O operador atua no registro permitido. Um administrador com o módulo confirma alterações globais destrutivas, exclusão em massa e restauração. | É uma restrição adicional para equipes que hoje gerenciam catálogos com acesso ao módulo. |
+| O cliente volta a escrever após o arquivamento ou a exclusão. Quem recebe? | Uma entrada válida traz o chat arquivado de volta à caixa. Após exclusão, usar o chat vigente ou criar outro pela distribuição atual, sem expor o histórico excluído. Validar a identidade na conta, canal e provedor. | Hoje há entradas descartadas após exclusão. Tratar separadamente as exclusões antigas. |
+| Quem pode excluir e restaurar? | Cada usuário pode restaurar o que excluiu se mantiver acesso ao registro e dependentes. Administradores autorizados podem recuperar exclusões da equipe, da API e de automações. Reservar exclusões em massa e alterações globais destrutivas ao administrador. | Revalidar escopo da conta, módulo e canal ao consultar, confirmar e executar, inclusive por item de lote. |
 | O que acontece quando um negócio muda enquanto espera no lote? | Pular o item divergente, informar o conflito e permitir nova seleção. | Evita sobrescrever uma negociação recente. A equipe pode precisar revisar parte do lote. |
 | Ao mudar o endereço de um webhook, quem recebe os eventos antigos? | Pausar as entregas até o administrador confirmar que o destinatário continua o mesmo ou encerrar as pendências anteriores. | Interrompe a entrega durante a troca, mas evita transferir dados antigos silenciosamente a outro destinatário. |
 
 ## O que fica visível
 
-- **Arquivar** retira o item da rotina e das novas seleções. Preserva os vínculos e permite consulta autorizada e desarquivamento. O arquivo de conversas tem a regra de reabertura acima.
+- **Arquivar** retira o item da rotina e das novas seleções. Preserva os vínculos e permite consulta autorizada e desarquivamento. No chat, o retorno à caixa preserva a flag de atendimento.
 - **Excluir** retira o item das listas, buscas, contagens operacionais, exportações comuns, sugestões e ações automáticas. A lixeira fica restrita à conta e à permissão de origem. Relatórios de atividade passada preservam os fatos e sinalizam registros excluídos. Previsões e totais em aberto usam apenas registros ativos.
-- **Restaurar** recupera a mesma identidade e as dependências elegíveis. Registra um novo evento, sem repetir automações, disparos, autorizações ou webhooks antigos. Uma colisão de telefone, e-mail, nome ou destino exige resolução explícita. Nunca reunir pessoas só por coincidência de nome ou telefone.
-- **Bloquear** impede o processamento futuro no escopo indicado. Manter supressão de marketing, bloqueio de canal e exclusão como estados independentes. Uma restauração não revoga o descadastro.
-- **Eliminar dados definitivamente** é um processo separado, auditado e interrompível. A política prevê contatos, negócios, histórico comercial e mensagens durante a vida da conta. Os 30 dias de recuperação da conta encerrada não definem a duração de uma lixeira de registros. Este documento não autoriza expurgo.
+- **Restaurar** recupera a mesma identidade e as dependências elegíveis da exclusão, preservando descadastros de marketing. Registra um novo evento, sem repetir automações, disparos, autorizações ou webhooks antigos. Uma colisão de telefone, e-mail, nome ou destino exige resolução explícita. Nunca reunir pessoas só por coincidência de nome ou telefone.
+- **Eliminar definitivamente** é automático ao vencer o prazo. A política atual prevê contatos, negócios, histórico comercial e mensagens durante a vida da conta. Formalizar a exceção para exclusões explícitas e separar dados com retenção própria antes de ativar a limpeza.
+
+### Lixeira da conta
+
+Em **Configurações da conta → Lixeira**, separar a lista por entidade. Abrir em **Contatos** ou na primeira categoria autorizada caso o usuário não tenha acesso a contatos. Mostrar autor, data de exclusão e vencimento. Permitir restauração individual e em lote, sem suporte.
+
+Contar 30 dias corridos por item a partir da exclusão confirmada. No vencimento, encerrar a recuperação e eliminar fisicamente o registro e seus dados exclusivos. Uma reserva de restauração confirmada antes do limite protege aquele item até a conclusão. Uma demora na limpeza não prorroga o prazo.
 
 Antes da confirmação, mostrar o alcance por tipo de dependência, pendências de envio e o que poderá ser recuperado. Se o operador não puder conhecer parte do alcance, exigir revisão autorizada sem revelar dados restritos. Recusar a confirmação se a versão ou o impacto tiver mudado.
 
@@ -43,14 +57,14 @@ Antes da confirmação, mostrar o alcance por tipo de dependência, pendências 
 | --- | --- | --- |
 | Contato | Marca contato e chats vinculados. A exclusão comum apaga negócios e respostas. A mesclagem tem regras próprias de transferência. | Excluir logicamente os dependentes da mesma operação, interromper agendamentos e retirar o contato dos envios futuros. Restaurar apenas os registros retirados por essa exclusão. Não desfazer uma mesclagem nem vincular automaticamente a uma conversa nova. |
 | Negócio | A exclusão física remove inclusive notas, tags associadas e valores próprios. O contato permanece. Há evento de remoção. | Preservar dados e o último estado fora do quadro. Restaurar na origem e etapa válidas, com responsável ainda elegível. Se faltarem, pedir destino e deixar sem responsável. Restaurar um ganho não registra nova venda. |
-| Chat | Sai da caixa, as mensagens ficam. Uma mensagem mais recente que o pedido pode manter o chat ativo mesmo com retorno de sucesso. A identidade excluída pode ter novas entradas descartadas. | Informar conflito se chegou mensagem concorrente. Conservar o histórico privado. Cancelar pendências ainda não reservadas junto com a exclusão. Para envios em curso, informar o risco de entrega e conferir o recibo. Se já houver outro chat ativo da mesma identidade no dispositivo, restaurar o antigo somente como histórico. |
-| Origem do pipeline | A exclusão física elimina etapas e negócios associados, com registro das remoções. O contato fica. | Suspender captação e impedir novas entradas. Bloquear exclusão com negócios ativos ou integrações dependentes até transferir, arquivar ou desativar com confirmação. Preservar etapas e negócios históricos. Restaurar com captação pausada. |
+| Chat | Sai da caixa, as mensagens ficam. Uma mensagem mais recente que o pedido pode manter o chat ativo mesmo com retorno de sucesso. A identidade excluída pode ter novas entradas descartadas. | Informar conflito se chegou mensagem concorrente. Preservar o histórico privado e a flag de atendimento. Cancelar pendências ainda não reservadas junto com a exclusão. Para envios em curso, informar o risco de entrega e conferir o recibo. Se já houver outro chat ativo da mesma identidade no dispositivo, restaurar o antigo somente como histórico. |
+| Origem do pipeline | A exclusão física elimina etapas e negócios associados, com registro das remoções. O contato fica. | Suspender captação e impedir novas entradas. Exigir transferência, arquivamento ou desativação confirmada dos negócios ativos e das integrações dependentes antes da exclusão. Preservar etapas e negócios históricos. Restaurar com captação pausada. |
 | Etapa | Base e Concluído são fixas. Os cartões de uma etapa retirada vão para Base e a etapa é apagada. | Exigir destino aberto na mesma origem, sugerindo Base. Impedir novas entradas durante a transferência. Só retirar a etapa após concluir a movimentação. Restaurar a etapa não move cartões de volta. |
 | Grupo de origens | O padrão é protegido. Ao apagar outro grupo, as origens passam ao padrão. | Manter essa transferência com confirmação, preservar o grupo inativo e sua ordem anterior. Restaurá-lo vazio evita desfazer reorganizações posteriores. |
 | Campanha de e-mail | Tem pausa e cancelamento. Cancelar marca destinatários em fila ou em envio como ignorados. Uma aceitação externa pode chegar depois. | Pausar conserva a possibilidade de retomar. Cancelar é terminal. Exigir cancelamento ou conclusão antes de excluir logicamente. Preservar métricas, lista confirmada, recibos e supressões. Reconciliar envios em curso. Restaurar só para consulta. Reenviar exige outra campanha. |
-| Agente de IA | A exclusão desativa, marca a linha e limpa instruções. Descartar trabalhos, cancelar solicitações e liberar responsáveis são passos separados. | Bloquear execução de imediato. Garantir a liberação das conversas para a fila e dos negócios para reatribuição mesmo após falha. Preservar autoria. Recuperar somente como inativo, sem credenciais, instruções apagadas, concessões ou pendências antigas. |
+| Agente de IA | A exclusão desativa, marca a linha e limpa instruções. Descartar trabalhos, cancelar solicitações e liberar responsáveis são passos separados. | Interromper a execução de imediato. Garantir a liberação das conversas para a fila e dos negócios para reatribuição mesmo após falha. Preservar autoria. Recuperar somente como inativo, sem credenciais, instruções apagadas, concessões ou pendências antigas. |
 | Membro humano | A participação na conta é distinta do agente de IA e da identidade da pessoa. | Aplicar a [continuidade aprovada](operating-policy.md). Remover só a participação afetada, pausar agendas pessoais e preservar integrações da conta ainda autorizadas. |
-| Dispositivo | A remoção física pode levar chats e mensagens por cascata. | Separar desconectar, desabilitar o canal e retirar o dispositivo. Preservar histórico sem depender de uma sessão ativa. Bloquear remoção destrutiva enquanto o histórico depender dessa chave. |
+| Dispositivo | A remoção física pode levar chats e mensagens por cascata. | Separar desconectar, desabilitar o canal e retirar o dispositivo. Ao excluir, encerrar a sessão e revogar as credenciais. Preservar apenas o identificador necessário aos vínculos históricos pelo prazo aplicável. Restaurar o dispositivo desconectado. |
 
 **Exemplo de recuperação.** Um contato tem dois negócios. Um já estava na lixeira quando o contato foi excluído. Recuperar o contato traz de volta apenas o segundo. Uma mensagem agendada para ontem continua cancelada. O sistema informa os itens que não puderam voltar e o motivo.
 
@@ -87,6 +101,6 @@ Hoje o painel aceita até 5.000 IDs por seleção de contatos ou negócios, elim
 | Editar catálogo, executar lote, excluir ou restaurar | Auditoria da operação e fatos individuais quando o registro muda | Evitar avisos técnicos e alterações globais em cada conversa | Não simular novas mensagens ou repetir fatos históricos |
 | Tentar entregar, falhar ou reenviar | Registro operacional ligado ao fato original | Nenhuma linha | Mesmo evento lógico em novo ciclo autorizado |
 
-Uma linha privada jamais chega ao cliente, altera não lidos, muda a última mensagem comercial, inicia atendimento ou dispara uma automação de mensagem recebida. Sem permissão de CRM, a pessoa não vê eventos de negócio no chat. O histórico preserva os nomes do momento quando disponíveis. Se o passado não tiver sido registrado, indicar que o valor é atual ou desconhecido.
+Uma linha privada jamais chega ao cliente, altera não lidos, muda a última mensagem comercial, altera a flag de atendimento ou dispara uma automação de mensagem recebida. Sem permissão de CRM, a pessoa não vê eventos de negócio no chat. O histórico preserva os nomes do momento quando disponíveis. Se o passado não tiver sido registrado, indicar que o valor é atual ou desconhecido.
 
-**Ordem sugerida de aprovação.** Primeiro, decidir o retorno de mensagens e quais exclusões serão recuperáveis. Em seguida, aprovar permissões e conflitos de lote. Por fim, fechar a regra de troca de destinatário e avaliar os limites com os [ensaios de processamento](processamento-do-crm.md).
+**Ordem sugerida de aprovação.** Primeiro, atualizar a política de retenção e verificar a recuperação por entidade. Em seguida, validar permissões e conflitos de lote. Por fim, fechar a regra de troca de destinatário e avaliar os limites com os [ensaios de processamento](processamento-do-crm.md).
