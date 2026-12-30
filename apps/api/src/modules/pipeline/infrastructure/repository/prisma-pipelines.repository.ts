@@ -48,7 +48,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
   async findById(accountId: string, id: string): Promise<Pipeline | null> {
     try {
       const row = await prisma.pipeline.findFirst({
-        where: { id, account_id: accountId },
+        where: { id, account_id: accountId, deleted_at: null },
       });
       return row ? this.toEntity(row) : null;
     } catch (error) {
@@ -64,7 +64,11 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
       const rows = await bulkClient().pipeline.findMany({
         take: CATALOG_BATCH,
         orderBy: { id: "asc" },
-        where: { ...(after && { id: { gt: after } }), account_id: accountId },
+        where: {
+          deleted_at: null,
+          ...(after && { id: { gt: after } }),
+          account_id: accountId,
+        },
         select: { id: true, name: true },
       });
       return rows;
@@ -76,7 +80,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
   async countOwned(accountId: string, ids: string[]) {
     try {
       return await prisma.pipeline.count({
-        where: { account_id: accountId, id: { in: ids } },
+        where: { deleted_at: null, account_id: accountId, id: { in: ids } },
       });
     } catch (error) {
       throw mapPrismaError(error);
@@ -89,7 +93,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
         { id: string; name: string; total: number }[]
       >`
         SELECT id, name, count(*) OVER ()::int AS total
-        FROM pipeline WHERE account_id = ${accountId}
+        FROM pipeline WHERE deleted_at IS NULL AND account_id = ${accountId}
         ORDER BY position, created_at, id LIMIT ${take}`;
       return {
         items: rows.map(({ id, name }) => ({ id, name })),
@@ -108,7 +112,11 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     try {
       return await inTransaction(async (tx) => {
         const last = await tx.pipeline.aggregate({
-          where: { account_id: accountId, group_id: data.groupId },
+          where: {
+            deleted_at: null,
+            account_id: accountId,
+            group_id: data.groupId,
+          },
           _max: { position: true },
         });
         const row = await tx.pipeline.create({
@@ -154,7 +162,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
           { group_id: string; card_fields: string[] }[]
         >`
           SELECT group_id, card_fields FROM pipeline
-          WHERE id = ${id} AND account_id = ${accountId}
+          WHERE id = ${id} AND account_id = ${accountId} AND deleted_at IS NULL
           FOR NO KEY UPDATE`;
         if (!current) return null;
         let fields = changes.cardFields;
@@ -190,7 +198,11 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
           changes.groupId !== undefined && changes.groupId !== current.group_id;
         const last = moves
           ? await tx.pipeline.aggregate({
-              where: { account_id: accountId, group_id: changes.groupId },
+              where: {
+                deleted_at: null,
+                account_id: accountId,
+                group_id: changes.groupId,
+              },
               _max: { position: true },
             })
           : null;
@@ -228,7 +240,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
         // Held: no deal enters while its deals are told and deleted.
         const [pipeline] = await tx.$queryRaw<{ name: string }[]>`
           SELECT name FROM pipeline
-          WHERE id = ${id} AND account_id = ${accountId}
+          WHERE id = ${id} AND account_id = ${accountId} AND deleted_at IS NULL
           FOR UPDATE`;
         if (!pipeline) return false;
         await appendDealsRemoved(
@@ -237,7 +249,10 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
           { pipelineId: id },
           inBatch(origin),
         );
-        await tx.pipeline.delete({ where: { id, account_id: accountId } });
+        await tx.pipeline.update({
+          where: { id, account_id: accountId },
+          data: { deleted_at: new Date() },
+        });
         return true;
       });
     } catch (error) {

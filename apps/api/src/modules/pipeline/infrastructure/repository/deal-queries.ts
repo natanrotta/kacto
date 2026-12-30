@@ -27,7 +27,7 @@ export async function findById(
 ): Promise<Deal | null> {
   try {
     const row = await dealClient().deal.findFirst({
-      where: { id, account_id: accountId },
+      where: { deleted_at: null, id, account_id: accountId },
       include,
     });
     return row ? toEntity(row) : null;
@@ -42,7 +42,7 @@ export async function findCard(
 ): Promise<DealCard | null> {
   try {
     const row = await dealClient().deal.findFirst({
-      where: { id, account_id: accountId },
+      where: { deleted_at: null, id, account_id: accountId },
       include: cardInclude,
     });
     return row ? toCard(row) : null;
@@ -60,6 +60,7 @@ export async function listByContact(
   try {
     const rows = await dealClient().deal.findMany({
       where: {
+        deleted_at: null,
         account_id: accountId,
         contact_id: contactId,
         ...(before && {
@@ -115,6 +116,7 @@ export async function listOpenByAgent(
     const rows = await bounded((tx) =>
       tx.deal.findMany({
         where: {
+          deleted_at: null,
           account_id: accountId,
           status: "OPEN",
           assignee_agent_id: agentId,
@@ -173,7 +175,7 @@ export async function listColumn(
       ids.length === 0
         ? []
         : await dealClient().deal.findMany({
-            where: { account_id: accountId, id: { in: ids } },
+            where: { deleted_at: null, account_id: accountId, id: { in: ids } },
             include: cardInclude,
           });
     const pageCards = inOrderOf(ids, cards).map((row) => toCard(row));

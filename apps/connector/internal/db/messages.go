@@ -84,6 +84,22 @@ func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error 
 		return nil
 	}
 	return refusedDrop(deviceID, m.WaID, ignoreGone(d.inInboundTx(ctx, deviceID, func(tx pgx.Tx) error {
+		// Serialize redeliveries before touching identities, even if the provider
+		// changes the address (phone/LID) between the two deliveries.
+		if !m.FromMe && !m.Chat.IsGroup && m.WaID != "" {
+			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+				"inbound:"+deviceID+":"+m.WaID); err != nil {
+				return err
+			}
+			var duplicate bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (
+				SELECT 1 FROM message m JOIN chat c ON c.id=m.chat_id
+				  AND c.device_id=m.device_id AND c.account_id=m.account_id
+				WHERE m.device_id=$1 AND m.wa_message_id=$2 AND m.type='INBOUND' AND NOT c.is_group
+			)`, deviceID, m.WaID).Scan(&duplicate); err != nil || duplicate {
+				return err
+			}
+		}
 		dropped, err := inboundDropped(ctx, tx, deviceID, m.Chat)
 		if err != nil {
 			return err

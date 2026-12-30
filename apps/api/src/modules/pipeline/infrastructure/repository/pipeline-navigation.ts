@@ -26,8 +26,8 @@ export async function readNavigation(
     WITH catalog AS NOT MATERIALIZED (
       SELECT g.id gid, g.name gname,g.color,g.emoji,NOT g.is_default secondary,
              g.position gpos,g.created_at gc,p.id pid,p.name pname,p.position ppos,p.created_at pc
-      FROM pipeline_group g LEFT JOIN pipeline p ON p.group_id=g.id AND p.account_id=g.account_id
-      WHERE g.account_id=${accountId}
+      FROM pipeline_group g LEFT JOIN pipeline p ON p.group_id=g.id AND p.account_id=g.account_id AND p.deleted_at IS NULL
+      WHERE g.deleted_at IS NULL AND g.account_id=${accountId}
       ${search ? Prisma.sql`AND (strpos(lower(g.name),lower(${search}))>0 OR strpos(lower(p.name),lower(${search}))>0)` : Prisma.empty}
     ), stamp AS (
       SELECT count(*)::text || ':' || COALESCE(bit_xor(hashtextextended(
@@ -42,8 +42,8 @@ export async function readNavigation(
       'group',json_build_object('id',v.gid,'name',v.gname,'color',v.color,'emoji',v.emoji,'position',v.gpos,'isDefault',NOT v.secondary),
       'pipeline',CASE WHEN v.pid IS NOT NULL THEN json_build_object(
         'id',v.pid,'name',v.pname,'groupId',v.gid,'position',v.ppos,
-        'dealCount',(SELECT count(*) FROM deal WHERE account_id=${accountId} AND pipeline_id=v.pid),
-        'stageCount',(SELECT count(*) FROM pipeline_stage WHERE account_id=${accountId} AND pipeline_id=v.pid)
+        'dealCount',(SELECT count(*) FROM deal WHERE deleted_at IS NULL AND account_id=${accountId} AND pipeline_id=v.pid),
+        'stageCount',(SELECT count(*) FROM pipeline_stage WHERE deleted_at IS NULL AND account_id=${accountId} AND pipeline_id=v.pid)
       ) END
     ) END AS entry
     FROM stamp LEFT JOIN visible v ON true

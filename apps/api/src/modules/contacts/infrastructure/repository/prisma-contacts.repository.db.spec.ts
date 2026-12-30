@@ -943,13 +943,41 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
           tagIds: [],
         }))!;
       const removed = await deal(ana.id);
-      await deal(bia.id);
+      const unaffected = await deal(bia.id);
+      const independent = await deal(ana.id);
+      expect(await deals.delete(otherId, independent.id)).toBe(false);
+      expect(await deals.delete(accountId, independent.id)).toBe(true);
+      expect(await deals.delete(accountId, independent.id)).toBe(false);
+      const prior = await prisma.deal.findFirstOrThrow({
+        where: { id: independent.id, account_id: accountId },
+        select: { deletion_id: true, deleted_at: true },
+      });
+      expect(prior.deletion_id).toBeTruthy();
 
       expect(
         await contacts.bulkDelete(accountId, [ana.id, "gone"], origin),
       ).toBe(1);
       expect(await contacts.softDelete(accountId, ana.id, origin)).toBe(false);
       expect(await contacts.softDelete(otherId, bia.id, origin)).toBe(false);
+      const deletion = await prisma.contact.findFirstOrThrow({
+        where: { id: ana.id, account_id: accountId },
+        select: { deletion_id: true, deleted_at: true },
+      });
+      expect(deletion.deletion_id).toBeTruthy();
+      expect(deletion.deletion_id).not.toBe(prior.deletion_id);
+      for (const [id, expected] of [
+        [removed.id, deletion],
+        [independent.id, prior],
+      ] as const) {
+        expect(await deals.findById(accountId, id)).toBeNull();
+        expect(
+          await prisma.deal.findFirst({
+            where: { id, account_id: accountId },
+            select: { deletion_id: true, deleted_at: true },
+          }),
+        ).toEqual(expected);
+      }
+      expect(await deals.findById(accountId, unaffected.id)).not.toBeNull();
 
       expect((await lines(2)).sort()).toEqual([
         ["contact.deleted", ana.id, {}],

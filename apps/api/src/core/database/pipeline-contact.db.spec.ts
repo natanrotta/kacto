@@ -3,7 +3,7 @@ import { inTransaction } from "@core/database/transaction";
 import { noTestDatabase } from "@test/database";
 
 /** The trigger `contact_deals`: what happens to the deals of a contact
- *  deleted for good, or merged into another one by `merge_contacts`. */
+ *  retired, or merged into another one by `merge_contacts`. */
 describe.skipIf(noTestDatabase)("contact_deals (Postgres)", () => {
   let accountId: string;
   let pipelineId: string;
@@ -70,19 +70,34 @@ describe.skipIf(noTestDatabase)("contact_deals (Postgres)", () => {
     await prisma.account.delete({ where: { id: accountId } });
   });
 
-  it("takes the deals of a contact deleted for good, and only its own", async () => {
+  it("retires only the deleted contact’s deals and keeps the same generation", async () => {
     const gone = await newContact();
     const kept = await newContact();
     await newDeal(gone);
     await newDeal(gone);
     await newDeal(kept);
 
-    await prisma.contact.update({
+    const tombstone = await prisma.contact.update({
       where: { id: gone },
       data: { deleted_at: new Date() },
     });
 
-    expect(await dealsOf(gone)).toBe(0);
+    expect(await dealsOf(gone)).toBe(2);
+    expect(tombstone.deletion_id).toBeTruthy();
+    expect(
+      await prisma.deal.count({
+        where: {
+          contact_id: gone,
+          deleted_at: tombstone.deleted_at,
+          deletion_id: tombstone.deletion_id,
+        },
+      }),
+    ).toBe(2);
+    expect(
+      await prisma.deal.count({
+        where: { contact_id: kept, deleted_at: null },
+      }),
+    ).toBe(1);
     expect(await dealsOf(kept)).toBe(1);
   });
 
@@ -138,9 +153,14 @@ describe.skipIf(noTestDatabase)("contact_deals (Postgres)", () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     release();
     await deletion;
-    await merge;
-
-    expect(await dealsOf(from)).toBe(0);
+    await expect(merge).rejects.toMatchObject({
+      code: "P2010",
+      meta: { driverAdapterError: { cause: { originalCode: "40001" } } },
+    });
+    expect(
+      await prisma.contact.findFirst({ where: { id: from, deleted_at: null } }),
+    ).not.toBeNull();
+    expect(await dealsOf(from)).toBe(1);
     expect(await dealsOf(into)).toBe(0);
   });
 

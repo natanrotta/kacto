@@ -921,7 +921,9 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     await settle(tab);
     expect(ofPipeline()).toBe(4);
     expect(
-      await prisma.deal.count({ where: { pipeline_id: pipeline.id } }),
+      await prisma.deal.count({
+        where: { pipeline_id: pipeline.id, deleted_at: null },
+      }),
     ).toBe(2);
     expect(tab.events.at(-1)).toEqual({
       type: "deal.updated",

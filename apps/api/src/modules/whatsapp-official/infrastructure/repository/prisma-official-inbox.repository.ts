@@ -5,6 +5,7 @@ import { toMessageError } from "@modules/conversations/domain/value-object/messa
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
+  existingInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   logRefusedDrop,
@@ -76,6 +77,8 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
     try {
       await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, deviceId, "WHATSAPP_OFFICIAL")))
+          return;
+        if (await existingInbound(tx, accountId, deviceId, message.waMessageId))
           return;
         // For a deleted chat or contact: nothing of it is kept.
         const isDropped = await isInboundDropped(

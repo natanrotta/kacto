@@ -1,3 +1,5 @@
+import { deleteDeviceFiles } from "@shared/util/stored-folders";
+vi.mock("@shared/util/stored-folders", () => ({ deleteDeviceFiles: vi.fn() }));
 import {
   MetaApiError,
   MetaUnreachableError,
@@ -9,7 +11,7 @@ import {
 } from "@modules/whatsapp-official/test/official.sut";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { AppConfig } from "@shared/provider/app-config.interface";
-import { mockStorageProvider } from "@test/mocks";
+
 import { InMemoryCacheProvider } from "@test/mocks/in-memory-cache.provider";
 import { DeleteOfficialDeviceUseCase } from "./delete-official-device.use-case";
 
@@ -17,20 +19,17 @@ function setup(config: Partial<AppConfig> = {}) {
   const context = makeOfficialContext(config);
   const { accounts, meta, official, logger } = context;
   const cache = new InMemoryCacheProvider();
-  const storage = mockStorageProvider();
-  storage.deletePrefix.mockResolvedValue(0);
+
   const sut = new DeleteOfficialDeviceUseCase(
     accounts,
     meta,
     official,
     logger,
     cache,
-    storage,
   );
   return {
     ...context,
     cache,
-    storage,
     execute: () => sut.execute("account-1", "user-1", "device-1"),
   };
 }
@@ -141,28 +140,22 @@ describe("DeleteOfficialDeviceUseCase", () => {
   });
 
   it("stays subscribed, with its files, when it could not be deleted", async () => {
-    const { execute, accounts, meta, storage } = setup();
+    const { execute, accounts, meta } = setup();
     accounts.delete.mockRejectedValue(new Error("no database"));
     await expect(execute()).rejects.toThrow("no database");
     expect(meta.calls).toEqual([]);
-    expect(storage.deletePrefix).not.toHaveBeenCalled();
+    expect(deleteDeviceFiles).not.toHaveBeenCalled();
   });
 
-  it("deletes its files from the storage, after its rows", async () => {
-    const { execute, accounts, storage } = setup();
+  it("keeps the media and profile during the restore window", async () => {
+    const { execute } = setup();
     await execute();
-    expect(storage.deletePrefix.mock.calls).toEqual([
-      ["media/account-1/device-1/"],
-      ["avatars/account-1/device-1/"],
-    ]);
-    expect(storage.deletePrefix.mock.invocationCallOrder[0]).toBeGreaterThan(
-      accounts.delete.mock.invocationCallOrder[0]!,
-    );
+    expect(deleteDeviceFiles).not.toHaveBeenCalled();
   });
 
-  it("is deleted even when its files cannot be", async () => {
-    const { execute, storage } = setup();
-    storage.deletePrefix.mockRejectedValue(new Error("R2 down"));
+  it("retires without contacting object storage", async () => {
+    const { execute } = setup();
     await expect(execute()).resolves.toBeUndefined();
+    expect(deleteDeviceFiles).not.toHaveBeenCalled();
   });
 });

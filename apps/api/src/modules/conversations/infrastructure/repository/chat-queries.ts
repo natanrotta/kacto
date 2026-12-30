@@ -126,7 +126,7 @@ export async function listChatsByContact(
         account_id: accountId,
         contact_id: contactId,
         deleted_at: null,
-        device: { is_notifier: false },
+        device: { is_notifier: false, deleted_at: null },
         ...(types && { type: { in: [...types] } }),
         ...(before &&
           (before.at === null

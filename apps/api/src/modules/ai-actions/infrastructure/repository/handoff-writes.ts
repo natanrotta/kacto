@@ -54,7 +54,7 @@ export async function assumeBatch(
   ];
   const deals = dealIds.length
     ? await tx.deal.findMany({
-        where: { account_id: accountId, id: { in: dealIds } },
+        where: { deleted_at: null, account_id: accountId, id: { in: dealIds } },
         take: dealIds.length,
         select: {
           id: true,

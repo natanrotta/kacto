@@ -421,11 +421,20 @@ describe.skipIf(noTestDatabase)("PrismaDevicesRepository (Postgres)", () => {
     ).rejects.toMatchObject({ code: "DEVICE_NAME_TAKEN" });
   });
 
-  it("deletes a device of either type with its details", async () => {
+  it("keeps devices in the trash while revoking every credential", async () => {
     for (const { accountId, deviceId } of [device, official]) {
       await sut.updateWebhooks(accountId, deviceId, { onReceive: URL });
       await sut.delete(accountId, deviceId);
       expect(await sut.findByIdInternal(deviceId)).toBeNull();
+      expect(await sut.findRef(accountId, deviceId)).toBeNull();
+      expect(
+        await prisma.device.findFirst({
+          where: { id: deviceId, account_id: accountId },
+        }),
+      ).toMatchObject({
+        deleted_at: expect.any(Date),
+        deletion_id: expect.any(String),
+      });
       expect(await hook("onReceive", deviceId)).toBeNull();
     }
     expect(

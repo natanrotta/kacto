@@ -124,12 +124,13 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
   const deal_id = id;
   return {
     exists: async () =>
-      (await tx.deal.count({ where: { id, account_id } })) > 0,
+      (await tx.deal.count({ where: { deleted_at: null, id, account_id } })) >
+      0,
     lock: async () =>
       (
         await tx.$queryRaw<unknown[]>`
           SELECT 1 FROM deal
-          WHERE id = ${id} AND account_id = ${account_id}
+          WHERE deleted_at IS NULL AND id = ${id} AND account_id = ${account_id}
           FOR NO KEY UPDATE`
       ).length > 0,
     links: (templateId?: string) =>

@@ -447,6 +447,8 @@ model device_avatar {
 /// composite foreign keys on `(id, type)`, with a CHECK in each of those tables,
 /// make the wrong one impossible.
 model device {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   manual_sync manual_history_sync?
   id         String      @id @default(uuid())
   account_id String
@@ -501,8 +503,7 @@ model device {
   events             device_event[]
   webhook_deliveries webhook_delivery[]
 
-  // Device names are unique per account, not globally (multi-tenancy).
-  @@unique([account_id, name])
+  /// device_account_id_name_key covers live devices only.
   @@unique([id, type])
   // For the foreign keys that also keep the account of the device.
   @@unique([id, type, account_id])
@@ -629,6 +630,7 @@ model device_event {
 /// `chat_assignee_user_idx` (hand-written, partial): the live chats with a
 /// person, newest first.
 model chat {
+  deletion_id String? @db.Uuid
   routing_version Int @default(0)
   id         String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
@@ -1336,6 +1338,7 @@ model phone {
 /// that only wrote on Instagram has neither e-mail nor phone, so the database
 /// does not ask for one; the dashboard and the import do.
 model contact {
+  deletion_id String? @db.Uuid
   id                String              @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id        String
   name              String
@@ -1586,6 +1589,7 @@ enum custom_field_type {
 /// have it do not show it. One with `deleted_at` is waiting for the job that
 /// erases its answers and links, and then its own row.
 model custom_field_template {
+  deletion_id String? @db.Uuid
   id                  String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id          String
   name                String    @db.VarChar(80)
@@ -1636,6 +1640,7 @@ model custom_field_template_version {
 /// `[{ id, label, isArchived }]`: an answer keeps the option's id, so renaming
 /// one rewrites nothing. Its type never changes: another type is another field.
 model custom_field {
+  deletion_id String? @db.Uuid
   id            String            @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   template_id   String
@@ -1663,7 +1668,7 @@ model custom_field {
 /// it to a later one. Unlinking sets `deleted_at` and keeps the answers:
 /// linking again brings them back. The trigger `contact_custom_fields`
 /// (hand-written) moves links and answers when the contact is merged, and
-/// erases them when it is deleted.
+/// preserves them until a deleted contact is purged.
 model contact_custom_template {
   account_id       String
   contact_id       String
@@ -2024,6 +2029,8 @@ enum deal_status {
 /// `pipeline_group_default_key` (one default group per account) and
 /// `pipeline_group_name_key` (one name per account, whatever its case).
 model pipeline_group {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
@@ -2048,6 +2055,8 @@ model pipeline_group {
 /// modeled by Prisma: `pipeline_name_key` (one name per account, whatever its
 /// case).
 model pipeline {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   card_fields String[] @default(["contactLine", "contactTags", "dealTags", "value", "assignee", "age"])
   id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id   String
@@ -2074,6 +2083,8 @@ model pipeline {
 /// and `pipeline_stage_exit_key` (one ENTRY and one EXIT per pipeline). `pipeline_stage_position_key` is
 /// DEFERRABLE so a reorder can swap positions inside one transaction.
 model pipeline_stage {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   id          String              @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id  String
   pipeline_id String
@@ -2100,10 +2111,12 @@ model pipeline_stage {
 /// `position` is a fractional key (`deal-position`) compared byte by byte:
 /// the column is `COLLATE "C"` (not modeled by Prisma). A stage with deals is
 /// never deleted (NO ACTION): they move first. The trigger `contact_deals`
-/// (hand-written) deletes the deals of a contact deleted for good and moves
+/// (hand-written) retires live deals with their contact and moves
 /// those of a merged one to the contact it merged into.
 /// `deal_assignee_user_idx` (hand-written, partial): the deals with a person.
 model deal {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   /// chat_deal_history snapshots status, stage and pipeline changes in live contact chats.
   routing_version Int @default(0)
   id                 String      @id @default(dbgenerated("(gen_random_uuid())::text"))

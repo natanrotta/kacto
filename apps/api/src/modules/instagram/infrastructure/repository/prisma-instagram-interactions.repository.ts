@@ -99,6 +99,7 @@ export class PrismaInstagramInteractionsRepository implements IInstagramInteract
                       account_id: deviceIds.accountId,
                       type: "INSTAGRAM",
                       is_notifier: false,
+                      deleted_at: null,
                     },
                   },
                 },

@@ -120,6 +120,12 @@ describe.skipIf(noTestDatabase)("deal notes (Postgres)", () => {
     await prisma.user.delete({ where: { id: userId } });
     const [note] = await notes.listByDeals(accountId, [dealId], 10);
     expect(note?.toJSON()).toMatchObject({ text: "de user", author: null });
+    expect(await deals.delete(accountId, dealId)).toBe(true);
+    expect(await notes.listByDeals(accountId, [dealId], 10)).toEqual([]);
+    expect(await notes.findByIds(accountId, dealId, [note!.id])).toEqual([]);
+    expect(await prisma.deal_note.count({ where: { deal_id: dealId } })).toBe(
+      1,
+    );
     await prisma.deal.delete({ where: { id: dealId } });
     expect(await prisma.deal_note.count({ where: { deal_id: dealId } })).toBe(
       0,

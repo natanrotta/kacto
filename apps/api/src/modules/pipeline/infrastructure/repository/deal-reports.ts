@@ -37,7 +37,7 @@ export async function report(
             SELECT ${id} AS pipeline_id, ${detail(Prisma.sql`stage_id`)} AS stage_id, count(*)::int AS deals,
                    COALESCE(sum(value_cents), 0)::bigint AS value_cents
             FROM deal
-            WHERE account_id = ${accountId} ${scope} AND status = 'OPEN'
+            WHERE deleted_at IS NULL AND account_id = ${accountId} ${scope} AND status = 'OPEN'
             GROUP BY 1, 2`,
         tx.$queryRaw<
           {
@@ -53,7 +53,7 @@ export async function report(
             SELECT ${id} AS pipeline_id, status, ${detail(Prisma.sql`lost_reason`)} AS lost_reason, count(*)::int AS deals,
                    COALESCE(sum(value_cents), 0)::bigint AS value_cents
             FROM deal
-            WHERE account_id = ${accountId} ${scope} AND status IN ('WON', 'LOST')
+            WHERE deleted_at IS NULL AND account_id = ${accountId} ${scope} AND status IN ('WON', 'LOST')
               AND closed_at >= ${from}::timestamp
               AND closed_at < ${to}::timestamp
             GROUP BY 1, 2, 3
@@ -72,7 +72,7 @@ export async function report(
         tx.$queryRaw<{ pipeline_id: string | null; deals: number }[]>`
             SELECT ${id} AS pipeline_id, count(*)::int AS deals
             FROM deal
-            WHERE account_id = ${accountId} ${scope}
+            WHERE deleted_at IS NULL AND account_id = ${accountId} ${scope}
               AND created_at >= ${from}::timestamp
               AND created_at < ${to}::timestamp
             GROUP BY 1`,

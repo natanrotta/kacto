@@ -5,8 +5,9 @@ import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/dom
 import { customTemplateNotFound } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
-/** The template leaves every record at once, for good; a job then erases what
- *  they answered. */
+import { TRASH_RETENTION_MS } from "@shared/util/trash-retention";
+
+/** Hide immediately. The worker rechecks expiry under the template lock. */
 @injectable()
 export class DeleteCustomFieldTemplateUseCase {
   constructor(
@@ -22,7 +23,11 @@ export class DeleteCustomFieldTemplateUseCase {
     if (!(await this.templates.delete(accountId, id)))
       throw customTemplateNotFound();
     try {
-      await this.erasures.run(accountId, id);
+      await this.erasures.run(
+        accountId,
+        id,
+        new Date(Date.now() + TRASH_RETENTION_MS),
+      );
     } catch (error) {
       // It is deleted all the same: the next start of the process asks again.
       this.logger.error(

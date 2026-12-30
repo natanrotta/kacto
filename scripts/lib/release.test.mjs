@@ -333,9 +333,12 @@ test("only selected images travel to VPS and public verification precedes promot
   }
 });
 
-test("first cutover requires maintenance, reversing the schema boundary is blocked", (t) => {
+for (const boundary of [
+  "20270131000000_remove_deal_description",
+  "20270222000001_crm_deletion_scope",
+]) test("maintenance and rollback protection for " + boundary, (t) => {
   const main = repo(t);
-  const folder = "apps/api/prisma/migrations/20270131000000_remove_deal_description";
+  const folder = "apps/api/prisma/migrations/" + boundary;
   mkdirSync(folder, { recursive: true });
   write(folder + "/migration.sql", "-- sample");
   git("add", ".");

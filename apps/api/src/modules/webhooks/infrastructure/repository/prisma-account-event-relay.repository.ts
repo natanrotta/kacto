@@ -127,7 +127,7 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
           NULL AS device_id,
           num_nonnulls(assignee_agent_id, assignee_user_id) = 0 AS is_free
         FROM deal
-        WHERE account_id = ${accountId} AND status = 'OPEN'
+        WHERE deleted_at IS NULL AND account_id = ${accountId} AND status = 'OPEN'
           AND contact_id = ANY(${contactIds}::text[])
         UNION ALL
         SELECT h.contact_id, h.assignee_agent_id, NULL, h.device_id,

@@ -27,7 +27,7 @@ async function reviewSnapshot(
   const snapshot: Reservation = {};
   if (c.dealId) {
     const deal = await tx.deal.findFirst({
-      where: { id: c.dealId, account_id: accountId },
+      where: { deleted_at: null, id: c.dealId, account_id: accountId },
       select: { routing_version: true },
     });
     snapshot.dealVersion = deal?.routing_version;
@@ -107,7 +107,7 @@ export async function reserve(
   if (chatId)
     await tx.$queryRaw`SELECT id FROM chat WHERE account_id=${accountId} AND id=${chatId} FOR UPDATE`;
   if (c.dealId)
-    await tx.$queryRaw`SELECT id FROM deal WHERE account_id=${accountId} AND id=${c.dealId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM deal WHERE deleted_at IS NULL AND account_id=${accountId} AND id=${c.dealId} FOR UPDATE`;
   const chat = chatId
     ? await tx.chat.findFirst({
         where: { account_id: accountId, id: chatId, deleted_at: null },
@@ -125,7 +125,7 @@ export async function reserve(
     : null;
   const deal = c.dealId
     ? await tx.deal.findFirst({
-        where: { account_id: accountId, id: c.dealId },
+        where: { deleted_at: null, account_id: accountId, id: c.dealId },
         select: {
           id: true,
           pipeline_id: true,
@@ -190,7 +190,7 @@ export async function reserve(
     fence.dealVersion = deal.routing_version;
     if (deal.assignee_agent_id !== agentId) {
       await tx.deal.update({
-        where: { id: deal.id, account_id: accountId },
+        where: { deleted_at: null, id: deal.id, account_id: accountId },
         data: { assignee_agent_id: agentId },
       });
       await appendAccountEvents(tx, {

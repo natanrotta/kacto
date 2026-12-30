@@ -711,6 +711,14 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
         for (const record of all)
           expect((await shown(record)).ids).toEqual([other.id]);
         const deleted = { accountId, id: template.id };
+        expect(await templates.erasuresInternal()).not.toContainEqual(deleted);
+        expect(await turn()).toEqual({ erased: 0, isPending: false });
+        // An old queue notification cannot consume a later generation.
+        await prisma.custom_field_template.update({
+          where: { id: template.id },
+          data: { deleted_at: null },
+        });
+        await prisma.$executeRaw`UPDATE custom_field_template SET deleted_at=date_trunc('milliseconds',timezone('utc',now()))-interval '30 days' WHERE id=${template.id}`;
         expect(await templates.erasuresInternal()).toContainEqual(deleted);
         // Four of the six answers and the three links; then the last two.
         expect(await turn()).toEqual({ erased: 7, isPending: true });
@@ -734,7 +742,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       const template = await newTemplate();
       const record = await newRecord(kind);
       await records.link(record, template.id, SYSTEM_ORIGIN);
-      await templates.delete(accountId, template.id);
+      await prisma.$executeRaw`UPDATE custom_field_template SET deleted_at=timezone('utc',now())-interval '31 days' WHERE id=${template.id}`;
       const turn = () => templates.erasureTurn(accountId, template.id, 9);
       await prisma.$transaction(async (tx) => {
         await customFieldTables(tx, record).setLink(template.id, {
@@ -819,7 +827,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       await prisma.contact_custom_value.count({ where: { contact_id: id } }),
     ];
 
-    it("erases its links and answers", async () => {
+    it("hides links and answers in trash and erases both at purge", async () => {
       const template = await newTemplate({}, [{ defaultValue: "x" }]);
       const contact = await newContact();
       await records.link(contact, template.id, SYSTEM_ORIGIN);
@@ -828,8 +836,12 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
         where: { id: contact.id },
         data: { deleted_at: new Date() },
       });
-      expect(await stored(contact)).toEqual([0, 0]);
+      expect(await stored(contact)).toEqual([1, 1]);
       expect(await records.find(contact)).toBeNull();
+      await prisma.contact.delete({
+        where: { id: contact.id, account_id: accountId },
+      });
+      expect(await stored(contact)).toEqual([0, 0]);
     });
 
     it("hands them to the contact it is merged into, whose answers win", async () => {

@@ -297,14 +297,32 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         contacts,
         deals,
       ] = await Promise.all([
-        prisma.contact_custom_template.count({ where: linked }),
-        prisma.deal_custom_template.count({ where: linked }),
-        prisma.contact_custom_template.count({ where: outdated }),
-        prisma.deal_custom_template.count({ where: outdated }),
-        prisma.contact_custom_template.count({ where: unlinked }),
-        prisma.deal_custom_template.count({ where: unlinked }),
-        prisma.contact_custom_value.groupBy(answered),
-        prisma.deal_custom_value.groupBy(answered),
+        prisma.contact_custom_template.count({
+          where: { ...linked, contact: { deleted_at: null } },
+        }),
+        prisma.deal_custom_template.count({
+          where: { ...linked, deal: { deleted_at: null } },
+        }),
+        prisma.contact_custom_template.count({
+          where: { ...outdated, contact: { deleted_at: null } },
+        }),
+        prisma.deal_custom_template.count({
+          where: { ...outdated, deal: { deleted_at: null } },
+        }),
+        prisma.contact_custom_template.count({
+          where: { ...unlinked, contact: { deleted_at: null } },
+        }),
+        prisma.deal_custom_template.count({
+          where: { ...unlinked, deal: { deleted_at: null } },
+        }),
+        prisma.contact_custom_value.groupBy({
+          ...answered,
+          where: { ...answered.where, contact: { deleted_at: null } },
+        }),
+        prisma.deal_custom_value.groupBy({
+          ...answered,
+          where: { ...answered.where, deal: { deleted_at: null } },
+        }),
       ]);
       const answers = new Map<string, number>();
       for (const { field_id, _count } of [...contacts, ...deals])
@@ -440,11 +458,20 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     limit: number,
   ): Promise<ErasureTurn> {
     try {
-      const where = { id, account_id: accountId, deleted_at: { not: null } };
-      if (!(await prisma.custom_field_template.findFirst({ where })))
-        return { erased: 0, isPending: false };
-      const erased = [
-        await prisma.$executeRaw`
+      return await inTransaction(async (tx) => {
+        const [expired] = await tx.$queryRaw<{ deletion_id: string }[]>`
+          SELECT deletion_id FROM custom_field_template
+          WHERE id=${id} AND account_id=${accountId} AND deletion_id IS NOT NULL
+            AND deleted_at <= timezone('utc',statement_timestamp()) - interval '720 hours'
+          FOR UPDATE`;
+        if (!expired) return { erased: 0, isPending: false };
+        const where = {
+          id,
+          account_id: accountId,
+          deletion_id: expired.deletion_id,
+        };
+        const erased = [
+          await tx.$executeRaw`
           WITH turn AS MATERIALIZED (
             SELECT answer.contact_id, answer.field_id
             FROM contact_custom_value answer
@@ -455,7 +482,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           DELETE FROM contact_custom_value answer USING turn
           WHERE answer.contact_id = turn.contact_id
             AND answer.field_id = turn.field_id`,
-        await prisma.$executeRaw`
+          await tx.$executeRaw`
           WITH turn AS MATERIALIZED (
             SELECT answer.deal_id, answer.field_id
             FROM deal_custom_value answer
@@ -466,7 +493,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           DELETE FROM deal_custom_value answer USING turn
           WHERE answer.deal_id = turn.deal_id
             AND answer.field_id = turn.field_id`,
-        await prisma.$executeRaw`
+          await tx.$executeRaw`
           WITH turn AS MATERIALIZED (
             SELECT contact_id FROM contact_custom_template
             WHERE template_id = ${id} AND account_id = ${accountId}
@@ -474,7 +501,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           )
           DELETE FROM contact_custom_template link USING turn
           WHERE link.contact_id = turn.contact_id AND link.template_id = ${id}`,
-        await prisma.$executeRaw`
+          await tx.$executeRaw`
           WITH turn AS MATERIALIZED (
             SELECT deal_id FROM deal_custom_template
             WHERE template_id = ${id} AND account_id = ${accountId}
@@ -482,23 +509,24 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           )
           DELETE FROM deal_custom_template link USING turn
           WHERE link.deal_id = turn.deal_id AND link.template_id = ${id}`,
-      ].reduce((sum, count) => sum + count, 0);
-      const { count } = await prisma.custom_field_template.deleteMany({
-        where: {
-          ...where,
-          contacts: { none: {} },
-          deals: { none: {} },
-          fields: {
-            none: {
-              OR: [
-                { contact_values: { some: {} } },
-                { deal_values: { some: {} } },
-              ],
+        ].reduce((sum, count) => sum + count, 0);
+        const { count } = await tx.custom_field_template.deleteMany({
+          where: {
+            ...where,
+            contacts: { none: {} },
+            deals: { none: {} },
+            fields: {
+              none: {
+                OR: [
+                  { contact_values: { some: {} } },
+                  { deal_values: { some: {} } },
+                ],
+              },
             },
           },
-        },
+        });
+        return { erased, isPending: count === 0 };
       });
-      return { erased, isPending: count === 0 };
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -508,16 +536,11 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     after?: string,
   ): Promise<{ accountId: string; id: string }[]> {
     try {
-      const rows = await prisma.custom_field_template.findMany({
-        where: {
-          deleted_at: { not: null },
-          ...(after && { id: { gt: after } }),
-        },
-        orderBy: { id: "asc" },
-        take: RECOVERY_BATCH,
-        select: { id: true, account_id: true },
-      });
-      return rows.map(({ id, account_id }) => ({ id, accountId: account_id }));
+      return await prisma.$queryRaw<{ accountId: string; id: string }[]>`
+        SELECT account_id AS "accountId", id FROM custom_field_template
+        WHERE deletion_id IS NOT NULL AND deleted_at <= timezone('utc',statement_timestamp()) - interval '720 hours'
+          ${after ? Prisma.sql`AND id>${after}` : Prisma.empty}
+        ORDER BY id LIMIT ${RECOVERY_BATCH}`;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -586,6 +609,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         WITH turn AS MATERIALIZED (
           SELECT contact_id FROM contact_custom_template
           WHERE template_id = ${id} AND account_id = ${accountId}
+            AND EXISTS (SELECT 1 FROM contact owner WHERE owner.id=contact_custom_template.contact_id AND owner.account_id=contact_custom_template.account_id AND owner.deleted_at IS NULL)
             AND version < ${target} AND deleted_at IS NULL
           LIMIT ${limit} FOR UPDATE SKIP LOCKED
         )
@@ -596,6 +620,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         WITH turn AS MATERIALIZED (
           SELECT deal_id FROM deal_custom_template
           WHERE template_id = ${id} AND account_id = ${accountId}
+            AND EXISTS (SELECT 1 FROM deal owner WHERE owner.id=deal_custom_template.deal_id AND owner.account_id=deal_custom_template.account_id AND owner.deleted_at IS NULL)
             AND version < ${target} AND deleted_at IS NULL
           LIMIT ${limit} FOR UPDATE SKIP LOCKED
         )
@@ -608,11 +633,13 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           AND rollout_version = ${target}
           AND NOT EXISTS (
             SELECT 1 FROM contact_custom_template
-            WHERE template_id = ${id} AND version < ${target}
+            WHERE account_id = ${accountId} AND EXISTS (SELECT 1 FROM contact owner WHERE owner.id=contact_custom_template.contact_id AND owner.account_id=contact_custom_template.account_id AND owner.deleted_at IS NULL)
+              AND template_id = ${id} AND version < ${target}
               AND deleted_at IS NULL)
           AND NOT EXISTS (
             SELECT 1 FROM deal_custom_template
-            WHERE template_id = ${id} AND version < ${target}
+            WHERE account_id = ${accountId} AND EXISTS (SELECT 1 FROM deal owner WHERE owner.id=deal_custom_template.deal_id AND owner.account_id=deal_custom_template.account_id AND owner.deleted_at IS NULL)
+              AND template_id = ${id} AND version < ${target}
               AND deleted_at IS NULL)`;
       return { moved: contacts + deals, isPending: ended === 0 };
     } catch (error) {

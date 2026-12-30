@@ -58,7 +58,7 @@ export function filterSql(
   const stopped = filter.enteredBefore
     ? Prisma.sql`AND d.stage_entered_at <= ${filter.enteredBefore}`
     : Prisma.empty;
-  return Prisma.sql`d.account_id = ${accountId} AND d.pipeline_id = ${pipelineId}
+  return Prisma.sql`d.deleted_at IS NULL AND d.account_id = ${accountId} AND d.pipeline_id = ${pipelineId}
       ${status} ${owner} ${contact} ${stopped} ${tags} ${search}
       ${fieldFilterSql("deal", filter.fields)}`;
 }

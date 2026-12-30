@@ -49,7 +49,7 @@ export class PrismaDealHistory implements IDealHistory {
         await tx.$queryRaw`SELECT id FROM agent WHERE account_id=${accountId} AND id=${dependencies.agentId} FOR SHARE`;
       }
       await tx.$queryRaw`SELECT d.id FROM deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id
-        WHERE d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d,c`;
+        WHERE d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d,c`;
     }
     const share = lock ? sql`FOR SHARE` : Q.empty;
     const labels = (
@@ -77,7 +77,7 @@ export class PrismaDealHistory implements IDealHistory {
         ${tags ? labels(true) : sql`NULL`},${contactTags ? labels(false) : sql`NULL`},
         ${fields ? answers(true) : sql`NULL`},${contactFields ? answers(false) : sql`NULL`})::text) AS facts
       FROM deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id
-      WHERE d.id=${id} AND d.account_id=${accountId} AND c.deleted_at IS NULL`);
+      WHERE d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} AND c.deleted_at IS NULL`);
     if (!row && !lock) throw dealNotFound();
     return row ? { ...row, dependencies } : null;
   }

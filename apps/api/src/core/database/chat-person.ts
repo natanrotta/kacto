@@ -93,6 +93,13 @@ function scopeOf({ official, instagram }: ChatPersonRow["device"]) {
 }
 
 export function personOf(row: ChatPersonRow): ChatPerson {
+  return personInScope(row, scopeOf(row.device));
+}
+
+export function personInScope(
+  row: Omit<ChatPersonRow, "device">,
+  scope: string | null,
+): ChatPerson {
   if (row.is_group) {
     return {
       contactId: null,
@@ -112,7 +119,7 @@ export function personOf(row: ChatPersonRow): ChatPerson {
     contactId: contact?.id ?? null,
     // A contact of a channel that gave nothing to call it by has no name.
     name: contact?.name || null,
-    ...chatIdentity(row.type, scopeOf(row.device), contact?.identities ?? []),
+    ...chatIdentity(row.type, scope, contact?.identities ?? []),
     avatarKey: contact?.avatar_key ?? null,
     avatarCheckedAt: contact?.avatar_checked_at ?? null,
     // The CHECK keeps it in the range.

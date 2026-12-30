@@ -629,9 +629,8 @@ export class PrismaContactsRepository implements IContactsRepository {
     return (await this.bulkDelete(accountId, [id], origin)) > 0;
   }
 
-  /** Final: the contacts, their chats on every device and their deals (the
-   *  trigger `contact_deals`) are deleted, and what the people send afterwards
-   *  is dropped (`inbound_dropped`). */
+  /** The contact, active chats and active deals share a deletion generation.
+   * A prior independent deletion keeps its original deadline. */
   async bulkDelete(
     accountId: string,
     ids: string[],
@@ -670,7 +669,9 @@ export class PrismaContactsRepository implements IContactsRepository {
             is_notifier: boolean;
           })[]
         >`
-          UPDATE chat SET deleted_at = now(), updated_at = now()
+          UPDATE chat SET deleted_at = now(), updated_at = now(),
+            deletion_id = (SELECT p.deletion_id FROM contact p
+              WHERE p.account_id = chat.account_id AND p.id = chat.contact_id)
           WHERE account_id = ${accountId}
             AND contact_id = ANY(${contactIds}::text[])
             AND deleted_at IS NULL

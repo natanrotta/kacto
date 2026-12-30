@@ -1,4 +1,4 @@
-import { personOf, type ChatPersonRow } from "./chat-person";
+import { personInScope, personOf, type ChatPersonRow } from "./chat-person";
 
 type Identity = NonNullable<ChatPersonRow["contact"]>["identities"][number];
 
@@ -147,5 +147,11 @@ describe("personOf", () => {
     expect(personOf(official("waba-3")).bsuid).toBeNull();
     // A device with no official account has no BSUID to read.
     expect(personOf(official(null)).bsuid).toBeNull();
+    const preview = official(null);
+    expect(personInScope(preview, "waba-1")).toEqual(
+      personOf(official("waba-1")),
+    );
+    expect(personInScope(preview, "waba-2").bsuid).toBe("BR.other");
+    expect(personInScope(preview, null).bsuid).toBeNull();
   });
 });

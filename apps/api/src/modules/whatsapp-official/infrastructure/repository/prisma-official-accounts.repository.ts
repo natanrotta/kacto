@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { retryDeadlock } from "@core/database/transaction";
 import { hasModules } from "@core/database/account-features";
 import { inject, injectable } from "tsyringe";
@@ -191,14 +192,16 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
         });
         if (!found) throw this.notFound();
         await this.lockWaba(tx, found.official_account.waba_id);
-        // First the chats, as in `official-chat.transaction.ts`: the cascade
-        // locks its rows in any order, and could deadlock with a send.
-        await tx.$executeRaw`
-          SELECT 1 FROM chat WHERE device_id = ${deviceId}
-          ORDER BY id FOR UPDATE`;
-        await tx.device.deleteMany({
-          where: { id: deviceId, account_id: accountId },
+        const retired = await tx.device.updateMany({
+          data: { deleted_at: new Date(), signing_secret: randomUUID() },
+          where: {
+            id: deviceId,
+            account_id: accountId,
+            deleted_at: null,
+            type: "WHATSAPP_OFFICIAL",
+          },
         });
+        if (!retired.count) throw this.notFound();
         const { count } = await tx.whatsapp_official_account.deleteMany({
           where: { id: found.official_account_id, devices: { none: {} } },
         });

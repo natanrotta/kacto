@@ -167,8 +167,8 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
           : "0";
         await remote(
           ctx,
-          "Banco incompatível com a candidata. Siga a transição da v1.12 em infra/RUNBOOK.md.",
-          schemaCheck(expected)
+          "Banco incompatível com a candidata. Confira as transições de esquema em infra/RUNBOOK.md.",
+          schemaCheck(expected, git("ls-tree", "-r", "--name-only", manifest.sha, "--", crmCutoverPath) ? "1" : "0")
         );
         return APP_HOST;
       },
@@ -360,11 +360,16 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
 
 const cutoverPath =
   "apps/api/prisma/migrations/20270131000000_remove_deal_description/migration.sql";
+const crmCutoverPath =
+  "apps/api/prisma/migrations/20270222000001_crm_deletion_scope/migration.sql";
 export function requiresCutover(previous, next) {
+  const crm = git("diff", "--name-status", previous, next, "--", crmCutoverPath);
+  if (crm.startsWith("D"))
+    throw new Error("Rollback incompatível com a retenção do CRM.");
   const change = git("diff", "--name-status", previous, next, "--", cutoverPath);
   if (change.startsWith("D"))
     throw new Error("Rollback incompatível com a remoção de deal.description.");
-  return change.startsWith("A");
+  return change.startsWith("A") || crm.startsWith("A");
 }
 
 export async function chooseConnector(start, end) {
@@ -393,8 +398,8 @@ export async function deployTag(
   }
   if (rollbackOnly && !rollback) throw new Error("A versão não é uma restauração da main.");
   if (confirmed && (!manifest.hotfix || rollback)) throw new Error("Hotfix divergente.");
-  if (requiresCutover(previous, sha))
-    warn("A promoção exige o corte da v1.12 em infra/RUNBOOK.md.");
+  const cutover = requiresCutover(previous, sha);
+  if (cutover) warn("A promoção exige a transição de esquema em infra/RUNBOOK.md.");
   if (manifest.testsSkipped) warn("Hotfix gerada SEM testes.");
   if (rollback) warn("ROLLBACK. As migrations permanecem aplicadas.");
   let withConnector;
@@ -412,7 +417,7 @@ export async function deployTag(
     withConnector = replaceConnector(image, sha);
   } else {
     await connectWorker({ check: () => checkCloudflare(!!manifest.assets.site) });
-    withConnector = connector ?? (await chooseConnector(previous, sha));
+    withConnector = cutover || (connector ?? (await chooseConnector(previous, sha)));
   }
   info(
     (running ?? "?") +
@@ -568,14 +573,16 @@ if (import.meta.main)
     })
     .finally(askClose);
 
-export function schemaCheck(expected) {
+export function schemaCheck(expected, crmExpected) {
   return String.raw`state=$(docker exec -i kacto-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
 SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS initialized \gset
 \if :initialized
-SELECT count(*) FROM "_prisma_migrations" WHERE migration_name = '20270131000000_remove_deal_description' AND finished_at IS NOT NULL AND rolled_back_at IS NULL;
+SELECT count(*) FILTER (WHERE migration_name='20270131000000_remove_deal_description') || '-' ||
+       count(*) FILTER (WHERE migration_name='20270222000001_crm_deletion_scope')
+  FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL;
 \else
 SELECT CASE WHEN to_regclass('public.deal') IS NULL THEN 'empty' ELSE 'unknown' END;
 \endif
 SQL
-); test "$state" = ${expected} || test "$state" = empty`;
+); test "$state" = ${expected}-${crmExpected} || test "$state" = empty`;
 }

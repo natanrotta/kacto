@@ -253,6 +253,18 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     expect(
       await pipelines.delete(accountId, pipelineId, userOrigin("u-1")),
     ).toBe(true);
+    expect(await pipelines.findById(accountId, pipelineId)).toBeNull();
+    expect(await stages.listByPipeline(accountId, pipelineId)).toEqual([]);
+    expect(await deals.findById(accountId, moved.id)).toBeNull();
+    const retired = await prisma.pipeline.findUniqueOrThrow({
+      where: { id: pipelineId },
+      select: { deletion_id: true, deals: { select: { deletion_id: true } } },
+    });
+    expect(retired.deletion_id).toBeTruthy();
+    expect(retired.deals.map((d) => d.deletion_id)).toEqual([
+      retired.deletion_id,
+      retired.deletion_id,
+    ]);
     const removed = await lines("deal.removed");
     expect(removed.map(({ deal_id }) => deal_id)).toEqual(
       [moved.id, stayed.id].sort(),

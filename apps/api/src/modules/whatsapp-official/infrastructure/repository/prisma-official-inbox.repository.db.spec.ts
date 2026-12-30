@@ -216,6 +216,8 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         sut.saveInbound(device, message),
       ]);
       await sut.saveInbound(device, { ...message, occurredAt: at("20:00") });
+      // Re-delivery under another sender must not even open a second chat.
+      await sut.saveInbound(device, { ...message, from: identity("BR.2") });
       const [chat, ...others] = await chats();
       expect(others).toEqual([]);
       expect(chat!.messages).toHaveLength(1);

@@ -3,6 +3,7 @@ import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
+  existingInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   personChat,
@@ -38,6 +39,7 @@ import {
   adoptUsernameChat,
   lockChat,
   lockPersonChat,
+  lacksUsername,
   openWindow,
   resolvePersonChat,
 } from "./instagram-chat.transaction";
@@ -64,6 +66,28 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
       return await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, target.deviceId, "INSTAGRAM")))
           return { outcome: "dropped" };
+        if (!message.isDeleted && !message.isEcho && message.parts.length) {
+          const stored = await existingInbound(
+            tx,
+            target.accountId,
+            target.deviceId,
+            message.mid,
+            message.parts[0]!.mid,
+          );
+          if (stored) {
+            const chatId = await lockPersonChat(
+              tx,
+              target.deviceId,
+              message.peer,
+            );
+            if (chatId !== stored.chat_id) return { outcome: "dropped" };
+            return {
+              outcome: "done",
+              chatId,
+              needsProfile: await lacksUsername(tx, chatId),
+            };
+          }
+        }
         // For a deleted chat or contact (an echo too): nothing of it is kept.
         const isDropped = await isInboundDropped(
           tx,

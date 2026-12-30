@@ -224,7 +224,18 @@ describe.skipIf(noTestDatabase)("groups and origins (Postgres)", () => {
       true,
     );
     expect(
-      await prisma.deal.count({ where: { pipeline_id: pipeline.id } }),
+      await prisma.deal.count({
+        where: {
+          pipeline_id: pipeline.id,
+          deleted_at: { not: null },
+          deletion_id: { not: null },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.deal.count({
+        where: { pipeline_id: pipeline.id, deleted_at: null },
+      }),
     ).toBe(0);
   });
 

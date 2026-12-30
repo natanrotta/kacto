@@ -57,7 +57,7 @@ export async function visibleDevices(accountId: string, types: DeviceType[]) {
   if (types.length === DEVICE_TYPES.length) return undefined;
   if (!types.length) return [];
   const rows = await prisma.device.findMany({
-    where: { account_id: accountId, type: { in: types } },
+    where: { account_id: accountId, deleted_at: null, type: { in: types } },
     select: { id: true },
   });
   return rows.map((d) => d.id);

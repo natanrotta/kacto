@@ -69,7 +69,7 @@ export class PrismaContextSource implements ContextSource {
      ${channels ? (channels.length ? sql`AND h.type::text IN (${Prisma.join([...channels])})` : sql`AND FALSE`) : Prisma.empty}`
       : dealId
         ? sql`deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id
-      WHERE d.id=${dealId} AND d.account_id=${accountId} AND c.deleted_at IS NULL`
+      WHERE d.id=${dealId} AND d.account_id=${accountId} AND d.deleted_at IS NULL AND c.deleted_at IS NULL`
         : sql`contact c WHERE c.id=${contactId} AND c.account_id=${accountId} AND c.deleted_at IS NULL`;
     const columns = [sql`'contactId',c.id`];
     const live: Prisma.Sql[] = [];

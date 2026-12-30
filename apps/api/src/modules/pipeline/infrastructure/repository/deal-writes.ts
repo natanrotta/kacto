@@ -175,7 +175,7 @@ export async function changeStatus(
     return await writeDeal(async (tx) => {
       if (!(await lockDealForMove(tx, accountId, id))) return null;
       const current = await tx.deal.findFirstOrThrow({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         include,
       });
       const deal = toEntity(current);
@@ -192,7 +192,10 @@ export async function changeStatus(
         now,
       );
       const row = await tx.deal.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: {
           stage_id: state.stageId,
           status: state.status,
@@ -221,7 +224,7 @@ export async function move(
     return await writeDeal(async (tx) => {
       if (!(await lockDealForMove(tx, accountId, id))) return null;
       const current = await tx.deal.findFirstOrThrow({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         include,
       });
       const deal = toEntity(current);
@@ -241,7 +244,10 @@ export async function move(
       }
       const { state } = deal.moveTo(target, position, now);
       const row = await tx.deal.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: {
           stage_id: state.stageId,
           status: state.status,
@@ -269,11 +275,14 @@ export async function update(
     return await writeDeal(async (tx) => {
       const [before] = await tx.$queryRaw<{ value_cents: bigint | null }[]>`
           SELECT value_cents FROM deal
-          WHERE id = ${id} AND account_id = ${accountId}
+          WHERE deleted_at IS NULL AND id = ${id} AND account_id = ${accountId}
           FOR UPDATE`;
       if (!before) return null;
       const row = await tx.deal.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: { value_cents: centsField(data.valueCents) },
         include,
       });
@@ -315,10 +324,13 @@ async function writeTags(
   try {
     return await writeDeal(async (tx) => {
       const locked = await tx.$queryRaw<unknown[]>`
-          SELECT 1 FROM deal WHERE id = ${id} AND account_id = ${accountId}
+          SELECT 1 FROM deal WHERE deleted_at IS NULL AND id = ${id} AND account_id = ${accountId}
           FOR UPDATE`;
       if (!locked.length) return null;
-      const where = { id_account_id: { id, account_id: accountId } };
+      const where = {
+        deleted_at: null,
+        id_account_id: { id, account_id: accountId },
+      };
       const before = (
         await tx.deal_tag.findMany({
           where: { deal_id: id, account_id: accountId },
@@ -360,8 +372,9 @@ export async function deleteDeal(
   id: string,
 ): Promise<boolean> {
   try {
-    const { count } = await dealClient().deal.deleteMany({
-      where: { id, account_id: accountId },
+    const { count } = await dealClient().deal.updateMany({
+      data: { deleted_at: new Date() },
+      where: { id, account_id: accountId, deleted_at: null },
     });
     return count > 0;
   } catch (error) {

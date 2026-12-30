@@ -176,7 +176,7 @@ export class PrismaSectorsRepository implements ISectorsRepository {
             account_id,
             id: chatId,
             deleted_at: null,
-            device: { is_notifier: false },
+            device: { is_notifier: false, deleted_at: null },
           },
           data: { sector_id: sectorId },
           select: { id: true },

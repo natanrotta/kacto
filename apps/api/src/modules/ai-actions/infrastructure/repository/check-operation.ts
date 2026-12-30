@@ -155,7 +155,11 @@ export async function authorizedContext(
   if (boundDeal && dealId && boundDeal !== dealId) deny();
   if (boundDeal || dealId) {
     const deal = await db.deal.findFirst({
-      where: { id: boundDeal ?? dealId!, account_id: accountId },
+      where: {
+        deleted_at: null,
+        id: boundDeal ?? dealId!,
+        account_id: accountId,
+      },
       select: {
         assignee_agent_id: true,
         routing_version: true,
@@ -169,6 +173,7 @@ export async function authorizedContext(
         deny();
       const related = await db.deal.findMany({
         where: {
+          deleted_at: null,
           account_id: accountId,
           contact_id: deal.contact_id,
           status: "OPEN",

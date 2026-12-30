@@ -36,7 +36,10 @@ export class PrismaChatNotesRepository implements IChatNotesRepository {
           const where = {
             id: input.id,
             ...scope,
-            chat: { deleted_at: null, device: { is_notifier: false } },
+            chat: {
+              deleted_at: null,
+              device: { is_notifier: false, deleted_at: null },
+            },
           };
           row =
             input.body === undefined
@@ -57,7 +60,7 @@ export class PrismaChatNotesRepository implements IChatNotesRepository {
                 id: chatId,
                 account_id: accountId,
                 deleted_at: null,
-                device: { is_notifier: false },
+                device: { is_notifier: false, deleted_at: null },
               },
               select: { device_id: true },
             }),

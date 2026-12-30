@@ -87,6 +87,13 @@
     "concurrency": 2
   },
   {
+    "name": "custom-field-erasure-recover",
+    "producers": [],
+    "worker": "modules/custom-fields/infrastructure/job/custom-field-erasure.job.ts",
+    "concurrency": 1,
+    "cron": "*/15 * * * *"
+  },
+  {
     "name": "custom-field-rollout",
     "producers": [
       "modules/custom-fields/infrastructure/provider/job-custom-field-rollout-queue.provider.ts"

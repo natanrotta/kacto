@@ -145,7 +145,7 @@ async function makeRoom(
 ): Promise<boolean> {
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM pipeline
-    WHERE id = ${pipelineId} AND account_id = ${accountId}
+    WHERE id = ${pipelineId} AND account_id = ${accountId} AND deleted_at IS NULL
     FOR NO KEY UPDATE`;
   if (rows.length === 0) return false;
   const count = await tx.pipeline_webhook.count({
@@ -168,7 +168,11 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
     try {
       const rows = await prisma.pipeline_webhook.findMany({
         take: PIPELINE_WEBHOOK_LIMITS.perPipeline,
-        where: { account_id: accountId, pipeline_id: pipelineId },
+        where: {
+          account_id: accountId,
+          pipeline_id: pipelineId,
+          pipeline: { deleted_at: null },
+        },
         orderBy: [{ created_at: "desc" }, { id: "desc" }],
         include: include(accountId),
       });
@@ -184,7 +188,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhook | null> {
     try {
       const row = await prisma.pipeline_webhook.findFirst({
-        where: { id, account_id: accountId },
+        where: { id, account_id: accountId, pipeline: { deleted_at: null } },
         include: include(accountId),
       });
       return row ? toEntity(row) : null;
@@ -227,23 +231,20 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
     try {
       return await prisma.$transaction(async (tx) => {
         const current = await tx.pipeline_webhook.findFirst({
-          where: { id, account_id: accountId },
+          where: { id, account_id: accountId, pipeline: { deleted_at: null } },
           select: { pipeline_id: true },
         });
         if (!current) return null;
-        if (
-          current.pipeline_id !== data.pipelineId &&
-          !(await makeRoom(tx, accountId, data.pipelineId, max, id))
-        ) {
+        if (!(await makeRoom(tx, accountId, data.pipelineId, max, id))) {
           return null;
         }
         const { count } = await tx.pipeline_webhook.updateMany({
-          where: { id, account_id: accountId },
+          where: { id, account_id: accountId, pipeline: { deleted_at: null } },
           data: toColumns(data),
         });
         if (count === 0) return null;
         const row = await tx.pipeline_webhook.findFirst({
-          where: { id, account_id: accountId },
+          where: { id, account_id: accountId, pipeline: { deleted_at: null } },
           include: include(accountId),
         });
         return row ? toEntity(row) : null;
@@ -260,7 +261,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhook | null> {
     try {
       const { count } = await prisma.pipeline_webhook.updateMany({
-        where: { id, account_id: accountId },
+        where: { id, account_id: accountId, pipeline: { deleted_at: null } },
         data: { is_active: isActive },
       });
       if (count === 0) return null;
@@ -277,7 +278,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhook | null> {
     try {
       const { count } = await prisma.pipeline_webhook.updateMany({
-        where: { id, account_id: accountId },
+        where: { id, account_id: accountId, pipeline: { deleted_at: null } },
         data: {
           assignee_user_id: assignee?.type === "user" ? assignee.userId : null,
           assignee_agent_id:
@@ -292,7 +293,11 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
 
   async delete(accountId: string, id: string): Promise<PipelineWebhook | null> {
     try {
-      const where = { id, account_id: accountId };
+      const where = {
+        id,
+        account_id: accountId,
+        pipeline: { deleted_at: null },
+      };
       const row = await prisma.pipeline_webhook.findFirst({
         where,
         include: include(accountId),
@@ -310,7 +315,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhookConfig | null> {
     try {
       const row = await prisma.pipeline_webhook.findUnique({
-        where: { public_id: publicId },
+        where: { public_id: publicId, pipeline: { deleted_at: null } },
       });
       return row ? configOf(row) : null;
     } catch (error) {
@@ -327,11 +332,11 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
       const count = await prisma.$executeRaw`
         UPDATE pipeline_webhook
         SET received_count = received_count + 1, last_received_at = ${at}
-        WHERE public_id = ${publicId} AND is_active AND
+        WHERE public_id = ${publicId} AND is_active AND EXISTS (SELECT 1 FROM pipeline p WHERE p.id=pipeline_webhook.pipeline_id AND p.account_id=pipeline_webhook.account_id AND p.deleted_at IS NULL) AND
  (SELECT count(*) FROM account_feature f WHERE f.account_id=pipeline_webhook.account_id AND f.key IN ('PIPELINE','PIPELINE_WEBHOOKS','CONTACTS'))=3`;
       if (count > 0) return "recorded";
       const row = await prisma.pipeline_webhook.findUnique({
-        where: { public_id: publicId },
+        where: { public_id: publicId, pipeline: { deleted_at: null } },
         select: { is_active: true },
       });
       return row ? "paused" : "gone";

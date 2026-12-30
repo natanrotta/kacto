@@ -9,6 +9,15 @@ done by the operator). Full detail: `.claude/skills/devops/reference.md` · back
 
 ---
 
+## CRM retention schema transition
+
+The release containing `20270222000001_crm_deletion_scope` changes how data is hidden. Older readers expose retired deals and older workers can destroy retained records. The deployment check refuses a version on the wrong side of this boundary. Schedule a maintenance window. Disable automatic promotion across this boundary.
+
+1. Rehearse with an encrypted copy in isolation. Confirm object lifecycles, available space and the recovery log kept outside the copy. Record account counts, pending receipts and outbox positions. Keep this release off production until the coordinated restore and purge exercises pass.
+2. Stop admissions, leave provider retries enabled, drain in-flight calls and stop **all** API, MCP, job and connector replicas. Check all hosts and DB sessions. Prevent older images from restarting. Never acknowledge an inbound delivery that has not been persisted.
+3. Apply the complete migration set from the approved API image with `prisma migrate deploy` in isolation. Check migration history, active/retired counts by account, the live name indexes and the delivery backlog. If any check fails, keep services stopped and repair forward.
+4. Deploy compatible API and connector images together. Verify a scoped read, a private inbound replay, a paused webhook and a deleted contact before reopening traffic. Reconcile uncertain external calls before retries. Roll back only within the compatible schema family. Any recovery from a snapshot must reapply subsequent restrictions and reconcile receipts before enabling traffic.
+
 ## 0) Targets — `infra/deploy.env` (your machine)
 
 ```sh
@@ -112,7 +121,7 @@ What changes for whoever runs or uses Kacto:
 ## B) Database backup — dump → object storage, with retention
 
 Logical dump on a schedule → client-side encrypted (`age`) → offsite object storage → keep the most recent
-dumps (`daily/`) → dead-man switch. GFS weekly/monthly as the long-term net. Step-by-step and restore commands
+dumps (`daily/`) → dead-man switch. Keep weekly copies for 28 days and monthly copies for 30 days from capture. Step-by-step and restore commands
 in `infra/backup/README.md`.
 
 1. **`age` key** (the PRIVATE one stays OFFSITE, never on the host):
