@@ -136,7 +136,8 @@ export type AccountEventMessage<
     /** Who did it; `null` is Kacto or the contact. */
     actor: WebhookAssigneeDTO;
     source: AccountEventSource;
-    /** Only in an event that names a chat: who it is with. */
+    /** Only in an event of a chat (one whose `data` says the `channel`): who it
+     *  is with. */
     person?: WebhookPersonDTO;
     data: AccountEventSubjectDTO & AccountEventMessagePayload<T>;
     /** Only in a test. */
@@ -366,7 +367,10 @@ export function sampleAccountEvent(
         : USER,
     source: byNobody ? "system" : byAgent ? "mcp" : "dashboard",
     // The chat of `chat.updated` is a group.
-    ...(chatId && { person: type === "chat.updated" ? null : PERSON }),
+    ...(chatId &&
+      "channel" in SAMPLES[type] && {
+        person: type === "chat.updated" ? null : PERSON,
+      }),
     data: {
       // A group has no contact.
       contactId:

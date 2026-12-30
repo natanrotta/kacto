@@ -200,9 +200,20 @@ describe.skipIf(noTestDatabase)("the feed of the account (Postgres)", () => {
       } as Partial<NewAccountEvent>);
     }
     await append();
+    // It names a chat but not its channel: whoever reads it may not have it.
+    await append({
+      type: "handoff.opened",
+      chatId: chat.id,
+    } as Partial<NewAccountEvent>);
+    expect(
+      (await sut.listUnnumbered(accountId, 100)).find(
+        ({ type, subject }) =>
+          type === "chat.deleted" && subject.chatId === chat.id,
+      )?.person,
+    ).toMatchObject({ phone: "5511977770001" }); // what a webhook delivers
     await number();
-    const mine = (await sut.list(accountId, all)).filter(
-      ({ type }) => type === "chat.deleted" || type === "deal.won",
+    const mine = (await sut.list(accountId, all)).filter(({ type }) =>
+      ["chat.deleted", "deal.won", "handoff.opened"].includes(type),
     );
     expect(mine.map(({ person }) => person)).toEqual([
       {
@@ -215,9 +226,15 @@ describe.skipIf(noTestDatabase)("the feed of the account (Postgres)", () => {
       },
       null,
       undefined,
+      undefined,
     ]);
-    expect(
-      (await sut.findByIds(accountId, [mine[0]!.id]))[0]!.person,
-    ).toMatchObject({ lid: "7001" });
+    const again = async () =>
+      (await sut.findByIds(accountId, [mine[0]!.id]))[0]!.person;
+    expect(await again()).toMatchObject({ lid: "7001" });
+    await prisma.contact.update({
+      where: { id: chat.contact_id! },
+      data: { deleted_at: new Date() },
+    });
+    expect(await again()).toBeNull();
   });
 });

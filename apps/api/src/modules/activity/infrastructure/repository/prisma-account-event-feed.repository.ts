@@ -121,28 +121,37 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
   }
 
   /** Who each event's chat is with now: the ids a channel gives come late, and
-   *  a merge changes the contact. */
+   *  a merge changes the contact. Only the events that say their channel: they
+   *  are the ones a reader without that channel never gets (`EventReader`). A
+   *  deleted contact is nobody. */
   private async withPerson<Row extends AccountEventRecord>(
     accountId: string,
     records: Row[],
   ): Promise<Row[]> {
-    const ids = [
-      ...new Set(records.flatMap(({ subject }) => subject.chatId ?? [])),
-    ];
+    const chatOf = ({ subject, payload }: AccountEventRecord) =>
+      typeof payload === "object" && payload !== null && "channel" in payload
+        ? subject.chatId
+        : null;
+    const ids = [...new Set(records.flatMap((row) => chatOf(row) ?? []))];
     if (ids.length === 0) return records;
     try {
       const chats = await prisma.chat.findMany({
-        where: { id: { in: ids }, account_id: accountId },
+        where: {
+          id: { in: ids },
+          account_id: accountId,
+          contact: { deleted_at: null },
+        },
         select: { id: true, ...CHAT_PERSON },
       });
       const people = new Map(
         chats.map((chat) => [chat.id, webhookPerson(personOf(chat))]),
       );
-      return records.map((record) =>
-        record.subject.chatId === null
+      return records.map((record) => {
+        const chatId = chatOf(record);
+        return chatId === null
           ? record
-          : { ...record, person: people.get(record.subject.chatId) ?? null },
-      );
+          : { ...record, person: people.get(chatId) ?? null };
+      });
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -216,16 +225,17 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
     }
   }
 
-  listUnnumbered(
+  async listUnnumbered(
     accountId: string,
     limit: number,
   ): Promise<AccountEventRecord[]> {
-    return this.read(
+    const records = await this.read(
       accountId,
       Prisma.sql`e.seq IS NULL`,
       Prisma.sql`e.ordinal`,
       limit,
     );
+    return this.withPerson(accountId, records);
   }
 
   async purgeMessages(before: Date): Promise<number> {

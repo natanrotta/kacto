@@ -21,7 +21,7 @@ export interface AccountEventRecord {
   source: AccountEventSource;
   subject: AccountEventSubjectDTO;
   /** Who the chat is with, read when the event leaves. Absent when the event
-   *  names no chat. */
+   *  is not of a chat. */
   person?: WebhookPersonDTO;
   payload: AccountEventPayloads[AccountEventType];
   occurredAt: Date;

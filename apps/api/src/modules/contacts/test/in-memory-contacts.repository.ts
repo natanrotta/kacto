@@ -239,7 +239,9 @@ export class InMemoryContactsRepository implements IContactsRepository {
         .filter((row) => channels.includes(row.channel))
         .slice(0, limit),
       merges: merges
-        .filter((row) => !row.channel || channels.includes(row.channel))
+        .filter((row) =>
+          row.channel ? channels.includes(row.channel) : channels.length === 3,
+        )
         .slice(0, limit),
     };
   }

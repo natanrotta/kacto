@@ -102,7 +102,7 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       channels: Parameters<typeof contacts.findIdentities>[2],
       account = accountId,
     ) => contacts.findIdentities(account, ana.id, channels, 10);
-    const all = await read(["WHATSAPP", "INSTAGRAM"]);
+    const all = await read(["WHATSAPP", "WHATSAPP_OFFICIAL", "INSTAGRAM"]);
     expect(all.identities.map(({ type, value }) => [type, value])).toEqual([
       ["igsid", "17"],
       ["lid", "99"],
@@ -111,9 +111,10 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       { kind: "merge", channel: null, chats: 2 },
       { kind: "merge", channel: "INSTAGRAM", chats: 2 },
     ]);
-    const some = await read(["WHATSAPP"]);
+    const some = await read(["INSTAGRAM"]);
     expect(some.identities).toHaveLength(1);
-    expect(some.merges).toHaveLength(1);
+    // Not the one that no channel found: it may bring chats of the others.
+    expect(some.merges).toMatchObject([{ channel: "INSTAGRAM" }]);
     expect(await read(["WHATSAPP"], otherId)).toEqual({
       identities: [],
       merges: [],

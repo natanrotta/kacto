@@ -3,11 +3,12 @@ import { bounded } from "@core/database/bounded-read";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
-import type {
-  AvatarRef,
-  ContactIdentitiesDTO,
-  ContactIdentityType,
-  DeviceType,
+import {
+  type AvatarRef,
+  type ContactIdentitiesDTO,
+  type ContactIdentityType,
+  DEVICE_TYPES,
+  type DeviceType,
 } from "@kacto/shared-types";
 import {
   appendAccountEvents,
@@ -332,7 +333,10 @@ export class PrismaContactsRepository implements IContactsRepository {
           where: {
             account_id: accountId,
             into_contact_id: { in: people.map((person) => person.id) },
-            OR: [{ channel: null }, { channel: { in: channels } }],
+            // One that no channel found may bring chats of any of them.
+            ...(DEVICE_TYPES.every((type) => deviceTypes.includes(type))
+              ? {}
+              : { channel: { in: channels } }),
           },
           orderBy: [{ created_at: "desc" }, { id: "desc" }],
           take: limit,
