@@ -149,6 +149,9 @@ function kindOfType(
   const context = content.instagram?.context;
 
   switch (type) {
+    case "event":
+    case "deal_event":
+      return "unsupported";
     case "note":
       return "text";
     case "image":

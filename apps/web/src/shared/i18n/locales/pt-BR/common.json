@@ -74,6 +74,8 @@
     "retryIn": "Aguarde {{time}}."
   },
   "layout": {
+    "mute": "Silenciar notificações",
+    "unmute": "Ativar som das notificações",
     "mainNavigation": "Navegação principal",
     "account": "Sua conta",
     "accountMenu": "Perfil e configurações",

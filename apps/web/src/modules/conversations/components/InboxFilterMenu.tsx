@@ -22,6 +22,7 @@ import {
   FiCalendar,
   FiChevronRight,
   FiFilter,
+  FiLayers,
   FiGrid,
   FiSmartphone,
   FiUserRound,
@@ -32,6 +33,7 @@ import { CountBadge } from "@/design-system/data/CountBadge";
 import { DayRangeCalendar } from "@/design-system/navigation/DayRangeCalendar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 
+import { SectorChoices } from "./SectorChoices";
 import { InboxAssigneeFilterOptions } from "./InboxAssigneeFilterOptions";
 import { useInboxFilterMenuController } from "@/modules/conversations/hooks/useInboxFilterMenuController";
 import type { Section } from "@/modules/conversations/hooks/useInboxFilterMenuController";
@@ -63,6 +65,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     channel,
     deviceIds,
     body,
+    sectorName,
     labels,
     changeOpen,
     back,
@@ -194,6 +197,17 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
               {device.name}
             </Choice>
           ));
+      case "sector":
+        return (
+          <SectorChoices
+            current={filters.filter.sectorId}
+            onChoose={(id) => {
+              filters.setSector(id);
+              back();
+            }}
+            includeAll
+          />
+        );
       case "assignee":
         return (
           <InboxAssigneeFilterOptions
@@ -262,6 +276,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
               </Flex>
             </Box>
             {row("assignee", FiUserRound, owners.name, t("filters.allOwners"))}
+            {row("sector", FiLayers, sectorName, t("sector.all"))}
             {row("period", FiCalendar, periodLabel, t("period.anyDate"))}
             {row(
               "channel",
@@ -374,7 +389,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
           px="2"
           pb="2"
         >
-          {section && section !== "period" && (
+          {section && section !== "period" && section !== "sector" && (
             <OptionSearch
               search={search}
               empty={

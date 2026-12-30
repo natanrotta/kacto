@@ -142,6 +142,7 @@ export async function listInbox(
     to,
     chatIds,
     assignee,
+    sectorId,
     reply,
     window,
     after,
@@ -207,6 +208,7 @@ export async function listInbox(
           ${replyFilter}
           ${windowFilter}
           ${isWith(assignee)}
+          ${sectorId === "none" ? Prisma.sql`AND c.sector_id IS NULL` : sectorId ? Prisma.sql`AND c.sector_id = ${sectorId}` : Prisma.empty}
           ${from ? Prisma.sql`AND c.last_message_at >= ${from}` : Prisma.empty}
           ${to ? Prisma.sql`AND c.last_message_at <= ${to}` : Prisma.empty}
           ${matches}
@@ -266,6 +268,7 @@ export async function findChatPreviews(
         },
         person.avatarRef,
         deals?.get(row.id),
+        row.sector,
       );
     });
   } catch (error) {

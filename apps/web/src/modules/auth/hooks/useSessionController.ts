@@ -172,10 +172,36 @@ export function useSessionController() {
     [beginSession],
   );
 
+  // A tab in the background is exactly where the sound would play.
+  useEffect(() => {
+    if (!user?.id || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("kacto-notification-sound");
+    channel.onmessage = ({ data }) => {
+      if (data?.userId !== user.id || typeof data.muted !== "boolean") return;
+      commitUser((current) =>
+        current?.id === data.userId && current
+          ? { ...current, notificationsMuted: data.muted }
+          : current,
+      );
+    };
+    return () => channel.close();
+  }, [user?.id]);
+
   const updateProfile = useCallback(
     async (input: UpdateProfileInput) => {
       const updatedUser = await repo.updateProfile(input);
       setUser(updatedUser);
+      if (
+        input.notificationsMuted !== undefined &&
+        typeof BroadcastChannel !== "undefined"
+      ) {
+        const channel = new BroadcastChannel("kacto-notification-sound");
+        channel.postMessage({
+          userId: updatedUser.id,
+          muted: updatedUser.notificationsMuted,
+        });
+        channel.close();
+      }
     },
     [setUser],
   );

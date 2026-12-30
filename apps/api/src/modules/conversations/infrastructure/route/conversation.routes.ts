@@ -22,6 +22,7 @@ import {
   StartChatDTOSchema,
 } from "@modules/conversations/application/dto/conversation.dto";
 import {
+  AccountScheduleQuerySchema,
   CreateScheduledMessageDTOSchema,
   UpdateScheduledMessageDTOSchema,
 } from "@modules/conversations/application/dto/scheduled-message.dto";
@@ -34,7 +35,15 @@ import { QuickTextController } from "../controller/quick-text.controller";
 import { QuickTextSchema } from "@modules/conversations/application/dto/quick-text.dto";
 import { CHAT_NOTE_MAX_LENGTH } from "@kacto/shared-types";
 import { ChatNoteController } from "../controller/chat-note.controller";
+import { requireAccountAdmin } from "@core/http/middlewares/account-access";
+import { SectorController } from "../controller/sector.controller";
+import {
+  SectorListSchema,
+  SectorSchema,
+  SetChatSectorSchema,
+} from "@modules/conversations/application/dto/sector.dto";
 const notes = new ChatNoteController();
+const sectors = new SectorController();
 const quick = new QuickTextController();
 const conversationRoutes = Router();
 const controller = container.resolve(ConversationController);
@@ -127,6 +136,48 @@ conversationRoutes.delete(
 );
 
 conversationRoutes.post(
+  "/sectors/list",
+  guard,
+  validateRequest({ body: SectorListSchema.omit({ membershipId: true }) }),
+  asyncHandler((req, res) => sectors.list(req, res)),
+);
+conversationRoutes.post(
+  "/sectors",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ body: SectorSchema }),
+  asyncHandler(sectors.save.bind(sectors)),
+);
+conversationRoutes.put(
+  "/sectors/:id",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema, body: SectorSchema }),
+  asyncHandler(sectors.save.bind(sectors)),
+);
+conversationRoutes.delete(
+  "/sectors/:id",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(sectors.remove.bind(sectors)),
+);
+
+conversationRoutes.post(
+  "/sectors/manage",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ body: SectorListSchema }),
+  asyncHandler((req, res) => sectors.list(req, res, true)),
+);
+conversationRoutes.put(
+  "/chats/:id/sector",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: SetChatSectorSchema }),
+  asyncHandler(sectors.assign.bind(sectors)),
+);
+
+conversationRoutes.post(
   "/quick-texts/list",
   guard,
   validateRequest({ body: PickerPageQuerySchema }),
@@ -155,6 +206,12 @@ conversationRoutes.get(
   "/scheduled-messages",
   guard,
   validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(scheduled.listAccount.bind(scheduled)),
+);
+conversationRoutes.post(
+  "/scheduled-messages",
+  guard,
+  validateRequest({ body: AccountScheduleQuerySchema }),
   asyncHandler(scheduled.listAccount.bind(scheduled)),
 );
 

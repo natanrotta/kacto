@@ -40,6 +40,7 @@ const MAX_CHAT_IDS = 100;
 const queryOf = ({
   tab,
   assignee,
+  sectorId,
   reply,
   window,
   deviceIds,
@@ -49,6 +50,7 @@ const queryOf = ({
   to,
 }: InboxFilter): InboxQueryDTO => ({
   tab,
+  ...(sectorId ? { sectorId } : {}),
   ...(assignee ? { assignee } : {}),
   ...(reply ? { reply } : {}),
   ...(window ? { window } : {}),

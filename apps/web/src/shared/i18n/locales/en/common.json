@@ -74,6 +74,8 @@
     "retryIn": "Wait {{time}}."
   },
   "layout": {
+    "mute": "Mute notifications",
+    "unmute": "Unmute notifications",
     "mainNavigation": "Main navigation",
     "account": "Your account",
     "accountMenu": "Profile and settings",

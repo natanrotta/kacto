@@ -124,7 +124,7 @@ export class TeamRepository {
                 id: true,
                 role: true,
                 is_owner: true,
-                user: { select: { name: true, email: true } },
+                user: { select: { name: true, email: true, avatar_ref: true } },
                 features: { select: { key: true } },
               },
               orderBy: { id: "asc" },

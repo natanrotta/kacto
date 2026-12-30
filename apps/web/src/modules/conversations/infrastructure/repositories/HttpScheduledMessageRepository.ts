@@ -1,5 +1,6 @@
 import { pageHeaders } from "@/core/http/page";
 import type {
+  AccountScheduleFilters,
   AccountScheduledMessageDTO,
   CursorPage,
   CreateScheduledMessageRequestDTO,
@@ -16,10 +17,15 @@ import type {
 } from "@/modules/conversations/domain/entities/ScheduledMessage";
 
 export class HttpScheduledMessageRepository implements ScheduledMessageRepository {
-  listAccount(cursor: string | null, signal: AbortSignal) {
-    return httpClient.get<never, CursorPage<AccountScheduledMessageDTO>>(
+  listAccount(
+    cursor: string | null,
+    signal: AbortSignal,
+    filters: AccountScheduleFilters = {},
+  ) {
+    return httpClient.post<never, CursorPage<AccountScheduledMessageDTO>>(
       "/scheduled-messages",
-      { signal, params: cursor ? { cursor } : {} },
+      { ...filters, ...(cursor && { cursor }) },
+      { signal },
     );
   }
   async list(

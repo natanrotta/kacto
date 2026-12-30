@@ -1,4 +1,5 @@
 import type {
+  AccountScheduleWindow,
   ScheduleWindow,
   OpenSummary,
 } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
@@ -189,12 +190,34 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
   listOpenByAccount(
     accountId: string,
     deviceIds: readonly string[] | undefined,
-    { take, after }: ScheduleWindow,
+    { take, after, search, from, to }: AccountScheduleWindow,
   ) {
     return run(async () => {
+      const match = {
+        contains: search?.replace(/[\\%_]/g, "\\$&") ?? "",
+        mode: "insensitive" as const,
+      };
       const rows = await prisma.scheduled_message.findMany({
         where: {
           account_id: accountId,
+          ...(search && {
+            AND: [
+              {
+                OR: [
+                  { body: match },
+                  { chat: { name: match } },
+                  { chat: { contact: { name: match } } },
+                  { chat: { device: { name: match } } },
+                ],
+              },
+            ],
+          }),
+          ...((from || to) && {
+            scheduled_at: {
+              ...(from && { gte: from }),
+              ...(to && { lte: to }),
+            },
+          }),
           ...(deviceIds && { device_id: { in: [...deviceIds] } }),
           status: { in: ["SCHEDULED", "FAILED"] },
           chat: { deleted_at: null },

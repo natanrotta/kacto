@@ -1,4 +1,5 @@
 import type {
+  AccountScheduleWindow,
   ScheduleWindow,
   OpenSummary,
 } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
@@ -99,9 +100,18 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
   async listOpenByAccount(
     accountId: string,
     deviceIds: readonly string[] | undefined,
-    window: ScheduleWindow,
+    window: AccountScheduleWindow,
   ) {
     return this.openRows(accountId, window)
+      .filter(
+        (row) =>
+          (!window.from || row.scheduledAt >= window.from) &&
+          (!window.to || row.scheduledAt <= window.to) &&
+          (!window.search ||
+            [row.body, "Test"].some((text) =>
+              text.toLowerCase().includes(window.search!.toLowerCase()),
+            )),
+      )
       .filter((row) => !deviceIds || deviceIds.includes(row.deviceId))
       .slice(0, window.take)
       .map((row) => ({

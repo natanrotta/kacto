@@ -6,7 +6,7 @@ import { type DeviceType } from "@kacto/shared-types";
 import { type useInboxFilters } from "@/modules/conversations/hooks/useInboxFilters";
 import type { useInboxAssigneesQuery } from "@/modules/conversations/application/queries/useInboxAssignees";
 
-export type Section = "assignee" | "period" | "channel" | "device";
+export type Section = "sector" | "assignee" | "period" | "channel" | "device";
 
 export interface InboxFilterMenuProps {
   open: boolean;
@@ -14,6 +14,7 @@ export interface InboxFilterMenuProps {
   filters: ReturnType<typeof useInboxFilters>;
   activeCount: number;
   periodLabel: string | null;
+  sectorName: string | null;
   owners: ReturnType<typeof useInboxAssigneesQuery>;
   devices: readonly { id: string; name: string; type: DeviceType }[];
 }
@@ -23,6 +24,7 @@ export function useInboxFilterMenuController({
   filters,
   activeCount,
   owners,
+  sectorName,
   periodLabel,
   devices,
 }: InboxFilterMenuProps) {
@@ -46,6 +48,7 @@ export function useInboxFilterMenuController({
     previous.current = section;
   }, [open, section]);
   const labels = {
+    sector: t("sector.label"),
     assignee: tc("assignee.label"),
     period: t("filters.period"),
     channel: t("filters.channel"),
@@ -78,6 +81,7 @@ export function useInboxFilterMenuController({
     channel,
     deviceIds,
     body,
+    sectorName,
     labels,
     changeOpen,
     back,

@@ -1,4 +1,5 @@
 import { Tooltip } from "@/design-system/primitives/tooltip";
+import { ChatHistoryLine } from "./ChatHistoryLine";
 import { ChatNote } from "./ChatNote";
 import { useFeature } from "@/core/access/FeatureContext";
 import { useCallback, useState } from "react";
@@ -109,6 +110,14 @@ export function ChatConversation(props: ChatConversationProps) {
 
   const renderEntry = useCallback(
     (entry: TimelineEntry) => {
+      if (entry.message.type === "event" || entry.message.type === "deal_event")
+        return (
+          <ChatHistoryLine
+            message={entry.message}
+            startsDay={entry.startsDay}
+            today={today}
+          />
+        );
       if (entry.message.type === "note")
         return (
           <ChatNote

@@ -19,3 +19,5 @@ export {
 } from "@/modules/auth/utils/postAuthDestination";
 export { useSelectAccount } from "./context/useSelectAccount";
 export { PasswordStrengthIndicator } from "./components/PasswordStrengthIndicator";
+
+export { useActiveSeat } from "./hooks/useActiveSeat";

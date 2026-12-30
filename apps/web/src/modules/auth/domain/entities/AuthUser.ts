@@ -16,6 +16,7 @@ export interface AuthUser {
   /** The illustration the user shows, picked in the profile. */
   avatarRef: UserAvatarRef;
   language: string;
+  notificationsMuted?: boolean;
 }
 
 /**
@@ -65,6 +66,7 @@ export interface ResetPasswordInput {
 }
 
 export interface UpdateProfileInput {
+  notificationsMuted?: boolean;
   name?: string;
   email?: string;
   language?: string;

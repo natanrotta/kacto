@@ -1,3 +1,4 @@
+import { useErrorHandler } from "@/core/query/useErrorHandler";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -19,6 +20,8 @@ import {
   FiLogOut,
   FiMoon,
   FiSettings,
+  FiVolume2,
+  FiVolumeX,
   FiSun,
 } from "@/design-system/foundations/icons";
 import { AppVersion } from "@/app/layout/AppVersion";
@@ -39,7 +42,20 @@ interface AccountMenuProps {
  *  the language, sign-out and the build version. Nothing without a user. */
 export function AccountMenu({ placement }: AccountMenuProps) {
   const { t } = useTranslation("common");
-  const { user, signOut, isSubmitting } = useAuth();
+  const { user, signOut, isSubmitting, updateProfile } = useAuth();
+  const { handleError } = useErrorHandler();
+  const [savingSound, setSavingSound] = useState(false);
+  const toggleSound = async () => {
+    if (!user || savingSound) return;
+    setSavingSound(true);
+    try {
+      await updateProfile({ notificationsMuted: !user.notificationsMuted });
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setSavingSound(false);
+    }
+  };
   const { language, languages, changeLanguage } = useChangeLanguage();
   const { colorMode, toggleColorMode } = useColorMode();
   const selectAccount = useSelectAccount();
@@ -178,6 +194,17 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             {isDark ? <FiSun /> : <FiMoon />}
           </Icon>
           {isDark ? t("theme.switchToLight") : t("theme.switchToDark")}
+        </MenuItem>
+        <MenuItem
+          value="notification-sound"
+          data-cy="user-menu-sound"
+          disabled={savingSound}
+          onClick={() => void toggleSound()}
+        >
+          <Icon boxSize="15px" aria-hidden>
+            {user.notificationsMuted ? <FiVolume2 /> : <FiVolumeX />}
+          </Icon>
+          {t(user.notificationsMuted ? "layout.unmute" : "layout.mute")}
         </MenuItem>
         <MenuSeparator />
         <MenuItemGroup title={t("layout.language")}>

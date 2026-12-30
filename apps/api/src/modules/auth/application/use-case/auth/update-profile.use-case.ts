@@ -8,7 +8,7 @@ import { AuthProfileBuilder } from "@modules/auth/application/service/auth-profi
 
 /**
  * Updates the authenticated user's own profile. Single-user boilerplate:
- * only identity scalars (name, email, language) and the illustration
+ * only identity scalars, notification preferences and the illustration
  * (`avatarRef`) are editable.
  */
 @injectable()
@@ -48,6 +48,9 @@ export class UpdateProfileUseCase {
     const updatedUser = await this.userRepository.update(userId, {
       ...(data.name !== undefined && { name: data.name }),
       ...(data.email !== undefined && { email: data.email }),
+      ...(data.notificationsMuted !== undefined && {
+        notificationsMuted: data.notificationsMuted,
+      }),
       ...(data.language !== undefined && { language: data.language }),
       ...(data.avatarRef !== undefined && { avatarRef: data.avatarRef }),
     });

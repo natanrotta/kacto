@@ -2,6 +2,7 @@ import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useEnterOnChange, MOTION } from "@/design-system/motion";
 import { Suspense, useRef, type ReactNode } from "react";
 import {
+  SectorsPanel,
   QuickTextsPanel,
   AccountScheduledPanel,
 } from "@/modules/conversations/routes";
@@ -66,6 +67,7 @@ export function SettingsPage(props: {
   // The shell renders a page only with a session.
   if (!user) return null;
   const modulePanel =
+    section === "sectors" ||
     section === "quick-texts" ||
     section === "scheduled-messages" ||
     section === "devices" ||
@@ -119,7 +121,9 @@ export function SettingsPage(props: {
                 </>
               }
             >
-              {section === "quick-texts" ? (
+              {section === "sectors" ? (
+                <SectorsPanel />
+              ) : section === "quick-texts" ? (
                 <QuickTextsPanel />
               ) : section === "scheduled-messages" ? (
                 <AccountScheduledPanel />

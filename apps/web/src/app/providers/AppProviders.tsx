@@ -10,13 +10,15 @@ import { lazyWithRetry } from "@/app/router/lazyWithRetry";
 
 // `lazyWithRetry` (not raw `lazy`): this renders above the router, so a stale
 // devtools chunk would otherwise crash straight to GlobalErrorBoundary.
-const ReactQueryDevtools = import.meta.env.DEV
-  ? lazyWithRetry(() =>
-      import("@tanstack/react-query-devtools").then((m) => ({
-        default: m.ReactQueryDevtools,
-      })),
-    )
-  : () => null;
+// The floating launcher covers the account menu, including its sound toggle.
+const ReactQueryDevtools =
+  import.meta.env.DEV && import.meta.env.VITE_QUERY_DEVTOOLS === "true"
+    ? lazyWithRetry(() =>
+        import("@tanstack/react-query-devtools").then((m) => ({
+          default: m.ReactQueryDevtools,
+        })),
+      )
+    : () => null;
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "";
 

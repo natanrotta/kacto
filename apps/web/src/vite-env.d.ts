@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_APP_VERSION?: string;
   /** `false` hides the local quick login (the e2e server sets it). */
   readonly VITE_DEV_QUICK_LOGIN?: string;
+  readonly VITE_QUERY_DEVTOOLS?: string;
 }
 
 interface ImportMeta {

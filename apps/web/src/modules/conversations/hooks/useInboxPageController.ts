@@ -1,3 +1,4 @@
+import { useSectors } from "../application/queries/useSectors";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,6 +42,21 @@ export function useInboxPageController() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const owners = useInboxAssigneesQuery(filtersOpen, filter.assignee);
   const ownerName = owners.name;
+  const selected = filter.sectorId;
+  const sector = useSectors(
+    "",
+    !!selected && selected !== "none",
+    false,
+    selected,
+  );
+  const sectorName = !selected
+    ? null
+    : selected === "none"
+      ? t("sector.none")
+      : (sector.items[0]?.name ??
+        (sector.query.isLoading
+          ? t("common:searchSelect.loading")
+          : t("sector.unavailable")));
 
   const hasDevices = devices.length > 0;
   const inbox = useInboxChatsInfiniteQuery(filter, hasDevices);
@@ -105,6 +121,7 @@ export function useInboxPageController() {
   const { period, days } = filters;
   const activeCount = [
     filter.assignee,
+    filter.sectorId,
     filter.reply,
     filter.window,
     filter.channel,
@@ -137,6 +154,7 @@ export function useInboxPageController() {
     setFiltersOpen,
     owners,
     ownerName,
+    sectorName,
     hasDevices,
     inbox,
     prefetch,

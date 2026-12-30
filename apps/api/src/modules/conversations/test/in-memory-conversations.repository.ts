@@ -38,6 +38,7 @@ import type {
   InboxPage,
   ListChatsFilter,
   ListMessagesFilter,
+  MessageAudience,
   SearchMessagesFilter,
   SetAssigneeResult,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -505,18 +506,23 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     return Boolean(this.chats.find((row) => row.id === chatId)?.deletedAt);
   }
 
+  private visible(type: string, audience: MessageAudience = "external") {
+    if (type === "deal_event") return audience === "crm";
+    return (type !== "note" && type !== "event") || audience !== "external";
+  }
+
   async findMessage(
     accountId: string,
     deviceId: string,
     id: string,
-    includeNotes = false,
+    audience: MessageAudience = "external",
   ): Promise<ChatMessage | null> {
     const row = this.messages.find(
       (m) =>
         m.accountId === accountId &&
         m.deviceId === deviceId &&
         m.id === id &&
-        (includeNotes || m.type !== "note") &&
+        this.visible(m.type, audience) &&
         !this.chats.some((c) => c.id === m.chatId && c.deletedAt),
     );
     return row ? new ChatMessage(propsOf(row)) : null;
@@ -571,7 +577,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
-          message.type !== "note" &&
+          this.visible(message.type) &&
           ids.includes(message.id),
       )
       .map((row) => new ChatMessage(propsOf(row)));
@@ -580,14 +586,14 @@ export class InMemoryConversationsRepository implements IConversationsRepository
   async listMessages(
     accountId: string,
     deviceId: string,
-    { chatId, before, after, limit, includeNotes }: ListMessagesFilter,
+    { chatId, before, after, limit, audience }: ListMessagesFilter,
   ): Promise<ChatMessage[]> {
     const found = this.messages
       .filter(
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
-          (includeNotes || message.type !== "note") &&
+          this.visible(message.type, audience) &&
           (chatId === undefined || message.chatId === chatId) &&
           (!before || isBefore(message, before)) &&
           (!after ||
@@ -615,7 +621,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       .filter(
         (row) =>
           row.accountId === accountId &&
-          row.type !== "note" &&
+          this.visible(row.type) &&
           row.deletedAt === null &&
           (!deviceIds || deviceIds.includes(row.deviceId)) &&
           (!chatId || row.chatId === chatId) &&

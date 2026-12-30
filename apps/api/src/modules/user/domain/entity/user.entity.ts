@@ -18,6 +18,7 @@ export interface UserProps {
   /** The illustration the user shows: one of `USER_AVATAR_REFS`, which the CHECK
    *  `user_avatar_ref_chk` keeps. */
   avatarRef: UserAvatarRef;
+  notificationsMuted?: boolean;
   language: string;
   tokenVersion: number;
   tokenExpiresAt: Date | null;
@@ -76,6 +77,10 @@ export class User {
 
   get avatarRef(): UserAvatarRef {
     return this.props.avatarRef;
+  }
+
+  get notificationsMuted(): boolean {
+    return this.props.notificationsMuted ?? false;
   }
 
   get language(): string {

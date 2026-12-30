@@ -5,12 +5,17 @@ import { repositories } from "@/core/di/repositories";
 
 import type { AccountSeatDTO } from "@kacto/shared-types";
 import { useTeamMutation } from "../mutations/useTeamMutation";
-export function useTeamInfiniteQuery(account: AccountSeatDTO, search: string) {
+export function useTeamInfiniteQuery(
+  account: AccountSeatDTO,
+  search: string,
+  enabled = true,
+) {
   const { team } = repositories;
 
   const queryKey = ["team", account.id];
 
   const list = useInfiniteQuery({
+    enabled,
     queryKey: [...queryKey, search],
     initialPageParam: null as Team["next"],
     queryFn: ({ pageParam, signal }) => team.list(pageParam, signal, search),

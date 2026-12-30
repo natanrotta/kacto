@@ -10,14 +10,15 @@ export const team = {
     features?: PlatformFeature[];
   }) => httpClient.post("/team/members/" + input.id, input),
   list: (params: Team["next"], signal: AbortSignal, search: string) =>
-    httpClient.get<never, Team>("/team", {
-      params: {
+    httpClient.post<never, Team>(
+      "/team/list",
+      {
         ...params,
         limit: INFINITE_PAGE_SIZE,
         search: search || undefined,
       },
-      signal,
-    }),
+      { signal },
+    ),
   invite: (input: Invite) => httpClient.post("/team/invitations", input),
   revoke: (id: string) => httpClient.delete("/team/invitations/" + id),
   preview: (token: string, signal: AbortSignal) =>

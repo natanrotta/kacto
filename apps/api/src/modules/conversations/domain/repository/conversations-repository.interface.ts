@@ -99,8 +99,9 @@ export interface ListChatsFilter {
   limit: number;
 }
 
+export type MessageAudience = "external" | "dashboard" | "crm";
 export interface ListMessagesFilter {
-  includeNotes?: boolean;
+  audience?: MessageAudience;
   /** Every chat of the device when absent. */
   chatId?: string | undefined;
   /** Only messages older than this position. */
@@ -129,6 +130,7 @@ export interface InboxFilter {
    *  has it until its first message. */
   chatIds?: string[] | undefined;
   assignee?: InboxAssigneeFilter | undefined;
+  sectorId?: string | undefined;
   reply?: InboxReply | undefined;
   window?: InboxWindow | undefined;
   /** Only chats after this one in the list. */
@@ -248,7 +250,7 @@ export interface IConversationsRepository {
     accountId: string,
     deviceId: string,
     id: string,
-    includeNotes?: boolean,
+    audience?: MessageAudience,
   ): Promise<ChatMessage | null>;
   /** Only of live chats, as `findMessage`. */
   findMessages(

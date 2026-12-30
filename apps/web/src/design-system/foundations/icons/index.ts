@@ -121,6 +121,8 @@ import {
   Smartphone,
   Smile,
   Sticker,
+  Volume2,
+  VolumeX,
   Sun,
   Tag,
   Terminal,
@@ -281,6 +283,8 @@ export const FiStore = lucide(Store, "FiStore");
 export const FiSmartphone = lucide(Smartphone, "FiSmartphone");
 export const FiSlash = lucide(Ban, "FiSlash");
 export const FiSmile = lucide(Smile, "FiSmile");
+export const FiVolume2 = lucide(Volume2, "FiVolume2");
+export const FiVolumeX = lucide(VolumeX, "FiVolumeX");
 export const FiSun = lucide(Sun, "FiSun");
 export const FiTag = lucide(Tag, "FiTag");
 export const FiTerminal = lucide(Terminal, "FiTerminal");

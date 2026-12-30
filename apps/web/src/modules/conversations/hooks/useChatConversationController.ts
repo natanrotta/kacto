@@ -1,3 +1,4 @@
+import { isInternalMessage } from "../utils/timeline";
 import { useQuoteNavigation } from "@/modules/conversations/hooks/useQuoteNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -254,7 +255,7 @@ export function useChatConversationController({
       .reverse()
       .find(
         ({ message, send }) =>
-          message.type !== "note" && message.fromMe && send === null,
+          !isInternalMessage(message) && message.fromMe && send === null,
       );
     const readAt = last?.message.status === "READ" ? last.message.readAt : null;
     return last && readAt ? { key: last.key, readAt } : null;

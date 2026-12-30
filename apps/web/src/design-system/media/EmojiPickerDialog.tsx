@@ -22,9 +22,6 @@ export function EmojiPickerDialog({
   onClose: () => void;
   onSelect: (emoji: string) => void;
 }) {
-  const { colorMode } = useColorMode();
-  const { i18n } = useTranslation();
-  const lang = i18n.language.split("-")[0];
   return (
     <AppModal
       isOpen
@@ -34,28 +31,47 @@ export function EmojiPickerDialog({
       hideFooter
       isBodyFlush
     >
-      <Suspense
-        fallback={
-          <DelayedSkeleton>
-            <Skeleton h="min(430px, 100dvh - 165px)" />
-          </DelayedSkeleton>
-        }
-      >
-        <EmojiPicker
-          theme={colorMode}
-          emojiStyle="apple"
-          emojiData={datasets[lang === "pt" || lang === "es" ? lang : "en"]}
-          lazyLoadEmojis
-          width="100%"
-          height="min(430px, 100dvh - 165px)"
-          previewConfig={{ showPreview: false }}
-          onEmojiClick={({ emoji }) => {
-            onSelect(emoji);
-            onClose();
-          }}
-          style={{ border: "none" }}
-        />
-      </Suspense>
+      <EmojiPickerPanel
+        onSelect={(emoji) => {
+          onSelect(emoji);
+          onClose();
+        }}
+      />
     </AppModal>
+  );
+}
+
+export function EmojiPickerPanel({
+  onSelect,
+  height = "min(430px, 100dvh - 165px)",
+}: {
+  onSelect: (emoji: string) => void;
+  height?: string;
+}) {
+  const { colorMode } = useColorMode();
+  const { i18n } = useTranslation();
+  const lang = i18n.language.split("-")[0];
+  return (
+    <Suspense
+      fallback={
+        <DelayedSkeleton>
+          <Skeleton h={height} />
+        </DelayedSkeleton>
+      }
+    >
+      <EmojiPicker
+        theme={colorMode}
+        emojiStyle="apple"
+        emojiData={datasets[lang === "pt" || lang === "es" ? lang : "en"]}
+        lazyLoadEmojis
+        width="100%"
+        height={height}
+        previewConfig={{ showPreview: false }}
+        onEmojiClick={({ emoji }) => {
+          onSelect(emoji);
+        }}
+        style={{ border: "none" }}
+      />
+    </Suspense>
   );
 }

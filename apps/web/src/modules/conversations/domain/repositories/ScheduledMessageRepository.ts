@@ -1,4 +1,5 @@
 import type {
+  AccountScheduleFilters,
   AccountScheduledMessageDTO,
   CursorPage,
   ScheduledMessagesPage,
@@ -13,6 +14,7 @@ export interface ScheduledMessageRepository {
   listAccount(
     cursor: string | null,
     signal: AbortSignal,
+    filters?: AccountScheduleFilters,
   ): Promise<CursorPage<AccountScheduledMessageDTO>>;
   /** The ones of the chat that wait or that failed, the earliest first. */
   list(

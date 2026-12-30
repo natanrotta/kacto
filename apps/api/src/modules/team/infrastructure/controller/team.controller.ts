@@ -22,7 +22,7 @@ export class TeamController {
   async list(req: Request, res: Response) {
     const data = await container
       .resolve(ListTeamUseCase)
-      .execute(req.auth, req.query);
+      .execute(req.auth, req.method === "POST" ? req.body : req.query);
     return res.json({ ok: true, data });
   }
   async invite(req: Request, res: Response) {

@@ -12,12 +12,12 @@ interface DayRangeCalendarProps {
   /** The accessible name of the calendar ("Período"). */
   ariaLabel: string;
   dataCy?: string;
+  allowFuture?: boolean;
 }
 
 /**
  * A range of days picked on a month, to sit inside a filter menu: the first
- * click starts it, the second closes it (both days included). Nothing after
- * today: the lists it filters have no future.
+ * click starts it, the second closes it (both days included). Only scheduled lists allow future dates.
  */
 export const DayRangeCalendar = memo(function DayRangeCalendar({
   from,
@@ -25,6 +25,7 @@ export const DayRangeCalendar = memo(function DayRangeCalendar({
   onChange,
   ariaLabel,
   dataCy,
+  allowFuture = false,
 }: DayRangeCalendarProps) {
   const { i18n } = useTranslation();
   const value = useMemo(
@@ -52,7 +53,7 @@ export const DayRangeCalendar = memo(function DayRangeCalendar({
         colorPalette="brand"
         size="sm"
         locale={i18n.language}
-        max={today}
+        {...(!allowFuture && { max: today })}
         value={value}
         onValueChange={({ value: days }) =>
           onChange(days[0]?.toString() ?? "", days[1]?.toString() ?? "")

@@ -33,7 +33,7 @@ describe.skipIf(noTestDatabase)("PrismaChatNotesRepository", () => {
         listMessages(accountId, deviceId, {
           chatId: chat.id,
           limit: 10,
-          includeNotes,
+          audience: includeNotes ? "dashboard" : "external",
         });
       expect(saved.toJSON()).toMatchObject({
         type: "note",
@@ -108,7 +108,9 @@ describe.skipIf(noTestDatabase)("PrismaChatNotesRepository", () => {
         editedAt: expect.any(String),
       });
       expect(
-        (await findMessage(accountId, deviceId, saved.id, true))?.toJSON(),
+        (
+          await findMessage(accountId, deviceId, saved.id, "dashboard")
+        )?.toJSON(),
       ).toEqual(edited.toJSON());
       await repo.remove(scope, saved.id);
       expect(await list(true)).toEqual([]);

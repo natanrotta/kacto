@@ -8,6 +8,17 @@ import type { DataTableProps } from "@/design-system/data/useDataTable";
 export type { DataTableColumn } from "@/design-system/data/useDataTable";
 export type { DataTableGroup } from "@/design-system/data/useDataTable";
 
+// Extend over the row padding to keep the menu at the visible edge on narrow tables.
+const actionCell = {
+  position: "sticky",
+  insetInlineEnd: "0",
+  alignSelf: "stretch",
+  marginInlineEnd: "-5",
+  paddingInlineEnd: "3",
+  borderInlineStartWidth: "1px",
+  borderColor: "border.subtle",
+} as const;
+
 const ALIGN = {
   start: "flex-start",
   end: "flex-end",
@@ -112,13 +123,13 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         {renderRowActions ? (
           <Flex
             role="cell"
+            {...actionCell}
+            bg={isSelected ? "bg.brand.subtle" : "bg.surface"}
+            _groupHover={{ bg: isSelected ? "bg.brand.subtle" : "bg.muted" }}
+            transition="background-color 120ms ease"
+            align="center"
             justify="flex-end"
             gap="1"
-            // Revealed on hover and on keyboard focus; always there on touch.
-            opacity={{ base: 1, md: 0 }}
-            _groupHover={{ opacity: 1 }}
-            _groupFocusWithin={{ opacity: 1 }}
-            transition="opacity 150ms ease"
             onClick={(event) => event.stopPropagation()}
           >
             {renderRowActions(row)}
@@ -199,7 +210,9 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             {column.header}
           </Flex>
         ))}
-        {renderRowActions ? <Box role="columnheader" aria-hidden /> : null}
+        {renderRowActions ? (
+          <Box role="columnheader" aria-hidden {...actionCell} bg="bg.sunken" />
+        ) : null}
       </Box>
 
       {rows.length === 0 && empty ? (

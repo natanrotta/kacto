@@ -8,10 +8,13 @@ const OPTION = '[role="option"],input[type="checkbox"]';
  * goes back to the search), Home and End jump to the ends. Put it on the
  * element that holds both the search and the list.
  */
-export function moveOptionFocus(event: KeyboardEvent<HTMLElement>): void {
+export function moveOptionFocus(
+  event: KeyboardEvent<HTMLElement>,
+  selector = OPTION,
+): void {
   if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
   const options = Array.from(
-    event.currentTarget.querySelectorAll<HTMLElement>(OPTION),
+    event.currentTarget.querySelectorAll<HTMLElement>(selector),
   );
   if (options.length === 0) return;
   const active = document.activeElement as HTMLElement | null;

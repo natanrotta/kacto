@@ -97,6 +97,7 @@ router.use(
 );
 router.use(
   [
+    "/sectors",
     "/quick-texts",
     "/scheduled-messages",
     "/chats",

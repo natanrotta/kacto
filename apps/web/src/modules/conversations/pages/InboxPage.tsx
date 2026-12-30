@@ -14,6 +14,7 @@ import {
   FiInbox,
   FiMessageCircle,
   FiPlus,
+  FiLayers,
   FiUserRound,
 } from "@/design-system/foundations/icons";
 import { StatusDot } from "@/design-system/data/StatusBadge";
@@ -63,6 +64,7 @@ export function InboxPage() {
     setFiltersOpen,
     owners,
     ownerName,
+    sectorName,
     hasDevices,
     inbox,
     prefetch,
@@ -261,6 +263,7 @@ export function InboxPage() {
               activeCount={activeCount}
               periodLabel={periodLabel}
               owners={owners}
+              sectorName={sectorName}
               devices={devices}
             />
             <Tooltip
@@ -345,6 +348,11 @@ export function InboxPage() {
                       ? "filters.inside"
                       : "filters.outside",
                   )}
+                </Tag>
+              )}
+              {sectorName && (
+                <Tag icon={<FiLayers />} onRemove={() => filters.setSector()}>
+                  {sectorName}
                 </Tag>
               )}
               {ownerName && (

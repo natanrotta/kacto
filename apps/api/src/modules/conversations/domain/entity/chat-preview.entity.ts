@@ -59,6 +59,7 @@ export class ChatPreview {
     /** The contact's illustration, shown without a photo. */
     private readonly avatarRef: AvatarRef | null = null,
     private readonly latestDeal?: ChatPreviewDTO["latestDeal"],
+    private readonly sector?: ChatPreviewDTO["sector"],
   ) {}
 
   get id(): string {
@@ -87,6 +88,7 @@ export class ChatPreview {
         ? chatAvatarUrl(this.chat.id, this.avatarKey)
         : null,
       avatarRef: this.avatarRef,
+      ...(this.sector && { sector: this.sector }),
       ...(this.latestDeal !== undefined && { latestDeal: this.latestDeal }),
       waitingSince: this.inbox.waitingSince?.toISOString() ?? null,
       hasPostMessages: this.inbox.hasPostMessages,

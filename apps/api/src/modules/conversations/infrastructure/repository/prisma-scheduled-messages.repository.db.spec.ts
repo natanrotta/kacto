@@ -88,6 +88,17 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
     expect(row?.message.id).toBe(saved.id);
     expect(row?.channel).toBe("WHATSAPP");
     expect(row?.deviceName).toBeTruthy();
+    const search = (term: string, from = AT) =>
+      sut.listOpenByAccount(device.accountId, [device.deviceId], {
+        ...window,
+        search: term,
+        from,
+        to: AT,
+      });
+    for (const term of ["ana", "DIA", row!.deviceName])
+      expect(await search(term)).toHaveLength(1);
+    expect(await search("%")).toEqual([]);
+    expect(await search("ana", new Date(AT.getTime() + 1))).toEqual([]);
     expect(await sut.listOpenByAccount(device.accountId, [], window)).toEqual(
       [],
     );

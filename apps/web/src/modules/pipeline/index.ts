@@ -11,3 +11,4 @@ export { daysInStage, stageAge, stageAgeTone } from "./utils/dealCard";
 export { EntityCardSkeleton } from "./components/EntityCardSkeleton";
 export { ChatDeals } from "./components/ChatDeals";
 export { ChatDealMenu } from "./components/ChatDealMenu";
+export { GroupTile } from "./components/GroupTile";

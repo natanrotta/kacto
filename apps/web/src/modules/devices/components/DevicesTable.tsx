@@ -133,7 +133,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "device",
         header: t("list.columns.device"),
-        width: "minmax(200px, 1.4fr)",
+        width: "minmax(134px, 1.4fr)",
         render: (device) => (
           <Flex align="center" gap="3" minW={0}>
             <DeviceAvatar device={device} />
@@ -146,7 +146,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "status",
         header: t("list.columns.status"),
-        width: longStatus ? "240px" : "150px",
+        width: longStatus ? "240px" : "140px",
         render: (device) => (
           <Flex minW={0} overflow="hidden">
             <DeviceStatusBadge status={device.status} />
@@ -156,7 +156,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "channel",
         header: t("list.columns.channel"),
-        width: "72px",
+        width: "60px",
         align: "center",
         render: (device) => <DeviceTypeIcon type={device.type} />,
       },
@@ -181,7 +181,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "since",
         header: t("list.columns.since"),
-        width: "140px",
+        width: "136px",
         align: "end",
         render: (device) => {
           const since = connectedSince(device);
@@ -200,7 +200,7 @@ export const DevicesTable = memo(function DevicesTable({
       {
         key: "tokenExpiry",
         header: t("list.columns.tokenExpiry"),
-        width: "140px",
+        width: "136px",
         align: "end",
         render: (device) => {
           // The list is polled, so each render has a recent clock.
@@ -296,7 +296,7 @@ export const DevicesTable = memo(function DevicesTable({
       onRowHover={onHover}
       renderRowActions={renderRowActions}
       rowHeight="64px"
-      minWidth={longStatus ? "1104px" : "1014px"}
+      minWidth={longStatus ? "1018px" : "918px"}
       empty={empty}
     />
   );

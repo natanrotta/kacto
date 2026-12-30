@@ -9,6 +9,7 @@ import { FiArrowLeft, FiArrowUpRight } from "@/design-system/foundations/icons";
 import { ChatAvatar } from "@/entities/chat/ChatAvatar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import type { Device } from "@/modules/devices";
+import { ChatSectorMenu } from "./ChatSectorMenu";
 import { ChatAssigneeMenu } from "@/modules/conversations/components/ChatAssigneeMenu";
 import { WindowIndicator } from "@/modules/conversations/components/WindowIndicator";
 import type { MessagingWindow } from "@/modules/conversations/hooks/useMessagingWindow";
@@ -164,11 +165,12 @@ export function ConversationHeader({
         order={{ base: 1, md: 0 }}
         w={{ base: "full", md: "auto" }}
         minW={0}
-        maxW={{ md: "60%" }}
+        maxW={{ md: "68%" }}
         justify={{ base: "space-between", md: "flex-end" }}
-        gap="11px"
+        gap={{ base: "1.5", lg: "2.5" }}
       >
         {dealMenu}
+        <ChatSectorMenu key={chat.id} chat={chat} />
         <ChatAssigneeMenu chat={chat} />
       </Flex>
       {messagingWindow ? <WindowIndicator window={messagingWindow} /> : null}

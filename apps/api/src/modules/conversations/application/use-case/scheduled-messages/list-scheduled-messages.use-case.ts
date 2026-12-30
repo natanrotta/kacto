@@ -6,6 +6,7 @@ import {
   encodeCursor,
 } from "@shared/util/page-cursor";
 import type {
+  AccountScheduleFilters,
   AccountScheduledMessageDTO,
   CursorPage,
 } from "@kacto/shared-types";
@@ -31,12 +32,20 @@ export class ListScheduledMessagesUseCase {
     accountId: string,
     deviceIds: readonly string[] | undefined,
     language: string,
-    query: PageQuery,
+    query: PageQuery & AccountScheduleFilters,
   ): Promise<CursorPage<AccountScheduledMessageDTO>> {
-    const page = createdPage("account-scheduled", accountId, query);
+    const { search, from, to } = query;
+    const resource =
+      from || to
+        ? cursorScope("account-scheduled", from, to)
+        : "account-scheduled";
+    const page = createdPage(resource, accountId, query);
     const { before, take } = page.window;
     const rows = await this.scheduled.listOpenByAccount(accountId, deviceIds, {
       take,
+      ...(search && { search }),
+      ...(from && { from: new Date(`${from}T00:00:00-03:00`) }),
+      ...(to && { to: new Date(`${to}T23:59:59.999-03:00`) }),
       ...(before && { after: before }),
     });
     const errorText = failureTextIn(language);
