@@ -320,6 +320,11 @@ describe("ChatConversation", () => {
       header.getByRole("link", { name: "Abrir cadastro do contato" }),
     ).toHaveAttribute("href", "/contacts?contact=ct1");
     await userEvent.click(header.getByRole("button", { name: /Vendas/ }));
+    const panel = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
+    expect(await within(panel).findByText("ana@exemplo.com")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "E-mails" })).toBeNull();
     await userEvent.click(
       await screen.findByRole("button", { name: "Editar contato" }),
     );

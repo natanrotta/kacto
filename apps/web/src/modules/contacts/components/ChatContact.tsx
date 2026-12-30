@@ -34,7 +34,6 @@ import type { Contact, TagWithCount } from "../domain/entities/Contact";
 import { ContactFormFields } from "./contact-form/ContactFormFields";
 import { ContactDealsTab } from "./ContactDealsTab";
 import { ContactHistoryTab } from "./ContactHistoryTab";
-import { ContactEmailsTab } from "./ContactEmailsTab";
 import { TagChip } from "./tags/TagChip";
 
 export function ChatContact(props: ChatContactProps) {
@@ -93,7 +92,6 @@ function ContactPanel(
     form,
     savedFields,
     canReadDeals,
-    canReadEmails,
     tab,
     setTab,
     now,
@@ -114,9 +112,6 @@ function ContactPanel(
   const edit = tab === "contact" && editing;
   const sections = [
     { key: "fields", icon: FiLayers, label: t("form.tabs.fields") },
-    ...(canReadEmails
-      ? [{ key: "emails", icon: FiMail, label: t("form.tabs.emails") }]
-      : []),
     { key: "history", icon: FiClock, label: t("form.tabs.history") },
   ];
   const details = [
@@ -260,9 +255,6 @@ function ContactPanel(
           </chakra.form>
         )}
         {tab === "history" && <ContactHistoryTab contactId={contact.id} />}
-        {tab === "emails" && canReadEmails && (
-          <ContactEmailsTab contactId={contact.id} />
-        )}
         {tab === "deals" &&
           canReadDeals &&
           (props.renderDeals?.({ contact, tags, areTagsLoaded }) ?? (
