@@ -172,7 +172,13 @@ const Toast = editable(
   { scenario: true },
 );
 
-function FileExample() {
+function FileExample({
+  title,
+  confirmLabel,
+}: {
+  title: string;
+  confirmLabel: string;
+}) {
   const modal = useDisclosure();
   return (
     <>
@@ -181,8 +187,8 @@ function FileExample() {
       </Button>
       {modal.open && (
         <FileSelectionModal
-          title="Anexar arquivo"
-          confirmLabel="Anexar"
+          title={title}
+          confirmLabel={confirmLabel}
           onClose={modal.onClose}
           onConfirm={modal.onClose}
           dataCy="example-dropzone"
@@ -204,6 +210,12 @@ function FileExample() {
     </>
   );
 }
+const FileDialog = editable(
+  FileExample,
+  { title: "text", confirmLabel: "text" },
+  { scenario: true },
+);
+
 export default {
   avoid:
     "Evite pedir confirmação para ações que podem ser desfeitas imediatamente.",
@@ -212,7 +224,9 @@ export default {
     sample("Toast · useNotify", () => (
       <Toast tone="success" message="Alterações salvas" />
     )),
-    sample("Seleção de arquivo", () => <FileExample />),
+    sample("Seleção de arquivo", () => (
+      <FileDialog title="Anexar arquivo" confirmLabel="Anexar" />
+    )),
     sample("Confirmação", () => <OpenDialog confirm />),
     sample("Ação destrutiva", () => <OpenDialog confirm danger />),
   ],
