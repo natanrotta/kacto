@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -74,10 +75,8 @@ type messageSent struct {
 // transaction. WhatsApp gets its ack only after this succeeds, so a redelivery
 // is expected: it must neither fail nor produce a second event.
 //
-// What the person sends to a deleted chat or contact is dropped, before
-// anything of it is stored (inboundDropped), and so is what the owner typed on
-// the phone into such a chat: deleting is final. A send of Kacto CRM's that was
-// queued before the chat was deleted is still completed by CompleteSend.
+// A private inbound may re-open the original contact under the identity
+// locks. History and echoes use the ordinary tombstone check.
 func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error {
 	if !isConversation(m.Chat.JID) {
 		logNotConversation(deviceID, m.WaID)
@@ -86,7 +85,8 @@ func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error 
 	return refusedDrop(deviceID, m.WaID, ignoreGone(d.inInboundTx(ctx, deviceID, func(tx pgx.Tx) error {
 		// Serialize redeliveries before touching identities, even if the provider
 		// changes the address (phone/LID) between the two deliveries.
-		if !m.FromMe && !m.Chat.IsGroup && m.WaID != "" {
+		route := "ordinary"
+		if !m.FromMe && !m.Chat.IsGroup && !m.Historic && m.WaID != "" {
 			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 				"inbound:"+deviceID+":"+m.WaID); err != nil {
 				return err
@@ -99,14 +99,31 @@ func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error 
 			)`, deviceID, m.WaID).Scan(&duplicate); err != nil || duplicate {
 				return err
 			}
+			if err := lockPerson(ctx, tx, deviceID, m.Chat); err != nil {
+				return err
+			}
+			lid, phone := directKeys(m.Chat)
+			envelope, err := json.Marshal(m)
+			if err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `SELECT crm_inbound_route($1,$2,$3,$4,$5,$6,$7)`,
+				deviceID, m.WaID, nullable(lid), nullable(phone), m.Chat.JID, nullableTime(m.SentAt), string(envelope)).Scan(&route); err != nil {
+				return err
+			}
+			if route == "held" {
+				return nil
+			}
 		}
-		dropped, err := inboundDropped(ctx, tx, deviceID, m.Chat)
-		if err != nil {
-			return err
-		}
-		if dropped {
-			logDropped(deviceID, m.WaID)
-			return nil
+		if route == "ordinary" {
+			dropped, err := inboundDropped(ctx, tx, deviceID, m.Chat)
+			if err != nil {
+				return err
+			}
+			if dropped {
+				logDropped(deviceID, m.WaID)
+				return nil
+			}
 		}
 		chat, err := upsertChat(ctx, tx, deviceID, m.Chat, m.SentAt, m.FromMe)
 		if err != nil {
@@ -146,15 +163,7 @@ func (d *DB) SaveMessage(ctx context.Context, deviceID string, m Message) error 
 	})))
 }
 
-// inboundDropped reports whether what comes from WhatsApp for this chat is for
-// a chat, or a contact, that the user deleted (the database's
-// inbound_dropped, which the API's writers run too). A group is dropped only
-// when its chat was deleted.
-func inboundDropped(ctx context.Context, tx pgx.Tx, deviceID string, chat Chat) (bool, error) {
-	// It may free the person's deleted chats: their keys come first.
-	if err := lockPerson(ctx, tx, deviceID, chat); err != nil {
-		return false, err
-	}
+func directKeys(chat Chat) (string, string) {
 	// As link_whatsapp_chat reads the chat: the user of a LID or phone JID.
 	user, server, _ := strings.Cut(chat.JID, "@")
 	var lid string
@@ -167,6 +176,19 @@ func inboundDropped(ctx context.Context, tx pgx.Tx, deviceID string, chat Chat) 
 			phone = user
 		}
 	}
+	return lid, phone
+}
+
+// inboundDropped reports whether what comes from WhatsApp for this chat is for
+// a chat, or a contact, that the user deleted (the database's
+// inbound_dropped, which the API's writers run too). A group is dropped only
+// when its chat was deleted.
+func inboundDropped(ctx context.Context, tx pgx.Tx, deviceID string, chat Chat) (bool, error) {
+	// It may free the person's deleted chats: their keys come first.
+	if err := lockPerson(ctx, tx, deviceID, chat); err != nil {
+		return false, err
+	}
+	lid, phone := directKeys(chat)
 	var dropped bool
 	err := tx.QueryRow(ctx, `SELECT inbound_dropped($1, $2, $3, $4, NULL, NULL, NULL)`,
 		deviceID, chat.JID, nullable(lid), nullable(phone)).Scan(&dropped)

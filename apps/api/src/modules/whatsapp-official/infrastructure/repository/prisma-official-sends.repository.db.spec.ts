@@ -131,17 +131,18 @@ describe.skipIf(noTestDatabase)("PrismaOfficialSendsRepository", () => {
 
   it("a start to a deleted contact's number makes a new contact, where its answer lands", async () => {
     const { message } = await begin({ to: { phone: "5511988887777" } });
+    const removedAt = new Date();
     const old = await chatOf(message.chatId);
     await prisma.contact.update({
       where: { id: old.contact_id! },
-      data: { deleted_at: NOW },
+      data: { deleted_at: removedAt },
     });
     await prisma.chat.update({
       where: { id: old.id },
-      data: { deleted_at: NOW },
+      data: { deleted_at: removedAt },
     });
     const inbox = new PrismaOfficialInboxRepository();
-    // Before the start, what the person sends is dropped.
+    // Before the start, a late message without strong identity cannot restore.
     await inbox.saveInbound(device, inbound(identity(null, "5511988887777")));
     expect(await prisma.message.count({ where: { chat_id: old.id } })).toBe(1);
 
@@ -157,7 +158,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialSendsRepository", () => {
       await prisma.contact.findUniqueOrThrow({
         where: { id: old.contact_id! },
       }),
-    ).toMatchObject({ deleted_at: NOW, phone_id: null });
+    ).toMatchObject({ deleted_at: removedAt, phone_id: null });
 
     await inbox.saveInbound(
       device,

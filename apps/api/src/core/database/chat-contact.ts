@@ -211,3 +211,21 @@ export async function releaseDeletedChats(
     SELECT release_deleted_chats(${deviceId}, ${keys.jid ?? null},
       ${keys.phone ?? null}, NULL, NULL, NULL)`;
 }
+
+/** Invoke under the provider ID lock, before chat resolution. Replays,
+ * receipts, edits, reactions, echoes and historical sync never reach this path.
+ * Only a validated return may start a new chat past a previous tombstone. */
+export async function routeDirectInbound(
+  tx: Prisma.TransactionClient,
+  deviceId: string,
+  externalId: string,
+  identity: PersonKeys,
+  occurredAt: Date,
+  envelope: unknown,
+) {
+  const [row] = await tx.$queryRaw<{ route: "fresh" | "ordinary" | "held" }[]>`
+    SELECT crm_inbound_route(${deviceId},${externalId},${identity.bsuid ?? identity.igsid ?? null},
+      ${identity.phone ?? null},NULL,${occurredAt}::timestamp,${JSON.stringify(envelope)}) AS route`;
+  if (!row) throw new Error("Missing inbound route");
+  return row.route;
+}

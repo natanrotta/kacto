@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
   existingInbound,
+  routeDirectInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   personChat,
@@ -66,6 +67,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
       return await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, target.deviceId, "INSTAGRAM")))
           return { outcome: "dropped" };
+        let fresh = false;
         if (!message.isDeleted && !message.isEcho && message.parts.length) {
           const stored = await existingInbound(
             tx,
@@ -87,16 +89,27 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
               needsProfile: await lacksUsername(tx, chatId),
             };
           }
+          const route = await routeDirectInbound(
+            tx,
+            target.deviceId,
+            message.mid,
+            { igsid: message.peer },
+            message.occurredAt,
+            message,
+          );
+          if (route === "held") return { outcome: "dropped" };
+          fresh = route === "fresh";
         }
-        // For a deleted chat or contact (an echo too): nothing of it is kept.
-        const isDropped = await isInboundDropped(
-          tx,
-          target.deviceId,
-          { igsid: message.peer },
-          message.mid,
-        );
+        const isDropped =
+          !fresh &&
+          (await isInboundDropped(
+            tx,
+            target.deviceId,
+            { igsid: message.peer },
+            message.mid,
+          ));
         if (isDropped) return { outcome: "dropped" };
-        const chat = await resolvePersonChat(tx, target, message.peer, true);
+        const chat = await resolvePersonChat(tx, target, message.peer, !fresh);
         const outcome = message.isDeleted
           ? await this.delete(tx, target.deviceId, chat.id, message)
           : message.isEcho

@@ -40,6 +40,12 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         include: { messages: { orderBy: { occurred_at: "asc" } } },
       }),
     );
+  const confirmMerge = async () => {
+    const rows = await chats();
+    const strong = rows.find((c) => c.bsuid === "BR.1")!;
+    const other = rows.find((c) => c.id !== strong.id)!;
+    await prisma.$executeRaw`SELECT merge_contacts(${other.contact_id},${strong.contact_id},${strong.id})`;
+  };
   const events = async (type: string) =>
     prisma.device_event.findMany({
       where: { device_id: device.deviceId, type },
@@ -474,6 +480,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         }),
       );
       expect(await chats()).toHaveLength(2);
+      await confirmMerge();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511")));
       const [chat, ...others] = await chats();
       expect(others).toEqual([]);
@@ -495,6 +502,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         device,
         reaction("🔥", "09:30", { from: identity("BR.1") }),
       );
+      await confirmMerge();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511")));
       expect(await chats()).toHaveLength(1);
       expect((await reactions()).map(emojiOf)).toEqual(["👍", "🔥"]);
@@ -554,6 +562,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
       expect(await chats()).toHaveLength(2);
 
+      await confirmMerge();
       await sut.saveInbound(
         device,
         inbound(identity("BR.1", "5511"), { occurredAt: at("08:00") }),
@@ -906,10 +915,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
     });
 
-    // Deleting blocks only while nobody holds the person: the user imported
-    // them again with the same phone, and what they send goes to that
-    // contact, which takes the deleted one's identities.
-    it("hears a deleted person again once a live contact holds the phone", async () => {
+    it("preserves a disputed return once, without handing the old identities to an imported phone", async () => {
       const contacts = new PrismaContactsRepository();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511988887777")));
       const [old] = await chats();
@@ -931,29 +937,102 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         origin: SYSTEM_ORIGIN,
       });
 
-      await sut.saveInbound(device, inbound(identity("BR.1", "5511988887777")));
-
-      const live = (await chats()).filter(({ deleted_at }) => !deleted_at);
-      expect(live).toHaveLength(1);
-      expect(live[0]).toMatchObject({ contact_id: imported.id });
-      expect(live[0]!.messages).toHaveLength(1);
-      expect(await prisma.message.count({ where: { chat_id: old!.id } })).toBe(
-        1,
-      );
+      const returned = inbound(identity("BR.1", "5511988887777"), {
+        occurredAt: new Date(Date.now() + 1000),
+      });
+      await Promise.all([
+        sut.saveInbound(device, returned),
+        sut.saveInbound(device, returned),
+      ]);
+      expect((await chats()).filter((c) => !c.deleted_at)).toHaveLength(0);
       expect(
-        await prisma.contact_merge.count({
+        await prisma.inbound_review.count({
           where: {
-            kind: "HANDOVER",
-            from_contact_id: old!.contact_id!,
-            into_contact_id: imported.id,
+            account_id: device.accountId,
+            device_id: device.deviceId,
+            external_id: returned.waMessageId,
+            reason: "identity_conflict",
           },
         }),
       ).toBe(1);
       expect(
-        await prisma.messaging_identity.count({
-          where: { contact_id: old!.contact_id! },
+        await prisma.contact_merge.count({
+          where: {
+            from_contact_id: old!.contact_id!,
+            into_contact_id: imported.id,
+          },
         }),
       ).toBe(0);
+      expect(
+        await prisma.messaging_identity.count({
+          where: { contact_id: old!.contact_id!, identifier_type: "BSUID" },
+        }),
+      ).toBe(1);
+      expect(await prisma.message.count({ where: { chat_id: old!.id } })).toBe(
+        1,
+      );
+    });
+
+    it("reactivates just the matching generation once on a verified direct return", async () => {
+      const contacts = new PrismaContactsRepository();
+      const sender = identity("BR.1", "5511988887777");
+      const original = inbound(sender);
+      await sut.saveInbound(device, original);
+      const [old] = await chats();
+      const id = old!.contact_id!;
+      await contacts.bulkDelete(device.accountId, [id], SYSTEM_ORIGIN);
+      await sut.saveInbound(device, original);
+      expect((await chats())[0]!.deleted_at).not.toBeNull();
+      const returned = inbound(sender, {
+        occurredAt: new Date(Date.now() + 1000),
+      });
+      await Promise.all([
+        sut.saveInbound(device, returned),
+        sut.saveInbound(device, returned),
+      ]);
+      const [chat, ...others] = await chats();
+      expect(others).toEqual([]);
+      expect(chat).toMatchObject({
+        id: old!.id,
+        contact_id: id,
+        deleted_at: null,
+      });
+      expect(chat!.messages).toHaveLength(2);
+      expect(await prisma.contact.findUnique({ where: { id } })).toMatchObject({
+        deleted_at: null,
+        deletion_id: null,
+      });
+      expect(
+        await prisma.account_event.count({
+          where: {
+            account_id: device.accountId,
+            contact_id: id,
+            type: "contact.reactivated",
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it("keeps the history separate after independent chat removal", async () => {
+      const sender = identity("BR.1", "5511988887777");
+      await sut.saveInbound(device, inbound(sender));
+      const [old] = await chats();
+      await prisma.chat.update({
+        where: { id: old!.id },
+        data: { deleted_at: new Date() },
+      });
+      await sut.saveInbound(
+        device,
+        inbound(sender, { occurredAt: new Date(Date.now() + 1000) }),
+      );
+      const rows = await chats();
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.deleted_at).not.toBeNull();
+      expect(rows[1]!).toMatchObject({
+        contact_id: old!.contact_id,
+        deleted_at: null,
+      });
+      expect(rows.map((c) => c.messages.length)).toEqual([1, 1]);
     });
 
     // A delete that commits between the drop check and the insert: the
@@ -1083,7 +1162,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       expect(found[0]).toMatchObject({ bsuid: "BR.1", phone: "551188887777" });
     });
 
-    it("merges and messages at the same time neither fail nor lose", async () => {
+    it("preserves each delivery once when simultaneous messages identify one or two people", async () => {
       await Promise.all([
         queued({ phone: "5511" }),
         ...Array.from({ length: 5 }, () =>
@@ -1097,9 +1176,30 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         ),
       ]);
       const found = await chats();
-      expect(found).toHaveLength(1);
-      expect(found[0]!.messages).toHaveLength(16);
-      expect(found[0]!.unread_count).toBe(15);
+      const held = await prisma.inbound_review.findMany({
+        where: { device_id: device.deviceId },
+      });
+      const messages = found.flatMap((c) => c.messages);
+      expect(messages.length + held.length).toBe(16);
+      expect(
+        new Set([
+          ...messages.map((m) => m.wa_message_id),
+          ...held.map((m) => m.external_id),
+        ]).size,
+      ).toBe(16);
+      expect(found.reduce((n, c) => n + c.unread_count, 0) + held.length).toBe(
+        15,
+      );
+      expect([1, 2]).toContain(found.length);
+      if (found.length === 2) {
+        expect(held).toHaveLength(5);
+        expect(held.every((m) => m.reason === "identity_conflict")).toBe(true);
+        expect(
+          await prisma.contact_merge.count({
+            where: { account_id: device.accountId },
+          }),
+        ).toBe(0);
+      } else expect(held).toHaveLength(0);
     });
   });
 
