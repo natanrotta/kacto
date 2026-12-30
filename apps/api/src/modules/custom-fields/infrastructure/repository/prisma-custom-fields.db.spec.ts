@@ -168,6 +168,46 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
   );
 
   describe("templates", () => {
+    it("filters by current field type before the search limit and keeps the whole template", async () => {
+      await newTemplate({ name: "A" }, [{ label: "Preço" }]);
+      await newTemplate(
+        { name: "B" },
+        [{ type: "NUMBER", label: "Preço" }],
+        otherAccountId,
+      );
+      const selected = await newTemplate({ name: "C" }, [
+        { type: "NUMBER", label: "Preço" },
+        { label: "Produto" },
+      ]);
+      for (const search of [undefined, "preco"]) {
+        const rows = await templates.list(accountId, {
+          take: 1,
+          search,
+          fieldType: "NUMBER",
+        });
+        expect(rows.map((t) => t.id)).toEqual([selected.id]);
+        expect(rows[0]?.fields).toHaveLength(2);
+      }
+      await templates.setArchived(accountId, selected.id, true);
+      const filter = { take: 1, search: "preco", fieldType: "NUMBER" } as const;
+      expect(
+        await templates.list(accountId, { ...filter, state: "active" }),
+      ).toEqual([]);
+      expect(
+        (await templates.list(accountId, { ...filter, state: "archived" })).map(
+          (t) => t.id,
+        ),
+      ).toEqual([selected.id]);
+      await prisma.custom_field.update({
+        where: { id: selected.fields[0]!.id },
+        data: { deleted_at: new Date() },
+      });
+      expect(await templates.list(accountId, filter)).toEqual([]);
+      expect(
+        await templates.list(accountId, { take: 1, fieldType: "NUMBER" }),
+      ).toEqual([]);
+    });
+
     it("seeks past a removed template and scopes archived label search to one account", async () => {
       const a = await newTemplate({ name: "A" });
       const b = await newTemplate({ name: "B" }, [{ label: "Preço %_" }]);

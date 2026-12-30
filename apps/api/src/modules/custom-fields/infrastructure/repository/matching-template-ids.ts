@@ -4,7 +4,13 @@ import type { CustomTemplateWindow } from "@modules/custom-fields/domain/reposit
 
 export async function matchingTemplateIds(
   accountId: string,
-  { take, after, state, search }: CustomTemplateWindow & { search: string },
+  {
+    take,
+    after,
+    state,
+    search,
+    fieldType,
+  }: CustomTemplateWindow & { search: string },
 ) {
   const term = search
     .normalize("NFD")
@@ -18,6 +24,14 @@ export async function matchingTemplateIds(
     WHERE t.account_id=${accountId} AND t.deleted_at IS NULL
       ${state === "active" ? Prisma.sql`AND t.archived_at IS NULL` : state === "archived" ? Prisma.sql`AND t.archived_at IS NOT NULL` : Prisma.empty}
       ${after ? Prisma.sql`AND (t.name,t.id) > (${after.label},${after.id})` : Prisma.empty}
+      ${
+        fieldType
+          ? Prisma.sql`AND EXISTS (
+        SELECT 1 FROM custom_field f WHERE f.account_id=t.account_id AND f.template_id=t.id
+          AND f.deleted_at IS NULL AND f.type=${fieldType}::custom_field_type
+      )`
+          : Prisma.empty
+      }
       AND (${matches(Prisma.sql`t.name`)} OR ${matches(Prisma.sql`t.description`)} OR EXISTS (
         SELECT 1 FROM custom_field f WHERE f.account_id = t.account_id AND f.template_id=t.id
           AND f.deleted_at IS NULL AND ${matches(Prisma.sql`f.label`)}

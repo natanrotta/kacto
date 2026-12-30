@@ -250,7 +250,7 @@ function ContactPanel(
                 stacked
               />
             ) : (
-              <RecordFieldsPanel form={savedFields} />
+              <RecordFieldsPanel form={savedFields} singleColumn />
             )}
           </chakra.form>
         )}

@@ -164,6 +164,9 @@
       "description": "Create a template to group the fields you want to use in contacts and deals."
     },
     "noResults": "No results for this search.",
+    "noFilteredTemplates": "No templates found",
+    "filterHint": "Choose a different field type or change your search.",
+    "clearFilters": "Clear filters",
     "manual": "Manual linking",
     "archive": "Archive",
     "restore": "Restore",

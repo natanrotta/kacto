@@ -119,7 +119,14 @@ const mapWriteError = (error: unknown) =>
 export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplatesRepository {
   async list(
     accountId: string,
-    { take, after, state, search, include: saved }: CustomTemplateWindow,
+    {
+      take,
+      after,
+      state,
+      search,
+      fieldType,
+      include: saved,
+    }: CustomTemplateWindow,
   ): Promise<CustomFieldTemplate[]> {
     try {
       const rows = await prisma.custom_field_template.findMany({
@@ -144,6 +151,16 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
               { name: after.label, id: { gt: after.id } },
             ],
           }),
+          ...(!search &&
+            fieldType && {
+              fields: {
+                some: {
+                  account_id: accountId,
+                  deleted_at: null,
+                  type: fieldType,
+                },
+              },
+            }),
           ...(search && {
             id: {
               in: await matchingTemplateIds(accountId, {
@@ -151,6 +168,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
                 after,
                 state,
                 search,
+                fieldType,
               }),
             },
           }),

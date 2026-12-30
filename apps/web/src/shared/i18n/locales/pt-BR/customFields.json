@@ -164,6 +164,9 @@
       "description": "Crie um modelo para reunir os campos que você quer usar em contatos e negócios."
     },
     "noResults": "Nenhum resultado para essa busca.",
+    "noFilteredTemplates": "Nenhum modelo encontrado",
+    "filterHint": "Escolha outro tipo de campo ou ajuste a busca.",
+    "clearFilters": "Limpar filtros",
     "manual": "Vínculo manual",
     "archive": "Arquivar",
     "restore": "Reativar",

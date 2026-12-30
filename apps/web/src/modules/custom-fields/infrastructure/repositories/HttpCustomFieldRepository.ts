@@ -11,7 +11,10 @@ import type {
   RecordKind,
   UpdateTemplateInput,
 } from "@/modules/custom-fields/domain/entities/CustomField";
-import type { CustomFieldRepository } from "@/modules/custom-fields/domain/repositories/CustomFieldRepository";
+import type {
+  CustomFieldRepository,
+  TemplatePageQuery,
+} from "@/modules/custom-fields/domain/repositories/CustomFieldRepository";
 
 const TEMPLATES = "/custom-fields/templates";
 
@@ -46,10 +49,7 @@ export class HttpCustomFieldRepository implements CustomFieldRepository {
       },
     });
   }
-  templatePage(
-    signal: AbortSignal,
-    query: { state: "active" | "archived"; search?: string; cursor?: string },
-  ) {
+  templatePage(signal: AbortSignal, query: TemplatePageQuery) {
     return httpClient.get<
       never,
       CursorPage<CustomFieldTemplate> | CustomFieldTemplate[]

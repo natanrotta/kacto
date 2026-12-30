@@ -1,3 +1,4 @@
+import type { CustomFieldType } from "@kacto/shared-types";
 import type {
   CustomFieldTemplate,
   CustomFieldTemplateUsage,
@@ -42,12 +43,16 @@ export interface CustomFieldTemplateSummary {
   isArchived: boolean;
 }
 
-export interface CustomTemplateWindow {
-  take: number;
-  after?: { label: string; id: string } | undefined;
+export interface CustomTemplateFilters {
+  fieldType?: CustomFieldType | undefined;
   state?: "active" | "archived" | undefined;
   include?: string[] | undefined;
   search?: string | undefined;
+}
+
+export interface CustomTemplateWindow extends CustomTemplateFilters {
+  take: number;
+  after?: { label: string; id: string } | undefined;
 }
 
 /** A name is one live template's per account, whatever its case (409

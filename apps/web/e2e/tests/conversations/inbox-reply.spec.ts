@@ -270,12 +270,26 @@ test.describe("Inbox Reply", () => {
     page,
   }) => {
     const suffix = Date.now();
-    const { id: contactId } = await apiClient.post<{ id: string }>(
-      "/contacts",
-      { name: CHAT.name, email: "chat" + suffix + "@example.com" },
+    const template = await apiClient.post<{ id: string }>(
+      "/custom-fields/templates",
+      {
+        name: "Ficha " + suffix,
+        fields: [
+          { label: "Referência", type: "TEXT" },
+          { label: "Complemento", type: "TEXT" },
+        ],
+      },
     );
+    const customFields = { templateIds: [template.id], values: {} };
     const paths: string[] = [];
+    let contactId: string | undefined;
     try {
+      const contact = await apiClient.post<{ id: string }>("/contacts", {
+        name: CHAT.name,
+        email: "chat" + suffix + "@example.com",
+        customFields,
+      });
+      contactId = contact.id;
       for (const name of ["Anterior", "Recente"]) {
         const { pipeline } = await apiClient.post<PipelineDetailDTO>(
           "/pipeline/pipelines",
@@ -289,6 +303,7 @@ test.describe("Inbox Reply", () => {
         );
         await apiClient.post(path + "/deals", {
           contactId,
+          customFields,
           stageId: stages[0].id,
         });
       }
@@ -364,9 +379,31 @@ test.describe("Inbox Reply", () => {
       await expect(choice).toContainText(/Anterior.*Proposta/);
       await expect(header).toContainText("Proposta");
       await expect(page).toHaveURL(/inbox/);
+
+      const fields = drawer.getByTestId("custom-fields-panel");
+      const expectStacked = async () => {
+        const first = fields.getByRole("textbox", { name: "Referência" });
+        const second = fields.getByRole("textbox", { name: "Complemento" });
+        await expect(first).toBeVisible();
+        await expect(second).toBeVisible();
+        const a = await first.boundingBox();
+        const b = await second.boundingBox();
+        expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
+        expect(a!.width).toBeGreaterThan(
+          (await fields.boundingBox())!.width * 0.9,
+        );
+      };
+      await drawer.getByRole("tab", { name: "Campos personalizados" }).click();
+      await expectStacked();
+      await drawer.getByRole("tab", { name: "Contato", exact: true }).click();
+      await drawer
+        .getByRole("button", { name: "Campos personalizados" })
+        .click();
+      await expectStacked();
     } finally {
-      await apiClient.delete("/contacts/" + contactId);
+      if (contactId) await apiClient.delete("/contacts/" + contactId);
       for (const path of paths) await apiClient.delete(path);
+      await apiClient.delete("/custom-fields/templates/" + template.id);
     }
   });
 

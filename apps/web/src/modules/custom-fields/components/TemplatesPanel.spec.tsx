@@ -43,6 +43,54 @@ beforeEach(() => {
 });
 
 describe("TemplatesPanel", () => {
+  it("combines type and search for both lists, and resets both when empty", async () => {
+    const dated = makeCustomTemplate({
+      id: "dates",
+      name: "Prazos",
+      fields: [{ id: "f2", label: "Entrega", type: "DATE" }],
+    });
+    customFields.templatePage.mockImplementation(
+      async (_signal, { state, fieldType, search }) => ({
+        items:
+          state === "archived" || search
+            ? []
+            : fieldType
+              ? [dated]
+              : [template, dated],
+        meta: { nextCursor: null },
+      }),
+    );
+    renderWithProviders(<TemplatesPanel />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Tipo: Todos" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Data" }),
+    );
+    expect(screen.queryByRole("link", { name: template.name })).toBeNull();
+    expect(await screen.findByRole("link", { name: dated.name })).toBeVisible();
+    const input = screen.getByRole("textbox");
+    await userEvent.type(input, "ausente");
+    for (const state of ["active", "archived"]) {
+      await waitFor(() =>
+        expect(customFields.templatePage).toHaveBeenCalledWith(
+          expect.anything(),
+          { state, fieldType: "DATE", search: "ausente" },
+        ),
+      );
+    }
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Limpar filtros" }),
+    );
+    expect(input).toHaveValue("");
+    expect(
+      await screen.findByRole("button", { name: "Tipo: Todos" }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("link", { name: template.name }),
+    ).toBeVisible();
+  });
+
   it("continues the archived list with its own cursor", async () => {
     const old = { ...template, id: "old", name: "Arquivo", isArchived: true };
     customFields.templatePage.mockImplementation(

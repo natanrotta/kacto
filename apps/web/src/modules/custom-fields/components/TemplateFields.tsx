@@ -33,6 +33,7 @@ interface Template<F> {
 
 interface TemplateFieldsProps<F> {
   templates: Template<F>[];
+  singleColumn?: boolean;
   valueOf: (field: F) => CustomFieldValue | null;
   errorOf?: (field: F) => FieldProblem | undefined;
   onChange: (fieldId: string, value: CustomFieldValue | null) => void;
@@ -123,6 +124,7 @@ export function TemplateFields<F extends Field>({
 function TemplateSection<F extends Field>({
   template,
   onRequestUnlink,
+  singleColumn,
   isDisabled,
   valueOf,
   errorOf,
@@ -131,7 +133,12 @@ function TemplateSection<F extends Field>({
   noticeOf,
 }: Pick<
   TemplateFieldsProps<F>,
-  "valueOf" | "errorOf" | "onChange" | "onRemoveField" | "noticeOf"
+  | "valueOf"
+  | "errorOf"
+  | "onChange"
+  | "onRemoveField"
+  | "noticeOf"
+  | "singleColumn"
 > & {
   template: Template<F>;
   onRequestUnlink?: () => void;
@@ -175,7 +182,7 @@ function TemplateSection<F extends Field>({
               variant="ghost"
               color="text.muted"
               size="xs"
-              me="-2"
+              me={singleColumn ? "0" : "-2"}
               px="2"
               flexShrink={0}
               _hover={{ color: "status.error.fg", bg: "bg.hover" }}
@@ -203,6 +210,7 @@ function TemplateSection<F extends Field>({
       ) : (
         <FieldsGrid
           fields={live}
+          singleColumn={singleColumn}
           valueOf={valueOf}
           errorOf={errorOf}
           onChange={onChange}
