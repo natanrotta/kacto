@@ -6,8 +6,7 @@ import type {
 } from "@modules/pipeline/domain/provider/deal-history.interface";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { appendAccountEvents } from "@core/database/append-account-event";
-import { prisma } from "@core/database/prisma/prisma-client";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import type { Prisma } from "@generated/prisma/client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-history.interface";
@@ -15,7 +14,7 @@ import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-histor
 // Only deal writes and their history share this scope. No network calls or
 // external jobs inside it. A failed history insert rolls back the change.
 const scope = new AsyncLocalStorage<Prisma.TransactionClient>();
-export const dealClient = () => scope.getStore() ?? prisma;
+export const dealClient = () => scope.getStore() ?? bulkClient();
 export function writeDeal<T>(
   run: (tx: Prisma.TransactionClient) => Promise<T>,
 ) {

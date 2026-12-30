@@ -116,7 +116,7 @@ describe("custom field MCP tools", () => {
     await expect(link([...ids, randomUUID()])).rejects.toMatchObject({
       statusCode: 404,
     });
-    await expect(link(Array(101).fill(ids[0]))).rejects.toMatchObject({
+    await expect(link(Array(1001).fill(ids[0]))).rejects.toMatchObject({
       name: "ZodError",
     });
     expect(await link([...ids, ...ids])).toMatchObject({

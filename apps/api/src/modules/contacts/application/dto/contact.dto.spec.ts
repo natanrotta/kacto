@@ -180,15 +180,15 @@ describe("BulkContactsDTOSchema", () => {
     ).toBe(true);
   });
 
-  it("takes up to 5000 contacts", () => {
+  it("takes up to 1000 contacts", () => {
     const ids = (n: number) =>
       Array.from(
         { length: n },
         (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
       );
     const body = (n: number) => ({ contactIds: ids(n), action: "delete" });
-    expect(BulkContactsDTOSchema.safeParse(body(5000)).success).toBe(true);
-    expect(BulkContactsDTOSchema.safeParse(body(5001)).success).toBe(false);
+    expect(BulkContactsDTOSchema.safeParse(body(1000)).success).toBe(true);
+    expect(BulkContactsDTOSchema.safeParse(body(1001)).success).toBe(false);
     expect(BulkContactsDTOSchema.safeParse(body(0)).success).toBe(false);
   });
 
@@ -200,7 +200,7 @@ describe("BulkContactsDTOSchema", () => {
 });
 
 describe("ImportContactsDTOSchema", () => {
-  it("takes 1 to 500 loose lines: each field is checked by the import", () => {
+  it("takes 1 to 1000 loose lines: each field is checked by the import", () => {
     expect(
       ImportContactsDTOSchema.safeParse({
         contacts: [{ email: "not-an-email", country: "XX", tags: ["a"] }],
@@ -209,7 +209,7 @@ describe("ImportContactsDTOSchema", () => {
     expect(ImportContactsDTOSchema.safeParse({ contacts: [] }).success).toBe(
       false,
     );
-    const many = Array.from({ length: 501 }, () => ({ email: "a@x.com" }));
+    const many = Array.from({ length: 1001 }, () => ({ email: "a@x.com" }));
     expect(ImportContactsDTOSchema.safeParse({ contacts: many }).success).toBe(
       false,
     );

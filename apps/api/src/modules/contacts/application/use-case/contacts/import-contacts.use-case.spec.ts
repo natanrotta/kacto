@@ -314,8 +314,8 @@ describe("ImportContactsUseCase", () => {
     });
   });
 
-  it("refuses more than 500 lines", async () => {
-    const rows = Array.from({ length: 501 }, (_, i) => ({
+  it("refuses more than 1000 lines", async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
       email: `c${i}@x.com`,
     }));
     await expect(run(rows)).rejects.toMatchObject({ statusCode: 422 });

@@ -391,7 +391,7 @@ export interface MoveDealRequestDTO {
 /** `POST /pipeline/pipelines/:id/deals/import` body: contacts of the base
  *  into the origin, each a new open deal at the top of `stageId` (never
  *  Concluído). Picked one by one (up to `MAX_CONTACTS_PER_BATCH`), or every
- *  contact the filter matches (the oldest `MAX_CONTACTS_PER_BATCH`). A contact
+ *  contact the filter matches (reject if more than `MAX_CONTACTS_PER_BATCH`). A contact
  *  already in the origin gets one more deal. */
 export type ImportDealsRequestDTO =
   | { stageId: string; contactIds: string[] }

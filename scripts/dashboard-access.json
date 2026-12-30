@@ -259,6 +259,7 @@
     "GET /api/account/home",
     "GET /api/bulk-operations",
     "GET /api/events/live",
+    "POST /api/bulk-operations/:id/cancel",
     "POST /api/bulk-operations/:id/seen",
     "POST /api/knowledge-files/search"
   ]

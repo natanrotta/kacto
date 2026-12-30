@@ -1,0 +1,87 @@
+import { Queue, Worker } from "bullmq";
+import { env } from "@core/config";
+import type { ILoggerProvider } from "@shared/provider";
+import type { Executor } from "@core/database/bulk-capacity";
+
+export interface BulkSignal {
+  accountId: string;
+  generation: number;
+}
+type SignalHandler = (accountId: string, executor: Executor) => Promise<void>;
+let producer: Queue<BulkSignal> | undefined;
+
+/** Redis only carries a wake-up. All customer data, retry budgets and
+ * operation states stay in PostgreSQL. Never fall back to the cache Redis. */
+export function startBullSignals(
+  url: string,
+  run: SignalHandler,
+  logger: Pick<ILoggerProvider, "error">,
+) {
+  const parsed = new URL(url);
+  const host = parsed.hostname;
+  const port = Number(parsed.port || 6379);
+  if (
+    !["redis:", "rediss:"].includes(parsed.protocol) ||
+    !/^\/?(0)?$/.test(parsed.pathname) ||
+    (host === env.REDIS_HOST && port === env.REDIS_PORT) ||
+    (host === env.CONTEXT_REDIS_HOST && port === env.CONTEXT_REDIS_PORT)
+  )
+    throw new Error("Bulk processing requires a dedicated Redis instance");
+  const connection = {
+    host,
+    port,
+    ...(parsed.username
+      ? { username: decodeURIComponent(parsed.username) }
+      : {}),
+    ...(parsed.password
+      ? { password: decodeURIComponent(parsed.password) }
+      : {}),
+    ...(parsed.protocol === "rediss:" ? { tls: { servername: host } } : {}),
+  };
+  const name = "crm-bulk";
+  const report = () => logger.error({ queue: name }, "bulk signal unavailable");
+  const queue = new Queue<BulkSignal>(name, {
+    connection: {
+      ...connection,
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+    },
+  });
+  queue.on("error", report);
+  const consumer = new Worker<BulkSignal>(
+    name,
+    async (job) => {
+      const { accountId, generation } = job.data;
+      await run(accountId, { driver: "bullmq", generation });
+    },
+    { connection, concurrency: 4 },
+  );
+  consumer.on("error", report);
+  consumer.on("failed", report);
+  producer = queue;
+  return async () => {
+    if (producer === queue) producer = undefined;
+    await consumer.close();
+    await queue.close();
+  };
+}
+
+export async function sendBullSignal(
+  accountId: string,
+  generation: number,
+  runAt?: Date,
+) {
+  if (!producer) throw new Error("Bulk Redis producer not configured");
+  await producer.add(
+    "wake",
+    { accountId, generation },
+    {
+      delay: Math.max(0, (runAt?.getTime() ?? 0) - Date.now()),
+      attempts: 1,
+      removeOnComplete: true,
+      removeOnFail: true,
+      // A successful turn can enqueue its successor before this job returns.
+      // The durable cursor, not a Redis TTL, rejects duplicate deliveries.
+    },
+  );
+}

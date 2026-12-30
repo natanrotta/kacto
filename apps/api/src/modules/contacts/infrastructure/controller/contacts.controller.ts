@@ -1,3 +1,4 @@
+import { bulkKey } from "@shared/util/bulk";
 import { cursorResponse } from "@core/http/page-response";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
@@ -118,12 +119,14 @@ export class ContactsController {
   }
 
   async bulk(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(BulkOperations)
-      .submit(
-        { accountId: req.auth.accountId, userId: req.auth.userId },
-        { type: "contacts", input: contactInput(req.body, req.auth.active) },
-      );
+    const data = await container.resolve(BulkOperations).submit(
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
+      { type: "contacts", input: contactInput(req.body, req.auth.active) },
+    );
     return res.status(202).json({ ok: true, data });
   }
 }

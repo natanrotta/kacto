@@ -10,3 +10,9 @@ bulkRoutes.post(
   validateRequest({ params: UuidParamSchema }),
   asyncHandler(controller.seen),
 );
+
+bulkRoutes.post(
+  "/:id/cancel",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(controller.cancel),
+);

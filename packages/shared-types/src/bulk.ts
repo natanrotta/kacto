@@ -1,5 +1,5 @@
-/** A batch is processed in order, with a separate transaction per record. */
-export const MAX_BULK_RECORDS = 100;
+/** Count submitted rows before validation, merging or deduplication. */
+export const MAX_BULK_RECORDS = 1000;
 
 export interface BulkResultDTO {
   succeeded: number;
@@ -13,7 +13,7 @@ export type BulkDealActionDTO =
   | { action: "delete" };
 
 /** Submit the whole dashboard selection at once. The worker owns pagination. */
-export const MAX_BULK_SELECTION = 5000;
+export const MAX_BULK_SELECTION = MAX_BULK_RECORDS;
 export type BulkAction =
   BulkDealActionDTO["action"] | "link" | "unlink" | "import";
 export interface BulkOperationDTO {
@@ -21,8 +21,17 @@ export interface BulkOperationDTO {
   kind: "contact" | "deal";
   action: BulkAction;
   status:
-    "queued" | "running" | "retrying" | "completed" | "partial" | "failed";
+    | "queued"
+    | "running"
+    | "retrying"
+    | "completed"
+    | "partial"
+    | "failed"
+    | "cancelled";
   total: number;
+  prepared?: number;
+  cancelledAt?: string | null;
+  deadAt?: string | null;
   processed: number;
   failed: number;
   attempts: number;

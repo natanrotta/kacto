@@ -19,6 +19,7 @@ export const PREVIEW_ROWS = 5;
 const MAX_FILE_NAME = 200;
 
 export interface CreateContactImportInput {
+  userId: string;
   accountId: string;
   fileName: string;
   file: Uint8Array;
@@ -40,6 +41,7 @@ export class CreateContactImportUseCase {
 
   async execute({
     accountId,
+    userId,
     fileName,
     file,
   }: CreateContactImportInput): Promise<ContactImportPreviewDTO> {
@@ -53,9 +55,10 @@ export class CreateContactImportUseCase {
       throw contactImportRunning();
     }
 
-    await this.imports.discardPending(accountId);
+    await this.imports.discardPending(accountId, userId);
     const created = await this.imports.create({
       accountId,
+      userId,
       fileName: fileName.trim().slice(0, MAX_FILE_NAME) || "contatos.csv",
       file,
       layout,

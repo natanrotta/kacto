@@ -64,12 +64,19 @@
     "concurrency": 2
   },
   {
+    "name": "contact-import-reconcile",
+    "producers": [],
+    "worker": "modules/contacts/infrastructure/job/contact-imports.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
     "name": "crm-bulk",
     "producers": [
       "modules/bulk/infrastructure/repository/prisma-bulk-store.ts"
     ],
     "worker": "modules/bulk/infrastructure/worker/bulk-worker.ts",
-    "concurrency": 2
+    "concurrency": 4
   },
   {
     "name": "crm-bulk-sweep",

@@ -1,3 +1,4 @@
+import { bulkKey } from "@shared/util/bulk";
 import type { CustomTemplateFilters } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
@@ -21,7 +22,11 @@ export class CustomFieldTemplatesController {
     kind: "contact" | "deal",
   ): Promise<Response> {
     const data = await container.resolve(BulkOperations).submit(
-      { accountId: req.auth.accountId, userId: req.auth.userId },
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
       {
         type: "template",
         kind,

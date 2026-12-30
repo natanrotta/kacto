@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { screen, waitFor } from "@testing-library/react";
 import { fakeLiveEvents } from "@/test/liveEvents";
 import { renderWithProviders } from "@/test/render";
@@ -61,4 +62,54 @@ it("shows a partial result missed while away on the next visit", async () => {
     ),
   );
   expect(toast.showSuccess).not.toHaveBeenCalled();
+});
+
+it("reports the prepared fraction until commit and never rounds 999 to 100%", async () => {
+  const live = fakeLiveEvents();
+  const preparing = { ...job, total: 1000, prepared: 999, processed: 0 };
+  http.get.mockResolvedValue([preparing]);
+  renderWithProviders(
+    <live.Provider>
+      <BulkProgress />
+    </live.Provider>,
+  );
+  expect(await screen.findByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "99",
+  );
+  http.get.mockResolvedValue([{ ...preparing, prepared: 1000 }]);
+  live.resync();
+  expect(await screen.findByText(/Salvando alterações/)).toBeVisible();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByRole("button", { name: /Cancelar/ })).toBeNull();
+  expect(toast.showSuccess).not.toHaveBeenCalled();
+});
+it("cancels only the selected operation and waits for its terminal state", async () => {
+  const user = userEvent.setup();
+  const other = {
+    ...job,
+    id: "second",
+    kind: "contact",
+    action: "delete",
+    status: "queued",
+  };
+  http.get.mockResolvedValue([job, other]);
+  renderWithProviders(<BulkProgress />);
+  expect(await screen.findByText("Na fila")).toBeVisible();
+  http.get.mockResolvedValue([
+    job,
+    { ...other, status: "cancelled", finishedAt: "now" },
+  ]);
+  await user.click(screen.getByRole("button", { name: /Cancelar Excluir/ }));
+  await waitFor(() =>
+    expect(toast.showWarning).toHaveBeenCalledWith(
+      expect.stringContaining("Cancelada"),
+    ),
+  );
+  expect(http.post).toHaveBeenCalledWith(
+    "/bulk-operations/second/cancel",
+    undefined,
+  );
+  expect(toast.showSuccess).not.toHaveBeenCalled();
+  expect(screen.getByRole("progressbar")).toBeVisible();
 });

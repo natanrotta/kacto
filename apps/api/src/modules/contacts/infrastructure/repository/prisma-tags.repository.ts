@@ -55,7 +55,7 @@ export class PrismaTagsRepository implements ITagsRepository {
     id: string,
   ): Promise<TagWithCount | null> {
     try {
-      const row = await prisma.tag.findFirst({
+      const row = await bulkClient().tag.findFirst({
         where: { account_id: accountId, id },
         include: LIVE_CONTACT_COUNT,
       });

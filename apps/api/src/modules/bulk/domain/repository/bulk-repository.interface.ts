@@ -7,5 +7,6 @@ export type BulkScope = {
 };
 export interface IBulkDashboard {
   list(scope: BulkScope): Promise<BulkOperationDTO[]>;
+  cancel(scope: BulkScope, id: string): Promise<BulkOperationDTO>;
   markSeen(scope: BulkScope, id: string): Promise<void>;
 }

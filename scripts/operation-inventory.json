@@ -58,6 +58,7 @@
     "auth POST /api/dev/impersonate",
     "auth PUT /api/auth/profile",
     "bulk GET /api/bulk-operations",
+    "bulk POST /api/bulk-operations/:id/cancel",
     "bulk POST /api/bulk-operations/:id/seen",
     "contacts DELETE /api/contacts/:id",
     "contacts DELETE /api/contacts/imports/:id",

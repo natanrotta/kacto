@@ -15,11 +15,11 @@ export class DeleteContactImportUseCase {
     private readonly imports: IContactImportsRepository,
   ) {}
 
-  async execute(accountId: string, id: string): Promise<void> {
-    const found = await this.imports.findById(accountId, id);
+  async execute(accountId: string, id: string, owner?: string): Promise<void> {
+    const found = await this.imports.findById(accountId, id, owner);
     if (!found) throw contactImportNotFound();
     if (found.isProcessing) throw contactImportRunning();
-    if (!(await this.imports.remove(accountId, id))) {
+    if (!(await this.imports.remove(accountId, id, owner))) {
       // Started meanwhile.
       throw contactImportRunning();
     }

@@ -2,7 +2,6 @@ import { customFieldNotFound } from "@modules/custom-fields/domain/value-object/
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
 import { appendDealsRemoved } from "@core/database/append-deals-removed";
-import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { bulkClient, inTransaction } from "@core/database/transaction";
 import {
@@ -47,7 +46,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
 
   async findById(accountId: string, id: string): Promise<Pipeline | null> {
     try {
-      const row = await prisma.pipeline.findFirst({
+      const row = await bulkClient().pipeline.findFirst({
         where: { id, account_id: accountId, deleted_at: null },
       });
       return row ? this.toEntity(row) : null;
@@ -79,7 +78,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
 
   async countOwned(accountId: string, ids: string[]) {
     try {
-      return await prisma.pipeline.count({
+      return await bulkClient().pipeline.count({
         where: { deleted_at: null, account_id: accountId, id: { in: ids } },
       });
     } catch (error) {
@@ -89,7 +88,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
 
   async reportPipelines(accountId: string, take: number) {
     try {
-      const rows = await prisma.$queryRaw<
+      const rows = await bulkClient().$queryRaw<
         { id: string; name: string; total: number }[]
       >`
         SELECT id, name, count(*) OVER ()::int AS total

@@ -36,16 +36,23 @@ describe("RunContactImportUseCase", () => {
       mapping: { ...MAPPING },
     });
 
-  it("imports every line, counts each, and completes", async () => {
+  it("rejects an invalid file before creating any contact or tag", async () => {
     const { id } = processing(
-      [
-        "Nome,Email,Tags",
-        "Ana,ana@x.com,vip",
-        "Ana de novo,ana@x.com,",
-        "Sem contato,,",
-        "Ruim,not-an-email,",
-      ].join("\n"),
-      4,
+      "Nome,Email,Tags\nAna,a@example.com,vip\nBia,invalid,",
+      2,
+    );
+    await sut.execute({ accountId: "a", id });
+    expect((await imports.findById("a", id))?.toJSON().status).toBe("FAILED");
+    expect(contacts.rows.size).toBe(0);
+    expect(contacts.events).toEqual([]);
+  });
+
+  it("groups repeated addresses before applying a valid file", async () => {
+    const { id } = processing(
+      ["Nome,Email,Tags", "Ana,ana@x.com,vip", "Ana de novo,ana@x.com,"].join(
+        "\n",
+      ),
+      2,
     );
 
     await expect(sut.execute({ accountId: "a", id })).resolves.toBe(false);
@@ -53,8 +60,8 @@ describe("RunContactImportUseCase", () => {
     const done = await imports.findById("a", id);
     expect(done?.toJSON()).toMatchObject({
       status: "COMPLETED",
-      processedRows: 4,
-      counters: { created: 1, updated: 1, skipped: 1, failed: 1 },
+      processedRows: 2,
+      counters: { created: 1, updated: 1, skipped: 0, failed: 0 },
     });
     expect(
       [...contacts.rows.values()].map((row) => [row.name, row.source]),
@@ -84,7 +91,11 @@ describe("RunContactImportUseCase", () => {
     // The whole file is one mass operation in the account's log.
     expect(contacts.events).toHaveLength(IMPORT_BATCH_ROWS + 1);
     for (const { origin } of contacts.events)
-      expect(origin).toEqual({ actor: null, source: "import", batchId: id });
+      expect(origin).toEqual({
+        actor: { type: "user", userId: "user" },
+        source: "import",
+        batchId: id,
+      });
   });
 
   it("stops when the turn's time is up and says lines are left", async () => {
@@ -107,6 +118,8 @@ describe("RunContactImportUseCase", () => {
       IMPORT_BATCH_ROWS,
     );
 
+    expect(contacts.rows.size).toBe(0);
+    expect(contacts.events).toEqual([]);
     // The next turn goes on from there.
     await expect(sut.execute({ accountId: "a", id })).resolves.toBe(false);
     expect((await imports.findById("a", id))?.toJSON()).toMatchObject({
@@ -153,6 +166,8 @@ describe("RunContactImportUseCase", () => {
       status: "CANCELED",
       processedRows: IMPORT_BATCH_ROWS,
     });
+    expect(contacts.rows.size).toBe(0);
+    expect(contacts.events).toEqual([]);
   });
 
   it("fails one whose file is gone", async () => {

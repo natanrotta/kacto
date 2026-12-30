@@ -16,6 +16,10 @@ import {
   FiX,
 } from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
+import {
+  preparedPercent,
+  useBackgroundWork,
+} from "@/shared/hooks/useBackgroundWork";
 import { ProgressBar } from "@/design-system/feedback/ProgressBar";
 
 import type { HistorySync } from "@/modules/devices/domain/entities/Device";
@@ -23,11 +27,8 @@ import { isActiveHistorySync } from "@/modules/devices/application/queries/useHi
 import { useHistorySyncWidgetController } from "@/modules/devices/hooks/useHistorySyncWidgetController";
 export { HISTORY_SYNC_HIDE_MS } from "@/modules/devices/hooks/useHistorySyncWidgetController";
 
-const ratioOf = (sync: HistorySync) =>
-  sync.status === "DONE" ? 1 : sync.total > 0 ? sync.done / sync.total : 0;
-
-const percentOf = (sync: HistorySync) => Math.round(ratioOf(sync) * 100);
-
+const percentOf = (sync: HistorySync) =>
+  sync.status === "DONE" ? 100 : preparedPercent(sync.done, sync.total);
 /**
  * The imports of WhatsApp Web history, in the corner of every screen
  * (`CornerStack`): each
@@ -47,13 +48,13 @@ export function HistorySyncWidget() {
     cancelConfirm,
   } = useHistorySyncWidgetController();
 
-  if (syncs.length === 0) return null;
-
   const active = syncs.filter(isActiveHistorySync);
-  const shown = active.length > 0 ? active : syncs;
-  const overall = Math.round(
-    shown.reduce((sum, sync) => sum + percentOf(sync), 0) / shown.length,
-  );
+  const first = active[0] ?? syncs[0];
+  const percent = first ? percentOf(first) : null;
+  const summary =
+    t("historySync.region") + (percent === null ? "" : " · " + percent + "%");
+  const inPanel = useBackgroundWork(summary, syncs.length, active.length);
+  if (!syncs.length) return null;
 
   const handleConfirmCancel = () =>
     cancelConfirm.confirm(async (id) => {
@@ -71,7 +72,7 @@ export function HistorySyncWidget() {
       aria-label={t("historySync.region")}
       data-cy="history-sync-widget"
     >
-      {isMinimized ? (
+      {isMinimized && !inPanel ? (
         <Button
           size="sm"
           variant="outline"
@@ -83,7 +84,11 @@ export function HistorySyncWidget() {
           data-cy="history-sync-restore"
         >
           <FiRefreshCw />
-          {t("historySync.pill", { percent: overall })}
+          {active.length > 1
+            ? t("historySync.title", { count: active.length })
+            : percent === null
+              ? t("historySync.region")
+              : t("historySync.pill", { percent })}
         </Button>
       ) : (
         <Box
@@ -115,15 +120,17 @@ export function HistorySyncWidget() {
             >
               {t("historySync.title", { count: Math.max(active.length, 1) })}
             </Text>
-            <IconButton
-              aria-label={t("historySync.minimize")}
-              variant="ghost"
-              size="xs"
-              onClick={() => setMinimized(true)}
-              data-cy="history-sync-minimize"
-            >
-              <FiChevronDown />
-            </IconButton>
+            {!inPanel && (
+              <IconButton
+                aria-label={t("historySync.minimize")}
+                variant="ghost"
+                size="xs"
+                onClick={() => setMinimized(true)}
+                data-cy="history-sync-minimize"
+              >
+                <FiChevronDown />
+              </IconButton>
+            )}
           </Flex>
           <Stack gap={0} maxH="50vh" overflowY="auto">
             {syncs.map((sync) => (
@@ -195,7 +202,9 @@ function SyncEntry({ sync, onCancel, onClose }: SyncEntryProps) {
           color={isFailed ? "status.error.fg" : "text.muted"}
           flexShrink={0}
         >
-          {t(`historySync.status.${sync.status}`, { percent })}
+          {sync.status === "RUNNING" && percent === null
+            ? t("historySync.working")
+            : t(`historySync.status.${sync.status}`, { percent })}
         </Text>
         {isActive ? null : (
           <IconButton
@@ -210,12 +219,14 @@ function SyncEntry({ sync, onCancel, onClose }: SyncEntryProps) {
       </Flex>
       {isActive ? (
         <>
-          <ProgressBar
-            value={ratioOf(sync)}
-            ariaLabel={t("historySync.progressLabel", {
-              name: sync.deviceName,
-            })}
-          />
+          {percent !== null && (
+            <ProgressBar
+              value={percent / 100}
+              ariaLabel={t("historySync.progressLabel", {
+                name: sync.deviceName,
+              })}
+            />
+          )}
           <Flex align="center" justify="space-between" mt={2} gap={2}>
             <Text fontSize="xs" color="text.muted">
               {sync.trigger === "MANUAL" && sync.total > 0

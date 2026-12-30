@@ -12,8 +12,12 @@ export class GetContactImportUseCase {
     private readonly imports: IContactImportsRepository,
   ) {}
 
-  async execute(accountId: string, id: string): Promise<ContactImportDTO> {
-    const found = await this.imports.findById(accountId, id);
+  async execute(
+    accountId: string,
+    id: string,
+    owner?: string,
+  ): Promise<ContactImportDTO> {
+    const found = await this.imports.findById(accountId, id, owner);
     if (!found) throw contactImportNotFound();
     return found.toJSON();
   }

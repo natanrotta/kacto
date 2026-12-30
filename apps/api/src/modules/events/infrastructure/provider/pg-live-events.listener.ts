@@ -155,6 +155,7 @@ export function parseLiveNotice(
     };
   }
   if (t === "contact_import.progress") {
+    const { u } = notice as Record<string, unknown>;
     const contactImport = parseContactImport(i);
     if (!contactImport) return null;
     return {
@@ -164,6 +165,7 @@ export function parseLiveNotice(
         deviceId: null,
         chatId: null,
         messageId: null,
+        ...(isId(u) ? { importUserId: u } : {}),
         contactImport,
       },
     };

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { optionalEnv } from "./primitives";
 
 export const redisSchema = z.object({
+  BULK_REDIS_URL: optionalEnv(z.string().url()),
   CONTEXT_REDIS_HOST: optionalEnv(z.string().trim().min(1)),
   CONTEXT_REDIS_PORT: z.coerce
     .number()

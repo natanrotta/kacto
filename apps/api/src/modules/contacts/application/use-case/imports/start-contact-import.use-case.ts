@@ -19,6 +19,7 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 
 export interface StartContactImportInput {
   accountId: string;
+  userId: string;
   id: string;
   mapping: ContactImportMappingDTO;
 }
@@ -43,17 +44,18 @@ export class StartContactImportUseCase {
 
   async execute({
     accountId,
+    userId,
     id,
     mapping,
   }: StartContactImportInput): Promise<ContactImportDTO> {
-    const found = await this.imports.findById(accountId, id);
+    const found = await this.imports.findById(accountId, id, userId);
     if (!found) throw contactImportNotFound();
     if (!found.isPending) throw contactImportNotPending();
     const file = await openImport(this.imports, accountId, id);
     if (!file) throw contactImportNotPending();
     this.check(mapping, file.headers);
 
-    const started = await this.imports.start(accountId, id, mapping);
+    const started = await this.imports.start(accountId, id, mapping, userId);
     if (!started) throw contactImportNotPending();
     try {
       await this.queue.run(accountId, id);

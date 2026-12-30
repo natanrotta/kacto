@@ -266,7 +266,7 @@
       "stage": "Join the stage",
       "list": "Contacts",
       "selectAll": "Select all ({{count}})",
-      "limit": "Up to {{max}} per import, oldest first.",
+      "limit": "You can import up to {{max}} records per operation.",
       "selected_one": "1 contact selected",
       "selected_other": "{{count}} contacts selected",
       "submit_one": "Add 1 contact",

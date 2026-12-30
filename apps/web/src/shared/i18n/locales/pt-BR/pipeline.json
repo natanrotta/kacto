@@ -266,7 +266,7 @@
       "stage": "Entram na etapa",
       "list": "Contatos",
       "selectAll": "Selecionar todos ({{count}})",
-      "limit": "Até {{max}} por importação, os mais antigos primeiro.",
+      "limit": "Você pode importar até {{max}} registros por operação.",
       "selected_zero": "Selecione os contatos",
       "selected_one": "1 contato selecionado",
       "selected_other": "{{count}} contatos selecionados",

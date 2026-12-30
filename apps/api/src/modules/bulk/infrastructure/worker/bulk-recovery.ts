@@ -1,0 +1,118 @@
+import { prisma } from "@core/database/prisma/prisma-client";
+import type { bulk_executor, Prisma } from "@generated/prisma/client";
+import { evaluateCapacity } from "./bulk-capacity";
+import type { ILoggerProvider } from "@shared/provider";
+import { wake } from "../repository/prisma-bulk-store";
+
+/** Queue pressure, measured at the durable inbox and at the ready end
+ * of the QR outbox. Exclude offline devices and future campaigns. */
+async function capacity(
+  tx: Prisma.TransactionClient,
+  config: bulk_executor,
+  ready: number,
+  now: Date,
+) {
+  const [observed] = await tx.$queryRaw<
+    {
+      ingress: number;
+      egress: number;
+      oldest: number;
+      free: number;
+      rate: number;
+    }[]
+  >`
+   WITH inbound AS (
+     SELECT extract(epoch FROM finished_at-created_at)*1000 ms FROM event_inbox
+     WHERE finished_at>now()-interval '60 seconds' ORDER BY finished_at DESC LIMIT 2000
+   ), outgoing AS (
+     SELECT extract(epoch FROM (now()-m.send_after))*1000 ms FROM message m
+     JOIN device_whatsapp w ON w.device_id=m.device_id AND w.status='CONNECTED'
+     WHERE m.type='OUTBOUND' AND m.status='PENDING' AND m.send_after IS NOT NULL AND m.send_after<=now()
+       AND m.expires_at>now() AND (NOT m.is_first_contact OR coalesce(w.outreach_paused_until<=now(),true))
+     ORDER BY m.send_after LIMIT 2000
+   )
+   SELECT
+     coalesce((SELECT percentile_cont(.95) WITHIN GROUP(ORDER BY ms) FROM inbound),0)::float8 ingress,
+     coalesce((SELECT percentile_cont(.95) WITHIN GROUP(ORDER BY ms) FROM outgoing),0)::float8 egress,
+     greatest(coalesce((SELECT max(ms) FROM outgoing),0),
+       coalesce((SELECT extract(epoch FROM now()-due_at)*1000 FROM event_inbox WHERE state='waiting' AND due_at<now() ORDER BY due_at LIMIT 1),0))::float8 oldest,
+     (current_setting('max_connections')::int-current_setting('superuser_reserved_connections')::int
+       -(SELECT count(*)::int FROM pg_stat_activity WHERE backend_type='client backend'))::int free,
+     (SELECT coalesce(sum(total),0)::float8 FROM bulk_operation WHERE finished_at>now()-interval '60 seconds' AND failed=0 AND cancelled_at IS NULL) rate`;
+  if (!observed) return 0;
+  const next = evaluateCapacity(
+    {
+      slots: config.slots,
+      stableSince: config.stable_since.getTime(),
+      previousRate: config.previous_rate,
+    },
+    {
+      ready,
+      ingressP95: observed.ingress,
+      egressP95: observed.egress,
+      oldestMs: observed.oldest,
+      poolFree: observed.free,
+      capacityErrors: config.pressure ? 1 : 0,
+      throughput: observed.rate,
+    },
+    config.max_slots,
+    now.getTime(),
+  );
+  await tx.bulk_executor.update({
+    where: { id: 1 },
+    data: {
+      slots: next.slots,
+      stable_since: new Date(next.stableSince),
+      previous_rate: next.previousRate,
+      sampled_at: now,
+    },
+  });
+  return next.slots;
+}
+
+export async function recoverReady() {
+  const due = await prisma.$transaction(async (tx) => {
+    // A single coordinator per tick. Never queue behind a transaction
+    // applying a customer operation.
+    const [config] = await tx.$queryRaw<bulk_executor[]>`
+      SELECT * FROM bulk_executor WHERE id=1 AND
+      (sampled_at IS NULL OR sampled_at<now()-interval '4.8 seconds') FOR NO KEY UPDATE SKIP LOCKED`;
+    if (!config) return [];
+    const rows = await tx.$queryRaw<{ account_id: string }[]>`
+      SELECT account_id FROM (
+       SELECT DISTINCT ON (account_id) account_id,retry_at,coalesce(last_turn_at,created_at) AS turn
+       FROM bulk_operation WHERE finished_at IS NULL
+       ORDER BY account_id,created_at,ordinal NULLS FIRST,id
+      ) ready
+      WHERE retry_at IS NULL OR retry_at<=now()
+      ORDER BY turn,account_id LIMIT 100`;
+    const files = await tx.contact_import.count({
+      where: { status: "PROCESSING", deleted_at: null },
+      take: 5,
+    });
+    const slots = await capacity(tx, config, rows.length + files, new Date());
+    return config.pressure ? [] : rows.slice(0, slots * 4);
+  });
+  for (const row of due) await wake(row.account_id);
+}
+
+export function startBulkRecovery(logger: Pick<ILoggerProvider, "error">) {
+  let running: Promise<void> | undefined;
+  const tick = () => {
+    if (running) return;
+    running = recoverReady()
+      .catch(() =>
+        logger.error({ queue: "crm-bulk" }, "bulk recovery deferred"),
+      )
+      .finally(() => {
+        running = undefined;
+      });
+  };
+  const timer = setInterval(tick, 5000);
+  timer.unref();
+  tick();
+  return async () => {
+    clearInterval(timer);
+    await running;
+  };
+}

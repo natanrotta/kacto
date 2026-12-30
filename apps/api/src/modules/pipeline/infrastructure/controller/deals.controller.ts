@@ -1,3 +1,4 @@
+import { bulkKey } from "@shared/util/bulk";
 import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
@@ -35,7 +36,11 @@ import {
 export class DealsController {
   async bulk(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(BulkOperations).submit(
-      { accountId: req.auth.accountId, userId: req.auth.userId },
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
       {
         type: "deals",
         pipelineId: req.params["id"] as string,
@@ -78,13 +83,15 @@ export class DealsController {
 
   async import(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(BulkOperations)
-      .importDeals(
-        { accountId: req.auth.accountId, userId: req.auth.userId },
-        id,
-        req.body,
-      );
+    const data = await container.resolve(BulkOperations).importDeals(
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
+      id,
+      req.body,
+    );
     return res.status(202).json({ ok: true, data });
   }
 

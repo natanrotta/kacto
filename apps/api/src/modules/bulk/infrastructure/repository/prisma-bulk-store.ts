@@ -1,3 +1,4 @@
+import { sendBullSignal } from "../worker/bulk-signals";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -12,7 +13,9 @@ import {
   type BulkStore,
 } from "../../application/bulk-operations";
 import type { IJobQueue } from "@shared/provider";
-import { NotFoundError } from "@shared/error";
+import { identify, selectionVersion } from "./bulk-intent";
+import { allowed } from "@core/database/bulk-permission";
+import { ConflictError, ForbiddenError, NotFoundError } from "@shared/error";
 export const BULK_QUEUE = "crm-bulk";
 // Timestamps have millisecond precision. Break ties by insertion order,
 // keeping pre-migration operations first and ordered by their existing IDs.
@@ -26,6 +29,9 @@ export const summaryColumns = {
   kind: true,
   action: true,
   total: true,
+  prepared: true,
+  cancelled_at: true,
+  dead_at: true,
   processed: true,
   failed: true,
   attempts: true,
@@ -41,18 +47,23 @@ export function summary(
     id: row.id,
     kind: row.kind as BulkOperationDTO["kind"],
     action: row.action as BulkOperationDTO["action"],
-    status: row.finished_at
-      ? row.failed === row.total
-        ? "failed"
-        : row.failed
-          ? "partial"
-          : "completed"
-      : row.retry_at
-        ? "retrying"
-        : row.processed
-          ? "running"
-          : "queued",
+    status: row.cancelled_at
+      ? "cancelled"
+      : row.finished_at
+        ? row.failed === row.total
+          ? "failed"
+          : row.failed
+            ? "partial"
+            : "completed"
+        : row.retry_at
+          ? "retrying"
+          : row.prepared || row.processed
+            ? "running"
+            : "queued",
     total: row.total,
+    prepared: row.prepared,
+    cancelledAt: row.cancelled_at?.toISOString() ?? null,
+    deadAt: row.dead_at?.toISOString() ?? null,
     processed: row.processed,
     failed: row.failed,
     attempts: row.attempts,
@@ -63,38 +74,77 @@ export function summary(
   };
 }
 
-export function wake(accountId: string, runAt?: Date) {
+export async function wake(accountId: string, runAt?: Date) {
+  const executor = await prisma.bulk_executor.findUniqueOrThrow({
+    where: { id: 1 },
+  });
+  if (executor.pressure || !executor.max_slots || !executor.slots) return;
+  if (executor.driver === "bullmq")
+    return sendBullSignal(accountId, executor.generation, runAt);
   return container
     .resolve<IJobQueue>(DI_TOKENS.JobQueue)
-    .enqueue(BULK_QUEUE, { accountId }, { key: accountId, runAt });
+    .enqueue(
+      BULK_QUEUE,
+      { accountId, generation: executor.generation },
+      { key: accountId, runAt },
+    );
 }
 
 export class PrismaBulkStore implements BulkStore {
   async submit(owner: Owner, command: Command): Promise<BulkOperationDTO> {
     const { accountId } = owner;
     const aiActionId = "aiActionId" in owner ? owner.aiActionId : undefined;
+    const identity = identify(owner, command);
     const data = {
+      ...identity,
       account_id: accountId,
       user_id: "userId" in owner ? owner.userId : null,
       agent_id: "agentId" in owner ? owner.agentId : null,
       token_id: "tokenId" in owner ? owner.tokenId : null,
       ai_action_id: aiActionId,
+      requires_tags:
+        command.type === "importContacts" && command.plan.labels.length > 0,
       ...describe(command),
       payload: command as unknown as Prisma.InputJsonValue,
     };
-    const row = aiActionId
-      ? await prisma.bulk_operation.upsert({
-          where: { ai_action_id: aiActionId, account_id: accountId },
-          create: data,
-          update: {},
-          select: summaryColumns,
-        })
-      : await prisma.bulk_operation.create({ data, select: summaryColumns });
+    const row = await prisma.$transaction(async (tx) => {
+      const select = {
+        ...summaryColumns,
+        fingerprint: true,
+        account_id: true,
+        token_id: true,
+        ai_action_id: true,
+        requires_tags: true,
+        agent_id: true,
+      };
+      const key = { account_id: accountId, intent: identity.intent };
+      const previous = await tx.bulk_operation.findUnique({
+        where: { account_id_intent: key },
+        select,
+      });
+      const saved =
+        previous ??
+        (await tx.bulk_operation.upsert({
+          where: { account_id_intent: key },
+          create: {
+            ...data,
+            selection_version: await selectionVersion(tx, accountId, command),
+          },
+          update: { intent: key.intent },
+          select,
+        }));
+      if (!(await allowed(tx, saved)))
+        throw new ForbiddenError("Operation no longer permitted");
+      if (saved.fingerprint !== identity.fingerprint)
+        throw new ConflictError("Idempotency key used for another selection");
+      return saved;
+    });
     // The persisted cursor is the source of truth. The periodic sweep repairs
     // a crash or an unavailable queue between this commit and the wake-up.
-    await wake(accountId).catch(() =>
-      logger.warn({ accountId, operationId: row.id }, "bulk wake deferred"),
-    );
+    if (!row.finished_at)
+      await wake(accountId).catch(() =>
+        logger.warn({ accountId, operationId: row.id }, "bulk wake deferred"),
+      );
     return summary(row);
   }
   async get(owner: Owner, id: string) {
@@ -110,9 +160,19 @@ export class PrismaBulkStore implements BulkStore {
             ? { token_id: owner.tokenId }
             : { user_id: owner.userId }),
       },
-      select: { ...summaryColumns, failures: true, payload: true },
+      select: {
+        ...summaryColumns,
+        failures: true,
+        payload: true,
+        account_id: true,
+        agent_id: true,
+        token_id: true,
+        ai_action_id: true,
+        requires_tags: true,
+      },
     });
-    if (!row) throw new NotFoundError("Operation not found");
+    if (!row || !(await allowed(prisma, row)))
+      throw new NotFoundError("Operation not found");
     const report =
       row.finished_at && row.action === "import" && row.kind === "contact"
         ? (row.payload as Prisma.JsonObject)["report"]

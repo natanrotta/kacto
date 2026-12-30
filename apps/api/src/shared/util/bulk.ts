@@ -4,8 +4,14 @@ import {
   MAX_BULK_RECORDS,
   type BulkResultDTO,
 } from "@kacto/shared-types";
-import { AppError } from "@shared/error";
+import { AppError, ValidationError } from "@shared/error";
 
+export function assertBulkSize(total: number) {
+  if (total < 1 || total > MAX_BULK_SELECTION)
+    throw new ValidationError(
+      `You can process up to ${MAX_BULK_SELECTION} records per operation.`,
+    );
+}
 export const selectionIds = z
   .array(z.string().uuid())
   .min(1)
@@ -39,4 +45,13 @@ export async function runBulk(
     }
   }
   return result;
+}
+
+export function bulkKey(req: {
+  headers: Record<string, string | string[] | undefined>;
+}) {
+  const requestKey = req.headers?.["idempotency-key"];
+  if (Array.isArray(requestKey))
+    throw new ValidationError("Only one Idempotency-Key is allowed");
+  return requestKey === undefined ? {} : { requestKey };
 }

@@ -339,6 +339,7 @@ model agent {
 // ============================================================
 
 model user {
+  bulk_seen bulk_seen[]
   memberships              account_membership[]
   login_challenges         login_challenge[]
   sessions                 auth_session[]
@@ -1410,6 +1411,10 @@ model contact {
 /// (`contact_import_counts_chk`), and the file at most 5 MB
 /// (`contact_import_file_size_chk`).
 model contact_import {
+  attempts Int @default(0)
+  retry_at DateTime?
+  dead_at DateTime?
+  confirmed_by String?
   receipts contact_import_receipt[]
   id             String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id     String
@@ -2917,7 +2922,50 @@ model request_budget {
 }
 
 /// Durable cursor. Only the account id travels through pg-boss.
+model bulk_seen {
+  operation_id String
+  account_id String
+  user_id String
+  seen_at DateTime @default(now())
+  operation bulk_operation @relation(fields: [operation_id,account_id],references: [id,account_id],onDelete: Cascade)
+  user user @relation(fields: [user_id],references: [id],onDelete: Cascade)
+  @@id([operation_id,user_id])
+}
+
+model bulk_attempt {
+  operation_id String
+  account_id String
+  attempt Int
+  outcome String
+  reason String?
+  recorded_at DateTime @default(now())
+  operation bulk_operation @relation(fields: [operation_id,account_id],references: [id,account_id],onDelete: Cascade)
+  @@id([operation_id,attempt])
+}
+
+model bulk_executor {
+  id Int @id
+  generation Int @default(1)
+  driver String @default("pg-boss")
+  max_slots Int @default(2)
+  slots Int @default(2)
+  stable_since DateTime @default(now())
+  previous_rate Float @default(0)
+  sampled_at DateTime?
+  pressure Boolean @default(false)
+}
+
 model bulk_operation {
+  requires_tags Boolean @default(false)
+  intent String?
+  fingerprint String?
+  selection_version String?
+  prepared Int @default(0)
+  cancelled_at DateTime?
+  dead_at DateTime?
+  last_turn_at DateTime?
+  readers bulk_seen[]
+  journal bulk_attempt[]
   id           String    @id @default(uuid())
   ordinal      BigInt?   @default(autoincrement())
   account_id   String
@@ -2939,6 +2987,8 @@ model bulk_operation {
   seen_at      DateTime?
   account      account   @relation(fields: [account_id], references: [id], onDelete: Cascade)
 
+  @@unique([account_id, intent])
+  @@unique([id, account_id])
   @@index([account_id, finished_at, created_at])
   @@index([finished_at])
 }

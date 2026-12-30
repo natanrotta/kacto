@@ -64,9 +64,7 @@ export function useImportContactsModalController({
   const total = contacts.data?.pages[0]?.total ?? 0;
   const importDeals = useImportDealsMutation(detail.pipeline.id);
 
-  const count = everyone
-    ? Math.min(total, MAX_CONTACTS_PER_BATCH)
-    : picked.size;
+  const count = everyone ? total : picked.size;
   const isFull = !everyone && picked.size >= MAX_CONTACTS_PER_BATCH;
   // "Everyone" is the search as the list shows it: never one still typed.
   const isSettling = everyone && search.trim() !== debounced;
@@ -85,7 +83,7 @@ export function useImportContactsModalController({
     );
 
   const submit = () => {
-    if (count === 0) return;
+    if (count === 0 || count > MAX_CONTACTS_PER_BATCH || isSettling) return;
     importDeals.mutate(
       everyone
         ? {

@@ -44,6 +44,9 @@ const WRITES: Record<string, Record<string, number>> = {
   "api/src/modules/pipeline/infrastructure/repository/deal-positions.ts": {
     deal: 3,
   },
+  // Clear the internal reopening target when its stage is retired. No status change.
+  "api/src/modules/pipeline/infrastructure/repository/prisma-pipeline-stages.repository.ts":
+    { deal: 1 },
   "api/src/modules/pipeline/infrastructure/repository/transfer-stage-deals.ts":
     { deal: 1 },
   // Asks for the photo again: no event.
@@ -60,6 +63,11 @@ const MIGRATIONS = [
   "20270202000001_account_event",
   "20270217000001_phone_forms",
   "20270218000002_identity_scopes",
+  // Dependents follow the parent's deletion generation. A verified return
+  // emits contact.reactivated in the same PostgreSQL transaction.
+  "20270222000001_crm_deletion_scope",
+  "20270222000002_pipeline_retention",
+  "20270222000004_inbound_return",
 ];
 
 const TABLES =
