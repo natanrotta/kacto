@@ -199,6 +199,23 @@ test.describe("Inbox Reply", () => {
     await page.getByTestId("upcoming-schedule").click();
     await expect(page.getByTestId("scheduled-message")).toBeFocused();
     await page.getByTestId("scheduled-messages-toggle").click();
+    const picker = page.getByTestId("emoji-picker");
+    const popover = page.getByTestId("emoji-picker-panel");
+    await picker.hover();
+    await expect(page.getByRole("tooltip")).toBeVisible();
+    await picker.click();
+    await expect(popover).toBeVisible();
+    await expect
+      .poll(async () => {
+        const anchor = await picker.boundingBox();
+        const panel = await popover.boundingBox();
+        if (!anchor || !panel) return false;
+        const gap = anchor.y - panel.y - panel.height;
+        return Math.abs(panel.x - anchor.x) < 16 && gap >= 0 && gap < 24;
+      })
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
     const height = () => inboxPage.replyInput.evaluate((el) => el.clientHeight);
     const initialHeight = await height();
     await inboxPage.replyInput.fill("Rascunho");

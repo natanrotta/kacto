@@ -385,43 +385,46 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
         openDelay={350}
         open={open ? false : undefined}
       >
-        <PopoverTrigger asChild>
-          <IconButton
-            variant="outline"
-            size="sm"
-            position="relative"
-            aria-label={
-              activeCount ? t("filters.openActive") : t("filters.open")
-            }
-            data-cy="inbox-filters"
-            data-active={activeCount > 0 || undefined}
-            color={activeCount ? "text.brand" : undefined}
-            borderColor={activeCount ? "border.brand" : undefined}
-          >
-            <Icon boxSize={4}>
-              <FiFilter />
-            </Icon>
-            {activeCount > 0 && (
-              <Box
-                as="span"
-                aria-hidden
-                position="absolute"
-                top="-7px"
-                right="-7px"
-                boxSize="4"
-                lineHeight="1"
-                fontSize="2xs"
-                borderRadius="full"
-                bg="bg.brand.solid"
-                color="text.onBrand"
-                display="grid"
-                placeItems="center"
-              >
-                {activeCount}
-              </Box>
-            )}
-          </IconButton>
-        </PopoverTrigger>
+        {/* Keep the tooltip and popover trigger ids on separate elements. */}
+        <chakra.span display="inline-flex">
+          <PopoverTrigger asChild>
+            <IconButton
+              variant="outline"
+              size="sm"
+              position="relative"
+              aria-label={
+                activeCount ? t("filters.openActive") : t("filters.open")
+              }
+              data-cy="inbox-filters"
+              data-active={activeCount > 0 || undefined}
+              color={activeCount ? "text.brand" : undefined}
+              borderColor={activeCount ? "border.brand" : undefined}
+            >
+              <Icon boxSize={4}>
+                <FiFilter />
+              </Icon>
+              {activeCount > 0 && (
+                <Box
+                  as="span"
+                  aria-hidden
+                  position="absolute"
+                  top="-7px"
+                  right="-7px"
+                  boxSize="4"
+                  lineHeight="1"
+                  fontSize="2xs"
+                  borderRadius="full"
+                  bg="bg.brand.solid"
+                  color="text.onBrand"
+                  display="grid"
+                  placeItems="center"
+                >
+                  {activeCount}
+                </Box>
+              )}
+            </IconButton>
+          </PopoverTrigger>
+        </chakra.span>
       </Tooltip>
       <PopoverContent
         w="min(324px, calc(100vw - 24px))"

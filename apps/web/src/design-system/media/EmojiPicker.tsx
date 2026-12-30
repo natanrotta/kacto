@@ -127,21 +127,24 @@ export function EmojiPicker({
         openDelay={350}
         open={isOpen ? false : undefined}
       >
-        <PopoverTrigger asChild>
-          <IconButton
-            aria-label={label}
-            variant={"quiet" as "ghost"}
-            size="xs"
-            disabled={isDisabled}
-            data-cy="emoji-picker"
-          >
-            <Icon boxSize={4}>
-              <FiSmile />
-            </Icon>
-          </IconButton>
-        </PopoverTrigger>
+        {/* Keep the tooltip and popover trigger ids on separate elements. */}
+        <chakra.span display="inline-flex">
+          <PopoverTrigger asChild>
+            <IconButton
+              aria-label={label}
+              variant={"quiet" as "ghost"}
+              size="xs"
+              disabled={isDisabled}
+              data-cy="emoji-picker"
+            >
+              <Icon boxSize={4}>
+                <FiSmile />
+              </Icon>
+            </IconButton>
+          </PopoverTrigger>
+        </chakra.span>
       </Tooltip>
-      <PopoverContent w="auto">
+      <PopoverContent w="auto" data-cy="emoji-picker-panel">
         <PopoverBody p="1.5">
           <chakra.div
             role="group"
