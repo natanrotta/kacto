@@ -55,6 +55,7 @@ describe("PipelinesController", () => {
     await controller.update(req, res);
     expect(mockExecute).toHaveBeenCalledWith({
       name: "Novo",
+      canEditContactFields: false,
       accountId: "acc-1",
       id: "p1",
     });

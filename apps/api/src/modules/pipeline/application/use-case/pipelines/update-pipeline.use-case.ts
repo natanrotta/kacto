@@ -11,11 +11,11 @@ import {
 
 export interface UpdatePipelineInput extends UpdatePipelineDTO {
   accountId: string;
+  canEditContactFields?: boolean;
   id: string;
 }
 
-/** A new name, another group of the account (after its last origin), or
- *  both. */
+/** Change the board layout, rename the origin or move it to another group. */
 @injectable()
 export class UpdatePipelineUseCase {
   constructor(

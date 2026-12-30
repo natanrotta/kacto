@@ -1,4 +1,10 @@
 export {
+  fieldKey,
+  useFilterFields,
+  type FilterChoice,
+} from "./hooks/useFilterFields";
+export { normalize as normalizeFieldSearch } from "./utils/templateSearch";
+export {
   refreshRefusedTemplates,
   useCustomFieldTemplatesQuery,
 } from "@/modules/custom-fields/application/queries/useCustomFieldTemplates";

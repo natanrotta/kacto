@@ -11,6 +11,7 @@ export const dealCardDTO = (card: DealCard): DealCardDTO => ({
   closedAt: card.closedAt?.toISOString() ?? null,
   valueCents: card.valueCents,
   contact: card.contact,
+  ...(card.cardValues && { cardValues: card.cardValues }),
   contactTags: card.contactTags,
   dealTags: card.dealTags,
   assignee: card.assignee,

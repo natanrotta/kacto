@@ -34,11 +34,12 @@ export function useDealColumnInfiniteQuery(
   filter: DealFilter,
   sort: DealSort,
   enabled: boolean,
+  hasCustomFields = false,
 ) {
   return useInfiniteQuery({
     enabled,
     queryKey: queryKeys.pipeline.column(pipelineId, stageId, filter, sort),
-    meta: { stageId, fieldFilter: Boolean(filter.fields) },
+    meta: { stageId, fieldFilter: hasCustomFields || Boolean(filter.fields) },
     queryFn: ({ pageParam, signal }) =>
       repositories.pipeline.listDeals(
         pipelineId,

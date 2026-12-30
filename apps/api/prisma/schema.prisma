@@ -2048,6 +2048,7 @@ model pipeline_group {
 /// modeled by Prisma: `pipeline_name_key` (one name per account, whatever its
 /// case).
 model pipeline {
+  card_fields String[] @default(["contactLine", "contactTags", "dealTags", "value", "assignee", "age"])
   id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id   String
   group_id     String

@@ -47,9 +47,15 @@ export const STAGE_AGE_COLORS: Record<StageAgeTone, string> = {
 };
 
 /** The contact's tags and the deal's, each once (the contact's first). */
-export const dealTagsOf = (deal: DealCard): DealTag[] => {
+export const dealTagsOf = (
+  deal: DealCard,
+  fields?: readonly string[],
+): DealTag[] => {
   const seen = new Set<string>();
-  return [...deal.contactTags, ...deal.dealTags].filter((tag) => {
+  const contact =
+    !fields || fields.includes("contactTags") ? deal.contactTags : [];
+  const own = !fields || fields.includes("dealTags") ? deal.dealTags : [];
+  return [...contact, ...own].filter((tag) => {
     if (seen.has(tag.id)) return false;
     seen.add(tag.id);
     return true;
@@ -60,8 +66,9 @@ export const dealTagsOf = (deal: DealCard): DealTag[] => {
 export const visibleTags = (
   deal: DealCard,
   max = 2,
+  fields?: readonly string[],
 ): { shown: DealTag[]; hidden: number } => {
-  const tags = dealTagsOf(deal);
+  const tags = dealTagsOf(deal, fields);
   return visibleItems(tags, max);
 };
 
@@ -69,6 +76,18 @@ export const visibleTags = (
 export const contactLineOf = (deal: DealCard): string | null =>
   deal.contact.email ??
   (deal.contact.phone ? formatPhoneDisplay(deal.contact.phone) : null);
+
+export function contactLines(deal: DealCard, fields: readonly string[]) {
+  if (fields.includes("contactLine")) {
+    const line = contactLineOf(deal);
+    return line ? [line] : [];
+  }
+  const { email, phone } = deal.contact;
+  return [
+    ...(email && fields.includes("email") ? [email] : []),
+    ...(phone && fields.includes("phone") ? [formatPhoneDisplay(phone)] : []),
+  ];
+}
 
 // Keep the original order and length so adding tag colors doesn't recolor avatars.
 const AVATAR_COLORS = [

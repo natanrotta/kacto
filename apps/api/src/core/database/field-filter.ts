@@ -111,6 +111,12 @@ function standard(
   }
 }
 
+export function plainRichTextSql(scalar: Sql): Sql {
+  return sql`btrim(replace(replace(replace(replace(replace(
+        regexp_replace(regexp_replace(${scalar}, '</(p|li|h[1-6])>|<br[^>]*>', ' ', 'gi'), '<[^>]*>', '', 'g'),
+        '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&'))`;
+}
+
 function answer(type: CustomFieldType, condition: FieldConditionDTO): Sql {
   const scalar = sql`(v.value #>> '{}')`;
   switch (type) {
@@ -126,12 +132,7 @@ function answer(type: CustomFieldType, condition: FieldConditionDTO): Sql {
         condition,
       );
     case "RICH_TEXT":
-      return text(
-        sql`btrim(replace(replace(replace(replace(replace(
-        regexp_replace(regexp_replace(${scalar}, '</(p|li|h[1-6])>|<br[^>]*>', ' ', 'gi'), '<[^>]*>', '', 'g'),
-        '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&'))`,
-        condition,
-      );
+      return text(plainRichTextSql(scalar), condition);
     case "TEXT":
       return text(scalar, condition);
     case "PHONE":

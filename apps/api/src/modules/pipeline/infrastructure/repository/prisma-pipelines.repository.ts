@@ -1,3 +1,4 @@
+import { customFieldNotFound } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
 import { appendDealsRemoved } from "@core/database/append-deals-removed";
@@ -16,6 +17,7 @@ import { Pipeline } from "@modules/pipeline/domain/entity/pipeline.entity";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   CreatePipelineData,
+  UpdatePipelineData,
   IPipelinesRepository,
   MiddleStages,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
@@ -37,6 +39,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
       groupId: row.group_id,
       name: row.name,
       position: row.position,
+      cardFields: row.card_fields,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     });
@@ -142,14 +145,47 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
   async update(
     accountId: string,
     id: string,
-    changes: Partial<CreatePipelineData>,
+    changes: UpdatePipelineData,
   ): Promise<Pipeline | null> {
     try {
       return await inTransaction(async (tx) => {
-        const current = await tx.pipeline.findFirst({
-          where: { id, account_id: accountId },
-        });
+        // Serialize partial edits so a concurrent change to restricted fields survives.
+        const [current] = await tx.$queryRaw<
+          { group_id: string; card_fields: string[] }[]
+        >`
+          SELECT group_id, card_fields FROM pipeline
+          WHERE id = ${id} AND account_id = ${accountId}
+          FOR NO KEY UPDATE`;
         if (!current) return null;
+        let fields = changes.cardFields;
+        if (fields) {
+          // Pipeline-only editors leave the contact settings they cannot see intact.
+          if (!changes.canEditContactFields)
+            fields = fields.filter((key) => !key.startsWith("contact:"));
+          const ids = [
+            ...new Set(fields.flatMap((key) => key.split(":").slice(1))),
+          ];
+          if (
+            ids.length &&
+            (await tx.custom_field.count({
+              where: {
+                account_id: accountId,
+                id: { in: ids },
+                deleted_at: null,
+                template: {
+                  account_id: accountId,
+                  deleted_at: null,
+                  archived_at: null,
+                },
+              },
+            })) !== ids.length
+          )
+            throw customFieldNotFound();
+          if (!changes.canEditContactFields)
+            fields = fields.concat(
+              current.card_fields.filter((key) => key.startsWith("contact:")),
+            );
+        }
         const moves =
           changes.groupId !== undefined && changes.groupId !== current.group_id;
         const last = moves
@@ -161,6 +197,7 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
         const row = await tx.pipeline.update({
           where: { id_account_id: { id, account_id: accountId } },
           data: {
+            ...(fields && { card_fields: fields }),
             ...(changes.name !== undefined ? { name: changes.name } : {}),
             ...(last
               ? {

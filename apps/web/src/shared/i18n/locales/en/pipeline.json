@@ -317,7 +317,36 @@
       "lostReason": "Lost reason: {{reason}}"
     }
   },
+  "cards": {
+    "description": "Choose what appears on cards in {{name}}.",
+    "preview": "Preview",
+    "hint": "Sample data. Empty fields are hidden.",
+    "deal": "Deal",
+    "contact": "Contact",
+    "value": "Value",
+    "assignee": "Assignee",
+    "age": "Time in stage",
+    "createdAt": "Created on",
+    "dealTags": "Deal tags",
+    "email": "Email",
+    "phone": "Phone",
+    "contactLine": "Email or phone",
+    "contactTags": "Contact tags",
+    "reset": "Restore defaults",
+    "saved": "Cards updated",
+    "error": "Could not load custom fields.",
+    "discard": "Your card changes have not been saved.",
+    "example": "Example",
+    "tag": "Proposal",
+    "limit": "You can select up to {{count}} fields.",
+    "custom": {
+      "deal": "Custom deal fields",
+      "contact": "Custom contact fields"
+    }
+  },
   "settings": {
+    "cards": "Customize cards",
+    "cardsHint": "Fields shown on deals",
     "label": "Pipeline settings",
     "title": "This pipeline",
     "stages": "Edit stages",

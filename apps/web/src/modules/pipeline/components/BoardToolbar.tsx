@@ -10,6 +10,7 @@ import {
 } from "@kacto/shared-types";
 import { TagsFilterMenu } from "@/modules/contacts";
 import type {
+  Pipeline,
   DealSort,
   PipelineBoard,
   PipelineStage,
@@ -53,6 +54,7 @@ interface BoardToolbarProps {
   onSortChange: (sort: DealSort) => void;
   counts: PipelineBoard | undefined;
   /** The gear at the end: the origin's stages and webhooks. */
+  pipeline?: Pipeline;
   onEditStages?: () => void;
   onOpenWebhooks?: () => void;
 }
@@ -88,6 +90,7 @@ export const BoardToolbar = memo(function BoardToolbar({
   sort,
   onSortChange,
   counts,
+  pipeline,
   onEditStages,
   onOpenWebhooks,
 }: BoardToolbarProps) {
@@ -204,6 +207,7 @@ export const BoardToolbar = memo(function BoardToolbar({
       {counts ? <BoardSummary counts={counts} /> : null}
       {onEditStages && onOpenWebhooks ? (
         <PipelineSettingsMenu
+          pipeline={pipeline}
           onEditStages={onEditStages}
           onOpenWebhooks={onOpenWebhooks}
         />

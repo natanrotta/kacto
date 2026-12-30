@@ -50,9 +50,12 @@ describe("DealsController", () => {
     const { req, res, status } = mockReqRes({
       body: { stageId: "s1", accountId: "other" },
     });
+    req.body.canReadContacts = true;
     await controller.list(req, res);
+    delete req.body.canReadContacts;
     expect(mockExecute).toHaveBeenLastCalledWith({
       stageId: "s1",
+      canReadContacts: false,
       accountId: "acc-1",
       pipelineId: "x1",
     });

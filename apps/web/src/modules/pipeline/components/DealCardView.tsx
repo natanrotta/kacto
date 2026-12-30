@@ -1,12 +1,15 @@
+import { CardLayoutContext } from "../context/cardLayout";
+import { displayValue } from "@/modules/custom-fields";
+import { formatShortDate } from "@/shared/utils/date/date";
 import { Checkbox } from "@/design-system/primitives/checkbox";
-import { memo } from "react";
+import { memo, useContext } from "react";
 import { Box, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import { TagChip } from "@/modules/contacts";
 import type { DealCard } from "@/modules/pipeline/domain/entities/Pipeline";
 import {
-  contactLineOf,
+  contactLines,
   daysInStage,
   STAGE_AGE_COLORS,
   stageAge,
@@ -39,6 +42,7 @@ export interface DealActions {
 
 interface DealCardViewProps extends DealActions {
   deal: DealCard;
+  preview?: boolean;
   /** "Now", the same for every card of the board. */
   now: number;
 }
@@ -49,6 +53,7 @@ interface DealCardViewProps extends DealActions {
 export const DealCardView = memo(function DealCardView({
   deal,
   now,
+  preview,
   selected,
   onSelect,
   onOpen,
@@ -57,14 +62,35 @@ export const DealCardView = memo(function DealCardView({
 }: DealCardViewProps) {
   const { t } = useTranslation("pipeline");
   const { t: tc } = useTranslation("common");
-  const { shown, hidden } = visibleTags(deal);
-  const { assignee } = deal;
+  const fields = useContext(CardLayoutContext);
+  const { shown, hidden } = visibleTags(deal, 2, fields);
+  const assignee = fields.includes("assignee") ? deal.assignee : null;
   const assigneeLabel = assignee
     ? tc("assignee.current", {
         name: assignee.type === "user" ? tc("assignee.you") : assignee.name,
       })
     : null;
-  const line = contactLineOf(deal);
+  const lines = contactLines(deal, fields);
+  const showAge = fields.includes("age");
+  const value = fields.includes("value") ? deal.valueCents : null;
+  const details = fields.flatMap((key) => {
+    if (key === "createdAt")
+      return [
+        {
+          key,
+          label: t("cards.createdAt"),
+          value: formatShortDate(deal.createdAt),
+        },
+      ];
+    const answer = deal.cardValues?.[key];
+    if (!answer) return [];
+    const value = displayValue(answer, answer.value).trim();
+    const label =
+      t(key.startsWith("deal:") ? "cards.deal" : "cards.contact") +
+      " · " +
+      answer.label;
+    return value ? [{ key, label, value }] : [];
+  });
   const days = daysInStage(deal.stageEnteredAt, now);
   const age = stageAge(deal.stageEnteredAt, now);
   const ageColor = STAGE_AGE_COLORS[stageAgeTone(days)];
@@ -98,6 +124,13 @@ export const DealCardView = memo(function DealCardView({
     },
   ];
 
+  const menu = (
+    <ActionMenu
+      items={items}
+      triggerLabel={t("deals.menu.label", { name: deal.contact.name })}
+    />
+  );
+
   return (
     <Stack
       as="article"
@@ -121,6 +154,7 @@ export const DealCardView = memo(function DealCardView({
       <Flex align="center" gap="2.5" minW={0}>
         {onSelect ? (
           <Box
+            inert={preview}
             display="inline-flex"
             onTouchStart={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
@@ -144,7 +178,8 @@ export const DealCardView = memo(function DealCardView({
         />
         <Box flex="1" minW={0}>
           <chakra.button
-            type="button"
+            as={preview ? "span" : "button"}
+            type={preview ? undefined : "button"}
             display="block"
             maxW="full"
             textAlign="start"
@@ -153,23 +188,52 @@ export const DealCardView = memo(function DealCardView({
             color="text.primary"
             lineHeight="1.35"
             truncate
-            onClick={() => onOpen(deal)}
+            onClick={preview ? undefined : () => onOpen(deal)}
             _hover={{ textDecoration: "underline", textUnderlineOffset: "2px" }}
             data-cy="pipeline-deal-open"
           >
             {deal.contact.name}
           </chakra.button>
-          {line ? (
-            <Text fontSize="xs" color="text.muted" lineHeight="1.4" truncate>
+          {lines.map((line) => (
+            <Text
+              key={line}
+              fontSize="xs"
+              color="text.muted"
+              lineHeight="1.4"
+              title={line}
+              truncate
+            >
               {line}
             </Text>
-          ) : null}
+          ))}
         </Box>
-        <ActionMenu
-          items={items}
-          triggerLabel={t("deals.menu.label", { name: deal.contact.name })}
-        />
+        {preview ? <Box inert>{menu}</Box> : menu}
       </Flex>
+      {details.length > 0 && (
+        <Stack gap="1" minW={0}>
+          {details.map(({ key, label, value }) => (
+            <Flex
+              key={key}
+              gap="2"
+              justify="space-between"
+              fontSize="xs"
+              minW={0}
+            >
+              <Text title={label} color="text.muted" maxW="60%" truncate>
+                {label}
+              </Text>
+              <Text
+                title={value}
+                color="text.primary"
+                fontWeight="medium"
+                truncate
+              >
+                {value}
+              </Text>
+            </Flex>
+          ))}
+        </Stack>
+      )}
       {shown.length > 0 ? (
         <Flex gap="1" wrap="wrap" minW={0}>
           {shown.map((tag) => (
@@ -192,103 +256,107 @@ export const DealCardView = memo(function DealCardView({
           ) : null}
         </Flex>
       ) : null}
-      <Flex
-        align="center"
-        justify="space-between"
-        gap="2"
-        minW={0}
-        pt="2"
-        borderTopWidth="1px"
-        borderColor="border.subtle"
-      >
-        {isOpen ? (
-          deal.valueCents !== null ? (
-            <Text
-              fontSize="sm"
-              fontWeight="semibold"
-              color="text.primary"
-              textStyle="numeric"
-              truncate
-              title={formatCents(deal.valueCents)}
-              data-cy="pipeline-deal-value"
-            >
-              {formatCentsCompact(deal.valueCents)}
-            </Text>
+      {(!isOpen || value !== null || assignee || showAge) && (
+        <Flex
+          align="center"
+          justify="space-between"
+          gap="2"
+          minW={0}
+          pt="2"
+          borderTopWidth="1px"
+          borderColor="border.subtle"
+        >
+          {isOpen ? (
+            value !== null ? (
+              <Text
+                fontSize="sm"
+                fontWeight="semibold"
+                color="text.primary"
+                textStyle="numeric"
+                truncate
+                title={formatCents(value)}
+                data-cy="pipeline-deal-value"
+              >
+                {formatCentsCompact(value)}
+              </Text>
+            ) : (
+              <span />
+            )
           ) : (
-            <span />
-          )
-        ) : (
-          <Flex align="center" gap="2" minW={0}>
-            {deal.lostReason ? (
-              // Why it was lost, on the badge's hover: the card stays short.
+            <Flex align="center" gap="2" minW={0}>
+              {deal.lostReason ? (
+                // Why it was lost, on the badge's hover: the card stays short.
+                <Tooltip
+                  content={t("deals.card.lostReason", {
+                    reason: deal.lostReason,
+                  })}
+                  positioning={{ placement: "top" }}
+                  openDelay={200}
+                >
+                  <chakra.span
+                    display="inline-flex"
+                    tabIndex={0}
+                    borderRadius="full"
+                    data-cy="pipeline-deal-lost-reason"
+                  >
+                    <StatusBadge
+                      status="error"
+                      label={t(`deals.status.${deal.status}`)}
+                    />
+                  </chakra.span>
+                </Tooltip>
+              ) : (
+                <StatusBadge
+                  status={deal.status === "WON" ? "success" : "error"}
+                  label={t(`deals.status.${deal.status}`)}
+                />
+              )}
+            </Flex>
+          )}
+          <Flex align="center" gap="2" flexShrink={0}>
+            {assignee && assigneeLabel ? (
               <Tooltip
-                content={t("deals.card.lostReason", {
-                  reason: deal.lostReason,
-                })}
+                content={assigneeLabel}
                 positioning={{ placement: "top" }}
                 openDelay={200}
               >
                 <chakra.span
                   display="inline-flex"
-                  tabIndex={0}
-                  borderRadius="full"
-                  data-cy="pipeline-deal-lost-reason"
+                  transition="transform 150ms var(--chakra-easings-bounce)"
+                  _hover={{ transform: "scale(1.12)" }}
+                  data-cy="pipeline-deal-assignee-avatar"
                 >
-                  <StatusBadge
-                    status="error"
-                    label={t(`deals.status.${deal.status}`)}
+                  <AssigneeAvatar
+                    assignee={assignee}
+                    name={assigneeLabel}
+                    size={20}
                   />
                 </chakra.span>
               </Tooltip>
-            ) : (
-              <StatusBadge
-                status={deal.status === "WON" ? "success" : "error"}
-                label={t(`deals.status.${deal.status}`)}
-              />
+            ) : null}
+            {showAge && (
+              <Flex
+                align="center"
+                gap="1"
+                color={ageColor}
+                title={t("deals.ageLabel", { count: days })}
+                data-cy="pipeline-deal-age"
+              >
+                <Icon boxSize="3" aria-hidden>
+                  <FiClock />
+                </Icon>
+                <Text
+                  fontSize="xs"
+                  fontWeight="medium"
+                  fontVariantNumeric="tabular-nums"
+                >
+                  {t(`deals.ageShort.${age.unit}`, { count: age.count })}
+                </Text>
+              </Flex>
             )}
           </Flex>
-        )}
-        <Flex align="center" gap="2" flexShrink={0}>
-          {assignee && assigneeLabel ? (
-            <Tooltip
-              content={assigneeLabel}
-              positioning={{ placement: "top" }}
-              openDelay={200}
-            >
-              <chakra.span
-                display="inline-flex"
-                transition="transform 150ms var(--chakra-easings-bounce)"
-                _hover={{ transform: "scale(1.12)" }}
-                data-cy="pipeline-deal-assignee-avatar"
-              >
-                <AssigneeAvatar
-                  assignee={assignee}
-                  name={assigneeLabel}
-                  size={20}
-                />
-              </chakra.span>
-            </Tooltip>
-          ) : null}
-          <Flex
-            align="center"
-            gap="1"
-            color={ageColor}
-            title={t("deals.ageLabel", { count: days })}
-            data-cy="pipeline-deal-age"
-          >
-            <Icon boxSize="3" aria-hidden>
-              <FiClock />
-            </Icon>
-            <Text
-              fontSize="xs"
-              fontWeight="medium"
-              fontVariantNumeric="tabular-nums"
-            >
-              {t(`deals.ageShort.${age.unit}`, { count: age.count })}
-            </Text>
-          </Flex>
         </Flex>
-      </Flex>
+      )}
     </Stack>
   );
 });

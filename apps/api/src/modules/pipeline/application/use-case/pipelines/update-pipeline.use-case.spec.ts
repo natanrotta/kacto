@@ -3,6 +3,26 @@ import { ErrorCodes } from "@shared/error/error-codes";
 import { UpdatePipelineUseCase } from "./update-pipeline.use-case";
 
 describe("UpdatePipelineUseCase", () => {
+  it("keeps layouts on their own pipeline across renames", async () => {
+    const { groups, pipelines } = pipelineWorld();
+    const sut = new UpdatePipelineUseCase(groups, pipelines);
+    const { id: groupId } = await groups.ensureDefault("a");
+    const {
+      pipeline: { id },
+    } = await pipelines.create("a", { groupId, name: "A" });
+    const other = await pipelines.create("a", { groupId, name: "B" });
+    await sut.execute({ accountId: "a", id, cardFields: ["age"] });
+    await expect(
+      sut.execute({ accountId: "b", id, cardFields: [] }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(
+      (await sut.execute({ accountId: "a", id, name: "C" })).cardFields,
+    ).toEqual(["age"]);
+    expect(
+      (await pipelines.findById("a", other.pipeline.id))?.toJSON().cardFields,
+    ).toBeUndefined();
+  });
+
   it("renames and moves an origin after the new group's last one", async () => {
     const { groups, pipelines } = pipelineWorld();
     const sut = new UpdatePipelineUseCase(groups, pipelines);
