@@ -52,3 +52,23 @@ export type WebhookAssigneeDTO =
   | { type: "user"; id: string }
   | { type: "agent"; id: string; key: string; name: string }
   | null;
+
+/**
+ * `person` of a webhook event that names a chat: who the chat is with, by every
+ * id its channel gave, as known when the event leaves. `null` in a group, and
+ * when the chat is not known. `contactId` is the one to keep: it is the same in
+ * every channel, and the others may change or come later.
+ */
+export type WebhookPersonDTO = {
+  contactId: string;
+  /** Digits, with the country code. */
+  phone: string | null;
+  /** Without the `@`. The person may change it. */
+  username: string | null;
+  /** WhatsApp by QR code: the digits before `@lid`. */
+  lid: string | null;
+  /** Official WhatsApp: the person for the business of the number. */
+  bsuid: string | null;
+  /** Instagram: the person for the connected account. */
+  igsid: string | null;
+} | null;

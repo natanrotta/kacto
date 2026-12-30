@@ -6,6 +6,7 @@ import type {
   AccountEventSubjectDTO,
   AccountEventType,
   AssigneeDTO,
+  WebhookPersonDTO,
 } from "@kacto/shared-types";
 
 /** An event as it is read to leave Kacto CRM: ids, and an agent's key and name. */
@@ -19,6 +20,9 @@ export interface AccountEventRecord {
   actor: AccountEventSubjectDTO["assignee"];
   source: AccountEventSource;
   subject: AccountEventSubjectDTO;
+  /** Who the chat is with, read when the event leaves. Absent when the event
+   *  names no chat. */
+  person?: WebhookPersonDTO;
   payload: AccountEventPayloads[AccountEventType];
   occurredAt: Date;
 }
@@ -37,7 +41,16 @@ const memberId = (assignee: AssigneeDTO | null | undefined) =>
  * and the name of a member of the team.
  */
 export function toEventMessage(
-  { id, type, actor, source, subject, payload, occurredAt }: AccountEventRecord,
+  {
+    id,
+    type,
+    actor,
+    source,
+    subject,
+    person,
+    payload,
+    occurredAt,
+  }: AccountEventRecord,
   seq: number,
 ): AccountEventMessage {
   // A start is on every open deal of the contact: one event, whose id is what
@@ -57,6 +70,7 @@ export function toEventMessage(
     timestamp: occurredAt.toISOString(),
     actor,
     source,
+    ...(person !== undefined && { person }),
     data: {
       ...subject,
       ...(isStart && { batchId: null, dealId: null, pipelineId: null }),

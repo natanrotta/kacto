@@ -7,15 +7,18 @@ import {
   DEVICE,
   makeCredentials,
 } from "@modules/instagram/test/instagram.factory";
+import { mockInstagramInboxRepository } from "@modules/instagram/test/mock-instagram.repositories";
 import { makeInstagramContext } from "@modules/instagram/test/instagram.sut";
 import { BadRequestError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { FetchInstagramAvatarUseCase } from "./fetch-instagram-avatar.use-case";
 
+const PERSON = { deviceId: DEVICE, chatId: "chat-1", igsid: "998877" };
 const PICTURE = "https://scontent.cdninstagram.com/p.jpg";
 
 function setup() {
   const context = makeInstagramContext();
+  const inbox = mockInstagramInboxRepository();
   context.graph.profile.mockResolvedValue({
     name: "Ana",
     username: "ana",
@@ -25,8 +28,10 @@ function setup() {
     context.accounts,
     context.instagram,
     context.graph,
+    inbox,
+    context.logger,
   );
-  return { ...context, sut };
+  return { ...context, inbox, sut };
 }
 
 describe("FetchInstagramAvatarUseCase", () => {
@@ -34,7 +39,7 @@ describe("FetchInstagramAvatarUseCase", () => {
     const { sut, graph } = setup();
     const file = { body: Readable.from(["x"]), mimeType: "image/jpeg" };
     graph.download.mockResolvedValue(file);
-    expect(await sut.execute(DEVICE, "998877")).toBe(file);
+    expect(await sut.execute(PERSON)).toBe(file);
     expect(graph.profile).toHaveBeenCalledWith(
       expect.objectContaining({ token: "ig-token" }),
       "998877",
@@ -42,9 +47,33 @@ describe("FetchInstagramAvatarUseCase", () => {
     expect(graph.download).toHaveBeenCalledWith(PICTURE);
   });
 
+  it("saves the name and the username Meta says along, photo or not", async () => {
+    const { sut, graph, inbox } = setup();
+    graph.profile.mockResolvedValue({
+      name: "Ana Lu",
+      username: "ana.lu",
+      pictureUrl: null,
+    });
+    await sut.execute(PERSON);
+    expect(inbox.saveProfile).toHaveBeenCalledExactlyOnceWith(
+      DEVICE,
+      "chat-1",
+      { name: "Ana Lu", username: "ana.lu" },
+    );
+  });
+
+  it("a profile that is not saved does not cost the photo", async () => {
+    const { sut, graph, inbox, logger } = setup();
+    const file = { body: Readable.from(["x"]), mimeType: "image/jpeg" };
+    graph.download.mockResolvedValue(file);
+    inbox.saveProfile.mockRejectedValue(new Error("no database"));
+    expect(await sut.execute(PERSON)).toBe(file);
+    expect(logger.warn).toHaveBeenCalledOnce();
+  });
+
   it("has nothing to show without a person or a photo", async () => {
     const noPerson = setup();
-    expect(await noPerson.sut.execute(DEVICE, null)).toBeNull();
+    expect(await noPerson.sut.execute({ ...PERSON, igsid: null })).toBeNull();
     expect(noPerson.accounts.findCredentialsInternal).not.toHaveBeenCalled();
 
     const noPhoto = setup();
@@ -53,7 +82,7 @@ describe("FetchInstagramAvatarUseCase", () => {
       username: "ana",
       pictureUrl: null,
     });
-    expect(await noPhoto.sut.execute(DEVICE, "998877")).toBeNull();
+    expect(await noPhoto.sut.execute(PERSON)).toBeNull();
     expect(noPhoto.graph.download).not.toHaveBeenCalled();
   });
 
@@ -63,7 +92,7 @@ describe("FetchInstagramAvatarUseCase", () => {
   ])("Meta that %s is no photo", async (_, error) => {
     const { sut, graph } = setup();
     graph.profile.mockRejectedValue(error());
-    expect(await sut.execute(DEVICE, "998877")).toBeNull();
+    expect(await sut.execute(PERSON)).toBeNull();
   });
 
   it.each([
@@ -76,7 +105,7 @@ describe("FetchInstagramAvatarUseCase", () => {
   ])("a file the CDN has %s is no photo", async (_, error) => {
     const { sut, graph } = setup();
     graph.download.mockRejectedValue(error());
-    expect(await sut.execute(DEVICE, "998877")).toBeNull();
+    expect(await sut.execute(PERSON)).toBeNull();
   });
 
   it.each([
@@ -87,14 +116,14 @@ describe("FetchInstagramAvatarUseCase", () => {
     const { sut, graph, accounts } = setup();
     const thrown = error();
     graph.profile.mockRejectedValue(thrown);
-    await expect(sut.execute(DEVICE, "998877")).rejects.toBe(thrown);
+    await expect(sut.execute(PERSON)).rejects.toBe(thrown);
     expect(accounts.setStatusInternal).not.toHaveBeenCalled();
   });
 
   it("a bad token, or none, is raised and marks the device", async () => {
     const bad = setup();
     bad.graph.profile.mockRejectedValue(new InstagramApiError(190, null, null));
-    await expect(bad.sut.execute(DEVICE, "998877")).rejects.toMatchObject({
+    await expect(bad.sut.execute(PERSON)).rejects.toMatchObject({
       reason: "auth_invalid",
     });
     expect(bad.accounts.setStatusInternal).toHaveBeenCalledWith(
@@ -107,7 +136,7 @@ describe("FetchInstagramAvatarUseCase", () => {
     sealed.accounts.findCredentialsInternal.mockResolvedValue(
       makeCredentials({ token: null }),
     );
-    await expect(sealed.sut.execute(DEVICE, "998877")).rejects.toMatchObject({
+    await expect(sealed.sut.execute(PERSON)).rejects.toMatchObject({
       reason: "auth_invalid",
     });
     expect(sealed.graph.profile).not.toHaveBeenCalled();
@@ -116,7 +145,7 @@ describe("FetchInstagramAvatarUseCase", () => {
   it("a CDN that does not answer is raised", async () => {
     const { sut, graph } = setup();
     graph.download.mockRejectedValue(new InstagramUnreachableError(true));
-    await expect(sut.execute(DEVICE, "998877")).rejects.toBeInstanceOf(
+    await expect(sut.execute(PERSON)).rejects.toBeInstanceOf(
       InstagramUnreachableError,
     );
   });

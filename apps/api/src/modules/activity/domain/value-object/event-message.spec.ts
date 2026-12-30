@@ -48,6 +48,29 @@ describe("toEventMessage", () => {
     });
   });
 
+  it("says who the chat is with only when it names one", () => {
+    const person = {
+      contactId: "c1",
+      phone: "5511",
+      username: null,
+      lid: "99",
+      bsuid: null,
+      igsid: null,
+    };
+    const event = record({
+      type: "chat.deleted",
+      payload: {
+        chatId: "ch",
+        channel: "WHATSAPP",
+        deviceId: "d",
+        isGroup: false,
+      } as AccountEventRecord["payload"],
+    });
+    expect(toEventMessage({ ...event, person }, 1)).toMatchObject({ person });
+    expect(toEventMessage({ ...event, person: null }, 1).person).toBeNull();
+    expect(toEventMessage(event, 1)).not.toHaveProperty("person");
+  });
+
   it("names a member of the team only by id", () => {
     const { data } = toEventMessage(
       record({

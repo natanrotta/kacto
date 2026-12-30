@@ -5,6 +5,7 @@ import type {
   MessageStatus,
   StoredMessageType,
   WebhookAssigneeDTO,
+  WebhookPersonDTO,
 } from "@kacto/shared-types";
 
 /** What each webhook type carries. `message.received` and `message.sent` have a
@@ -118,6 +119,8 @@ export type WebhookEvent = {
     /** Only on a sample sent by "Testar" in the dashboard: nothing happened,
      *  and its ids point to nothing. */
     test?: true;
+    /** Only in an event that names a chat: who it is with. */
+    person?: WebhookPersonDTO;
     data: WebhookData[T];
   };
 }[WebhookType];

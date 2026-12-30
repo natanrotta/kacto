@@ -23,7 +23,14 @@ const transactionReaders: Record<string, string[]> = {
   "active-member": ["conversations", "pipeline", "team", "user"],
   "release-work": ["conversations", "pipeline"],
   "chat-contact": ["instagram", "messaging", "whatsapp-official"],
-  "chat-person": ["conversations", "instagram", "replies", "whatsapp-official"],
+  // A read: who a chat is with, which an event of the account also says.
+  "chat-person": [
+    "activity",
+    "conversations",
+    "instagram",
+    "replies",
+    "whatsapp-official",
+  ],
   "scheduled-message-events": ["conversations"],
   "append-account-event": [
     "ai-actions",

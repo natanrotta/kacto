@@ -127,7 +127,8 @@
       "emails": "E-mails",
       "fields": "Campos personalizados",
       "fieldsMissing": "há campos obrigatórios em branco",
-      "history": "Histórico"
+      "history": "Histórico",
+      "identities": "Identificadores"
     }
   },
   "source": {
@@ -435,5 +436,33 @@
       "retry": "Tentar de novo"
     }
   },
-  "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui."
+  "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui.",
+  "identities": {
+    "description": "É por estes dados que cada canal reconhece esta pessoa. Eles chegam com as mensagens e não podem ser editados.",
+    "types": {
+      "phone": "Telefone",
+      "lid": "Código da pessoa no WhatsApp (LID)",
+      "bsuid": "Código da pessoa na API oficial (BSUID)",
+      "igsid": "Código da pessoa no Instagram (IGSID)",
+      "instagram_username": "Usuário do Instagram",
+      "whatsapp_username": "Usuário do WhatsApp"
+    },
+    "since": "desde {{date}}",
+    "merges": {
+      "title": "Cadastros unidos",
+      "merge": "Outro cadastro da mesma pessoa se uniu em {{date}}",
+      "handover": "A pessoa voltou a escrever em {{date}}, depois de ter o cadastro excluído",
+      "chats_one": "{{count}} conversa",
+      "chats_other": "{{count}} conversas"
+    },
+    "empty": {
+      "title": "Nenhum identificador ainda",
+      "description": "Quando esta pessoa conversar por um canal, os dados dela nesse canal aparecem aqui."
+    },
+    "error": {
+      "title": "Não foi possível carregar os identificadores",
+      "description": "Tente de novo em instantes.",
+      "retry": "Tentar de novo"
+    }
+  }
 }

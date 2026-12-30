@@ -265,7 +265,7 @@ describe("InstagramChannel", () => {
       ...photo,
       fileName: null,
     });
-    expect(fetchPhoto).toHaveBeenCalledWith(DEVICE, "998877");
+    expect(fetchPhoto).toHaveBeenCalledWith(target);
     fetchPhoto.mockResolvedValue(null);
     expect(await sut.fetchAvatar(target)).toBeNull();
   });

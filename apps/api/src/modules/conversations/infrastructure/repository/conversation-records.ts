@@ -133,6 +133,8 @@ export function toChat(row: ChatRow): Chat {
     phone: person.phone,
     name: person.name,
     username: person.username,
+    lid: person.lid,
+    bsuid: person.bsuid,
     igsid: person.igsid,
     isGroup: row.is_group,
     lastMessageAt: row.last_message_at,

@@ -81,6 +81,7 @@ export async function withPerson<T extends { id: string }>(
         name: person?.name ?? null,
         phone: person?.phone ?? null,
         username: person?.username ?? null,
+        lid: person?.lid ?? null,
         igsid: person?.igsid ?? null,
         bsuid: person?.bsuid ?? null,
       };
