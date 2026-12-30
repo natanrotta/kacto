@@ -10,7 +10,7 @@ import {
   IconButton,
   Text,
 } from "@chakra-ui/react";
-import { DEVICE_TYPES, INBOX_ASSIGNEE_TYPES } from "@kacto/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import {
   PopoverContent,
   PopoverRoot,
@@ -28,11 +28,11 @@ import {
   FiX,
   type IconType,
 } from "@/design-system/foundations/icons";
-import { AssigneeAvatar } from "@/entities/assignees/AssigneeAvatar";
+import { CountBadge } from "@/design-system/data/CountBadge";
 import { DayRangeCalendar } from "@/design-system/navigation/DayRangeCalendar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 
-import { assigneeKey } from "@/modules/conversations/hooks/useInboxFilters";
+import { InboxAssigneeFilterOptions } from "./InboxAssigneeFilterOptions";
 import { useInboxFilterMenuController } from "@/modules/conversations/hooks/useInboxFilterMenuController";
 import type { Section } from "@/modules/conversations/hooks/useInboxFilterMenuController";
 import type { InboxFilterMenuProps } from "@/modules/conversations/hooks/useInboxFilterMenuController";
@@ -194,102 +194,15 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
               {device.name}
             </Choice>
           ));
-      case "assignee": {
+      case "assignee":
         return (
-          <>
-            <Choice
-              selected={!owners.key}
-              onClick={() => {
-                setAssignee();
-                back();
-              }}
-            >
-              {t("filters.allOwners")}
-            </Choice>
-            <Choice
-              selected={owners.key === "none"}
-              icon={<AssigneeAvatar assignee={null} size={20} />}
-              onClick={() => {
-                setAssignee("none");
-                back();
-              }}
-            >
-              {tc("assignee.nobody")}
-            </Choice>
-            <Box px="2" my="3">
-              <Text fontSize="xs" color="text.muted" mb="1.5">
-                {t("filters.ownerType.label")}
-              </Text>
-              <Flex
-                gap="1.5"
-                role="group"
-                aria-label={t("filters.ownerType.label")}
-              >
-                {INBOX_ASSIGNEE_TYPES.map((type) => {
-                  const selected = type === owners.key;
-                  return (
-                    <Button
-                      key={type}
-                      size="sm"
-                      variant="outline"
-                      flex="1"
-                      minW={0}
-                      px="1"
-                      aria-pressed={selected}
-                      borderColor={selected ? "border.brand" : undefined}
-                      bg={selected ? "bg.brand.subtle" : undefined}
-                      color={selected ? "text.brand" : undefined}
-                      onClick={() => setAssignee(selected ? undefined : type)}
-                    >
-                      {t(`filters.ownerType.${type}`)}
-                    </Button>
-                  );
-                })}
-              </Flex>
-            </Box>
-            {owners.options.length > 0 && (
-              <Text fontSize="xs" color="text.muted" px="2" mb="1">
-                {t("filters.ownerType.byName")}
-              </Text>
-            )}
-            {owners.options
-              .filter((owner) => search.matches(owner.name))
-              .map(({ value, avatar, name }) => (
-                <Choice
-                  key={assigneeKey(value)}
-                  selected={assigneeKey(value) === owners.key}
-                  icon={<AssigneeAvatar assignee={avatar} size={20} />}
-                  onClick={() => {
-                    setAssignee(value);
-                    back();
-                  }}
-                >
-                  {name}
-                </Choice>
-              ))}
-            {owners.hasNextPage && !owners.isError && (
-              <Button
-                size="sm"
-                loading={owners.isFetchingNextPage}
-                variant="ghost"
-                onClick={() => void owners.fetchNextPage()}
-              >
-                {tc("searchSelect.loadMore")}
-              </Button>
-            )}
-            {owners.isLoading && (
-              <Text p="2" fontSize="sm">
-                {tc("searchSelect.loading")}
-              </Text>
-            )}
-            {owners.isError && (
-              <Button variant="ghost" onClick={() => void owners.refetch()}>
-                {tc("actions.retry")}
-              </Button>
-            )}
-          </>
+          <InboxAssigneeFilterOptions
+            owners={owners}
+            setAssignee={setAssignee}
+            back={back}
+            matches={search.matches}
+          />
         );
-      }
       default:
         return (
           <>
@@ -410,16 +323,8 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
                   position="absolute"
                   top="-7px"
                   right="-7px"
-                  boxSize="4"
-                  lineHeight="1"
-                  fontSize="2xs"
-                  borderRadius="full"
-                  bg="bg.brand.solid"
-                  color="text.onBrand"
-                  display="grid"
-                  placeItems="center"
                 >
-                  {activeCount}
+                  <CountBadge count={activeCount} />
                 </Box>
               )}
             </IconButton>

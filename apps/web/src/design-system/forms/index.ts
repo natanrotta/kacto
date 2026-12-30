@@ -20,3 +20,4 @@ export * from "./SegmentedControl";
 export * from "./SelectField";
 export * from "./SwitchRow";
 export * from "./TextAreaField";
+export * from "./OptionSearch";

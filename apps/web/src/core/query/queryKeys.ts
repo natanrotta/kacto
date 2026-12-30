@@ -305,6 +305,11 @@ export const queryKeys = {
     /** Every list, whatever its filter. */
     allChats: () => [...queryKeys.conversations.all, "chats"] as const,
     assignees: () => [...queryKeys.conversations.all, "assignees"] as const,
+    assigneeList: (filter: { kind?: "user" | "agent" }) =>
+      [...queryKeys.conversations.assignees(), filter] as const,
+    selectedAssignee: (
+      lookup: { kind: "user" | "agent"; id: string } | undefined,
+    ) => [...queryKeys.conversations.assignees(), "selected", lookup] as const,
     /** One list of the inbox, a page at a time. The devices are sorted by the
      *  caller, so the same choice is the same list. */
     inbox: (

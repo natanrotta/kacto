@@ -1,4 +1,4 @@
-import { Box, Button, Skeleton, Text } from "@chakra-ui/react";
+import { Box, Button, Text } from "@chakra-ui/react";
 import {
   INSTAGRAM_TEXT_MAX_BYTES,
   OFFICIAL_TEXT_MAX,
@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useAccountScheduledPanelController } from "@/modules/conversations/hooks/useAccountScheduledPanelController";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 import { DataTable } from "@/design-system/data/DataTable";
 import { formatSchedule } from "@/shared/utils/date/scheduleInput";
 import { ScheduledActions } from "./ScheduledMessageRow";
@@ -37,7 +38,7 @@ export function AccountScheduledPanel({
       <SettingsHeader section="scheduled-messages" />
       <Panel>
         {query.isPending ? (
-          <Skeleton h="20" />
+          <TableSkeleton hasAvatar={false} columns={3} rows={3} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}

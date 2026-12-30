@@ -2,6 +2,7 @@ import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { InboxAssigneeFilter } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
+import { nextPage } from "@/core/query/pagination";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";
 import type { AssigneeLook } from "@/entities/assignees/AssigneeAvatar";
@@ -24,14 +25,18 @@ export function useInboxAssigneesQuery(
   const filter =
     selected === "user" || selected === "agent" ? { kind: selected } : {};
   const query = useInfiniteQuery({
-    queryKey: [...queryKeys.conversations.assignees(), filter],
+    queryKey: queryKeys.conversations.assigneeList(filter),
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) =>
       repositories.conversations.listInboxAssignees(signal, {
         ...filter,
         ...(pageParam && { cursor: pageParam }),
       }),
-    getNextPageParam: (page) => page.nextCursor,
+    getNextPageParam: (page, _pages, _last, seen) =>
+      nextPage(
+        { items: page.assignees, nextCursor: page.nextCursor ?? null },
+        seen,
+      ),
     enabled: open,
     staleTime: STALE_TIMES.volatile,
   });
@@ -64,7 +69,7 @@ export function useInboxAssigneesQuery(
         : { kind: "agent" as const, id: selected.agentId }
       : undefined;
   const pinned = useQuery({
-    queryKey: [...queryKeys.conversations.assignees(), "selected", lookup],
+    queryKey: queryKeys.conversations.selectedAssignee(lookup),
     queryFn: ({ signal }) =>
       repositories.conversations.listInboxAssignees(signal, lookup),
     enabled: !!lookup && !known && (!open || !!first),
@@ -95,9 +100,13 @@ export function useInboxAssigneesQuery(
     key,
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
-    fetchNextPage: query.fetchNextPage,
+    loadMore: () => {
+      if (query.isFetching) return;
+      if (query.isError && !query.isFetchNextPageError) void query.refetch();
+      else void query.fetchNextPage({ cancelRefetch: false });
+    },
     isLoading: query.isLoading,
     isError: query.isError,
-    refetch: query.refetch,
+    isFetching: query.isFetching,
   };
 }

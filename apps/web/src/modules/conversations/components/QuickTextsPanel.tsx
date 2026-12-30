@@ -5,7 +5,7 @@ import {
   SearchEmptyState,
 } from "@/design-system/feedback/EmptyState";
 import { ActionMenu } from "@/design-system/actions/ActionMenu";
-import { Button, Stack, Text, Skeleton } from "@chakra-ui/react";
+import { Button, Stack, Text } from "@chakra-ui/react";
 import {
   QUICK_TEXT_LIMITS,
   PICKER_SEARCH_MAX_LENGTH,
@@ -17,6 +17,7 @@ import {
   FiPlus,
   FiTrash2,
 } from "@/design-system/foundations/icons";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 import { DataTable } from "@/design-system/data/DataTable";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { FormField } from "@/design-system/forms/FormField";
@@ -62,7 +63,7 @@ export function QuickTextsPanel() {
           />
         )}
         {query.isPending ? (
-          <Skeleton h="20" />
+          <TableSkeleton hasAvatar={false} columns={3} rows={3} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}

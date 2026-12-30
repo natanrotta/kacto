@@ -227,6 +227,38 @@ describe("InboxPage", () => {
     expect(lastLocation).toBe("");
   });
 
+  it("retries only the failed owner page and stops at a repeated cursor", async () => {
+    const first = {
+      userId: "me",
+      assignees: [{ type: "agent", name: "Lia", id: "a1", color: 1 }],
+      nextCursor: "more",
+    };
+    const load = conversations.listInboxAssignees;
+    load
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        ...first,
+        assignees: [{ type: "agent", name: "Nina", id: "a2", color: 2 }],
+      });
+    renderInbox();
+    await row("Vendas");
+    const click = async (name: RegExp) =>
+      userEvent.click(await screen.findByRole("button", { name }));
+    await click(/^Filtros/);
+    await click(/^Responsável/);
+    await click(/^Carregar mais$/);
+    await click(/^Tentar novamente$/);
+    expect(await screen.findByRole("button", { name: "Nina" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lia" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+    expect(load.mock.calls.map(([, params]) => params.cursor)).toEqual([
+      undefined,
+      "more",
+      "more",
+    ]);
+  });
+
   it("filters chats and individual choices by owner type, separately from unassigned chats", async () => {
     renderInbox("/inbox?assignee=none");
     await row("Vendas");
