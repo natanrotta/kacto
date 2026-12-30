@@ -207,7 +207,15 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
           content: { text: "olá" },
           media: null,
           replyToMessageId: first.message.id,
+          isAutomated: true, // the API wrote it
         });
+        await prisma.message.update({
+          where: { id: message.id },
+          data: { source: "dashboard" },
+        });
+        expect(
+          await sut.findSent(target.accountId, target.deviceId, message.id),
+        ).toMatchObject({ isAutomated: false });
         expect(
           await sut.findSent(other.accountId, target.deviceId, message.id),
         ).toBeNull();

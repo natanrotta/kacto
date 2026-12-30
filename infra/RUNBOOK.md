@@ -326,6 +326,8 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
 7. An image sent from the dashboard is an upload (`POST /media`, under `uploads/` in the bucket), and Meta fetches it by
    a signed link. The lifecycle rule of `infra/README.md` › "Media in R2" covers it. Without the bucket, only images by
    URL can be sent (API and MCP).
+8. Optional: to let people answer for 7 days instead of 24 h, ask for the **Human Agent** feature in App Review. Once
+   granted, set `INSTAGRAM_HUMAN_AGENT_ENABLED=true` and deploy. Only what a person writes in the dashboard uses it.
 
 ### Day to day
 

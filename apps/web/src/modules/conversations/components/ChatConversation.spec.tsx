@@ -58,6 +58,7 @@ const page = (
   nextAfter: null,
   windowClosesAt,
   windowSource: null,
+  humanReplyUntil: null,
   serverTime: new Date().toISOString(),
 });
 
@@ -463,6 +464,29 @@ describe("ChatConversation", () => {
         expect(screen.getByText(caption)).toBeInTheDocument();
       },
     );
+
+    it("lets a person answer for some days once the 24 h are over", async () => {
+      const until = new Date(Date.now() + 72 * 3600_000);
+      conversations.listMessages.mockResolvedValue({
+        ...page(
+          [makeMessage({ content: { text: "No Direct" } })],
+          new Date(Date.now() - 3600_000).toISOString(),
+        ),
+        windowSource: "standard",
+        humanReplyUntil: until.toISOString(),
+      });
+      renderInstagram();
+      await screen.findByText("No Direct");
+      expect(
+        screen.getByPlaceholderText("Enviar mensagem no Direct"),
+      ).toBeEnabled();
+      const [month, day] = [until.getMonth() + 1, until.getDate()].map((part) =>
+        String(part).padStart(2, "0"),
+      );
+      expect(
+        screen.getByText(`Resposta humana até ${day}/${month}`),
+      ).toBeInTheDocument();
+    });
 
     it("says who answered whom above the bubble", async () => {
       conversations.listMessages.mockResolvedValue(

@@ -144,6 +144,7 @@ export function mockAppConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     AGENT_QUEUE_BRAKE_PER_HOUR: 10,
     WHATSAPP_OFFICIAL_ENABLED: false,
     INSTAGRAM_ENABLED: true,
+    INSTAGRAM_HUMAN_AGENT_ENABLED: false,
     META_GRAPH_API_VERSION: "v27.0",
     META_WHATSAPP_SIGNUP_GRANT: "code",
     API_PUBLIC_URL: "https://api.test",

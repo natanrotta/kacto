@@ -53,6 +53,8 @@ export interface StoredInstagramSend extends Omit<
   InstagramSendContent,
   "outgoing"
 > {
+  /** An agent or the API wrote it, not a person. */
+  isAutomated: boolean;
   id: string;
   chatId: string;
   status: MessageStatus;

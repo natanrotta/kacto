@@ -32,6 +32,11 @@ export class InstagramApiService {
     private readonly logger: ILoggerProvider,
   ) {}
 
+  /** Meta granted the app its Human Agent feature. */
+  get hasHumanAgent(): boolean {
+    return this.config.INSTAGRAM_HUMAN_AGENT_ENABLED;
+  }
+
   assertEnabled(): void {
     if (this.config.INSTAGRAM_ENABLED) return;
     throw new ServiceUnavailableError(

@@ -109,6 +109,8 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
                 sizeBytes: row.media_size ?? 0,
               },
         replyToMessageId: row.reply_to_message_id,
+        isAutomated:
+          row.sent_by_agent_id !== null || row.source !== "dashboard",
       };
     } catch (error) {
       throw mapPrismaError(error);

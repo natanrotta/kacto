@@ -91,6 +91,9 @@ export function ConversationComposer(props: ConversationComposerProps) {
   );
 
   const isComposerDisabled = isBlocked || isWindowClosed;
+  // Past the 24 h of the Direct only what a person sends now goes: what is
+  // scheduled leaves on its own, and Meta would refuse it.
+  const canSchedule = messagingWindow.source !== "human";
   // Never fewer bytes than characters: the counter tells the rest.
   const maxLength = isInstagram ? INSTAGRAM_TEXT_MAX_BYTES : OFFICIAL_TEXT_MAX;
   // What was typed while the modal was open is not what was scheduled.
@@ -121,7 +124,7 @@ export function ConversationComposer(props: ConversationComposerProps) {
       <ScheduledMessagesStrip
         chatId={chat.id}
         maxLength={maxLength}
-        isDisabled={isComposerDisabled}
+        isDisabled={isComposerDisabled || !canSchedule}
       />
       <ChatComposer
         channel={device.type}
@@ -131,14 +134,14 @@ export function ConversationComposer(props: ConversationComposerProps) {
         isDisabled={isComposerDisabled}
         canAttach
         onChooseTemplate={isOfficial ? () => setIsPickerOpen(true) : undefined}
-        onSchedule={() => setScheduleDraft(draft)}
+        onSchedule={canSchedule ? () => setScheduleDraft(draft) : undefined}
         budgetOf={isInstagram ? messageBudget : undefined}
         maxLength={maxLength}
         header={header}
         focusRequest={focusRequest + ownFocusRequest}
         onSubmit={handleSubmit}
       />
-      {scheduleDraft !== null ? (
+      {scheduleDraft !== null && canSchedule ? (
         <ScheduleMessageModal
           isOpen
           onClose={() => setScheduleDraft(null)}

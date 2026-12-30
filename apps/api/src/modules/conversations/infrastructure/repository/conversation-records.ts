@@ -43,6 +43,7 @@ export const CHAT = {
   last_inbound_at: true,
   unread_count: true,
   close_window_at: true,
+  window_opened_at: true,
   window_source: true,
   // Who answers it, by the chat's own keys: an agent that was deleted too.
   assignee_user: { select: { id: true, name: true, avatar_ref: true } },
@@ -141,6 +142,7 @@ export function toChat(row: ChatRow): Chat {
     lastInboundAt: row.last_inbound_at,
     unreadCount: row.unread_count,
     windowClosesAt: row.close_window_at,
+    windowOpenedAt: row.window_opened_at,
     windowSource: row.window_source && WINDOW_SOURCE[row.window_source],
     assignee: assigneeOf(row),
   });

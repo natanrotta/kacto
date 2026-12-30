@@ -25,6 +25,7 @@ const OPEN: MessagingWindow = {
   minutesLeft: 600,
   fraction: 0.4,
   source: "standard",
+  closesAt: null,
 };
 const CLOSED: MessagingWindow = {
   state: "closed",
@@ -32,6 +33,7 @@ const CLOSED: MessagingWindow = {
   minutesLeft: 0,
   fraction: 0,
   source: "standard",
+  closesAt: null,
 };
 
 type Props = Parameters<typeof ConversationComposer>[0];
@@ -55,6 +57,14 @@ const field = () => screen.getByRole("textbox", { name: "Mensagem" });
 beforeEach(() => {
   vi.resetAllMocks();
   repositories.scheduledMessages.list.mockResolvedValue([]);
+});
+
+it("writes but does not schedule once only a person may answer", () => {
+  renderComposer({ messagingWindow: { ...OPEN, source: "human" } });
+  expect(field()).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Agendar mensagem" }),
+  ).not.toBeInTheDocument();
 });
 
 describe("ConversationComposer", () => {

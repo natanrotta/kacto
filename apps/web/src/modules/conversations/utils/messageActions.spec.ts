@@ -25,6 +25,7 @@ const context = (
   channel,
   canWrite: true,
   isWindowOpen: true,
+  canReact: true,
   clockOffset: 0,
   ...overrides,
 });
@@ -45,6 +46,12 @@ describe("messageActionsOf", () => {
       canReply: true,
       deleteScopes: ["everyone", "me"],
     });
+  });
+
+  it("past the 24 h of the Direct, a person answers but does not react", () => {
+    expect(
+      messageActionsOf(theirs, context("INSTAGRAM", { canReact: false }), NOW),
+    ).toMatchObject({ reactions: [], canReply: true });
   });
 
   it("QR code: ours is deleted for everyone only within 60 h (D4), for me always (D9)", () => {

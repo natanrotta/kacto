@@ -132,14 +132,16 @@
   "window": {
     "caption": {
       "standard": "24 h window",
-      "ad": "Ad window"
+      "ad": "Ad window",
+      "human": "Human reply until {{date}}"
     },
     "endsIn": "Window ends in",
     "closedCaption": "Window closed",
     "closed": "Closed",
     "hint": {
       "standard": "24 h window to answer with free text",
-      "ad": "Someone who came from an ad can be answered for 7 days"
+      "ad": "Someone who came from an ad can be answered for 7 days",
+      "human": "The 24 h are over. Only a person of the team can answer until {{date}}, not an agent"
     }
   },
   "timeline": {

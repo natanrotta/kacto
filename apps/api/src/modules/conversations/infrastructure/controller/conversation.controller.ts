@@ -123,7 +123,7 @@ export class ConversationController {
   async listMessages(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const useCase = container.resolve(ListMessagesUseCase);
-    const data = await useCase.execute(req.auth.accountId, id, req.body);
+    const data = await useCase.execute(req.auth.accountId, id, req.body, true);
     return res.status(200).json({ ok: true, data });
   }
 

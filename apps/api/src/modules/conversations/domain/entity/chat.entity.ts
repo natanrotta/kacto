@@ -51,6 +51,8 @@ export interface ChatProps {
   windowClosesAt: Date | null;
   /** Instagram only: why that window is open. */
   windowSource?: ChatWindowSource | null;
+  /** Instagram only: the last thing the person did that opens a window. */
+  windowOpenedAt?: Date | null;
   /** Absent or null: with nobody. */
   assignee?: ChatAssignee | null;
 }
@@ -107,6 +109,10 @@ export class Chat {
 
   get windowClosesAt(): Date | null {
     return this.props.windowClosesAt;
+  }
+
+  get windowOpenedAt(): Date | null {
+    return this.props.windowOpenedAt ?? null;
   }
 
   get windowSource(): ChatWindowSource | null {
