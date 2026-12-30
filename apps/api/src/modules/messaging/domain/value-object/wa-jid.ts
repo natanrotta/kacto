@@ -27,3 +27,7 @@ export const isConversationJid = (jid: string): boolean => {
     (server === USER_SERVER || server === GROUP_SERVER || server === "lid"),
   );
 };
+
+/** The digits of a phone's jid; null for any other key of a chat. */
+export const userPhoneOf = (key: string): string | null =>
+  /^(\d+)@s\.whatsapp\.net$/.exec(key)?.[1] ?? null;

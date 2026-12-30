@@ -142,6 +142,8 @@ export const makeMessage = (
   chatJid: "ana@lid",
   waMessageId: "WA",
   senderName: "Ana",
+  senderJid: null,
+  senderPhone: null,
   fromMe: false,
   status: null,
   type: "text",

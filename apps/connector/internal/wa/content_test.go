@@ -226,7 +226,7 @@ type fakeLIDs struct {
 }
 
 func (f fakeLIDs) GetLIDForPN(context.Context, types.JID) (types.JID, error) { return f.lid, f.err }
-func (f fakeLIDs) GetPNForLID(context.Context, types.JID) (types.JID, error) { return f.phone, f.err }
+func (f fakeLIDs) PhoneOfLID(context.Context, types.JID) (types.JID, error)  { return f.phone, f.err }
 
 func TestCanonicalChatPrefersTheLID(t *testing.T) {
 	phone := types.JID{User: "5511", Device: 3, Server: types.DefaultUserServer}
@@ -244,6 +244,7 @@ func TestCanonicalChatPrefersTheLID(t *testing.T) {
 		{"LID with its phone attached", lid, phone, fakeLIDs{}, "99@lid", "5511"},
 		{"phone, LID known from before", phone, none, fakeLIDs{lid: lid}, "99@lid", "5511"},
 		{"phone, LID unknown", phone, none, fakeLIDs{}, "5511@s.whatsapp.net", "5511"},
+		{"LID, phone the account knows", lid, none, fakeLIDs{phone: phone}, "99@lid", "5511"},
 		{"LID, phone unknown", lid, none, fakeLIDs{}, "99@lid", ""},
 		{"group", group, none, fakeLIDs{err: errors.New("must not be called")}, "123-456@g.us", ""},
 	} {

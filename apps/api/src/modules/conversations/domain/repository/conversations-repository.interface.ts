@@ -172,13 +172,16 @@ export type ChatClaim = "claimed" | "own" | "taken" | "chat_not_found";
  * Never pass a device id that came straight from a request.
  */
 export interface IConversationsRepository {
-  /** By WhatsApp's id, which only an unofficial chat has. Live chats only,
-   *  as `findChatById` and `findChatByPhone`: a deleted one is gone for good. */
+  /** By any key that ever named the chat: its id, its jid (only an unofficial
+   *  chat has one), the id or LID of a chat that joined it, or the jid of a
+   *  phone, for whoever has the phone now. Live chats only, as
+   *  `findChatByPhone`: a deleted one is gone for good. */
   findChat(
     accountId: string,
     deviceId: string,
-    jid: string,
+    key: string,
   ): Promise<Chat | null>;
+  /** The same, for a key that is an id. */
   findChatById(
     accountId: string,
     deviceId: string,

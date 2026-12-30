@@ -30,11 +30,13 @@ type Message struct {
 	WaID       string
 	SenderJID  string
 	SenderName string
-	FromMe     bool
-	Type       string
-	HasMedia   bool
-	MediaMime  string
-	MediaSize  uint64
+	// Member is who of a group wrote it, by one identity; empty outside one.
+	Member    Chat
+	FromMe    bool
+	Type      string
+	HasMedia  bool
+	MediaMime string
+	MediaSize uint64
 	// ReplyToWaID is WhatsApp's id of what it answers.
 	ReplyToWaID string
 	IsForwarded bool
@@ -237,10 +239,11 @@ func insertMessage(
 	m.ID = uuid.NewString()
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO message (id, account_id, device_id, chat_id, wa_message_id, sender_jid, sender_name,
+			member_jid, member_phone,
 			type, content_type, has_media, media_mime_type, media_size, media_status, is_forwarded,
 			content, raw, occurred_at, created_at,
 			reply_to_message_id, source, status, delivered_at, read_at)
-		SELECT $1, $2, $3, $4, $5, $6, $7,
+		SELECT $1, $2, $3, $4, $5, $6, $7, $20, $21,
 			(CASE WHEN $8 THEN 'OUTBOUND' ELSE 'INBOUND' END)::message_direction,
 			$9, $10, $11, $12,
 			-- The API's media-store job copies the file to the storage.
@@ -262,7 +265,8 @@ func insertMessage(
 		ON CONFLICT (chat_id, wa_message_id) DO NOTHING`,
 		m.ID, chat.AccountID, deviceID, chat.ID, m.WaID, m.SenderJID, nullable(m.SenderName),
 		m.FromMe, m.Type, m.HasMedia, nullable(m.MediaMime), mediaSize(m.MediaSize), m.IsForwarded,
-		m.Content, m.Raw, utc(m.SentAt), nullable(m.ReplyToWaID), m.Historic, m.HistoryStatus)
+		m.Content, m.Raw, utc(m.SentAt), nullable(m.ReplyToWaID), m.Historic, m.HistoryStatus,
+		nullable(m.Member.JID), nullable(m.Member.Phone))
 	return err == nil && tag.RowsAffected() == 1, err
 }
 

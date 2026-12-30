@@ -543,14 +543,20 @@ describe("WHATSAPP_TOOLS", () => {
     expect(text).toContain('"capabilities":{"send":["text"');
   });
 
-  it("a chat's id never becomes a phone in an unofficial device", async () => {
-    await call("messages_send", {
-      to: MESSAGE,
-      text: "oi",
-      idempotencyKey: "12345678",
-    });
+  it("sends in an unofficial device by a chat's id, which never becomes a phone", async () => {
+    const send = () =>
+      call("messages_send", {
+        to: MESSAGE,
+        text: "oi",
+        idempotencyKey: "12345678",
+      });
+    await expect(send()).rejects.toThrow("Chat not found");
+    expect(execute).not.toHaveBeenCalled();
+
+    conversations.addChat({ id: MESSAGE, deviceId: D1, jid: "ana@lid" });
+    await send();
     expect(execute).toHaveBeenCalledWith(
-      expect.objectContaining({ recipient: { chatJid: MESSAGE } }),
+      expect.objectContaining({ recipient: { chatJid: "ana@lid" } }),
     );
   });
 

@@ -22,6 +22,9 @@ export interface ChatMessageProps {
   /** null until Meta accepts an official message. */
   waMessageId: string | null;
   senderName: string | null;
+  /** The member of a group who wrote it; null outside one. */
+  senderJid: string | null;
+  senderPhone: string | null;
   fromMe: boolean;
   status: MessageStatus | null;
   type: StoredMessageType;
@@ -130,6 +133,8 @@ export class ChatMessage {
       chatJid: this.chatJid,
       waMessageId: this.props.waMessageId,
       senderName: this.props.senderName,
+      senderJid: this.props.senderJid,
+      senderPhone: this.props.senderPhone,
       fromMe: this.props.fromMe,
       status: this.props.status,
       type: this.props.type,

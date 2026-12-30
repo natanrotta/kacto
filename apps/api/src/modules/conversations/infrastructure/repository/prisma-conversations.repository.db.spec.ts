@@ -680,6 +680,64 @@ describe.skipIf(noTestDatabase)(
       ).toBeNull();
     });
 
+    it("finds a chat by every key that ever named it", async () => {
+      const stays = await addChat(device, "111@lid");
+      const gone = await addChat(device, "222@lid");
+      const older = await addChat(device, "333@lid");
+      await prisma.$executeRaw`SELECT merge_person_chats(${older.id}, ${gone.id})`;
+      await prisma.$executeRaw`SELECT merge_person_chats(${gone.id}, ${stays.id})`;
+      const find = (key: string, of = device) =>
+        sut.findChat(of.accountId, device.deviceId, key);
+
+      for (const key of [
+        stays.id,
+        "111@lid",
+        gone.id,
+        "222@lid",
+        older.id,
+        "333@lid",
+      ]) {
+        expect((await find(key))?.id).toBe(stays.id);
+        expect(await find(key, other)).toBeNull();
+      }
+      await prisma.chat.update({
+        where: { id: stays.id },
+        data: { deleted_at: at(5) },
+      });
+      expect(await find("222@lid")).toBeNull();
+    });
+
+    it("finds by a phone's jid the chat that has the person's LID now", async () => {
+      const chat = await addChat(device, "5511999990000@s.whatsapp.net");
+      await prisma.chat.update({
+        where: { id: chat.id },
+        data: { jid: "444@lid" },
+      });
+      const found = await sut.findChat(
+        device.accountId,
+        device.deviceId,
+        "5511999990000@s.whatsapp.net",
+      );
+      expect(found?.id).toBe(chat.id);
+    });
+
+    it("says who of a group wrote a message", async () => {
+      const chat = await addChat(device, "1203@g.us");
+      const message = await add(chat, "oi", 1, {
+        member_jid: "555@lid",
+        member_phone: "5511999990000",
+      });
+      const found = await sut.findMessage(
+        device.accountId,
+        device.deviceId,
+        message.id,
+      );
+      expect(found?.toJSON()).toMatchObject({
+        senderJid: "555@lid",
+        senderPhone: "5511999990000",
+      });
+    });
+
     it("finds nothing with the id of another account, even with the right device", async () => {
       const chat = await addPerson(device, "a@lid", {
         phone: "5511999990000",
