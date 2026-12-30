@@ -45,10 +45,11 @@ export function LeadForm({
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const review = import.meta.env.MODE === "review";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (review || pending.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const value = (key: string) => String(data.get(key) ?? "").trim();
@@ -110,7 +111,7 @@ export function LeadForm({
       gap="15px"
     >
       {fields.map(({ key, label, ...props }) => (
-        <Field.Root key={key} invalid={!!errors[key]} disabled={busy}>
+        <Field.Root key={key} invalid={!!errors[key]} disabled={review || busy}>
           <Field.Label fontSize="14px" fontWeight="500">
             {label}
           </Field.Label>
@@ -137,6 +138,7 @@ export function LeadForm({
       ))}
       <chakra.input
         name="company_url"
+        disabled={review}
         position="absolute"
         left="-10000px"
         tabIndex={-1}
@@ -150,7 +152,7 @@ export function LeadForm({
       )}
       <Button
         type="submit"
-        disabled={busy}
+        disabled={review || busy}
         bg="bg.brand.solid"
         color="white"
         rounded="full"
@@ -168,7 +170,9 @@ export function LeadForm({
         color="text.secondary"
         textAlign="center"
       >
-        Usaremos seus dados para falar com você sobre a implementação do Kacto.
+        {review
+          ? "Prévia para revisão. As inscrições ainda estão fechadas."
+          : "Usaremos seus dados para falar com você sobre a implementação do Kacto."}
       </Text>
     </chakra.form>
   );

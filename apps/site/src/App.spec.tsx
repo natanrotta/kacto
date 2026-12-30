@@ -70,6 +70,27 @@ describe("Kacto site", () => {
     );
   });
 
+  it("shows both forms without collecting leads in review builds", async () => {
+    vi.stubEnv("MODE", "review");
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    mount();
+    await userEvent.click(
+      screen.getByRole("link", { name: "Entrar na lista de espera" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("apenas para visualização");
+    const forms = document.querySelectorAll("form");
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+      expect(form).toHaveTextContent("As inscrições ainda estão fechadas");
+      for (const control of form.elements) expect(control).toBeDisabled();
+      fireEvent.submit(form);
+      expect(form).not.toHaveTextContent("Informe seu nome");
+    }
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("posts the dialog once, with attribution, and stays on the site", async () => {
     const user = userEvent.setup();
     vi.stubEnv("VITE_API_URL", "");

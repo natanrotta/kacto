@@ -12,6 +12,13 @@ static output with Pages rules, run `yarn build:site` at the root and `wrangler 
 inside `apps/site`. Verify the homepage, `/version.json` and a missing URL (404).
 For local form submissions use the Vite server, which includes the API proxy.
 
+### Review before the API is ready
+
+Use `yarn workspace @kacto/site build --mode review` for a standalone Pages preview.
+Both waitlist forms remain visible with data entry and submission disabled. Deploy this
+build only to a preview branch. The standard release builds the site again with the forms
+enabled and checks the API's CORS policy before publishing.
+
 ## Deployment
 
 Apply the API migrations and deploy the API before serving the new site.

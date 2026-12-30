@@ -61,8 +61,9 @@ export function LeadDialog({
               </Dialog.Title>
               {!registration.joined && (
                 <Dialog.Description fontSize="15px" mt="2">
-                  Deixe seu contato. Vamos avisar quando abrir uma vaga para
-                  implementação.
+                  {import.meta.env.MODE === "review"
+                    ? "Nesta prévia, o formulário está disponível apenas para visualização."
+                    : "Deixe seu contato. Vamos avisar quando abrir uma vaga para implementação."}
                 </Dialog.Description>
               )}
             </Dialog.Header>
