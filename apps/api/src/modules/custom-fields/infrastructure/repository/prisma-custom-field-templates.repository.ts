@@ -1,3 +1,9 @@
+import {
+  applyRollout,
+  inspectLinks,
+  planRollout,
+  summarize,
+} from "./template-impact";
 import { matchingTemplateIds } from "./matching-template-ids";
 import { holdAccount } from "@core/database/hold-account";
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
@@ -108,7 +114,7 @@ const keepVersion = (
     },
   });
 
-/** `custom_field_template_name_key` is the only unique a write can break. */
+/** Name and label uniqueness are enforced by the active catalog indexes. */
 const mapWriteError = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === "P2002"
@@ -284,7 +290,10 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     try {
       const template = await prisma.custom_field_template.findFirst({
         where: { id, account_id: accountId },
-        select: { version: true },
+        select: {
+          version: true,
+          fields: { where: { deleted_at: null }, select: { id: true } },
+        },
       });
       const outdated = { ...linked, version: { lt: template?.version ?? 0 } };
       const [
@@ -329,6 +338,14 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         answers.set(field_id, (answers.get(field_id) ?? 0) + _count._all);
       return {
         answers,
+        ...(template && contactCount + dealCount <= 1000
+          ? {
+              impact: summarize(
+                await inspectLinks(prisma, accountId, id),
+                template.fields.map((f) => f.id),
+              ),
+            }
+          : {}),
         contactCount,
         dealCount,
         outdatedCount: oldContacts + oldDeals,
@@ -369,7 +386,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     accountId: string,
     id: string,
     readAt: Date,
-    { data, plan, isNewVersion, isRollout }: TemplateSave,
+    { data, plan, isNewVersion, isRollout, approval }: TemplateSave,
   ): Promise<CustomFieldTemplate | null> {
     try {
       return await inTransaction(async (tx) => {
@@ -399,6 +416,9 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           },
           data: { deleted_at: new Date() },
         });
+        // Free the previous labels inside this transaction, including A <-> B swaps.
+        if (kept.length)
+          await tx.$executeRaw`UPDATE custom_field SET label=gen_random_uuid()::text WHERE account_id=${accountId} AND template_id=${id} AND deleted_at IS NULL AND id=ANY(${kept}::text[])`;
         for (const [position, field] of plan.fields.entries()) {
           const columns = fieldColumns(field, position);
           if (field.id === undefined)
@@ -407,7 +427,11 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
             });
           else
             await tx.custom_field.update({
-              where: { id_account_id: { id: field.id, account_id: accountId } },
+              where: {
+                deleted_at: null,
+                template_id: id,
+                id_account_id: { id: field.id, account_id: accountId },
+              },
               data: columns,
             });
         }
@@ -426,6 +450,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         });
         const template = toTemplate(row);
         if (isNewVersion) await keepVersion(tx, accountId, template);
+        if (isRollout) await planRollout(tx, accountId, id, approval);
         return template;
       });
     } catch (error) {
@@ -442,6 +467,8 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           deleted_at: new Date(),
           applies_to_contacts: false,
           applies_to_deals: false,
+          rollout_snapshot: Prisma.DbNull,
+          rollout_failed: false,
           rollout_version: null,
         },
       });
@@ -560,6 +587,9 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
           data: isArchived
             ? {
                 archived_at: new Date(),
+                rollout_snapshot: Prisma.DbNull,
+                rollout_failed: false,
+                rollout_version: null,
                 applies_to_contacts: false,
                 applies_to_deals: false,
               }
@@ -575,76 +605,32 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   // The rollout is written in SQL so `updated_at`, which a save is checked
   // against, stays. One that failed is of the version it was asked for: a later
   // one may have been saved for new links only.
-  async startRollout(accountId: string, id: string): Promise<boolean> {
-    try {
-      const count = await prisma.$executeRaw`
-        UPDATE custom_field_template
-        SET rollout_version =
-              CASE WHEN rollout_failed THEN rollout_version ELSE version END,
-            rollout_failed = false
-        WHERE id = ${id} AND account_id = ${accountId}
-          AND deleted_at IS NULL`;
-      return count > 0;
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
+  async startRollout(
+    accountId: string,
+    id: string,
+    userId?: string,
+  ): Promise<boolean> {
+    return inTransaction(async (tx) => {
+      const [row] = await tx.$queryRaw<
+        { resume: boolean }[]
+      >`UPDATE custom_field_template SET
+        rollout_version=CASE WHEN rollout_failed AND rollout_snapshot IS NOT NULL THEN rollout_version ELSE version END,rollout_failed=false
+        WHERE id=${id} AND account_id=${accountId} AND deleted_at IS NULL AND archived_at IS NULL RETURNING rollout_snapshot IS NOT NULL resume`;
+      if (!row) return false;
+      if (!row.resume) await planRollout(tx, accountId, id, { userId });
+      return true;
+    });
   }
 
   async rolloutTurn(
     accountId: string,
     id: string,
-    limit: number,
+    _limit: number,
   ): Promise<RolloutTurn> {
-    try {
-      const [template] = await prisma.$queryRaw<{ target: number }[]>`
-        SELECT rollout_version AS target FROM custom_field_template
-        WHERE id = ${id} AND account_id = ${accountId}
-          AND rollout_version IS NOT NULL AND NOT rollout_failed`;
-      if (!template) return { moved: 0, isPending: false };
-      const { target } = template;
-      // A link somebody else is writing is left for the next turn: waiting
-      // for it could hold two of them against each other. MATERIALIZED: the
-      // turn is picked once, or a join could pick more than its limit.
-      const contacts = await prisma.$executeRaw`
-        WITH turn AS MATERIALIZED (
-          SELECT contact_id FROM contact_custom_template
-          WHERE template_id = ${id} AND account_id = ${accountId}
-            AND EXISTS (SELECT 1 FROM contact owner WHERE owner.id=contact_custom_template.contact_id AND owner.account_id=contact_custom_template.account_id AND owner.deleted_at IS NULL)
-            AND version < ${target} AND deleted_at IS NULL
-          LIMIT ${limit} FOR UPDATE SKIP LOCKED
-        )
-        UPDATE contact_custom_template link SET version = ${target}
-        FROM turn
-        WHERE link.contact_id = turn.contact_id AND link.template_id = ${id}`;
-      const deals = await prisma.$executeRaw`
-        WITH turn AS MATERIALIZED (
-          SELECT deal_id FROM deal_custom_template
-          WHERE template_id = ${id} AND account_id = ${accountId}
-            AND EXISTS (SELECT 1 FROM deal owner WHERE owner.id=deal_custom_template.deal_id AND owner.account_id=deal_custom_template.account_id AND owner.deleted_at IS NULL)
-            AND version < ${target} AND deleted_at IS NULL
-          LIMIT ${limit} FOR UPDATE SKIP LOCKED
-        )
-        UPDATE deal_custom_template link SET version = ${target}
-        FROM turn
-        WHERE link.deal_id = turn.deal_id AND link.template_id = ${id}`;
-      const ended = await prisma.$executeRaw`
-        UPDATE custom_field_template SET rollout_version = NULL
-        WHERE id = ${id} AND account_id = ${accountId}
-          AND rollout_version = ${target}
-          AND NOT EXISTS (
-            SELECT 1 FROM contact_custom_template
-            WHERE account_id = ${accountId} AND EXISTS (SELECT 1 FROM contact owner WHERE owner.id=contact_custom_template.contact_id AND owner.account_id=contact_custom_template.account_id AND owner.deleted_at IS NULL)
-              AND template_id = ${id} AND version < ${target}
-              AND deleted_at IS NULL)
-          AND NOT EXISTS (
-            SELECT 1 FROM deal_custom_template
-            WHERE account_id = ${accountId} AND EXISTS (SELECT 1 FROM deal owner WHERE owner.id=deal_custom_template.deal_id AND owner.account_id=deal_custom_template.account_id AND owner.deleted_at IS NULL)
-              AND template_id = ${id} AND version < ${target}
-              AND deleted_at IS NULL)`;
-      return { moved: contacts + deals, isPending: ended === 0 };
-    } catch (error) {
-      throw mapPrismaError(error);
-    }
+    return prisma.$transaction((tx) => applyRollout(tx, accountId, id), {
+      timeout: 15000,
+      isolationLevel: "RepeatableRead",
+    });
   }
 
   async failRollout(accountId: string, id: string): Promise<void> {

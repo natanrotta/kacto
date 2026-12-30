@@ -33,6 +33,7 @@ export class PrismaPipelineAnalytics implements IPipelineAnalytics {
         : Prisma.sql`
       ${groupBy === "dealTag" ? Prisma.sql`LEFT JOIN deal_tag l ON l.deal_id=c.id` : Prisma.sql`LEFT JOIN contact_tag l ON l.contact_id=c.contact_id`}
         AND l.account_id=${accountId}
+       AND EXISTS (SELECT 1 FROM tag visible WHERE visible.account_id=l.account_id AND visible.id=l.tag_id AND visible.deleted_at IS NULL)
       LEFT JOIN tag t ON t.id=l.tag_id AND t.account_id=${accountId}`;
     type Row = OutcomeCounts & { key: string | null; label: string | null };
     try {

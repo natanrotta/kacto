@@ -54,7 +54,7 @@ import { containsPattern } from "@shared/util/search-terms";
 
 const include = {
   phone: true,
-  tags: { include: { tag: true } },
+  tags: { where: { tag: { deleted_at: null } }, include: { tag: true } },
   // The latest username Instagram gave for the person, if any.
   identities: {
     where: { channel: "INSTAGRAM", identifier_type: "IG_USERNAME" },
@@ -141,10 +141,10 @@ export class PrismaContactsRepository implements IContactsRepository {
     const tags = !tagIds
       ? Prisma.empty
       : tagMatch === "all"
-        ? Prisma.sql`AND (SELECT count(*) FROM contact_tag ct
+        ? Prisma.sql`AND (SELECT count(*) FROM contact_tag ct JOIN tag active ON active.id=ct.tag_id AND active.account_id=ct.account_id AND active.deleted_at IS NULL
             WHERE ct.contact_id = c.id AND ct.tag_id = ANY(${tagIds}::text[]))
             = ${tagIds.length}`
-        : Prisma.sql`AND EXISTS (SELECT 1 FROM contact_tag ct
+        : Prisma.sql`AND EXISTS (SELECT 1 FROM contact_tag ct JOIN tag active ON active.id=ct.tag_id AND active.account_id=ct.account_id AND active.deleted_at IS NULL
             WHERE ct.contact_id = c.id AND ct.tag_id = ANY(${tagIds}::text[]))`;
     // The recipients of `email-marketing`'s campaigns, read here as a table:
     // importing that module would close a cycle (it reads the contacts). A
@@ -598,6 +598,7 @@ export class PrismaContactsRepository implements IContactsRepository {
             where: {
               account_id: accountId,
               contact_id: id,
+              tag: { deleted_at: null },
               tag_id: { notIn: changes.tagIds },
             },
           });
@@ -726,7 +727,7 @@ export class PrismaContactsRepository implements IContactsRepository {
     try {
       return await inTransaction(async (tx) => {
         const tag = await tx.tag.findFirst({
-          where: { id: tagId, account_id: accountId },
+          where: { deleted_at: null, id: tagId, account_id: accountId },
           select: { id: true, label: true },
         });
         if (!tag) return 0;

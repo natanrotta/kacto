@@ -360,7 +360,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
     it("gives every new one the templates that apply, with their defaults", async () => {
       const own = await newTemplate(applies, [
         { type: "NUMBER", defaultValue: 0 },
-        {},
+        { label: "Outro" },
       ]);
       await newTemplate();
       const archived = await newTemplate(applies, [{ defaultValue: "x" }]);
@@ -508,7 +508,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
 
     it("loses one field alone, whose answer comes back with a new link", async () => {
       const [record, other] = [await newRecord(kind), await newRecord(kind)];
-      const template = await newTemplate({}, [{}, {}]);
+      const template = await newTemplate({}, [{}, { label: "Segundo" }]);
       const [field] = template.fields;
       for (const each of [record, other]) {
         await records.link(each, template.id, SYSTEM_ORIGIN);
@@ -533,7 +533,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       expect((await shown(record)).values).toEqual(["x"]);
     });
 
-    it("gets the last version in turns, when the save asks for it", async () => {
+    it("publishes the whole approved version atomically, even across a former turn boundary", async () => {
       const template = await newTemplate();
       const all: RecordRef[] = [];
       for (let i = 0; i < 3; i++) {
@@ -544,17 +544,20 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       const gone = await newRecord(kind);
       await records.link(gone, template.id, SYSTEM_ORIGIN);
       await records.unlink(gone, template.id, SYSTEM_ORIGIN);
-      const saved = await save(template, [keep(template.fields[0]!), draft()], {
-        isRollout: true,
-      });
+      const saved = await save(
+        template,
+        [keep(template.fields[0]!), draft({ label: "Novo" })],
+        {
+          isRollout: true,
+        },
+      );
       expect(saved!.toDetail(UNUSED).rollout).toBe("RUNNING");
       expect(await templates.rolloutsInternal()).toContainEqual({
         accountId,
         id: template.id,
       });
       const turn = () => templates.rolloutTurn(accountId, template.id, 2);
-      expect(await turn()).toEqual({ moved: 2, isPending: true });
-      expect(await turn()).toEqual({ moved: 1, isPending: false });
+      expect(await turn()).toEqual({ moved: 3, isPending: false });
       expect(await turn()).toEqual({ moved: 0, isPending: false });
       for (const record of all)
         expect((await records.find(record))!.templates[0]).toMatchObject({
@@ -598,57 +601,74 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       expect(await labels()).toEqual(["Terceira"]);
     });
 
-    it("goes on to the newer version, asked for while a turn was running", async () => {
+    it("rejects a changed link without partially updating other records", async () => {
       const template = await newTemplate();
-      const record = await newRecord(kind);
-      await records.link(record, template.id, SYSTEM_ORIGIN);
-      const second = await save(template, [draft()], { isRollout: true });
-      const turn = () => templates.rolloutTurn(accountId, template.id, 500);
-      let first: ReturnType<typeof turn>;
-      await prisma.$transaction(async (tx) => {
-        // The turn has moved the records, and waits here to end the rollout.
-        await tx.$queryRaw`
-          SELECT 1 FROM custom_field_template WHERE id = ${template.id} FOR UPDATE`;
-        first = turn();
-        await vi.waitFor(async () =>
-          expect((await records.find(record))!.templates[0]!.isOutdated).toBe(
-            false,
-          ),
-        );
-        await tx.$executeRaw`
-          UPDATE custom_field_template SET version = 3, rollout_version = 3
-          WHERE id = ${template.id}`;
-        await tx.custom_field_template_version.create({
-          data: {
-            template_id: template.id,
-            account_id: accountId,
-            number: 3,
-            name: second!.name,
-            fields: [],
-          },
-        });
+      const a = await newRecord(kind),
+        b = await newRecord(kind);
+      for (const record of [a, b])
+        await records.link(record, template.id, SYSTEM_ORIGIN);
+      await save(template, [draft()], { isRollout: true });
+      await records.unlink(b, template.id, SYSTEM_ORIGIN);
+      await expect(
+        templates.rolloutTurn(accountId, template.id, 1),
+      ).rejects.toMatchObject({
+        code: ErrorCodes.CUSTOM_FIELD_TEMPLATE_CHANGED,
       });
-      expect(await first!).toEqual({ moved: 1, isPending: true });
-      expect(await turn()).toEqual({ moved: 1, isPending: false });
-      expect((await records.find(record))!.templates[0]!.isOutdated).toBe(
-        false,
-      );
+      expect((await records.find(a))!.templates[0]!.isOutdated).toBe(true);
     });
-
-    it("leaves a record somebody is writing for the next turn", async () => {
+    it("locks the whole version before publishing, another turn can only observe the result", async () => {
       const template = await newTemplate();
       const record = await newRecord(kind);
       await records.link(record, template.id, SYSTEM_ORIGIN);
       await save(template, [draft()], { isRollout: true });
-      const turn = () => templates.rolloutTurn(accountId, template.id, 500);
+      const turn = () => templates.rolloutTurn(accountId, template.id, 1);
+      let first: ReturnType<typeof turn>;
       await prisma.$transaction(async (tx) => {
-        await customFieldTables(tx, record).setLink(template.id, {
-          created_at: new Date(),
-        });
-        expect(await turn()).toEqual({ moved: 0, isPending: true });
+        await tx.$queryRaw`SELECT id FROM custom_field_template WHERE id=${template.id} FOR UPDATE`;
+        first = turn();
+        expect((await records.find(record))!.templates[0]!.isOutdated).toBe(
+          true,
+        );
       });
-      expect(await turn()).toEqual({ moved: 1, isPending: false });
+      expect(await first!).toEqual({ moved: 1, isPending: false });
+      expect(await turn()).toEqual({ moved: 0, isPending: false });
     });
+    it.each([false, true])(
+      "fills missing answers only when approved (%s), preserves zero and discards staged values",
+      async (fillDefaults) => {
+        const template = await newTemplate({}, [{ type: "NUMBER" }]);
+        const a = await newRecord(kind),
+          b = await newRecord(kind);
+        for (const record of [a, b])
+          await records.link(record, template.id, SYSTEM_ORIGIN);
+        await records.saveValues(
+          a,
+          [{ fieldId: template.fields[0]!.id, value: 0 }],
+          SYSTEM_ORIGIN,
+        );
+        const revision = (await templates.usage(accountId, template.id)).impact!
+          .revision;
+        await templates.update(accountId, template.id, template.updatedAt, {
+          data: data(),
+          plan: planFields(template.allFields, [
+            keep(template.fields[0]!, { defaultValue: 12 }),
+          ]),
+          isNewVersion: true,
+          isRollout: true,
+          approval: { fillDefaults, revision },
+        });
+        await templates.rolloutTurn(accountId, template.id, 1);
+        expect((await shown(a)).values).toEqual([0]);
+        expect((await shown(b)).values).toEqual(fillDefaults ? [12] : []);
+        expect(
+          (
+            await prisma.custom_field_template.findUniqueOrThrow({
+              where: { id: template.id },
+            })
+          ).rollout_snapshot,
+        ).toBeNull();
+      },
+    );
 
     it("hides an archived template, whose answers are back with it", async () => {
       const template = await newTemplate(applies);
@@ -683,7 +703,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
     it.each([false, true])(
       "loses a deleted template at once, and its answers in turns (archived: %s)",
       async (isArchived) => {
-        const template = await newTemplate({}, [{}, {}]);
+        const template = await newTemplate({}, [{}, { label: "Segundo" }]);
         const other = await newTemplate();
         const all: RecordRef[] = [];
         for (let i = 0; i < 3; i++) {

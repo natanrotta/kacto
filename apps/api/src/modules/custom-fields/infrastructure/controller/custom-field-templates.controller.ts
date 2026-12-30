@@ -71,7 +71,12 @@ export class CustomFieldTemplatesController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(UpdateCustomFieldTemplateUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId, id });
+      .execute({
+        ...req.body,
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        id,
+      });
     return res.status(200).json({ ok: true, data });
   }
 
@@ -79,7 +84,7 @@ export class CustomFieldTemplatesController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(StartCustomFieldRolloutUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, req.auth.userId);
     return res.status(202).json({ ok: true, data });
   }
 

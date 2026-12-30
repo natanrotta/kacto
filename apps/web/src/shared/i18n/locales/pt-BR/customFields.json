@@ -311,6 +311,10 @@
     "done": "Todos os registros estão na versão atual"
   },
   "scope": {
+    "fill": "Preencher campos vazios com os valores padrão",
+    "preview": "{{label}} · {{value}} · {{empty}} vazios · {{preserved}} preenchidos",
+    "filledNotice": "Ao salvar, somente os campos vazios receberão os valores exibidos. As respostas existentes serão preservadas.",
+    "limit": "Você pode atualizar até {{count}} registros por operação.",
     "title": "Onde aplicar as mudanças?",
     "description": "Este modelo está em {{usage}}.",
     "changes": "O que muda",

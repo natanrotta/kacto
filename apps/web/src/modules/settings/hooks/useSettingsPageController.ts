@@ -27,7 +27,7 @@ import {
   FiWebhook,
 } from "@/design-system/foundations/icons";
 
-import { TRASH_ENTITIES, TRASH_FEATURE } from "@kacto/shared-types";
+import { TRASH_ENTITIES, canViewTrash } from "@kacto/shared-types";
 import { useAuth } from "@/modules/auth";
 
 import { useCanManageTemplates } from "@/modules/custom-fields";
@@ -84,7 +84,7 @@ export function useSettingsPageController({
   const trash =
     canManage &&
     TRASH_ENTITIES.some((kind) =>
-      user?.active?.features.includes(TRASH_FEATURE[kind]),
+      canViewTrash(user?.active?.features ?? [], kind),
     );
   const approvals =
     canManage && !!user?.active?.features.includes("AI_ACTIONS");

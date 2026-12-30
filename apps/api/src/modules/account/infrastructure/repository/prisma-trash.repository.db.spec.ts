@@ -1,3 +1,4 @@
+import { PrismaTagsRepository } from "@modules/contacts/infrastructure/repository/prisma-tags.repository";
 import { purgeTurn } from "./trash-purge";
 import { randomUUID } from "node:crypto";
 import { seedDevice, noTestDatabase } from "@test/database";
@@ -33,6 +34,80 @@ describe.skipIf(noTestDatabase)("trash access and generations", () => {
   });
   afterEach(async () => {
     await dev.remove();
+  });
+  it("suspends a tag, restores the original links under a free name and purges only the expired generation", async () => {
+    const { accountId: account_id } = actor;
+    const tags = new PrismaTagsRepository();
+    const create = (label: string) =>
+      prisma.tag.create({ data: { account_id, label, color: "blue" } });
+    const old = await create("Alta");
+    await prisma.contact_tag.create({
+      data: { account_id, tag_id: old.id, contact_id: contactId },
+    });
+    expect(await tags.delete(account_id, old.id)).toBe(true);
+    expect(await tags.delete(account_id, old.id)).toBe(false);
+    expect(await tags.findWithCount(account_id, old.id)).toBeNull();
+    const replacement = await create("ALTA");
+    expect(
+      (await tags.findWithCount(account_id, replacement.id))?.contactCount,
+    ).toBe(0);
+    const target = (await repo.list(actor, { entity: "tag" })).items[0]!;
+    expect(target.conflict).toBe("duplicate");
+    await expect(
+      repo.restore(actor, { target, dependents: [] }),
+    ).rejects.toThrow("Restore conflict");
+    await repo.restore(actor, { target, dependents: [], name: "Antiga" });
+    expect((await tags.findWithCount(account_id, old.id))?.contactCount).toBe(
+      1,
+    );
+    await tags.delete(account_id, old.id);
+    await expect(
+      repo.restore(actor, { target, dependents: [], name: "Antiga" }),
+    ).rejects.toThrow("Unavailable");
+    await prisma.$executeRaw`INSERT INTO crm_purge_pilot(account_id) VALUES (${account_id})`;
+    expect(await purgeTurn("tag", account_id)).toBe(false);
+  });
+  it("publishes a field restored with a new name without replacing defaults or an earlier snapshot", async () => {
+    const { accountId: account_id } = actor;
+    const { id: template_id } = await prisma.custom_field_template.create({
+      data: { account_id, name: "Test" },
+    });
+    const data = {
+      account_id,
+      template_id,
+      label: "Label",
+      position: 0,
+      type: "NUMBER" as const,
+      default_value: 0,
+    };
+    const { id } = await prisma.custom_field.create({ data });
+    await expect(
+      prisma.custom_field.create({ data: { ...data, label: "LABEL" } }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    await prisma.custom_field.update({
+      where: { id },
+      data: { deleted_at: new Date() },
+    });
+    await prisma.custom_field.create({ data: { ...data, label: "LABEL" } });
+    const [target] = (await repo.list(actor, { entity: "field" })).items;
+    expect(target?.conflict).toBe("duplicate");
+    await repo.restore(actor, {
+      target: target!,
+      dependents: [],
+      name: "Original",
+    });
+    const version = await prisma.custom_field_template_version.findFirstOrThrow(
+      { where: { account_id, template_id, number: 2 } },
+    );
+    expect(version.fields).toEqual([
+      expect.objectContaining({ label: "LABEL" }),
+      expect.objectContaining({ id, label: "Original" }),
+    ]);
+    expect(JSON.stringify(version.fields)).not.toContain("default");
+    expect(
+      (await prisma.custom_field.findUniqueOrThrow({ where: { id } }))
+        .default_value,
+    ).toBe(0);
   });
   const contacts = async () =>
     (await repo.list(actor, { entity: "contact" })).items;

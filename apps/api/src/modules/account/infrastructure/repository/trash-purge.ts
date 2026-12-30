@@ -5,6 +5,24 @@ import { admit } from "@core/database/bulk-capacity";
 const sql = Prisma.sql;
 const page = 200;
 const inventory = {
+  tag: { table: sql`tag`, reference: null, guard: Prisma.empty },
+  field: { table: sql`custom_field`, reference: null, guard: Prisma.empty },
+  email_template: {
+    table: sql`email_template`,
+    reference: null,
+    guard: sql`AND NOT EXISTS (SELECT FROM email_campaign c WHERE c.account_id=r.account_id AND c.template_id=r.id)`,
+  },
+  agent: {
+    table: sql`agent`,
+    reference: null,
+    guard: sql`
+  AND NOT EXISTS(SELECT FROM chat WHERE account_id=r.account_id AND assignee_agent_id=r.id)
+  AND NOT EXISTS(SELECT FROM deal WHERE account_id=r.account_id AND assignee_agent_id=r.id)
+  AND NOT EXISTS(SELECT FROM ai_action WHERE account_id=r.account_id AND agent_id=r.id)
+  AND NOT EXISTS(SELECT FROM pipeline_webhook WHERE account_id=r.account_id AND assignee_agent_id=r.id)
+  AND NOT EXISTS(SELECT FROM deal_note WHERE account_id=r.account_id AND author_agent_id=r.id)
+  AND NOT EXISTS(SELECT FROM scheduled_message WHERE account_id=r.account_id AND created_by_agent_id=r.id)`,
+  },
   chat: { table: sql`chat`, reference: sql`chat_id`, guard: Prisma.empty },
   deal: { table: sql`deal`, reference: sql`deal_id`, guard: Prisma.empty },
   contact: {
@@ -44,6 +62,19 @@ type Row = { id: string; account_id: string; generation: string };
 async function release(tx: Tx, entity: Entity, row: Row) {
   const { account_id, id } = row;
   const { reference } = inventory[entity];
+  if (entity === "tag" || entity === "field") {
+    const links =
+      entity === "tag"
+        ? [sql`contact_tag`, sql`deal_tag`]
+        : [sql`contact_custom_value`, sql`deal_custom_value`];
+    const fk = entity === "tag" ? sql`tag_id` : sql`field_id`;
+    for (const table of links) {
+      const n = await tx.$executeRaw(
+        sql`DELETE FROM ${table} WHERE ctid IN(SELECT ctid FROM ${table} WHERE account_id=${account_id} AND ${fk}=${id} LIMIT ${page})`,
+      );
+      if (n === page) return false;
+    }
+  }
   if (entity === "chat") {
     const [result] = await tx.$queryRaw<{ n: number }[]>`
    WITH gone AS (DELETE FROM message WHERE account_id=${account_id} AND chat_id=${id} AND id IN

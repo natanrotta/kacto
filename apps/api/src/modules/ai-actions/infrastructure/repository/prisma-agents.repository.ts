@@ -332,7 +332,7 @@ export class PrismaAgentsRepository implements IAgentsRepository {
     try {
       const { count } = await prisma.agent.updateMany({
         where: { id, account_id: accountId, deleted_at: null },
-        // The history keeps its name and colour, not how it worked.
+        // Restoring a retired agent requires new instructions and credentials.
         data: { deleted_at: new Date(), active: false, instructions: null },
       });
       return count > 0;

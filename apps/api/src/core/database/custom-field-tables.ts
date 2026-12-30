@@ -204,10 +204,15 @@ export async function writeCustomValues(
   const ids = values.map(({ fieldId }) => fieldId);
   const tables = customFieldTables(tx, record);
   const shown = new Map(
-    (await tables.links()).flatMap(({ linked_version, hidden_field_ids }) =>
-      (linked_version.fields as unknown as { id: string; label: string }[])
-        .filter(({ id }) => !hidden_field_ids.includes(id))
-        .map(({ id, label }) => [id, label] as const),
+    (await tables.links()).flatMap(
+      ({ linked_version, hidden_field_ids, template }) =>
+        (linked_version.fields as unknown as { id: string; label: string }[])
+          .filter(
+            ({ id }) =>
+              !hidden_field_ids.includes(id) &&
+              template.fields.some((f) => f.id === id),
+          )
+          .map(({ id, label }) => [id, label] as const),
     ),
   );
   if (ids.some((id) => !shown.has(id))) throw templateChanged();

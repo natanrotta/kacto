@@ -4,7 +4,10 @@ import {
   channelsFor,
   effectiveFeatures,
   MAX_BULK_RECORDS,
-  TRASH_FEATURE,
+  canViewTrash,
+  TRASH_RENAME_LIMIT,
+  MAX_CUSTOM_FIELDS_PER_TEMPLATE,
+  MAX_CUSTOM_TEMPLATES_PER_ACCOUNT,
   type TrashEntity,
   type TrashItemDTO,
   type TrashRefDTO,
@@ -30,6 +33,11 @@ type Tx = Prisma.TransactionClient;
 type Scope = TrashActor & { keys: PlatformFeature[] };
 const sql = Prisma.sql;
 const tables: Record<TrashEntity, Prisma.Sql> = {
+  tag: sql`tag`,
+  agent: sql`agent`,
+  email_template: sql`email_template`,
+  template: sql`custom_field_template`,
+  field: sql`custom_field`,
   contact: sql`contact`,
   deal: sql`deal`,
   chat: sql`chat`,
@@ -62,7 +70,7 @@ async function scope(
     account: member.account.features.map((f) => f.key),
     membership: [],
   });
-  if (!keys.includes(TRASH_FEATURE[entity])) throw new ForbiddenError();
+  if (!canViewTrash(keys, entity)) throw new ForbiddenError();
   return { accountId, userId, keys };
 }
 const pageSize = 40;
@@ -87,6 +95,26 @@ function shape(entity: TrashEntity, scope: Scope, parent?: TrashRefDTO) {
   const contactName = sql`(SELECT p.name FROM contact p WHERE p.account_id=r.account_id AND p.id=r.contact_id)`;
   const uniqueName = sql`CASE WHEN EXISTS(SELECT FROM ${tables[entity]} p WHERE p.account_id=r.account_id AND p.deleted_at IS NULL AND lower(p.name)=lower(r.name)) THEN 'duplicate' END`;
   switch (entity) {
+    case "tag":
+      return {
+        label: sql`r.label`,
+        conflict: sql`CASE WHEN EXISTS(SELECT FROM tag t WHERE t.account_id=r.account_id AND t.deleted_at IS NULL AND lower(t.label)=lower(r.label)) THEN 'duplicate' END`,
+      };
+    case "template":
+      return { label: sql`r.name`, conflict: uniqueName };
+    case "field":
+      return {
+        label: sql`concat_ws(' · ',(SELECT name FROM custom_field_template t WHERE t.id=r.template_id AND t.account_id=r.account_id),r.label)`,
+        conflict: sql`CASE WHEN NOT EXISTS(SELECT FROM custom_field_template t WHERE t.id=r.template_id AND t.account_id=r.account_id AND t.deleted_at IS NULL AND t.archived_at IS NULL AND t.rollout_version IS NULL) THEN 'destination'
+       WHEN EXISTS(SELECT FROM custom_field other WHERE other.template_id=r.template_id AND other.account_id=r.account_id AND other.deleted_at IS NULL AND lower(other.label)=lower(r.label)) THEN 'duplicate' END`,
+      };
+    case "agent":
+      return {
+        label: sql`r.name`,
+        conflict: sql`CASE WHEN EXISTS(SELECT FROM agent other WHERE other.account_id=r.account_id AND other.key=r.key AND other.deleted_at IS NULL) THEN 'duplicate' END`,
+      };
+    case "email_template":
+      return { label: sql`r.name`, conflict: sql`NULL::text` };
     case "contact":
       return {
         label: sql`r.name`,
@@ -150,7 +178,7 @@ async function children(tx: Tx, s: Scope, parent: TrashRefDTO, lock = false) {
   if (parent.entity !== "contact") return [];
   const result: TrashItemDTO[] = [];
   for (const kind of ["chat", "deal"] as const)
-    if (s.keys.includes(TRASH_FEATURE[kind]))
+    if (canViewTrash(s.keys, kind))
       result.push(...(await read(tx, s, kind, { parent, lock })));
   if (result.length >= MAX_BULK_RECORDS)
     throw new ValidationError("Up to 1000 records per operation");
@@ -195,12 +223,66 @@ async function apply(
     if (!end) throw new ConflictError("Stage unavailable");
     extra.push(sql`position=${end.position - 1}`);
   }
-  if (name && ["pipeline", "pipeline_group", "pipeline_stage"].includes(entity))
-    extra.push(sql`name=${name}`);
+  if (name) {
+    if (!name.trim() || name.length > (TRASH_RENAME_LIMIT[entity] ?? 0))
+      throw new ValidationError("Invalid replacement name");
+    extra.push(
+      entity === "tag" || entity === "field"
+        ? sql`label=${name}`
+        : sql`name=${name}`,
+    );
+  }
+  if (entity === "agent")
+    extra.push(
+      sql`active=false,hears_since=now(),response_webhook_url=NULL,response_webhook_secret=NULL`,
+    );
+  let publish: string | undefined;
+  if (entity === "template") {
+    await tx.$queryRaw`SELECT id FROM account WHERE id=${s.accountId} FOR UPDATE`;
+    if (
+      (await tx.custom_field_template.count({
+        where: { account_id: s.accountId, deleted_at: null, archived_at: null },
+      })) >= MAX_CUSTOM_TEMPLATES_PER_ACCOUNT
+    )
+      throw new ConflictError("Template limit");
+    extra.push(
+      sql`applies_to_contacts=false,applies_to_deals=false,rollout_version=NULL,rollout_failed=false`,
+    );
+    if (name) publish = ids[0];
+  }
+  if (entity === "field") {
+    const [parent] = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT t.id FROM custom_field_template t JOIN custom_field f ON t.id=f.template_id AND t.account_id=f.account_id WHERE f.id=${ids[0]} AND t.account_id=${s.accountId} AND t.deleted_at IS NULL AND t.archived_at IS NULL AND t.rollout_version IS NULL FOR UPDATE OF t`;
+    if (!parent) throw new ConflictError("Template unavailable");
+    const fields = await tx.custom_field.aggregate({
+      where: {
+        account_id: s.accountId,
+        template_id: parent.id,
+        deleted_at: null,
+      },
+      _count: true,
+      _max: { position: true },
+    });
+    if (fields._count >= MAX_CUSTOM_FIELDS_PER_TEMPLATE)
+      throw new ConflictError("Field limit");
+    extra.push(sql`position=${(fields._max.position ?? -1) + 1}`);
+    publish = parent.id;
+  }
   const changes =
     await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
  WHERE r.account_id=${s.accountId} AND id=ANY(${ids}::text[]) AND deletion_id=${generation}::uuid`);
   if (changes !== ids.length) throw new ConflictError("Selection changed");
+  if (publish) {
+    // Publish a new structure without changing linked versions or copying defaults.
+    await tx.$executeRaw`WITH published AS (UPDATE custom_field_template SET version=version+1,updated_at=now()
+      WHERE id=${publish} AND account_id=${s.accountId} AND deleted_at IS NULL RETURNING *)
+      INSERT INTO custom_field_template_version(account_id,template_id,number,name,description,fields)
+      SELECT p.account_id,p.id,p.version,p.name,p.description,coalesce((
+       SELECT jsonb_agg(jsonb_build_object('id',id,'label',label,'type',type,'options',options,'isRequired',is_required) ORDER BY position,id)
+       FROM custom_field WHERE template_id=p.id AND account_id=p.account_id AND deleted_at IS NULL),'[]'::jsonb)
+      FROM published p`;
+  }
   await tx.$executeRaw`INSERT INTO trash_receipt(account_id,actor_id,entity,record_id,generation)
  SELECT ${s.accountId},${s.userId},${entity},item,${generation}::uuid FROM unnest(${ids}::text[]) item`;
 }
@@ -250,9 +332,7 @@ export class PrismaTrashRepository implements ITrashRepository {
               !(
                 item.conflict === "duplicate" &&
                 name &&
-                ["pipeline", "pipeline_group", "pipeline_stage"].includes(
-                  target.entity,
-                )
+                TRASH_RENAME_LIMIT[target.entity]
               )
             )
               throw new ConflictError("Restore conflict");

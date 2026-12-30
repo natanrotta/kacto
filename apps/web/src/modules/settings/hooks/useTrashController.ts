@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   TRASH_ENTITIES,
-  TRASH_FEATURE,
+  canViewTrash,
   type TrashEntity,
   type PlatformFeature,
   type TrashItemDTO,
@@ -27,9 +27,7 @@ const key = (item: TrashRefDTO) =>
 export function useTrashController({ scope, features }: TrashProps) {
   const { t } = useTranslation("settings");
   const { showSuccess } = useNotify();
-  const kinds = TRASH_ENTITIES.filter((kind) =>
-    features.includes(TRASH_FEATURE[kind]),
-  );
+  const kinds = TRASH_ENTITIES.filter((kind) => canViewTrash(features, kind));
   const [entity, setEntity] = useState<TrashEntity>(kinds[0] ?? "contact");
   const [selection, select] = useState<TrashItemDTO | null>(null);
   const [skipped, skip] = useState<string[]>([]);

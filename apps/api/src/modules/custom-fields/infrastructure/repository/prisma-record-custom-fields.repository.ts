@@ -45,7 +45,10 @@ const toRecordTemplate = ({
   linked_version,
   hidden_field_ids,
 }: LinkRow): RecordTemplate => {
-  const own = linked_version.fields as unknown as VersionField[];
+  const retained = new Set(template.fields.map((f) => f.id));
+  const own = (linked_version.fields as unknown as VersionField[]).filter(
+    (field) => retained.has(field.id),
+  );
   const ownIds = new Set(own.map(({ id }) => id));
   const fields = [
     ...own.map((field) => ({ ...field, isArchived: false })),

@@ -31,9 +31,9 @@ const WRITES: Record<string, Record<string, number>> = {
   // A new version of a template, on all its records at once: no event.
   "api/src/modules/custom-fields/infrastructure/repository/prisma-custom-field-templates.repository.ts":
     {
-      contact_custom_template: 2,
+      contact_custom_template: 1,
       contact_custom_value: 1,
-      deal_custom_template: 2,
+      deal_custom_template: 1,
       deal_custom_value: 1,
     },
   // The caller logs in the unit `IDealHistory.atomic`.

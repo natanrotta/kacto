@@ -1,3 +1,4 @@
+import { TRASH_RENAME_LIMIT, type TrashEntity } from "@kacto/shared-types";
 import {
   Box,
   Button,
@@ -39,8 +40,7 @@ export function TrashPanel(props: TrashProps) {
     name,
     rename,
   } = useTrashController(props);
-  const canRename = (kind: string) =>
-    ["pipeline", "pipeline_group", "pipeline_stage"].includes(kind);
+  const canRename = (kind: TrashEntity) => !!TRASH_RENAME_LIMIT[kind];
   return (
     <Stack gap={4} minW={0}>
       <SettingsHeader section="trash" />
@@ -135,7 +135,7 @@ export function TrashPanel(props: TrashProps) {
             {selection.conflict === "duplicate" && (
               <Input
                 value={name}
-                maxLength={64}
+                maxLength={TRASH_RENAME_LIMIT[selection.entity]}
                 aria-label={t("trash.rename")}
                 placeholder={t("trash.rename")}
                 onChange={(e) => rename(e.target.value)}

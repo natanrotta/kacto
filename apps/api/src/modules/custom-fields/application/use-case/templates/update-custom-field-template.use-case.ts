@@ -14,6 +14,7 @@ import { GetCustomFieldTemplateUseCase } from "./get-custom-field-template.use-c
 
 export interface UpdateCustomFieldTemplateInput extends UpdateCustomFieldTemplateDTO {
   accountId: string;
+  userId?: string;
   id: string;
 }
 
@@ -36,6 +37,9 @@ export class UpdateCustomFieldTemplateUseCase {
     id,
     updatedAt,
     applyToLinked,
+    userId,
+    fillDefaults,
+    revision,
     fields,
     ...data
   }: UpdateCustomFieldTemplateInput): Promise<CustomFieldTemplateDetailDTO> {
@@ -51,6 +55,7 @@ export class UpdateCustomFieldTemplateUseCase {
       plan,
       isNewVersion: !current.hasStructure({ ...data, fields: plan.fields }),
       isRollout: applyToLinked,
+      approval: { userId, fillDefaults, revision },
     });
     if (!saved) throw customTemplateNotFound();
     if (!applyToLinked)

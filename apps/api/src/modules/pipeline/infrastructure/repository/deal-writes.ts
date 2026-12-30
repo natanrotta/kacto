@@ -333,10 +333,10 @@ async function writeTags(
       };
       const before = (
         await tx.deal_tag.findMany({
-          where: { deal_id: id, account_id: accountId },
           orderBy: { tag_id: "asc" },
           take: MAX_DEAL_TAGS + 1,
           ...tagSelect,
+          where: { ...tagSelect.where, deal_id: id, account_id: accountId },
         })
       ).map(({ tag }) => tag);
       const tagIds = next(dealTagIds(before.map((tag) => tag.id)));
@@ -354,7 +354,10 @@ async function writeTags(
             },
           }),
         },
-        include: { ...include, tags: { include: tagSelect.select } },
+        include: {
+          ...include,
+          tags: { where: tagSelect.where, include: tagSelect.select },
+        },
       });
       const added = row.tags
         .map(({ tag }) => tag)

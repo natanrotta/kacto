@@ -36,7 +36,7 @@ trashRoutes.post(
       .object({
         target,
         dependents: z.array(target).max(MAX_BULK_RECORDS - 1),
-        name: z.string().trim().min(1).max(64).optional(),
+        name: z.string().trim().min(1).max(120).optional(),
       })
       .strict(),
   }),

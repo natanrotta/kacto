@@ -22,8 +22,9 @@ export class StartCustomFieldRolloutUseCase {
   async execute(
     accountId: string,
     id: string,
+    userId?: string,
   ): Promise<CustomFieldTemplateDetailDTO> {
-    if (!(await this.templates.startRollout(accountId, id)))
+    if (!(await this.templates.startRollout(accountId, id, userId)))
       throw customTemplateNotFound();
     await this.rollouts.ask(accountId, id);
     return this.getTemplate.execute(accountId, id);

@@ -105,6 +105,9 @@ const templateFields = {
     .array(fieldSchema)
     .min(1)
     .max(MAX_CUSTOM_FIELDS_PER_TEMPLATE)
+    .refine((fields) => isUnique(fields.map((f) => f.label.toLowerCase())), {
+      message: "Duplicate field name",
+    })
     .refine(
       (fields) => isUnique(fields.flatMap(({ id }) => (id ? [id] : []))),
       { message: "Repeated field" },
@@ -127,6 +130,11 @@ export const UpdateCustomFieldTemplateDTOSchema = z
       .datetime()
       .transform((value) => new Date(value)),
     applyToLinked: z.boolean().default(false),
+    fillDefaults: z.boolean().optional(),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   })
   .strict();
 

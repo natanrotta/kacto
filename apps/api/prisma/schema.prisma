@@ -281,6 +281,7 @@ enum agent_source {
 /// `agent-webhook:<id>`) and never read back. The CHECK `agent_color_chk` (not
 /// modeled) keeps `color` in 0..8.
 model agent {
+  deletion_id String? @db.Uuid
   id                      String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id              String
   key                     String
@@ -1554,6 +1555,8 @@ model contact_merge {
 
 /// Not modeled by Prisma: `tag_label_key`, one label per account whatever its case.
 model tag {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   label      String
@@ -1623,6 +1626,7 @@ model custom_field_template {
   applies_to_contacts Boolean   @default(false)
   applies_to_deals    Boolean   @default(false)
   version             Int       @default(1)
+  rollout_snapshot    Json?
   rollout_version     Int?
   rollout_failed      Boolean   @default(false)
   created_at          DateTime  @default(now())
@@ -1860,6 +1864,7 @@ enum email_format {
 /// changes. Not modeled by Prisma: the CHECK `email_template_body_chk` (it
 /// has the body of its format, and only that one). Soft-deleted.
 model email_template {
+  deletion_id String? @db.Uuid
   id         String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String

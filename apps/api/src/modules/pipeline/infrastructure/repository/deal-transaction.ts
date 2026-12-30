@@ -54,7 +54,7 @@ export class PrismaDealHistory implements IDealHistory {
     const labels = (
       deal: boolean,
     ) => sql`(SELECT jsonb_agg(x ORDER BY x.id) FROM
-       (SELECT t.id,t.label FROM ${deal ? sql`deal_tag` : sql`contact_tag`} l JOIN tag t ON t.id=l.tag_id AND t.account_id=l.account_id
+       (SELECT t.id,t.label FROM ${deal ? sql`deal_tag` : sql`contact_tag`} l JOIN tag t ON t.deleted_at IS NULL AND t.id=l.tag_id AND t.account_id=l.account_id
         WHERE l.account_id=d.account_id AND ${deal ? sql`l.deal_id=d.id` : sql`l.contact_id=c.id`} ${share}) x)`;
     const answers = (
       deal: boolean,

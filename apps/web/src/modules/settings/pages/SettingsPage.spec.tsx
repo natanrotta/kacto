@@ -192,6 +192,7 @@ describe("SettingsPage", () => {
       "Base de conhecimentoDocumentos da conta",
       "AprovaçõesWhatsApp e mensagem",
       "EquipePessoas e módulos",
+      "LixeiraRecuperar itens excluídos",
     ]);
     expect(navItem(/^Aprovações/)).toHaveAttribute("aria-current", "page");
     expect(

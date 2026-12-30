@@ -32,6 +32,7 @@ export interface TemplateSave {
   isNewVersion: boolean;
   /** Its last version goes to the records that have an earlier one too. */
   isRollout: boolean;
+  approval?: { userId?: string; fillDefaults?: boolean; revision?: string };
 }
 
 /** What another module needs to know of a template to fit in one more. */
@@ -118,7 +119,11 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<boolean>;
   /** Its last version is to go to every record that has an earlier one. False
    *  when there is no such one. */
-  startRollout(accountId: string, id: string): Promise<boolean>;
+  startRollout(
+    accountId: string,
+    id: string,
+    userId?: string,
+  ): Promise<boolean>;
   /** Takes the version being rolled out to at most `limit` records of each
    *  kind, and ends the rollout when none is left. The answers are not
    *  touched. */

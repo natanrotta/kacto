@@ -87,12 +87,12 @@ export class PrismaContextSource implements ContextSource {
     add(
       "contact.tags",
       array(sql`SELECT jsonb_build_object('id',t.id,'label',t.label) data FROM contact_tag l
-     JOIN tag t ON t.id=l.tag_id AND t.account_id=l.account_id WHERE l.contact_id=c.id AND l.account_id=c.account_id ORDER BY t.id`),
+     JOIN tag t ON t.deleted_at IS NULL AND t.id=l.tag_id AND t.account_id=l.account_id WHERE l.contact_id=c.id AND l.account_id=c.account_id ORDER BY t.id`),
     );
     add(
       "deal.tags",
       array(sql`SELECT jsonb_build_object('id',t.id,'label',t.label) data FROM deal_tag l
-     JOIN tag t ON t.id=l.tag_id AND t.account_id=l.account_id WHERE l.deal_id=d.id AND l.account_id=d.account_id ORDER BY t.id`),
+     JOIN tag t ON t.deleted_at IS NULL AND t.id=l.tag_id AND t.account_id=l.account_id WHERE l.deal_id=d.id AND l.account_id=d.account_id ORDER BY t.id`),
     );
     add(
       "deal.state",
