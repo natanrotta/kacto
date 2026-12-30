@@ -17,7 +17,12 @@ import {
 import { automaticAction, latestPublished, replaceConnector } from "./lib/automatic-release.mjs";
 import { backupAndRehearse, dataCheck, liveHistory } from "./lib/deploy-backup.mjs";
 import { checkHistory, migrationPlan } from "./lib/migration-safety.mjs";
-import { connectWorker, checkWorker, confirmLive, promotionSteps } from "./lib/release-worker.mjs";
+import {
+  connectWorker,
+  checkCloudflare,
+  confirmLive,
+  promotionSteps,
+} from "./lib/release-worker.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   requireInteractive,
@@ -146,7 +151,7 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
       title: "Conectar no servidor e conferir o ambiente",
       run: async (ctx) => {
         confirmRefs(manifest, remoteRefs(tag));
-        await checkWorker();
+        await checkCloudflare(!!manifest.assets.site);
         await remote(
           ctx,
           `SSH em ${SSH_USER}@${APP_HOST} falhou, ou o servidor não está pronto (rode make host-setup).`,
@@ -383,7 +388,7 @@ export async function deployTag(
   const { previous, sha, rollback } = manifest;
   if (automatic && automaticAction(manifest, running) === "verify") {
     await confirmLive(manifest);
-    ok(tag + " já está na API, no Web e na main. Nada alterado.");
+    ok(tag + " já está nos serviços e na main. Nada alterado.");
     return true;
   }
   if (rollbackOnly && !rollback) throw new Error("A versão não é uma restauração da main.");
@@ -395,7 +400,7 @@ export async function deployTag(
   let withConnector;
   if (automatic) {
     if (!has("wrangler")) throw new Error("Instale o Wrangler 4.");
-    await checkWorker();
+    await checkCloudflare(!!manifest.assets.site);
     const image = execFileSync(
       "ssh",
       [
@@ -406,7 +411,7 @@ export async function deployTag(
     ).trim();
     withConnector = replaceConnector(image, sha);
   } else {
-    await connectWorker();
+    await connectWorker({ check: () => checkCloudflare(!!manifest.assets.site) });
     withConnector = connector ?? (await chooseConnector(previous, sha));
   }
   info(
@@ -415,7 +420,7 @@ export async function deployTag(
       tag +
       " · " +
       sha +
-      " · API + Web · conector " +
+      " · API + Web" + (manifest.assets.site ? " + Site" : "") + " · conector " +
       (withConnector ? "atualizado" : "mantido")
   );
   if (

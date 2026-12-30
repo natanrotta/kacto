@@ -30,11 +30,13 @@ All but the connector are yarn/Turborepo workspaces.
 
 ```bash
 nvm use                           # Node 26 (.nvmrc); Yarn refuses to run scripts on an older one
-yarn install                      # API + web + shared-types + theme
+yarn install                      # API + web + site + shared-types + theme
 # (optional) cp apps/web/.env.example apps/web/.env
 
 yarn dev                          # creates apps/api/.env if missing, then Postgres + Redis, migrations, test user, API (:4444) + connector (:4455, with Go) + web (:4000)
 ```
+
+To run the app and the public site together, use `yarn start:all` in place of `yarn dev`. It starts both frontends after the API is ready. Open the [app](http://localhost:4000) and the [site](http://localhost:4001). Ctrl+C stops the foreground processes. Postgres and Redis stay up until `yarn services:down`.
 
 Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left corner, or sign in with `demo@example.com` / `Demo1234!`.
 
@@ -52,6 +54,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 
 | Command | What it does |
 |---|---|
+| `yarn start:all` | Local stack with the API, optional connector, app on `:4000` and site on `:4001` in one terminal |
 | `yarn dev` | Postgres + Redis + migrations + test user + API and connector (detached) + web. The API and the web have hot reload |
 | `yarn backend:up` | Postgres + Redis + API in the **foreground** (you see the API logs) |
 | `yarn backend:up-d` | Same, **detached** (logs → `~/.kacto/dev/<checkout>/api.log`) |
@@ -86,7 +89,7 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 |---|---|
 | `yarn build` | Build API + web + site + shared-types (Turborepo) |
 | `yarn build:web` | Web production build + `dist/version.json` |
-| `yarn build:site` | Static marketing site in `apps/site/dist` |
+| `yarn build:site` | Static marketing site in `apps/site/dist` with `version.json` |
 | `yarn validate:plan` · `yarn validate:dev` · `yarn validate:pr` | [Risk-based checks and regression](docs/validation.md) |
 | `yarn type-check` · `yarn lint` · `yarn test` | Local checks |
 | `cd apps/connector && go test ./...` | The connector's unit tests ([the database ones](./apps/connector/README.md#tests) need one more variable) |

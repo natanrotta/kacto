@@ -32,15 +32,37 @@ export const imagesFor = (target, sha) => ({
   connector: "kacto-connector:" + target + "-" + sha,
 });
 
-export function validateWeb(root, sha, target) {
+export function validateWeb(root, sha, target, label = "Web") {
   const version = JSON.parse(readFileSync(join(root, "version.json"), "utf8"));
   if (
     !existsSync(join(root, "index.html")) ||
     version.commit !== sha ||
     version.branch !== "release/" + target
   )
-    throw new Error("Web sem identificação correta.");
+    throw new Error(label + " sem identificação correta.");
   return hashDirectory(root);
+}
+
+export const SITE_PROJECT = "kacto-site";
+
+export function validateSite(root, sha, target) {
+  const config = JSON.parse(readFileSync(join(root, "wrangler.json"), "utf8"));
+  if (config.name !== SITE_PROJECT || config.pages_build_output_dir !== "./dist")
+    throw new Error("Configuração do Pages divergente.");
+  const dist = join(root, "dist");
+  for (const file of ["_headers", "404.html"]) {
+    if (!existsSync(join(dist, file))) throw new Error("Site sem " + file);
+  }
+  return validateWeb(dist, sha, target, "Site");
+}
+
+export async function verifySite(folder, m) {
+  const root = join(folder, "apps/site");
+  if (
+    validateSite(root, m.sha, m.target) !== m.assets.site ||
+    (await checksum(join(root, "wrangler.json"))) !== m.assets.siteConfig
+  )
+    throw new Error("Artefato do Pages alterado.");
 }
 
 export async function checksum(path) {
@@ -52,7 +74,7 @@ export async function checksum(path) {
 
 export async function captureAssets(
   ctx,
-  { target, sha, base, source, hotfix, skipTests, reports }
+  { target, sha, base, source, hotfix, skipTests, reports, includeSite = false }
 ) {
   const folder = join(releases(), target);
   mkdirSync(folder, { mode: 0o700 });
@@ -64,6 +86,13 @@ export async function captureAssets(
       web: validateWeb(web, sha, target),
       config: await checksum(join(folder, "wrangler.jsonc")),
     };
+    if (includeSite) {
+      const site = join(folder, "apps/site");
+      cpSync("apps/site/dist", join(site, "dist"), { recursive: true });
+      cpSync("apps/site/wrangler.json", join(site, "wrangler.json"));
+      assets.site = validateSite(site, sha, target);
+      assets.siteConfig = await checksum(join(site, "wrangler.json"));
+    }
     for (const [name, image] of Object.entries(imagesFor(target, sha))) {
       const file = join(folder, name + ".tar.gz");
       await ctx.must("Falha ao salvar " + name, "bash", [
@@ -114,6 +143,8 @@ export async function verifyManifest(m, target, refs, folder) {
     throw new Error("Manifesto local divergente.");
   const web = validateWeb(join(folder, "apps/web/dist"), m.sha, target);
   if (web !== m.assets.web) throw new Error("Web divergente.");
+  // Older candidates only contain the dashboard.
+  if (m.assets.site || m.assets.siteConfig) await verifySite(folder, m);
   for (const [key, path] of Object.entries({
     config: "wrangler.jsonc",
     api: "api.tar.gz",

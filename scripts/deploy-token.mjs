@@ -5,7 +5,7 @@ import { connectWorker } from "./lib/release-worker.mjs";
 
 requireInteractive();
 connectWorker({ renew: true })
-  .then(() => ok("Acesso ao Worker validado."))
+  .then(() => ok("Acesso ao Cloudflare validado."))
   .catch((error) => {
     err(error.message);
     process.exitCode = 1;

@@ -29,7 +29,7 @@ import {
   loadApproved,
   verifyManifest,
 } from "./release-artifacts.mjs";
-import { checkWorker, promotionSteps } from "./release-worker.mjs";
+import { checkPages, checkWorker, promotionSteps } from "./release-worker.mjs";
 import { parseArgs } from "../hotfix.mjs";
 import { buildSteps } from "../make-tag-local.mjs";
 import { deploySteps, requiresCutover, rollbackTags } from "../deploy-local.mjs";
@@ -412,7 +412,35 @@ test("automatic releases check immutable migrations, order, failed and extra row
   await assert.rejects(migrationPlan(main, "HEAD"), /alterada/);
 });
 
-test("unattended CLIs stop on failed restore, resume after Worker failure, then do nothing", async (t) => {
+test("Pages only accepts the configured Direct Upload project and its own origin", async () => {
+  const site = "https://site.invalid";
+  const project = {
+    name: "kacto-site",
+    production_branch: "production",
+    subdomain: "kacto-site.pages.dev",
+    domains: ["site.invalid"],
+  };
+  const request = async (path) => {
+    assert.equal(path, "/pages/projects/kacto-site");
+    return project;
+  };
+  assert.equal(await checkPages(request, site), "production");
+  assert.equal(await checkPages(request, "https://kacto-site.pages.dev"), "production");
+  await assert.rejects(checkPages(request, "https://other.invalid"), /domínio/);
+  await assert.rejects(checkPages(request, site + "/path"), /origem/);
+  for (const invalid of [
+    { source: { type: "github" } },
+    { production_branch: "" },
+    { name: "other" },
+  ]) {
+    await assert.rejects(
+      checkPages(async () => ({ ...project, ...invalid }), site),
+      /Direct Upload/
+    );
+  }
+});
+
+test("unattended CLIs resume after restore, Worker or Pages failure and verify both frontends", async (t) => {
   const main = repo(t, () => {
     mkdirSync("infra/app", { recursive: true });
     write("infra/app/docker-compose.prod.yml", "services: {}");
@@ -429,21 +457,38 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
     write(web + "/index.html", "ok");
     write(web + "/version.json", JSON.stringify({ commit: sha, branch: "release/" + target }));
     write("wrangler.jsonc", "{}");
+    const site = "apps/site/dist";
+    mkdirSync(site, { recursive: true });
+    for (const file of ["index.html", "404.html", "_headers"]) write(site + "/" + file, "site");
+    write(site + "/version.json", readFileSync(web + "/version.json"));
+    write(
+      "apps/site/wrangler.json",
+      JSON.stringify({ name: "kacto-site", pages_build_output_dir: "./dist" })
+    );
     write(
       join(reports, "results.json"),
       JSON.stringify({ sha, passed: true, testsSkipped: false })
     );
     const m = await captureAssets(
       { must: async (_, cmd, args) => write(args.at(-1), "archive") },
-      { ...candidate, target, hotfix: false, skipTests: false }
+      { ...candidate, target, hotfix: false, skipTests: false, includeSite: true }
     );
     rmSync("apps/web", { recursive: true });
+    rmSync("apps/site", { recursive: true });
     rmSync("wrangler.jsonc");
     publishCandidate(m);
   });
 
   const m = await loadApproved(target);
   const home = process.env.HOME;
+  const stored = join(home, ".kacto/releases", target, "apps/site");
+  for (const file of ["dist/index.html", "wrangler.json"]) {
+    const path = join(stored, file);
+    const original = readFileSync(path, "utf8");
+    write(path, original + " ");
+    await assert.rejects(loadApproved(target), /Pages alterado/);
+    write(path, original);
+  }
   const bin = join(home, "bin");
   mkdirSync(bin);
   const stub = (cmd, script) =>
@@ -469,7 +514,19 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
       *psql*) echo "$HISTORY" ;;
     esac`
   );
-  stub("wrangler", 'test "$FAIL" != worker');
+  stub(
+    "wrangler",
+    `case "$1" in
+      deploy) test "$FAIL" != worker ;;
+      pages)
+        test "$*" = "pages deploy dist --project-name kacto-site --branch production --commit-hash $COMMIT"
+        test -f wrangler.json
+        test -f dist/404.html
+        test "$FAIL" != pages
+        touch "$HOME/pages" ;;
+      *) exit 1 ;;
+    esac`
+  );
   stub("scp", "exit 0");
   stub("go", "exit 0");
   stub("age-keygen", 'if [ "$1" = -o ]; then touch "$2"; chmod 600 "$2"; else echo public; fi');
@@ -478,9 +535,13 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
   write(
     mock,
     `
-    import {existsSync} from 'node:fs';
+    import {existsSync,writeFileSync} from 'node:fs';
     globalThis.fetch = async url => {
       if (url.includes('/api/health')) return Response.json({version:existsSync(process.env.HOME+'/api')?'v1.1':'v1.0'});
+      if (url.endsWith('/pages/projects/kacto-site'))
+        return Response.json({success:true,result:{name:'kacto-site',production_branch:'production',domains:['site.invalid']}});
+      if (url.startsWith('https://site.invalid/version.json') && existsSync(process.env.HOME+'/pages'))
+        writeFileSync(process.env.HOME+'/site-verified','ok');
       if (url.includes('/version.json')) return Response.json({commit:process.env.COMMIT,branch:'release/v1.1'});
       const result = url.endsWith('/scripts') ? [{id:'kacto',tag:'test'}] :
         url.includes('/domains?') ? [{service:'kacto',hostname:'web.invalid'}] : [];
@@ -502,6 +563,7 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
         APP_HOST: "test.invalid",
         API_URL: "https://api.invalid",
         WEB_URL: "https://web.invalid",
+        SITE_URL: "https://site.invalid",
         CLOUDFLARE_API_TOKEN: "fixture",
         CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
         BASE: main,
@@ -519,7 +581,10 @@ test("unattended CLIs stop on failed restore, resume after Worker failure, then 
   assert.throws(() => readFileSync(join(home, "compose")), /ENOENT/);
   assert.match(run("deploy", "worker"), /Confira o Worker/);
   assert.equal(remoteRefs(target).main, main);
+  assert.match(run("deploy", "pages"), /Confira o Pages/);
+  assert.equal(remoteRefs(target).main, main);
   assert.match(run("deploy"), /v1.1 no ar/);
+  assert.equal(readFileSync(join(home, "site-verified"), "utf8"), "ok");
   assert.equal(remoteRefs(target).main, m.sha);
   assert.match(run("deploy"), /Nada alterado/);
   assert.match(run("make-tag"), /Nenhuma tag nova/);

@@ -5,7 +5,7 @@
 //   Backend  → GET /api/health           versão · estável · uptime · gateway · migrations
 //   Banco    → SSH no servidor do banco        status · migração · versão
 //   App      → GET WEB_URL/version.json   status · versão
-//   Site     → GET SITE_URL/              status
+//   Site     → GET SITE_URL/version.json  status · versão
 //
 // Alvos em infra/deploy.env (ou no shell). Um alvo não definido é PULADO — nunca
 // sondamos uma URL vazia nem fazemos ssh para um host em branco.
@@ -90,13 +90,11 @@ async function probe(url, { timeoutMs = 8000, json = false } = {}) {
 }
 
 /** Frontend: tenta o /version.json (dá liveness + versão de uma vez); se ele não
- *  existir (site) ou não for JSON válido, cai pro root só pra medir "no ar". */
-async function frontendProbe(base, { versioned }) {
-  if (versioned) {
-    const v = await probe(`${base}/version.json`, { json: true, timeoutMs: 8000 });
-    if (v.up && v.body && typeof v.body.commit === "string") {
-      return { up: true, status: v.status, ms: v.ms, version: v.body };
-    }
+ *  existir ou não for JSON válido, cai pro root só pra medir "no ar". */
+async function frontendProbe(base) {
+  const v = await probe(`${base}/version.json`, { json: true, timeoutMs: 8000 });
+  if (v.up && v.body && typeof v.body.commit === "string") {
+    return { up: true, status: v.status, ms: v.ms, version: v.body };
   }
   const r = await probe(base, { timeoutMs: 8000 });
   return { up: r.up, status: r.status, ms: r.ms, version: null };
@@ -239,8 +237,8 @@ async function main() {
   // Alvo não definido = probe pulado (null).
   const [api, app, site, db] = await Promise.all([
     HEALTH_URL ? probe(HEALTH_URL, { json: true, timeoutMs: 8000 }) : null,
-    WEB_URL ? frontendProbe(WEB_URL, { versioned: true }) : null,
-    SITE_URL ? frontendProbe(SITE_URL, { versioned: false }) : null,
+    WEB_URL ? frontendProbe(WEB_URL) : null,
+    SITE_URL ? frontendProbe(SITE_URL) : null,
     DATA_HOST ? dbProbe() : { ssh: false },
   ]);
 
@@ -370,7 +368,7 @@ async function main() {
       const extra = [branch, ago].filter(Boolean).join(" · ");
       row("versão", `${c.cyan(sha)}${extra ? c.dim(` · ${extra}`) : ""}`);
     } else if (res.up) {
-      row("versão", c.dim(name === "Site" ? "— (site não publica version.json)" : "— (sem version.json)"));
+      row("versão", c.dim("— (sem version.json)"));
     }
   };
   frontend("App", WEB_URL, app, "WEB_URL");

@@ -8,18 +8,18 @@ Reserve uma janela de manutenção para a primeira publicação. Revise a migra�
 * Configure o Worker da Kacto, os domínios, o monitoramento, os caminhos de backup, o chaveiro e os arquivos de ambiente separadamente. A renomeação no código mantém os recursos remotos onde estão. Valide a configuração antes de habilitar as publicações. Se precisar reverter, use a versão anterior da aplicação com o backup feito antes da migração.
 * Preserve os checksums das migrações já publicadas, as configurações de sessão do banco, os identificadores usados na proteção de dados e o formato das mensagens criptografadas. Durante a transição, a aplicação aceita as duas gerações de cookies e cabeçalhos de paginação. Os novos eventos de mensagens usam `origin: "kacto"`. Atualize os consumidores que filtram eventos por origem ou por identificadores de provedor.
 
-Todos os comandos rodam na raiz do repositório. A máquina do operador executa os testes, compila o Web e constrói as duas imagens. O GitHub recebe código, tags e branches. Um push ou merge não publica nada. A VPS recebe as imagens por SSH e o Worker recebe os arquivos estáticos já compilados.
+Todos os comandos rodam na raiz do repositório. A máquina do operador executa os testes, compila o Web e constrói as duas imagens. O GitHub recebe código, tags e branches. Um push ou merge não publica nada. A VPS recebe as imagens por SSH e o Wrangler envia os arquivos compilados ao Worker do painel e, quando configurado, ao Pages do site.
 
 | Comando | Resultado | Altera produção? |
 |---|---|---|
 | `yarn release:test` | Verifica a CLI e os contratos locais | Não |
 | `yarn release:check` | Ensaia o HEAD limpo em outro worktree, com banco descartável | Não |
 | `yarn make-tag` | Valida a próxima minor de `develop` sobre `main` e publica a tag e a branch | Não |
-| `yarn deploy:token` | Valida ou troca o token do Worker | Não |
+| `yarn deploy:token` | Valida ou troca o token do Cloudflare | Não |
 | `yarn deploy` | Promove a última candidata aprovada sem pedir confirmação | Sim |
 | `yarn hotfix` | Valida e publica uma correção da `main`, depois integra em `develop` | Sim |
 | `yarn rollback` | Permite escolher uma versão anterior aprovada | Sim |
-| `yarn monitor-status` | Consulta a API, banco e Web | Não |
+| `yarn monitor-status` | Consulta a API, banco, painel e site | Não |
 
 **Antes de sair da v1.12**, siga [a janela de manutenção](infra/RUNBOOK.md#upgrade-from-v112-with-existing-data). A API antiga usa `deal.description`. A CLI bloqueia essa transição até a migração no volume separado. Preserve o volume original e confira a disponibilidade de pgvector. Rollback de imagens não desfaz migrações.
 
@@ -33,6 +33,15 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 ## Antes da publicação
 
 Consulte [validação e recuperação](docs/validation.md). Em um checkout confiável de develop, `yarn release:prepare` antecipa a regressão sem publicar. `yarn release:watch` observa a develop local sincronizada enquanto estiver rodando. A geração reutiliza apenas blocos íntegros e estáveis da candidata exata por até 12 horas. Use `yarn make-tag --resume` para retomar ou `yarn make-tag --force-full` para reexecutar tudo antes de criar uma tag nova. A preparação não autoriza promoção manual nem automática.
+
+### Site público no Cloudflare Pages
+
+O projeto `kacto-site` usa [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/). A configuração fica em `apps/site/wrangler.json`. O Worker do painel mantém o `wrangler.jsonc` da raiz.
+
+- Antes de gerar a tag, defina `SITE_URL` em `infra/deploy.env` com a origem HTTPS do projeto no Pages, sem caminho. Deixe em branco para gerar uma versão sem publicar o site.
+- Inclua essa origem em `ALLOWED_ORIGIN` na API, separada por vírgula e mantendo a origem do painel. O build injeta `API_URL` com o sufixo `/api` no formulário. A migration `site_lead` é aplicada com as demais migrations da API.
+- O token de publicação precisa também de **Cloudflare Pages Edit** na mesma conta. O comando `yarn deploy:token` verifica o projeto, o domínio e o acesso ao Worker. Guarde o token no Keychain.
+- O comando `yarn make-tag` valida o build e guarda o site, sua configuração e os hashes quando `SITE_URL` está preenchido. O comando `yarn deploy` publica esse pacote na branch de produção indicada pelo Pages. Versões anteriores sem o site no manifesto preservam o que já estiver no Pages.
 
 ## Publicar uma versão
 
@@ -58,7 +67,7 @@ A chave privada `~/.config/kacto/keys/deploy.key` é criada no primeiro backup. 
 
 Prefira migrations aditivas, como criar tabelas e índices ou acrescentar colunas opcionais. A CLI analisa as novas instruções SQL na geração e na promoção automática. Alterações destrutivas, alterações de dados, SQL dinâmico e construções fora do conjunto aceito exigem revisão. Para uma mudança incompatível, planeje a transição em etapas e ensaie a recuperação em uma cópia. Os fluxos manuais, incluindo `--interactive`, hotfix e rollback, exigem que o operador providencie o backup e o ensaio. O reset da v1.13 foi excepcional e não faz parte da CLI.
 
-Após as migrações, a CLI verifica a API e o conector na VPS, a versão em `/api/health` e publica o Web pelo Wrangler. Somente após confirmar a API e o SHA e a branch em `/version.json` a CLI avança `main`. O arquivo `deployments.jsonl` registra as publicações.
+Após as migrações, a CLI verifica a API e o conector na VPS, a versão em `/api/health` e publica os frontends pelo Wrangler. A CLI avança `main` após confirmar a API e conferir o SHA e a branch em `/version.json` de cada frontend incluído na versão. O arquivo `deployments.jsonl` registra as publicações.
 
 ## Hotfix
 
@@ -137,7 +146,7 @@ The consuming agent is responsible for generating any answer.
 
   Site      your-domain.tld
   ● ONLINE   HTTP 200 · 106ms
-     versão      — (site não publica version.json)
+     versão      ddcbe65 · release/v1.12 · há 21min
 
   ✨ tudo no ar · 4/4 · 1.1s
 ```
@@ -147,7 +156,7 @@ The consuming agent is responsible for generating any answer.
 - **Backend** — `GET /api/health` (public): `version`, `ok`, `uptimeSeconds`, `gateway.connector` (`up`, `down` or `unauthorized`: the two services have different tokens) and `gateway.devices`, the counts the connector last saved (both absent when `WHATSAPP_ENABLED=false`), and the drift against the newest local git tag. `migrations` comes from the Banco block; without SSH it is inferred from a healthy boot.
 - **Banco** — **SSH into the server** (`DATA_HOST`, or `APP_HOST` when it is blank) (same path as `make db-status`, no token): `pg_isready`, `_prisma_migrations` (latest + applied/pending), Postgres version. `/api/health` deliberately omits DB internals (fingerprinting). Without SSH the block degrades to "NO AR (inferido)".
 - **App** — `GET WEB_URL/version.json` (written by `yarn build:web`): commit + branch + build time.
-- **Site** — `GET SITE_URL/` — status only.
+- **Site** — `GET SITE_URL/version.json` (written by `yarn build:site`). Older deployments fall back to the homepage for status.
 
 ## Versioning
 

@@ -1,8 +1,16 @@
 # Kacto CRM site
 
-Run `yarn install --frozen-lockfile` at the repository root. Start the local API with
-`yarn backend:up` and run `yarn site:up` in a second terminal. Open
-[localhost on port 4001](http://localhost:4001). The Vite server proxies `/api` to port 4444.
+Run `yarn install --frozen-lockfile` and `yarn start:all` at the repository root for the
+[app](http://localhost:4000) and [site](http://localhost:4001) together. If the app is already
+running, `yarn site:up` starts just the site. Vite proxies `/api` to port 4444.
+
+## Cloudflare Pages
+
+The [release guide](../../DEPLOY.md#site-público-no-cloudflare-pages) describes the manual
+release to the `kacto-site` project. The site has its own Wrangler configuration. To test the
+static output with Pages rules, run `yarn build:site` at the root and `wrangler pages dev`
+inside `apps/site`. Verify the homepage, `/version.json` and a missing URL (404).
+For local form submissions use the Vite server, which includes the API proxy.
 
 ## Deployment
 

@@ -10,7 +10,13 @@ import {
 } from "./lib/evidence.mjs";
 import { join } from "node:path";
 import { writeFileSync, rmSync } from "node:fs";
-import { captureAssets, validateWeb, verifyManifest, imagesFor } from "./lib/release-artifacts.mjs";
+import {
+  captureAssets,
+  validateSite,
+  validateWeb,
+  verifyManifest,
+  imagesFor,
+} from "./lib/release-artifacts.mjs";
 import {
   cleanAt,
   git,
@@ -27,6 +33,7 @@ import { spawnSync } from "node:child_process";
 import {
   requireInteractive,
   API_URL,
+  SITE_URL,
   tagExists,
   bump,
   isValidVersion,
@@ -232,6 +239,13 @@ export function buildSteps(candidate) {
       },
     },
     {
+      title: "Build do site e validação do Cloudflare Pages",
+      run: async (ctx) => {
+        await ctx.must("Build do site falhou.", "yarn", ["build:site"], { env: webEnv });
+        validateSite("apps/site", sha, target);
+      },
+    },
+    {
       // Aplica todas as migrations num banco descartável e exige que o resultado
       // bata com o schema.prisma.
       title: "Migrations sem drift",
@@ -422,7 +436,7 @@ export function buildSteps(candidate) {
           {
             title: "Salvar imagens e criar tag + release/" + target,
             run: async (ctx) => {
-              const manifest = await captureAssets(ctx, candidate);
+              const manifest = await captureAssets(ctx, { ...candidate, includeSite: !!SITE_URL });
               try {
                 await verifyManifest(
                   manifest,

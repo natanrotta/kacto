@@ -7,8 +7,8 @@ import {
   useToken,
   wranglerEnv,
 } from "./cloudflare.mjs";
-import { info, ok, warn, WEB_URL, has, prodVersion } from "./deploy-cli.mjs";
-import { validateWeb, checksum } from "./release-artifacts.mjs";
+import { info, ok, warn, SITE_URL, WEB_URL, has, prodVersion } from "./deploy-cli.mjs";
+import { SITE_PROJECT, validateWeb, verifySite, checksum } from "./release-artifacts.mjs";
 import { confirmRefs, promoteMain, releases, remoteRefs } from "./release-candidate.mjs";
 import { sleep } from "./steps.mjs";
 
@@ -48,9 +48,26 @@ export async function checkWorker(request = cloudflare, url = WEB_URL) {
     );
 }
 
+export async function checkPages(request = cloudflare, url = SITE_URL) {
+  if (!url.startsWith("https://") || URL.parse(url)?.origin !== url || url === WEB_URL)
+    throw new Error("Configure SITE_URL com a origem HTTPS do site em infra/deploy.env.");
+  const project = await request("/pages/projects/" + SITE_PROJECT);
+  if (project.name !== SITE_PROJECT || project.source || !project.production_branch)
+    throw new Error("Confira o projeto de Direct Upload " + SITE_PROJECT + " no Pages.");
+  const host = new URL(url).hostname;
+  if (project.subdomain !== host && !project.domains?.includes(host))
+    throw new Error("O domínio SITE_URL não pertence ao Pages " + SITE_PROJECT + ".");
+  return project.production_branch;
+}
+
+export async function checkCloudflare(includeSite = !!SITE_URL) {
+  await checkWorker();
+  if (includeSite) await checkPages();
+}
+
 export async function connectWorker({
   renew = false,
-  check = checkWorker,
+  check = checkCloudflare,
   ask = askToken,
   use = useToken,
   save = saveToken,
@@ -67,7 +84,7 @@ export async function connectWorker({
   for (let attempt = 0; attempt < 3; attempt++) {
     warn(reason);
     info(
-      "Crie em https://dash.cloudflare.com/profile/api-tokens com Workers Scripts: Edit e Workers Builds Configuration: Read."
+      "Crie em https://dash.cloudflare.com/profile/api-tokens com Workers Scripts: Edit, Workers Builds Configuration: Read e, para o site, Cloudflare Pages: Edit."
     );
     const token = ask();
     use(token);
@@ -85,18 +102,22 @@ export async function connectWorker({
   throw new Error("O Cloudflare recusou o token três vezes. Nada foi alterado.");
 }
 
+async function versionMatches(url, m) {
+  const res = await fetch(url + "/version.json?release=" + m.sha, {
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  const version = res.ok && (await res.json());
+  return version.commit === m.sha && version.branch === "release/" + m.target;
+}
+
 export async function confirmLive(m) {
   for (let i = 0; i < 12; i++) {
     try {
-      const res = await fetch(WEB_URL + "/version.json?release=" + m.sha, {
-        redirect: "error",
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      });
-      const web = res.ok && (await res.json());
       if (
-        web.commit === m.sha &&
-        web.branch === "release/" + m.target &&
+        (await versionMatches(WEB_URL, m)) &&
+        (!m.assets.site || (await versionMatches(SITE_URL, m))) &&
         (await prodVersion()) === m.target
       )
         return;
@@ -106,7 +127,7 @@ export async function confirmLive(m) {
     await sleep(3000);
   }
   throw new Error(
-    "API e Web não confirmaram a versão. Confira a produção antes de repetir o deploy."
+    "A versão publicada não foi confirmada em todos os serviços. Confira a produção antes de repetir o deploy."
   );
 }
 
@@ -131,6 +152,34 @@ export function promotionSteps(
       }) + "\n",
       { mode: 0o600 }
     );
+  const publishSite = {
+    title: "Publicar o site no Cloudflare Pages",
+    run: async (ctx) => {
+      const branch = await checkPages();
+      confirmRefs(m, readRefs(m.target));
+      await verifySite(folder, m);
+      const { out } = await ctx.must(
+        "Confira o Pages e repita a mesma versão.",
+        "wrangler",
+        [
+          "pages",
+          "deploy",
+          "dist",
+          "--project-name",
+          SITE_PROJECT,
+          "--branch",
+          branch,
+          "--commit-hash",
+          m.sha,
+        ],
+        { cwd: join(folder, "apps/site"), env: wranglerEnv() }
+      );
+      receipt(
+        SITE_PROJECT,
+        out.match(/https:\/\/[a-z0-9-]+\.kacto-site\.pages\.dev/i)?.[0] ?? m.sha
+      );
+    },
+  };
   return [
     {
       title: "Publicar o Web no Worker kacto",
@@ -158,8 +207,9 @@ export function promotionSteps(
         receipt("kacto", out.match(/Version ID:\s*([a-f0-9-]+)/i)?.[1] ?? m.sha);
       },
     },
+    ...(m.assets.site ? [publishSite] : []),
     {
-      title: "Conferir API e Web e atualizar main",
+      title: "Conferir os serviços e atualizar main",
       run: async () => {
         await verify(m);
         const id = advance(m);
