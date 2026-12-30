@@ -8,6 +8,7 @@ import type {
   BulkContactsRequestDTO,
   BulkOperationDTO,
   ContactDTO,
+  ContactIdentitiesDTO,
   ContactPageDTO,
   CreateContactRequestDTO,
   CreateTagRequestDTO,
@@ -28,6 +29,8 @@ export type {
 export type Contact = ContactDTO;
 /** What happened to a contact, and what it is filtered by. */
 export type ContactHistory = AccountHistoryDTO;
+/** By which ids the channels recognize a contact. */
+export type ContactIdentities = ContactIdentitiesDTO;
 export type ContactHistoryKind = HistoryEventKind;
 export type ContactPage = ContactPageDTO;
 export type ContactListQuery = ListContactsRequestDTO;

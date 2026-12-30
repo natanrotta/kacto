@@ -31,6 +31,7 @@ describe("officialSchema", () => {
     expect(officialSchema.parse({})).toEqual({
       WHATSAPP_OFFICIAL_ENABLED: false,
       INSTAGRAM_ENABLED: false,
+      INSTAGRAM_HUMAN_AGENT_ENABLED: false,
       META_GRAPH_API_VERSION: "v27.0",
       META_WHATSAPP_SIGNUP_GRANT: "code",
       META_GRAPH_BASE_URL: "https://graph.facebook.com",

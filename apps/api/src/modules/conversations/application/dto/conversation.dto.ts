@@ -14,8 +14,8 @@ export const chatJidField = z
   .max(128)
   .regex(/^[^@\s]+@(lid|s\.whatsapp\.net|g\.us)$/);
 
-/** How an agent names a chat: its jid, or its id in an official device, where it
- *  has no jid. */
+/** How an agent names a chat: its id, which never changes, or its jid in an
+ *  unofficial device. */
 export const chatRefField = z.union([z.string().uuid(), chatJidField]);
 
 export const MAX_PAGE_SIZE = 100;

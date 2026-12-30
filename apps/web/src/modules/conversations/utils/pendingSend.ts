@@ -71,6 +71,8 @@ export function pendingMessage(
     chatJid: chat.jid,
     waMessageId: null,
     senderName: null,
+    senderJid: null,
+    senderPhone: null,
     fromMe: true,
     status: hasFailed(send) ? "FAILED" : "PENDING",
     type: send.preview.type,

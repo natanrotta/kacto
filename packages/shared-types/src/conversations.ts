@@ -206,6 +206,11 @@ export const MESSAGE_DELETED_SCOPES = ["everyone", "me"] as const;
 
 export type MessageDeletedScope = (typeof MESSAGE_DELETED_SCOPES)[number];
 
+/** Why the reply window of a chat is open: `standard`, the 24 h after what the
+ *  person did; `ad`, the 7 days Instagram gives after the first message from an
+ *  ad. */
+export type ChatWindowSource = "standard" | "ad";
+
 /** `POST /devices/:id/chats/list` item, most recent first. The reads are POSTs
  *  so that no number ends up in a URL. */
 export interface ChatDTO {
@@ -217,7 +222,7 @@ export interface ChatDTO {
   /** Digits, when WhatsApp revealed the number. Always `null` for a group. */
   phone: string | null;
   name: string | null;
-  /** Instagram's `@username`, when Meta told it. */
+  /** The `@username` on Instagram or official WhatsApp, when Meta told it. */
   username: string | null;
   /** The person's contact, where the name and the photo come from. `null` for
    *  a group, and for a person not linked to one yet. */
@@ -228,9 +233,11 @@ export interface ChatDTO {
   lastInboundAt: string | null;
   /** Received and not marked as read. */
   unreadCount: number;
-  /** Official only: end of the 24 h window. Outside of it, only a template can
-   *  be sent. `null` when the person never wrote. */
+  /** Official and Instagram: the end of the reply window (`outsideWindow` of
+   *  the channel says what goes after it). `null` when the person never wrote. */
   windowClosesAt: string | null;
+  /** Instagram only. */
+  windowSource: ChatWindowSource | null;
 }
 
 /** Where the file of a message is. `pending`: not copied yet, read live from
@@ -262,6 +269,11 @@ export interface ChatMessageDTO {
    *  accepts an official message. */
   waMessageId: string | null;
   senderName: string | null;
+  /** Who of a group wrote it, by an id that is the same in all their messages
+   *  once WhatsApp tells it, and their phone (digits) when it is known. `null`
+   *  outside a group, and in a message stored before Kacto CRM kept them. */
+  senderJid: string | null;
+  senderPhone: string | null;
   fromMe: boolean;
   /** How far a message we sent got: WhatsApp has it, the phone has it, it was
    *  read. In a group, one person is enough. An unofficial message is only
@@ -489,8 +501,13 @@ export interface ChatMessagesPageDTO {
   nextBefore: string | null;
   /** Send it as `after` for the newer page. `null`: these are the newest. */
   nextAfter: string | null;
-  /** Official only, as in `ChatDTO`: it is as new as the messages. */
+  /** As in `ChatDTO`: as new as the messages. */
   windowClosesAt: string | null;
+  windowSource: ChatWindowSource | null;
+  /** Instagram only: until when a person at the dashboard may still answer once
+   *  the window closed. `null` when Kacto CRM does not have Meta's Human Agent,
+   *  or the person never wrote. */
+  humanReplyUntil: string | null;
   /** To count the time left without trusting the clock of the browser. */
   serverTime: string;
 }

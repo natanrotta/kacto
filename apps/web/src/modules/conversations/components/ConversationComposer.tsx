@@ -23,9 +23,9 @@ export type { QuoteDraft } from "@/modules/conversations/hooks/useConversationCo
 
 /**
  * The bottom of a conversation. The composer stays mounted, so the draft and
- * its file outlive what blocks it for a while: an official number outside its
- * 24 h window offers only a model (a bar above the composer, announced), and
- * Instagram replies need an existing Direct conversation. A
+ * its file outlive what blocks it for a while: outside the reply window a bar above
+ * the composer says so (announced). An official number then offers a model;
+ * Instagram only waits for the person. A
  * comment or a mention is answered from its own message's menu, never here.
  * The clock schedules what is written for later ("Agendar mensagem"), and
  * what the chat already has scheduled is listed above the composer.
@@ -52,10 +52,10 @@ export function ConversationComposer(props: ConversationComposerProps) {
     ownFocusRequest,
     isOfficial,
     isInstagram,
-    isWindowOpen,
+    isWindowClosed,
+    canReopen,
     queues,
     isBlocked,
-    needsDirect,
     activeQuote,
     handleSubmit,
     dropQuote,
@@ -63,27 +63,32 @@ export function ConversationComposer(props: ConversationComposerProps) {
     handleTemplate,
   } = useConversationComposerController(props);
 
-  const canSchedule = useFeature("SCHEDULED_MESSAGES");
+  const hasSchedules = useFeature("SCHEDULED_MESSAGES");
   const notice = isBlocked ? (
     <Notice tone="warning">{t("composer.blocked")}</Notice>
   ) : queues ? (
     <Notice tone="info">{t("composer.queued")}</Notice>
   ) : null;
 
-  const isOfficialClosed = isOfficial && !isWindowOpen;
-  const bar = isOfficialClosed ? (
+  const isNever = messagingWindow.state === "never";
+  const closedText = canReopen
+    ? isNever
+      ? "closed.never"
+      : "closed.template"
+    : !isNever
+      ? "closed.instagram"
+      : chat.hasPostMessages
+        ? "closed.publicOnly"
+        : "closed.instagramNever";
+  const bar = isWindowClosed ? (
     <ClosedWindowBar
-      actionLabel={isBlocked ? undefined : t("closed.chooseTemplate")}
+      actionLabel={
+        canReopen && !isBlocked ? t("closed.chooseTemplate") : undefined
+      }
       onAction={() => setIsPickerOpen(true)}
     >
-      {t(
-        messagingWindow.state === "never" ? "closed.never" : "closed.template",
-      )}
+      {t(closedText)}
     </ClosedWindowBar>
-  ) : needsDirect ? (
-    <Notice tone="info">
-      {t(chat.hasPostMessages ? "closed.publicOnly" : "closed.instagramNever")}
-    </Notice>
   ) : null;
 
   const placeholder = t(
@@ -94,7 +99,10 @@ export function ConversationComposer(props: ConversationComposerProps) {
         : "composer.placeholder.default",
   );
 
-  const isComposerDisabled = isBlocked || isOfficialClosed || needsDirect;
+  const isComposerDisabled = isBlocked || isWindowClosed;
+  // Past the 24 h of the Direct only what a person sends now goes: what is
+  // scheduled leaves on its own, and Meta would refuse it.
+  const canSchedule = hasSchedules && messagingWindow.source !== "human";
   // Never fewer bytes than characters: the counter tells the rest.
   const maxLength = isInstagram ? INSTAGRAM_TEXT_MAX_BYTES : OFFICIAL_TEXT_MAX;
   // What was typed while the modal was open is not what was scheduled.
@@ -122,12 +130,12 @@ export function ConversationComposer(props: ConversationComposerProps) {
     >
       {!noteMode && notice}
       {!noteMode && bar}
-      {canSchedule && (
+      {hasSchedules && (
         <ScheduledMessagesStrip
           floating={props.floating}
           chatId={chat.id}
           maxLength={maxLength}
-          isDisabled={isComposerDisabled}
+          isDisabled={isComposerDisabled || !canSchedule}
         />
       )}
       <ChatComposer
@@ -152,7 +160,7 @@ export function ConversationComposer(props: ConversationComposerProps) {
         focusRequest={focusRequest + ownFocusRequest}
         onSubmit={noteMode ? saveNote : handleSubmit}
       />
-      {scheduleDraft !== null ? (
+      {scheduleDraft !== null && canSchedule ? (
         <ScheduleMessageModal
           isOpen
           onClose={() => setScheduleDraft(null)}

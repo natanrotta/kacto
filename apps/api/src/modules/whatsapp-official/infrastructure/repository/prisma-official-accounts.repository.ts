@@ -1,3 +1,4 @@
+import { retryDeadlock } from "@core/database/transaction";
 import { hasModules } from "@core/database/account-features";
 import { inject, injectable } from "tsyringe";
 import type { OfficialDeviceStatus } from "@kacto/shared-types";
@@ -35,6 +36,9 @@ const alreadyRegistered = (): ConflictError =>
     ErrorCodes.OFFICIAL_ALREADY_REGISTERED,
   );
 
+/** Every person of a WhatsApp account changes scope at once. */
+const RESCOPE_TIMEOUT_MS = 60_000;
+
 @injectable()
 export class PrismaOfficialAccountsRepository implements IOfficialAccountsRepository {
   constructor(
@@ -46,7 +50,7 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
     const { accountId, wabaId, phone } = data;
     const now = new Date();
     try {
-      return await prisma.$transaction(async (tx) => {
+      const registered = await prisma.$transaction(async (tx) => {
         // Two registrations of one WABA at once, or a registration and the
         // deletion of its last device, take turns.
         await this.lockWaba(tx, wabaId);
@@ -71,7 +75,6 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
           }));
         // After the row exists: its id is part of the seal.
         await this.saveToken(tx, account.id, data.token, data.tokenExpiresAt);
-
         const device = await tx.device.create({
           select: { id: true },
           data: {
@@ -94,8 +97,16 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
             health_checked_at: now,
           },
         });
-        return device.id;
+        return { deviceId: device.id, officialAccountId: account.id };
       });
+      if (data.businessId) {
+        // Not worth losing the device for: the health check asks again.
+        await this.setBusinessInternal(
+          registered.officialAccountId,
+          data.businessId,
+        ).catch(() => undefined);
+      }
+      return registered.deviceId;
     } catch (error) {
       if (error instanceof AppError) throw error;
       if (
@@ -381,6 +392,23 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
     }
   }
 
+  async setBusinessInternal(
+    officialAccountId: string,
+    businessId: string,
+  ): Promise<void> {
+    try {
+      await retryDeadlock(() =>
+        prisma.$transaction(
+          (tx) =>
+            tx.$executeRaw`SELECT set_official_business(${officialAccountId}, ${businessId})`,
+          { timeout: RESCOPE_TIMEOUT_MS },
+        ),
+      );
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async saveHealthInternal(
     deviceId: string,
     health: MetaHealth,
@@ -421,6 +449,7 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
       deviceId: row.device_id,
       officialAccountId: account.id,
       wabaId: account.waba_id,
+      businessId: account.business_id,
       phoneNumberId: row.phone_number_id,
       status: row.status,
       token: this.cipher.open(

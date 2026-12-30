@@ -176,7 +176,7 @@ export function createContactsTools(deps: {
       hints: READS,
       output: contactChatsPageOutput,
       description:
-        "All visible chats linked to a contact, newest activity first, empty chats last. Use jid for WhatsApp QR or id for official WhatsApp and Instagram, together with deviceId. Follow nextCursor until null.",
+        "All visible chats linked to a contact, newest activity first, empty chats last. Use id, together with deviceId. Follow nextCursor until null.",
       properties: contactPageFields,
       required: ["contactId"],
       args: contactPageArgs,

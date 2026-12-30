@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useMessagingWindow } from "./useMessagingWindow";
+import { useMessagingWindow, windowTimeLeft } from "./useMessagingWindow";
 
 const NOW = Date.parse("2026-01-01T12:00:00.000Z");
 const MINUTE = 60_000;
@@ -50,6 +50,21 @@ describe("useMessagingWindow", () => {
     expect(result.current.band).toBe("expiring");
     advance(2 * HOUR);
     expect(result.current).toMatchObject({ band: "closed", fraction: 0 });
+  });
+
+  it("counts the 7 days of an ad, in days", () => {
+    const DAY = 24 * 60 * MINUTE;
+    const { result } = renderHook(() =>
+      useMessagingWindow(at(3.5 * DAY), 0, "ad"),
+    );
+    expect(result.current).toMatchObject({
+      state: "open",
+      band: "open",
+      fraction: 0.5,
+      source: "ad",
+    });
+    expect(windowTimeLeft(result.current.minutesLeft)).toBe("3d 12h");
+    expect(windowTimeLeft(24 * 60 - 1)).toBe("23h 59m");
   });
 
   it("follows the clock of the server, not the one of the browser", () => {

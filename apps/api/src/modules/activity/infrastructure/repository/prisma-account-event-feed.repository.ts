@@ -5,6 +5,7 @@ import type {
   AccountEventType,
   WebhookAssigneeDTO,
 } from "@kacto/shared-types";
+import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { deleteInBatches } from "@core/database/delete-in-batches";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -14,6 +15,7 @@ import type {
   IAccountEventFeedRepository,
 } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
+import { webhookPerson } from "@modules/messaging/domain/value-object/chat-identity";
 import { contactPerson, oncePerStart } from "./account-event-conditions";
 
 interface FeedRow {
@@ -118,6 +120,43 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
     }
   }
 
+  /** Who each event's chat is with now: the ids a channel gives come late, and
+   *  a merge changes the contact. Only the events that say their channel: they
+   *  are the ones a reader without that channel never gets (`EventReader`). A
+   *  deleted contact is nobody. */
+  private async withPerson<Row extends AccountEventRecord>(
+    accountId: string,
+    records: Row[],
+  ): Promise<Row[]> {
+    const chatOf = ({ subject, payload }: AccountEventRecord) =>
+      typeof payload === "object" && payload !== null && "channel" in payload
+        ? subject.chatId
+        : null;
+    const ids = [...new Set(records.flatMap((row) => chatOf(row) ?? []))];
+    if (ids.length === 0) return records;
+    try {
+      const chats = await prisma.chat.findMany({
+        where: {
+          id: { in: ids },
+          account_id: accountId,
+          contact: { deleted_at: null },
+        },
+        select: { id: true, ...CHAT_PERSON },
+      });
+      const people = new Map(
+        chats.map((chat) => [chat.id, webhookPerson(personOf(chat))]),
+      );
+      return records.map((record) => {
+        const chatId = chatOf(record);
+        return chatId === null
+          ? record
+          : { ...record, person: people.get(chatId) ?? null };
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async list(
     accountId: string,
     {
@@ -150,7 +189,10 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
       limit,
     );
     // Only the numbered ones were asked for.
-    const numbered = records as (AccountEventRecord & { seq: number })[];
+    const numbered = (await this.withPerson(
+      accountId,
+      records,
+    )) as (AccountEventRecord & { seq: number })[];
     return after === undefined ? numbered.reverse() : numbered;
   }
 
@@ -165,7 +207,10 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
       Prisma.sql`e.seq`,
       ids.length,
     );
-    return records as (AccountEventRecord & { seq: number })[];
+    return (await this.withPerson(
+      accountId,
+      records,
+    )) as (AccountEventRecord & { seq: number })[];
   }
 
   async lastSeq(accountId: string): Promise<number> {
@@ -180,16 +225,17 @@ export class PrismaAccountEventFeedRepository implements IAccountEventFeedReposi
     }
   }
 
-  listUnnumbered(
+  async listUnnumbered(
     accountId: string,
     limit: number,
   ): Promise<AccountEventRecord[]> {
-    return this.read(
+    const records = await this.read(
       accountId,
       Prisma.sql`e.seq IS NULL`,
       Prisma.sql`e.ordinal`,
       limit,
     );
+    return this.withPerson(accountId, records);
   }
 
   async purgeMessages(before: Date): Promise<number> {

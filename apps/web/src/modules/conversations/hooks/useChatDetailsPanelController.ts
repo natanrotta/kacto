@@ -5,7 +5,11 @@ import { useNotify } from "@/shared/hooks/useNotify";
 import { formatFullPhone } from "@/shared/utils/phone/phone";
 
 import type { Device } from "@/modules/devices";
-import type { MessagingWindow } from "@/modules/conversations/hooks/useMessagingWindow";
+import {
+  windowEndDay,
+  windowTimeLeft,
+  type MessagingWindow,
+} from "@/modules/conversations/hooks/useMessagingWindow";
 
 import { waitingTime } from "@/modules/conversations/utils/waitingTime";
 import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
@@ -34,7 +38,7 @@ export function useChatDetailsPanelController({
   now,
   onDeleteChat,
 }: ChatDetailsPanelProps) {
-  const { t } = useTranslation("conversations");
+  const { t, i18n } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { showSuccess } = useNotify();
@@ -44,10 +48,13 @@ export function useChatDetailsPanelController({
   const windowValue = !messagingWindow
     ? t("details.notApplicable")
     : messagingWindow.state === "open"
-      ? t("details.windowLeft", {
-          hours: Math.floor(messagingWindow.minutesLeft / 60),
-          minutes: String(messagingWindow.minutesLeft % 60).padStart(2, "0"),
-        })
+      ? messagingWindow.source === "human"
+        ? t("window.caption.human", {
+            date: windowEndDay(messagingWindow.closesAt, i18n.language),
+          })
+        : t("details.windowLeft", {
+            time: windowTimeLeft(messagingWindow.minutesLeft),
+          })
       : t("window.closed");
 
   const facts = [

@@ -20,7 +20,8 @@ export interface IInstagramInboxRepository {
   // ── The chats ───────────────────────────────────────────────────────────
   /**
    * In one transaction: finds or creates the chat of the person and saves the
-   * message, once. A message of the person opens the 24 h window and raises
+   * message, once. A message of the person opens the reply window (24 h, or 7 days
+   * from an ad) and raises
    * `message.received`. An echo is ours: one that Kacto CRM sent is already here
    * (by the echo's id or, the first time, as the oldest send of the chat with
    * the same content that no echo claimed yet, which takes that id and is
@@ -43,12 +44,19 @@ export interface IInstagramInboxRepository {
   /** Stores a reaction of the person as a `reaction` row: the message shows
    *  the newest one, an unreact is a row without an emoji, and it raises
    *  `message.reaction` when what shows changed. It is not a message: it moves the
-   *  chat up, but neither its preview nor the 24 h window. `unknown` when the
+   *  chat up and opens the 24 h window (an unreact does not), but it is no
+   *  preview. `unknown` when the
    *  person has no chat yet. */
   saveReaction(
     target: InstagramTarget,
     reaction: { peer: string; mid: string; emoji: string; occurredAt: Date },
   ): Promise<InboxOutcome>;
+  /** The person came back by an `ig.me` link: the 24 h window opens again.
+   *  Nothing to do when they have no chat here. */
+  saveReferral(
+    target: InstagramTarget,
+    referral: { peer: string; occurredAt: Date },
+  ): Promise<void>;
   /**
    * The person saw (READ) or got (DELIVERY_ACK) our messages: each OUTBOUND
    * one of their chat sent up to `watermark`, or named in `mids` (and the ones

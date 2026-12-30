@@ -1,9 +1,11 @@
 import { memo } from "react";
 import { chakra } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type {
-  MessagingWindow,
-  WindowBand,
+import {
+  windowEndDay,
+  windowTimeLeft,
+  type MessagingWindow,
+  type WindowBand,
 } from "@/modules/conversations/hooks/useMessagingWindow";
 
 const TONES: Record<WindowBand, string> = {
@@ -25,39 +27,38 @@ const PING: Record<WindowBand, string | undefined> = {
 /** The shortest the bar's fill gets while open, so it never looks empty. */
 const MIN_FILL = 0.03;
 
-const timeLeft = (minutes: number): string =>
-  `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
-
 interface WindowIndicatorProps {
   window: MessagingWindow;
 }
 
 /**
- * The 24 h window in the header of a conversation (`.win`): a dot, what the
- * window is ("Janela de 24 h", "Janela termina em", "Janela fechada"), the
- * time left, and a bar of how much of the day is left. Green, violet under
+ * The reply window in the header of a conversation (`.win`): a dot, what the
+ * window is ("Janela de 24 h", "Janela do anúncio", "Janela termina em", "Janela fechada"), the
+ * time left, and a bar of how much of it is left. Green, violet under
  * 8 h, red under 2 h, gray once closed.
  */
 export const WindowIndicator = memo(function WindowIndicator({
   window: messagingWindow,
 }: WindowIndicatorProps) {
-  const { t } = useTranslation("conversations");
-  const { band, minutesLeft, fraction } = messagingWindow;
+  const { t, i18n } = useTranslation("conversations");
+  const { band, minutesLeft, fraction, source, closesAt } = messagingWindow;
   const isClosed = band === "closed";
   const tone = TONES[band];
+  const date = windowEndDay(closesAt, i18n.language);
   const caption = t(
     isClosed
       ? "window.closedCaption"
-      : band === "expiring"
+      : band === "expiring" && source !== "human"
         ? "window.endsIn"
-        : "window.caption",
+        : `window.caption.${source}`,
+    { date },
   );
 
   return (
     <chakra.span
       data-cy="window-indicator"
       data-band={band}
-      title={t("window.hint")}
+      title={t(`window.hint.${source}`, { date })}
       display="inline-flex"
       alignItems="center"
       gap="9px"
@@ -108,7 +109,7 @@ export const WindowIndicator = memo(function WindowIndicator({
             fontWeight="650"
             letterSpacing="-0.01em"
           >
-            {isClosed ? t("window.closed") : timeLeft(minutesLeft)}
+            {isClosed ? t("window.closed") : windowTimeLeft(minutesLeft)}
           </chakra.span>
         </chakra.span>
         <chakra.span
@@ -124,7 +125,9 @@ export const WindowIndicator = memo(function WindowIndicator({
             h="full"
             borderRadius="2px"
             bg="currentColor"
-            w="full" transformOrigin="left" transform={`scaleX(${isClosed?0:Math.max(MIN_FILL,fraction)})`}
+            w="full"
+            transformOrigin="left"
+            transform={`scaleX(${isClosed ? 0 : Math.max(MIN_FILL, fraction)})`}
             transition="transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)"
             _motionReduce={{ transition: "none" }}
           />

@@ -150,6 +150,7 @@
       "CHAT_NOT_FOUND": "Conversa não encontrada",
       "MEDIA_NOT_FOUND": "O arquivo expirou",
       "MEDIA_TOO_LARGE": "Arquivo grande demais",
+      "MARKETING_STOPPED": "Pessoa parou o marketing",
       "TEMPLATE_NOT_SENDABLE": "Modelo indisponível",
       "TEMPLATE_VARIABLES_INVALID": "Variáveis do modelo",
       "VALIDATION_ERROR": "Conteúdo inválido",

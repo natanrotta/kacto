@@ -86,6 +86,31 @@ describe("ContactsController", () => {
     expect(status).toHaveBeenCalledWith(200);
   });
 
+  it("identities → 200 with the channels the reader has", async () => {
+    const { req, res, json } = mockReqRes();
+    const data = { marketingStoppedAt: null, identities: [], merges: [] };
+    mockExecute.mockResolvedValue(data);
+    await controller.identities(req, res);
+    expect(mockExecute).toHaveBeenCalledWith({
+      accountId: "acc-1",
+      contactId: "c1",
+      channels: DEVICE_TYPES,
+    });
+    expect(json).toHaveBeenCalledWith({ ok: true, data });
+
+    req.auth.active = {
+      id: "acc-1",
+      name: "A",
+      role: "USER",
+      owner: false,
+      features: ["CONTACTS"],
+    };
+    await controller.identities(req, res);
+    expect(mockExecute).toHaveBeenLastCalledWith(
+      expect.objectContaining({ channels: [] }),
+    );
+  });
+
   it("history → 200 with the lines of the modules the reader has", async () => {
     const { req, res, status, json } = mockReqRes({
       query: { kind: "deal", limit: 20 },

@@ -61,6 +61,12 @@ contactRoutes.get(
   asyncHandler(controller.history.bind(controller)),
 );
 
+contactRoutes.get(
+  "/:id/identities",
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(controller.identities.bind(controller)),
+);
+
 contactRoutes.patch(
   "/:id",
   validateRequest({ params: UuidParamSchema, body: UpdateContactDTOSchema }),

@@ -470,6 +470,18 @@ describe("readWebhook", () => {
       });
     });
 
+    it("does not take a parent BSUID for the person's id", () => {
+      const parent = {
+        ...text,
+        from_parent_user_id: "BR.ENT.9",
+        parent_user_id: "BR.ENT.9",
+      };
+      expect(readOne(parent).from.bsuid).toBe(BSUID);
+      expect(readOne({ ...parent, from_user_id: undefined }).from.bsuid).toBe(
+        readOne({ ...text, from_user_id: undefined }).from.bsuid,
+      );
+    });
+
     it("a person with only a phone", () => {
       const { from } = readOne({ ...text, from_user_id: undefined }, [
         { wa_id: PHONE, profile: { name: "Ana" } },
@@ -592,6 +604,26 @@ describe("readWebhook", () => {
       ]);
     });
 
+    it("without the old id, the old number says who changed", () => {
+      const system = { type: "user_changed_number", wa_id: "5511977776666" };
+      const change = (extra: object) =>
+        readMessages([
+          received({ type: "system", system: { ...system, ...extra } }),
+        ]);
+      const told = (bsuid: string | null) => [
+        {
+          kind: "identity",
+          phoneNumberId: "200",
+          change: {
+            previousPhone: PHONE,
+            current: { bsuid, phone: "5511977776666" },
+          },
+        },
+      ];
+      expect(change({})).toEqual(told(null));
+      expect(change({ user_id: "BR.new" })).toEqual(told("BR.new"));
+    });
+
     it("a change without the new id cannot be read", () => {
       const system = { wa_id: PHONE, previous_user_id: BSUID };
       expect(readMessages([received({ type: "system", system })])).toEqual([
@@ -631,6 +663,7 @@ describe("readWebhook", () => {
             to: { bsuid: BSUID, phone: PHONE, name: null, username: null },
             error: null,
             pricing: null,
+            freeEntryUntil: null,
           },
         },
       ]);
@@ -655,13 +688,35 @@ describe("readWebhook", () => {
         {
           update: {
             reference: "message-1",
-            pricing: { category: "utility", type: "regular" },
+            pricing: { category: "utility", type: "regular", model: "PMP" },
           },
         },
         {
-          update: { reference: null, pricing: { category: null, type: null } },
+          update: {
+            reference: null,
+            pricing: { category: null, type: null, model: null },
+          },
         },
       ]);
+    });
+
+    it("knows until when a chat from an ad is free, and never fails for it", () => {
+      const free = (type: string, conversation: unknown) =>
+        status({ status: "sent", pricing: { type }, conversation });
+      const until = { id: "c", expiration_timestamp: String(AT) };
+      expect(
+        readStatuses([
+          free("free_entry_point", until),
+          free("regular", until),
+          free("free_entry_point", { expiration_timestamp: "soon" }),
+          free("free_entry_point", undefined),
+        ]),
+      ).toMatchObject(
+        [new Date(AT * 1000), null, null, null].map((freeEntryUntil) => ({
+          kind: "status",
+          update: { freeEntryUntil },
+        })),
+      );
     });
 
     it("says why it failed", () => {
@@ -910,6 +965,60 @@ describe("readWebhook", () => {
         "invalid",
         "status",
       ]);
+    });
+  });
+
+  describe("marketing preferences", () => {
+    const read = (...user_preferences: object[]) =>
+      readWebhook({
+        object: "whatsapp_business_account",
+        entry: [
+          {
+            id: "100",
+            changes: [
+              {
+                field: "user_preferences",
+                value: {
+                  metadata: { phone_number_id: "200" },
+                  contacts: [{ wa_id: PHONE, user_id: BSUID }],
+                  user_preferences,
+                },
+              },
+            ],
+          },
+        ],
+      });
+    const preference = (overrides: object = {}) => ({
+      wa_id: PHONE,
+      user_id: BSUID,
+      category: "marketing_messages",
+      value: "stop",
+      timestamp: AT,
+      ...overrides,
+    });
+
+    it("reads who stopped and who took them back", () => {
+      expect(read(preference(), preference({ value: "resume" }))).toMatchObject(
+        [true, false].map((stopped) => ({
+          kind: "preference",
+          phoneNumberId: "200",
+          preference: {
+            from: { bsuid: BSUID, phone: PHONE },
+            stopped,
+            changedAt: new Date(AT * 1000),
+          },
+        })),
+      );
+    });
+
+    it("skips what it does not know, and reports what it cannot read", () => {
+      expect(
+        read(
+          preference({ category: "calls" }),
+          preference({ value: "pause" }),
+          preference({ timestamp: null }),
+        ),
+      ).toEqual([{ kind: "invalid", field: "user_preferences" }]);
     });
   });
 });

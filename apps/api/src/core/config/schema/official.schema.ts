@@ -12,6 +12,9 @@ const KEY = /^[A-Za-z0-9+/]{43}=$/;
 export const officialSchema = z.object({
   WHATSAPP_OFFICIAL_ENABLED: envFlag(),
   INSTAGRAM_ENABLED: envFlag(),
+  // Meta's Human Agent tag: a person answers in the Direct for 7 days, not 24 h.
+  // Only once App Review granted the feature: without it Meta refuses the send.
+  INSTAGRAM_HUMAN_AGENT_ENABLED: envFlag(),
   META_APP_ID: optionalEnv(z.string().regex(/^\d+$/)),
   META_APP_SECRET: optionalEnv(z.string().min(16)),
   // The configurations of "Facebook Login for Business" behind the buttons that

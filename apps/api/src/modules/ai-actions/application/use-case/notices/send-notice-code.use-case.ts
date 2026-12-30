@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import { randomInt, randomUUID } from "node:crypto";
 import { inject, injectable } from "tsyringe";
 import {
@@ -83,7 +84,7 @@ export class SendNoticeCodeUseCase {
       this.channel.languageOf(accountId),
     ]);
     if (!notifier?.isConnected) throw notifierNotConnected();
-    if (input.phone === notifier.identifier) throw phoneIsNotifier();
+    if (isSamePhone(input.phone, notifier.identifier)) throw phoneIsNotifier();
     const current = stored ?? NoticeSettings.empty(accountId);
     if (current.nextCodeAt(now)) {
       throw new TooManyRequestsError(
@@ -106,7 +107,7 @@ export class SendNoticeCodeUseCase {
       expiresAt,
     });
     // WhatsApp may address the number in another form than the one typed.
-    if (sent.phone === notifier.identifier) throw phoneIsNotifier();
+    if (isSamePhone(sent.phone, notifier.identifier)) throw phoneIsNotifier();
     const saved = await this.settings.startVerification(accountId, {
       pendingPhone: sent.phone,
       codeHash: noticeCodeHash(this.cipher, accountId, sent.phone, code),

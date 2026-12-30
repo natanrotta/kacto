@@ -157,6 +157,7 @@
     "GET /api/contacts/:id",
     "GET /api/contacts/:id/custom-fields",
     "GET /api/contacts/:id/history",
+    "GET /api/contacts/:id/identities",
     "GET /api/contacts/imports",
     "GET /api/contacts/imports/:id",
     "GET /api/contacts/imports/active",

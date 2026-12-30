@@ -25,6 +25,7 @@ describe("Chat", () => {
       lastInboundAt: null,
       unreadCount: 0,
       windowClosesAt: null,
+      windowSource: null,
     });
   });
 

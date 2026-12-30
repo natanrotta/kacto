@@ -62,6 +62,10 @@ const errorSchema = z.object({
   }),
 });
 
+const ownerSchema = z.object({
+  owner_business_info: z.object({ id }).nullish(),
+});
+
 const tokenSchema = z.object({
   data: z.object({
     is_valid: z.boolean().default(false),
@@ -267,6 +271,17 @@ export class GraphMetaCloudApi implements IMetaCloudApi {
       method: "DELETE",
       path: `${wabaId}/subscribed_apps`,
     });
+  }
+
+  async getOwnerBusiness(
+    token: string,
+    wabaId: string,
+  ): Promise<string | null> {
+    const { owner_business_info: owner } = await this.call(ownerSchema, token, {
+      path: wabaId,
+      query: { fields: "owner_business_info" },
+    });
+    return owner?.id ?? null;
   }
 
   async getHealth(token: string, phoneNumberId: string): Promise<MetaHealth> {

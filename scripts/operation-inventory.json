@@ -64,6 +64,7 @@
     "contacts DELETE /api/tags/:id",
     "contacts GET /api/contacts/:id",
     "contacts GET /api/contacts/:id/history",
+    "contacts GET /api/contacts/:id/identities",
     "contacts GET /api/contacts/imports",
     "contacts GET /api/contacts/imports/:id",
     "contacts GET /api/contacts/imports/active",

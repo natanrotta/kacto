@@ -146,12 +146,14 @@ export interface IInstagramGraphApi {
   subscribe(access: InstagramAccess, fields: string[]): Promise<void>;
   unsubscribe(access: InstagramAccess): Promise<void>;
 
-  /** `to` is the person's id. Returns Meta's id of the message. */
+  /** `to` is the person's id. `byHuman`: outside the 24 h window, what a person
+   *  wrote (Meta's Human Agent). Returns Meta's id of the message. */
   send(
     access: InstagramAccess,
     to: string,
     message: InstagramSendable,
     replyToMid: string | null,
+    byHuman?: boolean,
   ): Promise<string>;
   /** Reacts with ❤ to a message (`mid`) of the chat with `to`, or takes the
    *  reaction back. Meta returns no id for it. */

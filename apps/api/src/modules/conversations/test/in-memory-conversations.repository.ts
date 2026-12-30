@@ -1,3 +1,5 @@
+import { userPhoneOf } from "@modules/messaging/domain/value-object/wa-jid";
+import { isSamePhone } from "@shared/util/phone-forms";
 import type { AssigneeWindow } from "@shared/util/assignee-page";
 import type { DeviceType, UserAvatarRef } from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
@@ -194,13 +196,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
   async findChat(
     accountId: string,
     deviceId: string,
-    jid: string,
+    key: string,
   ): Promise<Chat | null> {
-    return this.chat(
+    const found = this.chat(
       (chat) =>
         chat.accountId === accountId &&
         chat.deviceId === deviceId &&
-        chat.jid === jid,
+        (chat.jid === key || chat.id === key),
+    );
+    const phone = userPhoneOf(key);
+    return (
+      found ?? (phone ? this.findChatByPhone(accountId, deviceId, phone) : null)
     );
   }
 
@@ -209,7 +215,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     deviceId: string,
     id: string,
   ): Promise<Chat | null> {
-    return (await this.findChatsById(accountId, deviceId, [id]))[0] ?? null;
+    return this.findChat(accountId, deviceId, id);
   }
 
   async findChatsById(
@@ -235,7 +241,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     const matches = (chat: ChatRow) =>
       chat.accountId === accountId &&
       chat.deviceId === deviceId &&
-      chat.phone === phone &&
+      isSamePhone(chat.phone, phone) &&
       !chat.isGroup;
     // Like Prisma: the row where the person wrote comes first.
     return (
@@ -373,7 +379,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
               ? !!chat.waitingSince
               : !!chat.answeredAt && !chat.waitingSince)) &&
           (!window ||
-            (chat.type === "WHATSAPP_OFFICIAL" &&
+            (chat.type !== "WHATSAPP" &&
               (window === "open") ===
                 (!!chat.windowClosesAt && chat.windowClosesAt > now))) &&
           isWith(chat.assignee ?? null, assignee) &&

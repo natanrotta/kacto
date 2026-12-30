@@ -117,7 +117,7 @@ describe("useMessageReactions", () => {
     await waitFor(() => expect(result.current.chosenOf("m1")).toBeUndefined());
     expect(notify.showError).toHaveBeenCalledWith(
       null,
-      expect.stringContaining("24"),
+      expect.stringContaining("janela de resposta"),
     );
   });
 

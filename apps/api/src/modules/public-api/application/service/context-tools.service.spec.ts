@@ -1,3 +1,4 @@
+import { mockAppConfig } from "@test/mocks";
 import { CONTEXT_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { ListAiActionsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { agentHandoff } from "@modules/ai-actions/test/actions-harness";
@@ -91,7 +92,7 @@ describe("context_get", () => {
       .set(DI_TOKENS.ConversationsRepository, world.conversations)
       .set(
         ListMessagesUseCase,
-        new ListMessagesUseCase(devices, world.conversations),
+        new ListMessagesUseCase(devices, world.conversations, mockAppConfig()),
       )
       .set(
         GetContactHistoryUseCase,

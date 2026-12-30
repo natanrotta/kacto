@@ -57,7 +57,7 @@
     "reply": "Última mensagem",
     "waiting": "A responder",
     "sent": "Enviei por último",
-    "window": "Janela do WhatsApp oficial",
+    "window": "Janela de resposta",
     "inside": "Dentro da janela",
     "outside": "Fora da janela",
     "ownerType": {
@@ -172,11 +172,19 @@
   },
   "channelOf": "{{channel}} · {{device}}",
   "window": {
-    "caption": "Janela de 24 h",
+    "caption": {
+      "standard": "Janela de 24 h",
+      "ad": "Janela do anúncio",
+      "human": "Resposta humana até {{date}}"
+    },
     "endsIn": "Janela termina em",
     "closedCaption": "Janela fechada",
     "closed": "Fechada",
-    "hint": "Janela de 24 h para responder com texto livre"
+    "hint": {
+      "standard": "Janela de 24 h para responder com texto livre",
+      "ad": "Quem chega por um anúncio pode ser respondido por 7 dias",
+      "human": "As 24 h passaram. Até {{date}} só uma pessoa da equipe pode responder, não um agente"
+    }
   },
   "timeline": {
     "loadingOlder": "Carregando mensagens anteriores",
@@ -192,7 +200,7 @@
     "rateLimited": "muitos envios agora. Tente de novo em instantes",
     "windowClosed": {
       "template": "a janela de 24 h fechou. Escolha um modelo para retomar",
-      "direct": "o Instagram recusou a resposta. Aguarde uma nova mensagem no Direct"
+      "direct": "a janela de resposta fechou. Ela abre de novo quando a pessoa escrever no Direct"
     },
     "discard": "Descartar"
   },
@@ -253,6 +261,7 @@
     "template": "A janela de 24 h fechou. Envie um modelo para retomar.",
     "never": "Esta pessoa ainda não escreveu para este número. Envie um modelo para começar.",
     "chooseTemplate": "Escolher modelo",
+    "instagram": "A janela de resposta fechou. Ela abre de novo quando a pessoa escrever ou reagir no Direct.",
     "instagramNever": "Esta pessoa ainda não escreveu no Direct. A conversa passa a aceitar mensagens quando ela escrever.",
     "publicOnly": "Esta conversa só tem comentários e menções. Responda pelo menu de cada um; quando a pessoa escrever no Direct, a conversa passa a aceitar mensagens."
   },
@@ -261,8 +270,8 @@
     "channel": "Canal",
     "channelGroup": "{{channel}} · grupo",
     "device": "Dispositivo",
-    "window": "Janela de 24 h",
-    "windowLeft": "{{hours}}h {{minutes}}m restantes",
+    "window": "Janela de resposta",
+    "windowLeft": "{{time}} restantes",
     "notApplicable": "Não se aplica",
     "waiting": "Aguardando",
     "waitingFor": "Há {{time}}",
@@ -295,7 +304,7 @@
       "recipientNotKnown": "Só dá para agir nas conversas de quem já escreveu para este dispositivo.",
       "notDeletable": "Só dá para apagar para todos uma mensagem sua das últimas 60 horas.",
       "notReactable": "Esta mensagem não aceita reação.",
-      "windowClosed": "A janela de 24 h fechou.",
+      "windowClosed": "A janela de resposta fechou.",
       "notSupported": "Este canal não faz isso.",
       "notFound": "A mensagem não existe mais.",
       "notResendable": "Esta mensagem não pode ser enviada de novo.",

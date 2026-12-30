@@ -17,7 +17,10 @@ import {
   type SendFailure,
   sendNow,
 } from "@modules/conversations/application/service/send-now";
-import { hasWindow } from "@modules/conversations/domain/value-object/service-window";
+import {
+  hasWindow,
+  humanReplyEnd,
+} from "@modules/conversations/domain/value-object/service-window";
 import type { SendInstagramMessageDTO } from "@modules/instagram/application/dto/instagram.dto";
 import { InstagramApiService } from "@modules/instagram/application/service/instagram-api.service";
 import type {
@@ -56,7 +59,8 @@ export interface SendInstagramMessageInput extends SendInstagramMessageDTO {
   deviceId: string;
   idempotencyKey: string;
   source: MessageSource;
-  manualReply?: boolean;
+  /** A person wrote it at the dashboard, now. */
+  manualReply?: boolean | undefined;
   /** Who sends it from the dashboard. */
   userId?: string | undefined;
   /** The agent that sends it; stored with the message. */
@@ -76,23 +80,6 @@ export interface SendInstagramMessageInput extends SendInstagramMessageDTO {
   mediaFile?: SentFile | undefined;
 }
 
-// The inbox delegates acceptance of a manual reply to Instagram. Keep the
-// local time check on automated sends, API tokens and scheduled messages.
-function mayReply(
-  input: SendInstagramMessageInput | ResendInstagramMessageInput,
-  chat: Chat,
-  now: Date,
-) {
-  return (
-    hasWindow(chat.windowClosesAt, now) ||
-    (input.manualReply === true &&
-      input.source === "dashboard" &&
-      !!input.userId &&
-      !input.sentByAgentId &&
-      chat.hasWritten)
-  );
-}
-
 type RequestMessage = SendInstagramMessageDTO["message"];
 type Reaction = Extract<RequestMessage, { type: "reaction" }>;
 type Message = Exclude<RequestMessage, Reaction>;
@@ -107,7 +94,8 @@ export interface ResendInstagramMessageInput {
   messageId: string;
   idempotencyKey: string;
   source: MessageSource;
-  manualReply?: boolean;
+  /** A person asked for it at the dashboard, now. */
+  manualReply?: boolean | undefined;
   userId?: string | undefined;
   /** The agent that sends it; stored with the message. */
   sentByAgentId?: string | undefined;
@@ -191,29 +179,27 @@ export class SendInstagramMessageUseCase {
     await this.assertUnchanged(input, chat);
 
     const now = new Date();
-    if (!mayReply(input, chat, now)) {
-      throw new ConflictError(
-        "The 24-hour window is closed",
-        undefined,
-        ErrorCodes.WINDOW_CLOSED,
-      );
-    }
+    const byHuman = this.assertWindow(input, chat, message.type, now);
     const content =
       message.type === "reaction"
         ? await this.toReaction(input, message, chat)
         : await this.toContent(input, message, chat);
-    return this.deliver(credentials, {
-      ...content,
-      accountId,
-      deviceId,
-      chatId: chat.id,
-      idempotencyKey,
-      requestHash,
-      source: input.source,
-      sentByUserId: input.userId ?? null,
-      sentByAgentId: input.sentByAgentId ?? null,
-      now,
-    });
+    return this.deliver(
+      credentials,
+      {
+        ...content,
+        accountId,
+        deviceId,
+        chatId: chat.id,
+        idempotencyKey,
+        requestHash,
+        source: input.source,
+        sentByUserId: input.userId ?? null,
+        sentByAgentId: input.sentByAgentId ?? null,
+        now,
+      },
+      byHuman,
+    );
   }
 
   /**
@@ -257,7 +243,7 @@ export class SendInstagramMessageUseCase {
       );
     }
     if (previous) return toResponse(replaySend(previous, requestHash));
-    const { id: _id, chatId, status, ...sent } = original;
+    const { id: _id, chatId, status, isAutomated, ...sent } = original;
     const { outgoing } = sent;
     if (status !== "FAILED" || outgoing === null) {
       throw new ConflictError(
@@ -275,32 +261,75 @@ export class SendInstagramMessageUseCase {
       );
     }
     const now = new Date();
-    if (!mayReply(input, chat, now)) {
-      throw new ConflictError(
-        "The 24-hour window is closed",
-        undefined,
-        ErrorCodes.WINDOW_CLOSED,
-      );
-    }
-    return this.deliver(credentials, {
-      ...sent,
-      outgoing,
-      accountId,
-      deviceId,
-      chatId,
-      idempotencyKey,
-      requestHash,
-      source: input.source,
-      sentByUserId: input.userId ?? null,
-      sentByAgentId: input.sentByAgentId ?? null,
+    const byHuman = this.assertWindow(
+      // What an agent wrote is not a person's answer, whoever sends it again.
+      isAutomated ? { ...input, manualReply: false } : input,
+      chat,
+      sent.contentType,
       now,
-    });
+    );
+    return this.deliver(
+      credentials,
+      {
+        ...sent,
+        outgoing,
+        accountId,
+        deviceId,
+        chatId,
+        idempotencyKey,
+        requestHash,
+        source: input.source,
+        sentByUserId: input.userId ?? null,
+        sentByAgentId: input.sentByAgentId ?? null,
+        now,
+      },
+      byHuman,
+    );
+  }
+
+  /**
+   * Refuses outside the reply window. With Meta's Human Agent, a person at the
+   * dashboard still answers for 7 days: never an agent, the API or anything
+   * scheduled, which would cost the app the feature. Not a reaction: Meta tags
+   * only messages. Returns whether the send has to say so.
+   */
+  private assertWindow(
+    {
+      source,
+      manualReply,
+      userId,
+      sentByAgentId,
+    }: Pick<
+      SendInstagramMessageInput,
+      "source" | "manualReply" | "userId" | "sentByAgentId"
+    >,
+    chat: Chat,
+    type: string,
+    now: Date,
+  ): boolean {
+    if (hasWindow(chat.windowClosesAt, now)) return false;
+    const isPerson =
+      source === "dashboard" && manualReply && userId && !sentByAgentId;
+    if (
+      this.instagram.hasHumanAgent &&
+      isPerson &&
+      type !== "reaction" &&
+      hasWindow(humanReplyEnd(chat.windowOpenedAt), now)
+    ) {
+      return true;
+    }
+    throw new ConflictError(
+      "The reply window is closed",
+      undefined,
+      ErrorCodes.WINDOW_CLOSED,
+    );
   }
 
   /** Saves it, asks Meta, and saves what Meta said. */
   private async deliver(
     credentials: InstagramCredentials,
     data: BeginInstagramSend,
+    byHuman: boolean,
   ): Promise<SendInstagramMessageResponseDTO> {
     const { message, isNew, to } = await this.sends.begin(data);
     if (!isNew) return toResponse(replaySend(message, data.requestHash));
@@ -314,7 +343,7 @@ export class SendInstagramMessageUseCase {
         if (to === null) throw new NoRecipientError();
         const content = readyOf(data.outgoing);
         return this.instagram.call(credentials, (access) =>
-          this.send(access, to, content),
+          this.send(access, to, content, byHuman),
         );
       },
       complete: (mid) => this.sends.complete(send, mid),
@@ -330,12 +359,19 @@ export class SendInstagramMessageUseCase {
     access: InstagramAccess,
     to: string,
     content: Ready,
+    byHuman: boolean,
   ): Promise<string | null> {
     if (content.kind === "reaction") {
       await this.graph.react(access, to, content.mid, content.react);
       return null;
     }
-    return this.graph.send(access, to, content.message, content.replyToMid);
+    return this.graph.send(
+      access,
+      to,
+      content.message,
+      content.replyToMid,
+      byHuman,
+    );
   }
 
   private async toContent(

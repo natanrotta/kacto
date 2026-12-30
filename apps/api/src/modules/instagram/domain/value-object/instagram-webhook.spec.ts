@@ -574,6 +574,93 @@ describe("readInstagramWebhook", () => {
     ]);
   });
 
+  it("tells a message from an ad from one that came by a link or a product", () => {
+    const from = (referral: unknown) =>
+      readInstagramWebhook(
+        entry({
+          messaging: [
+            {
+              sender: { id: PERSON },
+              recipient: { id: ACCOUNT },
+              timestamp: 1796168963123,
+              message: { mid: "m1", text: "oi", referral },
+            },
+          ],
+        }),
+      );
+    expect(from({ source: "ADS", type: "OPEN_THREAD", ad_id: "1" })).toEqual([
+      expect.objectContaining({
+        message: expect.objectContaining({
+          isFromAd: true,
+          parts: [
+            expect.objectContaining({
+              content: { text: "oi", instagram: { context: "ad" } },
+            }),
+          ],
+        }),
+      }),
+    ]);
+    for (const other of [
+      { source: "SHORTLINK", ref: "promo" },
+      { product: { id: "1" } },
+      "something new",
+    ]) {
+      expect(from(other)).toEqual([
+        expect.objectContaining({
+          message: expect.objectContaining({
+            isFromAd: false,
+            parts: [expect.objectContaining({ content: { text: "oi" } })],
+          }),
+        }),
+      ]);
+    }
+  });
+
+  it("a button tapped by who came from an ad is from the ad too", () => {
+    const tap = (referral?: unknown) =>
+      readInstagramWebhook(
+        entry({
+          messaging: [
+            {
+              sender: { id: PERSON },
+              recipient: { id: ACCOUNT },
+              timestamp: 1796168963123,
+              postback: { mid: "m1", title: "Preço", referral },
+            },
+          ],
+        }),
+      );
+    const fromAd = (isFromAd: boolean) => [
+      expect.objectContaining({
+        message: expect.objectContaining({ isFromAd }),
+      }),
+    ];
+    expect(tap({ source: "ADS" })).toEqual(fromAd(true));
+    expect(tap()).toEqual(fromAd(false));
+  });
+
+  it("reads the person coming back by an ig.me link, in both formats", () => {
+    const visit = {
+      sender: { id: PERSON },
+      recipient: { id: ACCOUNT },
+      timestamp: 1796168963123,
+      referral: { ref: "promo", source: "SHORTLINK", type: "OPEN_THREAD" },
+    };
+    const items = readInstagramWebhook(
+      entry({
+        messaging: [visit],
+        changes: [{ field: "messaging_referral", value: visit }],
+      }),
+    );
+    const read = {
+      kind: "referral",
+      accountId: ACCOUNT,
+      peer: PERSON,
+      occurredAt: new Date(1796168963123),
+    };
+    expect(items).toEqual([read, read]);
+  });
+
   it("reads the person's seen and delivered receipts, in both formats", () => {
     const seen = {
       sender: { id: PERSON },

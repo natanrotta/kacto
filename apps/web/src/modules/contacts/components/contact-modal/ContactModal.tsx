@@ -3,6 +3,7 @@ import { Box, Button, chakra, Icon, Stack } from "@chakra-ui/react";
 import { ContactDealsTab } from "@/modules/contacts/components/ContactDealsTab";
 import { ContactEmailsTab } from "@/modules/contacts/components/ContactEmailsTab";
 import { ContactHistoryTab } from "@/modules/contacts/components/ContactHistoryTab";
+import { ContactIdentitiesTab } from "@/modules/contacts/components/ContactIdentitiesTab";
 import { ContactFormFields } from "@/modules/contacts/components/contact-form/ContactFormFields";
 
 import { NewRecordFields, RecordFieldsPanel } from "@/modules/custom-fields";
@@ -20,7 +21,7 @@ const FORM_ID = "contact-form";
 /**
  * A contact, new or saved: name, e-mail, phone with its country, tags and
  * custom fields. It needs an e-mail or a phone. A saved one also says where it came from and
- * when, its deals in every origin, the e-mails it was sent and what happened to it (a tab each), and
+ * when, its deals in every origin, the e-mails it was sent and what happened to it and by which ids the channels recognize it (a tab each), and
  * can be deleted.
  * A refusal of the API is said beside its field.
  */
@@ -127,6 +128,7 @@ export function ContactModal(props: ContactModalProps) {
                 ? [{ value: "emails" as const, label: t("form.tabs.emails") }]
                 : []),
               { value: "history", label: t("form.tabs.history") },
+              { value: "identities", label: t("form.tabs.identities") },
               ...extraTabs.map(({ value, label }) => ({ value, label })),
             ]}
             value={tab}
@@ -154,6 +156,9 @@ export function ContactModal(props: ContactModalProps) {
               ) : null}
               {tab === "history" ? (
                 <ContactHistoryTab contactId={contact.id} />
+              ) : null}
+              {tab === "identities" ? (
+                <ContactIdentitiesTab contactId={contact.id} />
               ) : null}
               {extraTabs.map((extra) =>
                 tab === extra.value ? (

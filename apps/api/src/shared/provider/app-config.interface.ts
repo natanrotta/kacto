@@ -39,6 +39,8 @@ export interface AppConfig {
   META_INSTAGRAM_SIGNUP_CONFIG_ID?: string | undefined;
   META_GRAPH_API_VERSION: string;
   INSTAGRAM_ENABLED: boolean;
+  /** A person may answer in the Direct for 7 days (Meta's Human Agent). */
+  INSTAGRAM_HUMAN_AGENT_ENABLED: boolean;
   /** Where Meta reaches this API. */
   API_PUBLIC_URL: string;
 

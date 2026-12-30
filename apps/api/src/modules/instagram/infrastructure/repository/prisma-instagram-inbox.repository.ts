@@ -38,12 +38,11 @@ import {
   adoptUsernameChat,
   lockChat,
   lockPersonChat,
+  openWindow,
   resolvePersonChat,
 } from "./instagram-chat.transaction";
 
 type Tx = Prisma.TransactionClient;
-
-const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** The rows of one message of Meta's: `mid`, and `mid#1`… for its other files. */
 const rowsOf = (mid: string) => Prisma.sql`
@@ -160,12 +159,15 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         const chatId = await lockPersonChat(tx, deviceId, reaction.peer);
         // No chat yet, or one deleted while the lock waited: dropped then.
         if (!chatId) return (await isDropped()) ? "done" : "unknown";
-        // As before it stopped being a message: the chat moves up, but the
-        // window stays as it is, and it is no preview.
+        // As before it stopped being a message: the chat moves up, and it is
+        // no preview.
         await tx.$executeRaw`
           UPDATE chat SET
             last_message_at = GREATEST(last_message_at, ${reaction.occurredAt}::timestamp)
           WHERE id = ${chatId}`;
+        // Meta counts a reaction as the person's action; taking it back is not.
+        if (reaction.emoji !== "")
+          await openWindow(tx, chatId, "STANDARD", reaction.occurredAt);
         const person = await findChatPerson(tx, chatId);
         // A reaction to a message of several files is to its first one, `mid`.
         await saveMessageReaction(tx, {
@@ -190,6 +192,25 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         logRefusedDrop(deviceId, reaction.mid);
         return "done";
       }
+      throw mapPrismaError(error);
+    }
+  }
+
+  async saveReferral(
+    { accountId, deviceId }: InstagramTarget,
+    { peer, occurredAt }: { peer: string; occurredAt: Date },
+  ): Promise<void> {
+    try {
+      await inTransaction(async (tx) => {
+        if (!(await lockInboundChannel(tx, deviceId, "INSTAGRAM"))) return;
+        const chatId = await lockPersonChat(tx, deviceId, peer);
+        if (!chatId) return;
+        // No message tells the open dashboard about it.
+        if (await openWindow(tx, chatId, "STANDARD", occurredAt))
+          await tx.$executeRaw`
+            SELECT live_event(${accountId}, 'chat.updated', ${deviceId}, ${chatId}, NULL)`;
+      });
+    } catch (error) {
       throw mapPrismaError(error);
     }
   }
@@ -377,15 +398,19 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   ): Promise<InboxOutcome> {
     const saved = await this.insertParts(tx, target, chatId, message, null);
     if (saved.length === 0) return "done"; // Meta sent it again
-    // Meta's time, so a late delivery never gives more than 24 h. GREATEST
-    // ignores the nulls, and makes the order of the messages irrelevant.
-    const closesAt = new Date(message.occurredAt.getTime() + WINDOW_MS);
+    // GREATEST ignores the nulls, and makes the order of the messages
+    // irrelevant.
     await tx.$executeRaw`
       UPDATE chat SET
         last_message_at = GREATEST(last_message_at, ${message.occurredAt}::timestamp),
-        last_inbound_at = GREATEST(last_inbound_at, ${message.occurredAt}::timestamp),
-        close_window_at = GREATEST(close_window_at, ${closesAt}::timestamp)
+        last_inbound_at = GREATEST(last_inbound_at, ${message.occurredAt}::timestamp)
       WHERE id = ${chatId}`;
+    await openWindow(
+      tx,
+      chatId,
+      message.isFromAd ? "AD" : "STANDARD",
+      message.occurredAt,
+    );
     for (const part of saved) {
       await appendDeviceEvent(tx, target.deviceId, "message.received", {
         messageId: part.id,

@@ -412,6 +412,25 @@ describe("SendOfficialMessageUseCase", () => {
       expect(meta.send).toHaveBeenCalledOnce();
     });
 
+    it("refuses a marketing template to who asked to stop since", async () => {
+      const { resend, addChat, outbox, templates, meta } = setup();
+      addChat(inHours(2));
+      outbox.findSent.mockResolvedValue(
+        failed({ contentType: "template", templateId: "t-1" }),
+      );
+      templates.find.mockResolvedValue(makeTemplate({ category: "MARKETING" }));
+      outbox.hasStoppedMarketing.mockResolvedValue(true);
+      await expect(resend()).rejects.toMatchObject({
+        statusCode: 409,
+        code: ErrorCodes.MARKETING_STOPPED,
+      });
+      // The template is gone: it may have been one.
+      templates.find.mockResolvedValue(null);
+      await expect(resend()).rejects.toMatchObject({ statusCode: 409 });
+      expect(outbox.begin).not.toHaveBeenCalled();
+      expect(meta.send).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["is not of this device", null],
       ["did not fail", failed({ status: "SERVER_ACK" })],
@@ -1086,6 +1105,31 @@ describe("SendOfficialMessageUseCase", () => {
         },
         content: { text: "Oi Ana", template: { name: "order_update" } },
       });
+    });
+
+    it("of marketing does not go to who asked to stop", async () => {
+      const { execute, addChat, templates, outbox } = setup();
+      addChat(null);
+      templates.find.mockResolvedValue(makeTemplate({ category: "MARKETING" }));
+      outbox.hasStoppedMarketing.mockResolvedValue(true);
+      const refused = {
+        statusCode: 409,
+        code: ErrorCodes.MARKETING_STOPPED,
+      };
+      await expect(
+        execute({ to: { chatId: "chat-1" }, message }),
+      ).rejects.toMatchObject(refused);
+      expect(outbox.hasStoppedMarketing).toHaveBeenCalledWith(
+        "account-1",
+        "device-1",
+        { chatId: "chat-1" },
+      );
+      expect(outbox.begin).not.toHaveBeenCalled();
+
+      // Any other category is not marketing.
+      templates.find.mockResolvedValue(makeTemplate({ category: "UTILITY" }));
+      await execute({ to: { chatId: "chat-1" }, message });
+      expect(outbox.begin).toHaveBeenCalledOnce();
     });
 
     it.each([

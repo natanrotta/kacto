@@ -76,7 +76,6 @@ export function ChatConversation(props: ChatConversationProps) {
     today,
     setIsAtBottom,
     messagingWindow,
-    hasDirect,
     shownWindow,
     interactions,
     replyAsk,
@@ -374,7 +373,6 @@ export function ChatConversation(props: ChatConversationProps) {
         chat={chat}
         device={device}
         messagingWindow={messagingWindow}
-        hasDirect={hasDirect}
         quote={quote}
         onQuoteClear={clearQuote}
         focusRequest={focusRequest}

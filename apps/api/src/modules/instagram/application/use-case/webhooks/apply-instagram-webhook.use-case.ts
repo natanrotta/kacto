@@ -207,6 +207,9 @@ export class ApplyInstagramWebhookUseCase {
         return this.inbox.saveEdit(target, item);
       case "reaction":
         return this.inbox.saveReaction(target, item);
+      case "referral":
+        await this.inbox.saveReferral(target, item);
+        return "done";
       case "comment":
         return this.saveComment(target, item);
       case "mention":

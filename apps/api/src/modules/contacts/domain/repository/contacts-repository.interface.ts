@@ -3,6 +3,7 @@ import type {
   AvatarRef,
   DeviceType,
   ContactEmailFilter,
+  ContactIdentitiesDTO,
   ContactSource,
   TagMatch,
 } from "@kacto/shared-types";
@@ -111,6 +112,14 @@ export interface IContactsRepository {
     channels: DeviceType[],
   ): Promise<{ contactId: string; chatId: string; key: string }[]>;
   findById(accountId: string, id: string): Promise<Contact | null>;
+  /** By which ids those channels recognize a live contact, and what joined it,
+   *  at any depth; the newest first, `limit` of each at most. */
+  findIdentities(
+    accountId: string,
+    id: string,
+    channels: readonly DeviceType[],
+    limit: number,
+  ): Promise<ContactIdentitiesDTO>;
   /** The live contact an import line is about: the one with the e-mail, else
    *  the one with the phone. A deleted one is nobody's: the line creates a new
    *  contact, which takes the phone. */

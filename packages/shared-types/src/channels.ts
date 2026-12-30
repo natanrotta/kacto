@@ -182,6 +182,9 @@ export interface ChannelCapabilities {
   /** Hours after the person's last message during which anything but a
    *  template can be sent. `null`: no window. */
   serviceWindowHours: number | null;
+  /** What may still be sent once that window closes: Meta's `template`, or
+   *  `nothing` until the person does something. `null`: no window. */
+  outsideWindow: "template" | "nothing" | null;
   /** Sends Meta's approved templates. */
   templates: boolean;
   /** Has group chats. */
@@ -215,6 +218,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: true,
     markRead: true,
     serviceWindowHours: null,
+    outsideWindow: null,
     templates: false,
     groups: true,
     comments: false,
@@ -244,6 +248,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: false,
     markRead: true,
     serviceWindowHours: 24,
+    outsideWindow: "template",
     templates: true,
     groups: false,
     comments: false,
@@ -273,6 +278,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: false,
     markRead: true,
     serviceWindowHours: 24,
+    outsideWindow: "nothing",
     templates: false,
     groups: false,
     comments: true,

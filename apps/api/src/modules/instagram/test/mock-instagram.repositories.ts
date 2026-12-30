@@ -58,6 +58,9 @@ export const mockInstagramInboxRepository = () => ({
   saveReaction: vi
     .fn<IInstagramInboxRepository["saveReaction"]>()
     .mockResolvedValue("done"),
+  saveReferral: vi
+    .fn<IInstagramInboxRepository["saveReferral"]>()
+    .mockResolvedValue(undefined),
   saveReceipt: vi
     .fn<IInstagramInboxRepository["saveReceipt"]>()
     .mockResolvedValue("done"),

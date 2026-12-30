@@ -2,8 +2,11 @@ import type {
   AssigneeDTO,
   UserAvatarRef,
   ChatDTO,
+  ChatWindowSource,
   DeviceType,
+  WebhookPersonDTO,
 } from "@kacto/shared-types";
+import { webhookPerson } from "@modules/messaging/domain/value-object/chat-identity";
 
 /** Who answers a chat: the account's user (with its illustration) or an
  *  agent. An agent that was deleted keeps its name and colour here. */
@@ -35,7 +38,10 @@ export interface ChatProps {
   name: string | null;
   /** Instagram only. */
   username: string | null;
-  /** Instagram only: who the person is for this account. Never on the wire. */
+  /** Who the person is for the channel (`ChatPerson`). Only the `person` of a
+   *  webhook event takes them out of Kacto CRM. */
+  lid?: string | null;
+  bsuid?: string | null;
   igsid?: string | null;
   isGroup: boolean;
   lastMessageAt: Date | null;
@@ -43,6 +49,10 @@ export interface ChatProps {
   unreadCount: number;
   /** null in an unofficial one, and when the person never wrote. */
   windowClosesAt: Date | null;
+  /** Instagram only: why that window is open. */
+  windowSource?: ChatWindowSource | null;
+  /** Instagram only: the last thing the person did that opens a window. */
+  windowOpenedAt?: Date | null;
   /** Absent or null: with nobody. */
   assignee?: ChatAssignee | null;
 }
@@ -79,6 +89,18 @@ export class Chat {
     return this.props.igsid ?? null;
   }
 
+  /** Who it is with, in a webhook event; null in a group. */
+  get person(): WebhookPersonDTO {
+    return webhookPerson({
+      contactId: this.props.isGroup ? null : this.contactId,
+      phone: this.phone,
+      username: this.props.username,
+      lid: this.props.lid ?? null,
+      bsuid: this.props.bsuid ?? null,
+      igsid: this.igsid,
+    });
+  }
+
   /** The other side has already written, so a message to it is an answer and
    *  not a first contact. */
   get hasWritten(): boolean {
@@ -87,6 +109,14 @@ export class Chat {
 
   get windowClosesAt(): Date | null {
     return this.props.windowClosesAt;
+  }
+
+  get windowOpenedAt(): Date | null {
+    return this.props.windowOpenedAt ?? null;
+  }
+
+  get windowSource(): ChatWindowSource | null {
+    return this.props.windowSource ?? null;
   }
 
   get lastMessageAt(): Date | null {
@@ -111,6 +141,7 @@ export class Chat {
       lastInboundAt: this.props.lastInboundAt?.toISOString() ?? null,
       unreadCount: this.props.unreadCount,
       windowClosesAt: this.windowClosesAt?.toISOString() ?? null,
+      windowSource: this.windowSource,
     };
   }
 }

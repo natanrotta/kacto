@@ -251,6 +251,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
     to: string,
     message: InstagramSendable,
     replyToMid: string | null,
+    byHuman = false,
   ): Promise<string> {
     const sent = await this.call(sentSchema, access.token, {
       method: "POST",
@@ -259,6 +260,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
         recipient: { id: to },
         message: toMetaMessage(message),
         ...(replyToMid === null ? {} : { reply_to: { mid: replyToMid } }),
+        ...(byHuman && { messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" }),
       },
     });
     return sent.message_id;

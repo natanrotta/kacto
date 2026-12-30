@@ -127,7 +127,8 @@
       "emails": "E-mails",
       "fields": "Custom fields",
       "fieldsMissing": "some required fields are blank",
-      "history": "History"
+      "history": "History",
+      "identities": "Identifiers"
     }
   },
   "source": {
@@ -437,5 +438,34 @@
       "retry": "Try again"
     }
   },
-  "historyEmpty": "What happens to this contact and its deals shows up here."
+  "historyEmpty": "What happens to this contact and its deals shows up here.",
+  "identities": {
+    "marketingStopped": "At the person's request, no marketing messages on the official WhatsApp since {{date}}.",
+    "description": "This is how each channel recognizes this person. These details come with the messages and cannot be edited.",
+    "types": {
+      "phone": "Phone",
+      "lid": "The person's code on WhatsApp (LID)",
+      "bsuid": "The person's code on the official API (BSUID)",
+      "igsid": "The person's code on Instagram (IGSID)",
+      "instagram_username": "Instagram username",
+      "whatsapp_username": "WhatsApp username"
+    },
+    "since": "since {{date}}",
+    "merges": {
+      "title": "Merged contacts",
+      "merge": "Another contact of the same person was merged on {{date}}",
+      "handover": "The person wrote again on {{date}}, after their contact had been deleted",
+      "chats_one": "{{count}} conversation",
+      "chats_other": "{{count}} conversations"
+    },
+    "empty": {
+      "title": "No identifiers yet",
+      "description": "When this person talks to you on a channel, their details on it show up here."
+    },
+    "error": {
+      "title": "Could not load the identifiers",
+      "description": "Try again in a moment.",
+      "retry": "Try again"
+    }
+  }
 }

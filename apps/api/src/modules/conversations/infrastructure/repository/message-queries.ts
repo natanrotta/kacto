@@ -51,6 +51,8 @@ export function toMessage(
     chatJid: row.chat.jid,
     waMessageId: row.wa_message_id,
     senderName: row.sender_name,
+    senderJid: row.member_jid,
+    senderPhone: row.member_phone,
     fromMe: row.type !== "INBOUND",
     // The CHECK of the table refuses the one that is missing here.
     status: row.status as MessageStatus | null,

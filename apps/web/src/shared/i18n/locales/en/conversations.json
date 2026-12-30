@@ -57,7 +57,7 @@
     "reply": "Last message",
     "waiting": "Needs reply",
     "sent": "I sent last",
-    "window": "Official WhatsApp window",
+    "window": "Reply window",
     "inside": "Inside window",
     "outside": "Outside window",
     "ownerType": {
@@ -172,11 +172,19 @@
   },
   "channelOf": "{{channel}} · {{device}}",
   "window": {
-    "caption": "24 h window",
+    "caption": {
+      "standard": "24 h window",
+      "ad": "Ad window",
+      "human": "Human reply until {{date}}"
+    },
     "endsIn": "Window ends in",
     "closedCaption": "Window closed",
     "closed": "Closed",
-    "hint": "24 h window to answer with free text"
+    "hint": {
+      "standard": "24 h window to answer with free text",
+      "ad": "Someone who came from an ad can be answered for 7 days",
+      "human": "The 24 h are over. Only a person of the team can answer until {{date}}, not an agent"
+    }
   },
   "timeline": {
     "loadingOlder": "Loading earlier messages",
@@ -192,7 +200,7 @@
     "rateLimited": "too many sends right now. Try again in a moment",
     "windowClosed": {
       "template": "the 24-hour window closed. Choose a template to resume",
-      "direct": "Instagram declined the reply. Wait for a new direct message"
+      "direct": "the reply window closed. It opens again when the person writes in Direct"
     },
     "discard": "Discard"
   },
@@ -253,6 +261,7 @@
     "template": "The 24 h window has closed. Send a template to pick up again.",
     "never": "This person has not written to this number yet. Send a template to start.",
     "chooseTemplate": "Choose template",
+    "instagram": "The reply window has closed. It opens again when the person writes or reacts in Direct.",
     "instagramNever": "This person has not written in the Direct yet. The conversation takes messages once they write.",
     "publicOnly": "This conversation only has comments and mentions. Reply from each one's menu; once the person writes in the Direct, the conversation takes messages."
   },
@@ -261,8 +270,8 @@
     "channel": "Channel",
     "channelGroup": "{{channel}} · group",
     "device": "Device",
-    "window": "24 h window",
-    "windowLeft": "{{hours}}h {{minutes}}m left",
+    "window": "Reply window",
+    "windowLeft": "{{time}} left",
     "notApplicable": "Does not apply",
     "waiting": "Waiting",
     "waitingFor": "For {{time}}",
@@ -295,7 +304,7 @@
       "recipientNotKnown": "You can only act on chats of people who already wrote to this device.",
       "notDeletable": "Only a message of yours from the last 60 hours can be deleted for everyone.",
       "notReactable": "This message takes no reaction.",
-      "windowClosed": "The 24-hour window has closed.",
+      "windowClosed": "The reply window has closed.",
       "notSupported": "This channel cannot do that.",
       "notFound": "The message no longer exists.",
       "notResendable": "This message cannot be sent again.",

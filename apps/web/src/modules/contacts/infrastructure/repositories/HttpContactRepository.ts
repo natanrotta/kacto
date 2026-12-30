@@ -9,6 +9,7 @@ import type {
   Contact,
   ContactHistory,
   ContactHistoryKind,
+  ContactIdentities,
   ContactListQuery,
   ContactPage,
   CreateContactInput,
@@ -54,6 +55,13 @@ export class HttpContactRepository implements ContactRepository {
       params: kind ? { kind } : undefined,
       signal,
     });
+  }
+
+  getIdentities(id: string, signal?: AbortSignal): Promise<ContactIdentities> {
+    return httpClient.get<never, ContactIdentities>(
+      `/contacts/${id}/identities`,
+      { signal },
+    );
   }
 
   create(input: CreateContactInput): Promise<Contact> {

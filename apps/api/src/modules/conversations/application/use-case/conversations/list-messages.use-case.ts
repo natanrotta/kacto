@@ -9,6 +9,8 @@ import type {
   MessagePosition,
   MessageAudience,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
+import { humanReplyEnd } from "@modules/conversations/domain/value-object/service-window";
+import type { AppConfig } from "@shared/provider/app-config.interface";
 import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { BadRequestError, NotFoundError } from "@shared/error";
@@ -31,6 +33,7 @@ export class ListMessagesUseCase {
     private readonly devicesRepository: IDevicesRepository,
     @inject(DI_TOKENS.ConversationsRepository)
     private readonly conversations: IConversationsRepository,
+    @inject(DI_TOKENS.AppConfig) private readonly config: AppConfig,
   ) {}
 
   async execute(
@@ -134,6 +137,13 @@ export class ListMessagesUseCase {
       nextBefore,
       nextAfter,
       windowClosesAt: chat.windowClosesAt?.toISOString() ?? null,
+      windowSource: chat.windowSource,
+      humanReplyUntil:
+        device.type === "INSTAGRAM" &&
+        audience !== "external" &&
+        this.config.INSTAGRAM_HUMAN_AGENT_ENABLED
+          ? (humanReplyEnd(chat.windowOpenedAt)?.toISOString() ?? null)
+          : null,
       serverTime: new Date().toISOString(),
     };
   }

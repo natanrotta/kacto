@@ -57,6 +57,8 @@ const page = (
   nextBefore: null,
   nextAfter: null,
   windowClosesAt,
+  windowSource: null,
+  humanReplyUntil: null,
   serverTime: new Date().toISOString(),
 });
 
@@ -452,32 +454,60 @@ describe("ChatConversation", () => {
       );
     const inWindow = () => new Date(Date.now() + 12 * 3600_000).toISOString();
 
-    it.each([-1, 1])(
-      "omits the window in Direct before and after the old cutoff (%s)",
-      async (direction) => {
-        conversations.listMessages.mockResolvedValue(
-          page(
+    it.each([
+      ["standard", 12, "Janela de 24 h", true],
+      ["ad", 72, "Janela do anúncio", true],
+      ["standard", -1, "Janela fechada", false],
+    ] as const)(
+      "shows the window of the Direct (%s, %s h left), and only writes inside it",
+      async (windowSource, hours, caption, isOpen) => {
+        conversations.listMessages.mockResolvedValue({
+          ...page(
             [makeMessage({ content: { text: "No Direct" } })],
-            new Date(Date.now() + direction * 3600000).toISOString(),
+            new Date(Date.now() + hours * 3600_000).toISOString(),
           ),
-        );
+          windowSource,
+        });
         renderInstagram();
         await screen.findByText("No Direct");
-        expect(
-          screen.queryByTitle("Janela de 24 h para responder com texto livre"),
-        ).toBeNull();
-        expect(
-          screen.getByPlaceholderText("Enviar mensagem no Direct"),
-        ).toBeEnabled();
+        const field = screen.getByPlaceholderText("Enviar mensagem no Direct");
+        if (isOpen) expect(field).toBeEnabled();
+        else expect(field).toBeDisabled();
+        expect(screen.getByText(caption)).toBeInTheDocument();
         await userEvent.click(
           screen.getByRole("button", { name: "Ver contato e conversa" }),
         );
         const details = await screen.findByRole("complementary", {
           name: "Contato do chat",
         });
-        expect(within(details).queryByText("Janela de 24 h")).toBeNull();
+        expect(
+          within(details).getByText("Abrir dispositivo"),
+        ).toBeInTheDocument();
       },
     );
+
+    it("lets a person answer for some days once the 24 h are over", async () => {
+      const until = new Date(Date.now() + 72 * 3600_000);
+      conversations.listMessages.mockResolvedValue({
+        ...page(
+          [makeMessage({ content: { text: "No Direct" } })],
+          new Date(Date.now() - 3600_000).toISOString(),
+        ),
+        windowSource: "standard",
+        humanReplyUntil: until.toISOString(),
+      });
+      renderInstagram();
+      await screen.findByText("No Direct");
+      expect(
+        screen.getByPlaceholderText("Enviar mensagem no Direct"),
+      ).toBeEnabled();
+      const [month, day] = [until.getMonth() + 1, until.getDate()].map((part) =>
+        String(part).padStart(2, "0"),
+      );
+      expect(
+        screen.getByText(`Resposta humana até ${day}/${month}`),
+      ).toBeInTheDocument();
+    });
 
     it("says who answered whom above the bubble", async () => {
       conversations.listMessages.mockResolvedValue(

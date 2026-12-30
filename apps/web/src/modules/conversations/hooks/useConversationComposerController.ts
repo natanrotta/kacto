@@ -1,6 +1,7 @@
 import { useChatNoteMutation } from "../application/mutations/useChatNoteMutation";
 import { useCallback, useState, type KeyboardEvent } from "react";
 
+import { CHANNEL_CAPABILITIES } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 import type { Device } from "@/modules/devices";
@@ -33,7 +34,6 @@ export interface ConversationComposerProps {
   chat: Chat;
   device: Device;
   messagingWindow: MessagingWindow;
-  hasDirect?: boolean;
   /** The message the next send quotes. */
   quote?: QuoteDraft | null;
   /** Drops the quote: cancelled, or sent. Must be stable. */
@@ -53,7 +53,6 @@ export function useConversationComposerController({
   chat,
   device,
   messagingWindow,
-  hasDirect = chat.lastInboundAt !== null || chat.windowClosesAt !== null,
   quote = null,
   onQuoteClear = noop,
   focusRequest = 0,
@@ -94,12 +93,13 @@ export function useConversationComposerController({
 
   const isOfficial = device.type === "WHATSAPP_OFFICIAL";
   const isInstagram = device.type === "INSTAGRAM";
-  const isWindowOpen = messagingWindow.state === "open";
+  const { outsideWindow } = CHANNEL_CAPABILITIES[device.type];
+  const isWindowClosed =
+    outsideWindow !== null && messagingWindow.state !== "open";
   const writeState = writeStateOf(device);
   const queues = writeState === "queued";
   const isBlocked = writeState === "blocked";
 
-  const needsDirect = isInstagram && !hasDirect;
   const activeQuote = quote;
 
   const handleSubmit = async (content: ComposerContent): Promise<boolean> => {
@@ -187,10 +187,10 @@ export function useConversationComposerController({
     ownFocusRequest,
     isOfficial,
     isInstagram,
-    isWindowOpen,
+    isWindowClosed,
+    canReopen: outsideWindow === "template",
     queues,
     isBlocked,
-    needsDirect,
     activeQuote,
     handleSubmit,
     dropQuote,

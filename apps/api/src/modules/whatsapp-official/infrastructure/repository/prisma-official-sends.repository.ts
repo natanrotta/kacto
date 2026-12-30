@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -56,6 +57,27 @@ const SENT = {
 
 @injectable()
 export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
+  async hasStoppedMarketing(
+    accountId: string,
+    deviceId: string,
+    to: BeginOfficialSend["to"],
+  ): Promise<boolean> {
+    const chatId = "chatId" in to ? to.chatId : null;
+    const phone = "phone" in to ? to.phone.replace(/\D/g, "") : null;
+    try {
+      const [row] = await prisma.$queryRaw<{ stopped: boolean }[]>`
+        SELECT marketing_stopped_at(d.account_id, device_identity_scope(d.id),
+          (SELECT contact_id FROM chat
+           WHERE id = ${chatId} AND device_id = d.id),
+          ${phone}) IS NOT NULL AS stopped
+        FROM device d
+        WHERE d.id = ${deviceId} AND d.account_id = ${accountId}`;
+      return row?.stopped ?? false;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async findById(
     accountId: string,
     id: string,
@@ -234,12 +256,14 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
             select: { chat_id: true },
           });
           const known = message && (await findChatPerson(tx, message.chat_id));
-          // Meta may know the phone under another form than the one typed. With
-          // a BSUID, the chat already knows who it belongs to.
+          // Meta may know the phone under another form than the one typed, which
+          // is the one to write to. With a BSUID, the chat already knows who it
+          // belongs to: only that form is news.
           if (
             message &&
             known &&
-            known.bsuid === null &&
+            (known.bsuid === null ||
+              isSamePhone(identity.phone, known.phone)) &&
             (identity.bsuid !== null || identity.phone !== known.phone)
           ) {
             await resolveChat(tx, { accountId, deviceId }, identity, {

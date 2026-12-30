@@ -25,12 +25,16 @@ const OPEN: MessagingWindow = {
   band: "open",
   minutesLeft: 600,
   fraction: 0.4,
+  source: "standard",
+  closesAt: null,
 };
 const CLOSED: MessagingWindow = {
   state: "closed",
   band: "closed",
   minutesLeft: 0,
   fraction: 0,
+  source: "standard",
+  closesAt: null,
 };
 
 type Props = Parameters<typeof ConversationComposer>[0];
@@ -54,6 +58,14 @@ const field = () => screen.getByRole("textbox", { name: "Mensagem" });
 beforeEach(() => {
   vi.resetAllMocks();
   repositories.scheduledMessages.list.mockResolvedValue([]);
+});
+
+it("writes but does not schedule once only a person may answer", () => {
+  renderComposer({ messagingWindow: { ...OPEN, source: "human" } });
+  expect(field()).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Agendar mensagem" }),
+  ).not.toBeInTheDocument();
 });
 
 describe("ConversationComposer", () => {
@@ -313,8 +325,8 @@ describe("ConversationComposer", () => {
     expect(repositories.instagram.reply).not.toHaveBeenCalled();
   });
 
-  it("keeps manual replies available in an older Direct conversation", async () => {
-    const { onSend } = renderComposer({
+  it("takes nothing in a Direct whose window closed, and offers no model", () => {
+    renderComposer({
       chat: makeChat({
         type: "INSTAGRAM",
         lastInboundAt: "2026-01-01T12:00:00Z",
@@ -322,11 +334,13 @@ describe("ConversationComposer", () => {
       device: makeInstagramDevice(),
       messagingWindow: CLOSED,
     });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Ela abre de novo quando a pessoa escrever ou reagir no Direct",
+    );
     expect(
-      screen.queryByText(/A janela de 24 h fechou/),
+      screen.queryByRole("button", { name: "Escolher modelo" }),
     ).not.toBeInTheDocument();
-    await userEvent.type(field(), "Oi{Enter}");
-    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(field()).toBeDisabled();
   });
 
   it("closes an Instagram chat that only has comments and mentions", () => {
