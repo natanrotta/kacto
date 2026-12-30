@@ -114,6 +114,9 @@ describe.skipIf(noTestDatabase)("durable CRM operations", () => {
       failed: 0,
     });
     const events = await told();
+    expect(
+      await prisma.$queryRaw`SELECT expected FROM crm_batch_receipt WHERE account_id=${accountId} AND batch_id=${op.id}`,
+    ).toEqual([{ expected: 2 }]);
     expect(events).toHaveLength(2);
     expect(events.map((e) => e.contact_id).sort()).toEqual(
       [id, second.id].sort(),

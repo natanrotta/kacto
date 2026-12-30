@@ -1,3 +1,5 @@
+import { channelsFor } from "@kacto/shared-types";
+import { DealTimelineUseCase } from "../../application/use-case/deals/deal-timeline.use-case";
 import { bulkKey } from "@shared/util/bulk";
 import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
@@ -70,6 +72,20 @@ export class DealsController {
     return cursorResponse(req, res, data, "deals");
   }
 
+  async timeline(req: Request, res: Response) {
+    const { id, chatId } = req.params as { id: string; chatId: string };
+    const data = await container
+      .resolve(DealTimelineUseCase)
+      .execute({
+        dealId: id,
+        chatId,
+        userId: req.auth.userId,
+        accountId: req.auth.accountId,
+        channels: channelsFor(req.auth.active?.features ?? []),
+        ...(req.method === "PUT" && { linked: req.body.linked }),
+      });
+    return res.status(200).json({ ok: true, data });
+  }
   async create(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container.resolve(CreateDealUseCase).execute({

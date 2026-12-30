@@ -1,3 +1,4 @@
+import { projectHistory } from "@modules/conversations/infrastructure/job/chat-history.job";
 import { stagePositions } from "@modules/pipeline/test/stage-positions";
 import {
   SYSTEM_ORIGIN,
@@ -89,6 +90,63 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     expect(await pipelines.findById(accountId, pipelineId)).toBeNull();
   });
 
+  it("projects a single private deal event only in its explicitly linked conversation", async () => {
+    const deal = await newDeal(base);
+    const create = async (name: string) => {
+      const device = await prisma.device.create({
+        data: { account_id: accountId, name, signing_secret: "local" },
+      });
+      return prisma.chat.create({
+        data: {
+          device_id: device.id,
+          account_id: accountId,
+          contact_id: deal.contactId,
+          jid: "123@s.whatsapp.net",
+        },
+      });
+    };
+    const one = await create("A"),
+      two = await create("B");
+    const key = {
+      accountId,
+      userId: "u",
+      dealId: deal.id,
+      chatId: one.id,
+      channels: ["WHATSAPP"],
+      linked: true,
+    };
+    const change = (status: "OPEN" | "WON") =>
+      deals.changeStatus(
+        accountId,
+        deal.id,
+        { status, lostReason: null },
+        new Date(),
+      );
+    await change("WON");
+    const history = () =>
+      prisma.message.findMany({
+        where: { account_id: accountId, content_type: "deal_event" },
+      });
+    await projectHistory();
+    expect(await history()).toHaveLength(0);
+    expect(await deals.timeline({ ...key, channels: [] })).toBeNull();
+    expect(
+      await deals.timeline({ ...key, accountId: otherAccountId }),
+    ).toBeNull();
+    expect(await deals.timeline(key)).toBe(true);
+    await expect(deals.timeline({ ...key, chatId: two.id })).rejects.toThrow();
+    await change("OPEN");
+    expect(await history()).toHaveLength(0);
+    await projectHistory();
+    await projectHistory();
+    expect(await history()).toMatchObject([
+      { chat_id: one.id, type: "INTERNAL" },
+    ]);
+    expect(await deals.timeline({ ...key, linked: false })).toBe(false);
+    await change("WON");
+    await projectHistory();
+    expect(await history()).toHaveLength(1);
+  });
   it("creates, reorders and renames in one save, Concluído always last", async () => {
     const first = (await stages.save(
       accountId,

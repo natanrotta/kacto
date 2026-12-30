@@ -26,7 +26,7 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
       const rows = await prisma.$queryRaw<{ account_id: string }[]>`
         SELECT account_id FROM account_event WHERE seq IS NULL AND account_id > ${after ?? ""}
         UNION
-        SELECT account_id FROM account_event_batch WHERE account_id > ${after ?? ""} AND due_at <= ${new Date()}
+        SELECT account_id FROM account_event_batch WHERE account_id > ${after ?? ""} AND due_at <= ${new Date()} AND crm_batch_ready(account_id,batch_id)
         ORDER BY account_id LIMIT ${limit}`;
       return rows.map((row) => row.account_id);
     } catch (error) {
@@ -49,7 +49,7 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
        UNION ALL
        (SELECT b.batch_id,b.from_seq,b.last_seq,b.due_at FROM account_event_batch b
         WHERE b.account_id=${accountId} AND NOT(b.batch_id=ANY(${joining}::text[]))
-        AND NOT EXISTS(SELECT FROM account_event e WHERE e.account_id=b.account_id AND e.batch_id=b.batch_id AND e.seq IS NULL)
+        AND crm_batch_ready(b.account_id,b.batch_id)
         ORDER BY b.due_at,b.batch_id LIMIT 11)`;
       return rows.map((row) => ({
         batchId: row.batch_id,
@@ -254,11 +254,19 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
             subjectId: subject.id,
           })),
         );
+        const sealed = open.length
+          ? new Set(
+              (
+                await tx.$queryRaw<{ batch_id: string }[]>`
+        SELECT batch_id FROM crm_batch_receipt WHERE account_id=${accountId} AND batch_id=ANY(${open.map((b) => b.batchId)}::text[])`
+              ).map((b) => b.batch_id),
+            )
+          : new Set<string>();
         for (const batch of open) {
           const data = {
             from_seq: batch.fromSeq,
             last_seq: batch.lastSeq,
-            due_at: batch.dueAt,
+            due_at: sealed.has(batch.batchId) ? new Date(0) : batch.dueAt,
           };
           const key = { account_id: accountId, batch_id: batch.batchId };
           await tx.account_event_batch.upsert({
@@ -274,7 +282,7 @@ export class PrismaAccountEventRelayRepository implements IAccountEventRelayRepo
             AND e.seq BETWEEN b.from_seq AND b.last_seq`;
           const removed = await tx.$executeRaw`DELETE FROM account_event_batch b
             WHERE b.account_id=${accountId} AND b.batch_id=ANY(${closed}::text[])
-            AND NOT EXISTS(SELECT FROM account_event e WHERE e.account_id=b.account_id AND e.batch_id=b.batch_id AND e.seq IS NULL)`;
+            AND crm_batch_ready(b.account_id,b.batch_id)`;
           if (removed !== closed.length)
             throw new ConflictError("Batch changed before closure");
         }

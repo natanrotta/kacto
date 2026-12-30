@@ -73,6 +73,10 @@
     "confirm": "Eliminar grupo",
     "done": "Grupo eliminado"
   },
+  "timeline": {
+    "link": "Mostrar cambios del negocio en esta conversación",
+    "description": "El equipo verá los próximos cambios de etapa y estado. El contacto no recibirá mensajes."
+  },
   "deleteOrigin": {
     "title": "¿Eliminar el origen {{name}}?",
     "description": "Negocios en este origen, {{open}} abiertos y {{closed}} cerrados. Se conservarán los contactos.",

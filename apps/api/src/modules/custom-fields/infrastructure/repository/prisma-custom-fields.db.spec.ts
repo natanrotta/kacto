@@ -739,6 +739,8 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
           data: { deleted_at: null },
         });
         await prisma.$executeRaw`UPDATE custom_field_template SET deleted_at=date_trunc('milliseconds',timezone('utc',now()))-interval '30 days' WHERE id=${template.id}`;
+        expect(await turn()).toEqual({ erased: 0, isPending: false });
+        await prisma.$executeRaw`INSERT INTO crm_purge_pilot(account_id) VALUES (${accountId})`;
         expect(await templates.erasuresInternal()).toContainEqual(deleted);
         // Four of the six answers and the three links; then the last two.
         expect(await turn()).toEqual({ erased: 7, isPending: true });
@@ -763,6 +765,7 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       const record = await newRecord(kind);
       await records.link(record, template.id, SYSTEM_ORIGIN);
       await prisma.$executeRaw`UPDATE custom_field_template SET deleted_at=timezone('utc',now())-interval '31 days' WHERE id=${template.id}`;
+      await prisma.$executeRaw`INSERT INTO crm_purge_pilot(account_id) VALUES (${accountId})`;
       const turn = () => templates.erasureTurn(accountId, template.id, 9);
       await prisma.$transaction(async (tx) => {
         await customFieldTables(tx, record).setLink(template.id, {

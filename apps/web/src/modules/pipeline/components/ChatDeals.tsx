@@ -11,6 +11,7 @@ import type { Contact, TagWithCount } from "@/modules/contacts";
 
 export function ChatDeals(props: {
   contact: Contact;
+  chatId?: string;
   tags: TagWithCount[];
   areTagsLoaded: boolean;
   now: number;

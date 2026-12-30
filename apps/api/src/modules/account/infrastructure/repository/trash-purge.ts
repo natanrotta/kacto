@@ -79,9 +79,39 @@ type Row = { id: string; account_id: string; generation: string };
 async function release(tx: Tx, entity: Entity, row: Row) {
   const { account_id, id } = row;
   const { reference } = inventory[entity];
+  if (entity === "contact") {
+    // Remove exactly one leaf at a time, never a live survivor or an
+    // independently retained dependent. The remaining chain is the cursor.
+    const [leaf] = await tx.$queryRaw<{ id: string }[]>`
+      WITH RECURSIVE family(id) AS (
+       SELECT id FROM contact WHERE account_id=${account_id} AND merged_into_id=${id}
+       UNION SELECT c.id FROM contact c JOIN family f ON c.merged_into_id=f.id WHERE c.account_id=${account_id}
+      ) SELECT c.id FROM contact c JOIN family f ON f.id=c.id
+      WHERE c.account_id=${account_id} AND c.deleted_at IS NOT NULL
+      AND NOT EXISTS(SELECT FROM contact child WHERE child.account_id=c.account_id AND child.merged_into_id=c.id)
+      ORDER BY c.id LIMIT 1 FOR UPDATE OF c`;
+    if (leaf) {
+      for (const events of [sql`account_event`, sql`crm_event`]) {
+        if (
+          (await tx.$executeRaw(
+            sql`DELETE FROM ${events} WHERE ctid IN (SELECT ctid FROM ${events} WHERE account_id=${account_id} AND contact_id=${leaf.id} LIMIT ${page})`,
+          )) === page
+        )
+          return false;
+      }
+      await tx.$executeRaw`DELETE FROM contact_merge WHERE account_id=${account_id} AND from_contact_id=${leaf.id}`;
+      await tx.$executeRaw`DELETE FROM contact WHERE account_id=${account_id} AND id=${leaf.id} AND merged_into_id IS NOT NULL AND deleted_at IS NOT NULL`;
+      return false;
+    }
+  }
   if (entity === "campaign") {
-    const n =
-      await tx.$executeRaw`DELETE FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} AND id IN(SELECT id FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} LIMIT ${page})`;
+    const [gone] = await tx.$queryRaw<{ n: number }[]>`WITH removed AS (
+      DELETE FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} AND id IN(SELECT id FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} LIMIT ${page})
+      RETURNING id,email,sent_at,unsubscribed_at
+     ), kept AS (INSERT INTO email_unsubscribe_reference(recipient_id,account_id,email)
+        SELECT id,${account_id},email FROM removed WHERE sent_at IS NOT NULL AND unsubscribed_at IS NULL ON CONFLICT DO NOTHING)
+      SELECT count(*)::int n FROM removed`;
+    const n = gone?.n;
     if (n === page) return false;
   }
   if (entity === "tag" || entity === "field") {
@@ -142,7 +172,7 @@ export async function purgeTurn(entity: Entity, account?: string) {
       { avatar: string | null; phone: string | null }[]
     >(sql`
     DELETE FROM ${table} WHERE id=${id} AND account_id=${account_id} AND deletion_id=${generation}::uuid
-    RETURNING ${entity === "contact" || entity === "chat" ? sql`avatar_key` : sql`null::text`} avatar,
+    RETURNING ${entity === "device" || entity === "contact" || entity === "chat" ? sql`avatar_key` : sql`null::text`} avatar,
      ${entity === "contact" ? sql`phone_id` : sql`null::text`} phone`);
     if (deleted?.avatar)
       await tx.media_deletion.createMany({
@@ -164,6 +194,7 @@ export async function sweepTrash() {
     for (let n = 0; n < 20 && Date.now() < deadline; n++)
       if (!(await purgeTurn(entity))) break;
   }
-  await prisma.$executeRaw`DELETE FROM trash_receipt WHERE ctid IN (SELECT ctid FROM trash_receipt WHERE restored_at<=now()-interval '720 hours' LIMIT 500)`;
-  await prisma.$executeRaw`DELETE FROM inbound_review WHERE ctid IN (SELECT ctid FROM inbound_review WHERE created_at<=now()-interval '720 hours' LIMIT 500)`;
+  await prisma.$executeRaw`DELETE FROM crm_batch_receipt WHERE ctid IN(SELECT r.ctid FROM crm_batch_receipt r WHERE crm_purge_permitted(r.account_id) AND confirmed_at<=now()-interval '720 hours' AND NOT EXISTS(SELECT FROM account_event_batch b WHERE b.account_id=r.account_id AND b.batch_id=r.batch_id) LIMIT 500)`;
+  await prisma.$executeRaw`DELETE FROM trash_receipt WHERE ctid IN (SELECT ctid FROM trash_receipt WHERE crm_purge_permitted(account_id) AND restored_at<=now()-interval '720 hours' LIMIT 500)`;
+  await prisma.$executeRaw`DELETE FROM inbound_review WHERE ctid IN (SELECT ctid FROM inbound_review WHERE crm_purge_permitted(account_id) AND created_at<=now()-interval '720 hours' LIMIT 500)`;
 }

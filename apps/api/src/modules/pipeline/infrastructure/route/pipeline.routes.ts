@@ -4,6 +4,7 @@ import { validatePageRequest } from "@core/http/middlewares/validate-request.mid
 import { Router } from "express";
 import {
   requireAccountAdmin,
+  requireFeature,
   requireFieldAccess,
 } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
@@ -131,6 +132,27 @@ pipelineRoutes.delete(
   asyncHandler(pipelines.delete.bind(pipelines)),
 );
 
+const linkParams = z.object({
+  id: z.string().uuid(),
+  chatId: z.string().uuid(),
+});
+pipelineRoutes.get(
+  "/deals/:id/timeline/:chatId",
+  requireFeature("INBOX"),
+  requireFeature("CONTACTS"),
+  validateRequest({ params: linkParams }),
+  asyncHandler(deals.timeline.bind(deals)),
+);
+pipelineRoutes.put(
+  "/deals/:id/timeline/:chatId",
+  requireFeature("INBOX"),
+  requireFeature("CONTACTS"),
+  validateRequest({
+    params: linkParams,
+    body: z.object({ linked: z.boolean() }).strict(),
+  }),
+  asyncHandler(deals.timeline.bind(deals)),
+);
 // POST for the lists, like `/contacts/list`: the filter carries lists of ids.
 pipelineRoutes.post(
   "/pipelines/:id/board",

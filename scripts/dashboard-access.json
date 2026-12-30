@@ -185,6 +185,7 @@
     "GET /api/pipeline/deals/:id",
     "GET /api/pipeline/deals/:id/custom-fields",
     "GET /api/pipeline/deals/:id/history",
+    "GET /api/pipeline/deals/:id/timeline/:chatId",
     "GET /api/pipeline/groups",
     "GET /api/pipeline/lost-reasons",
     "GET /api/pipeline/pipelines/:id",
@@ -259,6 +260,7 @@
     "PUT /api/pipeline/deals/:id/custom-fields/templates/:templateId/version",
     "PUT /api/pipeline/deals/:id/custom-fields/values",
     "PUT /api/pipeline/deals/:id/tags",
+    "PUT /api/pipeline/deals/:id/timeline/:chatId",
     "PUT /api/pipeline/pipelines/:id/stages",
     "PUT /api/pipeline/webhooks/:id",
     "PUT /api/quick-texts/:id"

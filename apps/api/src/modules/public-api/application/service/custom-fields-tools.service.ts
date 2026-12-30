@@ -30,9 +30,14 @@ export function createCustomFieldsTools(deps: {
       args: z.object({ id: z.string().uuid() }).strict(),
       run: async ({ id }, { access, agent }) => {
         if (!agent) throw new ForbiddenError();
-        const result = await deps
-          .bulkOperations()
-          .get({ accountId: access.accountId, agentId: agent.id }, id);
+        const result = await deps.bulkOperations().get(
+          {
+            accountId: access.accountId,
+            agentId: agent.id,
+            ...(access.features && { readerFeatures: access.features }),
+          },
+          id,
+        );
         if (
           access.features &&
           !access.features.includes(

@@ -173,6 +173,21 @@ export class PrismaBulkStore implements BulkStore {
     });
     if (!row || !(await allowed(prisma, row)))
       throw new NotFoundError("Operation not found");
+    if ("agentId" in owner && owner.readerFeatures) {
+      const keys = owner.readerFeatures;
+      if (
+        !keys.includes(row.kind === "deal" ? "PIPELINE" : "CONTACTS") ||
+        (row.action === "import" &&
+          !keys.includes(
+            row.kind === "deal" ? "CONTACTS" : "CONTACT_IMPORTS",
+          )) ||
+        ((row.requires_tags ||
+          row.action === "tag" ||
+          row.action === "untag") &&
+          !keys.includes("TAGS"))
+      )
+        throw new ForbiddenError();
+    }
     const report =
       row.finished_at && row.action === "import" && row.kind === "contact"
         ? (row.payload as Prisma.JsonObject)["report"]

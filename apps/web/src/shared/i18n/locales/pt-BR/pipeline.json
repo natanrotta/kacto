@@ -73,6 +73,10 @@
     "confirm": "Excluir grupo",
     "done": "Grupo excluído"
   },
+  "timeline": {
+    "link": "Mostrar mudanças do negócio nesta conversa",
+    "description": "A equipe verá as próximas mudanças de etapa e status. O contato não recebe mensagens."
+  },
   "deleteOrigin": {
     "title": "Excluir a origem {{name}}?",
     "description": "Negócios nesta origem, {{open}} em aberto e {{closed}} encerrados. Os contatos serão mantidos.",

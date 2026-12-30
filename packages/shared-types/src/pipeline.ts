@@ -131,6 +131,9 @@ export interface RetirePipelineDTO {
   revision: string;
   destination?: string;
 }
+export interface DealTimelineDTO {
+  linked: boolean;
+}
 export interface PipelineDTO {
   cardFields?: string[];
   id: string;

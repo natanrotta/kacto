@@ -257,6 +257,34 @@ describe.skipIf(noTestDatabase)("an account's events (Postgres)", () => {
     expect(sender.sent).toHaveLength(1);
   });
 
+  it("waits for every committed fact and only counts the events authorized at each destination", async () => {
+    const all = await listen(["deal.won", "deal.reopened"]);
+    const some = await listen(["deal.won"], ["p1"]);
+    const none = await listen(["contact.created"]);
+    const batch = { ...userOrigin("u1"), batchId: randomUUID() };
+    await append("deal.won", batch, 120);
+    await prisma.$executeRaw`INSERT INTO crm_batch_receipt(account_id,batch_id,expected) VALUES(${accountId},${batch.batchId},800)`;
+    await relay.execute(accountId);
+    await prisma.account_event_batch.updateMany({
+      where: { account_id: accountId },
+      data: { due_at: new Date(0) },
+    });
+    await relay.execute(accountId);
+    expect(await rows()).toHaveLength(0);
+    await append("deal.won", batch, 680);
+    await prisma.$executeRaw`UPDATE account_event SET pipeline_id='p2' WHERE account_id=${accountId} AND seq IS NULL`;
+    await relay.execute(accountId);
+    await relay.execute(accountId);
+    await relay.execute(accountId);
+    await deliver.execute(all);
+    await deliver.execute(some);
+    await deliver.execute(none);
+    expect(sent()).toHaveLength(2);
+    expect(sent().map((e) => e.data)).toMatchObject([
+      { counts: { "deal.won": 800 } },
+      { counts: { "deal.won": 120 } },
+    ]);
+  });
   it("500 records changed at once are one delivery", async () => {
     const work = await listen(["deal.won", "contact.created"]);
     const batch = { ...userOrigin("u1"), batchId: randomUUID() };

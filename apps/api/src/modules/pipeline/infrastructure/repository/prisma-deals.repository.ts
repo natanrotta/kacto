@@ -1,3 +1,4 @@
+import { timeline } from "./deal-timeline";
 import { board } from "./deal-board";
 import { injectable } from "tsyringe";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
@@ -27,6 +28,7 @@ import {
 } from "./deal-writes";
 @injectable()
 export class PrismaDealsRepository implements IDealsRepository {
+  readonly timeline = timeline;
   readonly findById = findById;
   readonly findCard = findCard;
   readonly listByContact = listByContact;

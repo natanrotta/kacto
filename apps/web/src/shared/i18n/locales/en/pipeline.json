@@ -73,6 +73,10 @@
     "confirm": "Delete group",
     "done": "Group deleted"
   },
+  "timeline": {
+    "link": "Show deal updates in this conversation",
+    "description": "The team will see future stage and status changes. The contact receives no messages."
+  },
   "deleteOrigin": {
     "title": "Delete origin {{name}}?",
     "description": "This pipeline has {{open}} open and {{closed}} closed deals. Contacts will be kept.",

@@ -89,6 +89,16 @@ export interface PipelineRepository {
   ): Promise<DealPage>;
   /** At the top of the stage; won or lost, at the top of Concluído. */
   createDeal(pipelineId: string, input: CreateDealInput): Promise<DealCard>;
+  dealTimeline(
+    id: string,
+    chatId: string,
+    signal?: AbortSignal,
+  ): Promise<import("@kacto/shared-types").DealTimelineDTO>;
+  setDealTimeline(
+    id: string,
+    chatId: string,
+    data: import("@kacto/shared-types").DealTimelineDTO,
+  ): Promise<import("@kacto/shared-types").DealTimelineDTO>;
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard>;
   updateDealStatus(id: string, input: UpdateDealStatusInput): Promise<DealCard>;
   /** Dropped in a stage between the cards seen there; the server places it. */

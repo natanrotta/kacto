@@ -30,6 +30,16 @@ it.skipIf(noTestDatabase)(
         });
       const a = await create("ana"),
         b = await create("bia");
+      const tag = await prisma.tag.create({
+        data: { account_id: accountId, label: "prospect", color: "blue" },
+      });
+      await prisma.contact_tag.create({
+        data: { account_id: accountId, contact_id: b.id, tag_id: tag.id },
+      });
+      await prisma.tag.update({
+        where: { id: tag.id },
+        data: { deleted_at: new Date() },
+      });
       const pair = { primary: a.id, secondary: b.id };
       const before = await repo.preview(actor, pair);
       await prisma.contact.update({
@@ -57,6 +67,11 @@ it.skipIf(noTestDatabase)(
       expect(
         await prisma.$queryRaw`SELECT value FROM contact_secondary_identity WHERE account_id=${accountId}`,
       ).toEqual([{ value: b.email }]);
+      expect(
+        await prisma.contact_tag.findFirst({
+          where: { account_id: accountId, tag_id: tag.id },
+        }),
+      ).toMatchObject({ contact_id: a.id });
       expect(
         await prisma.contact_merge.findMany({
           where: { account_id: accountId },

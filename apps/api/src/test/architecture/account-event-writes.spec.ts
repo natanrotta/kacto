@@ -19,6 +19,10 @@ const WRITES: Record<string, Record<string, number>> = {
   "api/src/core/database/reserve-operation.ts": { "chat assignee": 1, deal: 1 },
   "api/src/core/database/release-work.ts": { "chat assignee": 1, deal: 1 },
   // The contact.merged fact and choice receipt cover the selected values.
+  // Final deletion of an already merged source never republishes the merge.
+  "api/src/modules/account/infrastructure/repository/trash-purge.ts": {
+    contact: 1,
+  },
   "api/src/modules/contacts/infrastructure/repository/prisma-contact-merge.repository.ts":
     { contact: 1, contact_custom_value: 1 },
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":
@@ -74,6 +78,7 @@ const MIGRATIONS = [
   "20270222000001_crm_deletion_scope",
   "20270222000002_pipeline_retention",
   "20270222000004_inbound_return",
+  "20270222000028_restore_and_retention_fences",
 ];
 
 const TABLES =

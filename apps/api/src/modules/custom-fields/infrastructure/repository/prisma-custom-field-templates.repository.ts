@@ -488,7 +488,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
       return await inTransaction(async (tx) => {
         const [expired] = await tx.$queryRaw<{ deletion_id: string }[]>`
           SELECT deletion_id FROM custom_field_template
-          WHERE id=${id} AND account_id=${accountId} AND deletion_id IS NOT NULL
+          WHERE id=${id} AND account_id=${accountId} AND deletion_id IS NOT NULL AND crm_purge_permitted(account_id)
             AND deleted_at <= timezone('utc',statement_timestamp()) - interval '720 hours'
           FOR UPDATE`;
         if (!expired) return { erased: 0, isPending: false };
@@ -565,7 +565,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     try {
       return await prisma.$queryRaw<{ accountId: string; id: string }[]>`
         SELECT account_id AS "accountId", id FROM custom_field_template
-        WHERE deletion_id IS NOT NULL AND deleted_at <= timezone('utc',statement_timestamp()) - interval '720 hours'
+        WHERE deletion_id IS NOT NULL AND crm_purge_permitted(account_id) AND deleted_at <= timezone('utc',statement_timestamp()) - interval '720 hours'
           ${after ? Prisma.sql`AND id>${after}` : Prisma.empty}
         ORDER BY id LIMIT ${RECOVERY_BATCH}`;
     } catch (error) {
@@ -614,8 +614,8 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
       const [row] = await tx.$queryRaw<
         { resume: boolean }[]
       >`UPDATE custom_field_template SET
-        rollout_version=CASE WHEN rollout_failed AND rollout_snapshot IS NOT NULL THEN rollout_version ELSE version END,rollout_failed=false
-        WHERE id=${id} AND account_id=${accountId} AND deleted_at IS NULL AND archived_at IS NULL RETURNING rollout_snapshot IS NOT NULL resume`;
+        rollout_version=CASE WHEN rollout_snapshot IS NOT NULL THEN rollout_version ELSE version END,rollout_failed=false
+        WHERE id=${id} AND account_id=${accountId} AND deleted_at IS NULL AND archived_at IS NULL AND (rollout_snapshot IS NULL OR rollout_snapshot->>'userId' IS NOT DISTINCT FROM ${userId ?? null}::text) RETURNING rollout_snapshot IS NOT NULL resume`;
       if (!row) return false;
       if (!row.resume) await planRollout(tx, accountId, id, { userId });
       return true;

@@ -21,7 +21,7 @@ import type {
 
 export type Owner = { accountId: string; requestKey?: string } & (
   | { userId: string }
-  | { agentId: string; aiActionId?: string }
+  | { agentId: string; aiActionId?: string; readerFeatures?: readonly string[] }
   | { tokenId: string }
 );
 export type Command =
