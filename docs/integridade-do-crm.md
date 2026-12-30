@@ -104,7 +104,7 @@ Hoje o painel aceita até 5.000 IDs por seleção de contatos ou negócios, elim
 
 - Na seleção explícita ou filtrada, contar os alvos diretos distintos em todas as páginas antes de separar elegíveis e conflitos. Avaliar o impacto nos dependentes à parte.
 - Na importação, contar as linhas de dados não vazias do arquivo, sem o cabeçalho, ou cada elemento da lista enviada via API ou MCP. Itens inválidos ou repetidos entram na contagem.
-- A partir de 1.001, recusar a operação inteira antes da fila, sem aplicar os primeiros 1.000 nem gerar operações menores. Informar o limite e orientar o usuário a solicitar a execução ao suporte interno.
+- A partir de 1.001, recusar a operação inteira antes da fila, sem aplicar os primeiros 1.000 nem gerar operações menores. Exibir apenas “Você pode processar até 1.000 registros por operação.” Não abrir chamado, oferecer contato com o suporte ou encaminhar o pedido.
 
 **Contrato de execução**
 
@@ -127,8 +127,7 @@ Hoje o painel aceita até 5.000 IDs por seleção de contatos ou negócios, elim
 
 | Situação | Tratamento |
 | --- | --- |
-| Exclusão dentro dos 30 dias | O administrador restaura os registros elegíveis pela lixeira da conta. Mesmo acima de 1.000 alvos, somente o administrador escolhe e confirma a seleção e os dependentes. Cada item precisa de reserva válida antes do vencimento. O suporte não acessa a lixeira e o chamado não reserva itens nem estende o prazo. |
-| Mais de 1.000 registros | O usuário solicita atendimento. O suporte confere a conta, a autorização, o volume e o impacto. Após confirmar o escopo com o responsável, a equipe interna executa via banco com o mesmo contrato de cancelamento e gravação final única. Se a execução for insegura, recusar antes de escrever. |
+| Exclusão dentro dos 30 dias | O administrador restaura os registros elegíveis pela lixeira da conta. Só ele escolhe e confirma a seleção e os dependentes. Cada item precisa de reserva válida antes do vencimento. O suporte não acessa a lixeira e o chamado não reserva itens nem estende o prazo. |
 | Ação equivocada | Orientar o cancelamento se o lote ainda estiver em preparo. Após a gravação, avaliar uma nova correção pontual com o responsável. Preservar edições posteriores e separar conflitos. Não substituir a conta inteira por uma cópia anterior. |
 | Desastre | O suporte coordena a resposta com Operações. Delimitar o incidente, recuperar em ambiente isolado, verificar integridade e comunicar o resultado e as perdas identificadas. |
 
