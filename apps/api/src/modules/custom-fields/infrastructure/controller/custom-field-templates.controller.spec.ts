@@ -40,13 +40,13 @@ describe("CustomFieldTemplatesController", () => {
         {
           ...req,
           headers: current ? { accept: PAGE_MEDIA_TYPE } : {},
-          query: { state: "archived" },
+          query: { state: "archived", fieldType: "DATE" },
         } as unknown as Request,
         { status, type: vi.fn(), vary: vi.fn() } as unknown as Response,
       );
       expect(mockExecute).toHaveBeenCalledWith(
         "acc-1",
-        expect.objectContaining({ state: "archived" }),
+        expect.objectContaining({ state: "archived", fieldType: "DATE" }),
       );
       expect(status).toHaveBeenCalledWith(200);
       expect(json).toHaveBeenCalledWith({

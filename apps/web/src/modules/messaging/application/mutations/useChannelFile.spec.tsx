@@ -69,6 +69,8 @@ describe("useChannelFile", () => {
     await waitFor(() => expect(result.current.media).toEqual(UPLOADED));
     expect(result.current.progress).toBeNull();
     expect(onChange).toHaveBeenLastCalledWith(UPLOADED);
+    act(() => result.current.clear());
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
 
   it("says why the channel does not take a file, and uploads nothing", () => {
@@ -108,6 +110,7 @@ describe("useChannelFile", () => {
 
     act(() => result.current.clear());
     expect(signal?.aborted).toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:foto");
     expect(result.current.file).toBeNull();
     expect(onChange).toHaveBeenLastCalledWith(null);
 
@@ -124,5 +127,6 @@ describe("useChannelFile", () => {
     );
     expect(result.current.file).toBeNull();
     expect(result.current.src).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:foto");
   });
 });

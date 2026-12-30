@@ -1,10 +1,16 @@
 import { Box, Button, Text } from "@chakra-ui/react";
 import {
+  PICKER_SEARCH_MAX_LENGTH,
   INSTAGRAM_TEXT_MAX_BYTES,
   OFFICIAL_TEXT_MAX,
 } from "@kacto/shared-types";
 import { Panel } from "@/design-system/layout/Panel";
-import { EmptyState } from "@/design-system/feedback/EmptyState";
+import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
+import { DayRangeFilterMenu } from "@/design-system/navigation/DayRangeFilterMenu";
+import {
+  SearchEmptyState,
+  EmptyState,
+} from "@/design-system/feedback/EmptyState";
 import { FiClock } from "@/design-system/foundations/icons";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
@@ -25,6 +31,13 @@ export function AccountScheduledPanel({
   const {
     t,
     query,
+    search,
+    setSearch,
+    days,
+    changeDays,
+    clearDays,
+    filtered,
+    reset,
     items,
     editing,
     setEditing,
@@ -37,12 +50,32 @@ export function AccountScheduledPanel({
     <>
       <SettingsHeader section="scheduled-messages" />
       <Panel>
+        {(items.length > 0 || search || filtered) && (
+          <PanelToolbar
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t("scheduled.search")}
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
+          >
+            <DayRangeFilterMenu
+              label={t("scheduled.range")}
+              {...days}
+              onChange={changeDays}
+              onClear={clearDays}
+              allowFuture
+              singleDayOnStart
+              dataCy="scheduled-range"
+            />
+          </PanelToolbar>
+        )}
         {query.isPending ? (
           <TableSkeleton hasAvatar={false} columns={3} rows={3} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}
           </Button>
+        ) : !items.length && filtered ? (
+          <SearchEmptyState title={t("scheduled.noMatch")} onClear={reset} />
         ) : !items.length ? (
           <EmptyState
             icon={FiClock}

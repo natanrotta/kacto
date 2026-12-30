@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   CUSTOM_FIELD_TYPES,
@@ -9,6 +10,24 @@ import {
   MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
 } from "@kacto/shared-types";
+
+export const ListCustomFieldTemplatesQuerySchema = PickerPageQuerySchema.extend(
+  {
+    fieldType: z.enum(CUSTOM_FIELD_TYPES).optional(),
+    state: z.enum(["active", "archived"]).optional(),
+    include: z
+      .string()
+      .max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD * 37)
+      .transform((value) => value.split(","))
+      .pipe(z.array(z.string().uuid()).max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD))
+      .optional(),
+  },
+).refine(
+  (q) => !q.include || (q.state === "active" && !q.search && !q.fieldType),
+  {
+    path: ["include"],
+  },
+);
 
 /** Every answer a record can have. */
 const MAX_VALUES =

@@ -24,6 +24,12 @@ Todos os comandos rodam na raiz do repositório. A máquina do operador executa 
 
 **Antes de sair da v1.12**, siga [a janela de manutenção](infra/RUNBOOK.md#upgrade-from-v112-with-existing-data). A API antiga usa `deal.description`. A CLI bloqueia essa transição até a migração no volume separado. Preserve o volume original e confira a disponibilidade de pgvector. Rollback de imagens não desfaz migrações.
 
+## Primeira publicação com histórico interno do atendimento
+
+Reserve uma janela de manutenção para as migrações 36 a 42 de 20270215. Faça o backup e teste a restauração. A migração 38 substitui os ícones da prévia e remove a paleta temporária. A 39 restaura a coluna com azul como padrão. Se houver dados de uma prévia, preserve esses valores antes da atualização.
+
+Interrompa o tráfego e aguarde a saída da API anterior, dos workers e do conector antes de migrar. A migração 41 instala gatilhos nas conversas e nos negócios. Leitores antigos não distinguem os eventos privados. Aplique a sequência até a 42, suba os serviços compatíveis e verifique que a API externa omite os eventos e que apenas usuários com Contatos e Pipeline veem o histórico dos negócios. Só então reabra o tráfego. Para reverter, use uma imagem compatível com os novos tipos ou restaure o backup anterior à migração com os serviços parados.
+
 ## Preparar a máquina
 
 1. Use o Node de `.nvmrc`, Yarn Classic, Git com acesso de escrita ao origin, Go com suporte a `-race`, Docker com Compose e Buildx, gzip, SSH, SCP, age (inclui `age-keygen`) e Wrangler 4. Instale as dependências com `yarn install --frozen-lockfile` e o Chromium com `yarn workspace @kacto/web playwright install chromium`.

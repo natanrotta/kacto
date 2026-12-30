@@ -72,7 +72,10 @@ enum message_direction {
 
 /// `system` is a notice of the provider. `unsupported` is something Kacto CRM cannot
 /// represent. `comment`, `mention` and `share` are of Instagram only.
+/// event and deal_event are immutable INTERNAL rows. Neither enters inbox previews.
 enum message_content_type {
+  event
+  deal_event
   note
   text
   image
@@ -184,6 +187,7 @@ model account {
   oauth_grants             oauth_grant[]
   oauth_codes              oauth_code[]
   ai_actions               ai_action[]
+  sectors                  sector[]
   quick_texts              quick_text[]
   scheduled_messages       scheduled_message[]
   official_accounts        whatsapp_official_account[]
@@ -349,6 +353,7 @@ model user {
   /// on insert; the CHECK `user_avatar_ref_chk` (hand-written) keeps it in
   /// the range.
   avatar_ref               String               @default(dbgenerated("('user-'::text || lpad((((floor((random() * (45)::double precision)) + (1)::double precision))::integer)::text, 2, '0'::text))"))
+  notifications_muted      Boolean              @default(false)
   language                 String               @default("pt-BR")
   token_version            Int                  @default(0)
   token_expires_at         DateTime?
@@ -678,6 +683,9 @@ model chat {
   reserved_until DateTime?
   dismissed_at   DateTime?
 
+  /// chat_assignment_history tracks changes to sector and assignee.
+  sector_id String?
+
   /// Who answers it: the account's user, an agent or nobody. At most one
   /// (`chat_assignee_chk`, hand-written).
   assignee_user_id  String?
@@ -700,6 +708,7 @@ model chat {
   contact            contact?            @relation(fields: [contact_id, account_id], references: [id, account_id], onDelete: NoAction)
   // An agent is only soft-deleted, and its chats go to the user first.
   assignee_agent     agent?              @relation(fields: [assignee_agent_id, account_id], references: [id, account_id], onDelete: NoAction)
+  sector             sector?             @relation(fields: [account_id, sector_id], references: [account_id, id], onDelete: NoAction)
   assignee_user      user?               @relation(fields: [assignee_user_id], references: [id], onDelete: SetNull)
   messages           message[]
   scheduled_messages scheduled_message[]
@@ -715,6 +724,7 @@ model chat {
   /// contact, and a conversation the user starts again is a new chat.
   @@index([contact_id])
   @@index([device_id, last_message_at])
+  @@index([account_id, sector_id, last_message_at, id])
   /// The inbox of the account. Also, not modeled: `chat_unread_idx`,
   /// `chat_waiting_idx` and `chat_groups_idx` (partial, for the tabs, without
   /// the deleted chats) and `chat_group_search_idx` (trigrams of a group's name).
@@ -2011,6 +2021,7 @@ model pipeline_stage {
 /// those of a merged one to the contact it merged into.
 /// `deal_assignee_user_idx` (hand-written, partial): the deals with a person.
 model deal {
+  /// chat_deal_history snapshots status, stage and pipeline changes in live contact chats.
   routing_version Int @default(0)
   id                 String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id         String
@@ -2660,6 +2671,7 @@ model account_membership {
   deleted_at DateTime?
   account    account                      @relation(fields: [account_id], references: [id], onDelete: Cascade)
   user       user                         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  sectors    sector_member[]
   features   account_membership_feature[]
 
   @@unique([account_id, user_id])
@@ -3058,4 +3070,32 @@ model site_lead {
   source     String   @db.VarChar(16)
   utm        Json?
   created_at DateTime @default(now())
+}
+
+model sector {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id String
+  name       String
+  name_key   String
+  emoji      String
+  color      tag_color @default(blue)
+  created_at DateTime @default(now())
+  account    account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  members    sector_member[]
+  chats      chat[]
+
+  @@unique([account_id, id])
+  @@unique([account_id, name_key])
+  @@index([account_id, created_at, id])
+}
+
+model sector_member {
+  account_id    String
+  sector_id     String
+  membership_id String
+  sector        sector @relation(fields: [account_id, sector_id], references: [account_id, id], onDelete: Cascade)
+  membership    account_membership @relation(fields: [account_id, membership_id], references: [account_id, id], onDelete: Cascade)
+
+  @@id([account_id, sector_id, membership_id])
+  @@index([account_id, membership_id])
 }

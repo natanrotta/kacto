@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import {
   FiCode,
   FiClock,
+  FiLayers,
   FiList,
   FiFileText,
   FiListOrdered,
@@ -38,6 +39,7 @@ import {
 
 const ICONS = {
   api: FiCode,
+  sectors: FiLayers,
   "quick-texts": FiList,
   "scheduled-messages": FiClock,
   profile: FiUser,
@@ -87,6 +89,7 @@ export function useSettingsPageController({
     () =>
       SETTINGS_SECTIONS.filter(
         (value) =>
+          (value !== "sectors" || (inbox && canManage)) &&
           (value !== "quick-texts" || inbox) &&
           (value !== "scheduled-messages" || scheduled) &&
           (value !== "team" || canManage) &&

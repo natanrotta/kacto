@@ -55,6 +55,11 @@
         "hint": "Eventos para tu sistema",
         "description": "Elige qué eventos enviar a cada URL y supervisa las entregas."
       },
+      "sectors": {
+        "label": "Sectores",
+        "hint": "Equipo y conversaciones",
+        "description": "Organiza las conversaciones por sector y elige a los miembros de cada uno."
+      },
       "quick-texts": {
         "label": "Textos rápidos",
         "hint": "Atajos de respuesta",

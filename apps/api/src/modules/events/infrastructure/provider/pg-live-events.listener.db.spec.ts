@@ -492,6 +492,34 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
       chatId,
       messageId: null,
     });
+    // Each actual reassignment also refreshes exactly one private history row.
+    const seen: string[] = [];
+    const expectChanges = async (...chatIds: string[]) => {
+      const history = await prisma.message.findMany({
+        where: {
+          account_id: device.accountId,
+          chat_id: { in: chatIds },
+          type: "INTERNAL",
+          content_type: "event",
+          id: { notIn: seen },
+        },
+        select: { id: true, chat_id: true },
+      });
+      expect(history.map((row) => row.chat_id).sort()).toEqual(
+        [...chatIds].sort(),
+      );
+      const refreshes = history.map((row) => ({
+        type: "message.updated",
+        deviceId: device.deviceId,
+        chatId: row.chat_id,
+        messageId: row.id,
+      }));
+      expect(tab.events).toHaveLength(chatIds.length * 2);
+      expect(tab.events).toEqual(
+        expect.arrayContaining([...chatIds.map(updated), ...refreshes]),
+      );
+      seen.push(...history.map((row) => row.id));
+    };
     const toAgent = { type: "agent", agentId: agent.id } as const;
 
     await conversations.setAssignee(
@@ -509,7 +537,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     );
     await conversations.claimChatForAgent(device.accountId, chat.id, agent.id);
     await settle(tab);
-    expect(tab.events).toEqual([updated(chat.id)]);
+    await expectChanges(chat.id);
 
     tab.events = [];
     await conversations.claimChatForAgent(
@@ -518,7 +546,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
       agent.id,
     );
     await settle(tab);
-    expect(tab.events).toEqual([updated(second.id)]);
+    await expectChanges(second.id);
 
     tab.events = [];
     await conversations.releaseAgentChats(
@@ -527,10 +555,7 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
       userOrigin(user.id),
     );
     await settle(tab);
-    expect(tab.events).toHaveLength(2);
-    expect(tab.events).toEqual(
-      expect.arrayContaining([updated(chat.id), updated(second.id)]),
-    );
+    await expectChanges(chat.id, second.id);
   });
 
   it("tells the chat of a group whose photo changed", async () => {

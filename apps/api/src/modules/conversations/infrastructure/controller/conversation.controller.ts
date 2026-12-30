@@ -49,6 +49,11 @@ function inboxFilter(req: Request) {
       : allowed,
   };
 }
+function canReadDeals(req: Request) {
+  const features = req.auth.active?.features;
+  return !!features?.includes("CONTACTS") && features.includes("PIPELINE");
+}
+
 export class ConversationController {
   async assignees(req: Request, res: Response): Promise<Response> {
     const { accountId, userId, deviceIds } = req.auth;
@@ -63,12 +68,10 @@ export class ConversationController {
 
   async listChats(req: Request, res: Response): Promise<Response> {
     const useCase = container.resolve(ListInboxUseCase);
-    const features = req.auth.active?.features;
     const data = await useCase.execute(req.auth.accountId, {
       ...inboxFilter(req),
       ...legacyPosition(req),
-      includeDealPreview:
-        !!features?.includes("CONTACTS") && features.includes("PIPELINE"),
+      includeDealPreview: canReadDeals(req),
     });
     return cursorResponse(req, res, data, "chats");
   }
@@ -130,7 +133,7 @@ export class ConversationController {
       req.auth.accountId,
       id,
       req.body,
-      "dashboard",
+      canReadDeals(req) ? "crm" : "dashboard",
     );
     return res.status(200).json({ ok: true, data });
   }

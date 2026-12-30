@@ -39,6 +39,43 @@ describe("ListScheduledMessagesUseCase", () => {
     expect(next.items.map((x) => x.id)).toEqual(["b"]);
     expect((await sut.account("account-1", [], "en", {})).items).toEqual([]);
   });
+  it("limits search to complete Brazilian calendar days and binds cursors to both filters", async () => {
+    for (const [id, iso] of [
+      "2026-12-12T02:59:59.999Z",
+      "2026-12-12T03:00:00Z",
+      "2026-12-13T02:59:59.999Z",
+      "2026-12-13T03:00:00Z",
+    ].entries())
+      scheduled.add({
+        id: String(id),
+        scheduledAt: new Date(iso),
+        body: "Bom dia",
+      });
+    scheduled.add({ id: "other", scheduledAt: at(9), body: "Boa tarde" });
+    const query = {
+      limit: 1,
+      from: "2026-12-12",
+      to: "2026-12-12",
+      search: "DIA",
+    };
+    const first = await sut.account("account-1", undefined, "en", query);
+    expect(first.items.map((i) => i.id)).toEqual(["1"]);
+    const cursor = first.meta.nextCursor!;
+    const next = await sut.account("account-1", undefined, "en", {
+      ...query,
+      cursor,
+    });
+    expect(next.items.map((i) => i.id)).toEqual(["2"]);
+    expect(next.meta.nextCursor).toBeNull();
+    for (const changed of [{ to: "2026-12-13" }, { search: "Bom" }])
+      await expect(
+        sut.account("account-1", undefined, "en", {
+          ...query,
+          ...changed,
+          cursor,
+        }),
+      ).rejects.toThrow();
+  });
   it("lists what waits and what failed of the chat, the earliest first", async () => {
     scheduled.add({ id: "late", chatId: "c1", scheduledAt: at(15) });
     scheduled.add({

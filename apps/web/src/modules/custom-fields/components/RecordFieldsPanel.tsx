@@ -12,11 +12,15 @@ import { Notice } from "@/design-system/feedback/Notice";
 
 interface RecordFieldsPanelProps {
   form: RecordFieldsFormState;
+  singleColumn?: boolean;
 }
 
 /** The "Campos personalizados" tab of a contact or a deal that exists: the
  *  templates linked to it, to fill, link and take out. */
-export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
+export function RecordFieldsPanel({
+  form,
+  singleColumn,
+}: RecordFieldsPanelProps) {
   const { t } = useTranslation("customFields");
   const [upgrading, setUpgrading] = useState<{
     id: string;
@@ -59,6 +63,7 @@ export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
       {form.isMissing ? <Notice>{t("record.missing")}</Notice> : null}
       <TemplateFields
         templates={templates}
+        singleColumn={singleColumn}
         valueOf={form.valueOf}
         errorOf={form.errorOf}
         onChange={form.change}

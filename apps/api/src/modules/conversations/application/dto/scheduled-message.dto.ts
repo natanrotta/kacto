@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import { SCHEDULED_MESSAGE_LIMITS } from "@kacto/shared-types";
 
@@ -33,3 +34,8 @@ export type CreateScheduledMessageDTO = z.infer<
 export type UpdateScheduledMessageDTO = z.infer<
   typeof UpdateScheduledMessageDTOSchema
 >;
+
+export const AccountScheduleQuerySchema = PickerPageQuerySchema.extend({
+  from: z.string().date().optional(),
+  to: z.string().date().optional(),
+}).refine(({ from, to }) => !from || !to || from <= to, { path: ["to"] });

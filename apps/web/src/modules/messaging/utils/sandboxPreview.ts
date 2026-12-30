@@ -22,7 +22,10 @@ export interface PreviewFile {
   sizeBytes: number;
 }
 
-function mediaOf(file: PreviewFile | null, extra: { gif?: boolean } = {}) {
+function mediaOf(
+  file: PreviewFile | null,
+  extra: { gif?: boolean; voice?: boolean } = {},
+) {
   return {
     ...(file && {
       mimeType: file.mimeType,
@@ -60,6 +63,15 @@ export function previewOf(
         },
       };
     case "audio":
+      return {
+        type: "audio",
+        content: {
+          media: mediaOf(
+            file,
+            file?.mimeType === "audio/ogg" ? { voice: true } : {},
+          ),
+        },
+      };
     case "sticker":
       return { type: message.type, content: { media: mediaOf(file) } };
     case "document":

@@ -4,3 +4,4 @@ export * from "./MediaViewer";
 export * from "./UserAvatar";
 export * from "./LanguageFlag";
 export * from "./MarketplaceTile";
+export * from "./EmojiGrid";

@@ -19,6 +19,8 @@ import type { MessageStatus } from "./messaging.js";
  *  `mention` (of the account, in a post, a comment or a story) and `share` (a
  *  post, a reel or a story sent in a direct message). */
 export const STORED_MESSAGE_TYPES = [
+  "event",
+  "deal_event",
   "note",
   "text",
   "image",
@@ -137,7 +139,27 @@ export interface StoredReferral {
  * too (`wa.Content`, its mirror in Go). Every field is optional: a reader shows
  * what is there and ignores what it does not know.
  */
+export type ChatHistoryEvent =
+  | { kind: "assignee" | "sector"; from: string | null; to: string | null }
+  | {
+      kind: "status";
+      dealId: string;
+      pipeline: string;
+      from: import("./pipeline.js").DealStatus;
+      to: import("./pipeline.js").DealStatus;
+    }
+  | {
+      kind: "stage";
+      dealId: string;
+      from: string;
+      to: string;
+      fromPipeline: string;
+      toPipeline: string;
+    };
+
 export interface StoredContent {
+  /** Only populated on immutable internal timeline messages. */
+  event?: ChatHistoryEvent;
   /** The message, the caption of a file, or the body of buttons or a list. */
   text?: string;
   media?: StoredMedia;
@@ -302,6 +324,7 @@ export interface LastMessageDTO extends Pick<
 /** The dashboard's `POST /chats/list` item, from every device or from one. The
  *  token surfaces return `ChatDTO`. */
 export interface ChatPreviewDTO extends ChatDTO {
+  sector?: SectorRefDTO | null;
   /** Only for dashboard members who can see both contacts and pipeline. */
   latestDeal?: { id: string; pipelineName: string; stageName: string } | null;
   deviceId: string;
@@ -347,6 +370,7 @@ export interface InboxAssigneesDTO {
  *  tab of every device, 50 chats. */
 export interface InboxQueryDTO {
   tab?: InboxTab;
+  sectorId?: string; // UUID, or "none" for chats without a sector
   assignee?: InboxAssigneeFilter;
   reply?: InboxReply;
   window?: InboxWindow;
@@ -569,6 +593,12 @@ export interface ScheduledMessageLimitDetails {
   max: number;
 }
 
+/** Inclusive calendar days in the same time zone as the schedule editor. */
+export interface AccountScheduleFilters {
+  search?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+}
 export interface AccountScheduledMessageDTO extends ScheduledMessageDTO {
   chatName: string | null;
   deviceName: string;
@@ -593,3 +623,31 @@ export interface QuickTextDTO extends QuickTextInputDTO {
 }
 
 export const CHAT_NOTE_MAX_LENGTH = 4096;
+
+export const SECTOR_NAME_LIMIT = 80;
+export const SECTOR_MEMBER_LIMIT = 1000;
+export interface SectorRefDTO {
+  color: import("./contacts.js").TagColor;
+  id: string;
+  name: string;
+  emoji: string;
+}
+export interface SectorDTO extends SectorRefDTO {
+  createdAt: string;
+  /** Administrative lists expose only the number of active members. */
+  memberCount?: number;
+  /** Only the administrative detail includes personal data. */
+  members?: SectorMemberDTO[];
+}
+export interface SectorMemberDTO {
+  id: string;
+  name: string;
+  email: string;
+  avatarRef: string;
+}
+export interface SectorInputDTO extends Omit<SectorRefDTO, "id"> {
+  membershipIds: string[];
+}
+export interface SetChatSectorDTO {
+  sectorId: string | null;
+}

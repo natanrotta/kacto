@@ -45,7 +45,7 @@ interface DealCardViewProps extends DealActions {
 
 /** A deal in its column: the contact on a tinted avatar, its e-mail or phone,
  *  up to two tags and, under a hairline, won or lost, who it is with and the
- *  time in the stage. The ⋮ menu shows on hover or focus. */
+ *  time in the stage. */
 export const DealCardView = memo(function DealCardView({
   deal,
   now,
@@ -165,19 +165,10 @@ export const DealCardView = memo(function DealCardView({
             </Text>
           ) : null}
         </Box>
-        <Box
-          css={{
-            "& button": { opacity: 0, transition: "opacity 0.15s" },
-            "[data-deal-card]:hover & button, & button:focus-visible, & button[aria-expanded=true]":
-              { opacity: 1 },
-            "@media (hover: none)": { "& button": { opacity: 1 } },
-          }}
-        >
-          <ActionMenu
-            items={items}
-            triggerLabel={t("deals.menu.label", { name: deal.contact.name })}
-          />
-        </Box>
+        <ActionMenu
+          items={items}
+          triggerLabel={t("deals.menu.label", { name: deal.contact.name })}
+        />
       </Flex>
       {shown.length > 0 ? (
         <Flex gap="1" wrap="wrap" minW={0}>

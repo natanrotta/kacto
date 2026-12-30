@@ -17,7 +17,9 @@ const stored = {
   messageId: id,
   chatId: id,
   chatJid: text.nullable(),
-  messageType: z.enum(STORED_MESSAGE_TYPES).exclude(["note"]),
+  messageType: z
+    .enum(STORED_MESSAGE_TYPES)
+    .exclude(["note", "event", "deal_event"]),
 };
 const outboxId = id.optional();
 const reason = text.optional();

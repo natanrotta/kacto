@@ -137,15 +137,21 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
         h={10}
         borderRadius="full"
       >
-        {item.id === "marketplace" ? (
+        {item.id === "inbox" && count > 0 ? (
+          <Flex direction="column" align="center" gap="2px">
+            <Icon boxSize="17px" strokeWidth={1.8}>
+              <ItemIcon />
+            </Icon>
+            <NavCount count={count} />
+          </Flex>
+        ) : item.id === "marketplace" ? (
           <MarketplaceTile compact />
         ) : (
           <Icon boxSize="19px" strokeWidth={1.7} position="relative">
             <ItemIcon />
           </Icon>
         )}
-        {count > 0 &&
-          (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
+        {count > 0 && item.id !== "inbox" && <UnreadDot />}
       </Flex>
     </NavItemLink>
   );

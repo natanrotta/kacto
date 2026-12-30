@@ -37,6 +37,7 @@
     "DELETE /api/ai/notifications/notifier",
     "DELETE /api/email-marketing/connection",
     "DELETE /api/knowledge-files/:id",
+    "DELETE /api/sectors/:id",
     "DELETE /api/team/invitations/:id",
     "GET /api/account-webhooks",
     "GET /api/account-webhooks/:id/deliveries",
@@ -84,11 +85,15 @@
     "POST /api/email-marketing/connection/webhook",
     "POST /api/knowledge-files",
     "POST /api/knowledge-files/:id/retry",
+    "POST /api/sectors",
+    "POST /api/sectors/manage",
     "POST /api/team/invitations",
+    "POST /api/team/list",
     "POST /api/team/members/:id",
     "PUT /api/email-marketing/connection",
     "PUT /api/knowledge-files/:id",
-    "PUT /api/pipeline/webhooks/:id/assignee"
+    "PUT /api/pipeline/webhooks/:id/assignee",
+    "PUT /api/sectors/:id"
   ],
   "member": [
     "DELETE /api/chats/:id",
@@ -123,7 +128,8 @@
     "POST /api/official/devices/:id/media",
     "POST /api/official/devices/:id/messages",
     "PUT /api/chats/:id/assignee",
-    "PUT /api/chats/:id/notes/:noteId"
+    "PUT /api/chats/:id/notes/:noteId",
+    "PUT /api/chats/:id/sector"
   ],
   "member,channelsOff": [
     "DELETE /api/contacts/:id",
@@ -232,6 +238,8 @@
     "POST /api/pipeline/webhooks/:id/test",
     "POST /api/quick-texts",
     "POST /api/quick-texts/list",
+    "POST /api/scheduled-messages",
+    "POST /api/sectors/list",
     "POST /api/tags",
     "PUT /api/contacts/:id/custom-fields/templates/:templateId",
     "PUT /api/contacts/:id/custom-fields/templates/:templateId/version",

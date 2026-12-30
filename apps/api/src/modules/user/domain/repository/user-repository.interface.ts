@@ -14,6 +14,7 @@ export interface UpdateUserData {
   password?: string;
   status?: string;
   language?: string;
+  notificationsMuted?: boolean;
   avatarRef?: UserAvatarRef;
 }
 

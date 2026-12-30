@@ -35,6 +35,7 @@ export class ListInboxUseCase {
       includeDealPreview,
       limit,
       assignee,
+      sectorId,
       reply,
       window,
     }: ListChatPreviewsDTO & {
@@ -56,6 +57,7 @@ export class ListInboxUseCase {
         assignee,
         reply,
         window,
+        ...(sectorId ? [sectorId] : []),
       ),
       allowLegacyCursor,
     );
@@ -73,6 +75,7 @@ export class ListInboxUseCase {
       to,
       chatIds,
       assignee,
+      sectorId,
       reply,
       window,
       after:

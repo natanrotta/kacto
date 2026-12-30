@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 
-export type TypeFilter = CustomFieldType | "ALL";
+import type { TypeFilter } from "@/modules/custom-fields/utils/fieldTypes";
 
 export interface TemplateFieldsPanelProps {
   editor: TemplateEditorState;

@@ -4,6 +4,11 @@ export interface ScheduleWindow {
   after?: PagePosition;
   waitingOnly?: boolean;
 }
+export interface AccountScheduleWindow extends ScheduleWindow {
+  search?: string;
+  from?: Date;
+  to?: Date;
+}
 export interface OpenSummary {
   waiting: number;
   failed: number;
@@ -71,7 +76,7 @@ export interface IScheduledMessagesRepository {
   listOpenByAccount(
     accountId: string,
     deviceIds: readonly string[] | undefined,
-    window: ScheduleWindow,
+    window: AccountScheduleWindow,
   ): Promise<
     {
       message: ScheduledMessage;

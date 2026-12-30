@@ -440,12 +440,16 @@ export class SendOfficialMessageUseCase {
         return this.prepareTemplate(officialAccountId, message);
       case "reaction":
         return this.prepareReaction(input, message, chat, now);
-      default:
+      default: {
+        // Only our uploads have a checked mono Opus header. A URL alone cannot prove it.
+        const voice =
+          message.type === "audio" && input.mediaFile?.mimeType === "audio/ogg";
         return {
-          outgoing: toOutgoing(message),
-          content: toStoredContent(message),
+          outgoing: toOutgoing(message, voice),
+          content: toStoredContent(message, voice),
           templateId: null,
         };
+      }
     }
   }
 

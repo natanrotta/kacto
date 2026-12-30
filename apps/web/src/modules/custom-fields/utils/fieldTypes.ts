@@ -12,6 +12,8 @@ import {
   type IconType,
 } from "@/design-system/foundations/icons";
 
+export type TypeFilter = CustomFieldType | "ALL";
+
 /** The glyph of each type. */
 export const FIELD_TYPE_ICONS: Readonly<Record<CustomFieldType, IconType>> = {
   TEXT: FiType,

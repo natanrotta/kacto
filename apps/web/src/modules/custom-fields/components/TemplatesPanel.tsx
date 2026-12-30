@@ -33,6 +33,7 @@ import {
 import { Panel } from "@/design-system/layout/Panel";
 import { StatusBadge } from "@/design-system/data/StatusBadge";
 
+import { FieldTypeFilter } from "./FieldTypeFilter";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { ToneTile } from "@/design-system/layout/ToneTile";
 
@@ -44,7 +45,11 @@ export function TemplatesPanel() {
     t,
     active,
     archived,
-    term,
+    filter,
+    setFilter,
+    filtering,
+    waitingForMatches,
+    clearFilters,
     next,
     deleting,
     setDeleting,
@@ -70,13 +75,15 @@ export function TemplatesPanel() {
         </Button>
       </SettingsHeader>
       <Panel>
-        {(search || templates.length > 0 || term) && (
+        {(filtering || templates.length > 0) && (
           <PanelToolbar
             maxLength={PICKER_SEARCH_MAX_LENGTH}
             searchValue={search}
             onSearchChange={setSearch}
             searchPlaceholder={t("record.search")}
-          />
+          >
+            <FieldTypeFilter value={filter} onChange={setFilter} />
+          </PanelToolbar>
         )}
         {active.isError || archived.isError ? (
           <Box p="5">
@@ -89,13 +96,13 @@ export function TemplatesPanel() {
               }
             />
           </Box>
-        ) : active.isPending || archived.isPending ? (
+        ) : active.isPending || archived.isPending || waitingForMatches ? (
           <Stack gap="3" p="5" aria-hidden data-cy="custom-templates-skeleton">
             <Skeleton h="12" />
             <Skeleton h="12" />
             <Skeleton h="12" />
           </Stack>
-        ) : templates.length === 0 && !search && !term ? (
+        ) : templates.length === 0 && !filtering ? (
           <EmptyState
             icon={FiLayoutTemplate}
             title={t("panel.empty.title")}
@@ -103,10 +110,19 @@ export function TemplatesPanel() {
           />
         ) : (
           <>
-            {!visible.length ? (
+            {!visible.length && filter !== "ALL" ? (
+              <EmptyState
+                size="sm"
+                icon={FiLayoutTemplate}
+                title={t("panel.noFilteredTemplates")}
+                description={t("panel.filterHint")}
+                actionLabel={t("panel.clearFilters")}
+                onAction={clearFilters}
+              />
+            ) : !visible.length ? (
               <SearchEmptyState
                 title={t("panel.noResults")}
-                onClear={() => setSearch("")}
+                onClear={clearFilters}
               />
             ) : null}
             <Box as="ul" listStyleType="none" data-cy="custom-templates">

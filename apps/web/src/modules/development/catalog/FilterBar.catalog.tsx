@@ -72,7 +72,9 @@ function HeaderFilters() {
           ]}
         />
         <DayRangeFilterMenu
-          label="Enviado em"
+          label="Agendado para"
+          allowFuture
+          singleDayOnStart
           from={days.from}
           to={days.to}
           onChange={(from, to) =>
@@ -186,7 +188,7 @@ export default {
   ],
   description:
     "Busca pelo nome e filtros por canal, estado ou intervalo de dias.",
-  rule: "Use a versão compacta no cabeçalho. Dê um nome acessível à busca. Use tone para exibir o indicador de status e deixe a opção Todos sem indicador.",
+  rule: "Para agendamentos, habilite datas futuras e seleção de um dia ou intervalo. Use a versão compacta no cabeçalho. Dê um nome acessível à busca. Use tone para exibir o indicador de status e deixe a opção Todos sem indicador.",
   avoid:
     "Para um campo que grava dados, use FormField. Mantenha o filtro reversível e preserve a busca ao recuperar uma falha.",
   order: 105,

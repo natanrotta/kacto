@@ -6,6 +6,8 @@ import type { AuthRepository } from "@/modules/auth/domain/repositories/AuthRepo
 import type { DeviceRepository } from "@/modules/devices/domain/repositories/DeviceRepository";
 import type { AccountRepository } from "@/modules/account/domain/repositories/AccountRepository";
 import type { ConversationRepository } from "@/modules/conversations/domain/repositories/ConversationRepository";
+import { HttpSectorRepository } from "@/modules/conversations/infrastructure/repositories/HttpSectorRepository";
+import type { SectorRepository } from "@/modules/conversations/domain/repositories/SectorRepository";
 import { HttpQuickTextRepository } from "@/modules/conversations/infrastructure/repositories/HttpQuickTextRepository";
 import type { QuickTextRepository } from "@/modules/conversations/domain/repositories/QuickTextRepository";
 import type { ScheduledMessageRepository } from "@/modules/conversations/domain/repositories/ScheduledMessageRepository";
@@ -59,6 +61,7 @@ export const repositories = {
   devices: new HttpDeviceRepository() as DeviceRepository,
   account: new HttpAccountRepository() as AccountRepository,
   conversations: new HttpConversationRepository() as ConversationRepository,
+  sectors: new HttpSectorRepository() as SectorRepository,
   quickTexts: new HttpQuickTextRepository() as QuickTextRepository,
   scheduledMessages:
     new HttpScheduledMessageRepository() as ScheduledMessageRepository,

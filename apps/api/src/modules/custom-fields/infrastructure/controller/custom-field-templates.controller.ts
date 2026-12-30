@@ -1,3 +1,4 @@
+import type { CustomTemplateFilters } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { Request, Response } from "express";
@@ -34,15 +35,12 @@ export class CustomFieldTemplatesController {
 
   async list(req: Request, res: Response): Promise<Response> {
     const list = container.resolve(ListCustomFieldTemplatesUseCase);
-    const filters = req.query as {
-      state?: "active" | "archived";
-      search?: string;
-      include?: string[];
-    };
+    const filters = req.query as CustomTemplateFilters;
     return cursorList(req, res, (query) =>
       list.execute(req.auth.accountId, {
         ...query,
         state: filters.state,
+        fieldType: filters.fieldType,
         search: filters.search,
         include: filters.include,
       }),

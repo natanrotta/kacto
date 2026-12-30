@@ -38,6 +38,8 @@ for (const scheme of SCHEMES) {
     });
 
     test("the sign-in screen matches its baseline", async ({ page }) => {
+      const hour = scheme === "dark" ? 22 : 9;
+      await page.clock.setFixedTime(new Date(Date.UTC(2026, 5, 1, hour)));
       await page.goto("/sign-in");
       await expect(
         page.getByRole("heading", { name: /bem-vindo de volta/i }),

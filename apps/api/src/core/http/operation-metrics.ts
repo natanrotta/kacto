@@ -17,6 +17,8 @@ const resources = new Set([
   "email-marketing",
   "ai",
   "scheduled-messages",
+  "sectors",
+  "sector",
   "quick-texts",
   "account",
   "account-webhooks",

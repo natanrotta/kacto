@@ -8,6 +8,7 @@ import type {
 import type { z } from "zod";
 import {
   CreateCustomFieldTemplateDTOSchema,
+  ListCustomFieldTemplatesQuerySchema,
   NewRecordCustomFieldsDTOSchema,
   SaveCustomFieldValuesDTOSchema,
   UpdateCustomFieldTemplateDTOSchema,
@@ -124,5 +125,24 @@ describe("custom field DTOs", () => {
     expectTypeOf<NewRecordContract>().toExtend<
       z.input<typeof NewRecordCustomFieldsDTOSchema>
     >();
+  });
+});
+
+describe("template list filters", () => {
+  it("allows a known field type with a search, but not with saved inclusions", () => {
+    const query = { state: "active", fieldType: "DATE" };
+    expect(
+      ListCustomFieldTemplatesQuerySchema.parse({ ...query, search: "Prazo" }),
+    ).toMatchObject(query);
+    expect(
+      ListCustomFieldTemplatesQuerySchema.safeParse({
+        ...query,
+        include: randomUUID(),
+      }).success,
+    ).toBe(false);
+    expect(
+      ListCustomFieldTemplatesQuerySchema.safeParse({ fieldType: "UNKNOWN" })
+        .success,
+    ).toBe(false);
   });
 });

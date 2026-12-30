@@ -11,7 +11,7 @@ export interface Team {
   members: {
     id: string;
     is_owner: boolean;
-    user: { name: string; email: string };
+    user: { name: string; email: string; avatar_ref: string };
     role: Role;
     features: Grant[];
   }[];

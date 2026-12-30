@@ -39,6 +39,7 @@ function mapToAuthUser(data: MeResponseDTO): AuthUser {
     hasPassword: data.hasPassword,
     avatarRef: data.avatarRef,
     language: data.language,
+    notificationsMuted: data.notificationsMuted ?? false,
   };
 }
 

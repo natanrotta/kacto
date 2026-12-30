@@ -50,11 +50,12 @@ export class InMemoryCustomFieldTemplatesRepository implements ICustomFieldTempl
 
   async list(
     accountId: string,
-    { take, after, state, search, include }: CustomTemplateWindow,
+    { take, after, state, search, include, fieldType }: CustomTemplateWindow,
   ) {
     const fold = (s: string) =>
       s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
     return this.of(accountId)
+      .filter((t) => !fieldType || t.fields.some((f) => f.type === fieldType))
       .filter(
         (t) =>
           !state ||

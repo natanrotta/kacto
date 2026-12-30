@@ -11,18 +11,22 @@ import {
 
 import {
   FiArrowUp,
-  FiEdit2,
+  FiMic,
   FiCheck,
   FiLock,
   FiClock,
   FiFileText,
   FiPaperclip,
+  LuStickyNote,
   FiX,
 } from "@/design-system/foundations/icons";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { EmojiPicker } from "@/design-system/media/EmojiPicker";
 import { AttachmentModal } from "./AttachmentModal";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { MicrophonePermission } from "./MicrophonePermission";
+import { VoiceRecorder } from "./VoiceRecorder";
+import { useVoiceRecorder } from "../hooks/useVoiceRecorder";
 
 import { useChatComposerController } from "@/modules/conversations/hooks/useChatComposerController";
 import type { ChatComposerProps } from "@/modules/conversations/hooks/useChatComposerController";
@@ -61,6 +65,35 @@ export function ChatComposer(props: ChatComposerProps) {
     handleKeyDown,
     insertEmoji,
   } = useChatComposerController(props);
+  const showMic =
+    canAttach &&
+    !props.noteMode &&
+    !text &&
+    !hasFile &&
+    !isDisabled &&
+    !props.isSendBlocked;
+  const focus = useCallback(
+    () => fieldRef.current?.focus({ preventScroll: true }),
+    [fieldRef],
+  );
+  const recordRef = useRef<HTMLButtonElement>(null);
+  const voice = useVoiceRecorder(props, showMic && !isSending, focus);
+  const action = t(
+    showMic ? "voice.record" : props.noteMode ? "notes.save" : "composer.send",
+  );
+  if (voice.phase && voice.phase !== "permission") {
+    return (
+      <Box
+        borderRadius="xl"
+        bg="bg.panel"
+        borderWidth="1px"
+        data-cy="chat-composer"
+      >
+        {header}
+        <VoiceRecorder voice={voice} />
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -76,6 +109,19 @@ export function ChatComposer(props: ChatComposerProps) {
       position="relative"
       data-cy="chat-composer"
     >
+      {voice.phase === "permission" && showMic && (
+        <MicrophonePermission
+          onClose={voice.dismissPermission}
+          onRetry={voice.start}
+          onGranted={voice.startWithTrack}
+          finalFocusEl={() => recordRef.current}
+        />
+      )}
+      {voice.error && showMic && (
+        <Box px="3.5" pt="2" fontSize="xs" role="alert" color="status.error.fg">
+          {voice.error}
+        </Box>
+      )}
       <QuickTextSuggestions menu={menu} />
       {props.noteMode && (
         <Flex
@@ -249,6 +295,7 @@ export function ChatComposer(props: ChatComposerProps) {
           </>
         ) : null}
         <EmojiPicker
+          full
           label={t("composer.emoji")}
           onSelect={insertEmoji}
           finalFocusRef={fieldRef}
@@ -271,7 +318,7 @@ export function ChatComposer(props: ChatComposerProps) {
               data-cy="composer-note"
             >
               <Icon boxSize="4">
-                <FiEdit2 />
+                <LuStickyNote />
               </Icon>
             </IconButton>
           </Tooltip>
@@ -341,11 +388,12 @@ export function ChatComposer(props: ChatComposerProps) {
           {t(props.noteMode ? "notes.hint" : "composer.hint")}
         </chakra.span>
         <Tooltip
-          content={t(props.noteMode ? "notes.save" : "composer.send")}
+          content={action}
           positioning={{ placement: "top" }}
           openDelay={350}
         >
           <IconButton
+            ref={recordRef}
             size="sm"
             variant="solid"
             borderRadius="full"
@@ -356,15 +404,21 @@ export function ChatComposer(props: ChatComposerProps) {
               opacity: 0.58,
               cursor: "not-allowed",
             }}
-            aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
+            aria-label={action}
 
-            disabled={!canSend}
+            disabled={showMic ? isSending : !canSend}
             loading={isSending}
-            onClick={() => void send()}
-            data-cy="composer-send"
+            onClick={showMic ? voice.start : send}
+            data-cy={showMic ? "composer-record" : "composer-send"}
           >
             <Icon boxSize="18px">
-              {props.noteMode ? <FiCheck /> : <FiArrowUp />}
+              {showMic ? (
+                <FiMic />
+              ) : props.noteMode ? (
+                <FiCheck />
+              ) : (
+                <FiArrowUp />
+              )}
             </Icon>
           </IconButton>
         </Tooltip>

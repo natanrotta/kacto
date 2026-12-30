@@ -15,16 +15,13 @@ interface CountBadgeProps {
 
 const VARIANTS = {
   navigation: {
-    position: "absolute",
-    top: "2px",
-    right: "2px",
-    minW: "16px",
-    h: "16px",
+    minW: "18px",
+    h: "14px",
     px: "4px",
-    bg: "bg.nav-dot",
-    color: "bg.backdrop",
-    fontWeight: "600",
-    boxShadow: "shadow.navDot",
+    bg: "bg.brand.solid",
+    color: "text.onBrand",
+    fontWeight: "700",
+    fontVariantNumeric: "tabular-nums",
   },
   solid: { bg: "bg.brand.solid", color: "text.onBrand", fontWeight: "600" },
   subtle: { bg: "bg.hover", color: "text.muted", fontWeight: "500" },

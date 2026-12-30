@@ -15,6 +15,7 @@ import { useFeature } from "@/core/access/FeatureContext";
 import {
   FiArrowLeft,
   FiChevronRight,
+  FiLayers,
   FiList,
   FiClock,
   FiMessageCircle,
@@ -22,7 +23,12 @@ import {
 } from "@/design-system/foundations/icons";
 import { DevicesListPage } from "@/modules/devices/routes";
 import { TemplatesPage } from "@/modules/templates/routes";
-import { QuickTextsPanel, AccountScheduledPanel } from "../routes";
+import { useActiveSeat } from "@/modules/auth";
+import {
+  SectorsPanel,
+  QuickTextsPanel,
+  AccountScheduledPanel,
+} from "../routes";
 
 export function InboxTools({
   onClose,
@@ -33,7 +39,14 @@ export function InboxTools({
 }) {
   const { t } = useTranslation("conversations");
   const { t: settings } = useTranslation("settings");
+  const seat = useActiveSeat();
   const tools = [
+    {
+      key: "sectors",
+      icon: FiLayers,
+      enabled: seat?.role === "ADMIN" && seat.features.includes("INBOX"),
+      content: <SectorsPanel />,
+    },
     {
       key: "quick-texts",
       icon: FiList,

@@ -24,6 +24,22 @@ afterEach(() => {
 });
 
 describe("useInboxFilters", () => {
+  it("combines sector and assignee, allows unassigned chats, and clears invalid links", () => {
+    const id = "b27894c8-e8f6-455b-855c-462090e7aa93";
+    const { result } = setup("/inbox?sector=invalid&assignee=none");
+    expect(result.current.filters.filter.sectorId).toBeUndefined();
+    act(() => result.current.filters.setSector(id));
+    expect(result.current.filters.filter).toMatchObject({
+      sectorId: id,
+      assignee: "none",
+    });
+    expect(result.current.location.search).toContain("sector=" + id);
+    act(() => result.current.filters.setSector("none"));
+    expect(result.current.filters.filter.sectorId).toBe("none");
+    act(() => result.current.filters.clear());
+    expect(result.current.filters.isFiltered).toBe(false);
+    expect(result.current.location.search).toBe("");
+  });
   it("starts on every chat", () => {
     const { result } = setup("/inbox");
     expect(result.current.filters.filter).toEqual({

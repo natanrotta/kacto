@@ -313,7 +313,10 @@ export const queryKeys = {
     /** One list of the inbox, a page at a time. The devices are sorted by the
      *  caller, so the same choice is the same list. */
     inbox: (
-      filter: Pick<InboxQueryDTO, "assignee" | "reply" | "window"> & {
+      filter: Pick<
+        InboxQueryDTO,
+        "assignee" | "reply" | "window" | "sectorId"
+      > & {
         tab: string;
         channel: string | null;
         deviceIds: readonly string[];
@@ -333,6 +336,7 @@ export const queryKeys = {
         filter.from ?? "",
         filter.to ?? "",
         filter.assignee ?? null,
+        filter.sectorId ?? "",
         filter.reply ?? "",
         filter.window ?? "",
       ] as const,
@@ -347,6 +351,20 @@ export const queryKeys = {
      *  Never polled: the live stream patches it. */
     messages: (chatId: string) =>
       [...queryKeys.conversations.all, "messages", chatId] as const,
+    sectors: () => [...queryKeys.conversations.all, "sectors"] as const,
+    sectorList: (
+      search: string,
+      manage: boolean,
+      id?: string,
+      membershipId?: string,
+    ) =>
+      [
+        ...queryKeys.conversations.sectors(),
+        manage,
+        search,
+        id ?? null,
+        membershipId ?? null,
+      ] as const,
     quickTexts: (search?: string, limit?: number) =>
       [
         ...queryKeys.conversations.all,

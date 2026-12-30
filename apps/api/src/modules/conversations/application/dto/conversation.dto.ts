@@ -55,6 +55,7 @@ const inboxSchema = (limit: typeof limitField) =>
   z
     .object({
       tab: z.enum(INBOX_TABS).default("all"),
+      sectorId: z.union([z.literal("none"), z.string().uuid()]).optional(),
       assignee: z
         .union([
           z.enum(INBOX_ASSIGNEE_TYPES),

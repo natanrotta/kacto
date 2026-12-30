@@ -73,3 +73,9 @@ it("passes authenticated input and adapts the change response", async () => {
   expect(res.end).toHaveBeenCalledOnce();
   expect(res.json).not.toHaveBeenCalled();
 });
+
+it("reads a team search from the POST body only", async () => {
+  const body = { search: "Example" };
+  await controller.list({ ...req, method: "POST", body } as Request, res);
+  expect(execute).toHaveBeenCalledExactlyOnceWith(auth, body);
+});

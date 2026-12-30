@@ -3,6 +3,7 @@ import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type {
+  AccountScheduleFilters,
   ApiSuccessResponse,
   ScheduledMessageDTO,
 } from "@kacto/shared-types";
@@ -44,7 +45,8 @@ export class ScheduledMessageController {
         req.auth.accountId,
         req.auth.deviceIds,
         languageOf(req),
-        req.query as PageQuery,
+        (req.method === "POST" ? req.body : req.query) as PageQuery &
+          AccountScheduleFilters,
       );
     return res.json({ ok: true, data });
   }

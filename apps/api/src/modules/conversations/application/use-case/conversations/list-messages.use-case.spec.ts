@@ -19,6 +19,23 @@ describe("ListMessagesUseCase", () => {
     conversations.addMessage({ deviceId: device.id, chatJid: "other@lid" });
   });
 
+  it("requires CRM permission even for a direct jump to a deal event", async () => {
+    const jid = "history@lid";
+    conversations.addChat({ deviceId: device.id, jid });
+    const history = conversations.addMessage({
+      deviceId: device.id,
+      chatJid: jid,
+      type: "deal_event",
+    });
+    const input = { chatJid: jid, limit: 3, around: history.id };
+    for (const viewer of ["dashboard", "external"] as const)
+      await expect(
+        sut.execute("a", device.id, input, viewer),
+      ).rejects.toMatchObject({ code: ErrorCodes.MESSAGE_NOT_FOUND });
+    expect(
+      (await sut.execute("a", device.id, input, "crm")).messages[0]?.id,
+    ).toBe(history.id);
+  });
   it("pages through equal timestamps without skipping or repeating", async () => {
     const seen: string[] = [];
     let before: string | undefined;

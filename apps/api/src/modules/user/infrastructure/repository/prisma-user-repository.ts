@@ -35,6 +35,7 @@ export class PrismaUserRepository implements IUserRepository {
       emailVerified: data.email_verified,
       // `user_avatar_ref_chk` keeps it in the list.
       avatarRef: data.avatar_ref as UserAvatarRef,
+      notificationsMuted: data.notifications_muted,
       language: data.language,
       tokenVersion: data.token_version,
       tokenExpiresAt: data.token_expires_at,
@@ -124,6 +125,9 @@ export class PrismaUserRepository implements IUserRepository {
           ...(data.password !== undefined && { password: data.password }),
           ...(data.status !== undefined && {
             status: data.status as "ACTIVE" | "PENDING",
+          }),
+          ...(data.notificationsMuted !== undefined && {
+            notifications_muted: data.notificationsMuted,
           }),
           ...(data.language !== undefined && { language: data.language }),
           ...(data.avatarRef !== undefined && { avatar_ref: data.avatarRef }),

@@ -25,6 +25,7 @@ const CHAT_PARAM = "chat";
 const TAB_PARAM = "tab";
 const REPLY_PARAM = "reply";
 const WINDOW_PARAM = "window";
+const SECTOR_PARAM = "sector";
 const ASSIGNEE_PARAM = "assignee";
 const PERIOD_PARAM = "period";
 const FROM_PARAM = "from";
@@ -77,6 +78,15 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
   const window =
     windowParam === "open" || windowParam === "closed"
       ? windowParam
+      : undefined;
+  const rawSector = params.get(SECTOR_PARAM);
+  const sectorId =
+    rawSector &&
+    (rawSector === "none" ||
+      /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+        rawSector,
+      ))
+      ? rawSector
       : undefined;
   const owner = params.get(ASSIGNEE_PARAM);
   const assignee = useMemo(() => parseAssignee(owner), [owner]);
@@ -183,6 +193,7 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
       for (const key of [
         DEVICE_PARAM,
         ASSIGNEE_PARAM,
+        SECTOR_PARAM,
         REPLY_PARAM,
         WINDOW_PARAM,
         TAB_PARAM,
@@ -218,6 +229,7 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
       tab,
       channel,
       deviceIds,
+      ...(sectorId && { sectorId }),
       ...(assignee && { assignee }),
       ...(reply && { reply }),
       ...(window && { window }),
@@ -225,7 +237,17 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
       from: range.from,
       to: range.to,
     }),
-    [tab, channel, deviceIds, debouncedSearch, range, assignee, reply, window],
+    [
+      tab,
+      channel,
+      deviceIds,
+      debouncedSearch,
+      range,
+      assignee,
+      sectorId,
+      reply,
+      window,
+    ],
   );
 
   return {
@@ -234,6 +256,7 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     setSearch,
     setTab,
     setChannel,
+    setSector: (id?: string) => setChoice(SECTOR_PARAM, id),
     setAssignee,
     setReply,
     setWindow,
@@ -247,6 +270,7 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     /** Anything narrower than every chat. */
     isFiltered:
       tab !== "all" ||
+      !!sectorId ||
       !!assignee ||
       !!reply ||
       !!window ||

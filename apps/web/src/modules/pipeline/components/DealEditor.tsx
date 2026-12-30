@@ -103,7 +103,10 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
               now={now}
             />
           ) : tab === "fields" ? (
-            <RecordFieldsPanel form={customFields} />
+            <RecordFieldsPanel
+              form={customFields}
+              singleColumn={props.inChat}
+            />
           ) : tab === "contact" ? (
             <ContactFormFields
               form={contactForm}

@@ -92,6 +92,7 @@ export const UpdateProfileDTOSchema = z.object({
     .email("Invalid email format")
     .optional(),
   language: z.enum(["en", "pt-BR", "es"]).optional(),
+  notificationsMuted: z.boolean().optional(),
   /** The avatar the user shows: one of `USER_AVATAR_REFS`. */
   avatarRef: z
     .custom<UserAvatarRef>(isUserAvatarRef, "Invalid avatar")

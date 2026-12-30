@@ -490,9 +490,8 @@ describe("ContactModal", () => {
       );
       const link = await screen.findByRole("link", { name: /Qualificação/ });
       expect(link).toHaveAttribute("href", "/pipeline/p1?deal=d1");
-      expect(link).toHaveTextContent(
-        "Geral › Inbound · há 1d nesta etapa · SDR Bot",
-      );
+      expect(link).toHaveTextContent("Geral › Inbound");
+      expect(link).toHaveTextContent("há 1d nesta etapa · SDR Bot");
       expect(link).toHaveTextContent("Em aberto");
       expect(repositories.pipeline.listContactDeals).toHaveBeenCalledWith(
         "c1",
@@ -616,7 +615,9 @@ describe("ContactModal", () => {
         /^.*Marcado como ganho.*Natan · Negócio em Inbound · /,
       );
       expect(lines()[1]).toMatch(/Etiqueta adicionada: VIP.*Natan · \d/);
-      expect(lines()[2]).toMatch(/Contato criado · Atendimento.*Kacto CRM · \d/);
+      expect(lines()[2]).toMatch(
+        /Contato criado · Atendimento.*Kacto CRM · \d/,
+      );
     });
 
     it("shows one kind at a time", async () => {

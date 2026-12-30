@@ -22,6 +22,9 @@ interface DayRangeFilterMenuProps {
   onChange: (from: string, to: string) => void;
   onClear: () => void;
   dataCy?: string;
+  allowFuture?: boolean;
+  /** A first click selects one day, a second extends the range. */
+  singleDayOnStart?: boolean;
 }
 
 const dayText = (day: string) => formatShortDate(startOfDay(day).toISOString());
@@ -35,6 +38,8 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
   onChange,
   onClear,
   dataCy,
+  allowFuture = false,
+  singleDayOnStart = false,
 }: DayRangeFilterMenuProps) {
   const { t } = useTranslation("common");
   const isActive = from !== null || to !== null;
@@ -47,7 +52,9 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
             to: dayText(from < to ? to : from),
           })
       : from
-        ? t("filter.since", { day: dayText(from) })
+        ? singleDayOnStart
+          ? dayText(from)
+          : t("filter.since", { day: dayText(from) })
         : to
           ? t("filter.until", { day: dayText(to) })
           : filterLabel;
@@ -75,6 +82,7 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
       </MenuTrigger>
       <MenuContent w="280px">
         <DayRangeCalendar
+          allowFuture={allowFuture}
           from={from}
           to={to}
           onChange={onChange}

@@ -3,7 +3,7 @@ import { chakra, Flex, Stack, Text } from "@chakra-ui/react";
 import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { TagColorPicker, TagDot } from "@/modules/contacts";
 
-import { EmojiGrid } from "@/modules/pipeline/components/EmojiGrid";
+import { EmojiGrid } from "@/design-system/media/EmojiGrid";
 
 import { FormField } from "@/design-system/forms/FormField";
 import { FiCheck, FiPlus, FiX } from "@/design-system/foundations/icons";
@@ -97,7 +97,13 @@ export function GroupModal(props: GroupModalProps) {
             <Text textStyle="label" fontSize="sm">
               {t("groupModal.emoji")}
             </Text>
-            <EmojiGrid value={emoji} onChange={setEmoji} />
+            <EmojiGrid
+              label={t("groupModal.emoji")}
+              moreLabel={t("groupModal.moreEmojis")}
+              dataCy="pipeline-emoji"
+              value={emoji}
+              onChange={setEmoji}
+            />
           </Stack>
         </Stack>
       </chakra.form>

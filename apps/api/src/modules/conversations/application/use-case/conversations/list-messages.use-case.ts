@@ -7,6 +7,7 @@ import type {
   IConversationsRepository,
   ListMessagesFilter,
   MessagePosition,
+  MessageAudience,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
@@ -36,7 +37,7 @@ export class ListMessagesUseCase {
     accountId: string,
     deviceId: string,
     { before, after, around, limit, ...target }: ListMessagesDTO,
-    audience: "dashboard" | "external" = "external",
+    audience: MessageAudience = "external",
   ): Promise<ChatMessagesPageDTO> {
     const device = await this.devicesRepository.findRef(accountId, deviceId);
     if (!device) {
@@ -78,7 +79,7 @@ export class ListMessagesUseCase {
       this.conversations.listMessages(accountId, device.id, {
         chatId: chat.id,
         ...filter,
-        includeNotes: audience === "dashboard",
+        audience,
       });
 
     let page: ChatMessage[];
@@ -90,7 +91,7 @@ export class ListMessagesUseCase {
         accountId,
         device.id,
         around,
-        audience === "dashboard",
+        audience,
       );
       if (target?.chatId !== chat.id) {
         throw new NotFoundError(

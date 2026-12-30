@@ -51,6 +51,7 @@ export interface MeResponseDTO {
   avatarRef: UserAvatarRef;
   /** The language of the interface and of the e-mails Kacto sends. */
   language: string;
+  notificationsMuted?: boolean;
   status: UserStatus;
   /** ISO-8601. */
   createdAt: string;

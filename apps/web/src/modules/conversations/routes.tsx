@@ -13,3 +13,9 @@ export const AccountScheduledPanel = lazyWithRetry(() =>
     default: m.AccountScheduledPanel,
   })),
 );
+
+export const SectorsPanel = lazyWithRetry(() =>
+  import("./components/SectorsPanel").then((m) => ({
+    default: m.SectorsPanel,
+  })),
+);

@@ -10,6 +10,7 @@ import { FiX } from "@/design-system/foundations/icons";
 
 interface FieldsGridProps<F extends ShownField> {
   fields: F[];
+  singleColumn?: boolean;
   valueOf: (field: F) => CustomFieldValue | null;
   errorOf?: (field: F) => FieldProblem | undefined;
   onChange: (fieldId: string, value: CustomFieldValue | null) => void;
@@ -17,9 +18,10 @@ interface FieldsGridProps<F extends ShownField> {
   onRemove?: (field: F) => void;
 }
 
-/** The inputs of a template, two by two; the long ones take the whole row. */
+/** Long text spans every column, including in the compact layout. */
 export function FieldsGrid<F extends ShownField>({
   fields,
+  singleColumn,
   valueOf,
   errorOf,
   onChange,
@@ -27,14 +29,14 @@ export function FieldsGrid<F extends ShownField>({
 }: FieldsGridProps<F>) {
   const { t } = useTranslation("customFields");
   return (
-    <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+    <SimpleGrid columns={singleColumn ? 1 : { base: 1, md: 2 }} gap="4">
       {fields.map((field) => {
         const problem = errorOf?.(field);
         const isWide = field.type === "RICH_TEXT";
         return (
           <GridItem
             key={field.id}
-            colSpan={isWide ? { base: 1, md: 2 } : 1}
+            gridColumn={isWide ? "1 / -1" : undefined}
             minW={0}
             position="relative"
           >

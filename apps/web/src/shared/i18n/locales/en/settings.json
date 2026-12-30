@@ -55,6 +55,11 @@
         "hint": "Events for your system",
         "description": "Choose which events to send to each URL and track delivery."
       },
+      "sectors": {
+        "label": "Departments",
+        "hint": "Team and conversations",
+        "description": "Organize conversations by department and choose who belongs to each one."
+      },
       "quick-texts": {
         "label": "Quick texts",
         "hint": "Reply shortcuts",

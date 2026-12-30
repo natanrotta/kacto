@@ -49,7 +49,7 @@ export interface DataTableProps<Row> {
    *  hears "Selecionado" in its first cell: `aria-selected` is not allowed on
    *  a row of a `table` (only of a `grid`). */
   selectedId?: string | null;
-  /** Actions that appear on hover and keyboard focus, at the end of the row. */
+  /** Always-visible actions at the end of the row. */
   renderRowActions?: (row: Row) => ReactNode;
   /** The width of the actions column. Fixed, not `auto`: every row is its own
    *  grid, so a track sized by its content would differ between the header
