@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   FiCode,
+  FiTrash2,
   FiClock,
   FiLayers,
   FiList,
@@ -26,6 +27,7 @@ import {
   FiWebhook,
 } from "@/design-system/foundations/icons";
 
+import { TRASH_ENTITIES, TRASH_FEATURE } from "@kacto/shared-types";
 import { useAuth } from "@/modules/auth";
 
 import { useCanManageTemplates } from "@/modules/custom-fields";
@@ -39,6 +41,7 @@ import {
 
 const ICONS = {
   api: FiCode,
+  trash: FiTrash2,
   sectors: FiLayers,
   "quick-texts": FiList,
   "scheduled-messages": FiClock,
@@ -78,6 +81,11 @@ export function useSettingsPageController({
   const canSeeDevices = user?.active?.features.includes("DEVICES");
   const canSeeTemplates = user?.active?.features.includes("TEMPLATES");
   const canManage = user?.active?.role === "ADMIN";
+  const trash =
+    canManage &&
+    TRASH_ENTITIES.some((kind) =>
+      user?.active?.features.includes(TRASH_FEATURE[kind]),
+    );
   const approvals =
     canManage && !!user?.active?.features.includes("AI_ACTIONS");
   const api = user?.active?.features.includes("PUBLIC_API");
@@ -93,6 +101,7 @@ export function useSettingsPageController({
           (value !== "quick-texts" || inbox) &&
           (value !== "scheduled-messages" || scheduled) &&
           (value !== "team" || canManage) &&
+          (value !== "trash" || trash) &&
           (value !== "devices" || canSeeDevices) &&
           (value !== "templates" || canSeeTemplates) &&
           (value !== "approvals" || approvals) &&
@@ -108,6 +117,7 @@ export function useSettingsPageController({
     [
       t,
       canManage,
+      trash,
       approvals,
       customFields,
       api,

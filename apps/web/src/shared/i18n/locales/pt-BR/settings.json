@@ -69,6 +69,11 @@
         "label": "Mensagens agendadas",
         "hint": "Envios programados",
         "description": "Veja, edite ou cancele mensagens pendentes e confira as falhas de envio."
+      },
+      "trash": {
+        "label": "Lixeira",
+        "hint": "Recuperar itens excluídos",
+        "description": "Os itens ficam disponíveis por 30 dias após a exclusão. O prazo se mantém ao restaurar apenas parte dos itens."
       }
     }
   },
@@ -585,5 +590,27 @@
     "save": "Salvar alterações",
     "rollback": "Carregar seleção anterior",
     "rollbackHelp": "Revise e salve para restaurar os módulos. Permissões removidas de membros e convites precisam ser concedidas novamente."
+  },
+  "trash": {
+    "entities": "Tipo de item",
+    "contact": "Contatos",
+    "chat": "Conversas",
+    "deal": "Negócios",
+    "pipeline": "Origens",
+    "pipeline_group": "Grupos",
+    "pipeline_stage": "Etapas",
+    "empty": "Nenhum item na lixeira",
+    "expires": "Disponível até {{date}}",
+    "restore": "Restaurar",
+    "confirm": "Restaurar {{name}}",
+    "restored": "Restauração concluída",
+    "error": "Não foi possível abrir a lixeira",
+    "refresh": "Confira o acesso e atualize a lista antes de tentar novamente.",
+    "retry": "Atualizar",
+    "duplicate": "Há um registro ativo com a mesma identificação.",
+    "destination": "Restaure primeiro o vínculo necessário.",
+    "preview": "Confira a seleção. Os itens desmarcados continuam na lixeira. Nenhum envio será retomado.",
+    "rename": "Novo nome",
+    "more": "Carregar mais"
   }
 }

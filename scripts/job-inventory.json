@@ -95,6 +95,13 @@
     "cron": "* * * * *"
   },
   {
+    "name": "crm-trash-expiry",
+    "producers": [],
+    "worker": "modules/account/infrastructure/job/trash.job.ts",
+    "concurrency": 1,
+    "cron": "* * * * *"
+  },
+  {
     "name": "custom-field-erasure",
     "producers": [
       "modules/custom-fields/infrastructure/provider/job-custom-field-erasure-queue.provider.ts"

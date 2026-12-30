@@ -5,6 +5,7 @@ import type {
 } from "@kacto/shared-types";
 
 export const queryKeys = {
+  trash: ["trash"] as const,
   home: {
     all: ["home"] as const,
     overview: (

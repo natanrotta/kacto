@@ -22,6 +22,7 @@ export const DI_TOKENS = {
   SiteLeadRepository: "SiteLeadRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
+  TrashRepository: "TrashRepository",
   BulkDashboard: "BulkDashboard",
   BulkStore: "BulkStore",
   SessionStore: "SessionStore",

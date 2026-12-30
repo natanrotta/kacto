@@ -69,6 +69,11 @@
         "label": "Mensajes programados",
         "hint": "Próximos envíos",
         "description": "Revisa, edita o cancela mensajes pendientes y consulta los envíos fallidos."
+      },
+      "trash": {
+        "label": "Papelera",
+        "hint": "Recuperar elementos eliminados",
+        "description": "Los elementos están disponibles durante 30 días desde su eliminación. Restaurar otros elementos no amplía el plazo."
       }
     }
   },
@@ -585,5 +590,27 @@
     "save": "Guardar cambios",
     "rollback": "Cargar selección anterior",
     "rollbackHelp": "Revisa y guarda para restaurar los módulos. Vuelve a conceder los permisos retirados de miembros e invitaciones."
+  },
+  "trash": {
+    "entities": "Tipo de elemento",
+    "contact": "Contactos",
+    "chat": "Conversaciones",
+    "deal": "Negocios",
+    "pipeline": "Orígenes",
+    "pipeline_group": "Grupos",
+    "pipeline_stage": "Etapas",
+    "empty": "No hay elementos en la papelera",
+    "expires": "Disponible hasta {{date}}",
+    "restore": "Restaurar",
+    "confirm": "Restaurar {{name}}",
+    "restored": "Restauración completada",
+    "error": "No se pudo abrir la papelera",
+    "refresh": "Revisa el acceso y actualiza la lista antes de volver a intentarlo.",
+    "retry": "Actualizar",
+    "duplicate": "Hay un registro activo con la misma identidad.",
+    "destination": "Restaura primero el elemento vinculado.",
+    "preview": "Revisa la selección. Los elementos sin marcar permanecerán en la papelera. Los envíos no se reanudarán.",
+    "rename": "Nuevo nombre",
+    "more": "Cargar más"
   }
 }
