@@ -1,3 +1,5 @@
+import { DEFAULT_CARD_FIELDS } from "@kacto/shared-types";
+import { CardLayoutContext } from "../context/cardLayout";
 import { ActiveFieldFilters } from "@/modules/custom-fields";
 
 import { Stack } from "@chakra-ui/react";
@@ -58,6 +60,7 @@ export function DealsBoard(props: DealsBoardProps) {
   return (
     <Stack gap="4">
       <BoardToolbar
+        pipeline={detail.pipeline}
         stages={detail.stages}
         fields={filters.fields}
         onFieldsChange={filters.setFields}
@@ -97,24 +100,28 @@ export function DealsBoard(props: DealsBoardProps) {
           onClear={clearSelection}
         />
       ) : null}
-      <PipelineBoard
-        selectedIds={selected}
-        onSelect={toggleSelection}
-        onCardsRemoved={finishSelection}
-        pipelineId={pipelineId}
-        stages={detail.stages}
-        counts={boardQuery.data}
-        filter={filters.filter}
-        sort={filters.sort}
-        isFiltered={isFiltered}
-        now={now}
-        onAdd={addToStage}
-        onOpen={openDeal}
-        onClose={closeDeal}
-        onRemove={remove}
-        onMove={moveTo}
-        onDropOnExit={dropOnExit}
-      />
+      <CardLayoutContext.Provider
+        value={detail.pipeline.cardFields ?? DEFAULT_CARD_FIELDS}
+      >
+        <PipelineBoard
+          selectedIds={selected}
+          onSelect={toggleSelection}
+          onCardsRemoved={finishSelection}
+          pipelineId={pipelineId}
+          stages={detail.stages}
+          counts={boardQuery.data}
+          filter={filters.filter}
+          sort={filters.sort}
+          isFiltered={isFiltered}
+          now={now}
+          onAdd={addToStage}
+          onOpen={openDeal}
+          onClose={closeDeal}
+          onRemove={remove}
+          onMove={moveTo}
+          onDropOnExit={dropOnExit}
+        />
+      </CardLayoutContext.Provider>
       <DealModal
         dealId={openDealId}
         pipelineId={pipelineId}

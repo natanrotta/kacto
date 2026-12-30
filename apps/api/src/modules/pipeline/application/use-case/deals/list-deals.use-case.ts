@@ -18,6 +18,7 @@ import {
 export interface ListDealsInput extends ListDealsDTO {
   accountId: string;
   allowLegacyCursor?: boolean;
+  canReadContacts?: boolean;
   pipelineId: string;
 }
 
@@ -38,6 +39,7 @@ export class ListDealsUseCase {
     sort,
     cursor,
     allowLegacyCursor,
+    canReadContacts,
     limit,
     ...filter
   }: ListDealsInput): Promise<DealPageDTO> {
@@ -58,6 +60,11 @@ export class ListDealsUseCase {
     const page = await this.deals.listColumn(accountId, {
       pipelineId,
       stageId,
+      cardFields: presence.cardFields?.filter(
+        (key) =>
+          key.startsWith("deal:") ||
+          (canReadContacts && key.startsWith("contact:")),
+      ),
       filter: { ...filter, search: filter.search || undefined },
       sort,
       after,

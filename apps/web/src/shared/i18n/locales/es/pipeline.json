@@ -317,7 +317,36 @@
       "lostReason": "Motivo de la pérdida: {{reason}}"
     }
   },
+  "cards": {
+    "description": "Elige qué mostrar en las tarjetas de {{name}}.",
+    "preview": "Vista previa",
+    "hint": "Datos de ejemplo. Los campos vacíos se ocultan.",
+    "deal": "Negocio",
+    "contact": "Contacto",
+    "value": "Valor",
+    "assignee": "Responsable",
+    "age": "Tiempo en la etapa",
+    "createdAt": "Fecha de creación",
+    "dealTags": "Etiquetas del negocio",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "contactLine": "Correo o teléfono",
+    "contactTags": "Etiquetas del contacto",
+    "reset": "Restaurar valores iniciales",
+    "saved": "Tarjetas actualizadas",
+    "error": "No se pudieron cargar los campos personalizados.",
+    "discard": "Los cambios de las tarjetas aún no se han guardado.",
+    "example": "Ejemplo",
+    "tag": "Propuesta",
+    "limit": "Puedes seleccionar hasta {{count}} campos.",
+    "custom": {
+      "deal": "Campos personalizados del negocio",
+      "contact": "Campos personalizados del contacto"
+    }
+  },
   "settings": {
+    "cards": "Personalizar tarjetas",
+    "cardsHint": "Campos de los negocios",
     "label": "Configuración del pipeline",
     "title": "Este pipeline",
     "stages": "Editar etapas",

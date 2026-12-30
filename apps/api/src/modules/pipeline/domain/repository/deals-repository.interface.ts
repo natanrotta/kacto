@@ -1,4 +1,4 @@
-import type { FieldFilterDTO } from "@kacto/shared-types";
+import type { FieldFilterDTO, CardAnswerDTO } from "@kacto/shared-types";
 import type { ContactDealDTO } from "@kacto/shared-types";
 import type {
   AssigneeDTO,
@@ -91,6 +91,7 @@ export interface DealTagsChange {
 
 /** A deal as the board shows it: with its contact and both sets of tags. */
 export interface DealCard {
+  cardValues?: Record<string, CardAnswerDTO>;
   id: string;
   pipelineId: string;
   stageId: string;
@@ -113,6 +114,7 @@ export interface DealCard {
 }
 
 export interface DealColumnQuery {
+  cardFields?: string[];
   pipelineId: string;
   /** Absent: every stage of the pipeline, in one list. */
   stageId?: string;

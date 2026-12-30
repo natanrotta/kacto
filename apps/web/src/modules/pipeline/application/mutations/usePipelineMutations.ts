@@ -1,8 +1,14 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { refreshRefusedTemplates } from "@/modules/custom-fields";
+import {
+  useMutation,
+  useQueryClient,
+  type QueryFilters,
+} from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 import type {
+  PipelineDetail,
   CreatePipelineGroupInput,
   CreatePipelineInput,
   SavePipelineStagesInput,
@@ -84,6 +90,35 @@ export function useUpdatePipelineMutation() {
     mutationFn: ({ id, input }: { id: string; input: UpdatePipelineInput }) =>
       repositories.pipeline.updatePipeline(id, input),
     onSuccess: invalidate,
+  });
+}
+
+export function useSaveCardFieldsMutation(id: string) {
+  const client = useQueryClient();
+  const { handleError } = useErrorHandler();
+  return useMutation({
+    mutationFn: (cardFields: string[]) =>
+      repositories.pipeline.updatePipeline(id, { cardFields }),
+    onError: (error) => {
+      refreshRefusedTemplates(client, error);
+      handleError(error);
+    },
+    onSuccess: async (pipeline) => {
+      const key = queryKeys.pipeline.detail(id);
+      const columns: QueryFilters = {
+        queryKey: queryKeys.pipeline.deals(id),
+        predicate: (query) => !!query.meta?.stageId,
+      };
+      await Promise.all([
+        client.cancelQueries({ queryKey: key }),
+        client.cancelQueries(columns),
+      ]);
+      client.setQueryData<PipelineDetail>(
+        key,
+        (detail) => detail && { ...detail, pipeline },
+      );
+      await client.invalidateQueries(columns);
+    },
   });
 }
 

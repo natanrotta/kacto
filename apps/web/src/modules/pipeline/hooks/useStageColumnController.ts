@@ -1,10 +1,11 @@
+import { CardLayoutContext } from "../context/cardLayout";
 import { useReducedMotion } from "@/design-system/motion/hooks/useReducedMotion";
 import {
   useStageWindow,
   useStageAnchor,
 } from "@/modules/pipeline/hooks/useStageWindow";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useDroppable } from "@dnd-kit/core";
 
@@ -67,12 +68,14 @@ export function useStageColumnController({
       landing?.stageId === stage.id ||
       !!(draggingId && previous.current.includes(draggingId)),
   );
+  const layout = useContext(CardLayoutContext);
   const column = useDealColumnInfiniteQuery(
     pipelineId,
     stage.id,
     filter,
     sort,
     ready,
+    layout.some((key) => key.includes(":")),
   );
   const deals = useMemo(
     () =>

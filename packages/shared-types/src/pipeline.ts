@@ -5,7 +5,11 @@ import { PAGE_SIZE } from "./pagination.js";
 // ------------------------------------------------------------------
 
 import type { FieldFilterDTO } from "./field-filters.js";
-import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
+import type {
+  CustomFieldDTO,
+  CustomFieldValue,
+  NewRecordCustomFieldsDTO,
+} from "./custom-fields.js";
 import type { AssigneeDTO, AssigneeFilter } from "./assignee.js";
 import type { AvatarRef } from "./avatars.js";
 import type { TagColor, TagDTO, TagMatch } from "./contacts.js";
@@ -101,7 +105,25 @@ export interface PipelineGroupDTO {
   position: number;
 }
 
+/** Custom answers use deal:<field id> or contact:<field id>. */
+export const DEFAULT_CARD_FIELDS = [
+  "contactLine",
+  "contactTags",
+  "dealTags",
+  "value",
+  "assignee",
+  "age",
+] as const;
+export const CARD_FIELDS = [
+  ...DEFAULT_CARD_FIELDS,
+  "email",
+  "phone",
+  "createdAt",
+] as const;
+export const MAX_CARD_CUSTOM_FIELDS_PER_KIND = 12;
+
 export interface PipelineDTO {
+  cardFields?: string[];
   id: string;
   groupId: string;
   name: string;
@@ -169,8 +191,9 @@ export interface CreatePipelineRequestDTO {
   groupId?: string;
 }
 
-/** `PATCH /pipeline/pipelines/:id` body: a new name, another group, or both. */
+/** `PATCH /pipeline/pipelines/:id` body: name, group or board card layout. */
 export interface UpdatePipelineRequestDTO {
+  cardFields?: string[];
   name?: string;
   groupId?: string;
 }
@@ -262,8 +285,19 @@ export interface CreateDealNoteRequestDTO {
   text: string;
 }
 
+/** A compact answer in the version linked to the record. Text is plain
+ * and bounded. Only selected options are needed to display their labels. */
+export interface CardAnswerDTO extends Pick<
+  CustomFieldDTO,
+  "label" | "type" | "options"
+> {
+  value: CustomFieldValue;
+}
+
 /** A deal on the board and in the drawer. */
 export interface DealCardDTO {
+  /** Selected custom answers, only on board pages. */
+  cardValues?: Record<string, CardAnswerDTO>;
   id: string;
   pipelineId: string;
   stageId: string;

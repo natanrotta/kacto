@@ -8,7 +8,7 @@ export interface IPipelineStagesRepository {
     accountId: string,
     pipelineId: string,
     stageId: string,
-  ): Promise<{ pipeline: boolean; stage: boolean }>;
+  ): Promise<{ pipeline: boolean; stage: boolean; cardFields?: string[] }>;
   listByPipeline(
     accountId: string,
     pipelineId: string,
