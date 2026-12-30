@@ -4,6 +4,7 @@ import type {
   AccountEventFact,
   NewAccountEvent,
 } from "@modules/activity/domain/entity/account-event.entity";
+import type { ContactIdentitiesDTO, DeviceType } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   contactEmailTaken,
@@ -45,6 +46,7 @@ export class InMemoryContactsRepository implements IContactsRepository {
     opened?: boolean;
     clicked?: boolean;
   }[] = [];
+  readonly identities = new Map<string, ContactIdentitiesDTO>();
   /** What the account's log got. */
   readonly events: NewAccountEvent[] = [];
   private clock = Date.UTC(2026, 0, 1);
@@ -221,6 +223,27 @@ export class InMemoryContactsRepository implements IContactsRepository {
   async findById(accountId: string, id: string): Promise<Contact | null> {
     const row = this.live(accountId).find((other) => other.id === id);
     return row ? this.toEntity(row) : null;
+  }
+
+  async findIdentities(
+    accountId: string,
+    id: string,
+    channels: readonly DeviceType[],
+    limit: number,
+  ): Promise<ContactIdentitiesDTO> {
+    const none = { identities: [], merges: [] };
+    if (!this.live(accountId).some((row) => row.id === id)) return none;
+    const { identities, merges } = this.identities.get(id) ?? none;
+    return {
+      identities: identities
+        .filter((row) => channels.includes(row.channel))
+        .slice(0, limit),
+      merges: merges
+        .filter((row) =>
+          row.channel ? channels.includes(row.channel) : channels.length === 3,
+        )
+        .slice(0, limit),
+    };
   }
 
   async findImportMatches(

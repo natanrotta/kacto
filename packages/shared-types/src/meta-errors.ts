@@ -184,7 +184,11 @@ export const MESSAGE_ERROR_REASONS = [
 ] as const;
 
 export type MessageErrorReason =
-  MetaErrorReason | ConnectorErrorReason | "expired" | "unreadable" | "interrupted";
+  | MetaErrorReason
+  | ConnectorErrorReason
+  | "expired"
+  | "unreadable"
+  | "interrupted";
 
 /** The error of a message. The text for a person comes from `reason`. */
 export interface MessageErrorDTO {

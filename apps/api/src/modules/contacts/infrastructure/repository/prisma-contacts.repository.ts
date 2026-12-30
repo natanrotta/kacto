@@ -3,7 +3,13 @@ import { bounded } from "@core/database/bounded-read";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
-import type { AvatarRef, DeviceType } from "@kacto/shared-types";
+import {
+  type AvatarRef,
+  type ContactIdentitiesDTO,
+  type ContactIdentityType,
+  DEVICE_TYPES,
+  type DeviceType,
+} from "@kacto/shared-types";
 import {
   appendAccountEvents,
   type AssigneeColumns,
@@ -14,7 +20,10 @@ import { replaceCustomFields } from "@core/database/custom-field-tables";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { bulkClient, inTransaction } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { Prisma } from "@generated/prisma/client";
+import {
+  type messaging_identifier_type,
+  Prisma,
+} from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   contactEmailTaken,
@@ -36,6 +45,10 @@ import {
   type Phone,
   phoneFromE164,
 } from "@modules/contacts/domain/value-object/phone";
+import {
+  CHAT_CHANNEL,
+  deviceTypeOf,
+} from "@modules/messaging/domain/value-object/chat-identity";
 import type { AppError } from "@shared/error";
 import { containsPattern } from "@shared/util/search-terms";
 
@@ -50,6 +63,15 @@ const include = {
     take: 1,
   },
 } satisfies Prisma.contactInclude;
+
+const IDENTITY_TYPE: Record<messaging_identifier_type, ContactIdentityType> = {
+  PHONE: "phone",
+  LID: "lid",
+  BSUID: "bsuid",
+  IGSID: "igsid",
+  IG_USERNAME: "instagram_username",
+  WA_USERNAME: "whatsapp_username",
+};
 
 type ContactRow = Prisma.contactGetPayload<{ include: typeof include }>;
 
@@ -275,6 +297,68 @@ export class PrismaContactsRepository implements IContactsRepository {
         include,
       });
       return row ? this.toEntity(row) : null;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findIdentities(
+    accountId: string,
+    id: string,
+    deviceTypes: readonly DeviceType[],
+    limit: number,
+  ): Promise<ContactIdentitiesDTO> {
+    const channels = deviceTypes.map((type) => CHAT_CHANNEL[type]);
+    try {
+      const people = await prisma.$queryRaw<{ id: string }[]>`
+        WITH RECURSIVE person AS (
+          SELECT id FROM contact
+          WHERE id = ${id} AND account_id = ${accountId} AND deleted_at IS NULL
+          UNION
+          SELECT c.id FROM contact c
+          JOIN person ON c.merged_into_id = person.id
+          WHERE c.account_id = ${accountId})
+        SELECT id FROM person`;
+      const [identities, merges] = await Promise.all([
+        prisma.messaging_identity.findMany({
+          where: {
+            account_id: accountId,
+            contact_id: { in: people.map((person) => person.id) },
+            channel: { in: channels },
+          },
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
+          take: limit,
+        }),
+        prisma.contact_merge.findMany({
+          where: {
+            account_id: accountId,
+            into_contact_id: { in: people.map((person) => person.id) },
+            // One that no channel found may bring chats of any of them.
+            ...(DEVICE_TYPES.every((type) => deviceTypes.includes(type))
+              ? {}
+              : { channel: { in: channels } }),
+          },
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
+          take: limit,
+        }),
+      ]);
+      return {
+        identities: identities.map((row) => ({
+          id: row.id,
+          channel: deviceTypeOf(row.channel),
+          type: IDENTITY_TYPE[row.identifier_type],
+          value: row.external_id,
+          since: row.created_at.toISOString(),
+        })),
+        merges: merges.map((row) => ({
+          id: row.id,
+          kind: row.kind === "MERGE" ? "merge" : "handover",
+          channel: row.channel && deviceTypeOf(row.channel),
+          fromContactId: row.from_contact_id,
+          at: row.created_at.toISOString(),
+          chats: row.chat_ids.length + row.merged_chat_ids.length,
+        })),
+      };
     } catch (error) {
       throw mapPrismaError(error);
     }

@@ -52,8 +52,7 @@ export const DEAL_FILTER_FIELDS = [
 ] as const;
 
 export type StandardFilterField =
-  | (typeof CONTACT_FILTER_FIELDS)[number]
-  | (typeof DEAL_FILTER_FIELDS)[number];
+  (typeof CONTACT_FILTER_FIELDS)[number] | (typeof DEAL_FILTER_FIELDS)[number];
 export const FILTER_FIELD_TYPES = {
   name: "TEXT",
   email: "TEXT",

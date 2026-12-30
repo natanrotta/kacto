@@ -4,6 +4,7 @@ import type {
   Contact,
   ContactHistory,
   ContactHistoryKind,
+  ContactIdentities,
   ContactListQuery,
   ContactPage,
   CreateContactInput,
@@ -21,6 +22,8 @@ export interface ContactRepository {
     kind: ContactHistoryKind | null,
     signal?: AbortSignal,
   ): Promise<ContactHistory>;
+  /** By which ids the channels recognize it, and who joined it. */
+  getIdentities(id: string, signal?: AbortSignal): Promise<ContactIdentities>;
   create(input: CreateContactInput): Promise<Contact>;
   update(id: string, input: UpdateContactInput): Promise<Contact>;
   delete(id: string): Promise<void>;

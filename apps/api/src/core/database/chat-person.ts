@@ -26,7 +26,14 @@ export const CHAT_PERSON = {
       identities: {
         where: {
           identifier_type: {
-            in: ["PHONE", "IG_USERNAME", "WA_USERNAME", "IGSID", "BSUID"],
+            in: [
+              "PHONE",
+              "LID",
+              "IG_USERNAME",
+              "WA_USERNAME",
+              "IGSID",
+              "BSUID",
+            ],
           },
         },
         select: {
@@ -66,6 +73,8 @@ export interface ChatPerson {
   phone: string | null;
   /** Instagram or official: the newest @, without it. */
   username: string | null;
+  /** WhatsApp by QR code: the digits of the newest LID. */
+  lid: string | null;
   /** Instagram: the person for this device. */
   igsid: string | null;
   /** Official: the person for the business of this device. */
@@ -90,6 +99,7 @@ export function personOf(row: ChatPersonRow): ChatPerson {
       name: row.name,
       phone: null,
       username: null,
+      lid: null,
       igsid: null,
       bsuid: null,
       avatarKey: row.avatar_key,

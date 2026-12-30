@@ -80,6 +80,9 @@ export const queryKeys = {
     /** What happened to it: under it, so a save reads it again. */
     history: (id: string, kind: string | null) =>
       [...queryKeys.contacts.detail(id), "history", kind ?? "all"] as const,
+    /** By which ids the channels recognize it. */
+    identities: (id: string) =>
+      [...queryKeys.contacts.detail(id), "identities"] as const,
     /** The campaign e-mails it was sent (`contacts` owns this read). */
     emails: (id: string) =>
       [...queryKeys.contacts.detail(id), "emails"] as const,

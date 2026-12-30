@@ -164,6 +164,7 @@ describe("RelayEventsUseCase", () => {
       deviceId,
       seq: 1,
       timestamp: "2025-01-01T00:00:00.000Z",
+      person: null, // the chat has no contact yet
       type: "message.received",
       data: {
         messageId: id,
@@ -176,6 +177,49 @@ describe("RelayEventsUseCase", () => {
         assignee: null,
       },
     });
+  });
+
+  it("says who the chat is with by every id of the channel, at the top", async () => {
+    devices.patch(deviceId, { webhooks: ALL_HOOKS });
+    conversations.addChat({
+      deviceId,
+      jid: "ana@lid",
+      contactId: "c-ana",
+      phone: "5511",
+      lid: "99",
+    });
+    events.append(deviceId, "message.sent", {
+      messageId: "m-1",
+      chatId: "chat-ana@lid",
+      chatJid: "ana@lid",
+      messageType: "text",
+      origin: "phone",
+    });
+    events.append(deviceId, "message.sent", {
+      messageId: "m-2",
+      chatId: "chat-gone@lid",
+      chatJid: "gone@lid",
+      messageType: "text",
+      origin: "phone",
+    });
+    events.append(deviceId, "message.status", {
+      outboxId: "o-1",
+      status: "READ",
+    });
+
+    const { deliveries: created } = await relay();
+    expect(created.map(({ event }) => event.person)).toEqual([
+      {
+        contactId: "c-ana",
+        phone: "5511",
+        username: null,
+        lid: "99",
+        bsuid: null,
+        igsid: null,
+      },
+      null,
+      undefined, // it names no chat
+    ]);
   });
 
   it("says who answers the chat: the user by its id, an agent by its key and name", async () => {

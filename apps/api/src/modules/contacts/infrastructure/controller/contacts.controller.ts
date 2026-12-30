@@ -11,6 +11,7 @@ import { ContactProjection } from "../../application/service/contact-projection"
 import type {
   AccountHistoryDTO,
   ApiSuccessResponse,
+  ContactIdentitiesDTO,
 } from "@kacto/shared-types";
 import type { ContactHistoryQuery } from "@modules/contacts/application/dto/contact.dto";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
@@ -18,6 +19,7 @@ import {
   CreateContactUseCase,
   DeleteContactUseCase,
   GetContactHistoryUseCase,
+  GetContactIdentitiesUseCase,
   GetContactUseCase,
   ListContactsUseCase,
   UpdateContactUseCase,
@@ -68,6 +70,19 @@ export class ContactsController {
       ok: true,
       data,
     } satisfies ApiSuccessResponse<AccountHistoryDTO>);
+  }
+
+  async identities(req: Request, res: Response): Promise<Response> {
+    const { id } = req.params as { id: string };
+    const data = await container.resolve(GetContactIdentitiesUseCase).execute({
+      accountId: req.auth.accountId,
+      contactId: id,
+      channels: contactHistory(req.auth.active).channels,
+    });
+    return res.status(200).json({
+      ok: true,
+      data,
+    } satisfies ApiSuccessResponse<ContactIdentitiesDTO>);
   }
 
   async create(req: Request, res: Response): Promise<Response> {

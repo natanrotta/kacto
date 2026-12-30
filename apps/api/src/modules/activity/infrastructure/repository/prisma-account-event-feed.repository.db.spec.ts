@@ -8,6 +8,7 @@ import {
   SYSTEM_ORIGIN,
   userOrigin,
 } from "@modules/activity/domain/value-object/actor";
+import { addWhatsAppChat } from "@test/chats";
 import { noTestDatabase } from "@test/database";
 import { PrismaAccountEventFeedRepository } from "./prisma-account-event-feed.repository";
 
@@ -175,5 +176,65 @@ describe.skipIf(noTestDatabase)("the feed of the account (Postgres)", () => {
       subject: { assignee: sdr },
     });
     expect(byUser).toMatchObject({ actor: { type: "user", id: "u1" } });
+  });
+
+  it("says who the chat of an event is with, and nothing without a chat", async () => {
+    const { id: deviceId } = await prisma.device.create({
+      data: { account_id: accountId, name: "d", signing_secret: "s" },
+    });
+    const device = { accountId, deviceId };
+    const chat = await addWhatsAppChat(device, "7001@lid", {
+      phone: "5511977770001",
+    });
+    const group = await addWhatsAppChat(device, "120@g.us", { name: "G" });
+    for (const { id } of [chat, group]) {
+      await append({
+        type: "chat.deleted",
+        chatId: id,
+        payload: {
+          chatId: id,
+          channel: "WHATSAPP",
+          deviceId,
+          isGroup: id === group.id,
+        },
+      } as Partial<NewAccountEvent>);
+    }
+    await append();
+    // It names a chat but not its channel: whoever reads it may not have it.
+    await append({
+      type: "handoff.opened",
+      chatId: chat.id,
+    } as Partial<NewAccountEvent>);
+    expect(
+      (await sut.listUnnumbered(accountId, 100)).find(
+        ({ type, subject }) =>
+          type === "chat.deleted" && subject.chatId === chat.id,
+      )?.person,
+    ).toMatchObject({ phone: "5511977770001" }); // what a webhook delivers
+    await number();
+    const mine = (await sut.list(accountId, all)).filter(({ type }) =>
+      ["chat.deleted", "deal.won", "handoff.opened"].includes(type),
+    );
+    expect(mine.map(({ person }) => person)).toEqual([
+      {
+        contactId: chat.contact_id,
+        phone: "5511977770001",
+        username: null,
+        lid: "7001",
+        bsuid: null,
+        igsid: null,
+      },
+      null,
+      undefined,
+      undefined,
+    ]);
+    const again = async () =>
+      (await sut.findByIds(accountId, [mine[0]!.id]))[0]!.person;
+    expect(await again()).toMatchObject({ lid: "7001" });
+    await prisma.contact.update({
+      where: { id: chat.contact_id! },
+      data: { deleted_at: new Date() },
+    });
+    expect(await again()).toBeNull();
   });
 });
