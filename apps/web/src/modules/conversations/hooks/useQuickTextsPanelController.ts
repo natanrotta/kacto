@@ -8,7 +8,8 @@ import { useQuickTextMutations } from "@/modules/conversations/application/mutat
 export function useQuickTextsPanelController() {
   const { t } = useTranslation("conversations");
   const [search, setSearch] = useState("");
-  const query = useQuickTexts(useDebounce(search.trim(), 300));
+  const term = useDebounce(search.trim(), 300);
+  const query = useQuickTexts(term);
   const [editing, setEditing] = useState<QuickTextDTO | null | undefined>();
   const [deleting, setDeleting] = useState<QuickTextDTO | null>(null);
   const { remove } = useQuickTextMutations();
@@ -16,6 +17,7 @@ export function useQuickTextsPanelController() {
   return {
     t,
     search,
+    term,
     setSearch,
     query,
     editing,

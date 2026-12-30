@@ -1,8 +1,11 @@
-import { Box, Button, Skeleton, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Skeleton, Text } from "@chakra-ui/react";
 import {
   INSTAGRAM_TEXT_MAX_BYTES,
   OFFICIAL_TEXT_MAX,
 } from "@kacto/shared-types";
+import { Panel } from "@/design-system/layout/Panel";
+import { EmptyState } from "@/design-system/feedback/EmptyState";
+import { FiClock } from "@/design-system/foundations/icons";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
@@ -32,7 +35,7 @@ export function AccountScheduledPanel({
   return (
     <>
       <SettingsHeader section="scheduled-messages" />
-      <Stack gap="3">
+      <Panel>
         {query.isPending ? (
           <Skeleton h="20" />
         ) : query.isError && !query.data ? (
@@ -40,9 +43,11 @@ export function AccountScheduledPanel({
             {t("common:actions.retry")}
           </Button>
         ) : !items.length ? (
-          <Text color="text.muted" textAlign="center" py="6">
-            {t("tools.none")}
-          </Text>
+          <EmptyState
+            icon={FiClock}
+            title={t("scheduled.empty")}
+            description={t("scheduled.emptyDescription")}
+          />
         ) : null}
         {items.length > 0 && (
           <DataTable
@@ -51,7 +56,6 @@ export function AccountScheduledPanel({
             getRowId={(item) => item.id}
             minWidth="720px"
             rowHeight="76px"
-            actionsWidth="84px"
             onRowClick={onOpen ? (item) => onOpen(item.chatId) : undefined}
             columns={[
               {
@@ -130,6 +134,9 @@ export function AccountScheduledPanel({
             ]}
             renderRowActions={(item) => (
               <ScheduledActions
+                menuLabel={t("common:actions.forItem", {
+                  name: item.chatName || t("unknownContact"),
+                })}
                 message={item}
                 isDisabled={cancel.isPending}
                 onEdit={() => setEditing(item)}
@@ -148,7 +155,7 @@ export function AccountScheduledPanel({
             }
           />
         )}
-      </Stack>
+      </Panel>
       {editing && (
         <ScheduleMessageModal
           isOpen
@@ -168,7 +175,7 @@ export function AccountScheduledPanel({
         onConfirm={confirm}
         title={t("scheduled.cancelTitle")}
         description={t("scheduled.cancelDescription")}
-        confirmLabel={t("scheduled.cancelConfirm")}
+        cancelLabel={t("common:actions.back")}
         isLoading={cancel.isPending}
       />
     </>

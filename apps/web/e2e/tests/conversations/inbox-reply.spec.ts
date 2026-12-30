@@ -95,9 +95,7 @@ test.describe("Inbox Reply", () => {
       panel.getByTestId("inbox-tool-scheduled-messages"),
     ).toBeVisible();
     await panel.getByTestId("inbox-tool-quick-texts").click();
-    await panel
-      .getByRole("button", { name: /novo texto rápido|new quick text/i })
-      .click();
+    await panel.getByRole("button", { name: /^(criar|create)$/i }).click();
     const dialog = page.getByRole("dialog");
     await dialog
       .getByRole("textbox", { name: /título|title/i })
@@ -119,6 +117,20 @@ test.describe("Inbox Reply", () => {
     } = await (await created).json();
     try {
       await expect(panel.getByText("/saudação" + suffix)).toBeVisible();
+      const row = panel
+        .getByRole("row")
+        .filter({ hasText: "/saudação" + suffix });
+      await row.getByRole("button", { name: /Boas-vindas/ }).click();
+      await expect(
+        page.getByRole("menuitem", { name: /^(excluir|delete)$/i }),
+      ).toBeVisible();
+      await page.getByRole("menuitem", { name: /^(editar|edit)$/i }).click();
+      await expect(
+        dialog.getByRole("textbox", { name: /título|title/i }),
+      ).toHaveValue("Boas-vindas");
+      await dialog
+        .getByRole("button", { name: /^(cancelar|cancel)$/i })
+        .click();
       await inboxPage.openChat(CHAT.name);
       await expect(panel).toBeHidden();
       await inboxPage.replyInput.fill("Oi! /saudacao" + suffix);
@@ -242,13 +254,13 @@ test.describe("Inbox Reply", () => {
     await note.click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox").fill("Novo texto");
-    await dialog.getByRole("button", { name: "Salvar nota" }).click();
+    await dialog.getByRole("button", { name: "Salvar" }).click();
     await expect(note).toContainText("Novo texto");
     await note.click();
-    await dialog.getByRole("button", { name: "Excluir nota" }).click();
+    await dialog.getByRole("button", { name: "Excluir" }).click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Excluir nota" })
+      .getByRole("button", { name: "Excluir" })
       .click();
     await expect(note).toHaveCount(0);
     await expect(inboxPage.replyInput).toHaveValue("Rascunho");

@@ -13,7 +13,11 @@
     "reload": "Recargar página",
     "actions": "Acciones",
     "copy": "Copiar",
-    "copyFailed": "No se pudo copiar"
+    "copyFailed": "No se pudo copiar",
+    "create": "Crear",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "forItem": "Acciones de {{name}}"
   },
   "nav": {
     "home": "Inicio",

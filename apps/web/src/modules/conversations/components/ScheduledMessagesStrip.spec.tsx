@@ -132,9 +132,7 @@ describe("ScheduledMessagesStrip", () => {
     scheduledMessages.update.mockResolvedValue(make({ body: "Boa tarde!" }));
     renderStrip();
     await userEvent.click(await toggle());
-    await userEvent.click(
-      screen.getByRole("button", { name: "Editar mensagem agendada" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Editar" }));
     const field = await screen.findByRole("textbox", { name: "Mensagem" });
     expect(field).toHaveValue("Bom dia!");
     await userEvent.clear(field);
@@ -164,25 +162,21 @@ describe("ScheduledMessagesStrip", () => {
       item.getByText("Cancela se a pessoa responder antes"),
     ).toBeInTheDocument();
     expect(item.queryByRole("button", { name: /Editar/ })).toBeNull();
-    expect(
-      item.getByRole("button", { name: "Cancelar agendamento" }),
-    ).toBeEnabled();
+    expect(item.getByRole("button", { name: "Cancelar" })).toBeEnabled();
   });
 
   it("cancels one only after it is confirmed", async () => {
     scheduledMessages.cancel.mockResolvedValue(undefined);
     renderStrip();
     await userEvent.click(await toggle());
-    await userEvent.click(
-      screen.getByRole("button", { name: "Cancelar agendamento" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Cancelar o agendamento?");
     expect(scheduledMessages.cancel).not.toHaveBeenCalled();
 
     scheduledMessages.list.mockResolvedValue([]);
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Cancelar agendamento" }),
+      within(dialog).getByRole("button", { name: "Confirmar" }),
     );
     await waitFor(() =>
       expect(scheduledMessages.cancel).toHaveBeenCalledWith("s1"),
@@ -198,19 +192,13 @@ describe("ScheduledMessagesStrip", () => {
     scheduledMessages.list.mockResolvedValue([failed]);
     renderStrip();
     await userEvent.click(await toggle());
-    expect(
-      screen.getByRole("button", { name: "Reagendar mensagem" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Reagendar" })).toBeEnabled();
   });
 
   it("only reads the list while the composer is blocked", async () => {
     renderStrip(true);
     await userEvent.click(await toggle());
-    expect(
-      screen.getByRole("button", { name: "Editar mensagem agendada" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Cancelar agendamento" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
   });
 });

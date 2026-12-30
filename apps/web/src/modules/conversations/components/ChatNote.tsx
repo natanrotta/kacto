@@ -119,7 +119,7 @@ function NoteEditor({
         onClose={close}
         title={t("notes.edit")}
         description={t("notes.private")}
-        primaryActionLabel={t("notes.save")}
+        primaryActionLabel={t("common:actions.save")}
         isPrimaryDisabled={
           !body.trim() || body.trim() === (note.content?.text ?? "")
         }
@@ -133,7 +133,7 @@ function NoteEditor({
             onClick={() => setConfirm(true)}
           >
             <FiTrash2 />
-            {t("notes.remove")}
+            {t("common:actions.delete")}
           </Button>
         }
       >
@@ -151,7 +151,7 @@ function NoteEditor({
         onClose={() => setConfirm(false)}
         title={t("notes.remove")}
         description={t("notes.confirm")}
-        confirmLabel={t("notes.remove")}
+        confirmLabel={t("common:actions.delete")}
         isLoading={isPending}
         onConfirm={remove}
       />

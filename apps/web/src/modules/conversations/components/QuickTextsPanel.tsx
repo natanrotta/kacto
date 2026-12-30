@@ -1,11 +1,22 @@
-import { FilterBar } from "@/design-system/navigation/FilterBar";
-import { Button, IconButton, Stack, Text, Skeleton } from "@chakra-ui/react";
+import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
+import { Panel } from "@/design-system/layout/Panel";
+import {
+  EmptyState,
+  SearchEmptyState,
+} from "@/design-system/feedback/EmptyState";
+import { ActionMenu } from "@/design-system/actions/ActionMenu";
+import { Button, Stack, Text, Skeleton } from "@chakra-ui/react";
 import {
   QUICK_TEXT_LIMITS,
   PICKER_SEARCH_MAX_LENGTH,
   type QuickTextDTO,
 } from "@kacto/shared-types";
-import { FiEdit2, FiPlus, FiTrash2 } from "@/design-system/foundations/icons";
+import {
+  FiEdit2,
+  FiList,
+  FiPlus,
+  FiTrash2,
+} from "@/design-system/foundations/icons";
 import { DataTable } from "@/design-system/data/DataTable";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { FormField } from "@/design-system/forms/FormField";
@@ -23,6 +34,7 @@ export function QuickTextsPanel() {
   const {
     t,
     search,
+    term,
     setSearch,
     query,
     editing,
@@ -37,17 +49,18 @@ export function QuickTextsPanel() {
       <SettingsHeader section="quick-texts">
         <Button size="sm" onClick={() => setEditing(null)}>
           <FiPlus />
-          {t("quick.create")}
+          {t("common:actions.create")}
         </Button>
       </SettingsHeader>
-      <Stack gap="3">
-        <FilterBar
-          size="sm"
-          searchValue={search}
-          onSearchChange={setSearch}
-          searchPlaceholder={t("quick.search")}
-          maxLength={PICKER_SEARCH_MAX_LENGTH}
-        />
+      <Panel>
+        {(items.length > 0 || search || term) && (
+          <PanelToolbar
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={t("quick.search")}
+            maxLength={PICKER_SEARCH_MAX_LENGTH}
+          />
+        )}
         {query.isPending ? (
           <Skeleton h="20" />
         ) : query.isError && !query.data ? (
@@ -55,9 +68,18 @@ export function QuickTextsPanel() {
             {t("common:actions.retry")}
           </Button>
         ) : !items.length ? (
-          <Text color="text.muted" py="6" textAlign="center">
-            {t(search ? "quick.noMatch" : "quick.empty")}
-          </Text>
+          term ? (
+            <SearchEmptyState
+              title={t("quick.noMatch")}
+              onClear={() => setSearch("")}
+            />
+          ) : (
+            <EmptyState
+              icon={FiList}
+              title={t("quick.empty")}
+              description={t("quick.emptyDescription")}
+            />
+          )
         ) : null}
         {items.length > 0 && (
           <DataTable
@@ -66,7 +88,6 @@ export function QuickTextsPanel() {
             getRowId={(item) => item.id}
             minWidth="620px"
             rowHeight="64px"
-            actionsWidth="84px"
             columns={[
               {
                 key: "title",
@@ -105,24 +126,22 @@ export function QuickTextsPanel() {
               },
             ]}
             renderRowActions={(item) => (
-              <>
-                <IconButton
-                  variant="ghost"
-                  size="xs"
-                  aria-label={t("quick.edit")}
-                  onClick={() => setEditing(item)}
-                >
-                  <FiEdit2 />
-                </IconButton>
-                <IconButton
-                  variant="ghost"
-                  size="xs"
-                  aria-label={t("quick.delete")}
-                  onClick={() => setDeleting(item)}
-                >
-                  <FiTrash2 />
-                </IconButton>
-              </>
+              <ActionMenu
+                triggerLabel={t("common:actions.forItem", { name: item.title })}
+                items={[
+                  {
+                    label: t("common:actions.edit"),
+                    icon: FiEdit2,
+                    onClick: () => setEditing(item),
+                  },
+                  {
+                    label: t("common:actions.delete"),
+                    icon: FiTrash2,
+                    isDanger: true,
+                    onClick: () => setDeleting(item),
+                  },
+                ]}
+              />
             )}
           />
         )}
@@ -136,7 +155,7 @@ export function QuickTextsPanel() {
             }
           />
         )}
-      </Stack>
+      </Panel>
       {editing !== undefined && (
         <QuickTextEditor item={editing} close={() => setEditing(undefined)} />
       )}
@@ -149,7 +168,7 @@ export function QuickTextsPanel() {
         }}
         title={t("quick.delete")}
         description={t("quick.confirm", { title: deleting?.title })}
-        confirmLabel={t("quick.delete")}
+        confirmLabel={t("common:actions.delete")}
         isLoading={remove.isPending}
       />
     </>
@@ -181,7 +200,7 @@ function QuickTextEditor({
       isOpen
       onClose={close}
       title={t(item ? "quick.edit" : "quick.create")}
-      primaryActionLabel={t("quick.save")}
+      primaryActionLabel={t("common:actions.save")}
       onPrimaryAction={submit}
       isPrimaryDisabled={disabled}
       isPrimaryLoading={save.isPending}

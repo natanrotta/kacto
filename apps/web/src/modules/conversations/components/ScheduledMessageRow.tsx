@@ -6,6 +6,10 @@ import {
   FiEdit2,
   FiTrash2,
 } from "@/design-system/foundations/icons";
+import {
+  ActionMenu,
+  type ActionMenuItem,
+} from "@/design-system/actions/ActionMenu";
 import { AgentAvatar } from "@/entities/assignees/AgentAvatar";
 import { formatSchedule } from "@/shared/utils/date/scheduleInput";
 import type { ScheduledMessage } from "@/modules/conversations/domain/entities/ScheduledMessage";
@@ -96,21 +100,49 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
 });
 
 export function ScheduledActions({
+  menuLabel,
   message,
   isDisabled,
   onCancel,
   onEdit,
-}: ScheduledMessageRowProps) {
+}: Omit<ScheduledMessageRowProps, "highlightRef"> & { menuLabel?: string }) {
   const { t } = useTranslation("conversations");
-  const isFailed = message.status === "FAILED";
-  const { author } = message;
+  const editLabel = t(
+    message.status === "FAILED"
+      ? "scheduled.reschedule"
+      : "common:actions.edit",
+  );
+  const cancelLabel = t("common:actions.cancel");
+  const canEdit = message.author.type !== "agent";
+  if (menuLabel) {
+    const items: ActionMenuItem[] = [];
+    if (canEdit)
+      items.push({
+        label: editLabel,
+        icon: FiEdit2,
+        onClick: () => onEdit(message),
+      });
+    items.push({
+      label: cancelLabel,
+      icon: FiTrash2,
+      isDanger: true,
+      onClick: () => onCancel(message),
+    });
+    return (
+      <ActionMenu
+        triggerLabel={menuLabel}
+        disabled={isDisabled}
+        items={items}
+      />
+    );
+  }
   return (
     <>
-      {author.type === "agent" ? null : (
+      {canEdit && (
         <IconButton
           variant={"quiet" as "ghost"}
           size="xs"
-          aria-label={t(isFailed ? "scheduled.reschedule" : "scheduled.edit")}
+          aria-label={editLabel}
           disabled={isDisabled}
           onClick={() => onEdit(message)}
           data-cy="scheduled-message-edit"
@@ -123,7 +155,7 @@ export function ScheduledActions({
       <IconButton
         variant={"quiet" as "ghost"}
         size="xs"
-        aria-label={t("scheduled.cancel")}
+        aria-label={cancelLabel}
         disabled={isDisabled}
         onClick={() => onCancel(message)}
         data-cy="scheduled-message-cancel"

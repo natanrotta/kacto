@@ -281,13 +281,10 @@
       "failed_other": "{{count}} not sent"
     },
     "listLabel": "Scheduled messages",
-    "edit": "Edit scheduled message",
-    "reschedule": "Reschedule message",
-    "cancel": "Cancel schedule",
+    "reschedule": "Reschedule",
     "cancelsOnReply": "Canceled if the person answers first",
     "cancelTitle": "Cancel the schedule?",
     "cancelDescription": "The message will not be sent. This cannot be undone.",
-    "cancelConfirm": "Cancel schedule",
     "modal": {
       "title": "Schedule message",
       "editTitle": "Edit scheduled message",
@@ -310,11 +307,12 @@
       "time_too_soon": "Schedule at least 5 minutes from now.",
       "time_too_far": "Schedule at most 90 days from today."
     },
-    "delivery": "Delivery"
+    "delivery": "Delivery",
+    "empty": "No scheduled messages",
+    "emptyDescription": "Open a conversation and click the clock to choose a date and time to send a message."
   },
   "tools": {
     "title": "Inbox settings",
-    "none": "No scheduled messages. Use the clock next to the emoji picker in a conversation.",
     "soon": "Scheduled send",
     "openSchedule": "View schedule",
     "more": "More options",
@@ -328,20 +326,20 @@
     "edit": "Edit quick text",
     "delete": "Delete quick text",
     "confirm": "Delete “{{title}}” for the entire account?",
-    "save": "Save",
     "title": "Title",
     "shortcut": "Shortcut",
     "body": "Message",
     "invalid": "Use letters, numbers, hyphens or underscores.",
     "duplicate": "This shortcut is already in use.",
-    "search": "Search by title, shortcut or message",
-    "empty": "No quick texts yet.",
+    "search": "Title, shortcut or message",
+    "empty": "No quick texts yet",
     "noMatch": "No matching texts.",
     "list": "Quick texts",
     "loading": "Searching…",
     "error": "Could not load quick texts.",
     "long": "This text exceeds the message limit.",
-    "listLabel": "Quick replies"
+    "listLabel": "Quick replies",
+    "emptyDescription": "Create a shortcut to insert a reply by typing / in a conversation."
   },
   "notes": {
     "title": "Internal note",

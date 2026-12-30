@@ -263,7 +263,7 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
         onConfirm={confirmCancel}
         title={t("scheduled.cancelTitle")}
         description={t("scheduled.cancelDescription")}
-        confirmLabel={t("scheduled.cancelConfirm")}
+        cancelLabel={t("common:actions.back")}
         isLoading={cancel.isPending}
       />
     </Box>

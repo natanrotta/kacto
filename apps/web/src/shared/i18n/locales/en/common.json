@@ -13,7 +13,11 @@
     "reload": "Reload page",
     "actions": "Actions",
     "copy": "Copy",
-    "copyFailed": "Could not copy"
+    "copyFailed": "Could not copy",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "forItem": "Actions for {{name}}"
   },
   "nav": {
     "home": "Home",

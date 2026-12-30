@@ -281,13 +281,10 @@
       "failed_other": "{{count}} no enviados"
     },
     "listLabel": "Mensajes programados",
-    "edit": "Editar mensaje programado",
-    "reschedule": "Reprogramar mensaje",
-    "cancel": "Cancelar programación",
+    "reschedule": "Reprogramar",
     "cancelsOnReply": "Se cancela si la persona responde antes",
     "cancelTitle": "¿Cancelar la programación?",
     "cancelDescription": "El mensaje no se enviará. No se puede deshacer.",
-    "cancelConfirm": "Cancelar programación",
     "modal": {
       "title": "Programar mensaje",
       "editTitle": "Editar mensaje programado",
@@ -310,11 +307,12 @@
       "time_too_soon": "Programa al menos 5 minutos desde ahora.",
       "time_too_far": "Programa como máximo 90 días desde hoy."
     },
-    "delivery": "Envío"
+    "delivery": "Envío",
+    "empty": "No hay mensajes programados",
+    "emptyDescription": "Abre una conversación y haz clic en el reloj para elegir la fecha y la hora del envío."
   },
   "tools": {
     "title": "Configuración de atención",
-    "none": "No hay mensajes programados. Usa el reloj junto a los emojis en la conversación.",
     "soon": "Envío programado",
     "openSchedule": "Ver programación",
     "more": "Más opciones",
@@ -328,20 +326,20 @@
     "edit": "Editar texto rápido",
     "delete": "Eliminar texto rápido",
     "confirm": "¿Eliminar “{{title}}” para toda la cuenta?",
-    "save": "Guardar",
     "title": "Título",
     "shortcut": "Atajo",
     "body": "Mensaje",
     "invalid": "Usa letras, números, guiones o guiones bajos.",
     "duplicate": "Este atajo ya está en uso.",
-    "search": "Buscar por título, atajo o mensaje",
-    "empty": "No hay textos rápidos.",
+    "search": "Título, atajo o mensaje",
+    "empty": "Aún no hay textos rápidos",
     "noMatch": "No se encontraron textos.",
     "list": "Textos rápidos",
     "loading": "Buscando…",
     "error": "No se pudieron cargar los textos.",
     "long": "Este texto supera el límite del mensaje.",
-    "listLabel": "Respuestas rápidas"
+    "listLabel": "Respuestas rápidas",
+    "emptyDescription": "Crea un atajo para insertar una respuesta al escribir / en una conversación."
   },
   "notes": {
     "title": "Nota interna",
