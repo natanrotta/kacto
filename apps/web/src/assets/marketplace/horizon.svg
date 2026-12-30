@@ -14,6 +14,7 @@
   .entry:target ~ .horizon .sky {display:none}
   .entry:target ~ .horizon {--lineart:#243634;--land:#e4e3ca;--mid:#a6bcaf;--back:#c4d2cd;--far:#859b9b;--paper:#fffcf4}
   .entry.dark:target ~ .horizon {--lineart:#111f29;--land:#475965;--mid:#394f60;--back:#34465a;--far:#647f92;--paper:#9eb9c9}
+  .entry.dusk:target ~ .horizon {--lineart:#402937;--land:#eeb78a;--mid:#ba7f77;--back:#d89983;--far:#916776;--paper:#ffebc9}
   .entry:target ~ .horizon .edge {display:inline}
   .edge {display:none}
   @media (prefers-reduced-motion:no-preference) {
@@ -26,7 +27,7 @@
 <g id="sales-light" class="sales"/><g id="sales-dark" class="sales dark"/>
 <g id="support-light" class="support"/><g id="support-dark" class="support dark"/>
 <g id="email-light" class="email"/><g id="email-dark" class="email dark"/>
-<g id="entry-light" class="entry"/><g id="entry-dark" class="entry dark"/>
+<g id="entry-light" class="entry"/><g id="entry-dark" class="entry dark"/><g id="entry-dusk" class="entry dusk"/>
 <g id="land-light"/><g id="land-dark" class="dark"/>
 <g id="sales-light-icon" class="sales icon"/><g id="sales-dark-icon" class="sales dark icon"/>
 <g id="support-light-icon" class="support icon"/><g id="support-dark-icon" class="support dark icon"/>

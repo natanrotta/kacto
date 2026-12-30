@@ -2,6 +2,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  isolation: isolate;
   pointer-events: none;
   user-select: none;
   --horizon-height: min(35vw, 56svh);
@@ -12,6 +13,54 @@
   inset: 0;
   width: 100%;
   height: 100%;
+}
+/* The picker and the full illustration share each sky and its light. */
+:is(.auth-swatch, .auth-sky)[data-period="morning"] {
+  background-image: url("../../../assets/auth/day.svg");
+}
+:is(.auth-swatch, .auth-sky)[data-period="noon"] {
+  background-image: url("../../../assets/auth/noon.svg");
+}
+:is(.auth-swatch, .auth-sky)[data-period="afternoon"] {
+  background-image: url("../../../assets/auth/afternoon.svg");
+}
+:is(.auth-swatch, .auth-sky)[data-period="dusk"] {
+  background-image: url("../../../assets/auth/dusk.svg");
+}
+:is(.auth-swatch, .auth-sky)[data-period="night"] {
+  background-image: url("../../../assets/auth/night.svg");
+}
+.auth-swatch,
+.auth-sky {
+  background-size: 100% 100%;
+}
+.auth-swatch {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.auth-swatch::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: center / contain no-repeat url("../../../assets/auth/sun.svg");
+}
+.auth-swatch[data-period="night"]::after {
+  background-image: url("../../../assets/auth/moon.svg");
+}
+.auth-sky {
+  z-index: -2;
+  opacity: 0;
+}
+.auth-sky[data-active="true"] {
+  z-index: -1;
+  opacity: 1;
+}
+.auth-landscape[data-period="night"] {
+  color: var(--chakra-colors-neutral-100);
+}
+.auth-landscape:not([data-period="night"]) {
+  color: var(--chakra-colors-neutral-900);
 }
 .auth-clouds {
   opacity: 0.32;
@@ -34,21 +83,49 @@
 }
 .auth-sun {
   position: absolute;
-  width: min(13vw, 22svh);
+  width: min(13vw, 18svh);
   bottom: calc(var(--horizon-height) * 0.46);
-  left: 27%;
+  left: 18%;
   animation: auth-rise 16s ease-in-out infinite alternate;
+}
+.auth-landscape[data-period="noon"] .auth-sun {
+  left: 27%;
+  bottom: calc(var(--horizon-height) * 0.5);
+  filter: brightness(1.35);
+}
+.auth-landscape[data-period="afternoon"] .auth-sun {
+  left: 33%;
+}
+.auth-landscape[data-period="dusk"] .auth-sun {
+  left: 36%;
+  bottom: calc(var(--horizon-height) * 0.28);
+  filter: saturate(1.6);
+}
+.auth-landscape[data-period="night"] .auth-sun {
+  left: 26%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the previous sky behind the new one until the fade finishes. */
+  .auth-landscape[data-paused="false"] .auth-sky {
+    transition: opacity 0s 400ms;
+  }
+  .auth-landscape[data-paused="false"] .auth-sky[data-active="true"] {
+    transition: opacity 400ms ease;
+  }
+  .auth-landscape[data-paused="false"] .auth-sun {
+    transition: left 600ms ease, bottom 600ms ease, filter 400ms ease;
+  }
 }
 .auth-flight {
   position: absolute;
   left: -1%;
   width: min(51vw, 80svh);
-  bottom: calc(var(--horizon-height) * 0.64);
+  bottom: calc(var(--horizon-height) * 0.5);
   overflow: visible;
-  color: #20332f;
+  color: var(--chakra-colors-neutral-900);
 }
-.dark .auth-trail {
-  color: #dce7ec;
+.auth-landscape[data-period="night"] .auth-trail {
+  color: var(--chakra-colors-neutral-100);
 }
 .auth-trail {
   animation: auth-ink 5s linear infinite;
@@ -104,7 +181,6 @@
   }
   .auth-flight {
     width: 84vw;
-    bottom: calc(var(--horizon-height) * 0.5);
   }
 }
 @media (prefers-reduced-motion: reduce) {
