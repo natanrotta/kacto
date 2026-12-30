@@ -132,14 +132,16 @@
   "window": {
     "caption": {
       "standard": "Ventana de 24 h",
-      "ad": "Ventana del anuncio"
+      "ad": "Ventana del anuncio",
+      "human": "Respuesta humana hasta el {{date}}"
     },
     "endsIn": "La ventana termina en",
     "closedCaption": "Ventana cerrada",
     "closed": "Cerrada",
     "hint": {
       "standard": "Ventana de 24 h para responder con texto libre",
-      "ad": "A quien llega por un anuncio se le puede responder durante 7 días"
+      "ad": "A quien llega por un anuncio se le puede responder durante 7 días",
+      "human": "Pasaron las 24 h. Hasta el {{date}} solo una persona del equipo puede responder, no un agente"
     }
   },
   "timeline": {

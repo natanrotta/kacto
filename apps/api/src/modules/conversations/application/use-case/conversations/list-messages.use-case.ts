@@ -8,6 +8,8 @@ import type {
   ListMessagesFilter,
   MessagePosition,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
+import { humanReplyEnd } from "@modules/conversations/domain/value-object/service-window";
+import type { AppConfig } from "@shared/provider/app-config.interface";
 import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { BadRequestError, NotFoundError } from "@shared/error";
@@ -30,12 +32,15 @@ export class ListMessagesUseCase {
     private readonly devicesRepository: IDevicesRepository,
     @inject(DI_TOKENS.ConversationsRepository)
     private readonly conversations: IConversationsRepository,
+    @inject(DI_TOKENS.AppConfig) private readonly config: AppConfig,
   ) {}
 
   async execute(
     accountId: string,
     deviceId: string,
     { before, after, around, limit, ...target }: ListMessagesDTO,
+    /** A person at the dashboard asks: nobody else has the Human Agent. */
+    byPerson = false,
   ): Promise<ChatMessagesPageDTO> {
     const device = await this.devicesRepository.findRef(accountId, deviceId);
     if (!device) {
@@ -131,6 +136,10 @@ export class ListMessagesUseCase {
       nextAfter,
       windowClosesAt: chat.windowClosesAt?.toISOString() ?? null,
       windowSource: chat.windowSource,
+      humanReplyUntil:
+        byPerson && this.config.INSTAGRAM_HUMAN_AGENT_ENABLED
+          ? (humanReplyEnd(chat.windowOpenedAt)?.toISOString() ?? null)
+          : null,
       serverTime: new Date().toISOString(),
     };
   }

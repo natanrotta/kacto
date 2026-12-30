@@ -111,11 +111,21 @@ export function useChatConversationController({
   const isThreadNewer =
     thread.updatedAt > 0 && thread.updatedAt >= chatUpdatedAt;
   const newest = isThreadNewer ? thread : chat;
-  const messagingWindow = useMessagingWindow(
+  const replyWindow = useMessagingWindow(
     newest.windowClosesAt,
     thread.clockOffset,
     newest.windowSource,
   );
+  // Past that window, a person may still have some days (Human Agent).
+  const humanWindow = useMessagingWindow(
+    thread.humanReplyUntil,
+    thread.clockOffset,
+    "human",
+  );
+  const messagingWindow =
+    replyWindow.state !== "open" && humanWindow.state === "open"
+      ? humanWindow
+      : replyWindow;
   const hasWindow = CHANNEL_CAPABILITIES[device.type].outsideWindow !== null;
   const shownWindow = hasWindow ? messagingWindow : null;
 
@@ -132,14 +142,16 @@ export function useChatConversationController({
   // What each message allows now (D4, D9 and each channel's rules).
   const canWrite = writeStateOf(device) !== "blocked";
   const isWindowOpen = messagingWindow.state === "open";
+  const canReact = messagingWindow.source !== "human";
   const actionContext = useMemo<ActionContext>(
     () => ({
       channel: device.type,
       canWrite,
       isWindowOpen,
+      canReact,
       clockOffset: thread.clockOffset,
     }),
-    [device.type, canWrite, isWindowOpen, thread.clockOffset],
+    [device.type, canWrite, isWindowOpen, canReact, thread.clockOffset],
   );
   const reactions = useMessageReactionsMutation(device.id, thread.messages);
   const deletes = useMessageDeleteMutation(chat, thread.messages);

@@ -54,6 +54,7 @@ const pageOf = (messages: ChatMessage[]) => ({
   nextAfter: null,
   windowClosesAt: null,
   windowSource: null,
+  humanReplyUntil: null,
   serverTime: "2026-01-01T00:00:00.000Z",
 });
 

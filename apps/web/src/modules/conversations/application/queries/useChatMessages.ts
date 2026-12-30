@@ -218,6 +218,8 @@ export function useChatMessagesInfiniteQuery(deviceId: string, chatId: string) {
     /** Official and Instagram: as new as the newest page. */
     windowClosesAt: head?.windowClosesAt ?? null,
     windowSource: head?.windowSource ?? null,
+    /** Instagram: until when a person may answer past the window. */
+    humanReplyUntil: head?.humanReplyUntil ?? null,
     /** When the newest page was read, by the clock of the browser; 0 until
      *  then. A load of an older page does not change it. */
     updatedAt: head?.receivedAt ?? 0,

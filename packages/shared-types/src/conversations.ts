@@ -477,6 +477,10 @@ export interface ChatMessagesPageDTO {
   /** As in `ChatDTO`: as new as the messages. */
   windowClosesAt: string | null;
   windowSource: ChatWindowSource | null;
+  /** Instagram only: until when a person at the dashboard may still answer once
+   *  the window closed. `null` when Kacto CRM does not have Meta's Human Agent,
+   *  or the person never wrote. */
+  humanReplyUntil: string | null;
   /** To count the time left without trusting the clock of the browser. */
   serverTime: string;
 }

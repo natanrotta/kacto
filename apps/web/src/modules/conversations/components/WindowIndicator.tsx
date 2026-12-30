@@ -2,6 +2,7 @@ import { memo } from "react";
 import { chakra } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
+  windowEndDay,
   windowTimeLeft,
   type MessagingWindow,
   type WindowBand,
@@ -39,23 +40,25 @@ interface WindowIndicatorProps {
 export const WindowIndicator = memo(function WindowIndicator({
   window: messagingWindow,
 }: WindowIndicatorProps) {
-  const { t } = useTranslation("conversations");
-  const { band, minutesLeft, fraction, source } = messagingWindow;
+  const { t, i18n } = useTranslation("conversations");
+  const { band, minutesLeft, fraction, source, closesAt } = messagingWindow;
   const isClosed = band === "closed";
   const tone = TONES[band];
+  const date = windowEndDay(closesAt, i18n.language);
   const caption = t(
     isClosed
       ? "window.closedCaption"
-      : band === "expiring"
+      : band === "expiring" && source !== "human"
         ? "window.endsIn"
         : `window.caption.${source}`,
+    { date },
   );
 
   return (
     <chakra.span
       data-cy="window-indicator"
       data-band={band}
-      title={t(`window.hint.${source}`)}
+      title={t(`window.hint.${source}`, { date })}
       display="inline-flex"
       alignItems="center"
       gap="9px"

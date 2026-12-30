@@ -132,14 +132,16 @@
   "window": {
     "caption": {
       "standard": "Janela de 24 h",
-      "ad": "Janela do anúncio"
+      "ad": "Janela do anúncio",
+      "human": "Resposta humana até {{date}}"
     },
     "endsIn": "Janela termina em",
     "closedCaption": "Janela fechada",
     "closed": "Fechada",
     "hint": {
       "standard": "Janela de 24 h para responder com texto livre",
-      "ad": "Quem chega por um anúncio pode ser respondido por 7 dias"
+      "ad": "Quem chega por um anúncio pode ser respondido por 7 dias",
+      "human": "As 24 h passaram. Até {{date}} só uma pessoa da equipe pode responder, não um agente"
     }
   },
   "timeline": {

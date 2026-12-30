@@ -40,6 +40,8 @@ export interface ActionContext {
   canWrite: boolean;
   /** The reply window of an official number or of the Direct. */
   isWindowOpen: boolean;
+  /** `false` when only a person's message still goes, and no reaction. */
+  canReact?: boolean;
   /** How much the server's clock is ahead of the browser's. */
   clockOffset: number;
 }
@@ -74,7 +76,13 @@ const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
  */
 export function messageActionsOf(
   message: ChatMessage,
-  { channel, canWrite, isWindowOpen, clockOffset }: ActionContext,
+  {
+    channel,
+    canWrite,
+    isWindowOpen,
+    canReact = true,
+    clockOffset,
+  }: ActionContext,
   now = Date.now() + clockOffset,
 ): MessageActionSet | null {
   if (message.deletedAt !== null || message.type === "system") return null;
@@ -86,7 +94,7 @@ export function messageActionsOf(
   const opens = canWrite && (isQr || isWindowOpen) && hasChannelId(message);
 
   let reactions: readonly string[] = [];
-  if (opens) {
+  if (opens && canReact) {
     if (isQr) reactions = WHATSAPP_REACTIONS;
     else if (channel === "WHATSAPP_OFFICIAL") {
       reactions =

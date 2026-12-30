@@ -12,6 +12,7 @@ import {
   DEVICE,
   seedInstagramChat,
 } from "@modules/instagram/test/instagram.factory";
+import type { AppConfig } from "@shared/provider/app-config.interface";
 import { makeInstagramContext } from "@modules/instagram/test/instagram.sut";
 import { mockInstagramSendsRepository } from "@modules/instagram/test/mock-instagram.repositories";
 import { ErrorCodes } from "@shared/error/error-codes";
@@ -40,8 +41,11 @@ const saved: InstagramSentMessage = {
   updatedAt: new Date(),
 };
 
-function setup(chat: Record<string, unknown> = {}) {
-  const context = makeInstagramContext();
+function setup(
+  chat: Record<string, unknown> = {},
+  config: Partial<AppConfig> = {},
+) {
+  const context = makeInstagramContext(config);
   const conversations = new InMemoryConversationsRepository();
   seedInstagramChat(conversations, chat);
   const outbox = mockInstagramSendsRepository();
@@ -107,6 +111,7 @@ describe("SendInstagramMessageUseCase", () => {
       IGSID,
       { kind: "text", text: "oi" },
       null,
+      false,
     );
     expect(outbox.complete).toHaveBeenCalledExactlyOnceWith(
       {
@@ -254,6 +259,7 @@ describe("SendInstagramMessageUseCase", () => {
       contentType: "text",
       content: { text: "oi", quotedWaMessageId: "mid-7" },
       media: null,
+      isAutomated: false,
       replyToMessageId: "quoted-1",
       ...overrides,
     });
@@ -301,6 +307,7 @@ describe("SendInstagramMessageUseCase", () => {
         IGSID,
         { kind: "text", text: "oi" },
         "mid-7",
+        false,
       );
     });
 
@@ -390,6 +397,7 @@ describe("SendInstagramMessageUseCase", () => {
         IGSID,
         { kind: "file", type: "image", url: "https://r2.test/a?sig=1" },
         null,
+        false,
       );
       expect(outbox.begin).toHaveBeenCalledWith(
         expect.objectContaining({ media: FILE }),
@@ -412,6 +420,76 @@ describe("SendInstagramMessageUseCase", () => {
       sut.execute(input({ source: "dashboard", userId: "user-1" })),
     ).rejects.toMatchObject({ code: ErrorCodes.WINDOW_CLOSED });
     expect(graph.send).not.toHaveBeenCalled();
+  });
+
+  describe("with Meta's Human Agent", () => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const byPerson = {
+      source: "dashboard",
+      manualReply: true,
+      userId: "user-1",
+    } as const;
+    const after = (days: number, isGranted = true) =>
+      setup(
+        {
+          windowClosesAt: new Date(Date.now() - (days - 1) * DAY_MS),
+          windowOpenedAt: new Date(Date.now() - days * DAY_MS),
+        },
+        { INSTAGRAM_HUMAN_AGENT_ENABLED: isGranted },
+      );
+    const tagged = (graph: ReturnType<typeof setup>["graph"]) =>
+      graph.send.mock.calls.map((call) => call[4]);
+
+    it("a person answers for 7 days, and sends again what failed", async () => {
+      const { sut, graph, outbox } = after(3);
+      await sut.execute(input(byPerson));
+      const failed = {
+        id: "failed-1",
+        chatId: CHAT,
+        status: "FAILED",
+        outgoing: { kind: "text", text: "oi" },
+        contentType: "text",
+        content: { text: "oi" },
+        media: null,
+        replyToMessageId: null,
+      } as const;
+      const again = () =>
+        sut.resend({
+          accountId: "account-1",
+          deviceId: DEVICE,
+          messageId: "failed-1",
+          idempotencyKey: "key-2",
+          ...byPerson,
+        });
+      outbox.findSent.mockResolvedValue({ ...failed, isAutomated: false });
+      await again();
+      expect(tagged(graph)).toEqual([true, true]);
+      // What an agent wrote is not a person's, whoever sends it again.
+      outbox.findSent.mockResolvedValue({ ...failed, isAutomated: true });
+      await expect(again()).rejects.toMatchObject({
+        code: ErrorCodes.WINDOW_CLOSED,
+      });
+    });
+
+    it("says nothing of it inside the 24 h", async () => {
+      const { sut, graph } = after(0.5);
+      await sut.execute(input(byPerson));
+      expect(tagged(graph)).toEqual([false]);
+    });
+
+    it.each([
+      ["after 7 days", 7.1, true, byPerson],
+      ["before Meta grants it", 3, false, byPerson],
+      ["the API", 3, true, { source: "api" }],
+      ["what was scheduled", 3, true, { ...byPerson, manualReply: false }],
+      ["an agent", 3, true, { ...byPerson, sentByAgentId: "agent-1" }],
+    ] as const)("refuses %s", async (_name, days, isGranted, sender) => {
+      const { sut, outbox } = after(days, isGranted);
+      await expect(sut.execute(input(sender))).rejects.toMatchObject({
+        code: ErrorCodes.WINDOW_CLOSED,
+      });
+      expect(outbox.begin).not.toHaveBeenCalled();
+    });
   });
 
   it("does not send outside the window", async () => {
