@@ -20,14 +20,16 @@ set -euo pipefail
 : "${TIER:=daily}"
 : "${TMP_DIR:=/tmp}"
 
-LATEST="$(rclone lsf "${RCLONE_REMOTE}:${RCLONE_BUCKET}/${TIER}/" --files-only | sort | tail -1)"
-[ -n "${LATEST}" ] || { echo "nenhum backup em ${TIER}/"; exit 1; }
+source "$(dirname "$0")/retention.sh"
+LATEST="$(backup_latest "$TIER")"
+TMP_DIR=$(mktemp -d "$TMP_DIR/kacto-restore.XXXXXXXX")
+trap 'rm -f "$TMP_DIR/$LATEST"; rmdir "$TMP_DIR"' EXIT
 echo "[restore-drill] usando ${TIER}/${LATEST}"
 
 rclone copyto "${RCLONE_REMOTE}:${RCLONE_BUCKET}/${TIER}/${LATEST}" "${TMP_DIR}/${LATEST}"
 
 # Sobe um Postgres descartável só para o teste (--rm: some ao parar).
-docker run -d --rm --name "${TEST_CONTAINER}" \
+docker run -d --rm --network none --name "${TEST_CONTAINER}" \
   -e POSTGRES_USER="${PG_USER}" \
   -e POSTGRES_PASSWORD=drill \
   -e POSTGRES_DB=kacto_restore \
@@ -41,7 +43,7 @@ age -d -i "${AGE_KEY_FILE}" "${TMP_DIR}/${LATEST}" | \
   docker exec -i "${TEST_CONTAINER}" \
     pg_restore -U "${PG_USER}" -d kacto_restore --clean --if-exists --no-owner
 
-rm -f "${TMP_DIR}/${LATEST}"
+
 
 echo "[restore-drill] OK — restaurado em ${TEST_CONTAINER}:kacto_restore"
 echo "[restore-drill] valide:   docker exec ${TEST_CONTAINER} psql -U ${PG_USER} -d kacto_restore -c '\\dt'"

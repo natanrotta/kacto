@@ -47,7 +47,7 @@ log "config OK (recipient age · remote ${RCLONE_REMOTE}:${RCLONE_BUCKET} · dea
 # 3) scripts
 log "instalando scripts em $BIN_DIR…"
 install -d "$BIN_DIR"
-for s in backup-db.sh backup-promote.sh restore-drill.sh backup-check.sh; do
+for s in retention.sh backup-db.sh backup-promote.sh restore-drill.sh backup-check.sh; do
   install -m 0755 "$SRC_DIR/$s" "$BIN_DIR/$s"
 done
 
