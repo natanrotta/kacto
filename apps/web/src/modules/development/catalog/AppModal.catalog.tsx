@@ -1,3 +1,4 @@
+import { FileSelectionModal } from "@/design-system/overlays/FileSelectionModal";
 import { Button, Flex, Text, useDisclosure } from "@chakra-ui/react";
 import { FiPlus, FiX } from "@/design-system/foundations/icons";
 import { AppModal } from "@/design-system/overlays/AppModal";
@@ -171,6 +172,38 @@ const Toast = editable(
   { scenario: true },
 );
 
+function FileExample() {
+  const modal = useDisclosure();
+  return (
+    <>
+      <Button variant="outline" onClick={modal.onOpen}>
+        Selecionar arquivo
+      </Button>
+      {modal.open && (
+        <FileSelectionModal
+          title="Anexar arquivo"
+          confirmLabel="Anexar"
+          onClose={modal.onClose}
+          onConfirm={modal.onClose}
+          dataCy="example-dropzone"
+          accept="image/png,image/jpeg"
+          validate={(file) =>
+            !["image/jpeg", "image/png"].includes(file.type)
+              ? "Selecione uma imagem JPG ou PNG."
+              : file.size > 5 * 1024 * 1024
+                ? "Escolha um arquivo de até 5 MB."
+                : undefined
+          }
+          rules={
+            <Text fontSize="sm" color="text.muted">
+              JPG e PNG de até 5 MB
+            </Text>
+          }
+        />
+      )}
+    </>
+  );
+}
 export default {
   avoid:
     "Evite pedir confirmação para ações que podem ser desfeitas imediatamente.",
@@ -179,13 +212,14 @@ export default {
     sample("Toast · useNotify", () => (
       <Toast tone="success" message="Alterações salvas" />
     )),
+    sample("Seleção de arquivo", () => <FileExample />),
     sample("Confirmação", () => <OpenDialog confirm />),
     sample("Ação destrutiva", () => <OpenDialog confirm danger />),
   ],
   id: "overlays",
   title: "Sobreposições",
   group: "sobreposicoes",
-  components: ["AppModal", "ConfirmDialog"],
+  components: ["AppModal", "ConfirmDialog", "FileSelectionModal"],
   description:
     "Formulários modais, confirmação simples ou digitada e notificações.",
   rule: "Use confirmação digitada para ações de alto impacto. O foco inicial deve favorecer o cancelamento.",

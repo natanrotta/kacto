@@ -2,7 +2,8 @@ import { FieldError } from "@/design-system/forms/FieldError";
 import { memo } from "react";
 import { Flex, Grid, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FormField } from "@/design-system/forms/FormField";
+import { DateFieldInput } from "./DateFieldInput";
+import { HourFieldInput } from "./HourFieldInput";
 import type { ScheduleInput } from "@/shared/utils/date/scheduleInput";
 
 interface ScheduleFieldsProps {
@@ -26,18 +27,16 @@ export const ScheduleFields = memo(function ScheduleFields({
   return (
     <Flex direction="column" gap="1">
       <Grid templateColumns="repeat(2, minmax(0, 1fr))" gap="3">
-        <FormField
-          type="date"
+        <DateFieldInput
           label={t("schedule.date")}
           value={value.date}
-          onChange={(date) => onChange({ ...value, date })}
+          onChange={(date) => onChange({ ...value, date: date ?? "" })}
           data-cy={`${dataCy}-date`}
         />
-        <FormField
-          type="time"
+        <HourFieldInput
           label={t("schedule.time")}
           value={value.time}
-          onChange={(time) => onChange({ ...value, time })}
+          onChange={(time) => onChange({ ...value, time: time ?? "" })}
           data-cy={`${dataCy}-time`}
         />
       </Grid>

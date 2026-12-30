@@ -180,7 +180,8 @@
     "sendTemplate": "Enviar plantilla",
     "blocked": "Este número no puede enviar ahora. Consulta el motivo y qué hacer en la página del dispositivo.",
     "queued": "El número no tiene conexión. El mensaje espera en la cola y sale cuando vuelva, si no vence antes.",
-    "schedule": "Programar mensaje"
+    "schedule": "Programar mensaje",
+    "attachmentTitle": "Adjuntar archivo"
   },
   "closed": {
     "template": "La ventana de 24 h se cerró. Envía una plantilla para retomar.",
@@ -206,7 +207,8 @@
     "copied": "Contacto copiado",
     "tab": "Conversación",
     "open": "Ver contacto y conversación",
-    "openContact": "Abrir ficha del contacto"
+    "openContact": "Abrir ficha del contacto",
+    "close": "Cerrar detalles de la conversación"
   },
   "actions": {
     "copied": "Texto copiado",

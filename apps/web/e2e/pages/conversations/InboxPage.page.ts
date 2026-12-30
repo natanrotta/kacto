@@ -76,9 +76,12 @@ export class InboxPage {
 
   /** Opens the file picker of the composer, as a person does. */
   async attach(file: { name: string; mimeType: string; buffer: Buffer }) {
-    const chooser = this.page.waitForEvent("filechooser");
     await this.attachButton.click();
+    const modal = this.page.getByRole("dialog");
+    const chooser = this.page.waitForEvent("filechooser");
+    await modal.getByTestId("composer-dropzone").click();
     await (await chooser).setFiles(file);
+    await modal.getByRole("button", { name: /^anexar$|^attach$/i }).click();
   }
 
   /** The message that has this text. */

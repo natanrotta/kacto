@@ -1,3 +1,4 @@
+import { isDay } from "@/shared/utils/date/isDay";
 import i18n from "@/shared/i18n";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import {
@@ -11,7 +12,10 @@ import type {
 import { dialCodeOf } from "@/shared/utils/phone/countries";
 import { formatCents } from "@/shared/utils/currency/money";
 import { formatFullPhone, unformatPhone } from "@/shared/utils/phone/phone";
-import { readTypedPhone, type TypedPhone } from "@/shared/utils/phone/phoneInput";
+import {
+  readTypedPhone,
+  type TypedPhone,
+} from "@/shared/utils/phone/phoneInput";
 
 type Value = CustomFieldValue | null | undefined;
 
@@ -34,13 +38,6 @@ export function isSameValue(a: Value, b: Value): boolean {
   return Array.isArray(a) && Array.isArray(b)
     ? JSON.stringify([...a].sort()) === JSON.stringify([...b].sort())
     : a === b;
-}
-
-export function isDay(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-"))
-    return false;
-  const day = new Date(value + "T00:00:00Z");
-  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(value);
 }
 
 /** Partially typed values stay in the form until the user finishes them. */

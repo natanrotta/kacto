@@ -135,9 +135,16 @@ export default {
   id: "values",
   title: "Valores e agendamento",
   group: "formularios",
-  components: ["SecretField", "CopyField", "PhoneInput", "ScheduleFields"],
+  components: [
+    "SecretField",
+    "CopyField",
+    "PhoneInput",
+    "ScheduleFields",
+    "DateFieldInput",
+    "HourFieldInput",
+  ],
   description: "Cópia, segredos, telefone internacional e data com hora.",
-  rule: "Oculte segredos e exiba a orientação do fuso ao agendar.",
+  rule: "Oculte segredos. Ao agendar, use o calendário e o campo de hora com sugestões de 15 em 15 minutos. Permita digitar qualquer minuto e exiba o fuso horário.",
   order: 104,
   Preview: FieldsAndValues,
 } satisfies CatalogEntry;

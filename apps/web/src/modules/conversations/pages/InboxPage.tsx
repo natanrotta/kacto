@@ -1,3 +1,4 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import {
   refreshFeedback,
   useEnterOnChange,
@@ -234,19 +235,25 @@ export function InboxPage() {
             >
               {t("title")}
             </Heading>
-            <IconButton
-              variant="outline"
-              size="sm"
-              aria-label={t("newChat.open")}
-              title={t("newChat.open")}
-              onClick={() => setNewChatOpen(true)}
-              disabled={!hasDevices}
-              data-cy="inbox-new-chat"
+            <Tooltip
+              content={t("newChat.open")}
+              positioning={{ placement: "bottom" }}
+              openDelay={350}
             >
-              <Icon boxSize={4}>
-                <FiPlus />
-              </Icon>
-            </IconButton>
+              <IconButton
+                variant="outline"
+                size="sm"
+                aria-label={t("newChat.open")}
+
+                onClick={() => setNewChatOpen(true)}
+                disabled={!hasDevices}
+                data-cy="inbox-new-chat"
+              >
+                <Icon boxSize={4}>
+                  <FiPlus />
+                </Icon>
+              </IconButton>
+            </Tooltip>
             <InboxFilterMenu
               open={filtersOpen}
               onOpenChange={setFiltersOpen}
@@ -256,17 +263,23 @@ export function InboxPage() {
               owners={owners}
               devices={devices}
             />
-            <IconButton
-              size="sm"
-              variant={toolsOpen ? "subtle" : "outline"}
-              aria-label={t("tools.title")}
-              title={t("tools.title")}
-              aria-pressed={toolsOpen}
-              data-cy="inbox-tools"
-              onClick={() => setToolsOpen(!toolsOpen)}
+            <Tooltip
+              content={t("tools.title")}
+              positioning={{ placement: "bottom" }}
+              openDelay={350}
             >
-              <FiSettings />
-            </IconButton>
+              <IconButton
+                size="sm"
+                variant={toolsOpen ? "subtle" : "outline"}
+                aria-label={t("tools.title")}
+
+                aria-pressed={toolsOpen}
+                data-cy="inbox-tools"
+                onClick={() => setToolsOpen(!toolsOpen)}
+              >
+                <FiSettings />
+              </IconButton>
+            </Tooltip>
           </Flex>
           <Box px={PAGE_GUTTER_X} pb="1.5">
             <FilterBar

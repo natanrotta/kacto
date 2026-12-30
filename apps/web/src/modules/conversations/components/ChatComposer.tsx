@@ -1,3 +1,4 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import { QuickTextSuggestions } from "./QuickTextSuggestions";
 import {
   Box,
@@ -20,14 +21,11 @@ import {
 } from "@/design-system/foundations/icons";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { EmojiPicker } from "@/design-system/media/EmojiPicker";
-import { acceptOfChannel } from "@/modules/messaging";
-import { FilePicker } from "@/modules/official";
+import { AttachmentModal } from "./AttachmentModal";
+import { useState } from "react";
 
 import { useChatComposerController } from "@/modules/conversations/hooks/useChatComposerController";
 import type { ChatComposerProps } from "@/modules/conversations/hooks/useChatComposerController";
-
-/** The channel's own list of types (`accept`) is what the picker offers. */
-const NO_OFFICIAL_TYPES = [] as const;
 
 /**
  * The composer of a conversation (`.composer`): a field that grows with what
@@ -37,6 +35,7 @@ const NO_OFFICIAL_TYPES = [] as const;
  * the hint, and the send button.
  */
 export function ChatComposer(props: ChatComposerProps) {
+  const [attaching, setAttaching] = useState(false);
   const {
     channel,
     placeholder,
@@ -128,16 +127,22 @@ export function ChatComposer(props: ChatComposerProps) {
                   </Progress.Track>
                 </Progress.Root>
               ) : null}
-              <IconButton
-                variant={"quiet" as "ghost"}
-                size="2xs"
-                aria-label={t("composer.removeFile")}
-                onClick={upload.clear}
+              <Tooltip
+                content={t("composer.removeFile")}
+                positioning={{ placement: "top" }}
+                openDelay={350}
               >
-                <Icon>
-                  <FiX />
-                </Icon>
-              </IconButton>
+                <IconButton
+                  variant={"quiet" as "ghost"}
+                  size="2xs"
+                  aria-label={t("composer.removeFile")}
+                  onClick={upload.clear}
+                >
+                  <Icon>
+                    <FiX />
+                  </Icon>
+                </IconButton>
+              </Tooltip>
             </>
           ) : (
             <chakra.span role="alert" color="status.error.fg">
@@ -211,26 +216,37 @@ export function ChatComposer(props: ChatComposerProps) {
       </Box>
       <Flex align="center" gap="0.5" ps="2" pe="1.5" pt="1" pb="1.5">
         {canAttach ? (
-          <FilePicker
-            ariaLabel={t("composer.attach")}
-            allowed={NO_OFFICIAL_TYPES}
-            accept={acceptOfChannel(channel)}
-            onChoose={upload.choose}
-          >
-            {(open) => (
+          <>
+            <Tooltip
+              content={t("composer.attach")}
+              positioning={{ placement: "top" }}
+              openDelay={350}
+            >
               <IconButton
                 variant={"quiet" as "ghost"}
                 size="xs"
                 aria-label={t("composer.attach")}
-                disabled={isDisabled}
-                onClick={open}
+                disabled={isDisabled || isSending}
+                data-cy="composer-attach"
+                onClick={() => setAttaching(true)}
               >
                 <Icon boxSize="4">
                   <FiPaperclip />
                 </Icon>
               </IconButton>
+            </Tooltip>
+            {attaching && !isDisabled && (
+              <AttachmentModal
+                channel={channel}
+                onClose={() => setAttaching(false)}
+                onAttach={(file) => {
+                  setAttaching(false);
+                  upload.choose(file);
+                  fieldRef.current?.focus({ preventScroll: true });
+                }}
+              />
             )}
-          </FilePicker>
+          </>
         ) : null}
         <EmojiPicker
           label={t("composer.emoji")}
@@ -239,48 +255,66 @@ export function ChatComposer(props: ChatComposerProps) {
           isDisabled={isDisabled}
         />
         {props.onToggleNote && (
-          <IconButton
-            size="xs"
-            variant={props.noteMode ? "subtle" : "ghost"}
-            aria-pressed={!!props.noteMode}
-            disabled={isSending}
-            title={t(props.noteMode ? "notes.back" : "notes.new")}
-            aria-label={t(props.noteMode ? "notes.back" : "notes.new")}
-            onClick={props.onToggleNote}
-            data-cy="composer-note"
+          <Tooltip
+            content={t(props.noteMode ? "notes.back" : "notes.new")}
+            positioning={{ placement: "top" }}
+            openDelay={350}
           >
-            <Icon boxSize="4">
-              <FiEdit2 />
-            </Icon>
-          </IconButton>
+            <IconButton
+              size="xs"
+              variant={props.noteMode ? "subtle" : "ghost"}
+              aria-pressed={!!props.noteMode}
+              disabled={isSending}
+
+              aria-label={t(props.noteMode ? "notes.back" : "notes.new")}
+              onClick={props.onToggleNote}
+              data-cy="composer-note"
+            >
+              <Icon boxSize="4">
+                <FiEdit2 />
+              </Icon>
+            </IconButton>
+          </Tooltip>
         )}
         {onSchedule ? (
-          <IconButton
-            variant={"quiet" as "ghost"}
-            size="xs"
-            aria-label={t("composer.schedule")}
-            disabled={isDisabled}
-            onClick={onSchedule}
-            data-cy="composer-schedule"
+          <Tooltip
+            content={t("composer.schedule")}
+            positioning={{ placement: "top" }}
+            openDelay={350}
           >
-            <Icon boxSize="4">
-              <FiClock />
-            </Icon>
-          </IconButton>
+            <IconButton
+              variant={"quiet" as "ghost"}
+              size="xs"
+              aria-label={t("composer.schedule")}
+              disabled={isDisabled}
+              onClick={onSchedule}
+              data-cy="composer-schedule"
+            >
+              <Icon boxSize="4">
+                <FiClock />
+              </Icon>
+            </IconButton>
+          </Tooltip>
         ) : null}
         {onChooseTemplate ? (
-          <IconButton
-            variant={"quiet" as "ghost"}
-            size="xs"
-            aria-label={t("composer.templates")}
-            disabled={isDisabled}
-            onClick={onChooseTemplate}
-            data-cy="composer-templates"
+          <Tooltip
+            content={t("composer.templates")}
+            positioning={{ placement: "top" }}
+            openDelay={350}
           >
-            <Icon boxSize="4">
-              <FiFileText />
-            </Icon>
-          </IconButton>
+            <IconButton
+              variant={"quiet" as "ghost"}
+              size="xs"
+              aria-label={t("composer.templates")}
+              disabled={isDisabled}
+              onClick={onChooseTemplate}
+              data-cy="composer-templates"
+            >
+              <Icon boxSize="4">
+                <FiFileText />
+              </Icon>
+            </IconButton>
+          </Tooltip>
         ) : null}
         <chakra.span flex="1" />
         {budget ? (
@@ -306,28 +340,34 @@ export function ChatComposer(props: ChatComposerProps) {
         >
           {t(props.noteMode ? "notes.hint" : "composer.hint")}
         </chakra.span>
-        <IconButton
-          size="sm"
-          variant="solid"
-          borderRadius="full"
-          bg="bg.brand.solid"
-          _hover={{ bg: "bg.brand.solid-hover" }}
-          _disabled={{
-            bg: "bg.brand.solid",
-            opacity: 0.58,
-            cursor: "not-allowed",
-          }}
-          aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
-          title={t(props.noteMode ? "notes.save" : "composer.send")}
-          disabled={!canSend}
-          loading={isSending}
-          onClick={() => void send()}
-          data-cy="composer-send"
+        <Tooltip
+          content={t(props.noteMode ? "notes.save" : "composer.send")}
+          positioning={{ placement: "top" }}
+          openDelay={350}
         >
-          <Icon boxSize="18px">
-            {props.noteMode ? <FiCheck /> : <FiArrowUp />}
-          </Icon>
-        </IconButton>
+          <IconButton
+            size="sm"
+            variant="solid"
+            borderRadius="full"
+            bg="bg.brand.solid"
+            _hover={{ bg: "bg.brand.solid-hover" }}
+            _disabled={{
+              bg: "bg.brand.solid",
+              opacity: 0.58,
+              cursor: "not-allowed",
+            }}
+            aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
+
+            disabled={!canSend}
+            loading={isSending}
+            onClick={() => void send()}
+            data-cy="composer-send"
+          >
+            <Icon boxSize="18px">
+              {props.noteMode ? <FiCheck /> : <FiArrowUp />}
+            </Icon>
+          </IconButton>
+        </Tooltip>
       </Flex>
       {budget?.isOver ? (
         <chakra.span

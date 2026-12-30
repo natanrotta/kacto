@@ -96,12 +96,8 @@
     "count_other": "{{count}} fields",
     "select": "Select…",
     "noOptions": "No options available",
-    "navigate": "Navigate",
-    "choose": "Select",
     "textPlaceholder": "Type here…",
-    "numberPlaceholder": "Enter a number…",
-    "datePlaceholder": "mm/dd/yyyy",
-    "calendar": "Open calendar"
+    "numberPlaceholder": "Enter a number…"
   },
   "bulk": {
     "unlink": "Unlink template",

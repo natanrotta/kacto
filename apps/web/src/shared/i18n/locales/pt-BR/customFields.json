@@ -96,12 +96,8 @@
     "count_other": "{{count}} campos",
     "select": "Selecione…",
     "noOptions": "Nenhuma opção disponível",
-    "navigate": "Navegar",
-    "choose": "Selecionar",
     "textPlaceholder": "Digite aqui…",
-    "numberPlaceholder": "Digite um número…",
-    "datePlaceholder": "dd/mm/aaaa",
-    "calendar": "Abrir calendário"
+    "numberPlaceholder": "Digite um número…"
   },
   "bulk": {
     "unlink": "Desvincular modelo",

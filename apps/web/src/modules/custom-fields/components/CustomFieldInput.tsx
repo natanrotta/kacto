@@ -10,8 +10,8 @@ import type {
 } from "@/modules/custom-fields/domain/entities/CustomField";
 import { NumberFieldInput } from "@/modules/custom-fields/components/NumberFieldInput";
 import { PhoneFieldInput } from "@/modules/custom-fields/components/PhoneFieldInput";
-import { DateFieldInput } from "./DateFieldInput";
-import { HourFieldInput } from "./HourFieldInput";
+import { DateFieldInput } from "@/design-system/forms/DateFieldInput";
+import { HourFieldInput } from "@/design-system/forms/HourFieldInput";
 import { OptionFieldInput } from "./OptionFieldInput";
 import { FormField } from "@/design-system/forms/FormField";
 import { MoneyField } from "@/design-system/forms/MoneyField";

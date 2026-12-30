@@ -245,7 +245,11 @@
   "schedule": {
     "date": "Data",
     "time": "Hora",
-    "helper": "Horário de Brasília. De 5 minutos a 90 dias a partir de agora."
+    "helper": "Horário de Brasília. De 5 minutos a 90 dias a partir de agora.",
+    "navigate": "Navegar",
+    "choose": "Selecionar",
+    "datePlaceholder": "dd/mm/aaaa",
+    "calendar": "Abrir calendário"
   },
   "timeline": {
     "today": "Hoje",
@@ -259,5 +263,13 @@
     "noResults": "Nenhum país encontrado",
     "numberPlaceholder": "Número"
   },
-  "unsavedChanges": "Você tem alterações não salvas. Deseja sair mesmo assim?"
+  "unsavedChanges": "Você tem alterações não salvas. Deseja sair mesmo assim?",
+  "fileSelection": {
+    "drop": "Arraste o arquivo aqui",
+    "selectFile": "selecione um arquivo",
+    "changeFile": "Trocar arquivo",
+    "or": "ou",
+    "oneFile": "Selecione um arquivo por vez.",
+    "formatsTitle": "Formatos aceitos"
+  }
 }

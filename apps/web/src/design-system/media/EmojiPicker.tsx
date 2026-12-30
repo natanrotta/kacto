@@ -1,3 +1,4 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { chakra, Icon, IconButton } from "@chakra-ui/react";
 import {
@@ -120,19 +121,26 @@ export function EmojiPicker({
       lazyMount
       unmountOnExit
     >
-      <PopoverTrigger asChild>
-        <IconButton
-          aria-label={label}
-          variant={"quiet" as "ghost"}
-          size="xs"
-          disabled={isDisabled}
-          data-cy="emoji-picker"
-        >
-          <Icon boxSize={4}>
-            <FiSmile />
-          </Icon>
-        </IconButton>
-      </PopoverTrigger>
+      <Tooltip
+        content={label}
+        positioning={{ placement: "top" }}
+        openDelay={350}
+        open={isOpen ? false : undefined}
+      >
+        <PopoverTrigger asChild>
+          <IconButton
+            aria-label={label}
+            variant={"quiet" as "ghost"}
+            size="xs"
+            disabled={isDisabled}
+            data-cy="emoji-picker"
+          >
+            <Icon boxSize={4}>
+              <FiSmile />
+            </Icon>
+          </IconButton>
+        </PopoverTrigger>
+      </Tooltip>
       <PopoverContent w="auto">
         <PopoverBody p="1.5">
           <chakra.div

@@ -13,6 +13,7 @@ const hours = createListCollection({
 
 interface HourFieldInputProps {
   label: string;
+  "data-cy"?: string;
   error?: string;
   required?: boolean;
   value: string;
@@ -22,12 +23,13 @@ interface HourFieldInputProps {
 /** Quarter-hour suggestions do not restrict the minutes a user may type. */
 export function HourFieldInput({
   label,
+  "data-cy": dataCy,
   error,
   required,
   value,
   onChange,
 }: HourFieldInputProps) {
-  const { t } = useTranslation("customFields");
+  const { t } = useTranslation("common");
   return (
     <Field
       label={label}
@@ -39,7 +41,7 @@ export function HourFieldInput({
         collection={hours}
         inputValue={value}
         scrollToIndexFn={({ getElement }) =>
-          getElement()?.scrollIntoView({ block: "nearest" })
+          getElement()?.scrollIntoView?.({ block: "nearest" })
         }
         openOnClick
         allowCustomValue
@@ -58,6 +60,8 @@ export function HourFieldInput({
       >
         <Combobox.Control>
           <Combobox.Input
+            data-cy={dataCy}
+            aria-label={label}
             {...fieldBase}
             focusVisibleRing="none"
             value={value}
@@ -116,9 +120,9 @@ export function HourFieldInput({
             >
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
-              {t("fields.navigate")}
+              {t("schedule.navigate")}
               <Kbd ms="2">Enter</Kbd>
-              {t("fields.choose")}
+              {t("schedule.choose")}
             </Flex>
           </Combobox.Content>
         </Combobox.Positioner>

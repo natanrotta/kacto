@@ -30,7 +30,7 @@ import {
 } from "@/modules/custom-fields/utils/fieldFilter";
 import { FIELD_TYPE_ICONS } from "@/modules/custom-fields/utils/fieldTypes";
 import { CustomFieldInput } from "./CustomFieldInput";
-import { DateFieldInput } from "./DateFieldInput";
+import { DateFieldInput } from "@/design-system/forms/DateFieldInput";
 
 const PAGE_SIZE = INFINITE_PAGE_SIZE;
 

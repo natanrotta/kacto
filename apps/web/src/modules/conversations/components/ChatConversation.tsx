@@ -1,3 +1,4 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import { ChatNote } from "./ChatNote";
 import { useFeature } from "@/core/access/FeatureContext";
 import { useCallback, useState } from "react";
@@ -280,39 +281,47 @@ export function ChatConversation(props: ChatConversationProps) {
           transition="width 240ms cubic-bezier(.22,1,.36,1)"
           _motionReduce={{ transition: "none" }}
         >
-          <IconButton
-            data-cy="chat-details-toggle"
-            position="absolute"
-            top="3"
-            insetInlineEnd="100%"
-            zIndex={2}
-            variant="outline"
-            bg="bg.panel"
-            size="sm"
-            minW="6"
-            w="6"
-            h="10"
-            borderEndRadius="0"
-            shadow="sm"
-            aria-expanded={isDetailsOpen}
-            aria-label={isDetailsOpen ? tc("actions.close") : t("details.open")}
-            title={isDetailsOpen ? tc("actions.close") : t("details.open")}
-            onClick={() => setDetailsTab(isDetailsOpen ? null : "contact")}
-            css={
-              isDetailsOpen
-                ? {
-                    "@container (max-width: 660px)": {
-                      insetInlineEnd: "auto",
-                      insetInlineStart: 0,
-                      top: "4px",
-                      borderRadius: "0 8px 8px 0",
-                    },
-                  }
-                : {}
-            }
+          <Tooltip
+            content={t(isDetailsOpen ? "details.close" : "details.open")}
+            positioning={{ placement: "left" }}
+            openDelay={350}
           >
-            {isDetailsOpen ? <FiChevronRight /> : <FiChevronLeft />}
-          </IconButton>
+            <IconButton
+              data-cy="chat-details-toggle"
+              position="absolute"
+              top="3"
+              insetInlineEnd="100%"
+              zIndex={2}
+              variant="outline"
+              bg="bg.panel"
+              size="sm"
+              minW="6"
+              w="6"
+              h="10"
+              borderEndRadius="0"
+              shadow="sm"
+              aria-expanded={isDetailsOpen}
+              aria-label={
+                isDetailsOpen ? tc("actions.close") : t("details.open")
+              }
+
+              onClick={() => setDetailsTab(isDetailsOpen ? null : "contact")}
+              css={
+                isDetailsOpen
+                  ? {
+                      "@container (max-width: 660px)": {
+                        insetInlineEnd: "auto",
+                        insetInlineStart: 0,
+                        top: "4px",
+                        borderRadius: "0 8px 8px 0",
+                      },
+                    }
+                  : {}
+              }
+            >
+              {isDetailsOpen ? <FiChevronRight /> : <FiChevronLeft />}
+            </IconButton>
+          </Tooltip>
           <Box overflow="hidden" h="full">
             <Box
               w="min(380px, 100cqw)"

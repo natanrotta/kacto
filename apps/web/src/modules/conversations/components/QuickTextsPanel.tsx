@@ -1,3 +1,4 @@
+import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { Button, IconButton, Stack, Text, Skeleton } from "@chakra-ui/react";
 import {
   QUICK_TEXT_LIMITS,
@@ -40,11 +41,11 @@ export function QuickTextsPanel() {
         </Button>
       </SettingsHeader>
       <Stack gap="3">
-        <FormField
-          aria-label={t("quick.search")}
-          placeholder={t("quick.search")}
-          value={search}
-          onChange={setSearch}
+        <FilterBar
+          size="sm"
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={t("quick.search")}
           maxLength={PICKER_SEARCH_MAX_LENGTH}
         />
         {query.isPending ? (

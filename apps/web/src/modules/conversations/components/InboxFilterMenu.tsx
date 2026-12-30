@@ -1,3 +1,4 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
 import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
 import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import {
@@ -378,41 +379,50 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
       unmountOnExit
       positioning={{ placement: "bottom-end", gutter: 8 }}
     >
-      <PopoverTrigger asChild>
-        <IconButton
-          variant="outline"
-          size="sm"
-          position="relative"
-          aria-label={activeCount ? t("filters.openActive") : t("filters.open")}
-          data-cy="inbox-filters"
-          data-active={activeCount > 0 || undefined}
-          color={activeCount ? "text.brand" : undefined}
-          borderColor={activeCount ? "border.brand" : undefined}
-        >
-          <Icon boxSize={4}>
-            <FiFilter />
-          </Icon>
-          {activeCount > 0 && (
-            <Box
-              as="span"
-              aria-hidden
-              position="absolute"
-              top="-7px"
-              right="-7px"
-              boxSize="4"
-              lineHeight="1"
-              fontSize="2xs"
-              borderRadius="full"
-              bg="bg.brand.solid"
-              color="text.onBrand"
-              display="grid"
-              placeItems="center"
-            >
-              {activeCount}
-            </Box>
-          )}
-        </IconButton>
-      </PopoverTrigger>
+      <Tooltip
+        content={t("filters.open")}
+        positioning={{ placement: "bottom" }}
+        openDelay={350}
+        open={open ? false : undefined}
+      >
+        <PopoverTrigger asChild>
+          <IconButton
+            variant="outline"
+            size="sm"
+            position="relative"
+            aria-label={
+              activeCount ? t("filters.openActive") : t("filters.open")
+            }
+            data-cy="inbox-filters"
+            data-active={activeCount > 0 || undefined}
+            color={activeCount ? "text.brand" : undefined}
+            borderColor={activeCount ? "border.brand" : undefined}
+          >
+            <Icon boxSize={4}>
+              <FiFilter />
+            </Icon>
+            {activeCount > 0 && (
+              <Box
+                as="span"
+                aria-hidden
+                position="absolute"
+                top="-7px"
+                right="-7px"
+                boxSize="4"
+                lineHeight="1"
+                fontSize="2xs"
+                borderRadius="full"
+                bg="bg.brand.solid"
+                color="text.onBrand"
+                display="grid"
+                placeItems="center"
+              >
+                {activeCount}
+              </Box>
+            )}
+          </IconButton>
+        </PopoverTrigger>
+      </Tooltip>
       <PopoverContent
         w="min(324px, calc(100vw - 24px))"
         maxH="min(540px, var(--available-height))"

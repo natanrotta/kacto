@@ -180,7 +180,8 @@
     "sendTemplate": "Send template",
     "blocked": "This number cannot send now. See why, and what to do, on the device page.",
     "queued": "This number is offline. The message waits in the queue and goes out when it is back, unless it expires first.",
-    "schedule": "Schedule message"
+    "schedule": "Schedule message",
+    "attachmentTitle": "Attach file"
   },
   "closed": {
     "template": "The 24 h window has closed. Send a template to pick up again.",
@@ -206,7 +207,8 @@
     "copied": "Contact copied",
     "tab": "Conversation",
     "open": "View contact and conversation",
-    "openContact": "Open contact record"
+    "openContact": "Open contact record",
+    "close": "Close conversation details"
   },
   "actions": {
     "copied": "Text copied",

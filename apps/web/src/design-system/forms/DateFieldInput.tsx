@@ -16,12 +16,15 @@ import {
   PopoverTrigger,
 } from "@/design-system/primitives/popover";
 import { FiCalendar } from "@/design-system/foundations/icons";
-import { isDay } from "@/modules/custom-fields/utils/fieldValue";
+import { isDay } from "@/shared/utils/date/isDay";
 
 interface DateFieldInputProps {
   label: string;
+  "data-cy"?: string;
   error?: string;
   required?: boolean;
+  min?: string;
+  max?: string;
   value: string;
   onChange: (value: string | null) => void;
 }
@@ -41,12 +44,15 @@ function readDay(input: string, monthFirst: boolean) {
 
 export function DateFieldInput({
   label,
+  "data-cy": dataCy,
   required,
+  min,
+  max,
   error,
   value,
   onChange,
 }: DateFieldInputProps) {
-  const { t, i18n } = useTranslation("customFields");
+  const { t, i18n } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const monthFirst = i18n.language.startsWith("en");
@@ -84,12 +90,13 @@ export function DateFieldInput({
           <Box position="relative" w="full">
             <Input
               ref={input}
+              data-cy={dataCy}
               value={display}
               pe="9"
               inputMode="numeric"
               maxLength={10}
               autoComplete="off"
-              placeholder={t("fields.datePlaceholder")}
+              placeholder={t("schedule.datePlaceholder")}
               aria-expanded={open}
               aria-haspopup="dialog"
               onChange={(event) =>
@@ -110,7 +117,7 @@ export function DateFieldInput({
             <PopoverTrigger asChild>
               <IconButton
                 type="button"
-                aria-label={t("fields.calendar")}
+                aria-label={t("schedule.calendar")}
                 size="xs"
                 color="text.muted"
                 variant="ghost"
@@ -126,7 +133,7 @@ export function DateFieldInput({
         </PopoverAnchor>
         <PopoverContent
           portalled={false}
-          aria-label={t("fields.calendar")}
+          aria-label={t("schedule.calendar")}
           p="2"
           w="min(300px, calc(100vw - 32px))"
           overflowY="auto"
@@ -134,6 +141,8 @@ export function DateFieldInput({
         >
           <DatePicker.Root
             inline
+            min={min && isDay(min) ? parseDate(min) : undefined}
+            max={max && isDay(max) ? parseDate(max) : undefined}
             size="sm"
             colorPalette="brand"
             locale={i18n.language}
