@@ -142,6 +142,9 @@ export const ErrorCodes = {
   TEMPLATE_NOT_FOUND: "TEMPLATE_NOT_FOUND",
   /** It is not approved, or it has a part that Kacto cannot send. */
   TEMPLATE_NOT_SENDABLE: "TEMPLATE_NOT_SENDABLE",
+  /** The person asked the business to stop its marketing messages: a template
+   *  of that category is not sent. */
+  MARKETING_STOPPED: "MARKETING_STOPPED",
   /** A variable or the file of the header is missing, or is one too many. */
   TEMPLATE_VARIABLES_INVALID: "TEMPLATE_VARIABLES_INVALID",
 

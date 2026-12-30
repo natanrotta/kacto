@@ -319,7 +319,7 @@ export class PrismaContactsRepository implements IContactsRepository {
           JOIN person ON c.merged_into_id = person.id
           WHERE c.account_id = ${accountId})
         SELECT id FROM person`;
-      const [identities, merges] = await Promise.all([
+      const [identities, merges, [marketing]] = await Promise.all([
         prisma.messaging_identity.findMany({
           where: {
             account_id: accountId,
@@ -341,8 +341,19 @@ export class PrismaContactsRepository implements IContactsRepository {
           orderBy: [{ created_at: "desc" }, { id: "desc" }],
           take: limit,
         }),
+        channels.includes("WHATSAPP_CLOUD")
+          ? prisma.$queryRaw<{ stopped_at: Date | null }[]>`
+              SELECT max(marketing_stopped_at(c.account_id, s.scope, c.id,
+                NULL)) AS stopped_at
+              FROM contact c
+              JOIN (SELECT DISTINCT scope FROM whatsapp_marketing_preference
+                    WHERE account_id = ${accountId}) s ON true
+              WHERE c.id = ${id} AND c.account_id = ${accountId}
+                AND c.deleted_at IS NULL`
+          : [],
       ]);
       return {
+        marketingStoppedAt: marketing?.stopped_at?.toISOString() ?? null,
         identities: identities.map((row) => ({
           id: row.id,
           channel: deviceTypeOf(row.channel),

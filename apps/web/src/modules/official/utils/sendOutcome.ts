@@ -8,6 +8,7 @@ const REFUSED_AFTER_KEY = new Set<string>([
   ErrorCodes.WINDOW_CLOSED,
   ErrorCodes.TEMPLATE_NOT_FOUND,
   ErrorCodes.TEMPLATE_NOT_SENDABLE,
+  ErrorCodes.MARKETING_STOPPED,
   ErrorCodes.TEMPLATE_VARIABLES_INVALID,
   ErrorCodes.MEDIA_UNAVAILABLE,
 ]);

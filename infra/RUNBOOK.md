@@ -271,6 +271,8 @@ On your computer, `yarn docker:reset` empties the local database.
    ever fill that route (Meta gets `503` and its messages arrive late), block their addresses in Cloudflare.
 4. In the console, under **WhatsApp > Configuration**, paste the URL and the verify token, and subscribe to the fields.
    The dashboard shows all of them when you add an official device.
+   When a version of Kacto adds one, subscribe to it by hand **after** that version is up: an older one drops what it
+   does not know. `user_preferences` says who stopped marketing messages; without it nobody is ever marked.
 5. Create the Facebook Login for Business configuration of `DEPLOY.md` › "Meta app configuration" and set
    `META_WHATSAPP_SIGNUP_CONFIG_ID`. The number must already be registered in the Cloud API.
 6. Add the device in the dashboard, with **Log in with Facebook**: it is the only way to connect one. It stays in "waiting for the first webhook" until somebody writes to the number.

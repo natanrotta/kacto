@@ -27,6 +27,7 @@ import type {
   InboundMessage,
   InboundReaction,
   IOfficialInboxRepository,
+  MarketingPreference,
   StatusUpdate,
 } from "@modules/whatsapp-official/domain/repository/official-inbox-repository.interface";
 import { parseJson } from "@shared/util/parse-json";
@@ -224,6 +225,7 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
             ...(update.pricing && {
               pricing_category: update.pricing.category,
               pricing_type: update.pricing.type,
+              pricing_model: update.pricing.model,
             }),
             ...(isNew && {
               status: to,
@@ -234,6 +236,12 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
             }),
           },
         });
+        if (update.freeEntryUntil) {
+          await tx.$executeRaw`
+            UPDATE chat SET free_entry_until =
+              GREATEST(free_entry_until, ${update.freeEntryUntil}::timestamp)
+            WHERE id = ${chatId}`;
+        }
         if (!isNew) return true;
         if (error?.reason === "window_closed") {
           await closeWindow(tx, chatId, occurredAt);
@@ -248,6 +256,33 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
       });
     } catch (cause) {
       throw mapPrismaError(cause);
+    }
+  }
+
+  async savePreference(
+    { accountId, deviceId }: OfficialTarget,
+    { from, stopped, changedAt }: MarketingPreference,
+  ): Promise<void> {
+    const phone = from.phone?.replace(/\D/g, "") ?? "";
+    try {
+      await inTransaction(async (tx) => {
+        // The scope stays as it is until the end (`set_official_business`).
+        await tx.$queryRaw`
+          SELECT 1 FROM whatsapp_official_account a
+          JOIN device_whatsapp_official o ON o.official_account_id = a.id
+          WHERE o.device_id = ${deviceId} AND o.account_id = ${accountId}
+          FOR SHARE OF a`;
+        await tx.$executeRaw`
+          INSERT INTO whatsapp_marketing_preference
+            (account_id, scope, bsuid, phone, stopped, changed_at)
+          SELECT d.account_id, device_identity_scope(d.id), ${from.bsuid ?? ""},
+            ${phone}, ${stopped}, ${changedAt}::timestamp
+          FROM device d
+          WHERE d.id = ${deviceId} AND d.account_id = ${accountId}
+          ON CONFLICT DO NOTHING`;
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
     }
   }
 
@@ -286,6 +321,19 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
             ${digits}, ${digits})
           FROM device d
           WHERE d.id = ${deviceId}`;
+        // What they asked about marketing is still of the same person.
+        if (current.bsuid) {
+          await tx.$executeRaw`
+            INSERT INTO whatsapp_marketing_preference
+              (account_id, scope, bsuid, phone, stopped, changed_at)
+            SELECT p.account_id, p.scope, ${current.bsuid}, p.phone, p.stopped,
+              p.changed_at
+            FROM device d JOIN whatsapp_marketing_preference p
+              ON p.account_id = d.account_id
+              AND p.scope = device_identity_scope(d.id)
+            WHERE d.id = ${deviceId} AND p.bsuid = ${previousBsuid}
+            ON CONFLICT DO NOTHING`;
+        }
         const known = await chatOfBsuid(tx, deviceId, previousBsuid);
         // Deleting is final: the person of a deleted chat is nobody's now,
         // and a deleted chat keeps the new id (what comes with it is

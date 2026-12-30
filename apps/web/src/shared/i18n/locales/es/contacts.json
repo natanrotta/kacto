@@ -438,6 +438,7 @@
   },
   "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
   "identities": {
+    "marketingStopped": "A pedido de la persona, no recibe mensajes de marketing por WhatsApp oficial desde el {{date}}.",
     "description": "Con estos datos cada canal reconoce a esta persona. Llegan con los mensajes y no se pueden editar.",
     "types": {
       "phone": "Teléfono",

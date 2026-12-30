@@ -88,6 +88,30 @@ describe("ApplyWebhookUseCase", () => {
 
   const target = { accountId: "account-1", deviceId: "device-1" };
 
+  it("keeps what the person asked about marketing", async () => {
+    const { execute, inbox } = setup(
+      items({
+        field: "user_preferences",
+        value: {
+          metadata: { phone_number_id: "200" },
+          user_preferences: [
+            {
+              user_id: "BR.1",
+              category: "marketing_messages",
+              value: "stop",
+              timestamp: 1735732800,
+            },
+          ],
+        },
+      }),
+    );
+    await execute();
+    expect(inbox.savePreference).toHaveBeenCalledExactlyOnceWith(
+      target,
+      expect.objectContaining({ stopped: true, changedAt: NOW }),
+    );
+  });
+
   it("applies each thing to the device of its number", async () => {
     const { execute, inbox, accounts } = setup(
       items(

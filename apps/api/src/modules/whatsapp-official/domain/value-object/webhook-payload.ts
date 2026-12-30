@@ -10,6 +10,7 @@ import type {
   IdentityChange,
   InboundMessage,
   InboundReaction,
+  MarketingPreference,
   OfficialIdentity,
   StatusUpdate,
   StoredMetaError,
@@ -25,6 +26,7 @@ export const WEBHOOK_FIELDS = [
   "account_update",
   "phone_number_quality_update",
   "phone_number_name_update",
+  "user_preferences",
 ];
 
 const ACCOUNT_FIELDS = new Set([
@@ -37,6 +39,8 @@ const ACCOUNT_FIELDS = new Set([
 ]);
 
 const MAX_DETAILS = 500;
+/** `pricing.type` of a message in a chat that came from an ad. */
+const FREE_ENTRY_POINT = "free_entry_point";
 
 /** One thing that happened. Each one can be processed, and repeated, alone. */
 export type WebhookItem =
@@ -44,6 +48,11 @@ export type WebhookItem =
   | { kind: "reaction"; phoneNumberId: string; reaction: InboundReaction }
   | { kind: "status"; phoneNumberId: string; update: StatusUpdate }
   | { kind: "identity"; phoneNumberId: string; change: IdentityChange }
+  | {
+      kind: "preference";
+      phoneNumberId: string;
+      preference: MarketingPreference;
+    }
   | {
       kind: "template";
       wabaId: string;
@@ -189,7 +198,29 @@ const statusSchema = z.object({
   recipient_user_id: text,
   biz_opaque_callback_data: text,
   errors: errorsSchema,
-  pricing: z.object({ category: text, type: text }).nullish(),
+  pricing: z
+    .object({ category: text, type: text, pricing_model: text })
+    .nullish(),
+  // Only about the cost: one that cannot be read does not lose the status.
+  conversation: z
+    .object({ expiration_timestamp: seconds.nullish() })
+    .nullish()
+    .catch(null),
+});
+
+const preferencesSchema = z.object({
+  metadata: z.object({ phone_number_id: id }),
+  // They only add to who each preference names: none is lost for them.
+  contacts: z.array(contactSchema).nullish().catch(null),
+  user_preferences: z.array(z.unknown()),
+});
+
+const preferenceSchema = z.object({
+  wa_id: text,
+  user_id: text,
+  category: z.string(),
+  value: z.string(),
+  timestamp: seconds,
 });
 
 const templateSchema = z.object({
@@ -249,6 +280,14 @@ function readChange(
         readStatus(phoneNumberId, contacts ?? [], status),
       ),
     ];
+  }
+  if (field === "user_preferences") {
+    const parsed = preferencesSchema.safeParse(value);
+    if (!parsed.success) return invalid;
+    const { metadata, contacts, user_preferences } = parsed.data;
+    return user_preferences.flatMap((preference) =>
+      readPreference(metadata.phone_number_id, contacts ?? [], preference),
+    );
   }
   if (ACCOUNT_FIELDS.has(field)) return [{ kind: "account", wabaId }];
   if (field === "message_template_components_update") {
@@ -566,6 +605,29 @@ function readContent(message: Message): {
   };
 }
 
+/** Whether the person still takes marketing messages of the business. */
+function readPreference(
+  phoneNumberId: string,
+  contacts: Contact[],
+  value: unknown,
+): WebhookItem[] {
+  const parsed = preferenceSchema.safeParse(value);
+  if (!parsed.success) return [{ kind: "invalid", field: "user_preferences" }];
+  const { category, value: choice, timestamp, user_id, wa_id } = parsed.data;
+  // Another category, or a choice made after this was written.
+  if (category !== "marketing_messages") return [];
+  if (choice !== "stop" && choice !== "resume") return [];
+  const from = readIdentity(contacts, user_id, wa_id);
+  if (!from) return [{ kind: "invalid", field: "user_preferences" }];
+  return [
+    {
+      kind: "preference",
+      phoneNumberId,
+      preference: { from, stopped: choice === "stop", changedAt: timestamp },
+    },
+  ];
+}
+
 function readStatus(
   phoneNumberId: string,
   contacts: Contact[],
@@ -598,8 +660,13 @@ function readStatus(
           ? {
               category: data.pricing.category ?? null,
               type: data.pricing.type ?? null,
+              model: data.pricing.pricing_model ?? null,
             }
           : null,
+        freeEntryUntil:
+          data.pricing?.type === FREE_ENTRY_POINT
+            ? (data.conversation?.expiration_timestamp ?? null)
+            : null,
       },
     },
   ];

@@ -186,6 +186,7 @@
   "MESSAGE_NOT_REACTABLE": "Un número oficial solo reacciona a un mensaje que la persona envió en los últimos 30 días",
   "WINDOW_CLOSED": "La ventana de respuesta se cerró. En WhatsApp oficial se puede enviar una plantilla; en Instagram, espera a que la persona vuelva a escribir",
   "TEMPLATE_NOT_FOUND": "Plantilla no encontrada",
+  "MARKETING_STOPPED": "Esta persona pidió no recibir mensajes de marketing",
   "TEMPLATE_NOT_SENDABLE": "Esta plantilla no se puede enviar",
   "TEMPLATE_VARIABLES_INVALID": "Los datos no coinciden con la plantilla",
   "OAUTH_CLIENT_INVALID": "No reconocemos la aplicación que pidió acceso",

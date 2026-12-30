@@ -11,6 +11,7 @@ const { ContactIdentitiesTab } = await import("./ContactIdentitiesTab");
 
 const since = "2026-12-01T12:00:00.000Z";
 const FOUND: ContactIdentities = {
+  marketingStoppedAt: null,
   identities: [
     {
       id: "1",
@@ -63,10 +64,25 @@ describe("ContactIdentitiesTab", () => {
   });
 
   it("says when no channel knows the contact", async () => {
-    contacts.getIdentities.mockResolvedValue({ identities: [], merges: [] });
+    contacts.getIdentities.mockResolvedValue({
+      marketingStoppedAt: null,
+      identities: [],
+      merges: [],
+    });
     render();
     expect(
       await screen.findByText("Nenhum identificador ainda"),
+    ).toBeInTheDocument();
+  });
+
+  it("says when the person asked to stop marketing", async () => {
+    contacts.getIdentities.mockResolvedValue({
+      ...FOUND,
+      marketingStoppedAt: since,
+    });
+    render();
+    expect(
+      await screen.findByText(/marketing pelo WhatsApp oficial desde 01\/12/),
     ).toBeInTheDocument();
   });
 

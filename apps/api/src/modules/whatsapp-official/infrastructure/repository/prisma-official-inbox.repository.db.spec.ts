@@ -98,6 +98,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
     to: null,
     error: null,
     pricing: null,
+    freeEntryUntil: null,
     ...overrides,
   });
   const apply = (update: StatusUpdate) =>
@@ -109,6 +110,67 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
     device = await seedOfficial();
   });
   afterEach(() => device.remove());
+
+  describe("marketing messages", () => {
+    const ask = (
+      from: ReturnType<typeof identity>,
+      stopped: boolean,
+      time = "12:00",
+    ) => sut.savePreference(device, { from, stopped, changedAt: at(time) });
+    const hasStopped = (to: { chatId: string } | { phone: string }) =>
+      sends.hasStoppedMarketing(device.accountId, device.deviceId, to);
+    const chatOf = async (from: ReturnType<typeof identity>) => {
+      await sut.saveInbound(device, inbound(from));
+      const bsuid = from.bsuid;
+      return (await chats()).find((chat) => chat.bsuid === bsuid)!.id;
+    };
+
+    it("stop for who asked, by either id, until they ask for them again", async () => {
+      const chatId = await chatOf(identity("BR.1", "5548991023381"));
+      const stranger = await chatOf(identity("BR.2", "5548991020000"));
+      expect(await hasStopped({ chatId })).toBe(false);
+      await ask(identity("BR.1"), true);
+      await ask(identity("BR.1"), true); // Meta says it twice
+      expect(await hasStopped({ chatId })).toBe(true);
+      expect(await hasStopped({ chatId: stranger })).toBe(false);
+      await ask(identity("BR.1"), false, "13:00");
+      expect(await hasStopped({ chatId })).toBe(false);
+      await ask(identity("BR.1"), true, "12:30"); // it came late
+      expect(await hasStopped({ chatId })).toBe(false);
+      expect(
+        await sends.hasStoppedMarketing("another", device.deviceId, { chatId }),
+      ).toBe(false);
+    });
+
+    it("stop for a phone with no chat yet, in either of its forms", async () => {
+      await ask(identity("BR.1", "554891023381"), true);
+      expect(await hasStopped({ phone: "5548991023381" })).toBe(true);
+      expect(await hasStopped({ phone: "5548991020000" })).toBe(false);
+    });
+
+    it("stay stopped once the BSUID changes, or Meta says the business", async () => {
+      const chatId = await chatOf(identity("BR.1", "5548991023381"));
+      await ask(identity("BR.1"), true);
+      await sut.changeIdentity(device.deviceId, {
+        previousBsuid: "BR.1",
+        current: identity("BR.7"),
+      });
+      expect(await hasStopped({ chatId })).toBe(true);
+      await prisma.$executeRaw`
+        SELECT set_official_business(${device.officialAccountId}, 'business')`;
+      expect(await hasStopped({ chatId })).toBe(true);
+      // Nor by a phone with no chat in the device that sends.
+      expect(await hasStopped({ phone: "5548991023381" })).toBe(true);
+      await ask(identity("BR.7"), false, "13:00");
+      expect(await hasStopped({ chatId })).toBe(false);
+    });
+
+    it("do not stop for the new owner of the phone", async () => {
+      await ask(identity("BR.1", "5548991023381"), true);
+      const chatId = await chatOf(identity("BR.9", "5548991023381"));
+      expect(await hasStopped({ chatId })).toBe(false);
+    });
+  });
 
   describe("the 24 h window", () => {
     it("rechecks WHATSAPP_OFFICIAL for a previously resolved target and resumes after restoration", async () => {
@@ -1207,6 +1269,25 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       ]);
     });
 
+    it("keep the latest end of the free entry point, even of an old status", async () => {
+      const { chatId, waMessageId } = await sent();
+      const free = (to: StatusUpdate["status"], day: string) =>
+        apply(
+          status(waMessageId, to, {
+            freeEntryUntil: new Date(`2026-01-${day}T00:00:00Z`),
+          }),
+        );
+      await free("READ", "05");
+      await free("SERVER_ACK", "08");
+      await free("DELIVERY_ACK", "06");
+      expect(
+        await prisma.chat.findUniqueOrThrow({ where: { id: chatId } }),
+      ).toMatchObject({
+        free_entry_until: new Date("2026-01-08T00:00:00Z"),
+        close_window_at: null, // it is about the cost, and opens nothing
+      });
+    });
+
     it("only move forward, whatever the order", async () => {
       const { id, waMessageId } = await sent();
       // Meta skips `delivered` when the chat is open.
@@ -1216,7 +1297,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
       await apply(
         status(waMessageId, "SERVER_ACK", {
-          pricing: { category: "service", type: "regular" },
+          pricing: { category: "service", type: "regular", model: "PMP" },
         }),
       );
       await apply(status(waMessageId, "FAILED"));
@@ -1228,6 +1309,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         error_code: null,
         pricing_category: "service",
         pricing_type: "regular",
+        pricing_model: "PMP",
       });
       expect(
         (await events("message.status")).map(({ payload }) => payload),

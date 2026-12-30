@@ -186,11 +186,18 @@ export class SendOfficialMessageUseCase {
       now,
     );
     const replyTo = await this.findReply(input, chat);
+    const to = chat ? { chatId: chat.id } : { phone: input.to.phone ?? "" };
+    await this.assertTakesTemplate(
+      input,
+      officialAccountId,
+      to,
+      prepared.templateId,
+    );
 
     return this.deliver(credentials, {
       accountId,
       deviceId,
-      to: chat ? { chatId: chat.id } : { phone: input.to.phone ?? "" },
+      to,
       idempotencyKey,
       requestHash,
       source: input.source,
@@ -263,6 +270,12 @@ export class SendOfficialMessageUseCase {
         ErrorCodes.WINDOW_CLOSED,
       );
     }
+    await this.assertTakesTemplate(
+      input,
+      credentials.officialAccountId,
+      { chatId },
+      sent.templateId,
+    );
     return this.deliver(credentials, {
       ...(sent satisfies Omit<OfficialSendContent, "outgoing">),
       outgoing,
@@ -525,6 +538,27 @@ export class SendOfficialMessageUseCase {
       content: toTemplateContent(toSend, fill),
       templateId: template.id,
     };
+  }
+
+  /** Meta would refuse a marketing template to who asked the business to stop,
+   *  and every refusal counts against the number: it does not leave. */
+  private async assertTakesTemplate(
+    { accountId, deviceId }: OfficialTarget,
+    officialAccountId: string,
+    to: BeginOfficialSend["to"],
+    templateId: string | null,
+  ): Promise<void> {
+    if (templateId === null) return;
+    const template = await this.templates.find(officialAccountId, templateId);
+    // One that is gone (a resend) may have been of marketing.
+    if (template && template.toJSON().category !== "MARKETING") return;
+    if (!(await this.sends.hasStoppedMarketing(accountId, deviceId, to)))
+      return;
+    throw new ConflictError(
+      "This person asked to stop marketing messages",
+      undefined,
+      ErrorCodes.MARKETING_STOPPED,
+    );
   }
 
   /** Meta's id of the message, which has to be of this chat: an answer copies

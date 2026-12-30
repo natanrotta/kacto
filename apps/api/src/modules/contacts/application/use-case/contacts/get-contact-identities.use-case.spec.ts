@@ -7,6 +7,7 @@ import { GetContactIdentitiesUseCase } from "./get-contact-identities.use-case";
 
 const since = "2026-12-01T10:00:00.000Z";
 const KNOWN: ContactIdentitiesDTO = {
+  marketingStoppedAt: null,
   identities: [
     { id: "i1", channel: "WHATSAPP", type: "lid", value: "99", since },
     { id: "i2", channel: "INSTAGRAM", type: "igsid", value: "17", since },
@@ -52,7 +53,11 @@ describe("GetContactIdentitiesUseCase", () => {
     ).resolves.toEqual(KNOWN);
     await expect(
       sut.execute({ accountId: "a", contactId, channels: ["WHATSAPP"] }),
-    ).resolves.toEqual({ identities: [KNOWN.identities[0]], merges: [] });
+    ).resolves.toEqual({
+      marketingStoppedAt: null,
+      identities: [KNOWN.identities[0]],
+      merges: [],
+    });
   });
 
   it("is a 404 for another account", async () => {
