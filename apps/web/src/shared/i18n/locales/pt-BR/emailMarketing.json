@@ -302,6 +302,7 @@
     "templateDeleted": "{{name}} (excluído: a campanha guarda a sua cópia)",
     "subjectOnStart": "Copiado do template ao iniciar ou agendar",
     "actions": {
+      "trash": "Excluir",
       "start": "Iniciar envio",
       "sendNow": "Enviar agora",
       "schedule": "Agendar",
@@ -312,6 +313,7 @@
       "discard": "Descartar"
     },
     "done": {
+      "trash": "Campanha movida para a lixeira",
       "start": "Envio iniciado",
       "unschedule": "Agendamento cancelado: voltou a rascunho",
       "pause": "Campanha pausada",
@@ -319,6 +321,8 @@
       "cancel": "Campanha cancelada",
       "schedule": "Envio agendado"
     },
+    "trashTitle": "Excluir a campanha?",
+    "trashDescription": "A campanha e os recibos ficarão na lixeira por 30 dias. A restauração permite consultar os resultados sem reiniciar o envio.",
     "cancelTitle": "Cancelar a campanha?",
     "cancelDescription": "O que ainda não foi enviado não será mais enviado. Não dá para desfazer.",
     "metrics": {

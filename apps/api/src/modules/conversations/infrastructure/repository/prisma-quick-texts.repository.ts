@@ -36,6 +36,7 @@ export class PrismaQuickTextsRepository implements IQuickTextsRepository {
       const rows = await prisma.quick_text.findMany({
         where: {
           account_id: accountId,
+          deleted_at: null,
           ...(search && {
             search_text: { contains: fold(search).replace(/[\\%_]/g, "\\$&") },
           }),
@@ -67,7 +68,7 @@ export class PrismaQuickTextsRepository implements IQuickTextsRepository {
     try {
       const row = id
         ? await prisma.quick_text.update({
-            where: { id, account_id: accountId },
+            where: { id, account_id: accountId, deleted_at: null },
             data,
             select,
           })
@@ -82,8 +83,9 @@ export class PrismaQuickTextsRepository implements IQuickTextsRepository {
   }
   async remove(accountId: string, id: string) {
     try {
-      await prisma.quick_text.delete({
-        where: { id, account_id: accountId },
+      await prisma.quick_text.update({
+        data: { deleted_at: new Date() },
+        where: { id, account_id: accountId, deleted_at: null },
         select: { id: true },
       });
     } catch (error) {

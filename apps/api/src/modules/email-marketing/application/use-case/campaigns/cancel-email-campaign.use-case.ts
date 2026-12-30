@@ -15,6 +15,15 @@ export class CancelEmailCampaignUseCase {
     private readonly campaigns: IEmailCampaignsRepository,
   ) {}
 
+  async trash(accountId: string, id: string) {
+    const campaign = await loadCampaign(this.campaigns, accountId, id, [
+      "CANCELED",
+      "COMPLETED",
+    ]);
+    if (!(await this.campaigns.trash(accountId, id)))
+      throw emailCampaignInvalidState(campaign.status);
+    return campaign.toJSON();
+  }
   async execute(accountId: string, id: string): Promise<EmailCampaignDTO> {
     await loadCampaign(this.campaigns, accountId, id, [...CANCELABLE]);
     // What it had not sent is settled with it.

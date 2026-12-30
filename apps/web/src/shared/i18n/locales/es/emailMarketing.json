@@ -302,6 +302,7 @@
     "templateDeleted": "{{name}} (eliminada: la campaña guarda su copia)",
     "subjectOnStart": "Copiado de la plantilla al iniciar o programar",
     "actions": {
+      "trash": "Eliminar",
       "start": "Iniciar envío",
       "sendNow": "Enviar ahora",
       "schedule": "Programar",
@@ -312,6 +313,7 @@
       "discard": "Descartar"
     },
     "done": {
+      "trash": "Campaña movida a la papelera",
       "start": "Envío iniciado",
       "unschedule": "Programación cancelada: volvió a borrador",
       "pause": "Campaña pausada",
@@ -319,6 +321,8 @@
       "cancel": "Campaña cancelada",
       "schedule": "Envío programado"
     },
+    "trashTitle": "¿Eliminar la campaña?",
+    "trashDescription": "La campaña y sus recibos permanecerán en la papelera durante 30 días. Restaurarla permite consultar los resultados sin reanudar el envío.",
     "cancelTitle": "¿Cancelar la campaña?",
     "cancelDescription": "Lo que aún no se envió ya no se enviará. No se puede deshacer.",
     "metrics": {

@@ -302,6 +302,7 @@
     "templateDeleted": "{{name}} (deleted: the campaign keeps its own copy)",
     "subjectOnStart": "Copied from the template when started or scheduled",
     "actions": {
+      "trash": "Delete",
       "start": "Start sending",
       "sendNow": "Send now",
       "schedule": "Schedule",
@@ -312,6 +313,7 @@
       "discard": "Discard"
     },
     "done": {
+      "trash": "Campaign moved to trash",
       "start": "Sending started",
       "unschedule": "Schedule canceled: back to draft",
       "pause": "Campaign paused",
@@ -319,6 +321,8 @@
       "cancel": "Campaign canceled",
       "schedule": "Send scheduled"
     },
+    "trashTitle": "Delete campaign?",
+    "trashDescription": "The campaign and receipts stay in the trash for 30 days. Restoring lets you view the results without resuming delivery.",
     "cancelTitle": "Cancel the campaign?",
     "cancelDescription": "What was not sent yet will not be sent. This cannot be undone.",
     "metrics": {

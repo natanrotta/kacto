@@ -75,6 +75,7 @@ export interface RecipientPageQuery {
 
 /** The account's campaigns and their recipients. */
 export interface IEmailCampaignsRepository {
+  trash(accountId: string, id: string): Promise<boolean>;
   campaignOptions(
     accountId: string,
     input: CampaignOptionInput,

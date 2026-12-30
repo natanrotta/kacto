@@ -446,6 +446,14 @@ export class InMemoryEmailCampaignsRepository
     ).length;
   }
 
+  async trash(accountId: string, id: string) {
+    const row = this.of(accountId, id);
+    return (
+      !!row &&
+      ["CANCELED", "COMPLETED"].includes(row.status) &&
+      this.campaigns.delete(id)
+    );
+  }
   async cancel(
     accountId: string,
     id: string,

@@ -32,6 +32,7 @@ export class PrismaSectorsRepository implements ISectorsRepository {
       const rows = await prisma.sector.findMany({
         where: {
           account_id,
+          deleted_at: null,
           ...(id && { id }),
           ...(withMembers &&
             membershipId && {
@@ -121,7 +122,7 @@ export class PrismaSectorsRepository implements ISectorsRepository {
         const data = { name, name_key: fold(name), emoji, color };
         const sector = id
           ? await tx.sector.update({
-              where: { account_id, id },
+              where: { account_id, id, deleted_at: null },
               data,
               select: { id: true },
             })
@@ -151,10 +152,14 @@ export class PrismaSectorsRepository implements ISectorsRepository {
     try {
       await prisma.$transaction(async (tx) => {
         // Serialize assignment and deletion. Unlink archived chats too, without changing their activity.
-        await tx.$queryRaw`SELECT id FROM sector WHERE account_id=${account_id} AND id=${id} FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM sector WHERE deleted_at IS NULL AND account_id=${account_id} AND id=${id} FOR UPDATE`;
         await tx.$executeRaw`UPDATE chat SET sector_id=NULL WHERE account_id=${account_id} AND sector_id=${id}`;
-        await tx.sector.delete({
-          where: { account_id, id },
+        await tx.sector_member.deleteMany({
+          where: { sector_id: id, account_id },
+        });
+        await tx.sector.update({
+          data: { deleted_at: new Date() },
+          where: { account_id, id, deleted_at: null },
           select: { id: true },
         });
       });
@@ -168,7 +173,7 @@ export class PrismaSectorsRepository implements ISectorsRepository {
         if (sectorId) {
           const rows = await tx.$queryRaw<
             { id: string }[]
-          >`SELECT id FROM sector WHERE account_id=${account_id} AND id=${sectorId} FOR KEY SHARE`;
+          >`SELECT id FROM sector WHERE deleted_at IS NULL AND account_id=${account_id} AND id=${sectorId} FOR SHARE`;
           if (!rows.length) throw new NotFoundError("Sector not found");
         }
         await tx.chat.update({

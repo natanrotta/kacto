@@ -33,6 +33,11 @@ type Tx = Prisma.TransactionClient;
 type Scope = TrashActor & { keys: PlatformFeature[] };
 const sql = Prisma.sql;
 const tables: Record<TrashEntity, Prisma.Sql> = {
+  device: sql`device`,
+  sector: sql`sector`,
+  quick_text: sql`quick_text`,
+  knowledge: sql`knowledge_file`,
+  campaign: sql`email_campaign`,
   tag: sql`tag`,
   agent: sql`agent`,
   email_template: sql`email_template`,
@@ -95,6 +100,34 @@ function shape(entity: TrashEntity, scope: Scope, parent?: TrashRefDTO) {
   const contactName = sql`(SELECT p.name FROM contact p WHERE p.account_id=r.account_id AND p.id=r.contact_id)`;
   const uniqueName = sql`CASE WHEN EXISTS(SELECT FROM ${tables[entity]} p WHERE p.account_id=r.account_id AND p.deleted_at IS NULL AND lower(p.name)=lower(r.name)) THEN 'duplicate' END`;
   switch (entity) {
+    case "campaign":
+      return {
+        label: sql`r.name`,
+        filter: sql`AND r.status IN ('CANCELED','COMPLETED')`,
+        conflict: sql`NULL::text`,
+      };
+    case "knowledge":
+      return {
+        label: sql`r.name`,
+        filter: sql`AND r.original IS NOT NULL`,
+        conflict: sql`NULL::text`,
+      };
+    case "quick_text":
+      return {
+        label: sql`r.title`,
+        conflict: sql`CASE WHEN EXISTS (SELECT FROM quick_text p WHERE p.account_id=r.account_id AND p.shortcut_key=r.shortcut_key AND p.deleted_at IS NULL) THEN 'duplicate' END`,
+      };
+    case "sector":
+      return {
+        label: sql`r.name`,
+        conflict: sql`CASE WHEN EXISTS (SELECT FROM sector p WHERE p.account_id=r.account_id AND p.name_key=r.name_key AND p.deleted_at IS NULL) THEN 'duplicate' END`,
+      };
+    case "device":
+      return {
+        label: sql`r.name`,
+        filter: sql`AND NOT r.is_notifier AND r.type::text=ANY(${channelsFor(scope.keys)}::text[])`,
+        conflict: sql`CASE WHEN r.type<>'WHATSAPP' THEN 'destination' ELSE ${uniqueName} END`,
+      };
     case "tag":
       return {
         label: sql`r.label`,
@@ -203,6 +236,10 @@ async function apply(
 ) {
   if (!ids.length) return;
   const extra: Prisma.Sql[] = [];
+  if (entity === "knowledge")
+    extra.push(
+      sql`status='pending',failure=NULL,attempts=0,chunks=0,revision=revision+1`,
+    );
   if (entity === "chat") extra.push(sql`jid=coalesce(jid,retired_jid)`);
   if (entity === "chat" || entity === "deal") {
     extra.push(
@@ -273,6 +310,10 @@ async function apply(
     await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
  WHERE r.account_id=${s.accountId} AND id=ANY(${ids}::text[]) AND deletion_id=${generation}::uuid`);
   if (changes !== ids.length) throw new ConflictError("Selection changed");
+  if (entity === "device")
+    await tx.device_whatsapp.create({
+      data: { device_id: ids[0]!, auto_connect: false, status: "DISCONNECTED" },
+    });
   if (publish) {
     // Publish a new structure without changing linked versions or copying defaults.
     await tx.$executeRaw`WITH published AS (UPDATE custom_field_template SET version=version+1,updated_at=now()

@@ -81,6 +81,7 @@
     "POST /api/email-marketing/campaigns/:id/resume",
     "POST /api/email-marketing/campaigns/:id/schedule",
     "POST /api/email-marketing/campaigns/:id/start",
+    "POST /api/email-marketing/campaigns/:id/trash",
     "POST /api/email-marketing/campaigns/:id/unschedule",
     "POST /api/email-marketing/connection/test",
     "POST /api/email-marketing/connection/tracking",

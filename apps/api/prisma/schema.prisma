@@ -960,6 +960,8 @@ model scheduled_reply_cache {
 }
 
 model quick_text {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   title         String
@@ -972,7 +974,7 @@ model quick_text {
 
   account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
 
-  @@unique([account_id, shortcut_key])
+  // Active shortcuts only, enforced by quick_text_shortcut_active.
   @@index([account_id, updated_at, id])
 }
 
@@ -1938,6 +1940,8 @@ model email_suppression {
 /// recipients, tells the live stream once per campaign
 /// (`email_campaign.updated`, migration `email_campaigns_v2`).
 model email_campaign {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id            String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   name          String
@@ -3084,6 +3088,7 @@ enum knowledge_status {
 }
 
 model knowledge_file {
+  deletion_id String? @db.Uuid
   id         String @id @default(uuid())
   account_id String
   account    account @relation(fields: [account_id], references: [id], onDelete: Cascade)
@@ -3245,6 +3250,9 @@ model site_lead {
 }
 
 model sector {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
+  updated_at DateTime @default(now()) @updatedAt
   id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
@@ -3257,7 +3265,7 @@ model sector {
   chats      chat[]
 
   @@unique([account_id, id])
-  @@unique([account_id, name_key])
+  // Live names only, enforced by sector_name_active.
   @@index([account_id, created_at, id])
 }
 

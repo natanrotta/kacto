@@ -170,7 +170,15 @@ export class PrismaContactsRepository implements IContactsRepository {
       ids?.length
         ? Prisma.sql`AND c.id IN ${tookPart(ids, ids.length, did)}`
         : Prisma.empty;
-    const campaigns = Prisma.sql`${everyOne(participated)}
+    const references = [
+      ...new Set([
+        ...(participated ?? []),
+        ...(opened ?? []),
+        ...(clicked ?? []),
+        ...(notParticipated ?? []),
+      ]),
+    ];
+    const campaigns = Prisma.sql`${references.length ? Prisma.sql`AND (SELECT count(*) FROM email_campaign WHERE account_id=${accountId} AND deleted_at IS NULL AND id=ANY(${references}::text[]))=${references.length}` : Prisma.empty} ${everyOne(participated)}
       ${everyOne(opened, Prisma.sql`AND r.opened_at IS NOT NULL`)}
       ${everyOne(clicked, Prisma.sql`AND r.clicked_at IS NOT NULL`)}
       ${

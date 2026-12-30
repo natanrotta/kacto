@@ -258,9 +258,7 @@ export class PrismaKnowledgeRepository implements IKnowledgeRepository {
           where: scope(key),
           data: {
             deleted_at: new Date(),
-            original: null,
-            name: "",
-            digest: "",
+            revision: { increment: 1 },
             chunks: 0,
           },
         });

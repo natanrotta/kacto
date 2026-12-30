@@ -5,6 +5,23 @@ import { admit } from "@core/database/bulk-capacity";
 const sql = Prisma.sql;
 const page = 200;
 const inventory = {
+  device: {
+    table: sql`device`,
+    reference: null,
+    guard: sql`AND NOT EXISTS(SELECT FROM chat WHERE device_id=r.id AND account_id=r.account_id)`,
+  },
+  campaign: {
+    table: sql`email_campaign`,
+    reference: null,
+    guard: sql`AND NOT EXISTS(SELECT FROM email_campaign_recipient WHERE campaign_id=r.id AND status IN ('QUEUED','SENDING'))`,
+  },
+  quick_text: { table: sql`quick_text`, reference: null, guard: Prisma.empty },
+  sector: { table: sql`sector`, reference: null, guard: Prisma.empty },
+  knowledge: {
+    table: sql`knowledge_file`,
+    reference: null,
+    guard: Prisma.empty,
+  },
   tag: { table: sql`tag`, reference: null, guard: Prisma.empty },
   field: { table: sql`custom_field`, reference: null, guard: Prisma.empty },
   email_template: {
@@ -62,6 +79,11 @@ type Row = { id: string; account_id: string; generation: string };
 async function release(tx: Tx, entity: Entity, row: Row) {
   const { account_id, id } = row;
   const { reference } = inventory[entity];
+  if (entity === "campaign") {
+    const n =
+      await tx.$executeRaw`DELETE FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} AND id IN(SELECT id FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} LIMIT ${page})`;
+    if (n === page) return false;
+  }
   if (entity === "tag" || entity === "field") {
     const links =
       entity === "tag"

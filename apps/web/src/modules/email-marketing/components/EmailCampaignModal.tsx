@@ -30,6 +30,7 @@ const ICONS = {
   pause: FiPause,
   resume: FiPlay,
   cancel: null,
+  trash: null,
 } as const;
 
 /** A campaign in a modal: its state and actions in the header, Resumo (the
@@ -58,6 +59,7 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
     actions,
   } = useEmailCampaignModalController(props);
 
+  const retiring = actions.includes("trash");
   return (
     <AppModal
       isOpen={campaignId !== null}
@@ -76,7 +78,7 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
         actions.length > 0
           ? actions.map((action) => {
               const Icon = ICONS[action];
-              const isCancel = action === "cancel";
+              const isCancel = action === "cancel" || action === "trash";
               return (
                 <Button
                   key={action}
@@ -90,7 +92,7 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
                   onClick={() =>
                     action === "schedule"
                       ? setIsScheduling(true)
-                      : action === "cancel"
+                      : isCancel
                         ? setIsCanceling(true)
                         : run(action)
                   }
@@ -166,10 +168,12 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
       <ConfirmDialog
         isOpen={isCanceling}
         onClose={() => setIsCanceling(false)}
-        onConfirm={() => run("cancel")}
-        title={t("detail.cancelTitle")}
-        description={t("detail.cancelDescription")}
-        confirmLabel={labelOf("cancel")}
+        onConfirm={() => run(retiring ? "trash" : "cancel")}
+        title={t(retiring ? "detail.trashTitle" : "detail.cancelTitle")}
+        description={t(
+          retiring ? "detail.trashDescription" : "detail.cancelDescription",
+        )}
+        confirmLabel={labelOf(retiring ? "trash" : "cancel")}
         isLoading={command.isPending}
         isDanger
       />

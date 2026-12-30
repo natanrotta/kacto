@@ -235,6 +235,23 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     );
   });
 
+  it("retires a settled campaign once and keeps its receipts", async () => {
+    const draft = await campaigns.create(
+      accountId,
+      base({ recipients: await contacts(1) }),
+    );
+    expect(await campaigns.trash(accountId, draft.id)).toBe(false);
+    await campaigns.cancel(accountId, draft.id, ["DRAFT"]);
+    expect(await campaigns.trash(otherId, draft.id)).toBe(false);
+    expect(await campaigns.trash(accountId, draft.id)).toBe(true);
+    expect(await campaigns.trash(accountId, draft.id)).toBe(false);
+    expect(await campaigns.findById(accountId, draft.id)).toBeNull();
+    expect(
+      await prisma.email_campaign_recipient.count({
+        where: { campaign_id: draft.id },
+      }),
+    ).toBe(1);
+  });
   it("cancels a draft, which never had a copy", async () => {
     const [a, b] = await contacts(2);
     const draft = await campaigns.create(

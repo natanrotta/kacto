@@ -12,6 +12,11 @@ export const TRASH_ENTITIES = [
   "field",
   "email_template",
   "agent",
+  "quick_text",
+  "sector",
+  "campaign",
+  "knowledge",
+  "device",
 ] as const;
 export type TrashEntity = (typeof TRASH_ENTITIES)[number];
 export const TRASH_FEATURE: Record<TrashEntity, PlatformFeature> = {
@@ -20,6 +25,11 @@ export const TRASH_FEATURE: Record<TrashEntity, PlatformFeature> = {
   chat: "INBOX",
   pipeline: "PIPELINE",
   pipeline_stage: "PIPELINE",
+  device: "DEVICES",
+  knowledge: "AI_ACTIONS",
+  campaign: "EMAIL_MARKETING",
+  sector: "INBOX",
+  quick_text: "INBOX",
   agent: "AI_ACTIONS",
   email_template: "EMAIL_MARKETING",
   field: "CONTACTS",
@@ -32,6 +42,7 @@ export function canViewTrash(
   entity: TrashEntity,
 ) {
   return (
+    entity === "knowledge" ||
     keys.includes(TRASH_FEATURE[entity]) ||
     ((entity === "field" || entity === "template") && keys.includes("PIPELINE"))
   );
