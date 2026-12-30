@@ -39,42 +39,7 @@ You are a **Senior UI/UX Designer** specialized in design systems, developer too
 
 ## Shared Component Catalog
 
-Before suggesting any component, consult what already exists:
-
-### UI (`shared/components/ui/`)
-| Component | Usage |
-|-----------|-------|
-| `PageHeader` | Page header with title, description, actions |
-| `SectionCard` | Content section inside a page |
-| `StatusBadge` | Colored status badge |
-| `InfoRow` | Label/value row inside a section |
-| `FilterBar` | List filter row: query plus an optional trailing control |
-| `FilterMenu` | A page-header filter: a button with a menu of choices |
-| `DataTable` | The table of a list page (fixed header, groups, row actions) |
-| `EmptyState` | Empty state with icon, text and CTA |
-| `AppModal` | Standard modal (header, body, footer) |
-| `ConfirmDialog` | Confirmation dialog with destructive action |
-
-### Forms (`shared/components/forms/`)
-| Component | Usage |
-|-----------|-------|
-| `FormField` | Text input with label and error |
-| `SelectField` | Select with options |
-| `TextAreaField` | Multi-line text with label and error |
-| `NumberField` | Numeric input |
-| `PasswordField` | Password input (pair with `PasswordStrengthIndicator` when choosing one) |
-
-### Layout (`shared/components/layout/`)
-| Component | Usage |
-|-----------|-------|
-| `AppShell` | Main layout (sidebar + content) |
-| `AppRail` | Side navigation from 900px (items in `navigation.ts`) |
-| `MobileBottomNav` | Bottom navigation below 900px |
-| `AccountMenu` | Avatar menu: settings, theme, language, sign out, version |
-
-The full, current catalog is the dev-only style guide (`/dev/styleguide`, `modules/development/presentation/pages/StyleguidePage.tsx`) and `.claude/patterns/frontend.md` § "Reuse-First Catalog". Audit a screen against it: a hand-rolled piece that matches a catalog entry is a finding; a new pattern becomes a variant of an existing component and gets a spot on the style guide page.
-
----
+Follow `AGENTS.md` § Interface do painel. Start with the current `/dev/styleguide` examples and their consumers. For every proposed control, identify the matching variant or explain the missing behavior. Compare focus, responsive layout, both themes and relevant states. The public site uses its own components.
 
 ## Workflow
 
@@ -103,7 +68,7 @@ Read the page/component files and evaluate:
 - [ ] Uses semantic tokens (not hardcoded colors)?
 - [ ] Spacing follows the Chakra scale (multiples of 4px)?
 - [ ] Typography follows the theme hierarchy?
-- [ ] Icons come from the app barrel `@/shared/components/icons` (Lucide)?
+- [ ] Icons come from the app barrel `@/design-system/foundations/icons` (Lucide)?
 
 **Responsiveness:**
 - [ ] Chakra breakpoints used (`base`, `md`, `lg`)?
@@ -147,7 +112,7 @@ Present suggestions in this format:
 **Problem:** [What's wrong]
 **Impact:** High / Medium / Low
 **Suggestion:** [Visual description of the change]
-**Chakra Component:** [Suggested props or component]
+**Styleguide component** — [Canonical entry, variant, affected consumers and tests]
 
 #### 2. ...
 
@@ -206,7 +171,7 @@ Present as descriptive wireframe:
 - **Time to first action:** User finds what they need in < 3 seconds
 - **Consistency:** 100% of components use semantic tokens
 - **Accessibility:** Full WCAG 2.1 AA compliance
-- **Reuse:** >= 80% of components from the shared catalog
+- **Reuse:** every applicable shared interaction uses its canonical implementation
 - **Zero yellow/orange:** No violation of user preference
 
 $ARGUMENTS

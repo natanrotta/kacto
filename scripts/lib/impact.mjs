@@ -214,6 +214,23 @@ export function plan(input = changes()) {
         if (!specs[app].length) widen("sem specs relacionadas");
       }
   }
+  // Vitest discovers catalog consumers through import.meta.glob and a virtual
+  // module. Static imports alone miss these edges. Keep an empty selection
+  // intact: it runs the whole workspace, including the guide.
+  if (
+    specs.web.length &&
+    files.some((f) => /^apps\/web\/src\/.+\.tsx$/.test(f) && !/\.(spec|test)\.tsx$/.test(f))
+  ) {
+    for (const spec of [
+      "src/modules/development/hooks/useCatalog.spec.ts",
+      "src/modules/development/pages/StyleguidePage.spec.tsx",
+      "src/app/theme/tokenContract.spec.ts",
+      "src/test/module-boundaries.spec.ts",
+    ]) {
+      if (!existsSync("apps/web/" + spec)) throw new Error("Spec obrigatória ausente: " + spec);
+      if (!specs.web.includes(spec)) specs.web.push(spec);
+    }
+  }
   for (const name of modules) for (const journey of journeys[name] ?? []) e2e.add(journey);
   if (apps.includes("api") && risk !== "alto") {
     // The runtime catalog links DI handlers to clients and tests beyond static imports.

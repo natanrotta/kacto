@@ -13,6 +13,8 @@ The heavy lifting — checklist walks, severity rubric, design-observations, pro
 
 ## Scope
 
+For dashboard changes pass the selected Styleguide examples and consumer coverage to the reviewer as required by `AGENTS.md`.
+
 Use one independent semantic review for the final diff. Share the impact
 plan and existing results. Read only relevant checklist sections and skip
 mechanical checks already covered by hooks. Retain specialist review of

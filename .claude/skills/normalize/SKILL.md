@@ -44,7 +44,7 @@ Invoke the `code-auditor` subagent (via the `Agent` tool with `subagent_type: co
 - The exact list of files (or the module path) as the scope.
 - The mode (default `full`; if `>20 files`, suggest `quick`).
 - A reminder that the report follows the format in `.claude/agents/code-auditor.md` § Step 3.
-- **Structure step (web scope).** When the scope touches `apps/web/src/**`, ask the auditor to judge placement and imports against `.claude/patterns/frontend-modules.md` — the WHERE authority — plus components that duplicate one in `src/shared/components/` or `src/components/ui/`.
+- **Structure step (web scope).** When the scope touches `apps/web/src/**`, ask the auditor to judge placement and imports against `.claude/patterns/frontend-modules.md` — the WHERE authority — plus components that duplicate one in `src/design-system/` or `src/entities/` (see `AGENTS.md`).
 - **Structure step (backend scope).** When the scope touches `apps/api/src/**`, ask the auditor to judge placement and imports against `.claude/patterns/backend-modules.md` — the WHERE authority. Placement drift (wrong folder or suffix, a module importing another module's `infrastructure/`, domain knowledge in `shared/`) is part of normalization. The named exceptions (`backend-modules.md` §11, `frontend-modules.md` §3.1) are not drift.
 
 The subagent runs in an isolated context. It does its own reading. You don't pre-read the files yourself.

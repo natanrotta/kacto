@@ -104,7 +104,7 @@ For full architectural context, see `.claude/patterns/backend.md` and `.claude/p
 | F-C7 | **Hardcoded API path** (`fetch("/api/...")`) instead of repository method | Breaks contract layering |
 | F-C8 | **User-visible string not in i18n** | Untranslated; breaks pt-BR/en/es flow |
 | F-C9 | **Hardcoded route string** (`navigate("/devices/" + id)`) instead of `ROUTE_PATHS.deviceDetail.replace(":id", id)` | Refactor-hostile |
-| F-C20 | **Kitchen-sink hook** — hook em `modules/*/presentation/hooks/` com >2 `useQuery` distintos | Quebra em hooks focados (uma query principal + mutations). Quebra o lazy boundary do tab e força fetch de dados não consumidos. Exceção: hooks compartilhados em `shared/hooks/` que compõem outros |
+| F-C20 | **Kitchen-sink hook** — hook em `modules/*/application/queries/` com >2 `useQuery` distintos | Quebra em hooks focados (uma query principal + mutations). Quebra o lazy boundary do tab e força fetch de dados não consumidos. Exceção: hooks compartilhados em `shared/hooks/` que compõem outros |
 | F-C21 | **Chakra v2 prop that silently survives into v3** — chiefly `colorScheme`, which v3 remaps to the native CSS `color-scheme` property (typed as a free string). It type-checks AND lints clean while the component quietly loses its palette. Same family: `spacing`, `isLoading`, `isOpen`, `bgGradient="linear(...)"` | Rename to the v3 prop (`colorPalette`, `gap`, `loading`, `open`, `bgGradient` + `gradientFrom`/`gradientTo`). `tsc` cannot catch this class — `.claude/hooks/post-edit-frontend.sh` greps for it |
 
 ### High (should fix)
@@ -116,10 +116,10 @@ For full architectural context, see `.claude/patterns/backend.md` and `.claude/p
 | F-H3 | Page reimplements a shared hook's logic inline (debounced search, auto-save, confirm state) | Use the shared hook from `patterns/frontend.md` § Hooks — Decision Tree |
 | F-H4 | Editable panel reimplements dirty + validation | Use `useFormState` + `SaveButton` + `useUnsavedChangesGuard` |
 | F-H5 | Validated form built without RHF + Zod (manual `useState` everywhere) | Use RHF + `zodResolver(buildXSchema())` with lazy schema for i18n |
-| F-H6 | Form built with raw `<Input>` instead of `FormField` / `SelectField` / `TextAreaField` / etc. | Use the shared form primitive (the RHF `register()` case pairs `<Field>` + `<Input>`) |
+| F-H6 | A raw field duplicates a catalog control | Use the shared control. For a specialized field, check the limitation, accessible label, focus, error and tests under R16. |
 | F-H7 | Modal owned by global state / URL instead of `useDisclosure` in parent | Lift to parent; ephemeral state belongs there |
 | F-H8 | Loading state shows bare `<Spinner />` instead of skeleton | Use `DetailPageSkeleton` / `TableSkeleton` / dedicated skeleton |
-| F-H9 | Empty state shows "No data" with no CTA | Use `<EmptyState icon title description actionLabel onAction>` |
+| F-H9 | Empty list has no guidance or confuses filtering with first use | Use `EmptyState` or `SearchEmptyState` and one relevant action when available |
 | F-H10 | Component rendered inside `.map()` without `memo()` | Wrap with `memo()`; pass stable handlers via `useCallback` |
 | F-H11 | Handler defined inline in render and passed to memoized child | Move to `useCallback` |
 | F-H12 | Date received from API as string but passed straight to `Date` math without conversion | Convert at the render boundary; entity type stays `string` (ISO) |
@@ -135,12 +135,12 @@ For full architectural context, see `.claude/patterns/backend.md` and `.claude/p
 | F-H22 | `useInfiniteQuery` com filtros/search no queryKey sem `placeholderData: keepPreviousData` | Sem isso, o grid colapsa para skeleton em cada keystroke/troca de filtro. Todo hook que monta `useInfiniteQuery` precisa declarar explicitamente |
 | F-H23 | `gcTime ≤ staleTime` no `queryClient` (ou em hook que sobrescreva ambos) | Quando bate, cache evictado no instante que vira stale — navegação away-and-back sempre refetch. Regra: `gcTime ≥ 3× staleTime.reference` (o default do `queryClient` é 15 min) |
 | F-H24 | Módulo em `apps/web/src/modules/<m>` sem barrel `index.ts` (API pública ausente) | Adicionar `index.ts` exportando entity types + hooks públicos — ver `modules/devices/index.ts` como referência |
-| F-H25 | Import cross-módulo alcançando internals (`@/modules/<outro>/(domain\|infrastructure\|presentation)/**`) em vez do barrel `@/modules/<outro>` | Importar pelo barrel; um módulo é caixa-preta para os outros (§ regra de fronteira) |
-| F-H26 | `presentation` importando `infrastructure` direto (classe/instância de `Http*Repository`) | Resolver o repositório via `core/di` e consumir por um hook — também pego por `no-restricted-imports` no `.eslintrc.cjs` |
-| F-H27 | React Context (`createContext`) definido solto na raiz de `presentation/` em vez de `presentation/context/` | Mover a definição + o Provider para `presentation/context/` (§ slots) |
-| F-H29 | `useQuery` / `useInfiniteQuery` / `useMutation` definido inline em componente/página/context em vez de um hook de módulo (`presentation/hooks/`) ou `shared/hooks/` | Extrair para o hook dono; coreografia de UI acoplada ao ciclo da mutation (overlay, redirect, polling stop) entra por callbacks/opções do hook (precedente: `useMessageStatus` em `messaging/presentation/hooks/`). (`F-H28` está reservado — código compartilhado com o repo irmão) |
+| F-H25 | Acesso interno a outro módulo | Usar a raiz pública ou `routes` para entradas lazy |
+| F-H26 | Transporte ou infraestrutura diretamente na interface | Usar controlador, consulta ou mutação e repositório |
+| F-H27 | Contexto de módulo solto na raiz | Colocar a definição e o provider em `context/` |
+| F-H29 | Consulta ou escrita na camada visual | Mover para `application/queries` ou `application/mutations`. Manter a interação no controlador em `hooks/` |
 | F-H30 | Mesma resource key com mais de uma definição de query (queryFn/enabled/staleTime duplicados por call site) | Um hook canônico por recurso (`useDevicesList`, `useDeviceDetail(id)`, `useMessageStatus(id)`); consumidores derivam do dono ou passam `{ enabled }`/tier. Segundo observer intencional (polling compartilhado, ex.: o QR poll) exige comentário no hook. Um `prefetchQuery` é mais uma definição: use o mesmo `staleTime` do hook dono, senão ele dispara um segundo fetch |
-| F-H33 | A component that re-implements an existing `shared/components` piece (same purpose, different file) instead of adding a variant to it; a `.tsx` exporting several unrelated components; a request, effect or business rule in a component body instead of a hook (R33) | Add a variant to the existing piece; move logic to a hook. The Chakra snippets in `src/components/ui/*` are exempt |
+| F-H33 | Componente duplicado, controle compartilhado sem exemplo canônico ou variante incompatível com o Styleguide | Citar a entrada e a tela afetada, estender a implementação comum e validar consumidores conforme `AGENTS.md` |
 
 ### Medium (recommended)
 
