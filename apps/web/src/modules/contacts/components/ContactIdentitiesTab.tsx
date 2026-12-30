@@ -44,8 +44,8 @@ export function ContactIdentitiesTab(props: { contactId: string }) {
       />
     );
   }
-  const { identities, merges } = query.data;
-  if (identities.length === 0 && merges.length === 0) {
+  const { identities, merges, marketingStoppedAt } = query.data;
+  if (identities.length === 0 && merges.length === 0 && !marketingStoppedAt) {
     return (
       <EmptyState
         size="sm"
@@ -57,6 +57,11 @@ export function ContactIdentitiesTab(props: { contactId: string }) {
   }
   return (
     <Stack gap="6">
+      {marketingStoppedAt ? (
+        <Text textStyle="body" data-cy="contact-marketing-stopped">
+          {t("identities.marketingStopped", { date: day(marketingStoppedAt) })}
+        </Text>
+      ) : null}
       {identities.length > 0 ? (
         <Stack gap="4">
           <Text textStyle="caption" color="text.secondary">

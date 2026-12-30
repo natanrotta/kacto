@@ -186,6 +186,7 @@
   "MESSAGE_NOT_REACTABLE": "Um número oficial só reage a uma mensagem que a pessoa enviou nos últimos 30 dias",
   "WINDOW_CLOSED": "A janela de resposta fechou. No WhatsApp oficial, envie um modelo; no Instagram, espere a pessoa escrever de novo",
   "TEMPLATE_NOT_FOUND": "Modelo não encontrado",
+  "MARKETING_STOPPED": "Esta pessoa pediu para não receber mensagens de marketing",
   "TEMPLATE_NOT_SENDABLE": "Este modelo não pode ser enviado",
   "TEMPLATE_VARIABLES_INVALID": "Os dados preenchidos não combinam com o modelo",
   "OAUTH_CLIENT_INVALID": "Não reconhecemos o aplicativo que pediu acesso",

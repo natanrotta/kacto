@@ -64,7 +64,21 @@ export interface StatusUpdate {
   occurredAt: Date;
   to: OfficialIdentity | null;
   error: StoredMetaError | null;
-  pricing: { category: string | null; type: string | null } | null;
+  pricing: {
+    category: string | null;
+    type: string | null;
+    model: string | null;
+  } | null;
+  /** The chat came from an ad: until when Meta charges nothing for it. */
+  freeEntryUntil: Date | null;
+}
+
+/** What the person asked the business about marketing messages. */
+export interface MarketingPreference {
+  from: OfficialIdentity;
+  stopped: boolean;
+  /** By Meta's clock. */
+  changedAt: Date;
 }
 
 /** The person changed their number, and Meta left out their old id. */
@@ -103,6 +117,13 @@ export interface IOfficialInboxRepository {
    *  nobody has either id; a change told by the old number has nothing to
    *  wait for. */
   changeIdentity(deviceId: string, change: IdentityChange): Promise<boolean>;
+
+  /** Kept by who the person is to the business, whether they have a chat or
+   *  not. Repeating it changes nothing. */
+  savePreference(
+    target: OfficialTarget,
+    preference: MarketingPreference,
+  ): Promise<void>;
 
   // ── For the dashboard and the tokens. The caller has resolved the device ──
   /** The newest message that was not marked as read. */

@@ -195,6 +195,7 @@ export class ApplyWebhookUseCase {
       case "reaction":
       case "status":
       case "identity":
+      case "preference":
         return this.applyToNumber(item, find);
     }
   }
@@ -212,6 +213,9 @@ export class ApplyWebhookUseCase {
         return "done";
       case "reaction":
         await this.inbox.saveReaction(target, item.reaction);
+        return "done";
+      case "preference":
+        await this.inbox.savePreference(target, item.preference);
         return "done";
       case "identity":
         return (await this.inbox.changeIdentity(target.deviceId, item.change))

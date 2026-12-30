@@ -88,7 +88,7 @@ describe("ContactsController", () => {
 
   it("identities → 200 with the channels the reader has", async () => {
     const { req, res, json } = mockReqRes();
-    const data = { identities: [], merges: [] };
+    const data = { marketingStoppedAt: null, identities: [], merges: [] };
     mockExecute.mockResolvedValue(data);
     await controller.identities(req, res);
     expect(mockExecute).toHaveBeenCalledWith({

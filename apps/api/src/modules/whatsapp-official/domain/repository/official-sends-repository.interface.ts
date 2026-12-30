@@ -72,6 +72,13 @@ export interface OfficialSend extends OfficialTarget {
  * said. The request that saved it sends it; nothing sends it again by itself.
  */
 export interface IOfficialSendsRepository {
+  /** Whether the person asked the business of this device to stop its
+   *  marketing messages, and did not ask for them again. */
+  hasStoppedMarketing(
+    accountId: string,
+    deviceId: string,
+    to: BeginOfficialSend["to"],
+  ): Promise<boolean>;
   // ── Tenant-scoped ───────────────────────────────────────────────────────
   findById(accountId: string, id: string): Promise<OfficialMessage | null>;
   /** A message this device sent, whoever asked for it. */

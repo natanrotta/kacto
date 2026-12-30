@@ -116,9 +116,32 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     // Not the one that no channel found: it may bring chats of the others.
     expect(some.merges).toMatchObject([{ channel: "INSTAGRAM" }]);
     expect(await read(["WHATSAPP"], otherId)).toEqual({
+      marketingStoppedAt: null,
       identities: [],
       merges: [],
     });
+
+    // A business of the account was asked to stop, by this phone.
+    const bia = await create("Bia", null, "+55 48 99102-3381");
+    const changedAt = new Date("2026-12-01T10:00:00Z");
+    await prisma.whatsapp_marketing_preference.create({
+      data: {
+        account_id: accountId,
+        scope: "business",
+        phone: "554891023381", // without the ninth digit
+        stopped: true,
+        changed_at: changedAt,
+      },
+    });
+    const stopped = async (
+      id: string,
+      channel: "WHATSAPP_OFFICIAL" | "INSTAGRAM" = "WHATSAPP_OFFICIAL",
+    ) =>
+      (await contacts.findIdentities(accountId, id, [channel], 10))
+        .marketingStoppedAt;
+    expect(await stopped(bia.id)).toBe(changedAt.toISOString());
+    expect(await stopped(bia.id, "INSTAGRAM")).toBeNull();
+    expect(await stopped(ana.id)).toBeNull();
   });
 
   it("uses a stable tag position after deletion, isolates accounts and skips picker counts", async () => {

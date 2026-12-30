@@ -194,6 +194,7 @@ model account {
   contacts                 contact[]
   contact_merges           contact_merge[]
   lid_phones               account_lid_phone[]
+  marketing_preferences    whatsapp_marketing_preference[]
   tags                     tag[]
   email_connection         millionsend_connector_auth?
   email_templates          email_template[]
@@ -669,6 +670,11 @@ model chat {
   window_source    chat_window_source?
   window_opened_at DateTime?
 
+  /// Official only: until when Meta charges nothing for this chat, which came
+  /// from an ad (the free entry point). It is about the cost alone: it opens no
+  /// window.
+  free_entry_until DateTime?
+
   /// Since when the person waits for an answer (null: nobody waits), when we
   /// last answered, and whether the chat has a comment or a mention (the
   /// "Mídias" tab). Whoever stores a message writes them, in its transaction:
@@ -887,6 +893,7 @@ model message {
   /// What Meta says it charges for this message.
   pricing_category String?
   pricing_type     String?
+  pricing_model    String?
 
   created_at DateTime @default(now())
   updated_at DateTime @default(now()) @updatedAt
@@ -1423,6 +1430,29 @@ model account_lid_phone {
   @@id([account_id, lid])
   @@index([account_id, phone])
   @@map("account_lid_phone")
+}
+
+/// What a person asked an official number about marketing messages, each time
+/// (`user_preferences` of Meta). By who they are to the business (`scope`, the
+/// one of a BSUID), so it outlives the contact. The last one counts:
+/// `marketing_stopped_at` (SQL).
+model whatsapp_marketing_preference {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id String
+  scope      String
+  /// "" when Meta did not say.
+  bsuid      String   @default("")
+  phone      String   @default("")
+  stopped    Boolean
+  /// By Meta's clock.
+  changed_at DateTime
+  created_at DateTime @default(now())
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@unique([account_id, scope, bsuid, phone, changed_at, stopped], map: "whatsapp_marketing_preference_once_key")
+  @@index([account_id, scope, phone])
+  @@map("whatsapp_marketing_preference")
 }
 
 /// One merge of two contacts that a channel showed to be one person

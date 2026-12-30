@@ -231,10 +231,12 @@ export class InMemoryContactsRepository implements IContactsRepository {
     channels: readonly DeviceType[],
     limit: number,
   ): Promise<ContactIdentitiesDTO> {
-    const none = { identities: [], merges: [] };
+    const none = { marketingStoppedAt: null, identities: [], merges: [] };
     if (!this.live(accountId).some((row) => row.id === id)) return none;
-    const { identities, merges } = this.identities.get(id) ?? none;
+    const known = this.identities.get(id) ?? none;
+    const { identities, merges, marketingStoppedAt } = known;
     return {
+      marketingStoppedAt,
       identities: identities
         .filter((row) => channels.includes(row.channel))
         .slice(0, limit),

@@ -57,6 +57,27 @@ const SENT = {
 
 @injectable()
 export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
+  async hasStoppedMarketing(
+    accountId: string,
+    deviceId: string,
+    to: BeginOfficialSend["to"],
+  ): Promise<boolean> {
+    const chatId = "chatId" in to ? to.chatId : null;
+    const phone = "phone" in to ? to.phone.replace(/\D/g, "") : null;
+    try {
+      const [row] = await prisma.$queryRaw<{ stopped: boolean }[]>`
+        SELECT marketing_stopped_at(d.account_id, device_identity_scope(d.id),
+          (SELECT contact_id FROM chat
+           WHERE id = ${chatId} AND device_id = d.id),
+          ${phone}) IS NOT NULL AS stopped
+        FROM device d
+        WHERE d.id = ${deviceId} AND d.account_id = ${accountId}`;
+      return row?.stopped ?? false;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async findById(
     accountId: string,
     id: string,

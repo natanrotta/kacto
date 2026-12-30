@@ -438,6 +438,7 @@
   },
   "historyEmpty": "What happens to this contact and its deals shows up here.",
   "identities": {
+    "marketingStopped": "At the person's request, no marketing messages on the official WhatsApp since {{date}}.",
     "description": "This is how each channel recognizes this person. These details come with the messages and cannot be edited.",
     "types": {
       "phone": "Phone",

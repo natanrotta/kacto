@@ -663,6 +663,7 @@ describe("readWebhook", () => {
             to: { bsuid: BSUID, phone: PHONE, name: null, username: null },
             error: null,
             pricing: null,
+            freeEntryUntil: null,
           },
         },
       ]);
@@ -687,13 +688,35 @@ describe("readWebhook", () => {
         {
           update: {
             reference: "message-1",
-            pricing: { category: "utility", type: "regular" },
+            pricing: { category: "utility", type: "regular", model: "PMP" },
           },
         },
         {
-          update: { reference: null, pricing: { category: null, type: null } },
+          update: {
+            reference: null,
+            pricing: { category: null, type: null, model: null },
+          },
         },
       ]);
+    });
+
+    it("knows until when a chat from an ad is free, and never fails for it", () => {
+      const free = (type: string, conversation: unknown) =>
+        status({ status: "sent", pricing: { type }, conversation });
+      const until = { id: "c", expiration_timestamp: String(AT) };
+      expect(
+        readStatuses([
+          free("free_entry_point", until),
+          free("regular", until),
+          free("free_entry_point", { expiration_timestamp: "soon" }),
+          free("free_entry_point", undefined),
+        ]),
+      ).toMatchObject(
+        [new Date(AT * 1000), null, null, null].map((freeEntryUntil) => ({
+          kind: "status",
+          update: { freeEntryUntil },
+        })),
+      );
     });
 
     it("says why it failed", () => {
@@ -942,6 +965,60 @@ describe("readWebhook", () => {
         "invalid",
         "status",
       ]);
+    });
+  });
+
+  describe("marketing preferences", () => {
+    const read = (...user_preferences: object[]) =>
+      readWebhook({
+        object: "whatsapp_business_account",
+        entry: [
+          {
+            id: "100",
+            changes: [
+              {
+                field: "user_preferences",
+                value: {
+                  metadata: { phone_number_id: "200" },
+                  contacts: [{ wa_id: PHONE, user_id: BSUID }],
+                  user_preferences,
+                },
+              },
+            ],
+          },
+        ],
+      });
+    const preference = (overrides: object = {}) => ({
+      wa_id: PHONE,
+      user_id: BSUID,
+      category: "marketing_messages",
+      value: "stop",
+      timestamp: AT,
+      ...overrides,
+    });
+
+    it("reads who stopped and who took them back", () => {
+      expect(read(preference(), preference({ value: "resume" }))).toMatchObject(
+        [true, false].map((stopped) => ({
+          kind: "preference",
+          phoneNumberId: "200",
+          preference: {
+            from: { bsuid: BSUID, phone: PHONE },
+            stopped,
+            changedAt: new Date(AT * 1000),
+          },
+        })),
+      );
+    });
+
+    it("skips what it does not know, and reports what it cannot read", () => {
+      expect(
+        read(
+          preference({ category: "calls" }),
+          preference({ value: "pause" }),
+          preference({ timestamp: null }),
+        ),
+      ).toEqual([{ kind: "invalid", field: "user_preferences" }]);
     });
   });
 });

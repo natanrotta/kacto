@@ -186,6 +186,7 @@
   "MESSAGE_NOT_REACTABLE": "An official number reacts only to a message the person sent in the last 30 days",
   "WINDOW_CLOSED": "The reply window is closed. An official WhatsApp number can send a template; on Instagram, wait for the person to write again",
   "TEMPLATE_NOT_FOUND": "Template not found",
+  "MARKETING_STOPPED": "This person asked to stop marketing messages",
   "TEMPLATE_NOT_SENDABLE": "This template cannot be sent",
   "TEMPLATE_VARIABLES_INVALID": "The values do not match the template",
   "OAUTH_CLIENT_INVALID": "We do not recognize the application asking for access",
