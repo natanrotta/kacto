@@ -147,6 +147,8 @@ export const toPreview = (
             ...(message.fileName !== undefined && {
               fileName: message.fileName,
             }),
+            ...(message.type === "audio" &&
+              message.file?.mimeType === "audio/ogg" && { voice: true }),
             ...(message.type === "gif" && { gif: true }),
           },
         },

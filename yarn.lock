@@ -135,6 +135,18 @@
     "@csstools/css-tokenizer" "^3.0.3"
     lru-cache "^10.4.3"
 
+"@audio/encode-opus@1.3.3":
+  version "1.3.3"
+  resolved "https://registry.yarnpkg.com/@audio/encode-opus/-/encode-opus-1.3.3.tgz#fa5c4e7adb1b47f56d98117f55a8fdfd812ba062"
+  integrity sha512-mh5SidCABPGlI5zxqG6RokJ1l7OpGaIS7k57CGSmOLpFSFhqLSy1fJ7Wpep6CA7cNb8jowWap0HAuhNkV1Kn+Q==
+  dependencies:
+    "@audio/resample-polyphase" "^1.1.0"
+
+"@audio/resample-polyphase@^1.1.0":
+  version "1.1.1"
+  resolved "https://registry.yarnpkg.com/@audio/resample-polyphase/-/resample-polyphase-1.1.1.tgz#3ca0bb1cf5eeadb26fc888035503ffc4e1dc7b63"
+  integrity sha512-7Pxn/OlWXJ+PI6gIQ7E6IerXioNy9b5Ur9v0r/x6pzhJcDFIj6hMoYhUqqbAMOT07JUOtN5yE10Tc9vlgzOohw==
+
 "@aws-sdk/checksums@^3.1000.16":
   version "3.1000.16"
   resolved "https://registry.yarnpkg.com/@aws-sdk/checksums/-/checksums-3.1000.16.tgz#b53915e554aa0e7015ce463605899f5bf683fb5c"

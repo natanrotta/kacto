@@ -37,7 +37,7 @@ type Props = Parameters<typeof ConversationComposer>[0];
 
 const renderComposer = (overrides: Partial<Props> = {}) => {
   const onSend = vi.fn();
-  renderWithProviders(
+  const { unmount } = renderWithProviders(
     <ConversationComposer
       chat={makeChat()}
       device={makeWhatsAppDevice()}
@@ -46,7 +46,7 @@ const renderComposer = (overrides: Partial<Props> = {}) => {
       {...overrides}
     />,
   );
-  return { onSend };
+  return { onSend, unmount };
 };
 
 const field = () => screen.getByRole("textbox", { name: "Mensagem" });
@@ -57,6 +57,66 @@ beforeEach(() => {
 });
 
 describe("ConversationComposer", () => {
+  it("only offers recording for an empty sendable message, never a note", async () => {
+    renderComposer();
+    const mic = () => screen.queryByRole("button", { name: "Gravar áudio" });
+    expect(mic()).toBeEnabled();
+    await userEvent.type(field(), "texto");
+    expect(mic()).toBeNull();
+    await userEvent.clear(field());
+    expect(mic()).toBeEnabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar nota" }),
+    );
+    expect(mic()).toBeNull();
+  });
+
+  it("does not offer recording when the official window is closed", () => {
+    renderComposer({ device: makeOfficialDevice(), messagingWindow: CLOSED });
+    expect(screen.queryByRole("button", { name: "Gravar áudio" })).toBeNull();
+  });
+
+  it("sends an attached MP3 as an audio message only after confirmation", async () => {
+    const { onSend, unmount } = renderComposer();
+    repositories.messaging.uploadMedia.mockResolvedValue({
+      id: "a1",
+      kind: "audio",
+      mimeType: "audio/mpeg",
+      fileName: "clip.mp3",
+      sizeBytes: 3,
+    });
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:clip";
+    URL.revokeObjectURL = () => undefined;
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Anexar" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText(/OGG .*Opus/)).toBeInTheDocument();
+      await userEvent.upload(
+        dialog.querySelector<HTMLInputElement>("input[type=file]")!,
+        new File(["ID3"], "clip.mp3", { type: "audio/mpeg" }),
+      );
+      expect(repositories.messaging.uploadMedia).not.toHaveBeenCalled();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Anexar" }),
+      );
+      const send = await screen.findByRole("button", { name: "Enviar" });
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(onSend).not.toHaveBeenCalled();
+      await userEvent.click(send);
+      expect(onSend).toHaveBeenCalledWith(
+        { kind: "channel", message: { type: "audio", media: { id: "a1" } } },
+        expect.objectContaining({ type: "audio" }),
+        "blob:clip",
+      );
+    } finally {
+      unmount();
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+    }
+  });
+
   it("uses arrows and Tab for a quick text, preserving the rest of the draft", async () => {
     repositories.quickTexts.list.mockResolvedValue({
       items: [

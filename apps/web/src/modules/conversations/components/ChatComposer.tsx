@@ -11,6 +11,7 @@ import {
 
 import {
   FiArrowUp,
+  FiMic,
   FiEdit2,
   FiCheck,
   FiLock,
@@ -22,7 +23,9 @@ import {
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { EmojiPicker } from "@/design-system/media/EmojiPicker";
 import { AttachmentModal } from "./AttachmentModal";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { VoiceRecorder } from "./VoiceRecorder";
+import { useVoiceRecorder } from "../hooks/useVoiceRecorder";
 
 import { useChatComposerController } from "@/modules/conversations/hooks/useChatComposerController";
 import type { ChatComposerProps } from "@/modules/conversations/hooks/useChatComposerController";
@@ -61,6 +64,34 @@ export function ChatComposer(props: ChatComposerProps) {
     handleKeyDown,
     insertEmoji,
   } = useChatComposerController(props);
+  const showMic =
+    canAttach &&
+    !props.noteMode &&
+    !text &&
+    !hasFile &&
+    !isDisabled &&
+    !props.isSendBlocked;
+  const focus = useCallback(
+    () => fieldRef.current?.focus({ preventScroll: true }),
+    [fieldRef],
+  );
+  const voice = useVoiceRecorder(props, showMic && !isSending, focus);
+  const action = t(
+    showMic ? "voice.record" : props.noteMode ? "notes.save" : "composer.send",
+  );
+  if (voice.phase) {
+    return (
+      <Box
+        borderRadius="xl"
+        bg="bg.panel"
+        borderWidth="1px"
+        data-cy="chat-composer"
+      >
+        {header}
+        <VoiceRecorder voice={voice} />
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -76,6 +107,11 @@ export function ChatComposer(props: ChatComposerProps) {
       position="relative"
       data-cy="chat-composer"
     >
+      {voice.error && showMic && (
+        <Box px="3.5" pt="2" fontSize="xs" role="alert" color="status.error.fg">
+          {voice.error}
+        </Box>
+      )}
       <QuickTextSuggestions menu={menu} />
       {props.noteMode && (
         <Flex
@@ -341,7 +377,7 @@ export function ChatComposer(props: ChatComposerProps) {
           {t(props.noteMode ? "notes.hint" : "composer.hint")}
         </chakra.span>
         <Tooltip
-          content={t(props.noteMode ? "notes.save" : "composer.send")}
+          content={action}
           positioning={{ placement: "top" }}
           openDelay={350}
         >
@@ -356,15 +392,21 @@ export function ChatComposer(props: ChatComposerProps) {
               opacity: 0.58,
               cursor: "not-allowed",
             }}
-            aria-label={t(props.noteMode ? "notes.save" : "composer.send")}
+            aria-label={action}
 
-            disabled={!canSend}
+            disabled={showMic ? isSending : !canSend}
             loading={isSending}
-            onClick={() => void send()}
-            data-cy="composer-send"
+            onClick={showMic ? voice.start : send}
+            data-cy={showMic ? "composer-record" : "composer-send"}
           >
             <Icon boxSize="18px">
-              {props.noteMode ? <FiCheck /> : <FiArrowUp />}
+              {showMic ? (
+                <FiMic />
+              ) : props.noteMode ? (
+                <FiCheck />
+              ) : (
+                <FiArrowUp />
+              )}
             </Icon>
           </IconButton>
         </Tooltip>

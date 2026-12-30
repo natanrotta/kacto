@@ -205,6 +205,24 @@
     "them": "{{name}} replied"
   },
   "seen": "Seen · {{time}} ago",
+  "voice": {
+    "record": "Record audio",
+    "pause": "Pause recording",
+    "resume": "Resume recording",
+    "send": "Send audio",
+    "discard": "Discard recording",
+    "requesting": "Waiting for microphone access…",
+    "encoding": "Preparing audio…",
+    "retry": "Try again",
+    "uploadFailed": "Audio upload failed.",
+    "unsupported": "Use a browser that supports recording and a secure connection.",
+    "denied": "Allow microphone access in your browser settings and try again.",
+    "unavailable": "Cannot access the microphone. Check that it is connected and available.",
+    "interrupted": "Recording interrupted. Check the microphone and record again.",
+    "failed": "Could not prepare the audio. Please record again.",
+    "limit": "10-minute limit",
+    "ogg": "Choose an OGG audio file with mono Opus."
+  },
   "composer": {
     "label": "Message",
     "placeholder": {

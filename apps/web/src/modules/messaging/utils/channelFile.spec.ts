@@ -147,3 +147,31 @@ describe("acceptOfChannel", () => {
     expect(accept).not.toContain(DOCX_MIME);
   });
 });
+
+it.each([
+  ["WHATSAPP", "a.opus", "application/ogg", "audio/ogg", 32],
+  ["WHATSAPP_OFFICIAL", "a.ogg", "audio/ogg; codecs=opus", "audio/ogg", 16],
+  ["WHATSAPP_OFFICIAL", "a.mp3", "audio/mp3", "audio/mpeg", 16],
+  ["WHATSAPP", "a.amr", "", "audio/amr", 32],
+  ["INSTAGRAM", "a.m4a", "video/mp4", "audio/mp4", 25],
+  ["INSTAGRAM", "a.wav", "audio/x-wav", "audio/wav", 25],
+  ["INSTAGRAM", "a.aac", "audio/x-aac", "audio/aac", 25],
+] as const)(
+  "routes %s %s as audio within the channel limit",
+  (channel, name, type, mimeType, limit) => {
+    const audio = file(name, type, limit * MB);
+    expect(sendTypeOfFile(audio, channel)).toBe("audio");
+    expect(checkChannelFile(audio, "audio", channel)).toEqual({ mimeType });
+    expect(
+      checkChannelFile({ ...audio, size: audio.size + 1 }, "audio", channel)
+        .problem,
+    ).toBe("size");
+  },
+);
+it("rejects unsupported audio instead of falling back to documents", () => {
+  expect(sendTypeOfFile(file("a.mp3", "audio/mpeg"), "INSTAGRAM")).toBeNull();
+  expect(
+    sendTypeOfFile(file("a.wav", "audio/wav"), "WHATSAPP_OFFICIAL"),
+  ).toBeNull();
+  expect(sendTypeOfFile(file("a.ogg", "audio/ogg"), "INSTAGRAM")).toBeNull();
+});

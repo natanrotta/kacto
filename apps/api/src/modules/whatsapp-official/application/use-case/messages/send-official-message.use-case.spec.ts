@@ -680,6 +680,23 @@ describe("SendOfficialMessageUseCase", () => {
       });
     });
 
+    it.each(["audio/ogg", "audio/mpeg"])(
+      "sends %s as audio and marks only Opus as voice",
+      async (mimeType) => {
+        const { execute, addChat, enqueued } = setup();
+        addChat(inHours(2));
+        const url = "https://r2.test/audio";
+        await execute({
+          message: { type: "audio", media: { url } },
+          mediaUploadId: "upload-1",
+          mediaFile: { ...STORED_FILE, mimeType },
+        });
+        const voice = mimeType === "audio/ogg" ? { voice: true } : {};
+        expect(enqueued().outgoing.audio).toEqual({ link: url, ...voice });
+        expect(enqueued().content.media).toEqual(voice);
+      },
+    );
+
     it("an upload is the same request whatever link it was given", async () => {
       const { execute, addChat } = setup();
       addChat(inHours(2));

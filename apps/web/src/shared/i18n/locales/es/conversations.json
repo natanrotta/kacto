@@ -205,6 +205,24 @@
     "them": "{{name}} respondió"
   },
   "seen": "Visto · hace {{time}}",
+  "voice": {
+    "record": "Grabar audio",
+    "pause": "Pausar grabación",
+    "resume": "Reanudar grabación",
+    "send": "Enviar audio",
+    "discard": "Descartar grabación",
+    "requesting": "Esperando acceso al micrófono…",
+    "encoding": "Preparando audio…",
+    "retry": "Reintentar",
+    "uploadFailed": "Error al subir el audio.",
+    "unsupported": "Usa un navegador compatible con la grabación y una conexión segura.",
+    "denied": "Permite el acceso al micrófono en la configuración del navegador e inténtalo de nuevo.",
+    "unavailable": "No se puede acceder al micrófono. Comprueba que esté conectado y disponible.",
+    "interrupted": "Grabación interrumpida. Comprueba el micrófono y vuelve a grabar.",
+    "failed": "No se pudo preparar el audio. Vuelve a grabar.",
+    "limit": "Límite de 10 minutos",
+    "ogg": "Elige un audio OGG con Opus mono."
+  },
   "composer": {
     "label": "Mensaje",
     "placeholder": {

@@ -340,6 +340,23 @@ export interface MediaRule {
 
 const MB = 1024 * 1024;
 
+/** First Ogg page with one Opus identification packet, mapping family 0.
+ * WhatsApp voice messages require mono Opus. A Vorbis file also starts with OggS. */
+export function isVoiceOgg(head: Uint8Array): boolean {
+  return (
+    head.length >= 47 &&
+    String.fromCharCode(...head.subarray(0, 4)) === "OggS" &&
+    head[4] === 0 &&
+    head[5] === 2 &&
+    head[26] === 1 &&
+    head[27] === 19 &&
+    String.fromCharCode(...head.subarray(28, 36)) === "OpusHead" &&
+    head[36] === 1 &&
+    head[37] === 1 &&
+    head[46] === 0
+  );
+}
+
 /** What the connector holds in memory for one send (`MaxMediaBytes`). */
 const QR_MAX_BYTES = 32 * MB;
 

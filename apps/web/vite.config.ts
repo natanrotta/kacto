@@ -97,6 +97,8 @@ const devOnlyModulesExcluded = () => ({
 });
 
 export default defineConfig(({ command }) => ({
+  // The voice encoder is imported only by a lazy worker, outside the initial dependency scan.
+  optimizeDeps: { include: ["@audio/encode-opus"] },
   plugins: [
     react(),
     guideUsage(),

@@ -1,3 +1,5 @@
+import { isVoiceOgg } from "@kacto/shared-types";
+
 /** How many first bytes `matchesMimeType` looks at. */
 export const SNIFF_BYTES = 512;
 
@@ -44,7 +46,7 @@ const SIGNATURES: Record<string, (head: Buffer) => boolean> = {
   "audio/x-m4a": isIsoMedia,
   "audio/wav": isWave,
   "audio/x-wav": isWave,
-  "audio/ogg": (head) => startsWith(head, ascii("OggS")),
+  "audio/ogg": isVoiceOgg,
   "audio/amr": (head) => startsWith(head, ascii("#!AMR")),
   // With an ID3 tag, or straight from the first frame.
   "audio/mpeg": (head) =>
