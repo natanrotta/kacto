@@ -115,6 +115,12 @@ Conferência em `pg_indexes` após aplicar as migrations. Incluir os índices pa
 | Agendas e campanhas | Agenda pendente por horário e por chat, destinatários por estado e campanha e por campanha e ID. | Comparar vencidos contra futuros e poucas pendências no fim de campanha grande. Avaliar o plano da ordenação que favorece `SENDING` antes de criar índice adicional. |
 | Lotes | Índice por conta, conclusão e criação. A consulta pessoal também filtra usuário e `seen_at IS NULL`. | O ensaio abaixo favoreceu um índice parcial curto. Medir separadamente o administrador, que inclui `user_id IS NULL`, e a escrita ao marcar como visto. |
 
+### Filtro de atendimento proposto
+
+Estender [`InboxQueryDTO`](../packages/shared-types/src/conversations.ts) com um campo opcional para a flag. Omitir em **Todos** para manter os clientes atuais. O filtro `window` continua exclusivo da janela de envio do canal. Tratar uma flag ausente no registro como **Em aberto**, inclusive no filtro. Aplicar o estado na [consulta da caixa](../apps/api/src/modules/conversations/infrastructure/repository/inbox-queries.ts) antes de paginar, inclusive ao reler IDs. Incorporar o critério à validação do cursor e à chave de cache.
+
+Reutilizar [`InboxFilterMenu`](../apps/web/src/modules/conversations/components/InboxFilterMenu.tsx) e [`useInboxFilters`](../apps/web/src/modules/conversations/hooks/useInboxFilters.ts). Mudar o filtro reinicia a paginação. Mudar a flag atualiza a linha nas [listas visíveis](../apps/web/src/modules/conversations/application/queries/inboxQueries.ts), sem alterar a última mensagem, os não lidos ou a conversa selecionada. Testar a combinação de atendimento fechado com janela de envio aberta e vice-versa, inclusive na segunda página e após reconexão.
+
 ## Ensaios e limites das conclusões
 
 Node 26.13.0, PostgreSQL 15 com pgvector e serviços Docker descartáveis. Dados sintéticos. As medidas de tempo são de uma máquina local, não constituem previsão de capacidade.

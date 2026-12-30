@@ -9,7 +9,21 @@
 - A flag não interfere em recebimento, envio, responsável, distribuição, prioridade, prazos do canal, agendamentos ou automações. Alterá-la não gera mensagens, webhooks ou novos atendimentos.
 - Arquivar, desarquivar, excluir e restaurar preservam a flag. Só excluir inicia o prazo da lixeira.
 
-**Exemplo de aceite.** Ana encerra o atendimento às 14h. Às 14h05, o cliente escreve e Ana responde no mesmo chat. O atendimento continua fechado. Marcá-lo como em aberto só atualiza a flag.
+### Filtro de atendimento na lista de chats
+
+Em **Chats → Filtros → Atendimento**, escolher uma opção por vez. Trocar o filtro só muda a lista. As opções são independentes da janela de envio do canal e de quem respondeu por último.
+
+| Opção | Chats exibidos |
+| --- | --- |
+| Todos | Padrão. Inclui os dois estados. Limpar o filtro de atendimento volta a esta opção e preserva os demais filtros. |
+| Em aberto | Apenas os chats com atendimento em aberto. |
+| Fechado | Apenas os chats com atendimento fechado, inclusive os que receberam mensagens depois do encerramento. |
+
+**Padrão proposto.** Chats novos e antigos sem flag começam em **Em aberto**. Preservar estados já definidos. A idade do chat, o tempo sem resposta e a janela do canal não determinam o estado.
+
+Combinar a opção com a busca de chats, aba e demais filtros dentro das permissões atuais. Respeitar a ordenação existente. Se um chat deixar de corresponder, retirar a linha da lista e manter a conversa selecionada enquanto houver acesso. Sem resultados, permitir limpar o filtro.
+
+**Exemplo de aceite.** Ana filtra por **Em aberto** e encerra um atendimento. A linha sai da lista e a conversa continua na tela. O cliente escreve e Ana responde no mesmo chat. O atendimento continua fechado. A conversa aparece em **Fechado** e **Todos**, com os demais filtros iguais. Só volta a **Em aberto** quando alguém a reabre.
 
 ## Decisões e consequências
 
