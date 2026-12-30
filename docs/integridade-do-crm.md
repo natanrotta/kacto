@@ -100,9 +100,15 @@ Para migrar fichas existentes, selecionar os vínculos e revisar impacto, versã
 
 Hoje o painel aceita até 5.000 IDs por seleção de contatos ou negócios, elimina duplicatas e recebe um protocolo HTTP 202. Há progresso persistido por item. O sistema pode contar como sucesso um negócio já na etapa ou no status pedido. Uma nova submissão comum pode criar outra operação.
 
-**Contrato do painel, API e agentes**
+**Limite de produto.** Aceitar até **1.000 registros por operação** em todos os módulos e canais, incluindo painel, API, MCP e agentes. Aplicar a regra a todas as ações em massa e importações, inclusive restauração e preenchimento retroativo em lote.
 
-1. Fixar IDs únicos, versões relevantes, destino, autor, ação e conta na prévia. Distinguir página, seleção e todos os resultados. Mostrar elegíveis, conflitos e itens sem mudança. Se o conjunto exceder o limite seguro, pedir seleção menor antes do aceite. Nunca truncar.
+- Na seleção explícita ou filtrada, contar os alvos diretos distintos em todas as páginas antes de separar elegíveis e conflitos. Avaliar o impacto nos dependentes à parte.
+- Na importação, contar as linhas de dados não vazias do arquivo, sem o cabeçalho, ou cada elemento da lista enviada via API ou MCP. Itens inválidos ou repetidos entram na contagem.
+- A partir de 1.001, recusar a operação inteira antes da fila, sem aplicar os primeiros 1.000 nem gerar operações menores. Informar o limite e orientar o usuário a solicitar a execução ao suporte interno.
+
+**Contrato de execução**
+
+1. Fixar IDs únicos, versões relevantes, destino, autor, ação e conta na prévia. Distinguir página, seleção e todos os resultados. Mostrar elegíveis, conflitos e itens sem mudança. Se o custo dos dependentes tornar a operação insegura, encaminhar para análise interna antes do aceite.
 2. Confirmar uma vez. A chave é única por conta, origem, autor e ação. Repetição idêntica devolve o protocolo autorizado. Outro conteúdo com a mesma chave gera conflito.
 3. Preparar em turnos sem mutações no CRM. Isso inclui novas tags de importação. Permitir cancelamento pelo autor habilitado ou administrador. Cancelamento e gravação final disputam o mesmo protocolo.
 4. Revalidar acesso, versões, destinos e dependências. Gravar o conjunto aprovado, os fatos mínimos, o resultado e a intenção de publicação na mesma transação final. Se o cancelamento vencer, descartar o preparo. Após a conclusão, não há função de desfazer.
@@ -116,6 +122,17 @@ Hoje o painel aceita até 5.000 IDs por seleção de contatos ou negócios, elim
 | Mudar status | Ganho e perdido vão para Concluído. Validar o motivo de perda quando informado e guardar seu rótulo. Reabrir volta à etapa anterior ou Base se indisponível. Status igual preserva a data. Alterar só o motivo deve ser uma ação explícita e auditada. |
 
 **Aceite com concorrência.** A prévia de 100 cartões mostra 90 elegíveis, 5 sem mudança e 5 em conflito. O usuário aprova os 90. Se uma edição externa mudar o impacto antes da gravação, nenhum cartão é movido pelo lote. Se a gravação vencer, todos os 90 mudam juntos. Repetir a solicitação não duplica eventos.
+
+### Quando acionar o suporte interno
+
+| Situação | Tratamento |
+| --- | --- |
+| Exclusão dentro dos 30 dias | O administrador restaura os registros elegíveis pela lixeira da conta. Mesmo acima de 1.000 alvos, somente o administrador escolhe e confirma a seleção e os dependentes. Cada item precisa de reserva válida antes do vencimento. O suporte não acessa a lixeira e o chamado não reserva itens nem estende o prazo. |
+| Mais de 1.000 registros | O usuário solicita atendimento. O suporte confere a conta, a autorização, o volume e o impacto. Após confirmar o escopo com o responsável, a equipe interna executa via banco com o mesmo contrato de cancelamento e gravação final única. Se a execução for insegura, recusar antes de escrever. |
+| Ação equivocada | Orientar o cancelamento se o lote ainda estiver em preparo. Após a gravação, avaliar uma nova correção pontual com o responsável. Preservar edições posteriores e separar conflitos. Não substituir a conta inteira por uma cópia anterior. |
+| Desastre | O suporte coordena a resposta com Operações. Delimitar o incidente, recuperar em ambiente isolado, verificar integridade e comunicar o resultado e as perdas identificadas. |
+
+A análise é individual e a recuperação pode ser parcial ou inviável. Registrar o resultado e as limitações no chamado. Manter a mesclagem definitiva, o vencimento da lixeira e os períodos fechados. Correções financeiras entram como ajustes separados.
 
 ## O que aparece no histórico, no chat e nas integrações
 
