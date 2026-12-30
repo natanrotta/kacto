@@ -121,6 +121,7 @@ import {
   Smartphone,
   Smile,
   Sticker,
+  StickyNote,
   Volume2,
   VolumeX,
   Sun,
@@ -299,6 +300,7 @@ export const FiUsers = lucide(Users, "FiUsers");
 export const FiWebhook = lucide(Webhook, "FiWebhook");
 export const FiX = lucide(X, "FiX");
 export const LuSticker = lucide(Sticker, "LuSticker");
+export const LuStickyNote = lucide(StickyNote, "LuStickyNote");
 
 // The channels' logos: fixed-color artwork, kept in the theme package
 // (`@kacto/theme/channels`).

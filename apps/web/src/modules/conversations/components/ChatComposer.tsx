@@ -12,18 +12,19 @@ import {
 import {
   FiArrowUp,
   FiMic,
-  FiEdit2,
   FiCheck,
   FiLock,
   FiClock,
   FiFileText,
   FiPaperclip,
+  LuStickyNote,
   FiX,
 } from "@/design-system/foundations/icons";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { EmojiPicker } from "@/design-system/media/EmojiPicker";
 import { AttachmentModal } from "./AttachmentModal";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { MicrophonePermission } from "./MicrophonePermission";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { useVoiceRecorder } from "../hooks/useVoiceRecorder";
 
@@ -75,11 +76,12 @@ export function ChatComposer(props: ChatComposerProps) {
     () => fieldRef.current?.focus({ preventScroll: true }),
     [fieldRef],
   );
+  const recordRef = useRef<HTMLButtonElement>(null);
   const voice = useVoiceRecorder(props, showMic && !isSending, focus);
   const action = t(
     showMic ? "voice.record" : props.noteMode ? "notes.save" : "composer.send",
   );
-  if (voice.phase) {
+  if (voice.phase && voice.phase !== "permission") {
     return (
       <Box
         borderRadius="xl"
@@ -107,6 +109,14 @@ export function ChatComposer(props: ChatComposerProps) {
       position="relative"
       data-cy="chat-composer"
     >
+      {voice.phase === "permission" && showMic && (
+        <MicrophonePermission
+          onClose={voice.dismissPermission}
+          onRetry={voice.start}
+          onGranted={voice.startWithTrack}
+          finalFocusEl={() => recordRef.current}
+        />
+      )}
       {voice.error && showMic && (
         <Box px="3.5" pt="2" fontSize="xs" role="alert" color="status.error.fg">
           {voice.error}
@@ -285,6 +295,7 @@ export function ChatComposer(props: ChatComposerProps) {
           </>
         ) : null}
         <EmojiPicker
+          full
           label={t("composer.emoji")}
           onSelect={insertEmoji}
           finalFocusRef={fieldRef}
@@ -307,7 +318,7 @@ export function ChatComposer(props: ChatComposerProps) {
               data-cy="composer-note"
             >
               <Icon boxSize="4">
-                <FiEdit2 />
+                <LuStickyNote />
               </Icon>
             </IconButton>
           </Tooltip>
@@ -382,6 +393,7 @@ export function ChatComposer(props: ChatComposerProps) {
           openDelay={350}
         >
           <IconButton
+            ref={recordRef}
             size="sm"
             variant="solid"
             borderRadius="full"

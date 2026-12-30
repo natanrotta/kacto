@@ -230,6 +230,19 @@ test.describe("Inbox Reply", () => {
     await expect(popover).toBeHidden();
     const height = () => inboxPage.replyInput.evaluate((el) => el.clientHeight);
     const initialHeight = await height();
+    await inboxPage.replyInput.fill("Oi Ana!");
+    await inboxPage.replyInput.evaluate((input: HTMLTextAreaElement) =>
+      input.setSelectionRange(3, 3),
+    );
+    await picker.click();
+    const search = popover.getByRole("textbox");
+    await expect(search).toBeFocused();
+    await expect(popover.getByRole("tablist")).toBeVisible();
+    await search.fill("cacto");
+    await popover.getByRole("gridcell", { name: "cacto", exact: true }).click();
+    await expect(popover).toBeHidden();
+    await expect(inboxPage.replyInput).toBeFocused();
+    await expect(inboxPage.replyInput).toHaveValue("Oi 🌵Ana!");
     await inboxPage.replyInput.fill("Rascunho");
     await expect.poll(height).toBeGreaterThan(initialHeight * 2);
     await expect(inboxPage.replyInput).toBeFocused();
@@ -247,9 +260,15 @@ test.describe("Inbox Reply", () => {
     await page.getByTestId("composer-note").click();
     const field = page.getByRole("textbox", { name: "Nota interna" });
     await field.fill("Só para a equipe");
+    await field.press("End");
+    await picker.click();
+    await search.fill("cacto");
+    await popover.getByRole("gridcell", { name: "cacto", exact: true }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Só para a equipe🌵");
     await field.press("Enter");
     const note = page.getByTestId("chat-note");
-    await expect(note).toContainText("Só para a equipe");
+    await expect(note).toContainText("Só para a equipe🌵");
     await expect(inboxPage.replyInput).toHaveValue("Rascunho");
     await note.click();
     const dialog = page.getByRole("dialog");

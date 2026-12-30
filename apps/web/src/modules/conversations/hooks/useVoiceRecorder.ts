@@ -13,7 +13,13 @@ import { voiceFile } from "../utils/voiceFile";
 import type { ChatComposerProps } from "./useChatComposerController";
 
 type Phase =
-  "requesting" | "recording" | "paused" | "encoding" | "uploading" | "retry";
+  | "permission"
+  | "requesting"
+  | "recording"
+  | "paused"
+  | "encoding"
+  | "uploading"
+  | "retry";
 interface Session {
   controller: AbortController;
   capture?: VoiceCapture;
@@ -55,16 +61,22 @@ export function useVoiceRecorder(
 
   useLayoutEffect(() => {
     if (!enabled && session.current) cancel();
-  }, [enabled, cancel]);
+    if (!enabled && phase === "permission") setPhase(null);
+  }, [enabled, cancel, phase]);
 
-  async function start() {
-    if (!enabled || session.current) return;
+  async function start(grantedTrack?: MediaStreamTrack) {
+    if (!enabled || session.current) {
+      grantedTrack?.stop();
+      return;
+    }
     if (
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined" ||
       typeof AudioContext === "undefined" ||
       typeof OfflineAudioContext === "undefined"
     ) {
+      grantedTrack?.stop();
+      setPhase(null);
       setError(t("voice.unsupported"));
       return;
     }
@@ -79,14 +91,17 @@ export function useVoiceRecorder(
     };
     let stream: MediaStream | undefined;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-        },
-        video: false,
-      });
+      // The browser's microphone control already granted an audio track.
+      stream = grantedTrack
+        ? new MediaStream([grantedTrack])
+        : await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              echoCancellation: true,
+              noiseSuppression: true,
+            },
+            video: false,
+          });
       if (session.current !== active) {
         stream.getTracks().forEach((track) => track.stop());
         return;
@@ -94,14 +109,15 @@ export function useVoiceRecorder(
       active.capture = captureVoice(stream, () => fail(t("voice.interrupted")));
       setPhase("recording");
     } catch (reason) {
-      stream?.getTracks().forEach((track) => track.stop());
-      fail(
-        t(
-          reason instanceof DOMException && reason.name === "NotAllowedError"
-            ? "voice.denied"
-            : "voice.unavailable",
-        ),
-      );
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      else grantedTrack?.stop();
+      if (session.current !== active) return;
+      if (reason instanceof DOMException && reason.name === "NotAllowedError") {
+        release();
+        setPhase("permission");
+        return;
+      }
+      fail(t("voice.unavailable"));
     }
   }
 
@@ -164,7 +180,9 @@ export function useVoiceRecorder(
   return {
     phase,
     error,
-    start,
+    start: () => start(),
+    startWithTrack: start,
+    dismissPermission: () => setPhase(null),
     cancel,
     toggle,
     finish,

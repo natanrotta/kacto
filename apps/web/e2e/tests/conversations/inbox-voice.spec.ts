@@ -12,6 +12,7 @@ declare global {
   interface Window {
     voiceTrack?: MediaStreamTrack;
     denyMicrophone?: boolean;
+    grantPendingRequest?: () => void;
   }
 }
 
@@ -108,13 +109,51 @@ for (const type of ["WHATSAPP", "WHATSAPP_OFFICIAL", "INSTAGRAM"]) {
         window.denyMicrophone = true;
       });
       await record.click();
-      await expect(
-        page.getByTestId("chat-composer").getByRole("alert"),
-      ).toBeVisible();
+      const permission = page.getByRole("dialog", {
+        name: /microfone|microphone/i,
+      });
+      await expect(permission).toBeVisible();
+      const retry = permission.getByRole("button", {
+        name: /tentar novamente|try again/i,
+      });
+      await expect(retry).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(record).toBeFocused();
+      await record.click();
+      await expect(permission).toBeVisible();
+      expect(await trackState()).toBeUndefined();
       await page.evaluate(() => {
         window.denyMicrophone = false;
       });
+      // A grant that arrives after cancelling must release the track without recording.
+      await page.evaluate(() => {
+        const request = navigator.mediaDevices.getUserMedia;
+        navigator.mediaDevices.getUserMedia = (constraints) =>
+          new Promise((resolve) => {
+            window.grantPendingRequest = () => {
+              navigator.mediaDevices.getUserMedia = request;
+              resolve(request(constraints));
+            };
+          });
+      });
+      await retry.click();
+      await page.getByTestId("voice-discard").click();
+      await page.evaluate(() => window.grantPendingRequest?.());
+      await expect.poll(trackState).toBe("ended");
+      await expect(record).toBeVisible();
+      expect(uploads).toHaveLength(0);
+      expect(messages).toHaveLength(0);
+
+      await page.evaluate(() => {
+        window.denyMicrophone = true;
+      });
       await record.click();
+      await expect(permission).toBeVisible();
+      await page.evaluate(() => {
+        window.denyMicrophone = false;
+      });
+      await retry.click();
+      await expect(permission).not.toBeVisible();
       await expect(send).toBeVisible();
       await page.getByTestId("voice-discard").click();
       await expect.poll(trackState).toBe("ended");
