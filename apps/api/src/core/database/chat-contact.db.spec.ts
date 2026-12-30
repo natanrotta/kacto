@@ -687,6 +687,19 @@ describe.skipIf(noTestDatabase)("resolve_chat_contact (Postgres)", () => {
     expect(fresh!.phone_id).toBeNull();
   });
 
+  it("follows a LID that shows up with another phone", async () => {
+    const newPhone = "5511955554444";
+    const chat = await whatsAppChat(await whatsapp(), "111@lid", {
+      phone: PHONE,
+    });
+    const contactId = (await contactOf(chat))!;
+
+    expect(await relink(chat, { phone: newPhone })).toBe(chat);
+    expect(await contactOf(chat)).toBe(contactId);
+    expect((await findChatPerson(prisma, chat))?.phone).toBe(newPhone);
+    expect(await live()).toHaveLength(1);
+  });
+
   it("follows a BSUID that Meta says changed", async () => {
     const device = await official();
     const chat = (await personOf(device, { bsuid: "BR.1", phone: PHONE }))!;

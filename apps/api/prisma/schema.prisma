@@ -193,6 +193,7 @@ model account {
   phones                   phone[]
   contacts                 contact[]
   contact_merges           contact_merge[]
+  lid_phones               account_lid_phone[]
   tags                     tag[]
   email_connection         millionsend_connector_auth?
   email_templates          email_template[]
@@ -714,6 +715,7 @@ model chat {
 
   // For the foreign keys that keep a row in the device and the account of its
   // chat.
+  aliases chat_alias[]
   @@unique([id, device_id])
   @@unique([id, device_id, account_id])
   @@unique([device_id, jid])
@@ -729,6 +731,21 @@ model chat {
   @@index([device_id, last_inbound_at])
   @@index([account_id, assignee_agent_id])
   @@map("chat")
+}
+
+/// What named a chat that joined this one (`merge_person_chats`): its id and
+/// its LID.
+model chat_alias {
+  device_id  String
+  alias      String
+  chat_id    String
+  created_at DateTime @default(now())
+
+  chat chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
+
+  @@id([device_id, alias])
+  @@index([chat_id])
+  @@map("chat_alias")
 }
 
 /// A message of either direction, kept for good. What was written is in
@@ -796,6 +813,10 @@ model message {
   /// Unofficial: the address as it arrived. In a comment or a mention of
   /// Instagram, the id Meta gave its author (opaque).
   sender_jid       String?
+  /// Who of a group wrote it, by one id (the LID, when known), whatever the
+  /// address it arrived by; and the phone, when known. Null outside a group.
+  member_jid       String?
+  member_phone     String?
   sender_name      String?
   /// Null in a received one.
   source           message_source?
@@ -1387,6 +1408,21 @@ model messaging_identity {
   @@unique([account_id, channel, identifier_type, scope, external_id])
   @@index([contact_id])
   @@map("messaging_identity")
+}
+
+/// The phone of a LID, as WhatsApp told a number of the account. The connector's
+/// alone: it writes and reads it (`whatsmeow_lid_map` is of every account).
+model account_lid_phone {
+  account_id String
+  lid        String
+  phone      String
+  updated_at DateTime @default(now())
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@id([account_id, lid])
+  @@index([account_id, phone])
+  @@map("account_lid_phone")
 }
 
 /// One merge of two contacts that a channel showed to be one person

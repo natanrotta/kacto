@@ -246,6 +246,11 @@ export interface ChatMessageDTO {
    *  accepts an official message. */
   waMessageId: string | null;
   senderName: string | null;
+  /** Who of a group wrote it, by an id that is the same in all their messages
+   *  once WhatsApp tells it, and their phone (digits) when it is known. `null`
+   *  outside a group, and in a message stored before Kacto CRM kept them. */
+  senderJid: string | null;
+  senderPhone: string | null;
   fromMe: boolean;
   /** How far a message we sent got: WhatsApp has it, the phone has it, it was
    *  read. In a group, one person is enough. An unofficial message is only

@@ -102,6 +102,8 @@ const chatMessage = record({
   chatJid: nullable(text),
   waMessageId: nullable(text),
   senderName: nullable(text),
+  senderJid: nullable(text),
+  senderPhone: nullable(text),
   fromMe: flag,
   status: nullable(text),
   type: text,

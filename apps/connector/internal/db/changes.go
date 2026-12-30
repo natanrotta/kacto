@@ -113,7 +113,7 @@ func target(ctx context.Context, tx pgx.Tx, deviceID string, c MessageChange, ex
 		FROM message m JOIN chat c ON c.id = m.chat_id
 		WHERE c.device_id = $1 AND c.jid = $2 AND c.deleted_at IS NULL
 		  AND m.wa_message_id = $3 AND m.type = $4::message_direction
-		  AND (coalesce(cardinality($5::text[]), 0) = 0 OR m.sender_jid = ANY($5))
+		  AND (coalesce(cardinality($5::text[]), 0) = 0 OR m.sender_jid = ANY($5) OR m.member_jid = ANY($5))
 		  AND m.deleted_at IS NULL AND m.content_type NOT IN ('reaction', 'revoke') `+extra+`
 		FOR UPDATE OF m`,
 		deviceID, c.ChatJID, c.WaID, direction(c.Outbound), c.Authors, utc(c.At)).

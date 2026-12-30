@@ -175,7 +175,7 @@ const LIMIT = {
 export const CHAT_JID = {
   type: "string",
   description:
-    "The chat's jid, from another tool. In an official number, which has no jid, the chat's id.",
+    "The chat's id, from another tool: it never changes. The jid of a WhatsApp chat is accepted too.",
 };
 
 /** How much of each message a transcript keeps. */
@@ -436,7 +436,7 @@ export function createWhatsAppTools(deps: {
       output: chatsListOutput,
       title: "List chats",
       description:
-        "Lists the conversations of every device of the account (or of one), most recent first, with the newest message of each and who the chat is with (assignee). filter narrows it to the unread ones, the ones waiting for an answer, or the groups; search finds a person or a group by part of the name, the phone or the username; from and to bound the time of the last message; assignee keeps the chats of one holder. Use the jid of a chat with the other tools, or its id in an official number or an Instagram account. lastInboundAt is null when the person never wrote. For more, pass nextCursor as cursor.",
+        "Lists the conversations of every device of the account (or of one), most recent first, with the newest message of each and who the chat is with (assignee). filter narrows it to the unread ones, the ones waiting for an answer, or the groups; search finds a person or a group by part of the name, the phone or the username; from and to bound the time of the last message; assignee keeps the chats of one holder. Use the id of a chat as chatJid with the other tools: the jid of a WhatsApp chat works too, but changes when WhatsApp hides the phone. lastInboundAt is null when the person never wrote. For more, pass nextCursor as cursor.",
       readOnly: true,
       properties: {
         deviceId: { type: "string", description: "Only this device." },
@@ -506,7 +506,7 @@ export function createWhatsAppTools(deps: {
       output: chatsGetOutput,
       title: "One chat",
       description:
-        "One conversation by its jid (or its id): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it an official number sends only a template, and Instagram nothing until the person acts again), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest). Related contact and deals are omitted without module access.",
+        "One conversation by its id (or its jid): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it an official number sends only a template, and Instagram nothing until the person acts again), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest). Related contact and deals are omitted without module access.",
       readOnly: true,
       properties: { chatJid: CHAT_JID },
       required: ["chatJid"],

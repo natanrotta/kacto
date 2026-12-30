@@ -1,3 +1,4 @@
+import { userPhoneOf } from "@modules/messaging/domain/value-object/wa-jid";
 import { phoneForms } from "@shared/util/phone-forms";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
@@ -14,46 +15,50 @@ import { chatSearch } from "./inbox-queries";
 export async function findChat(
   accountId: string,
   deviceId: string,
-  jid: string,
+  key: string,
 ): Promise<Chat | null> {
   try {
+    const chat = { account_id: accountId, device_id: deviceId };
     const row = await prisma.chat.findFirst({
       select: CHAT,
       where: {
-        account_id: accountId,
-        device_id: deviceId,
-        jid,
+        ...chat,
+        ...(key.includes("@") ? { jid: key } : { id: key }),
         deleted_at: null,
       },
     });
-    return row ? toChat(row) : null;
+    if (row) return toChat(row);
+    const joined = await prisma.chat.findFirst({
+      select: CHAT,
+      where: {
+        ...chat,
+        aliases: { some: { device_id: deviceId, alias: key } },
+        deleted_at: null,
+      },
+    });
+    if (joined) return toChat(joined);
   } catch (error) {
     throw mapPrismaError(error);
   }
+  // A chat known by its phone takes the person's LID once WhatsApp shows it.
+  const phone = userPhoneOf(key);
+  return phone ? findChatByPhone(accountId, deviceId, phone) : null;
 }
 
-export async function findChatById(
-  accountId: string,
-  deviceId: string,
-  id: string,
-): Promise<Chat | null> {
-  const [chat] = await findChats(accountId, deviceId, [id], true);
-  return chat ?? null;
-}
+export const findChatById = findChat;
 
 export async function findChatsById(
   accountId: string,
   deviceId: string,
   ids: string[],
 ): Promise<Chat[]> {
-  return findChats(accountId, deviceId, ids, false);
+  return findChats(accountId, deviceId, ids);
 }
 
 async function findChats(
   accountId: string,
   deviceId: string,
   ids: string[],
-  liveOnly: boolean,
 ): Promise<Chat[]> {
   if (ids.length === 0) return [];
   try {
@@ -63,7 +68,6 @@ async function findChats(
         account_id: accountId,
         device_id: deviceId,
         id: { in: ids },
-        ...(liveOnly ? { deleted_at: null } : {}),
       },
     });
     return rows.map((row) => toChat(row));

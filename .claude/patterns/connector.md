@@ -191,6 +191,10 @@ what official devices had stored encrypted.
     the contacts' merges also run: one statement for both), and keeps
     what the API's `replies` had announced, reserved or dismissed in either. The photo is the
     contact's, so nothing of it moves.
+    The id and the LID of the chat that left stay in `chat_alias`: they still name the one that stayed.
+    The phone of a LID is read only from what WhatsApp told **this account** (`account_lid_phone`,
+    `accountLIDs`): `whatsmeow_lid_map` is shared by every account of the server, so a phone in it is
+    never shown. `LinkKnownPhones` links the ones learned after the message.
 12. **Bad timing must not become a reconnection.** A failed save makes the session reconnect. The
     trigger locks the chat after the message (when marking as read too), and the saves do the
     opposite. So `db.inTx` retries a deadlock, and also a chat whose new JID was taken meanwhile
