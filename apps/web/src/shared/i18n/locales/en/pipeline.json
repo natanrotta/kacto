@@ -75,7 +75,12 @@
   },
   "deleteOrigin": {
     "title": "Delete origin {{name}}?",
-    "description": "Its stages and deals are deleted for good. The contacts stay in your base.",
+    "description": "This pipeline has {{open}} open and {{closed}} closed deals. Contacts will be kept.",
+    "target": "Deal destination",
+    "trash": "Move to trash",
+    "move": "Open deals move to the first stage and closed deals to the last stage of the selected pipeline.",
+    "retention": "The pipeline and deals will stay in the trash for 30 days.",
+    "failed": "Could not check the deals. The limit is 1,000 per operation.",
     "confirm": "Delete origin",
     "done": "Origin deleted"
   },

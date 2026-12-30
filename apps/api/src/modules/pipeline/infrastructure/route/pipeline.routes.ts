@@ -1,7 +1,11 @@
+import { z } from "zod";
 import { AssigneeQuerySchema } from "@shared/dto/common.dto";
 import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
-import { requireFieldAccess } from "@core/http/middlewares/account-access";
+import {
+  requireAccountAdmin,
+  requireFieldAccess,
+} from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
 import {
   asyncHandler,
@@ -106,9 +110,24 @@ pipelineRoutes.put(
   }),
   asyncHandler(pipelines.saveStages.bind(pipelines)),
 );
+pipelineRoutes.get(
+  "/pipelines/:id/retirement",
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(pipelines.retirement.bind(pipelines)),
+);
 pipelineRoutes.delete(
   "/pipelines/:id",
-  validateRequest({ params: UuidParamSchema }),
+  requireAccountAdmin,
+  validateRequest({
+    params: UuidParamSchema,
+    query: z
+      .object({
+        revision: z.string().regex(/^[0-9a-f]{64}$/),
+        destination: z.string().uuid().optional(),
+      })
+      .strict(),
+  }),
   asyncHandler(pipelines.delete.bind(pipelines)),
 );
 

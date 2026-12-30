@@ -1,3 +1,7 @@
+import type {
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
 import { collection } from "@/core/http/collection";
 import { pageHeaders, cursorPage } from "@/core/http/page";
 import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
@@ -146,8 +150,16 @@ export class HttpPipelineRepository implements PipelineRepository {
     );
   }
 
-  deletePipeline(id: string): Promise<void> {
-    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`);
+  retirement(id: string, signal?: AbortSignal) {
+    return httpClient.get<never, PipelineRetirementDTO>(
+      `/pipeline/pipelines/${id}/retirement`,
+      { signal },
+    );
+  }
+  deletePipeline(id: string, approval: RetirePipelineDTO): Promise<void> {
+    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`, {
+      params: approval,
+    });
   }
 
   getBoard(

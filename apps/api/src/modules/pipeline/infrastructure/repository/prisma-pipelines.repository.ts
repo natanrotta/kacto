@@ -1,3 +1,6 @@
+import type { RetirePipelineDTO } from "@kacto/shared-types";
+import { retirement, transfer } from "./pipeline-retirement";
+import { ConflictError } from "@shared/error";
 import { customFieldNotFound } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 import { CATALOG_BATCH } from "@shared/util/catalog-batch";
 import { injectable } from "tsyringe";
@@ -229,25 +232,33 @@ export class PrismaPipelinesRepository implements IPipelinesRepository {
     }
   }
 
+  async retirement(accountId: string, id: string) {
+    return (await retirement(bulkClient(), accountId, id)).preview;
+  }
   async delete(
     accountId: string,
     id: string,
     origin: ChangeOrigin,
+    approval?: RetirePipelineDTO,
   ): Promise<boolean> {
     try {
       return await inTransaction(async (tx) => {
         // Held: no deal enters while its deals are told and deleted.
-        const [pipeline] = await tx.$queryRaw<{ name: string }[]>`
-          SELECT name FROM pipeline
-          WHERE id = ${id} AND account_id = ${accountId} AND deleted_at IS NULL
-          FOR UPDATE`;
-        if (!pipeline) return false;
-        await appendDealsRemoved(
-          tx,
-          accountId,
-          { pipelineId: id },
-          inBatch(origin),
-        );
+        const ids = approval?.destination ? [id, approval.destination] : [id];
+        const held = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT id FROM pipeline WHERE id=ANY(${ids}::text[]) AND account_id=${accountId} AND deleted_at IS NULL ORDER BY id FOR UPDATE`;
+        if (held.length !== ids.length) return false;
+        const { rows, preview } = await retirement(tx, accountId, id, true);
+        if (
+          (approval || rows.length) &&
+          approval?.revision !== preview.revision
+        )
+          throw new ConflictError("Review the deals again");
+        const batch = inBatch(origin);
+        if (approval?.destination)
+          await transfer(tx, accountId, id, approval.destination, rows, batch);
+        else await appendDealsRemoved(tx, accountId, { pipelineId: id }, batch);
         await tx.pipeline.update({
           where: { id, account_id: accountId },
           data: { deleted_at: new Date() },

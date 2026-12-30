@@ -75,7 +75,12 @@
   },
   "deleteOrigin": {
     "title": "¿Eliminar el origen {{name}}?",
-    "description": "Sus etapas y negocios se eliminan para siempre. Los contactos siguen en tu base.",
+    "description": "Negocios en este origen, {{open}} abiertos y {{closed}} cerrados. Se conservarán los contactos.",
+    "target": "Destino de los negocios",
+    "trash": "Mover a la papelera",
+    "move": "Los negocios abiertos se mueven a la primera etapa y los cerrados a la última del origen elegido.",
+    "retention": "El origen y los negocios permanecerán en la papelera durante 30 días.",
+    "failed": "No se pudieron verificar los negocios. El límite es 1.000 por operación.",
     "confirm": "Eliminar origen",
     "done": "Origen eliminado"
   },

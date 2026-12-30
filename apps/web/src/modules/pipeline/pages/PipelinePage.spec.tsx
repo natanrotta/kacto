@@ -20,6 +20,7 @@ const repositories = vi.hoisted(() => ({
     getPipeline: vi.fn(),
     deleteGroup: vi.fn(),
     deletePipeline: vi.fn(),
+    retirement: vi.fn(),
     createPipeline: vi.fn(),
     getBoard: vi.fn(),
     listDeals: vi.fn(),
@@ -238,6 +239,11 @@ describe("PipelinePage", () => {
   });
 
   it("deletes an origin from the selector, after a confirmation", async () => {
+    pipeline.retirement.mockResolvedValue({
+      revision: "r",
+      open: 1,
+      closed: 2,
+    });
     pipeline.deletePipeline.mockResolvedValue(undefined);
     render("/pipeline/p1");
     await userEvent.click(await findCy("pipeline-origin-switcher"));
@@ -247,11 +253,16 @@ describe("PipelinePage", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Excluir a origem Eventos?",
     });
+    expect(
+      await within(dialog).findByText(/1 em aberto e 2 encerrados/),
+    ).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Excluir origem" }),
     );
     await waitFor(() =>
-      expect(pipeline.deletePipeline).toHaveBeenCalledWith("p2"),
+      expect(pipeline.deletePipeline).toHaveBeenCalledWith("p2", {
+        revision: "r",
+      }),
     );
   });
 

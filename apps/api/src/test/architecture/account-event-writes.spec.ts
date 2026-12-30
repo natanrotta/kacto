@@ -36,6 +36,9 @@ const WRITES: Record<string, Record<string, number>> = {
       deal_custom_template: 1,
       deal_custom_value: 1,
     },
+  "api/src/modules/pipeline/infrastructure/repository/pipeline-retirement.ts": {
+    deal: 1,
+  },
   // The caller logs in the unit `IDealHistory.atomic`.
   "api/src/modules/pipeline/infrastructure/repository/deal-writes.ts": {
     deal: 7,

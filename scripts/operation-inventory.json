@@ -241,6 +241,7 @@
     "pipeline GET /api/pipeline/groups",
     "pipeline GET /api/pipeline/lost-reasons",
     "pipeline GET /api/pipeline/pipelines/:id",
+    "pipeline GET /api/pipeline/pipelines/:id/retirement",
     "pipeline GET /api/pipeline/pipelines/:id/webhooks",
     "pipeline GET /api/pipeline/webhooks/assignees",
     "pipeline PATCH /api/pipeline/deals/:id",

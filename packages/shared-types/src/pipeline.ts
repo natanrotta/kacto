@@ -122,6 +122,15 @@ export const CARD_FIELDS = [
 ] as const;
 export const MAX_CARD_CUSTOM_FIELDS_PER_KIND = 12;
 
+export interface PipelineRetirementDTO {
+  open: number;
+  closed: number;
+  revision: string;
+}
+export interface RetirePipelineDTO {
+  revision: string;
+  destination?: string;
+}
 export interface PipelineDTO {
   cardFields?: string[];
   id: string;

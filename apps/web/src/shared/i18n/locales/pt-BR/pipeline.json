@@ -75,7 +75,12 @@
   },
   "deleteOrigin": {
     "title": "Excluir a origem {{name}}?",
-    "description": "As etapas e os negócios dela são excluídos para sempre. Os contatos continuam na sua base.",
+    "description": "Negócios nesta origem, {{open}} em aberto e {{closed}} encerrados. Os contatos serão mantidos.",
+    "target": "Destino dos negócios",
+    "trash": "Mover para a lixeira",
+    "move": "Os negócios abertos vão para Base e os encerrados para Concluído na origem escolhida.",
+    "retention": "A origem e os negócios ficarão na lixeira por 30 dias.",
+    "failed": "Não foi possível conferir os negócios. O limite é de 1.000 por operação.",
     "confirm": "Excluir origem",
     "done": "Origem excluída"
   },

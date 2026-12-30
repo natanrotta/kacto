@@ -54,6 +54,41 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     });
   });
 
+  it("rechecks the whole selection and transfers open and closed deals in the retirement transaction", async () => {
+    const next = await pipelines.create(accountId, {
+      groupId: (await groups.ensureDefault(accountId)).id,
+      name: "Next",
+    });
+    const open = await newDeal(base);
+    const before = await pipelines.retirement(accountId, pipelineId);
+    const won = await newDeal(base);
+    await deals.changeStatus(
+      accountId,
+      won.id,
+      { status: "WON", lostReason: null },
+      new Date(),
+    );
+    const move = (revision: string) =>
+      pipelines.delete(accountId, pipelineId, userOrigin("u-1"), {
+        revision,
+        destination: next.pipeline.id,
+      });
+    await expect(move(before.revision)).rejects.toThrow();
+    expect((await deals.findById(accountId, open.id))?.pipelineId).toBe(
+      pipelineId,
+    );
+    const current = await pipelines.retirement(accountId, pipelineId);
+    expect(current).toMatchObject({ open: 1, closed: 1 });
+    expect(await move(current.revision)).toBe(true);
+    expect((await deals.findById(accountId, open.id))?.stageId).toBe(
+      next.stages[0]!.id,
+    );
+    expect((await deals.findById(accountId, won.id))?.stageId).toBe(
+      next.stages.at(-1)!.id,
+    );
+    expect(await pipelines.findById(accountId, pipelineId)).toBeNull();
+  });
+
   it("creates, reorders and renames in one save, Concluído always last", async () => {
     const first = (await stages.save(
       accountId,
@@ -251,7 +286,12 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     ).toBe(false);
     expect(await lines("deal.removed")).toEqual([]);
     expect(
-      await pipelines.delete(accountId, pipelineId, userOrigin("u-1")),
+      await pipelines.delete(
+        accountId,
+        pipelineId,
+        userOrigin("u-1"),
+        await pipelines.retirement(accountId, pipelineId),
+      ),
     ).toBe(true);
     expect(await pipelines.findById(accountId, pipelineId)).toBeNull();
     expect(await stages.listByPipeline(accountId, pipelineId)).toEqual([]);

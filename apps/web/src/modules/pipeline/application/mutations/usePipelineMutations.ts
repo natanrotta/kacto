@@ -159,7 +159,13 @@ export function useDeletePipelineMutation() {
   const invalidateGroups = useInvalidatePipelineGroups();
   const { handleError } = useErrorHandler();
   return useMutation({
-    mutationFn: (id: string) => repositories.pipeline.deletePipeline(id),
+    mutationFn: ({
+      id,
+      approval,
+    }: {
+      id: string;
+      approval: import("@kacto/shared-types").RetirePipelineDTO;
+    }) => repositories.pipeline.deletePipeline(id, approval),
     onSettled: () => invalidateGroups(),
     onError: (error) => handleError(error),
   });
