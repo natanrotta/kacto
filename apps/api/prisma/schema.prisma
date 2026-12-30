@@ -65,6 +65,7 @@ enum message_status {
 }
 
 enum message_direction {
+  INTERNAL
   INBOUND
   OUTBOUND
 }
@@ -72,6 +73,7 @@ enum message_direction {
 /// `system` is a notice of the provider. `unsupported` is something Kacto CRM cannot
 /// represent. `comment`, `mention` and `share` are of Instagram only.
 enum message_content_type {
+  note
   text
   image
   audio
@@ -182,6 +184,7 @@ model account {
   oauth_grants             oauth_grant[]
   oauth_codes              oauth_code[]
   ai_actions               ai_action[]
+  quick_texts              quick_text[]
   scheduled_messages       scheduled_message[]
   official_accounts        whatsapp_official_account[]
   phones                   phone[]
@@ -700,6 +703,7 @@ model chat {
   assignee_user      user?               @relation(fields: [assignee_user_id], references: [id], onDelete: SetNull)
   messages           message[]
   scheduled_messages scheduled_message[]
+  reply_cache        scheduled_reply_cache?
 
   // For the foreign keys that keep a row in the device and the account of its
   // chat.
@@ -872,6 +876,32 @@ model message {
   // `message_raw_created_at_idx` (partial, for the payload cleanup) and
   // `message_template_sends_idx` (partial, the sends of each template).
   @@map("message")
+}
+
+model scheduled_reply_cache {
+  chat_id    String    @id
+  account_id String
+  revision   BigInt    @default(0)
+  empty_until DateTime? @db.Timestamptz(3)
+
+  chat chat @relation(fields: [chat_id], references: [id], onDelete: Cascade)
+}
+
+model quick_text {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  account_id    String
+  title         String
+  shortcut      String
+  shortcut_key  String
+  body          String
+  search_text   String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now()) @updatedAt
+
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
+
+  @@unique([account_id, shortcut_key])
+  @@index([account_id, updated_at, id])
 }
 
 enum scheduled_message_status {
@@ -2026,6 +2056,7 @@ model deal {
   @@index([stage_id, stage_entered_at])
   @@index([pipeline_id, status])
   @@index([contact_id])
+  @@index([contact_id, created_at, id])
   @@index([reopen_stage_id])
   @@index([account_id, assignee_agent_id])
   @@map("deal")

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { Button, chakra, Flex, Icon, Stack } from "@chakra-ui/react";
 
 import {
+  FiChevronRight,
   FiCopy,
   FiFlask,
   FiSmartphone,
@@ -39,7 +40,16 @@ function DetailsAction({
     <Button
       type="button"
       size="sm"
-      variant={isDanger ? ("dangerOutline" as "outline") : "outline"}
+      w="full"
+      h="12"
+      px="4"
+      gap="3"
+      justifyContent="flex-start"
+      variant="ghost"
+      borderRadius="0"
+      fontWeight="medium"
+      color={isDanger ? "status.error.fg" : "text.primary"}
+      _hover={{ bg: isDanger ? "status.error.bg" : "bg.canvas" }}
       onClick={onClick}
       data-cy={dataCy}
     >
@@ -47,6 +57,11 @@ function DetailsAction({
         <Glyph />
       </Icon>
       {label}
+      {!isDanger && (
+        <Icon ms="auto" boxSize="4" color="text.muted" aria-hidden>
+          <FiChevronRight />
+        </Icon>
+      )}
     </Button>
   );
 }
@@ -129,7 +144,16 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
           </Flex>
         ))}
       </chakra.dl>
-      <Flex gap="2" wrap="wrap">
+      <Stack
+        gap="0"
+        borderWidth="1px"
+        borderColor="border.subtle"
+        borderRadius="xl"
+        bg="bg.surface"
+        overflow="hidden"
+        divideY="1px"
+        divideColor="border.subtle"
+      >
         <DetailsAction
           icon={FiSmartphone}
           label={t("details.openDevice")}
@@ -150,7 +174,14 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
             onClick={() => void handleCopy()}
           />
         ) : null}
-        {onDeleteChat ? (
+      </Stack>
+      {onDeleteChat ? (
+        <Flex
+          borderWidth="1px"
+          borderColor="status.error.border"
+          borderRadius="xl"
+          overflow="hidden"
+        >
           <DetailsAction
             icon={FiTrash2}
             label={t("deleteChat.action")}
@@ -158,8 +189,8 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
             isDanger
             onClick={onDeleteChat}
           />
-        ) : null}
-      </Flex>
+        </Flex>
+      ) : null}
     </Stack>
   );
 }

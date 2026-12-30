@@ -277,7 +277,9 @@ describe("ChatConversation", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Ver contato e conversa" }),
     );
-    const details = await screen.findByRole("dialog");
+    const details = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
     expect(within(details).getByText("Vendas")).toBeInTheDocument();
     expect(within(details).getByText("Abrir dispositivo")).toBeInTheDocument();
   });
@@ -312,20 +314,30 @@ describe("ChatConversation", () => {
         {...props}
       />,
     );
+    expect(repositories.contacts.get).not.toHaveBeenCalled();
+    const header = within(screen.getByRole("banner"));
+    expect(
+      header.getByRole("link", { name: "Abrir cadastro do contato" }),
+    ).toHaveAttribute("href", "/contacts?contact=ct1");
+    await userEvent.click(header.getByRole("button", { name: /Vendas/ }));
+    const panel = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
+    expect(await within(panel).findByText("ana@exemplo.com")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "E-mails" })).toBeNull();
     await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Ver contato e conversa",
-      }),
+      await screen.findByRole("button", { name: "Editar contato" }),
     );
     expect(await screen.findByLabelText(/^Nome/)).toHaveValue("Ana Souza");
     expect(repositories.contacts.get).toHaveBeenCalledWith(
       "ct1",
       expect.anything(),
     );
-    const dialog = screen.getByRole("dialog", { name: "Contato do chat" });
-    await waitFor(() =>
-      expect(dialog.contains(document.activeElement)).toBe(true),
-    );
+    const dialog = screen.getByRole("complementary", {
+      name: "Contato do chat",
+    });
+    await userEvent.type(field(), "ainda posso escrever");
+    expect(field()).toHaveValue("ainda posso escrever");
     await userEvent.click(
       within(dialog).getByRole("tab", { name: "Conversa" }),
     );
@@ -460,7 +472,9 @@ describe("ChatConversation", () => {
         await userEvent.click(
           screen.getByRole("button", { name: "Ver contato e conversa" }),
         );
-        const details = await screen.findByRole("dialog");
+        const details = await screen.findByRole("complementary", {
+          name: "Contato do chat",
+        });
         expect(within(details).queryByText("Janela de 24 h")).toBeNull();
       },
     );
@@ -824,12 +838,10 @@ describe("ChatConversation", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "Ver contato e conversa" }),
       );
-      const details = await screen.findByRole("dialog");
-      // It hides the rest of the page a moment after it shows: an ask opened
-      // before that would be hidden with it.
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Voltar" })).toBeNull(),
-      );
+      const details = await screen.findByRole("complementary", {
+        name: "Contato do chat",
+      });
+      expect(screen.getByRole("banner")).toBeVisible();
       await userEvent.click(
         within(details).getByRole("button", { name: "Apagar conversa" }),
       );

@@ -99,7 +99,7 @@ export function TagsModal({
       hideFooter
     >
       <Stack gap="0" data-cy="tags-modal">
-        <Box px="6" pb="3" borderBottomWidth="1px" borderColor="border.subtle">
+        <Box px="6" py="4" borderBottomWidth="1px" borderColor="border.subtle">
           <FilterBar
             size="sm"
             searchValue={search}

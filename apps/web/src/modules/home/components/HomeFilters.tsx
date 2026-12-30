@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Flex, Stack, Text } from "@chakra-ui/react";
+import { Button, Grid, Flex, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   HOME_MAX_DAYS,
@@ -7,7 +7,7 @@ import {
   type HomeFilters,
   type HomeOverviewDTO,
 } from "@kacto/shared-types";
-import { FormField } from "@/design-system/forms/FormField";
+import { DateFieldInput } from "@/design-system/forms/DateFieldInput";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { AppDrawer } from "@/design-system/overlays/AppDrawer";
 import { Tag } from "@/design-system/data/Tag";
@@ -68,25 +68,24 @@ export function HomeFiltersDrawer({
       <Stack gap="6" py="2">
         <Stack gap="2">
           <Text textStyle="sectionTitle">{t("custom")}</Text>
-          <Flex gap="3" wrap="wrap">
-            <FormField
-              type="date"
+          <Grid
+            gap="3"
+            templateColumns="repeat(auto-fit,minmax(min(138px,100%),1fr))"
+          >
+            <DateFieldInput
               label={t("from")}
               max={today}
-              flex="1 1 138px"
               value={from ?? ""}
-              onChange={(value) => setDraft({ ...draft, from: value })}
+              onChange={(value) => setDraft({ ...draft, from: value ?? "" })}
             />
-            <FormField
-              type="date"
+            <DateFieldInput
               label={t("to")}
               min={from}
               max={today}
-              flex="1 1 138px"
               value={to ?? ""}
-              onChange={(value) => setDraft({ ...draft, to: value })}
+              onChange={(value) => setDraft({ ...draft, to: value ?? "" })}
             />
-          </Flex>
+          </Grid>
           <Text
             fontSize="xs"
             color={invalid ? "status.error.fg" : "text.muted"}

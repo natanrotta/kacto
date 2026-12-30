@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { globSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { terminateGroup, watchHealth } from "./processes.mts";
-import { classify, closure, reverseGraph } from "./impact.mjs";
+import { classify, closure, plan, reverseGraph } from "./impact.mjs";
 import { browserSummary, vitestSummary } from "./test-results.mjs";
 import { receipts, reuse, result, TTL, verifyUsed, stable } from "./evidence.mjs";
 import { buildSteps } from "../make-tag-local.mjs";
@@ -133,6 +134,40 @@ test("risk follows sensitivity and consumers including alias reexports", () => {
     ["apps/web/src/t.spec.ts", 'import "@/x"'],
   ]);
   assert.deepEqual(closure(["apps/web/src/a.ts"], reverseGraph(sources)), [...sources.keys()]);
+});
+
+test("a focused screen change keeps its own specs and the dashboard UI contracts", () => {
+  const { specs } = plan({ files: ["apps/web/src/modules/conversations/pages/InboxPage.tsx"] });
+  assert.ok(specs.web.includes("src/modules/conversations/pages/InboxPage.spec.tsx"));
+  for (const name of ["useCatalog", "StyleguidePage", "tokenContract", "module-boundaries"]) {
+    assert.equal(specs.web.filter((path) => path.includes("/" + name + ".spec.")).length, 1);
+  }
+});
+
+test("the web edit hook recognizes lazy routes and the current application folders", (t) => {
+  const root = temp(t);
+  function check(folder, source) {
+    const dir = join(root, "apps/web/src/modules/contacts", folder);
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, "sample.tsx");
+    writeFileSync(file, source);
+    const run = spawnSync("bash", [".claude/hooks/post-edit-frontend.sh"], {
+      input: JSON.stringify({ tool_input: { file_path: file } }),
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 0, run.stderr);
+    return run.stderr;
+  }
+  assert.equal(check("components", 'import { Page } from "@/modules/team/routes"'), "");
+  assert.equal(check("application/queries", "useQuery({})"), "");
+  assert.equal(check("application/mutations", "useMutation({})"), "");
+  assert.match(check("application/queries", "useMutation({})"), /F-H29/);
+  const issues = check("pages", [
+    'import { Teams } from "@/modules/team/infrastructure/http"',
+    'import { repositories } from "@/core/di/repositories"',
+    'useInfiniteQuery({})',
+  ].join("\n"));
+  for (const code of ["F-H25", "F-H26", "F-C1", "F-H29"]) assert.ok(issues.includes(code), code);
 });
 
 test("eligibility precedes installation, preparation cannot publish or skip any regression block", () => {

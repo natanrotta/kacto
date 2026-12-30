@@ -13,7 +13,11 @@
     "reload": "Recargar página",
     "actions": "Acciones",
     "copy": "Copiar",
-    "copyFailed": "No se pudo copiar"
+    "copyFailed": "No se pudo copiar",
+    "create": "Crear",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "forItem": "Acciones de {{name}}"
   },
   "nav": {
     "home": "Inicio",
@@ -245,7 +249,11 @@
   "schedule": {
     "date": "Fecha",
     "time": "Hora",
-    "helper": "Hora de Brasilia. De 5 minutos a 90 días desde ahora."
+    "helper": "Hora de Brasilia. De 5 minutos a 90 días desde ahora.",
+    "navigate": "Navegar",
+    "choose": "Seleccionar",
+    "datePlaceholder": "dd/mm/aaaa",
+    "calendar": "Abrir calendario"
   },
   "timeline": {
     "today": "Hoy",
@@ -259,5 +267,13 @@
     "noResults": "Ningún país encontrado",
     "numberPlaceholder": "Número"
   },
-  "unsavedChanges": "Tienes cambios sin guardar. ¿Quieres salir de todos modos?"
+  "unsavedChanges": "Tienes cambios sin guardar. ¿Quieres salir de todos modos?",
+  "fileSelection": {
+    "drop": "Arrastra el archivo aquí",
+    "selectFile": "selecciona un archivo",
+    "changeFile": "Cambiar archivo",
+    "or": "o",
+    "oneFile": "Selecciona un archivo a la vez.",
+    "formatsTitle": "Formatos admitidos"
+  }
 }

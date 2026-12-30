@@ -50,6 +50,8 @@ export function buildTimeline(
       dayKey(previous.sentAt) !== dayKey(message.sentAt);
     const isFirst =
       startsDay ||
+      previous.type === "note" ||
+      message.type === "note" ||
       previous.fromMe !== message.fromMe ||
       (isGroup && author(previous) !== author(message));
     const quotedId = message.content?.quotedWaMessageId;

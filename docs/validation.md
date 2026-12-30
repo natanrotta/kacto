@@ -23,6 +23,12 @@ O plano parte do ancestral comum com `origin/develop`, incluindo commits, índic
 
 O mapa em [impact.mjs](../scripts/lib/impact.mjs) é conservador e precisa de revisão ao criar módulos ou jornadas. Imports calculados, consumidores externos e efeitos de dados podem escapar à análise estática. Use `--full` diante de dúvidas. Por exemplo, `boardFilters.ts` alcança a página do pipeline. O índice também exporta uma consulta usada em webhooks. Alterar o índice inclui ambos os consumidores. Alterar apenas o filtro conserva a jornada do pipeline.
 
+## Contratos de interface
+
+O Styleguide lê exemplos com `import.meta.glob` e calcula o uso dos componentes em um módulo virtual. O grafo de imports estáticos não vê todas essas relações. Quando a seleção de testes é parcial e há uma alteração de código TSX em `apps/web/src`, o plano acrescenta as suítes do catálogo, da página do guia, dos tokens e das fronteiras entre módulos. Uma seleção vazia continua executando o workspace inteiro.
+
+Siga [o padrão de interface](../AGENTS.md#interface-do-painel) para conferir a tela afetada. A análise de arquitetura detecta diretórios antigos, importações diretas de bibliotecas de ícones nas telas e tipos literais de data e hora em inputs. A escolha da variante e a equivalência entre componentes de nomes diferentes ainda exigem revisão do exemplo e dos consumidores.
+
 ## Regressão antecipada
 
 Com uma conta local confiável e um checkout de `develop` limpo e sincronizado, rode `yarn release:watch` em um terminal dedicado. O processo verifica as referências a cada 20 segundos. Aguarda 60 segundos de estabilidade, executa a preparação uma vez e cancela trabalho obsoleto. Não atualiza seu checkout nem executa uma revisão que só existe no remoto. Sincronize a branch pelo fluxo habitual. Use Ctrl+C para encerrar. Após falha, investigue e execute `yarn release:prepare`. A preparação e a geração usam o lock de release do repositório.

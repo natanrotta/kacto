@@ -16,6 +16,8 @@ import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
   pipeline: {
+    listContactDeals: vi.fn(),
+    getPipeline: vi.fn(),
     bulkDeals: vi.fn(),
     getBoard: vi.fn(),
     listDeals: vi.fn(),
@@ -37,6 +39,7 @@ const repositories = vi.hoisted(() => ({
 }));
 vi.mock("@/core/di/repositories", () => ({ repositories }));
 
+const { ChatDeals } = await import("./ChatDeals");
 const { DealsBoard } = await import("./DealsBoard");
 const { pipeline, tags, contacts, agents, aiActions } = repositories;
 
@@ -1093,3 +1096,45 @@ vi.mock("@/modules/auth", async (original) => ({
     user: { active: { role: "ADMIN", features: ["PIPELINE", "AI_ACTIONS"] } },
   }),
 }));
+
+describe("ChatDeals", () => {
+  it("selects the newest deal and moves only the one chosen next", async () => {
+    const older = { ...ana, id: "older", createdAt: "2021-01-01T12:00:00Z" };
+    pipeline.listContactDeals.mockResolvedValue({
+      deals: [
+        { ...ana, pipelineName: "Recente", stageName: "Base" },
+        { ...older, pipelineName: "Anterior", stageName: "Base" },
+      ],
+      nextCursor: null,
+    });
+    agents.list.mockResolvedValue([]);
+    pipeline.getDeal.mockImplementation(async (id: string) =>
+      id === ana.id ? ana : older,
+    );
+    pipeline.getPipeline.mockResolvedValue(detail);
+    pipeline.moveDeal.mockResolvedValue({ ...older, stageId: "s1" });
+    renderWithProviders(
+      <ChatDeals
+        contact={makeContact({ id: ana.contact.id })}
+        tags={[QUENTE]}
+        areTagsLoaded
+        now={Date.now()}
+      />,
+    );
+    const selector = await screen.findByRole("combobox", { name: "Negócios" });
+    expect(selector).toHaveTextContent("Recente");
+    await screen.findByRole("combobox", { name: "Etapa" });
+    expect(pipeline.getDeal).toHaveBeenCalledWith(ana.id, expect.anything());
+    await chooseOption(selector, /Anterior/);
+    await chooseOption(
+      await screen.findByRole("combobox", { name: "Etapa" }),
+      "Proposta",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() =>
+      expect(pipeline.moveDeal).toHaveBeenCalledWith("older", {
+        stageId: "s1",
+      }),
+    );
+  });
+});

@@ -11,16 +11,16 @@ Every frontend skill (`/frontend`, `/fullstack`, `/ui-design`, `/code-review`, `
 - **Bundler:** Vite 5
 - **Framework:** React 19 (functional + hooks, no class components; the two error boundaries are the exception)
 - **Router:** React Router v6 (`<Routes>` tree, pages via `lazyWithRetry` + Suspense)
-- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@kacto/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, kactoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/components/ui/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NativeSelect, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
-- **Color mode:** `next-themes` (class strategy) behind `components/ui/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `kacto-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
+- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@kacto/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, kactoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/design-system/primitives/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
+- **Color mode:** `next-themes` (class strategy) behind `design-system/primitives/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `kacto-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
 - **Text size:** a browser preference (`sm` 90%, `md`, `lg` 110% of the root font size), kept under `STORAGE_KEYS.textSize` and applied by `shared/utils/textSize.ts`, in `main.tsx` before the first paint and when the user changes it. Every rem of the theme follows it; the shell is sized by the viewport, so the page still never scrolls.
 - **State (server):** TanStack Query v5
-- **State (global UI):** React Context only — the session in `modules/auth/presentation/context` — **no Redux, no Zustand**. If a feature needs its own navigation/UI state (never server data — that lives in TanStack Query), use a small feature-scoped Context under `presentation/context/` and document why.
+- **State (global UI):** React Context only — the session in `modules/auth/context` — **no Redux, no Zustand**. If a feature needs its own navigation/UI state (never server data — that lives in TanStack Query), use a small feature-scoped Context under `context/` and document why.
 - **Forms (validated):** react-hook-form + Zod (lazy schema builders for i18n)
 - **Forms (simple modals):** `useFormState` hook
 - **HTTP:** Axios with interceptors (session cookie ride-along, refresh, CSRF, language, envelope unwrap). The live stream (`GET /api/events/live`, Server-Sent Events) is the one other transport: `core/http/eventStream.ts` opens a native `EventSource` with the session cookie (`withCredentials`; a GET needs no CSRF header) and owns every retry, with backoff and jitter, because the browser does not retry after an HTTP error. A 401 is not refreshed there: a drop asks for the inbox summary through Axios, whose interceptor renews the session, and the next try gets in. `shared/contexts/LiveEventsProvider` keeps ONE stream per session (mounted in the protected layout, so signing out closes it) and hands its events to `useLiveEvents(listener)`. An event carries ids only; a `ready` after a drop (the first one included, when the first try failed), and `resync`, mean events may have been missed (`onResync`). A stream can die and still look open (a proxy, a sleeping laptop): the server sends a named `event: ping` every `LIVE_HEARTBEAT_MS` (25 s, `@kacto/shared-types`), and `eventStream` takes 2× that of silence (`staleAfterMs`) for a drop and opens another. `onDown` is heard once per outage, however many tries fail. While the stream stays down, the provider runs the one explicit poll of the dashboard: every `LIVE_FALLBACK_MS` (30 s) it calls `onResync`, so the summary and the first page of every list on screen are read again, and it stops at the first sign of life (any event, `ready` or `ping`). Separately, `usePageReturn` (`shared/hooks`) calls back when the window gets the focus or the tab becomes visible (coalesced to one call), for screens that must catch up on return.
-- **Animations:** the motion layer `shared/lib/motion` (WAAPI for entrances and sliding indicators, GSAP only through it) and theme keyframes and transitions for the rest. See "Animations" below.
-- **Icons:** lucide, only through the hand-maintained barrel `@/shared/components/icons`, which gives every icon a `1em` box so it scales with its text. Pass the glyph as a child: `<Icon><FiPlus /></Icon>`. An icon received as a lowercase prop is bound to a capitalized local first (`const ActionIcon = action.icon`): JSX reads `<icon />` as an HTML tag.
+- **Animations:** the motion layer `design-system/motion` (WAAPI for entrances and sliding indicators, GSAP only through it) and theme keyframes and transitions for the rest. See "Animations" below.
+- **Icons:** lucide, only through the hand-maintained barrel `@/design-system/foundations/icons`, which gives every icon a `1em` box so it scales with its text. Pass the glyph as a child: `<Icon><FiPlus /></Icon>`. An icon received as a lowercase prop is bound to a capitalized local first (`const ActionIcon = action.icon`): JSX reads `<icon />` as an HTML tag.
 - **Error reporting:** Bugsnag behind the vendor-neutral `shared/lib/error-reporter.ts` — see `patterns/bugsnag.md`
 - **i18n:** react-i18next (3 locales: pt-BR default, en, es). Only **pt-BR** (the fallback) is bundled in the entry chunk; en/es load on demand as one lazy chunk each (see `shared/i18n/index.ts` + `locales/{en,es}/index.ts`).
 - **Tests:** Vitest (co-located `*.spec.ts(x)` unit/component tests, `jsdom`; helpers in `src/test/`) + Playwright (e2e in `apps/web/e2e/`, see `e2e.md`)
@@ -30,24 +30,7 @@ Every frontend skill (`/frontend`, `/fullstack`, `/ui-design`, `/code-review`, `
 
 ## Layer Structure (`apps/web/src/`)
 
-The authority is `frontend-modules.md`. In one screen:
-
-```
-app/            App, providers/ (AppProviders), router/ (AppRouter, RoutePaths, lazyWithRetry, guards/),
-                theme/ (the Chakra system + tokenContract.spec.ts)
-components/ui/  Chakra v3 snippets: provider, color-mode, toaster, dialog, drawer, menu, popover, field,
-                native-select, number-input, pin-input, checkbox, tooltip, avatar, close-button
-core/           di/ (repository registry — the composition root), errors/ (AppError),
-                http/ (httpClient, apiUrl, eventStream), query/ (client, queryKeys, staleTimes, useErrorHandler)
-modules/<module>/
-                index.ts, domain/{entities,repositories}, infrastructure/repositories,
-                presentation/{pages,components,hooks,context,utils}
-shared/         components/{ui,forms,layout,skeletons,animations,icons}, contexts/ (LiveEvents), hooks/,
-                i18n/, lib/, utils/, constants/, types/
-test/           render helper and Vitest setup
-```
-
-**Dependency rule:** `presentation → core/di → infrastructure → domain`, and `domain` is seen by all. A component never imports `infrastructure`, `httpClient` or the registry: it goes through a hook in `presentation/hooks`. Another module is reached only through its `index.ts`. The exact rules and the named exceptions are in `frontend-modules.md` § 2–3.
+Use `frontend-modules.md` §§1–3 and `apps/web/src/modules/README.md` for the current tree. Views consume controllers, application hooks own queries and mutations, and adapters implement domain interfaces. Use the design system for generic controls and entities for reusable product views.
 
 ---
 
@@ -57,7 +40,7 @@ For "user opens device detail" (illustrative — mirrors `modules/devices`):
 
 1. `<Route path="/devices/:id" element={<DeviceDetailPage />} />` matches
 2. `<DeviceDetailPage />` mounts; `useParams()` reads `id`
-3. `useDeviceDetail(id)` is called — the module's canonical detail hook (`modules/devices/presentation/hooks/useDevices.ts`); it owns the `useQuery` for `queryKeys.devices.detail(id)` and the mutations that write it
+3. `useDeviceDetail(id)` is called — the module's canonical detail hook (`modules/devices/application/queries/useDevices.ts`); it owns the `useQuery` for `queryKeys.devices.detail(id)` and the mutations that write it
 4. TanStack Query checks cache for `queryKeys.devices.detail(id)`; if stale or missing → `queryFn` runs
 5. `queryFn` → `repositories.devices.getById(id, signal)` → `HttpDeviceRepository.getById` → `` httpClient.get(`/devices/${id}`, { signal }) ``
 6. Axios request interceptor: the session rides the httpOnly `kacto_at` cookie automatically (`withCredentials: true`) — JS never holds the JWT; the interceptor attaches `X-CSRF-Token` (from the `kacto_csrf` cookie) and `Accept-Language` (from localStorage). The only Bearer header still built by hand is the short-lived scoped `email:verify` token on `/auth/email-verification/*` routes.
@@ -172,7 +155,7 @@ devices: {
 
 | Need | Hook | Source |
 |------|------|--------|
-| List / detail / mutations for a domain | the module's own hook (`modules/<m>/presentation/hooks/use<X>.ts`) | e.g. `useDevicesList`, `useDeviceDetail` |
+| List / detail / mutations for a domain | the module's own hook (`modules/<m>/application/{queries,mutations}`) | e.g. `useDevicesList`, `useDeviceDetail` |
 | An editable panel or a modal form: values, dirty, validation, an explicit `SaveButton` | `useFormState` (+ `useUnsavedChangesGuard(isDirty)`) | `shared/hooks/useFormState.ts` (e.g. `WaitingChatsPanel`) |
 | Validated form (login, register, complex) | `useForm` (RHF) + `zodResolver(buildXSchema())` | direct |
 | Toast | `useNotify` (`showSuccess`, `showError`, `showInfo`, `showWarning`) | `shared/hooks/useNotify.ts` |
@@ -185,9 +168,8 @@ devices: {
 There is deliberately **no** generic `useEntityList` / `useEntityDetail` / `useListPageController` layer (nor a `CrudRepository` or a `ListPageLayout`): one shipped with the template, no screen ever used it, and it was deleted. A shared CRUD controller only pays for itself once several modules genuinely share the same shape. Build the module hook directly on TanStack Query (see `useDevices.ts`); extract a shared hook the day a second module needs the same one.
 
 ```typescript
-// modules/devices/presentation/hooks/useDevices.ts (canonical): useDevicesList, useDeviceDetail, useCreateDevice,
-// usePrefetchDevice, useRefreshDevice, useDeleteDevice, useConnectDevice, useDisconnectDevice, useDeviceQr,
-// useDeviceGroups, useUpdateDeviceWebhooks
+// modules/devices/application/queries/useDevices.ts
+// Writes belong in application/mutations/useDevicesMutations.ts.
 export function useDeviceDetail(id: string) {
   return useQuery({
     queryKey: queryKeys.devices.detail(id),
@@ -311,12 +293,12 @@ const form = useFormState<{ name: string }>(
 // form.formData · form.setField("name", value) · form.errors.name · form.validate() · form.reset()
 ```
 
-**Form primitives (`shared/components/forms/`):** Always reuse `FormField` (`required` for the red asterisk, `startElement` / `endElement` for a muted glyph or counter inside it), `SelectField`, `TextAreaField`, `NumberField`, `CheckboxField`, `PasswordField` (with `PasswordStrengthIndicator`) — **do not** wrap raw Chakra `<Input>` in feature code. Each one composes the `Field` snippet (`components/ui/field`), so label/error/invalid wiring is identical everywhere. The sanctioned exception is an input the controlled fields cannot host, which composes `<Field>` + `<Input>` directly with an `F-H6 exception` comment: an RHF `register()` input (it needs the ref-spread: `SignInPage`, `RegisterPage`) and an input that anchors a popover (`RecipientNumberField`). A password inside RHF uses `Controller` + `PasswordField`.
+**Form primitives (`design-system/forms/`)** — use `FormField`, `SelectField`, `SearchSelect`, `TextAreaField`, `NumberField`, `CheckboxField`, `PasswordField`, `DateFieldInput`, `HourFieldInput` or `ScheduleFields`. Use the shared field primitives for accessible labels, invalid state and errors. For a specialized input, explain the behavior the shared control cannot provide (F-H6) and cover it with tests, e.g. `RecipientNumberField` anchors a popover.
 
 ### Modals
 
 - Controlled by parent state via `useDisclosure()` from Chakra — **v3 returns `open`**: pass `isOpen={modal.open}`, or destructure `{ open: isOpen, onOpen, onClose }`
-- Wrap in `<AppModal isOpen onClose title primaryActionLabel onPrimaryAction isPrimaryLoading>` — gives the standard footer (cancel + primary); built on the `components/ui/dialog` snippet
+- Wrap in `<AppModal isOpen onClose title primaryActionLabel onPrimaryAction isPrimaryLoading>` — gives the standard footer (cancel + primary); built on the `design-system/primitives/dialog` snippet
 - `onCancelAction` + `cancelActionLabel` when cancelling means more than closing; `footerLeft` for a secondary action
 - **No** global modal store; **no** URL sync for modals (modals are ephemeral, not bookmarkable)
 - `isLocked` while a request whose answer cannot be had again runs (a device's one-time secret): nothing closes the modal
@@ -328,7 +310,7 @@ const form = useFormState<{ name: string }>(
 | Surface | Use |
 |---------|-----|
 | Detail page | `<DetailPageGuard isLoading error entity skeletonVariant="profile" notFoundMessage>{children}</DetailPageGuard>` |
-| List page | `<TableSkeleton />` (or the page's own skeleton) while loading, then the rows; `<EmptyState>` with its CTA when the list is empty, and a smaller one (`size="sm"`) when the filter matches nothing |
+| List page | Use a content-shaped skeleton, then rows. Show `EmptyState` for first use or `SearchEmptyState` for a filter without matches. Keep one relevant CTA. |
 | Section / card | `<SectionCardSkeleton />`, `<EntityCardSkeleton />` |
 | Session check / route chunk | handled by the shell: `ProtectedRoute` renders `<AppShellSkeleton />`, the route `Suspense` renders `<RouteContentSkeleton />` — pages never add their own |
 | Manual empty | `<EmptyState icon title description actionLabel onAction />` |
@@ -383,13 +365,13 @@ onError: (_err, deletedId, ctx) => {
 onSettled: () => queryClient.invalidateQueries({ queryKey: keys.list() }),
 ```
 
-`restoreItem` re-inserts the item at its old position relative to the items still listed (see `restoreDevice` in `modules/devices/presentation/hooks/useDevices.ts`). A `useConfirm` dialog closes before its mutation resolves, so two deletes can overlap.
+`restoreItem` re-inserts the item at its old position relative to the items still listed (see `restoreDevice` in `modules/devices/application/mutations/useDevicesMutations.ts`). A `useConfirm` dialog closes before its mutation resolves, so two deletes can overlap.
 
 Use this pattern only when the operation is fast and rollback is cheap; otherwise prefer `invalidate-then-refetch` for correctness.
 
-**An optimistic item whose id only comes with the answer** (`useChatSends` over `ChatSendsProvider`): a message written in the conversation shows at once, keyed by its idempotency key. The rows live in a context above the open conversation (`conversations/presentation/context`, mounted by `InboxPage`), so a send on its way or one that failed is still there, with its retry, when the user comes back to its chat; the row is the only place that says why it failed (no toast). Each chat sends one at a time. The API may store a message before it answers the send, so the chat's newest page is held while a request runs (`holdChatHead` / `releaseChatHead` in `chatHeadReads.ts`, plain functions of the query client, so a hold outlives the screen: a read that started before the hold is not written, and the release reads the newest page). A hold lasts 4 s at most, the next send waits for the release's read, and a request with no answer in 15 s is `unknown` and the queue goes on (a late answer still settles it). After the answer, the pending row becomes the stored message in the same render in which the chat has its id, and keeps its key (`keyOf`), so it is never missing, never twice, and never mounts again. Matching by text would break with two equal messages. A try with no answer (`hadNoAnswer`) is repeated with the same key; a refused one is offered again with the same key, never as "not sent" unless the answer proves it (`provesNotSent`); one refused because the 24 h window closed (`WINDOW_CLOSED`) offers no retry, only the hint of a model. A QR code send the API took and WhatsApp did not deliver is followed (`useSentMessages`) until it fails, and its retry is a new message with a new key. A send that Meta refused, or did not answer, was answered by the API: `422 META_REQUEST_FAILED` / `503 META_UNAVAILABLE` whose `details` name the message it stored as FAILED (`failedSendOf` in `official/presentation/utils/sendOutcome.ts`; never `hadNoAnswer`, never repeated with the same key). The pending row then becomes that stored message, which says why it failed. A stored FAILED message of ours offers "send again" (`useMessageResend`, `MessageRow` `onResend`): `POST …/messages/:messageId/resend` makes a **new** message under a new key and leaves the failed one as it is, so nothing is drawn optimistically; the chat's newest page is held while it is asked and read once it is answered.
+**An optimistic item whose id only comes with the answer** (`useChatSends` over `ChatSendsProvider`): a message written in the conversation shows at once, keyed by its idempotency key. The rows live in a context above the open conversation (`conversations/context`, mounted by `InboxPage`), so a send on its way or one that failed is still there, with its retry, when the user comes back to its chat; the row is the only place that says why it failed (no toast). Each chat sends one at a time. The API may store a message before it answers the send, so the chat's newest page is held while a request runs (`holdChatHead` / `releaseChatHead` in `chatHeadReads.ts`, plain functions of the query client, so a hold outlives the screen: a read that started before the hold is not written, and the release reads the newest page). A hold lasts 4 s at most, the next send waits for the release's read, and a request with no answer in 15 s is `unknown` and the queue goes on (a late answer still settles it). After the answer, the pending row becomes the stored message in the same render in which the chat has its id, and keeps its key (`keyOf`), so it is never missing, never twice, and never mounts again. Matching by text would break with two equal messages. A try with no answer (`hadNoAnswer`) is repeated with the same key; a refused one is offered again with the same key, never as "not sent" unless the answer proves it (`provesNotSent`); one refused because the 24 h window closed (`WINDOW_CLOSED`) offers no retry, only the hint of a model. A QR code send the API took and WhatsApp did not deliver is followed (`useSentMessages`) until it fails, and its retry is a new message with a new key. A send that Meta refused, or did not answer, was answered by the API: `422 META_REQUEST_FAILED` / `503 META_UNAVAILABLE` whose `details` name the message it stored as FAILED (`failedSendOf` in `official/utils/sendOutcome.ts`; never `hadNoAnswer`, never repeated with the same key). The pending row then becomes that stored message, which says why it failed. A stored FAILED message of ours offers "send again" (`useMessageResend`, `MessageRow` `onResend`): `POST …/messages/:messageId/resend` makes a **new** message under a new key and leaves the failed one as it is, so nothing is drawn optimistically; the chat's newest page is held while it is asked and read once it is answered.
 
-**Acting on a stored message** (`messageActionsOf`, `useMessageReactions`, `useMessageDelete` over `useQueuedOverlays`): only what the API takes for the message is offered (reactions, quote, copy, delete for me on any message (D9) and for everyone on ours by QR code within 60 h (D4), by channel: `messageActionsOf` in `conversations/presentation/utils/messageActions.ts`), so nothing offered is refused; a refusal still comes as a toast worded by its code (`actionErrorKey`). A reaction is an overlay above the conversation, never a patch of its cache: what was chosen takes the place of ours in the bubble (`withOurReaction`), so it is counted once whatever is read meanwhile, until the conversation (re-read on the live `message.reaction`) says the same, the API refuses it, the channel does not deliver it (`useSentMessages`), or two minutes pass. While an earlier choice for the same message is still unanswered or queued, the conversation is not taken as the truth, nor is the read that was there then: it would show that earlier one next (a reaction taken back before it went out would flash back); a read after it settles it. Each overlay carries the key of its intent, and only that intent settles it, so a refusal or a failure of an earlier intent never undoes a newer one (`useQueuedOverlays`). The overlay is drawn for `SETTLE_MS` (two minutes) at most, but what was queued is followed until it leaves the queue, for `FOLLOW_MS` (six hours; the queue's `OUTBOX_TTL_HOURS` is not told to the web) while the conversation is open: a failure that comes late is still said in a toast. A delete for me (`204`) holds the chat's newest page while it is asked (`holdChatHead`, as a send does), so a read of it already on its way never brings back what the message said; then it patches the cache with the deleted message, and the release reads the newest page again. Its live `message.updated` (the `message` trigger, on `deleted_at`) tells the other tabs. A delete for everyone (`202`, queued) marks the bubble as being deleted until the live `message.updated` shows it deleted, or the channel says it failed. Once the question is answered the focus goes back to the "Mais ações" button, else to the message's line (its bar is gone while it is deleted), else to the composer, never to the page. One idempotency key per intent: a try with no answer is repeated with it (`withOneRetry`), and so is the next ask for the same message; a refusal or an answer frees it.
+**Acting on a stored message** (`messageActionsOf`, `useMessageReactions`, `useMessageDelete` over `useQueuedOverlays`): only what the API takes for the message is offered (reactions, quote, copy, delete for me on any message (D9) and for everyone on ours by QR code within 60 h (D4), by channel: `messageActionsOf` in `conversations/utils/messageActions.ts`), so nothing offered is refused; a refusal still comes as a toast worded by its code (`actionErrorKey`). A reaction is an overlay above the conversation, never a patch of its cache: what was chosen takes the place of ours in the bubble (`withOurReaction`), so it is counted once whatever is read meanwhile, until the conversation (re-read on the live `message.reaction`) says the same, the API refuses it, the channel does not deliver it (`useSentMessages`), or two minutes pass. While an earlier choice for the same message is still unanswered or queued, the conversation is not taken as the truth, nor is the read that was there then: it would show that earlier one next (a reaction taken back before it went out would flash back); a read after it settles it. Each overlay carries the key of its intent, and only that intent settles it, so a refusal or a failure of an earlier intent never undoes a newer one (`useQueuedOverlays`). The overlay is drawn for `SETTLE_MS` (two minutes) at most, but what was queued is followed until it leaves the queue, for `FOLLOW_MS` (six hours; the queue's `OUTBOX_TTL_HOURS` is not told to the web) while the conversation is open: a failure that comes late is still said in a toast. A delete for me (`204`) holds the chat's newest page while it is asked (`holdChatHead`, as a send does), so a read of it already on its way never brings back what the message said; then it patches the cache with the deleted message, and the release reads the newest page again. Its live `message.updated` (the `message` trigger, on `deleted_at`) tells the other tabs. A delete for everyone (`202`, queued) marks the bubble as being deleted until the live `message.updated` shows it deleted, or the channel says it failed. Once the question is answered the focus goes back to the "Mais ações" button, else to the message's line (its bar is gone while it is deleted), else to the composer, never to the page. One idempotency key per intent: a try with no answer is repeated with it (`withOneRetry`), and so is the next ask for the same message; a refusal or an answer frees it.
 
 **A quote rides on the first send** (`ConversationComposer` `quote`): "Responder" puts a `ReplyChip` above the field and focuses it; Esc in the field or the chip's button drops it, and it belongs to the open chat (the conversation is mounted per chat, like the draft) until it is sent, dropped, or the message can no longer be quoted. The first message of the send carries `replyToMessageId`, and its pending row carries `quotedWaMessageId`, so it shows the quote before the API answers. On Instagram an answer to a comment quotes nothing.
 
@@ -432,7 +414,7 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 9. **`queryKey` factory com params na assinatura.** Quando uma query depende de filtros/paginação, os params DEVEM fazer parte da assinatura do factory em `queryKeys.ts` (ver `messaging.sentMessage(deviceId, messageId)`, `devices.qr(id)`). NUNCA estender o key inline via spread `[...queryKeys.X.Y(), params]` — quebra contrato. Anti-pattern `F-H21`.
 
-10. **Query/mutation definida SEMPRE em hook — nunca inline no componente.** Todo `useQuery`/`useInfiniteQuery`/`useMutation` vive em `modules/<m>/presentation/hooks/` (ou `shared/hooks/` quando genuinamente cross-módulo) — componentes, páginas e contexts CONSOMEM hooks. Coreografia de UI acoplada ao ciclo da mutation (overlay de processamento, redirect, parar um poll) entra por callbacks/opções do hook (`useMessageStatus` em `messaging/presentation/hooks/` é o precedente: o `refetchInterval` para em erro terminal dentro do hook, não na página). Por quê: definição inline esconde a superfície de server-state do módulo, deixa opções (staleTime/enabled/invalidations) divergirem por call site e não é testável isoladamente. Anti-pattern `F-H29`.
+10. **Query/mutation definida SEMPRE em hook — nunca inline no componente.** Todo `useQuery`/`useInfiniteQuery`/`useMutation` vive em `modules/<m>/application/{queries,mutations}/` — componentes, páginas e contexts CONSOMEM hooks. Coreografia de UI acoplada ao ciclo da mutation (overlay de processamento, redirect, parar um poll) entra por callbacks/opções do hook (`useMessageStatus` em `messaging/hooks/` é o precedente: o `refetchInterval` para em erro terminal dentro do hook, não na página). Por quê: definição inline esconde a superfície de server-state do módulo, deixa opções (staleTime/enabled/invalidations) divergirem por call site e não é testável isoladamente. Anti-pattern `F-H29`.
 
 11. **Um hook canônico por resource key.** Cada query key tem UM dono — o hook que define `queryFn`/`enabled`/`staleTime` (ex.: `useDevicesList` para `devices.list`, `useDeviceDetail(id)` para `devices.detail`, `useMessageStatus(id)` para `messaging.messageStatus`). Consumidores com necessidades diferentes derivam do dono (via `useMemo`/`select`) ou passam opções sancionadas (`{ enabled }`, tier override). Segunda definição do mesmo key com opções divergentes = drift silencioso de cache (o TanStack deduplica a request, mas cada observer aplica o próprio staleTime/refetch). Exceção documentada: um segundo observer com `refetchInterval` próprio sobre um key de polling compartilhado — comentar o porquê no hook. Anti-pattern `F-H30`.
 
@@ -448,7 +430,7 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 ### Auth
 
-- `AuthContext` (`modules/auth/presentation/context/`) provides `{ user, isAuthenticated, isLoading, isSubmitting, signIn, signUp, verifyEmailPin, signInWithGoogle, signOut, refreshUser, updateProfile, ... }` — the full contract is `authContextValue.ts`
+- `AuthContext` (`modules/auth/context/`) provides `{ user, isAuthenticated, isLoading, isSubmitting, signIn, signUp, verifyEmailPin, signInWithGoogle, signOut, refreshUser, updateProfile, ... }` — the full contract is `authContextValue.ts`
 - `useAuth()` to read (from `@/modules/auth`). Sign-up creates **no** session: the user confirms the e-mail PIN at `/verify-email` with a scoped token kept in `sessionStorage`, and `verifyEmailPin` opens the session. The session JWT lives in the httpOnly `kacto_at` cookie — JS never sees or stores it (closes XSS→session theft). `AuthSession` carries only `{ user }`.
 - After login, `i18n.changeLanguage(user.language)` is called automatically
 - Token refresh handled transparently by `httpClient` interceptor (cookie-only)
@@ -485,8 +467,8 @@ The values live in `packages/theme/src/foundations/semantic-tokens.ts` — read 
 | Text | `text.primary` · `text.secondary` · `text.muted` · `text.placeholder` · `text.disabled` · `text.inverse` · `text.link` · `text.brand` · `text.onBrand` · `text.onInk` | `text.onBrand` flips with `bg.brand.solid`, so on a red fill use `white` |
 | Border | `border.subtle` · `border.default` · `border.strong` · `border.brand` · `border.focus` | `border.brand` (ink) marks what is selected; a live device uses `status.success.border` |
 | Status | `status.{success,warning,error,info,neutral}.{fg,bg,border}` · `status.{success,warning,error,info}.{solid,onInk}` · `status.error.solid-hover` | pills, notices; `solid` is a filled mark (and the danger button's fill, which keeps white text at AA); `onInk` is the tone on the ink chip, the same in both modes (the toast's icon) |
-| Conversation | `chat.{bg,in,in-border,out,out-border,text,meta,tick,wash,media,quote-me,quote-them,story-from,story-to,heart,overlay,on-overlay,on-tick}` · `chat.author.{1..4}` | only the message bubbles (`shared/components/chat`): the wall, the two bubbles, time and ticks, the read-tick blue, a tint over a bubble, the quote bars, the story ring, the heart, the veil over a picture, an author's name in a group |
-| Tag | `tag.{blue,sky,teal,green,purple,pink,red,gray}` | only a contact tag (the keys of `TAG_COLORS`): its dot, and the faint wash of `TagChip` where a tag is picked (`color-mix` over the token, `TAG_TINTS` in `contacts/presentation/utils/tagColors.ts`); the gray `Tag` chip of a list row stays gray |
+| Conversation | `chat.{bg,in,in-border,out,out-border,text,meta,tick,wash,media,quote-me,quote-them,story-from,story-to,heart,overlay,on-overlay,on-tick}` · `chat.author.{1..4}` | only the message bubbles (`entities/chat`): the wall, the two bubbles, time and ticks, the read-tick blue, a tint over a bubble, the quote bars, the story ring, the heart, the veil over a picture, an author's name in a group |
+| Tag | `tag.{blue,sky,teal,green,purple,pink,red,gray}` | only a contact tag (the keys of `TAG_COLORS`): its dot, and the faint wash of `TagChip` where a tag is picked (`color-mix` over the token, `TAG_TINTS` in `contacts/utils/tagColors.ts`); the gray `Tag` chip of a list row stays gray |
 
 Dark mode is automatic via the `_dark` half of each token's value — **never** write color-mode conditionals (`useColorMode().colorMode === "dark" ? ... : ...`) in components. Only the mode switchers (`ColorModeToggle`, the user menu, the theme cards of Configurações) read the mode, plus `GoogleSignInButton`, because Google's widget takes its theme as a string prop.
 
@@ -574,15 +556,15 @@ A form label takes its style from the app theme's `field` recipe, through the `F
 
 Field text is `16px` on phones (`fieldBase`): below that, iOS Safari zooms the page when a field gets focus. Do not shrink it.
 
-### Animations (`shared/lib/motion`)
+### Animations (`design-system/motion`)
 
 On hover a card raises its elevation (`shadow.card` → `shadow.cardHover`) and stays where it is. (`SectionCard` still has an `isInteractive` lift; no screen uses it, so do not start.)
 
 Three tools, each for its own job, all off under `prefers-reduced-motion` and under tests (`motionRuntime.enabled`):
 
 - **CSS** (theme recipes, `packages/theme/src/foundations/animations.ts`) for hover, press, focus and state changes, and for the few loops. Transitions name their properties (`transition="border-color 150ms ease"`), never `all`. Easings are tokens: `standard`, `exit`, `spring`, `glide`, `out`, `bounce`, `slide`.
-- **WAAPI** (`shared/lib/motion`: `playEnter`, `playCascade`, `playComposite`, `useEnterOnMount`, `useEnterOnChange`, `useCascade`, `usePopIn`, `useSlidingIndicator`) for entrances, cascades and indicators that slide. Only `transform` and `opacity`, composited (`composite: "add"`), and never hides content before animating it: with motion off it simply stays where it is. Durations come from `MOTION` (≤ 350ms for anything a person waits on), curves from `EASE`.
-- **GSAP**, only through `@/shared/lib/motion/gsapRuntime` (`gsap`, `useGsapScope`, which reverts every tween on unmount; ESLint refuses `gsap` anywhere else), for timelines, pointer-driven values and SVG (the pipeline board). Never an endless GSAP tween.
+- **WAAPI** (`design-system/motion`: `playEnter`, `playCascade`, `playComposite`, `useEnterOnMount`, `useEnterOnChange`, `useCascade`, `usePopIn`, `useSlidingIndicator`) for entrances, cascades and indicators that slide. Only `transform` and `opacity`, composited (`composite: "add"`), and never hides content before animating it: with motion off it simply stays where it is. Durations come from `MOTION` (≤ 350ms for anything a person waits on), curves from `EASE`.
+- **GSAP**, only through `@/design-system/motion/runtime/gsapRuntime` (`gsap`, `useGsapScope`, which reverts every tween on unmount; ESLint refuses `gsap` anywhere else), for timelines, pointer-driven values and SVG (the pipeline board). Never an endless GSAP tween.
 
 What already moves, so a screen rarely needs its own:
 
@@ -601,7 +583,9 @@ What already moves, so a screen rarely needs its own:
 
 ## Reuse-First Catalog
 
-### Layout & Page-Level UI (`shared/components/ui/`)
+Use `AGENTS.md` § Interface do painel as the review checklist. The live examples, usage, props and states are under `/dev/styleguide`. Search by purpose before copying an existing screen. For a list, compose `Panel`, `PanelToolbar`, `DataTable` and `ActionMenu`. Keep destructive items separate. Use the existing header CTA, `EmptyState` on first use, `SearchEmptyState` for no matches and a retry for errors. Use `FilterBar` for search, `SearchSelect` for a searchable choice and the shared picker controls for dates, hours and file selection.
+
+### Layout & Page-Level UI (`design-system/`)
 
 | Component | Purpose |
 |-----------|---------|
@@ -628,7 +612,7 @@ What already moves, so a screen rarely needs its own:
 | `CopyField` | A read-only value with a copy button (`.cf`, `md`; `.tcopy`, `sm`): the button turns into a check and a live region says it was copied; a refused clipboard is said in a short line under it |
 | `InfoRow` | Label/value row inside a section |
 | `Notice` | Tinted box for something the user must know where they are (`warning` / `error` / `info`, optional title) |
-| `EmptyState` | Plain empty state: icon, title, description, CTA |
+| `EmptyState` | First use with icon, title, description and optional action |
 | `Timeline` | Events down a line, grouped under a day label (Hoje / Ontem / the date): a marker per item (a dot by default), its content, "meta · time" and an optional `aside` action |
 | `LanguageFlag` | The small inline-SVG flag of a locale (pt-BR, en, es), beside a language choice |
 | `segmented.ts` | `segmentedTrack` and `segmentedItem(isActive)`: the look of every segmented control (`SegmentedControl`, `ColorModeToggle`, `LanguageSelector`) |
@@ -642,13 +626,13 @@ What already moves, so a screen rarely needs its own:
 | `DayRangeCalendar` | A range of days on a month (Chakra `DatePicker`, inline) to sit inside a filter menu: first click starts, second closes, nothing after today. Days are `YYYY-MM-DD`; `shared/utils/dayRange.ts` turns them into the instants an API filters by (the browser's own midnights) |
 | `DetailPageGuard` | Loading/error/not-found wrapper for detail pages |
 | `ColorModeToggle` | Dark/light segmented control (`shape="pill"` on the auth screens) |
-| `toaster` (`components/ui/toaster.tsx`) | The bottom notice: an ink chip whose tone is only its icon color (`status.*.onInk`); reached through `useNotify` |
+| `toaster` (`design-system/primitives/toaster.tsx`) | The bottom notice: an ink chip whose tone is only its icon color (`status.*.onInk`); reached through `useNotify` |
 | `LanguageSelector` | Locale switch (pt-BR / en / es) |
 | `GlobalErrorBoundary` / `RouteErrorBoundary` | Root and per-route render-error boundaries |
 
-Fields (`shared/components/forms/`) add `SecretField` (a token or a webhook secret behind dots in mono, with an eye; never autofilled) and `NumberField` (the numeric stepper, two stacked arrows) and `ScheduleFields` (a date and a time in São Paulo's time, with the helper or the error under them; `shared/utils/scheduleInput.ts` reads them, says what is wrong (`scheduleProblem`: 5 minutes to 90 days ahead) and formats an instant back; a campaign and a chat's scheduled message share both; `dataCy` prefixes the two fields); skeletons add `TableSkeleton` (the `DataTable` rhythm) and `ChatListSkeleton` (the inbox lines). The `menu` snippet has `MenuCheckboxItem` for a multiple choice inside a menu (the inbox's devices).
+Fields (`design-system/forms/`) add `SecretField` (a token or a webhook secret behind dots in mono, with an eye; never autofilled) and `NumberField` (the numeric stepper, two stacked arrows) and `ScheduleFields` (a date and a time in São Paulo's time, with the helper or the error under them; `shared/utils/date/scheduleInput.ts` reads them, says what is wrong (`scheduleProblem`: 5 minutes to 90 days ahead) and formats an instant back; a campaign and a chat's scheduled message share both; `dataCy` prefixes the two fields); skeletons add `TableSkeleton` (the `DataTable` rhythm) and `ChatListSkeleton` (the inbox lines). The `menu` snippet has `MenuCheckboxItem` for a multiple choice inside a menu (the inbox's devices).
 
-### Message bubbles (`shared/components/chat/`)
+### Message bubbles (`entities/chat/`)
 
 `ChatBubble` draws one `ChatMessageDTO` of any kind; `resolveBubbleKind` decides how (a GIF is a looping video or image, a voice note an audio, a person's choice an `interactive` with a `reply`, a story reply a text with a context, Instagram's heart a text that is only "❤️"). The caller passes the chat's device type as `channel` (`ChatDTO.type`): only on Instagram is that text a heart. A message that cannot be read (`content: null`) or of a type the build does not know is drawn as unsupported (or as its text, when it has one). Its parts (`BubbleBody`, `BubbleMeta`, `BubbleQuote`, `BubbleMedia`, `BubbleSticker`, `BubbleAudio`, `BubbleDocument`, `BubbleLocation`, `BubbleContacts`, `BubbleActions`, `BubbleReactions`, `BubbleFailure`, `BubbleMediaState`, `MediaViewer`, `InstagramContextCard`) and `ChatDaySeparator` are used through it. What only a module knows comes in as props: the file's URL (`mediaSrc`) and where the API has it (`mediaStatus`, `MessageMediaDTO.status`), the post picture (`previewSrc`), the quoted message (with `onOpen` when the conversation can go to it), the wording of an error (`errorText`) and the retry. `toolbar` puts a node beside the bubble (the row becomes a hover `group`, the node on the side away from the edge); `BubbleQuote` takes a `label` in place of the author's name.
 
@@ -660,7 +644,7 @@ A picture's box (photo, video, GIF) takes its shape from the `width`/`height` th
 
 **Styleguide** — The DEV sidebar link opens `/dev/styleguide` directly in the button editor. Each entry has a URL under `/dev/styleguide/<group>/<id>`. Press `/` to search by purpose, variant or exported name. Test the example, compare both themes, check usage and copy the example source. The Galeria link opens the visual regression gallery at `/dev/styleguide/galeria`. The usage tab counts direct imports from the app and feature modules. Composed parts can have no direct screen imports.
 
-- Keep one canonical entry per shared component. Place `*.catalog.tsx` next to the implementation and default-export a descriptor satisfying `CatalogEntry` from `shared/components/catalog/entry.ts`. Group closely related parts in one entry. `Preview` renders the stable comparison and gallery. For interactive entries, use `sample` to define `example`, `variants` and optional `states`. Wrap the real component with `editable` and bind controlled values to their setters. Only the Testar panel mounts the property editor. Only examples needing a module dependency belong in `modules/development/presentation/components/styleguide`.
+- Keep one canonical entry per shared component. Extend the existing descriptor or place a new `*.catalog.tsx` in `modules/development/catalog/`. Default-export a descriptor satisfying `CatalogEntry` from `./entry`. Include the use rule, what to avoid, a stable Preview and editable samples for variants and states. Preserve existing ids. The extra controls entry lives under `modules/development/components/styleguide/`.
 - `useCatalog` discovers entries automatically. Its spec checks component coverage, duplicates and sources. The production build rejects catalog code. Check the existing entry before adding a variant (F-H33), keep interactive controls accessible and update affected baselines in `e2e/tests/design-system/` after reviewing the differences.
 
 
@@ -670,11 +654,11 @@ A picture's box (photo, video, GIF) takes its shape from the `width`/`height` th
 
 `KactoMascot` draws the product's character everywhere: an animated SVG whose eyes follow the cursor, with states (`idle`, `thinking`, `speaking`, `happy`) and random quirks while idle. Below about 40px use `crop="face"`; use `animated={false}` where it repeats in a list. It stays still under `prefers-reduced-motion`. It is decorative (`aria-hidden`), so the text or link around it carries the name. Its orange beak, feet and eyes are part of the illustration, the one exception to the color rules: never reuse those colors in the interface. The favicon and the e-mail icon are generated from it by `kactoIcon.spec.tsx` (`yarn vitest run kactoIcon -u`).
 
-### Skeletons (`shared/components/skeletons/`)
+### Skeletons (`design-system/feedback/`)
 
 `TableSkeleton`, `ChatListSkeleton`, `DetailPageSkeleton` (`profile` / `two-column` / `single`), `EntityCardSkeleton`, `FilterBarSkeleton`, `SectionCardSkeleton`. Shell-level: `AppShellSkeleton` (the `ProtectedRoute` state while the session resolves — the same `ShellFrame` and rail) and `RouteContentSkeleton` (the route `Suspense` fallback; it fades in after a CSS delay, so fast loads never flash it).
 
-### App shell (`shared/components/layout/`)
+### App shell (`app/layout/`)
 
 `AppShell` is exactly the screen (`100dvh`, `overflow: hidden`) on every width: `ShellFrame` paints the dark backdrop (`bg.backdrop` and a glow) and puts the rounded content panel (`bg.shell`) on it. The page never scrolls; `main` (`data-app-scroll`) is the only scroll root, so use it, not `window`, for scroll logic. `PageTransition` brings it back to the top once the old page has faded out. `main`, the shell's content and the transition are flex columns that grow, so a page that must fill the panel (the inbox) takes `flexGrow={1}` with `flexBasis="0px"` and a `minH`, never a `calc(100dvh - …)`. `ShellFrame` marks itself `data-app-shell` and `data-layout="wide" | "narrow"`, and `app/theme` reads that to place the toasts over the panel, above the bottom bar on a phone. `AppShellSkeleton` uses the same frame.
 
@@ -684,7 +668,7 @@ From 900px (`WIDE_SHELL_QUERY`, `RAIL_WIDTH` in `shared/constants/layout.ts`) `A
 
 `PageHeader` is the band at the top of every page: it bleeds to the panel's edges and sticks to the top of `main` while the page scrolls under it.
 
-Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavigationIndex`). The route animation is `shared/components/animations/PageTransition`.
+Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavigationIndex`). The route animation is `app/router/PageTransition`.
 
 ---
 
@@ -731,14 +715,14 @@ Vitest traps:
 3. **HTTP repository** — `modules/{feature}/infrastructure/repositories/Http{Entity}Repository.ts`
 4. **DI registration** — add to `core/di/repositories.ts`
 5. **Query keys** — add namespace to `core/query/queryKeys.ts`
-6. **Module hooks** — `modules/{feature}/presentation/hooks/use{Entities}.ts`: one `useQuery` per resource key plus its mutations. Every `useQuery`/`useMutation` lives here, never inline in a page (`F-H29`)
-7. **List page** — `presentation/pages/{Feature}ListPage.tsx` (`PageHeader` with `FilterBar`/`FilterMenu` + a `Panel` holding a `DataTable` + `TableSkeleton` + `EmptyState`)
-8. **Create modal** — `presentation/components/Create{Entity}Modal.tsx` (`AppModal` + `useFormState` or RHF)
-9. **Detail page** — `presentation/pages/{Feature}DetailPage.tsx` (`DetailPageGuard` + `SectionCard`/`Panel`; each editable panel owns a `useFormState` and a `SaveButton`)
+6. **Server state and controllers** — place reads in `application/queries/`, writes in `application/mutations/` and UI coordination in `hooks/` (F-H29).
+7. **List page** — `pages/{Feature}ListPage.tsx` (`PageHeader` with `FilterBar`/`FilterMenu` + a `Panel` holding a `DataTable` + `TableSkeleton` + `EmptyState`)
+8. **Create modal** — `components/Create{Entity}Modal.tsx` (`AppModal` + `useFormState` or RHF)
+9. **Detail page** — `pages/{Feature}DetailPage.tsx` (`DetailPageGuard` + `SectionCard`/`Panel`; each editable panel owns a `useFormState` and a `SaveButton`)
 10. **Route paths** — add to `app/router/RoutePaths.ts`
-11. **Router** — a `<Route>` under `ProtectedLayout` in `AppRouter.tsx`, with the page as a `lazyWithRetry()` chunk
+11. **Router** — a `<Route>` under `ProtectedLayout` in `AppRouter.tsx`, using the lazy entry from the module’s `routes.tsx`
 12. **i18n** — create `shared/i18n/locales/{pt-BR,en,es}/{feature}.json`; register the namespace in `shared/i18n/index.ts` and in `locales/{en,es}/index.ts`
-13. **Sidebar** — add the nav item to `shared/components/layout/navigation.ts` (the label key lives in `common`, `nav.*`)
+13. **Sidebar** — add the nav item to `app/layout/navigation.ts` (the label key lives in `common`, `nav.*`)
 14. **Barrel** — `modules/{feature}/index.ts` (MANDATORY): named exports of what another module or `app/` reads
 15. **E2E** — the module's flows per the coverage rubric in `e2e.md`
 

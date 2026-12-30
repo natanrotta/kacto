@@ -395,6 +395,8 @@
     }
   },
   "deals": {
+    "open": "Abrir negócio",
+    "switch": "Alternar negócio",
     "inStage_zero": "entrou hoje nesta etapa",
     "inStage_one": "há {{count}}d nesta etapa",
     "inStage_other": "há {{count}}d nesta etapa",

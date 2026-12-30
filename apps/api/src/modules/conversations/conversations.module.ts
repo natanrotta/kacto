@@ -1,3 +1,7 @@
+import type { IChatNotesRepository } from "./domain/repository/chat-notes-repository.interface";
+import { PrismaChatNotesRepository } from "./infrastructure/repository/prisma-chat-notes.repository";
+import type { IQuickTextsRepository } from "./domain/repository/quick-texts-repository.interface";
+import { PrismaQuickTextsRepository } from "./infrastructure/repository/prisma-quick-texts.repository";
 import type { DependencyContainer } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -12,6 +16,14 @@ import { PrismaMessageMediaRepository } from "@modules/conversations/infrastruct
 export function registerConversationsModule(
   container: DependencyContainer,
 ): void {
+  container.registerSingleton<IChatNotesRepository>(
+    DI_TOKENS.ChatNotesRepository,
+    PrismaChatNotesRepository,
+  );
+  container.registerSingleton<IQuickTextsRepository>(
+    DI_TOKENS.QuickTextsRepository,
+    PrismaQuickTextsRepository,
+  );
   container.registerSingleton<IConversationsRepository>(
     DI_TOKENS.ConversationsRepository,
     PrismaConversationsRepository,

@@ -125,21 +125,6 @@ const seatHolds = async (
   return seats.length > 0;
 };
 
-/** What an agent does with one, nobody at the dashboard did: whoever has the
- *  chat open reads its list again. */
-const refreshDashboard = async (
-  tx: Prisma.TransactionClient,
-  row: {
-    account_id: string;
-    device_id: string;
-    chat_id: string;
-    created_by_agent_id: string | null;
-  },
-): Promise<void> => {
-  if (row.created_by_agent_id === null) return;
-  await tx.$queryRaw`SELECT live_event(${row.account_id}, 'chat.updated', ${row.device_id}, ${row.chat_id}, NULL)::text`;
-};
-
 @injectable()
 export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepository {
   create(
@@ -166,7 +151,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           },
           include: withAuthor,
         });
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -200,6 +184,47 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         failed: counts.find((row) => row.status === "FAILED")?._count._all ?? 0,
         nextAt: waiting?._min.scheduled_at?.toISOString() ?? null,
       };
+    });
+  }
+  listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    { take, after }: ScheduleWindow,
+  ) {
+    return run(async () => {
+      const rows = await prisma.scheduled_message.findMany({
+        where: {
+          account_id: accountId,
+          ...(deviceIds && { device_id: { in: [...deviceIds] } }),
+          status: { in: ["SCHEDULED", "FAILED"] },
+          chat: { deleted_at: null },
+          ...(after && {
+            OR: [
+              { scheduled_at: { gt: after.at } },
+              { scheduled_at: after.at, id: { gt: after.id } },
+            ],
+          }),
+        },
+        include: {
+          ...withAuthor,
+          chat: {
+            select: {
+              name: true,
+              type: true,
+              contact: { select: { name: true } },
+              device: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
+        take,
+      });
+      return rows.map((row) => ({
+        message: toEntity(row),
+        chatName: row.chat.contact?.name ?? row.chat.name,
+        deviceName: row.chat.device.name,
+        channel: row.chat.type,
+      }));
     });
   }
   listOpenByChat(
@@ -292,7 +317,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           include: withAuthor,
         });
         if (!row) return "not_found";
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -319,7 +343,6 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         const [waiting] = await cancelFrom("SCHEDULED");
         const row = waiting ?? (await cancelFrom("FAILED"))[0];
         if (!row) return false;
-        await refreshDashboard(tx, row);
         // That one failed was told when it did: taking it off is only tidying.
         if (waiting && origin) {
           await tellScheduledMessages(
@@ -435,13 +458,17 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     return "MEMBERSHIP_REVOKED";
   }
 
-  settleInternal(id: string, outcome: ScheduledMessageOutcome): Promise<void> {
+  settleInternal(
+    id: string,
+    claimedAt: Date,
+    outcome: ScheduledMessageOutcome,
+  ): Promise<void> {
     return run(() =>
       prisma.$transaction(async (tx) => {
         await this.settle(
           tx,
           id,
-          { status: "SCHEDULED", claimed_at: { not: null } },
+          { status: "SCHEDULED", claimed_at: claimedAt },
           outcome,
         );
       }),

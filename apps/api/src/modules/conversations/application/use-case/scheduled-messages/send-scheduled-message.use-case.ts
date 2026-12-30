@@ -65,7 +65,7 @@ export class SendScheduledMessageUseCase {
 
     const { message } = claim;
     const outcome = await this.outcomeOf(message);
-    await this.scheduled.settleInternal(message.id, outcome);
+    await this.scheduled.settleInternal(message.id, now, outcome);
     this.logger.info(
       {
         accountId: message.accountId,

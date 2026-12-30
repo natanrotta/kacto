@@ -54,6 +54,16 @@
         "label": "Webhooks",
         "hint": "Events for your system",
         "description": "Choose which events to send to each URL and track delivery."
+      },
+      "quick-texts": {
+        "label": "Quick texts",
+        "hint": "Reply shortcuts",
+        "description": "Type / in a conversation to insert a saved account reply."
+      },
+      "scheduled-messages": {
+        "label": "Scheduled messages",
+        "hint": "Upcoming sends",
+        "description": "Review, edit or cancel pending messages and check failed sends."
       }
     }
   },
@@ -105,15 +115,9 @@
     "actions": "Actions",
     "noFiles": "No files found",
     "emptyHint": "Upload your first document to search its contents in the sandbox.",
-    "drop": "Drag your file here",
-    "selectFile": "select a file",
-    "or": "or",
-    "changeFile": "Change file",
-    "formatsTitle": "Supported formats",
     "send": "Upload",
     "replaceFile": "Replace file",
     "replaceHint": "The new file will replace “{{name}}” and its current passages.",
-    "oneFile": "Select one file at a time.",
     "emptyFile": "This file is empty. Choose another one.",
     "tooLarge": "This file exceeds the 10 MB limit.",
     "invalidFormat": "Unsupported file. Choose a supported format."

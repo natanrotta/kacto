@@ -40,3 +40,45 @@ test("consultas, mutações e APIs do navegador fora da camada visual", () => {
   ]);
   assert.equal(issues.length, 7);
 });
+
+test("o painel usa os campos de data, hora e ícones do Styleguide", () => {
+  const file = "modules/inbox/components/Form.tsx";
+  const issues = violations([
+    [
+      file,
+      `import { Clock } from "lucide-react";
+      const ui = <><Input type="time"/><input type={'date'}/><FormField type="datetime-local" /></>;`,
+    ],
+  ]);
+  assert.equal(
+    issues.filter((issue) => issue.includes("ScheduleFields")).length,
+    3,
+  );
+  assert.ok(issues.some((issue) => issue.includes("foundations/icons")));
+  assert.deepEqual(
+    violations([
+      [
+        file,
+        `import { FiClock } from "@/design-system/foundations/icons";
+      const ui = <><HourFieldInput/><input type="file"/><MyFilter type="date"/></>;`,
+      ],
+      [
+        "design-system/foundations/icons/index.ts",
+        'export { Clock } from "lucide-react"',
+      ],
+    ]),
+    [],
+  );
+});
+
+test("pastas legadas não reintroduzem implementações paralelas", () => {
+  const paths = [
+    "shared/components",
+    "components/ui",
+    "modules/inbox/presentation/pages",
+  ];
+  assert.equal(
+    violations(paths.map((path) => [path + "/Example.tsx", ""])).length,
+    paths.length,
+  );
+});

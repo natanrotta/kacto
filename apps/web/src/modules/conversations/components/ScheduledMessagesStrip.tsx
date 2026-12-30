@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import { formatTime } from "@/shared/utils/date/date";
 import { Button, Box, chakra, Flex, Icon } from "@chakra-ui/react";
 
 import {
@@ -15,6 +18,8 @@ import { summarizeScheduled } from "@/modules/conversations/utils/scheduledMessa
 
 import { useScheduledMessagesStripController } from "@/modules/conversations/hooks/useScheduledMessagesStripController";
 import type { ScheduledMessagesStripProps } from "@/modules/conversations/hooks/useScheduledMessagesStripController";
+
+const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Above the composer, when the chat has messages that wait for their time or
@@ -48,12 +53,40 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
     closeCancel,
   } = useScheduledMessagesStripController(props);
 
-  if (items.length === 0) return null;
-
   const { waiting, failed, next } = summarizeScheduled(items);
   const waitingCount = summary?.waiting ?? waiting.length;
   const failureCount = summary?.failed ?? failed.length;
   const nextAt = summary ? summary.nextAt : next?.scheduledAt;
+  const [now, setNow] = useState(() => Date.now());
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const row = useRef<HTMLLIElement>(null);
+  const near = waiting.find((item) => Date.parse(item.scheduledAt) > now);
+  const targetTime = near?.scheduledAt ?? nextAt;
+  const at = targetTime ? Date.parse(targetTime) : 0;
+  const soon = at > now && at - now <= HOUR_MS;
+  useEffect(() => {
+    if (!props.floating || !at) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      const current = Date.now();
+      setNow(current);
+      const delay = at - current;
+      if (delay <= 0) return;
+      // Wake at the one-hour mark and at dispatch, even for dates beyond the timer limit.
+      const untilChange = delay > HOUR_MS ? delay - HOUR_MS : delay;
+      timer = setTimeout(update, Math.min(untilChange, 24 * HOUR_MS));
+    };
+    update();
+    return () => clearTimeout(timer);
+  }, [at, props.floating]);
+  useEffect(() => {
+    if (!highlight || !isOpen) return;
+    row.current?.scrollIntoView?.({ block: "nearest" });
+    row.current?.focus({ preventScroll: true });
+    const timer = setTimeout(() => setHighlight(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlight, isOpen]);
+  if (items.length === 0) return null;
   const confirmCancel = () => {
     if (!canceling) return;
     cancel.mutate(canceling.id, {
@@ -70,6 +103,65 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
       borderColor={failureCount > 0 ? "status.error.border" : "border.default"}
       data-cy="scheduled-messages"
     >
+      {props.floating &&
+        soon &&
+        near &&
+        !isOpen &&
+        createPortal(
+          <chakra.button
+            type="button"
+            data-cy="upcoming-schedule"
+            aria-label={[
+              t("tools.openSchedule"),
+              formatTime(near.scheduledAt),
+              near.body,
+            ].join(" · ")}
+            onClick={() => {
+              setIsOpen(true);
+              setHighlight(near.id);
+            }}
+            pointerEvents="auto"
+            cursor="pointer"
+            display="flex"
+            alignItems="center"
+            gap="3"
+            maxW="min(90%, 380px)"
+            py="2.5"
+            px="3"
+            borderRadius="xl"
+            textAlign="start"
+            borderWidth="1px"
+            borderColor="status.scheduled.border"
+            bg="status.scheduled.bg"
+            _dark={{ bg: "bg.panel" }}
+            color="status.scheduled.fg"
+            shadow="md"
+            _hover={{ bg: "status.scheduled.border" }}
+          >
+            <Flex
+              as="span"
+              bg="status.scheduled.border"
+              borderRadius="full"
+              p="2"
+            >
+              <Icon boxSize="4">
+                <FiClock />
+              </Icon>
+            </Flex>
+            <Box as="span" minW={0}>
+              <chakra.span display="block" fontSize="xs" fontWeight="semibold">
+                {t("tools.soon")} · {formatTime(near.scheduledAt)}
+              </chakra.span>
+              <chakra.span display="block" fontSize="sm" truncate>
+                {near.body}
+              </chakra.span>
+            </Box>
+            <Icon boxSize="4" ms="auto">
+              <FiChevronDown />
+            </Icon>
+          </chakra.button>,
+          props.floating,
+        )}
       <chakra.button
         type="button"
         display="flex"
@@ -134,6 +226,7 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
           {items.map((message) => (
             <ScheduledMessageRow
               key={message.id}
+              highlightRef={highlight === message.id ? row : undefined}
               message={message}
               isDisabled={isDisabled}
               onEdit={setEditing}
@@ -170,7 +263,7 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
         onConfirm={confirmCancel}
         title={t("scheduled.cancelTitle")}
         description={t("scheduled.cancelDescription")}
-        confirmLabel={t("scheduled.cancelConfirm")}
+        cancelLabel={t("common:actions.back")}
         isLoading={cancel.isPending}
       />
     </Box>

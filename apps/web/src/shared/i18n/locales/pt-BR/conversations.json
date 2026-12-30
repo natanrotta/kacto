@@ -180,7 +180,8 @@
     "sendTemplate": "Enviar modelo",
     "blocked": "Este número não pode enviar agora. Veja o motivo e o que fazer na página do dispositivo.",
     "queued": "O número está sem conexão. A mensagem espera na fila e sai quando ele voltar, se o prazo não acabar antes.",
-    "schedule": "Agendar mensagem"
+    "schedule": "Agendar mensagem",
+    "attachmentTitle": "Anexar arquivo"
   },
   "closed": {
     "template": "A janela de 24 h fechou. Envie um modelo para retomar.",
@@ -205,7 +206,9 @@
     "copy": "Copiar contato",
     "copied": "Contato copiado",
     "tab": "Conversa",
-    "open": "Ver contato e conversa"
+    "open": "Ver contato e conversa",
+    "openContact": "Abrir cadastro do contato",
+    "close": "Fechar detalhes da conversa"
   },
   "actions": {
     "copied": "Texto copiado",
@@ -243,7 +246,11 @@
     "submit": "Abrir conversa",
     "invalidPhone": "Digite o número com DDD, ou com + e o código do país.",
     "noDevice": "Conecte um dispositivo do WhatsApp (QR code ou oficial) para iniciar uma conversa.",
-    "officialHint": "No WhatsApp oficial, fora da janela de 24 h a primeira mensagem precisa ser um modelo."
+    "officialHint": "No WhatsApp oficial, fora da janela de 24 h a primeira mensagem precisa ser um modelo.",
+    "contact": "Contato",
+    "search": "Nome, e-mail ou telefone",
+    "useNumber": "Usar este número",
+    "noContacts": "Nenhum contato com telefone encontrado"
   },
   "deleteChat": {
     "action": "Apagar conversa",
@@ -274,13 +281,10 @@
       "failed_other": "{{count}} não enviadas"
     },
     "listLabel": "Mensagens agendadas",
-    "edit": "Editar mensagem agendada",
-    "reschedule": "Reagendar mensagem",
-    "cancel": "Cancelar agendamento",
+    "reschedule": "Reagendar",
     "cancelsOnReply": "Cancela se a pessoa responder antes",
     "cancelTitle": "Cancelar o agendamento?",
     "cancelDescription": "A mensagem não será enviada. Não dá para desfazer.",
-    "cancelConfirm": "Cancelar agendamento",
     "modal": {
       "title": "Agendar mensagem",
       "editTitle": "Editar mensagem agendada",
@@ -302,6 +306,51 @@
       "time_invalid": "Informe a data e a hora.",
       "time_too_soon": "Agende para daqui a pelo menos 5 minutos.",
       "time_too_far": "Agende para no máximo 90 dias a partir de hoje."
-    }
+    },
+    "delivery": "Envio",
+    "empty": "Nenhuma mensagem agendada",
+    "emptyDescription": "Abra uma conversa e clique no relógio para escolher a data e a hora do envio."
+  },
+  "tools": {
+    "title": "Configurações do atendimento",
+    "soon": "Envio agendado",
+    "openSchedule": "Ver agendamento",
+    "more": "Mais opções",
+    "editContact": "Editar contato",
+    "details": "Detalhes",
+    "pipeline": "Pipeline",
+    "dealDetails": "Dados do negócio"
+  },
+  "quick": {
+    "create": "Novo texto rápido",
+    "edit": "Editar texto rápido",
+    "delete": "Excluir texto rápido",
+    "confirm": "Excluir “{{title}}” para toda a conta?",
+    "title": "Título",
+    "shortcut": "Atalho",
+    "body": "Mensagem",
+    "invalid": "Use letras, números, hífen ou sublinhado.",
+    "duplicate": "Este atalho já está em uso.",
+    "search": "Título, atalho ou mensagem",
+    "empty": "Nenhum texto rápido ainda",
+    "noMatch": "Nenhum texto encontrado.",
+    "list": "Textos rápidos",
+    "loading": "Buscando textos…",
+    "error": "Não foi possível carregar os textos.",
+    "long": "O texto excede o limite da mensagem.",
+    "listLabel": "Textos rápidos",
+    "emptyDescription": "Crie um atalho e digite / na conversa para inserir a resposta."
+  },
+  "notes": {
+    "title": "Nota interna",
+    "private": "Visível apenas para a equipe",
+    "new": "Adicionar nota",
+    "placeholder": "Escreva uma nota interna",
+    "save": "Salvar nota",
+    "hint": "Enter para salvar",
+    "back": "Voltar à mensagem",
+    "edit": "Editar nota",
+    "remove": "Excluir nota",
+    "confirm": "Excluir esta nota da conversa para toda a equipe?"
   }
 }

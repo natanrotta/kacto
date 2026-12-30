@@ -9,4 +9,4 @@ Os tokens, receitas, tipografia e movimento vêm de `@kacto/theme`. O tema web a
 | Detalhe editável ou rascunho em abas | Mantenha o estado por registro no controlador. Use `useUnsavedChangesGuard` e confirmação de descarte. Preserve o rascunho no erro e durante a saída, reinicie ao trocar o registro. |
 | Dados de entidade | Receba dados e callbacks. Deixe permissões, consultas, formatação de domínio e efeitos que gravam no módulo. |
 
-Antes de adicionar um controle, consulte o Styleguide. Registre a exportação na categoria e em uma única entrada de `modules/development/catalog`. Demonstre interação por teclado, estados, texto longo e temas. Escreva os testes ao lado do controle. A verificação `yarn test useCatalog` cobre também o índice de uso.
+Antes de alterar uma tela ou controle, siga o [padrão de interface](../../../../AGENTS.md#interface-do-painel) e consulte o Styleguide em `/dev/styleguide`. Registre a exportação na categoria e em uma única entrada de `modules/development/catalog`. Demonstre interação por teclado, estados, texto longo e temas. Escreva os testes ao lado do controle. A verificação `yarn test useCatalog` cobre também o índice de uso.

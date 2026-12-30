@@ -54,6 +54,16 @@
         "label": "Webhooks",
         "hint": "Eventos para tu sistema",
         "description": "Elige qué eventos enviar a cada URL y supervisa las entregas."
+      },
+      "quick-texts": {
+        "label": "Textos rápidos",
+        "hint": "Atajos de respuesta",
+        "description": "Escribe / en la conversación para insertar una respuesta guardada de la cuenta."
+      },
+      "scheduled-messages": {
+        "label": "Mensajes programados",
+        "hint": "Próximos envíos",
+        "description": "Revisa, edita o cancela mensajes pendientes y consulta los envíos fallidos."
       }
     }
   },
@@ -105,15 +115,9 @@
     "actions": "Acciones",
     "noFiles": "No se encontraron archivos",
     "emptyHint": "Sube tu primer documento para consultar su contenido en el sandbox.",
-    "drop": "Arrastra el archivo aquí",
-    "selectFile": "selecciona un archivo",
-    "or": "o",
-    "changeFile": "Cambiar archivo",
-    "formatsTitle": "Formatos admitidos",
     "send": "Subir",
     "replaceFile": "Reemplazar archivo",
     "replaceHint": "El nuevo archivo reemplazará “{{name}}” y sus fragmentos actuales.",
-    "oneFile": "Selecciona un archivo a la vez.",
     "emptyFile": "El archivo está vacío. Elige otro.",
     "tooLarge": "El archivo supera el límite de 10 MB.",
     "invalidFormat": "Formato incompatible. Elige uno de los formatos admitidos."

@@ -46,7 +46,12 @@ describe("ConversationController", () => {
 
       await controller[action](req, res);
 
-      expect(mockExecute).toHaveBeenCalledWith("acc-1", ...params, body);
+      expect(mockExecute).toHaveBeenCalledWith(
+        "acc-1",
+        ...params,
+        action === "listChats" ? { ...body, includeDealPreview: false } : body,
+        ...(action === "listMessages" ? ["dashboard"] : []),
+      );
       expect(json).toHaveBeenCalledWith({ ok: true, data: [] });
     },
   );

@@ -96,16 +96,36 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
       nextAt: waiting[0]?.scheduledAt.toISOString() ?? null,
     };
   }
+  async listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    window: ScheduleWindow,
+  ) {
+    return this.openRows(accountId, window)
+      .filter((row) => !deviceIds || deviceIds.includes(row.deviceId))
+      .slice(0, window.take)
+      .map((row) => ({
+        message: new ScheduledMessage({ ...row }),
+        chatName: null,
+        deviceName: "Test",
+        channel: "WHATSAPP" as const,
+      }));
+  }
   async listOpenByChat(
     accountId: string,
     chatId: string,
-    { take, after, waitingOnly }: ScheduleWindow = { take: 21 },
+    window: ScheduleWindow = { take: 21 },
   ): Promise<ScheduledMessage[]> {
+    return this.openRows(accountId, window)
+      .filter((row) => row.chatId === chatId)
+      .slice(0, window.take)
+      .map((row) => new ScheduledMessage({ ...row }));
+  }
+  private openRows(accountId: string, { after, waitingOnly }: ScheduleWindow) {
     return this.rows
       .filter(
         (row) =>
           row.accountId === accountId &&
-          row.chatId === chatId &&
           (row.status === "SCHEDULED" ||
             (!waitingOnly && row.status === "FAILED")) &&
           (!after ||
@@ -117,9 +137,7 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
         (a, b) =>
           a.scheduledAt.getTime() - b.scheduledAt.getTime() ||
           (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      )
-      .slice(0, take)
-      .map((row) => new ScheduledMessage({ ...row }));
+      );
   }
 
   async listWaitingByAgent(
@@ -210,13 +228,14 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
 
   async settleInternal(
     id: string,
+    claimedAt: Date,
     outcome: ScheduledMessageOutcome,
   ): Promise<void> {
     const row = this.rows.find(
       (candidate) =>
         candidate.id === id &&
         candidate.status === "SCHEDULED" &&
-        candidate.claimedAt !== null,
+        candidate.claimedAt?.getTime() === claimedAt.getTime(),
     );
     if (!row) return;
     Object.assign(row, {

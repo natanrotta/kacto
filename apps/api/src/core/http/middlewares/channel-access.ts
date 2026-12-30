@@ -18,6 +18,11 @@ export function canStream(auth: Request["auth"], event: LiveEventDTO) {
   )
     return false;
   switch (event.type) {
+    case "schedule.updated":
+      return (
+        seat.features.includes("INBOX") &&
+        seat.features.includes("SCHEDULED_MESSAGES")
+      );
     case "bulk.progress":
       return (
         (event.bulkUserId === auth.userId ||

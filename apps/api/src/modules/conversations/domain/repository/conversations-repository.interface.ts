@@ -100,6 +100,7 @@ export interface ListChatsFilter {
 }
 
 export interface ListMessagesFilter {
+  includeNotes?: boolean;
   /** Every chat of the device when absent. */
   chatId?: string | undefined;
   /** Only messages older than this position. */
@@ -113,6 +114,7 @@ export interface ListMessagesFilter {
 /** The dashboard's inbox: the chats with something in them, the most recent
  *  first (`last_message_at`, then `id`). */
 export interface InboxFilter {
+  includeDealPreview?: boolean;
   /** Every device of the account when absent. */
   deviceIds?: string[] | undefined;
   types?: DeviceType[] | undefined;
@@ -246,6 +248,7 @@ export interface IConversationsRepository {
     accountId: string,
     deviceId: string,
     id: string,
+    includeNotes?: boolean,
   ): Promise<ChatMessage | null>;
   /** Only of live chats, as `findMessage`. */
   findMessages(

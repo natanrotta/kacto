@@ -177,6 +177,7 @@ export const LIVE_EVENT_TYPES = [
   "media.updated",
   /** It was read, or its name or photo changed. */
   "chat.updated",
+  "schedule.updated",
   /** A device was added, renamed, removed, or its status changed. */
   "device.updated",
   /** An import of the history started, moved or ended: `historySync` has it. */

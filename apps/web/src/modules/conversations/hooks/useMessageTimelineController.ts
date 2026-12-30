@@ -108,8 +108,12 @@ export function useMessageTimelineController({
           ? 0
           : entries
               .slice(from + 1)
-              .filter(({ key, message }) => !before.has(key) && !message.fromMe)
-              .length;
+              .filter(
+                (row) =>
+                  !before.has(row.key) &&
+                  "message" in row &&
+                  !row.message.fromMe,
+              ).length;
       if (added > 0) setUnseen((count) => count + added);
     }
   }

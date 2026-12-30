@@ -56,7 +56,7 @@ Phase 1 below (Contract Design) fills the spec's §4 (Contracts & interfaces) �
 
 1. **NEVER start coding without a contract** — endpoints, request/response shapes, error codes first
 2. **NEVER duplicate logic between layers** — business rules live in backend use cases; frontend only validates UX constraints
-3. **NEVER create a new shared component or hook** if an existing one covers the use case (check the style guide, `/dev/styleguide`, and the catalogs in `.claude/patterns/frontend.md`); a new or changed shared primitive gets a spot on the style guide page
+3. Follow `AGENTS.md` § Interface do painel for the web portion. Include the shared example, applicable states and consumer tests in the implementation plan.
 4. **ALWAYS define every shape the web reads once, in `@kacto/shared-types`** (`packages/shared-types/src/`) — unions, request/response DTOs and `ErrorCodes`. The API and the web import it; never keep two hand-written mirrors. Shapes the web never consumes (the public `/api/v1` DTOs) stay in the API
 5. **ALWAYS i18n in 3 languages** for both backend ErrorCodes and frontend UI strings
 6. **ALWAYS handle errors end-to-end** — every backend ErrorCode must propagate to a user-visible toast via `AppError`
@@ -165,7 +165,7 @@ Walk these checks **before** invoking `/finish-task`:
 ### Write (an editable panel)
 
 ```
-User edits a field (reference: modules/devices/presentation/components/WaitingChatsPanel.tsx)
+User edits a field (reference: modules/devices/components/WaitingChatsPanel.tsx)
   → useFormState's setField(key, value) → isDirty=true (useUnsavedChangesGuard now guards leaving)
   → the user presses SaveButton → validate() → the module's mutation with Update<Entity>Input
   → Http<Entity>Repository → httpClient
@@ -183,7 +183,7 @@ User edits a field (reference: modules/devices/presentation/components/WaitingCh
 ### Read (list with a search filter)
 
 ```
-User types in the FilterBar (reference: modules/devices/presentation/pages/DevicesListPage.tsx)
+User types in the FilterBar (reference: modules/devices/pages/DevicesListPage.tsx)
   → setSearch(value) → useDebounce(search, 300) → the page filters the cached list
 useDevicesList()
   → query key: queryKeys.devices.list()
@@ -299,17 +299,17 @@ Target paths per `backend-modules.md` §12 (the cheat sheet) and `frontend-modul
 - [ ] modules/{feature}/domain/entities/{Entity}.ts
 - [ ] modules/{feature}/domain/repositories/{Entity}Repository.ts (purpose-built contract)
 - [ ] modules/{feature}/infrastructure/repositories/Http{Entity}Repository.ts
-- [ ] modules/{feature}/presentation/hooks/use{Entities}.ts      (list, detail, mutations)
-- [ ] modules/{feature}/presentation/pages/{Feature}ListPage.tsx
-- [ ] modules/{feature}/presentation/pages/{Entity}DetailPage.tsx
-- [ ] modules/{feature}/presentation/components/{Entity}CreateModal.tsx
+- [ ] modules/{feature}/application/{queries,mutations}/ and hooks/ (controllers)
+- [ ] modules/{feature}/pages/{Feature}ListPage.tsx
+- [ ] modules/{feature}/pages/{Entity}DetailPage.tsx
+- [ ] modules/{feature}/components/{Entity}CreateModal.tsx
 - [ ] core/di/repositories.ts                                 → register
 - [ ] core/query/queryKeys.ts                                 → factory
 - [ ] app/router/RoutePaths.ts
 - [ ] app/router/AppRouter.tsx                                → <Route> under ProtectedLayout + lazyWithRetry
 - [ ] shared/i18n/locales/{pt-BR,en,es}/{feature}.json
 - [ ] shared/i18n/index.ts                                    → register namespace
-- [ ] shared/components/layout/navigation.ts                  → nav item (if top-level)
+- [ ] app/layout/navigation.ts                  → nav item (if top-level)
 - [ ] modules/{feature}/index.ts                              → barrel
 - [ ] e2e coverage for a changed flow (/test-e2e)
 ```

@@ -1,14 +1,13 @@
 # Kacto — how work happens in this repo
 
-Loaded into every Claude Code session. It applies to direct requests and to every specialist skill
+Read `AGENTS.md` at the start of every task. It is the shared contract for Codex and Claude, including review and resumed work. It applies to direct requests and to every specialist skill
 (`/backend`, `/frontend`, `/fullstack`, `/ai-backend`).
 
 ## 1. The code is the documentation
 
 - What the code does is read from the code; how the code must be written lives in `.claude/patterns/`
-  and is enforced by tests and hooks. READMEs, `DEPLOY.md` and `infra/` only explain how to run and
-  operate the project. `docs/web-rebuild/` is a finished roadmap, kept as history: never an authority.
-- If a pattern doc and the code disagree, the code is the fact and the pattern doc gets fixed in the
+  and is enforced by tests and hooks. The web module and design system READMEs describe the live boundaries. See `DEPLOY.md` and `infra/` for operations. `docs/web-rebuild/` is a finished roadmap, kept as history: never an authority.
+- If a pattern doc and the code disagree, check the executable contracts and the module READMEs, then fix stale guidance in the
   same change.
 - Task contracts (`.claude/specs/`) and roadmaps (`roadmaps/`) are **local and gitignored**: written
   when useful, never committed, never linked from code or a PR.
@@ -19,7 +18,8 @@ Loaded into every Claude Code session. It applies to direct requests and to ever
 ```
 apps/api        Express + Prisma. REST, MCP, webhooks. src/{main.ts, modules, core, shared, test}
 apps/connector  Go + whatsmeow. Owns the WhatsApp sessions and the sending. {cmd, internal}
-apps/web        React 19 + Chakra v3 dashboard. src/{app, components, core, modules, shared, test}
+apps/web        React 19 + Chakra v3 dashboard. src/{app, core, design-system, entities, modules, shared, test}
+apps/site       Public site with its own components, sections, theme and motion
 packages/       shared-types (BE↔FE contracts), theme (Chakra v3 design system)
 infra/ scripts/ Production deploy, version tags, backups
 ```
@@ -39,7 +39,7 @@ Authority per area:
 | How the WhatsApp connector works (Go) | `.claude/patterns/connector.md` |
 | Where a web file lives, what it may import | `.claude/patterns/frontend-modules.md` (wins on paths) |
 | How frontend code is written | `.claude/patterns/frontend.md` |
-| Which component to use (and its variants) | the Style guide (`/dev/styleguide`, dev only) |
+| Which component to use (and its variants) | `AGENTS.md` § Interface do painel and the Styleguide (`/dev/styleguide`, dev only) |
 | E2E tests (`E-*`) | `.claude/patterns/e2e.md` |
 | Security (`SEC-*`), error reporting (`BS-*`) | `.claude/patterns/security.md`, `.claude/patterns/bugsnag.md` |
 | Anti-pattern codes (`B-*`, `F-*`, `X-*`, `SC-*`) | `.claude/patterns/code-review-checklist.md` |
@@ -140,8 +140,7 @@ the rules both cite. A skill never restates a pattern — it links the section.
 Classify the task yourself and announce the choice in one sentence before handing off. An explicit
 `/backend`, `/frontend`, `/fullstack` or `/ai-backend` from the user wins.
 
-1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (Kacto has no AI
-   infrastructure yet; this skill also builds the foundation)
+1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (check the existing AI modules and policy first)
 2. Only `apps/api/**` or `apps/connector/**` (endpoint, Prisma, migration, worker, queue, webhook, WhatsApp gateway, outbox, DI,
    DTO) → `/backend`
 3. Only `apps/web/**` (component, page, hook, form, modal, i18n, route) → `/frontend`

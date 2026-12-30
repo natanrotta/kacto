@@ -30,6 +30,12 @@ import { ConversationController } from "../controller/conversation.controller";
 import { MediaController } from "../controller/media.controller";
 import { ScheduledMessageController } from "../controller/scheduled-message.controller";
 
+import { QuickTextController } from "../controller/quick-text.controller";
+import { QuickTextSchema } from "@modules/conversations/application/dto/quick-text.dto";
+import { CHAT_NOTE_MAX_LENGTH } from "@kacto/shared-types";
+import { ChatNoteController } from "../controller/chat-note.controller";
+const notes = new ChatNoteController();
+const quick = new QuickTextController();
 const conversationRoutes = Router();
 const controller = container.resolve(ConversationController);
 const media = new MediaController();
@@ -92,6 +98,64 @@ conversationRoutes.put(
   guard,
   validateRequest({ params: UuidParamSchema, body: SetChatAssigneeDTOSchema }),
   asyncHandler(controller.setAssignee.bind(controller)),
+);
+
+const NoteBodySchema = z
+  .object({ body: z.string().trim().min(1).max(CHAT_NOTE_MAX_LENGTH) })
+  .strict();
+const NoteParamsSchema = z.object({
+  id: z.string().uuid(),
+  noteId: z.string().uuid(),
+});
+conversationRoutes.post(
+  "/chats/:id/notes",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: NoteBodySchema }),
+  asyncHandler(notes.save.bind(notes)),
+);
+conversationRoutes.put(
+  "/chats/:id/notes/:noteId",
+  guard,
+  validateRequest({ params: NoteParamsSchema, body: NoteBodySchema }),
+  asyncHandler(notes.save.bind(notes)),
+);
+conversationRoutes.delete(
+  "/chats/:id/notes/:noteId",
+  guard,
+  validateRequest({ params: NoteParamsSchema }),
+  asyncHandler(notes.remove.bind(notes)),
+);
+
+conversationRoutes.post(
+  "/quick-texts/list",
+  guard,
+  validateRequest({ body: PickerPageQuerySchema }),
+  asyncHandler(quick.list.bind(quick)),
+);
+conversationRoutes.post(
+  "/quick-texts",
+  guard,
+  validateRequest({ body: QuickTextSchema }),
+  asyncHandler(quick.save.bind(quick)),
+);
+conversationRoutes.put(
+  "/quick-texts/:id",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: QuickTextSchema }),
+  asyncHandler(quick.save.bind(quick)),
+);
+conversationRoutes.delete(
+  "/quick-texts/:id",
+  guard,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(quick.remove.bind(quick)),
+);
+
+conversationRoutes.get(
+  "/scheduled-messages",
+  guard,
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(scheduled.listAccount.bind(scheduled)),
 );
 
 // The messages a person schedules for a chat ("Agendar mensagem").

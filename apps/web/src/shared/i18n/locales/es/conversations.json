@@ -180,7 +180,8 @@
     "sendTemplate": "Enviar plantilla",
     "blocked": "Este número no puede enviar ahora. Consulta el motivo y qué hacer en la página del dispositivo.",
     "queued": "El número no tiene conexión. El mensaje espera en la cola y sale cuando vuelva, si no vence antes.",
-    "schedule": "Programar mensaje"
+    "schedule": "Programar mensaje",
+    "attachmentTitle": "Adjuntar archivo"
   },
   "closed": {
     "template": "La ventana de 24 h se cerró. Envía una plantilla para retomar.",
@@ -205,7 +206,9 @@
     "copy": "Copiar contacto",
     "copied": "Contacto copiado",
     "tab": "Conversación",
-    "open": "Ver contacto y conversación"
+    "open": "Ver contacto y conversación",
+    "openContact": "Abrir ficha del contacto",
+    "close": "Cerrar detalles de la conversación"
   },
   "actions": {
     "copied": "Texto copiado",
@@ -243,7 +246,11 @@
     "submit": "Abrir conversación",
     "invalidPhone": "Escribe el número con el código de área, o con + y el código del país.",
     "noDevice": "Conecta un dispositivo de WhatsApp (código QR u oficial) para iniciar una conversación.",
-    "officialHint": "En WhatsApp oficial, fuera de la ventana de 24 h el primer mensaje debe ser una plantilla."
+    "officialHint": "En WhatsApp oficial, fuera de la ventana de 24 h el primer mensaje debe ser una plantilla.",
+    "contact": "Contacto",
+    "search": "Nombre, correo o teléfono",
+    "useNumber": "Usar este número",
+    "noContacts": "No se encontraron contactos con teléfono"
   },
   "deleteChat": {
     "action": "Eliminar conversación",
@@ -274,13 +281,10 @@
       "failed_other": "{{count}} no enviados"
     },
     "listLabel": "Mensajes programados",
-    "edit": "Editar mensaje programado",
-    "reschedule": "Reprogramar mensaje",
-    "cancel": "Cancelar programación",
+    "reschedule": "Reprogramar",
     "cancelsOnReply": "Se cancela si la persona responde antes",
     "cancelTitle": "¿Cancelar la programación?",
     "cancelDescription": "El mensaje no se enviará. No se puede deshacer.",
-    "cancelConfirm": "Cancelar programación",
     "modal": {
       "title": "Programar mensaje",
       "editTitle": "Editar mensaje programado",
@@ -302,6 +306,51 @@
       "time_invalid": "Indica la fecha y la hora.",
       "time_too_soon": "Programa al menos 5 minutos desde ahora.",
       "time_too_far": "Programa como máximo 90 días desde hoy."
-    }
+    },
+    "delivery": "Envío",
+    "empty": "No hay mensajes programados",
+    "emptyDescription": "Abre una conversación y haz clic en el reloj para elegir la fecha y la hora del envío."
+  },
+  "tools": {
+    "title": "Configuración de atención",
+    "soon": "Envío programado",
+    "openSchedule": "Ver programación",
+    "more": "Más opciones",
+    "editContact": "Editar contacto",
+    "details": "Detalles",
+    "pipeline": "Pipeline",
+    "dealDetails": "Datos del negocio"
+  },
+  "quick": {
+    "create": "Nuevo texto rápido",
+    "edit": "Editar texto rápido",
+    "delete": "Eliminar texto rápido",
+    "confirm": "¿Eliminar “{{title}}” para toda la cuenta?",
+    "title": "Título",
+    "shortcut": "Atajo",
+    "body": "Mensaje",
+    "invalid": "Usa letras, números, guiones o guiones bajos.",
+    "duplicate": "Este atajo ya está en uso.",
+    "search": "Título, atajo o mensaje",
+    "empty": "Aún no hay textos rápidos",
+    "noMatch": "No se encontraron textos.",
+    "list": "Textos rápidos",
+    "loading": "Buscando…",
+    "error": "No se pudieron cargar los textos.",
+    "long": "Este texto supera el límite del mensaje.",
+    "listLabel": "Respuestas rápidas",
+    "emptyDescription": "Crea un atajo para insertar una respuesta al escribir / en una conversación."
+  },
+  "notes": {
+    "title": "Nota interna",
+    "private": "Visible solo para el equipo",
+    "new": "Añadir nota",
+    "placeholder": "Escribe una nota interna",
+    "save": "Guardar nota",
+    "hint": "Enter para guardar",
+    "back": "Volver al mensaje",
+    "edit": "Editar nota",
+    "remove": "Eliminar nota",
+    "confirm": "¿Eliminar esta nota de la conversación para todo el equipo?"
   }
 }

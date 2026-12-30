@@ -92,6 +92,7 @@
   ],
   "member": [
     "DELETE /api/chats/:id",
+    "DELETE /api/chats/:id/notes/:noteId",
     "DELETE /api/devices/:id/chats/messages/:messageId",
     "DELETE /api/scheduled-messages/:id",
     "GET /api/chats/:id/scheduled-messages",
@@ -108,6 +109,7 @@
     "GET /api/official/devices/:id/templates",
     "GET /api/official/templates",
     "PATCH /api/scheduled-messages/:id",
+    "POST /api/chats/:id/notes",
     "POST /api/chats/:id/scheduled-messages",
     "POST /api/devices/:id/chats/messages",
     "POST /api/devices/:id/chats/messages/:messageId/reactions",
@@ -120,7 +122,8 @@
     "POST /api/official/devices/:id/chats/read",
     "POST /api/official/devices/:id/media",
     "POST /api/official/devices/:id/messages",
-    "PUT /api/chats/:id/assignee"
+    "PUT /api/chats/:id/assignee",
+    "PUT /api/chats/:id/notes/:noteId"
   ],
   "member,channelsOff": [
     "DELETE /api/contacts/:id",
@@ -137,6 +140,7 @@
     "DELETE /api/pipeline/groups/:id",
     "DELETE /api/pipeline/pipelines/:id",
     "DELETE /api/pipeline/webhooks/:id",
+    "DELETE /api/quick-texts/:id",
     "DELETE /api/tags/:id",
     "GET /api/ai/actions/:id",
     "GET /api/ai/actions/:id/events",
@@ -172,6 +176,7 @@
     "GET /api/pipeline/lost-reasons",
     "GET /api/pipeline/pipelines/:id",
     "GET /api/pipeline/pipelines/:id/webhooks",
+    "GET /api/scheduled-messages",
     "GET /api/tags",
     "GET /api/tags/page",
     "GET /api/tags/selected",
@@ -225,6 +230,8 @@
     "POST /api/pipeline/pipelines/:id/deals/list",
     "POST /api/pipeline/pipelines/:id/webhooks",
     "POST /api/pipeline/webhooks/:id/test",
+    "POST /api/quick-texts",
+    "POST /api/quick-texts/list",
     "POST /api/tags",
     "PUT /api/contacts/:id/custom-fields/templates/:templateId",
     "PUT /api/contacts/:id/custom-fields/templates/:templateId/version",
@@ -236,7 +243,8 @@
     "PUT /api/pipeline/deals/:id/custom-fields/values",
     "PUT /api/pipeline/deals/:id/tags",
     "PUT /api/pipeline/pipelines/:id/stages",
-    "PUT /api/pipeline/webhooks/:id"
+    "PUT /api/pipeline/webhooks/:id",
+    "PUT /api/quick-texts/:id"
   ],
   "member,empty,channelsOff": [
     "GET /api/account/home",

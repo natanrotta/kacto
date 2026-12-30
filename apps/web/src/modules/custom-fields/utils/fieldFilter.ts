@@ -1,3 +1,4 @@
+import { isDay } from "@/shared/utils/date/isDay";
 import {
   FIELD_OPERATORS_BY_TYPE,
   type FieldConditionDTO,
@@ -5,7 +6,7 @@ import {
   type CustomFieldType,
 } from "@kacto/shared-types";
 import type { FilterChoice } from "@/modules/custom-fields/hooks/useFilterFields";
-import { hasOptions, isBlank, isDay, isValidValue } from "./fieldValue";
+import { hasOptions, isBlank, isValidValue } from "./fieldValue";
 
 export function emptyCondition({
   kind,

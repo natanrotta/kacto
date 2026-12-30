@@ -13,7 +13,11 @@
     "reload": "Reload page",
     "actions": "Actions",
     "copy": "Copy",
-    "copyFailed": "Could not copy"
+    "copyFailed": "Could not copy",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "forItem": "Actions for {{name}}"
   },
   "nav": {
     "home": "Home",
@@ -245,7 +249,11 @@
   "schedule": {
     "date": "Date",
     "time": "Time",
-    "helper": "Brasília time. From 5 minutes to 90 days from now."
+    "helper": "Brasília time. From 5 minutes to 90 days from now.",
+    "navigate": "Navigate",
+    "choose": "Select",
+    "datePlaceholder": "mm/dd/yyyy",
+    "calendar": "Open calendar"
   },
   "timeline": {
     "today": "Today",
@@ -259,5 +267,13 @@
     "noResults": "No country found",
     "numberPlaceholder": "Number"
   },
-  "unsavedChanges": "You have unsaved changes. Leave anyway?"
+  "unsavedChanges": "You have unsaved changes. Leave anyway?",
+  "fileSelection": {
+    "drop": "Drag your file here",
+    "selectFile": "select a file",
+    "changeFile": "Change file",
+    "or": "or",
+    "oneFile": "Select one file at a time.",
+    "formatsTitle": "Supported formats"
+  }
 }

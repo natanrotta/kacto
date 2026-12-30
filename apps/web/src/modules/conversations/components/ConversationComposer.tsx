@@ -1,7 +1,9 @@
+import { useFeature } from "@/core/access/FeatureContext";
 import { Stack } from "@chakra-ui/react";
 
 import {
   INSTAGRAM_TEXT_MAX_BYTES,
+  CHAT_NOTE_MAX_LENGTH,
   OFFICIAL_TEXT_MAX,
 } from "@kacto/shared-types";
 import { ReplyChip } from "@/modules/conversations/components/ReplyChip";
@@ -39,6 +41,12 @@ export function ConversationComposer(props: ConversationComposerProps) {
     setIsPickerOpen,
     draft,
     setDraft,
+    noteMode,
+    note,
+    setNote,
+    toggleNote,
+    saveNote,
+    savingNote,
     scheduleDraft,
     setScheduleDraft,
     ownFocusRequest,
@@ -55,6 +63,7 @@ export function ConversationComposer(props: ConversationComposerProps) {
     handleTemplate,
   } = useConversationComposerController(props);
 
+  const canSchedule = useFeature("SCHEDULED_MESSAGES");
   const notice = isBlocked ? (
     <Notice tone="warning">{t("composer.blocked")}</Notice>
   ) : queues ? (
@@ -111,27 +120,37 @@ export function ConversationComposer(props: ConversationComposerProps) {
       flexShrink={0}
       onKeyDown={handleKeyDown}
     >
-      {notice}
-      {bar}
-      <ScheduledMessagesStrip
-        chatId={chat.id}
-        maxLength={maxLength}
-        isDisabled={isComposerDisabled}
-      />
+      {!noteMode && notice}
+      {!noteMode && bar}
+      {canSchedule && (
+        <ScheduledMessagesStrip
+          floating={props.floating}
+          chatId={chat.id}
+          maxLength={maxLength}
+          isDisabled={isComposerDisabled}
+        />
+      )}
       <ChatComposer
         channel={device.type}
-        placeholder={placeholder}
-        text={draft}
-        onTextChange={setDraft}
-        isDisabled={isComposerDisabled}
-        canAttach
-        onChooseTemplate={isOfficial ? () => setIsPickerOpen(true) : undefined}
-        onSchedule={() => setScheduleDraft(draft)}
-        budgetOf={isInstagram ? messageBudget : undefined}
-        maxLength={maxLength}
-        header={header}
+        placeholder={noteMode ? t("notes.placeholder") : placeholder}
+        text={noteMode ? note : draft}
+        onTextChange={noteMode ? setNote : setDraft}
+        isDisabled={noteMode ? savingNote : isComposerDisabled}
+        isSending={savingNote}
+        canAttach={!noteMode}
+        onToggleNote={toggleNote}
+        noteMode={noteMode}
+        onChooseTemplate={
+          !noteMode && isOfficial ? () => setIsPickerOpen(true) : undefined
+        }
+        onSchedule={
+          !noteMode && canSchedule ? () => setScheduleDraft(draft) : undefined
+        }
+        budgetOf={!noteMode && isInstagram ? messageBudget : undefined}
+        maxLength={noteMode ? CHAT_NOTE_MAX_LENGTH : maxLength}
+        header={noteMode ? null : header}
         focusRequest={focusRequest + ownFocusRequest}
-        onSubmit={handleSubmit}
+        onSubmit={noteMode ? saveNote : handleSubmit}
       />
       {scheduleDraft !== null ? (
         <ScheduleMessageModal

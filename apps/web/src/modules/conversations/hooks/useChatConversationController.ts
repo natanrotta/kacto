@@ -79,16 +79,14 @@ export function useChatConversationController({
   const thread = useChatMessagesInfiniteQuery(device.id, chat.id);
   const sends = useChatSends(chat, thread.messages);
   const { send, retry, discard, keyOf, pending } = sends;
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  // A new modal for each opening: the contact's form starts from it.
-  const [detailsOpening, setDetailsOpening] = useState(0);
+  const [detailsTab, setDetailsTab] = useState<string | null>(null);
   const deleteChat = useDeleteChatMutation();
   const chatDelete = useConfirm();
   // Out of the list at once, and the conversation closes: a failure says why
   // and puts it back (`useDeleteChat`).
   const confirmChatDelete = () =>
     chatDelete.confirm((chatId) => {
-      setIsDetailsOpen(false);
+      setDetailsTab(null);
       deleteChat
         .mutateAsync(chatId)
         .then(() => showSuccess(t("deleteChat.done")))
@@ -254,7 +252,10 @@ export function useChatConversationController({
     if (device.type !== "INSTAGRAM") return null;
     const last = [...entries]
       .reverse()
-      .find(({ message, send }) => message.fromMe && send === null);
+      .find(
+        ({ message, send }) =>
+          message.type !== "note" && message.fromMe && send === null,
+      );
     const readAt = last?.message.status === "READ" ? last.message.readAt : null;
     return last && readAt ? { key: last.key, readAt } : null;
   }, [device.type, entries]);
@@ -284,10 +285,8 @@ export function useChatConversationController({
     thread,
     retry,
     discard,
-    isDetailsOpen,
-    setIsDetailsOpen,
-    detailsOpening,
-    setDetailsOpening,
+    detailsTab,
+    setDetailsTab,
     chatDelete,
     confirmChatDelete,
     sentCount,
@@ -319,6 +318,7 @@ export function useChatConversationController({
     handleOpenQuote,
     handleReached,
     entries,
+    onNoteSaved: () => setSentCount((count) => count + 1),
     seen,
     seenLabel,
     peerName,

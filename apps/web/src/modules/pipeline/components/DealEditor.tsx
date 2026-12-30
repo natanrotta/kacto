@@ -16,7 +16,7 @@ export type { DealTab } from "@/modules/pipeline/hooks/useDealEditorController";
 
 /** The forms of one deal (its own, its custom fields, its contact) and its history, mounted per deal (`key`): the
  *  forms start from it. */
-export function DealEditor(props: DealEditorProps) {
+export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
   const {
     formId,
     deal,
@@ -63,27 +63,34 @@ export function DealEditor(props: DealEditorProps) {
             hasAlert: customFields.isMissing,
             alertLabel: t("deals.modal.tabs.fieldsMissing"),
           },
-          {
-            value: "contact",
-            label: t("deals.modal.tabs.contact"),
-            hasAlert: hasContactError,
-            alertLabel: t("deals.modal.tabs.contactError"),
-          },
+          ...(props.inChat
+            ? []
+            : [
+                {
+                  value: "contact",
+                  label: t("deals.modal.tabs.contact"),
+                  hasAlert: hasContactError,
+                  alertLabel: t("deals.modal.tabs.contactError"),
+                },
+              ]),
           { value: "history", label: t("deals.modal.tabs.history") },
         ]}
         value={tab}
         onChange={(value) => onTabChange(value as DealTab)}
         ariaLabel={t("deals.modal.tabs.label")}
-        isFill
+        px={props.inChat ? 0 : undefined}
+        isFill={!props.inChat}
       >
         <Box
-          p="6"
+          p={props.inChat ? 0 : 6}
+          pt={props.inChat ? 4 : 6}
           flex="1"
           minH="0"
           overflowY={tab === "history" || tab === "fields" ? "auto" : undefined}
         >
           {tab === "deal" ? (
             <DealFieldsTab
+              inChat={props.inChat}
               deal={deal}
               pipelineId={pipelineId}
               form={form}

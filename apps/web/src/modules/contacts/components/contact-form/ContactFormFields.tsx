@@ -21,6 +21,7 @@ interface ContactFormFieldsProps {
   contact: Contact | null;
   tags: TagWithCount[];
   autoFocus?: boolean;
+  stacked?: boolean;
 }
 
 /** The fields of a contact (name; phone and e-mail side by side; tags) and,
@@ -30,6 +31,7 @@ export function ContactFormFields({
   contact,
   tags,
   autoFocus = false,
+  stacked = false,
 }: ContactFormFieldsProps) {
   const { t } = useTranslation("contacts");
   const {
@@ -80,7 +82,7 @@ export function ContactFormFields({
       ) : (
         nameField
       )}
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+      <SimpleGrid columns={stacked ? 1 : { base: 1, md: 2 }} gap="4">
         <PhoneInput
           label={t("form.phone")}
           country={formData.country}

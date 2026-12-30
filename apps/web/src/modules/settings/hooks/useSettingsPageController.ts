@@ -12,6 +12,8 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   FiCode,
+  FiClock,
+  FiList,
   FiFileText,
   FiListOrdered,
   FiSettings,
@@ -36,6 +38,8 @@ import {
 
 const ICONS = {
   api: FiCode,
+  "quick-texts": FiList,
+  "scheduled-messages": FiClock,
   profile: FiUser,
   team: FiUsers,
   devices: FiSmartphone,
@@ -66,6 +70,9 @@ export function useSettingsPageController({
       : matchPath(ROUTE_PATHS.templates, pathname)
         ? "templates"
         : params.get("tab");
+  const inbox = user?.active?.features.includes("INBOX");
+  const scheduled =
+    inbox && user?.active?.features.includes("SCHEDULED_MESSAGES");
   const canSeeDevices = user?.active?.features.includes("DEVICES");
   const canSeeTemplates = user?.active?.features.includes("TEMPLATES");
   const canManage = user?.active?.role === "ADMIN";
@@ -80,6 +87,8 @@ export function useSettingsPageController({
     () =>
       SETTINGS_SECTIONS.filter(
         (value) =>
+          (value !== "quick-texts" || inbox) &&
+          (value !== "scheduled-messages" || scheduled) &&
           (value !== "team" || canManage) &&
           (value !== "devices" || canSeeDevices) &&
           (value !== "templates" || canSeeTemplates) &&
@@ -100,6 +109,8 @@ export function useSettingsPageController({
       customFields,
       api,
       webhooks,
+      inbox,
+      scheduled,
       canSeeDevices,
       canSeeTemplates,
     ],

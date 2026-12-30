@@ -15,6 +15,8 @@ import type {
 } from "@/modules/conversations/domain/entities/Conversation";
 
 export interface ConversationRepository {
+  saveNote(chatId: string, body: string, id?: string): Promise<ChatMessage>;
+  removeNote(chatId: string, id: string): Promise<void>;
   listInboxAssignees(
     signal?: AbortSignal,
     params?: { kind?: "user" | "agent"; id?: string; cursor?: string },

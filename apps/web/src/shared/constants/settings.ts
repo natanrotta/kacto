@@ -3,6 +3,8 @@ export const SETTINGS_SECTIONS = [
   "preferences",
   "devices",
   "templates",
+  "quick-texts",
+  "scheduled-messages",
   "custom-fields",
   "knowledge",
   "approvals",

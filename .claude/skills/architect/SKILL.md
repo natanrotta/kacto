@@ -72,11 +72,11 @@ These five docs encode the project's existing architecture. Every spec MUST be e
 | `apps/api/src/modules/<module>/<module>.module.ts`           | DI registrations of the touched module (`core/container/index.ts`: chassis + shared adapters, then the modules in a fixed order) |
 | `apps/api/src/core/http/routes/index.ts`                     | Route aggregator (where each module's routes mount)                                                                              |
 | `apps/web/src/modules/` (list)                               | Frontend modules                                                                                                                 |
-| `apps/web/src/shared/components/{ui,forms,layout}/` (list)   | Reusable UI building blocks                                                                                                      |
+| `apps/web/src/{design-system,entities}/` (list)   | Reusable UI building blocks                                                                                                      |
 | `apps/web/src/shared/hooks/` (list)                          | Shared hooks (decision tree fuel)                                                                                                |
 | `apps/api/src/core/provider/` (list)                         | External services already wired behind a generic port (mail, storage, cache, queue…); the WhatsApp gateway is in `modules/devices` |
 
-If the feature description points at a specific domain (e.g. "devices", "messaging", "webhooks"), dive into that module's `domain/`, `application/`, and `infrastructure/` layers on the backend (and the frontend module's `presentation/` layer). Read enough to form an opinion — not so much that you stall.
+If the feature description points at a specific domain (e.g. "devices", "messaging", "webhooks"), dive into that module's `domain/`, `application/`, and `infrastructure/` layers on the backend (and the frontend module's pages, controllers and application hooks). Read enough to form an opinion — not so much that you stall.
 
 ### Field Research Output (mandatory, presented to the user)
 

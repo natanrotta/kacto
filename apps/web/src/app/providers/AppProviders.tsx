@@ -35,7 +35,7 @@ export function AppProviders({ children }: PropsWithChildren) {
         <Suspense>
           <ReactQueryDevtools
             initialIsOpen={false}
-            buttonPosition="bottom-right"
+            buttonPosition="bottom-left"
           />
         </Suspense>
       </QueryClientProvider>

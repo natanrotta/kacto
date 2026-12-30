@@ -10,7 +10,7 @@ describe("ScheduleFields", () => {
     renderWithProviders(
       <ScheduleFields value={VALUE} onChange={() => undefined} dataCy="x" />,
     );
-    expect(screen.getByLabelText("Data")).toHaveValue("2026-12-12");
+    expect(screen.getByLabelText("Data")).toHaveValue("12/12/2026");
     expect(screen.getByLabelText("Hora")).toHaveValue("09:00");
     expect(screen.getByText(/Horário de Brasília/)).toBeInTheDocument();
     expect(screen.getByLabelText("Data")).toHaveAttribute("data-cy", "x-date");
@@ -30,7 +30,7 @@ describe("ScheduleFields", () => {
       time: "10:30",
     });
     fireEvent.change(screen.getByLabelText("Data"), {
-      target: { value: "2026-12-13" },
+      target: { value: "13/12/2026" },
     });
     expect(onChange).toHaveBeenLastCalledWith({
       date: "2026-12-13",
@@ -38,6 +38,20 @@ describe("ScheduleFields", () => {
     });
   });
 
+  it("keeps custom minutes, clears the local date and exposes the shared pickers", () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <ScheduleFields value={VALUE} onChange={onChange} dataCy="x" />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Abrir calendário" }),
+    ).toBeVisible();
+    const time = screen.getByRole("combobox", { name: "Hora" });
+    fireEvent.change(time, { target: { value: "1437" } });
+    expect(onChange).toHaveBeenCalledWith({ date: VALUE.date, time: "14:37" });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ date: "", time: VALUE.time });
+  });
   it("says the error in place of the helper", () => {
     renderWithProviders(
       <ScheduleFields

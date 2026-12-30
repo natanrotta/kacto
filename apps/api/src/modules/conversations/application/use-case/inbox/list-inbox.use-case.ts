@@ -32,11 +32,15 @@ export class ListInboxUseCase {
       chatIds,
       cursor,
       allowLegacyCursor,
+      includeDealPreview,
       limit,
       assignee,
       reply,
       window,
-    }: ListChatPreviewsDTO & { allowLegacyCursor?: boolean },
+    }: ListChatPreviewsDTO & {
+      allowLegacyCursor?: boolean;
+      includeDealPreview?: boolean;
+    },
   ): Promise<InboxPageDTO> {
     const position = scopedCursor(
       cursorScope(
@@ -56,6 +60,7 @@ export class ListInboxUseCase {
       allowLegacyCursor,
     );
     const { chats, next } = await this.conversations.listInbox(accountId, {
+      ...(includeDealPreview && { includeDealPreview }),
       deviceIds: await accountDevices(
         this.devicesRepository,
         accountId,

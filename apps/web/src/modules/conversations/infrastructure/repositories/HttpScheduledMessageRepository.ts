@@ -1,5 +1,7 @@
 import { pageHeaders } from "@/core/http/page";
 import type {
+  AccountScheduledMessageDTO,
+  CursorPage,
   CreateScheduledMessageRequestDTO,
   ScheduledMessageDTO,
   ScheduledMessagesResponseDTO,
@@ -14,6 +16,12 @@ import type {
 } from "@/modules/conversations/domain/entities/ScheduledMessage";
 
 export class HttpScheduledMessageRepository implements ScheduledMessageRepository {
+  listAccount(cursor: string | null, signal: AbortSignal) {
+    return httpClient.get<never, CursorPage<AccountScheduledMessageDTO>>(
+      "/scheduled-messages",
+      { signal, params: cursor ? { cursor } : {} },
+    );
+  }
   async list(
     chatId: string,
     signal?: AbortSignal,

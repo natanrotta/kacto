@@ -35,6 +35,7 @@ const BY_STORED_TYPE: Record<
   StoredMessageType,
   { content: StoredContent; kind: BubbleKind }
 > = {
+  note: { content: { text: "Nota" }, kind: "text" },
   text: { content: { text: "Oi" }, kind: "text" },
   image: { content: { media: { mimeType: "image/jpeg" } }, kind: "image" },
   audio: { content: { media: { mimeType: "audio/ogg" } }, kind: "audio" },

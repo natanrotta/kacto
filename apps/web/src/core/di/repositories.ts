@@ -1,11 +1,13 @@
 import { home } from "@/modules/home/infrastructure/repositories/HttpHomeRepository";
 import { knowledge } from "@/modules/knowledge/infrastructure/repositories/HttpKnowledgeRepository";
-import {platform} from "@/modules/platform/infrastructure/modules"
-import {team} from "@/modules/team/infrastructure/team"
+import { platform } from "@/modules/platform/infrastructure/modules";
+import { team } from "@/modules/team/infrastructure/team";
 import type { AuthRepository } from "@/modules/auth/domain/repositories/AuthRepository";
 import type { DeviceRepository } from "@/modules/devices/domain/repositories/DeviceRepository";
 import type { AccountRepository } from "@/modules/account/domain/repositories/AccountRepository";
 import type { ConversationRepository } from "@/modules/conversations/domain/repositories/ConversationRepository";
+import { HttpQuickTextRepository } from "@/modules/conversations/infrastructure/repositories/HttpQuickTextRepository";
+import type { QuickTextRepository } from "@/modules/conversations/domain/repositories/QuickTextRepository";
 import type { ScheduledMessageRepository } from "@/modules/conversations/domain/repositories/ScheduledMessageRepository";
 import type { OfficialRepository } from "@/modules/official/domain/repositories/OfficialRepository";
 import type { TemplateRepository } from "@/modules/templates/domain/repositories/TemplateRepository";
@@ -51,12 +53,13 @@ import { HttpAiNoticeRepository } from "@/modules/ai-actions/infrastructure/repo
 export const repositories = {
   home,
   knowledge,
- platform,
- team,
+  platform,
+  team,
   auth: new HttpAuthRepository() as AuthRepository,
   devices: new HttpDeviceRepository() as DeviceRepository,
   account: new HttpAccountRepository() as AccountRepository,
   conversations: new HttpConversationRepository() as ConversationRepository,
+  quickTexts: new HttpQuickTextRepository() as QuickTextRepository,
   scheduledMessages:
     new HttpScheduledMessageRepository() as ScheduledMessageRepository,
   official: new HttpOfficialRepository() as OfficialRepository,
@@ -66,7 +69,8 @@ export const repositories = {
   contacts: new HttpContactRepository() as ContactRepository,
   tags: new HttpTagRepository() as TagRepository,
   contactImports: new HttpContactImportRepository() as ContactImportRepository,
-  emailConnection: new HttpEmailConnectionRepository() as EmailConnectionRepository,
+  emailConnection:
+    new HttpEmailConnectionRepository() as EmailConnectionRepository,
   emailTemplates: new HttpEmailTemplateRepository() as EmailTemplateRepository,
   emailCampaigns: new HttpEmailCampaignRepository() as EmailCampaignRepository,
   customFields: new HttpCustomFieldRepository() as CustomFieldRepository,

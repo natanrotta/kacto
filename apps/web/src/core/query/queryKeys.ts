@@ -305,6 +305,11 @@ export const queryKeys = {
     /** Every list, whatever its filter. */
     allChats: () => [...queryKeys.conversations.all, "chats"] as const,
     assignees: () => [...queryKeys.conversations.all, "assignees"] as const,
+    assigneeList: (filter: { kind?: "user" | "agent" }) =>
+      [...queryKeys.conversations.assignees(), filter] as const,
+    selectedAssignee: (
+      lookup: { kind: "user" | "agent"; id: string } | undefined,
+    ) => [...queryKeys.conversations.assignees(), "selected", lookup] as const,
     /** One list of the inbox, a page at a time. The devices are sorted by the
      *  caller, so the same choice is the same list. */
     inbox: (
@@ -342,6 +347,14 @@ export const queryKeys = {
      *  Never polled: the live stream patches it. */
     messages: (chatId: string) =>
       [...queryKeys.conversations.all, "messages", chatId] as const,
+    quickTexts: (search?: string, limit?: number) =>
+      [
+        ...queryKeys.conversations.all,
+        "quick-texts",
+        ...(search === undefined ? [] : [search, limit]),
+      ] as const,
+    accountScheduled: () =>
+      [...queryKeys.conversations.all, "account-scheduled"] as const,
     /** The messages of a chat that wait for their time, or that failed. */
     scheduled: (chatId: string) =>
       [...queryKeys.conversations.all, "scheduled", chatId] as const,

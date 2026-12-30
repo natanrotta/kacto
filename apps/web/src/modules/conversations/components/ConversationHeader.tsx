@@ -1,7 +1,11 @@
+import type { ReactNode } from "react";
 import { PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { chakra, Flex, Icon, IconButton } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FiArrowLeft, FiUser } from "@/design-system/foundations/icons";
+import { Link } from "react-router-dom";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
+import { useFeature } from "@/core/access/FeatureContext";
+import { FiArrowLeft, FiArrowUpRight } from "@/design-system/foundations/icons";
 import { ChatAvatar } from "@/entities/chat/ChatAvatar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import type { Device } from "@/modules/devices";
@@ -18,6 +22,7 @@ interface ConversationHeaderProps {
    *  Instagram chat with only comments and mentions). */
   messagingWindow: MessagingWindow | null;
   isDetailsOpen: boolean;
+  dealMenu?: ReactNode;
   onToggleDetails: () => void;
   /** Phones show one panel at a time. */
   onBack: () => void;
@@ -34,11 +39,13 @@ export function ConversationHeader({
   device,
   messagingWindow,
   isDetailsOpen,
+  dealMenu,
   onToggleDetails,
   onBack,
 }: ConversationHeaderProps) {
   const { t } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
+  const canViewContact = useFeature("CONTACTS");
   const title = chatTitle(chat, t);
   const channel = tc(`deviceType.${chat.type}`);
 
@@ -47,7 +54,10 @@ export function ConversationHeader({
       as="header"
       align="center"
       gap="11px"
-      h="64px"
+      minH="64px"
+      wrap={{ base: "wrap", md: "nowrap" }}
+      rowGap="2"
+      pb={{ base: "2", md: "0" }}
       flexShrink={0}
       px={PAGE_GUTTER_X}
       pt="1"
@@ -75,11 +85,18 @@ export function ConversationHeader({
         isGroup={chat.isGroup}
       />
       {/* The heading holds the button: a button may not hold a heading. */}
-      <chakra.h2 display="flex" minW={0}>
+      <chakra.h2
+        className="group"
+        alignItems="center"
+        gap="1"
+        display="flex"
+        minW={0}
+        flex="1"
+      >
         <chakra.button
           type="button"
           onClick={onToggleDetails}
-          aria-haspopup="dialog"
+          aria-expanded={isDetailsOpen}
           data-cy="chat-details-open"
           display="flex"
           flexDirection="column"
@@ -117,22 +134,44 @@ export function ConversationHeader({
             <chakra.span truncate>{device.name}</chakra.span>
           </chakra.span>
         </chakra.button>
+        {canViewContact && chat.contactId && !chat.isGroup && (
+          <IconButton
+            asChild
+            size="xs"
+            variant="ghost"
+            color="text.muted"
+            opacity={0}
+            _groupHover={{ opacity: 1 }}
+            _focusVisible={{ opacity: 1 }}
+            css={{ "@media (hover: none)": { opacity: 1 } }}
+            aria-label={t("details.openContact")}
+            title={t("details.openContact")}
+            data-cy="chat-contact-link"
+          >
+            <Link
+              to={
+                ROUTE_PATHS.contacts +
+                "?contact=" +
+                encodeURIComponent(chat.contactId)
+              }
+            >
+              <FiArrowUpRight />
+            </Link>
+          </IconButton>
+        )}
       </chakra.h2>
-      <chakra.span flex="1" />
-      <ChatAssigneeMenu chat={chat} />
-      {messagingWindow ? <WindowIndicator window={messagingWindow} /> : null}
-      <IconButton
-        variant={"quiet" as "ghost"}
-        size="sm"
-        aria-label={t("details.open")}
-        aria-pressed={isDetailsOpen}
-        data-cy="chat-details-toggle"
-        onClick={onToggleDetails}
+      <Flex
+        order={{ base: 1, md: 0 }}
+        w={{ base: "full", md: "auto" }}
+        minW={0}
+        maxW={{ md: "60%" }}
+        justify={{ base: "space-between", md: "flex-end" }}
+        gap="11px"
       >
-        <Icon boxSize="17px">
-          <FiUser />
-        </Icon>
-      </IconButton>
+        {dealMenu}
+        <ChatAssigneeMenu chat={chat} />
+      </Flex>
+      {messagingWindow ? <WindowIndicator window={messagingWindow} /> : null}
     </Flex>
   );
 }

@@ -77,6 +77,25 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       orderBy: { created_at: "asc" },
     });
 
+  it("shows the destination only to permitted accounts and channels", async () => {
+    const saved = await create();
+    const window = { take: 20 };
+    const [row] = await sut.listOpenByAccount(
+      device.accountId,
+      [device.deviceId],
+      window,
+    );
+    expect(row?.message.id).toBe(saved.id);
+    expect(row?.channel).toBe("WHATSAPP");
+    expect(row?.deviceName).toBeTruthy();
+    expect(await sut.listOpenByAccount(device.accountId, [], window)).toEqual(
+      [],
+    );
+    expect(
+      await sut.listOpenByAccount(randomUUID(), undefined, window),
+    ).toEqual([]);
+  });
+
   it("returns chats to the queue and requires manual action on removed authors' schedules", async () => {
     const saved = await create();
     await prisma.chat.update({
@@ -165,10 +184,10 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
     const early = await create({ scheduledAt: plus(3600_000) });
     const sent = await create();
     await sut.claimDueInternal(sent.id, AT, NOW);
-    await sut.settleInternal(sent.id, { status: "SENT", messageId: "m1" });
+    await sut.settleInternal(sent.id, NOW, { status: "SENT", messageId: "m1" });
     const failed = await create({ scheduledAt: plus(2 * 3600_000) });
     await sut.claimDueInternal(failed.id, plus(2 * 3600_000), NOW);
-    await sut.settleInternal(failed.id, {
+    await sut.settleInternal(failed.id, NOW, {
       status: "FAILED",
       error: "WINDOW_CLOSED",
     });
@@ -200,6 +219,20 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
     await sut.claimDueInternal(id, AT, NOW);
     const again = await sut.claimDueInternal(id, AT, plus(120_000));
     expect(again).toMatchObject({ message: { id } });
+    // A delayed result from the previous worker must not settle the new lease.
+    await sut.settleInternal(id, NOW, {
+      status: "FAILED",
+      error: "WINDOW_CLOSED",
+    });
+    expect(await row(id)).toMatchObject({
+      status: "SCHEDULED",
+      claimed_at: plus(120_000),
+    });
+    await sut.settleInternal(id, plus(120_000), {
+      status: "SENT",
+      messageId: "m1",
+    });
+    expect(await row(id)).toMatchObject({ status: "SENT" });
   });
 
   it("changes or cancels nothing while a job is sending it", async () => {
@@ -219,10 +252,13 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
 
   it("settles a claimed message, and only a claimed one", async () => {
     const { id } = await create();
-    await sut.settleInternal(id, { status: "SENT", messageId: "m1" });
+    await sut.settleInternal(id, NOW, { status: "SENT", messageId: "m1" });
     expect(await row(id)).toMatchObject({ status: "SCHEDULED" });
     await sut.claimDueInternal(id, AT, NOW);
-    await sut.settleInternal(id, { status: "FAILED", error: "WINDOW_CLOSED" });
+    await sut.settleInternal(id, NOW, {
+      status: "FAILED",
+      error: "WINDOW_CLOSED",
+    });
     expect(await row(id)).toMatchObject({
       status: "FAILED",
       error: "WINDOW_CLOSED",
@@ -235,7 +271,7 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
   it("puts a failed one back to waiting, within the cap", async () => {
     const failed = await create();
     await sut.claimDueInternal(failed.id, AT, NOW);
-    await sut.settleInternal(failed.id, {
+    await sut.settleInternal(failed.id, NOW, {
       status: "FAILED",
       error: "WINDOW_CLOSED",
     });
@@ -405,6 +441,48 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       await expect(write({ created_by_agent_id: null })).rejects.toThrow();
     });
 
+    it("caches empty replies for five minutes and invalidates on schedule changes and send", async () => {
+      const cache = () =>
+        prisma.scheduled_reply_cache.findUniqueOrThrow({
+          where: { chat_id: chatId },
+        });
+      await says("chat.message_received");
+      const first = await cache();
+      expect(first.empty_until!.getTime() - Date.now()).toBeGreaterThan(280000);
+      await says("chat.message_received");
+      expect(await cache()).toEqual(first);
+      await prisma.scheduled_reply_cache.update({
+        where: { chat_id: chatId },
+        data: { empty_until: NOW },
+      });
+      await says("chat.message_received");
+      expect((await cache()).empty_until!.getTime()).toBeGreaterThan(
+        Date.now(),
+      );
+      const mine = await own();
+      expect((await cache()).empty_until).toBeNull();
+      await says("chat.message_received");
+      expect((await row(mine.id)).status).toBe("CANCELED");
+      const kept = await own(false);
+      await says("chat.message_received");
+      await sut.update(
+        device.accountId,
+        kept.id,
+        { cancelOnReply: true },
+        20,
+        NOW,
+      );
+      expect((await cache()).empty_until).toBeNull();
+      await sut.claimDueInternal(kept.id, AT, NOW);
+      await says("chat.message_received");
+      expect((await cache()).empty_until).not.toBeNull();
+      await sut.settleInternal(kept.id, NOW, {
+        status: "SENT",
+        messageId: "m1",
+      });
+      expect((await cache()).empty_until).toBeNull();
+    });
+
     it("is called off by the answer of the person, and tells it", async () => {
       const mine = await own();
       const kept = await own(false);
@@ -453,7 +531,7 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       const { id } = await own();
       await sut.claimDueInternal(id, AT, NOW);
       await says("chat.message_received");
-      await sut.settleInternal(id, { status: "SENT", messageId: "m1" });
+      await sut.settleInternal(id, NOW, { status: "SENT", messageId: "m1" });
       expect(await row(id)).toMatchObject({ status: "SENT" });
       expect(await told()).toMatchObject([
         {
@@ -474,7 +552,7 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       await sut.cancel(device.accountId, other.id, NOW, userOrigin(userId));
       const failed = await own();
       await sut.claimDueInternal(failed.id, AT, NOW);
-      await sut.settleInternal(failed.id, {
+      await sut.settleInternal(failed.id, NOW, {
         status: "FAILED",
         error: "WINDOW_CLOSED",
       });
@@ -489,7 +567,7 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       ]);
     });
 
-    it("whoever has the chat open hears each change of an agent's, and none of a member's", async () => {
+    it("notifies schedule subscribers of agent and member changes without invalidating the inbox", async () => {
       const raw = new Client({ connectionString: env.DATABASE_URL });
       const heard: { t?: string; c?: string }[] = [];
       raw.on("notification", ({ payload }) => {
@@ -501,7 +579,7 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
         const updates = async () => {
           // Its own round trip: what was notified before it has arrived.
           await raw.query("SELECT 1");
-          return heard.filter(({ t }) => t === "chat.updated").length;
+          return heard.filter(({ t }) => t === "schedule.updated").length;
         };
         const mine = await own();
         await vi.waitFor(async () => expect(await updates()).toBe(1));
@@ -512,7 +590,8 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
         const { id } = await create();
         await sut.cancel(device.accountId, id, NOW, userOrigin(userId));
         await own();
-        await vi.waitFor(async () => expect(await updates()).toBe(4));
+        await vi.waitFor(async () => expect(await updates()).toBe(6));
+        expect(heard.filter(({ t }) => t === "chat.updated")).toHaveLength(0);
       } finally {
         await raw.end();
       }

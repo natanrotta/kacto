@@ -105,3 +105,11 @@ export function useRefreshDealContact(pipelineId: string) {
       }),
     ]);
 }
+
+export function useRefreshContactDeals(contactId: string) {
+  const client = useQueryClient();
+  return () =>
+    void client.invalidateQueries({
+      queryKey: queryKeys.pipeline.contactDeals(contactId),
+    });
+}

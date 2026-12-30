@@ -282,6 +282,7 @@ function SelectExample() {
   const [kind, setKind] = useState("text");
   return (
     <Select
+      searchable
       label="Tipo de mensagem"
       value={kind}
       onChange={setKind}
@@ -348,6 +349,7 @@ export default {
     "PasswordStrengthIndicator",
     "SelectField",
     "SelectControl",
+    "OptionSearch",
     "NumberField",
     "TextAreaField",
     "CheckboxField",

@@ -1,3 +1,4 @@
+import { useChatNoteMutation } from "../application/mutations/useChatNoteMutation";
 import { useCallback, useState, type KeyboardEvent } from "react";
 
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,8 @@ export interface ConversationComposerProps {
   /** Bumped to bring the focus to the field (a reply was asked). */
   focusRequest?: number;
   /** Must be stable. */
+  floating?: HTMLDivElement | null;
+  onNoteSaved?: () => void;
   onSend: (
     request: SendRequest,
     preview: PreviewContent,
@@ -54,6 +57,7 @@ export function useConversationComposerController({
   quote = null,
   onQuoteClear = noop,
   focusRequest = 0,
+  onNoteSaved,
   onSend,
 }: ConversationComposerProps) {
   const { t } = useTranslation("conversations");
@@ -64,6 +68,29 @@ export function useConversationComposerController({
   /** Bumped when the quote is dropped here: the field takes the focus back
    *  from the chip that is gone. */
   const [ownFocusRequest, setOwnFocusRequest] = useState(0);
+
+  const [noteMode, setNoteMode] = useState(false);
+  const [note, setNote] = useState("");
+  const save = useChatNoteMutation(chat.id);
+  const toggleNote = () => {
+    if (save.isPending) return;
+    setNoteMode((current) => !current);
+    setOwnFocusRequest((count) => count + 1);
+  };
+  const saveNote = async ({ text }: ComposerContent) => {
+    if (save.isPending || !text.trim()) return false;
+    try {
+      await save.mutateAsync({ body: text.trim() });
+      setNote("");
+      setNoteMode(false);
+      setOwnFocusRequest((count) => count + 1);
+      onNoteSaved?.();
+    } catch {
+      /* Keep the note for another attempt. */
+    }
+    // The normal draft and its attachment are separate and must survive.
+    return false;
+  };
 
   const isOfficial = device.type === "WHATSAPP_OFFICIAL";
   const isInstagram = device.type === "INSTAGRAM";
@@ -112,6 +139,10 @@ export function useConversationComposerController({
   // Esc in the field, or on the chip, drops the quote.
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const { target } = event;
+    if (noteMode) {
+      if (event.key === "Escape" && !event.defaultPrevented) toggleNote();
+      return;
+    }
     if (
       event.key === "Escape" &&
       activeQuote &&
@@ -145,6 +176,12 @@ export function useConversationComposerController({
     setIsPickerOpen,
     draft,
     setDraft,
+    noteMode,
+    note,
+    setNote,
+    toggleNote,
+    saveNote,
+    savingNote: save.isPending,
     scheduleDraft,
     setScheduleDraft,
     ownFocusRequest,

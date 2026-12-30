@@ -1,6 +1,10 @@
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useEnterOnChange, MOTION } from "@/design-system/motion";
 import { Suspense, useRef, type ReactNode } from "react";
+import {
+  QuickTextsPanel,
+  AccountScheduledPanel,
+} from "@/modules/conversations/routes";
 import { Box, Flex, Skeleton } from "@chakra-ui/react";
 
 import { FiSettings } from "@/design-system/foundations/icons";
@@ -61,7 +65,11 @@ export function SettingsPage(props: {
 
   // The shell renders a page only with a session.
   if (!user) return null;
-  const modulePanel = section === "devices" || section === "templates";
+  const modulePanel =
+    section === "quick-texts" ||
+    section === "scheduled-messages" ||
+    section === "devices" ||
+    section === "templates";
   return (
     <>
       <PageHeader
@@ -111,7 +119,15 @@ export function SettingsPage(props: {
                 </>
               }
             >
-              {section === "devices" ? devices : templates}
+              {section === "quick-texts" ? (
+                <QuickTextsPanel />
+              ) : section === "scheduled-messages" ? (
+                <AccountScheduledPanel />
+              ) : section === "devices" ? (
+                devices
+              ) : (
+                templates
+              )}
             </Suspense>
           ) : section === "api" ? (
             <Suspense fallback={loadingPanel}>

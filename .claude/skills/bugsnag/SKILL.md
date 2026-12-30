@@ -57,7 +57,7 @@ Se o secret não existir: aponte `.claude/.secrets/bugsnag.env.example` (copiar 
 | Funil de erro HTTP (severidade) | `apps/api/src/core/http/middlewares/error-handler.middleware.ts` |
 | Loops em background (só log, não reportam) | `apps/api/src/core/service/background/` |
 | Contexto do logger → breadcrumbs | `apps/api/src/core/provider/logger/pino-logger-provider.ts` |
-| Crash do React | `apps/web/src/shared/components/ui/GlobalErrorBoundary.tsx` · `RouteErrorBoundary.tsx` (não reporta) |
+| Crash do React | `apps/web/src/app/GlobalErrorBoundary.tsx` · `RouteErrorBoundary.tsx` (não reporta) |
 | Init / mount | `apps/api/src/main.ts` · `apps/api/src/core/http/app.ts` (1ª middleware + funil no fim) · `apps/web/src/main.tsx` |
 | Env / keys | `apps/api/src/core/config/schema/` · `apps/api/.env.example` · `apps/web/.env.example` · `infra/.env.prod.example` |
 | Redaction (pino) | `apps/api/src/core/http/logger.ts` |
