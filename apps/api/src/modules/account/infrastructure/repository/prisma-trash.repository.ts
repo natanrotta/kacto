@@ -46,6 +46,7 @@ const tables: Record<TrashEntity, Prisma.Sql> = {
   contact: sql`contact`,
   deal: sql`deal`,
   chat: sql`chat`,
+  chat_note: sql`archived_chat_note`,
   pipeline: sql`pipeline`,
   pipeline_group: sql`pipeline_group`,
   pipeline_stage: sql`pipeline_stage`,
@@ -100,6 +101,13 @@ function shape(entity: TrashEntity, scope: Scope, parent?: TrashRefDTO) {
   const contactName = sql`(SELECT p.name FROM contact p WHERE p.account_id=r.account_id AND p.id=r.contact_id)`;
   const uniqueName = sql`CASE WHEN EXISTS(SELECT FROM ${tables[entity]} p WHERE p.account_id=r.account_id AND p.deleted_at IS NULL AND lower(p.name)=lower(r.name)) THEN 'duplicate' END`;
   switch (entity) {
+    case "chat_note":
+      return {
+        label: sql`left(r.content::jsonb->>'text',90)`,
+        filter: sql`AND EXISTS(SELECT FROM device d WHERE d.account_id=r.account_id AND d.id=r.device_id AND NOT d.is_notifier AND d.type::text=ANY(${channelsFor(scope.keys)}::text[]))`,
+        conflict: sql`CASE WHEN NOT EXISTS(SELECT FROM chat c JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+         WHERE c.id=r.chat_id AND c.account_id=r.account_id AND c.deleted_at IS NULL AND d.deleted_at IS NULL) THEN 'destination' END`,
+      };
     case "campaign":
       return {
         label: sql`r.name`,
@@ -226,6 +234,37 @@ function same(a: TrashRefDTO, b: TrashRefDTO) {
   );
 }
 
+async function restoreNote(
+  tx: Tx,
+  s: Scope,
+  ids: string[],
+  generation: string,
+) {
+  const saved = await tx.$queryRaw<
+    { id: string; chat_id: string; device_id: string }[]
+  >`
+    WITH valid AS (
+      SELECT n.id FROM archived_chat_note n
+      JOIN chat c ON (c.id,c.device_id,c.account_id)=(n.chat_id,n.device_id,n.account_id)
+      JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+      WHERE n.account_id=${s.accountId} AND n.id=ANY(${ids}::text[]) AND n.deletion_id=${generation}::uuid
+        AND n.deleted_at>timezone('UTC',clock_timestamp())-interval '720 hours'
+        AND c.deleted_at IS NULL AND d.deleted_at IS NULL AND NOT d.is_notifier
+        AND d.type::text=ANY(${channelsFor(s.keys)}::text[])
+        FOR NO KEY UPDATE OF c FOR SHARE OF d
+    ), note AS (
+      DELETE FROM archived_chat_note n USING valid v WHERE n.id=v.id RETURNING n.*
+    )
+    INSERT INTO message(id,account_id,device_id,chat_id,type,content_type,content,source,sent_by_user_id,sender_name,occurred_at,edited_at)
+      SELECT n.id,n.account_id,n.device_id,n.chat_id,'INTERNAL','note',n.content,'dashboard',u.id,u.name,n.occurred_at,n.edited_at
+      FROM note n LEFT JOIN account_membership m ON m.account_id=n.account_id AND m.user_id=n.author_id AND m.deleted_at IS NULL
+      LEFT JOIN "user" u ON u.id=m.user_id AND u.deleted_at IS NULL
+    RETURNING id,chat_id,device_id`;
+  for (const note of saved)
+    await tx.$queryRaw`SELECT live_event(${s.accountId},'message.updated',${note.device_id},${note.chat_id},${note.id})::text`;
+  return saved.length;
+}
+
 async function apply(
   tx: Tx,
   s: Scope,
@@ -307,7 +346,9 @@ async function apply(
     publish = parent.id;
   }
   const changes =
-    await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
+    entity === "chat_note"
+      ? await restoreNote(tx, s, ids, generation)
+      : await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
  WHERE r.account_id=${s.accountId} AND id=ANY(${ids}::text[]) AND deletion_id=${generation}::uuid`);
   if (changes !== ids.length) throw new ConflictError("Selection changed");
   if (entity === "device")

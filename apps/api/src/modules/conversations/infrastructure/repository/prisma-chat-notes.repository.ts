@@ -82,6 +82,10 @@ export class PrismaChatNotesRepository implements IChatNotesRepository {
             ...read,
           });
         }
+        if ("id" in input && input.body === undefined) {
+          await tx.$executeRaw`INSERT INTO archived_chat_note(id,account_id,device_id,chat_id,content,author_id,occurred_at,edited_at)
+           VALUES(${row.id},${accountId},${row.device_id},${chatId},${row.content},${row.sent_by_user_id},${row.occurred_at},${row.edited_at})`;
+        }
         await tx.$queryRaw`SELECT live_event(${accountId}, 'message.updated', ${row.device_id}, ${chatId}, ${row.id})::text`;
         return toMessage(row, new Map(), new Map());
       });

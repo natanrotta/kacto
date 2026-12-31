@@ -1,3 +1,4 @@
+import { PrismaTrashRepository } from "@modules/account/infrastructure/repository/prisma-trash.repository";
 import {
   findMessage,
   findMessagesForRelay,
@@ -22,6 +23,7 @@ describe.skipIf(noTestDatabase)("PrismaChatNotesRepository", () => {
         data: {
           account_id: accountId,
           name: "Anna",
+          memberships: { create: { account_id: accountId, role: "ADMIN" } },
           email: randomUUID() + "@example.com",
         },
       });
@@ -114,6 +116,24 @@ describe.skipIf(noTestDatabase)("PrismaChatNotesRepository", () => {
       ).toEqual(edited.toJSON());
       await repo.remove(scope, saved.id);
       expect(await list(true)).toEqual([]);
+      const trash = new PrismaTrashRepository(),
+        actor = { accountId, userId: user.id };
+      const [target] = (await trash.list(actor, { entity: "chat_note" })).items;
+      expect(target).toMatchObject({ id: saved.id, label: "edited" });
+      await trash.restore(actor, { target: target!, dependents: [] });
+      expect(await list()).toEqual([]);
+      expect(await findMessage(accountId, deviceId, saved.id)).toBeNull();
+      expect((await list(true)).map((note) => note.toJSON())).toEqual([
+        edited.toJSON(),
+      ]);
+      await repo.remove(scope, saved.id);
+      await expect(
+        trash.restore(actor, { target: target!, dependents: [] }),
+      ).rejects.toThrow();
+      await prisma.$executeRaw`UPDATE archived_chat_note SET deleted_at=now()-interval '720 hours' WHERE id=${saved.id}`;
+      expect((await trash.list(actor, { entity: "chat_note" })).items).toEqual(
+        [],
+      );
     } finally {
       await device.remove();
     }

@@ -1,3 +1,4 @@
+import { projectHistory } from "../job/chat-history.job";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";
@@ -70,6 +71,8 @@ describe.skipIf(noTestDatabase)("Private chat events", () => {
           position: "a0",
         },
       });
+      await prisma.$executeRaw`INSERT INTO deal_timeline(account_id,deal_id,chat_id,device_id,linked_by)
+      VALUES(${accountId},${deal.id},${chat.id},${deviceId},${user.id})`;
       await prisma.deal.update({
         where: { id: deal.id },
         data: { pipeline_id: referral.id, stage_id: next.id },
@@ -93,6 +96,9 @@ describe.skipIf(noTestDatabase)("Private chat events", () => {
             audience,
           })
         ).map((m) => m.toJSON());
+      expect(await read("crm")).toEqual([]);
+      await projectHistory();
+      await projectHistory();
       expect(await read("external")).toEqual([]);
       expect(await read("crm", other.id)).toEqual([]);
       expect(await read("dashboard")).toMatchObject([

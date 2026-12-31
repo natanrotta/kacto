@@ -1,3 +1,4 @@
+import { projectHistory } from "@modules/conversations/infrastructure/job/chat-history.job";
 import {
   SYSTEM_ORIGIN,
   userOrigin,
@@ -495,6 +496,9 @@ describe.skipIf(noTestDatabase)("PgLiveEventsListener (Postgres)", () => {
     // Each actual reassignment also refreshes exactly one private history row.
     const seen: string[] = [];
     const expectChanges = async (...chatIds: string[]) => {
+      expect(tab.events).toEqual(expect.arrayContaining(chatIds.map(updated)));
+      await projectHistory();
+      await settle(tab);
       const history = await prisma.message.findMany({
         where: {
           account_id: device.accountId,
