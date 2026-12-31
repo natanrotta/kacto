@@ -206,6 +206,22 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
     expect(listed.map(({ id }) => id)).toEqual([early.id, failed.id, late.id]);
   });
 
+  it("reclaims a schedule on the surviving chat rather than cancelling its old destination", async () => {
+    const { id } = await create();
+    const claim = await sut.claimDueInternal(id, AT, AT);
+    expect(claim).toMatchObject({ message: { chatId } });
+    const kept = await addWhatsAppChat(device, randomUUID() + "@lid");
+    await prisma.$executeRaw`SELECT merge_person_chats(${chatId},${kept.id})`;
+    await expect(
+      sut.settleInternal(id, AT, { status: "CANCELED" }, chatId),
+    ).resolves.toBe("moved");
+    const next = await sut.claimDueInternal(id, AT, plus(1000));
+    expect(next).toMatchObject({ message: { chatId: kept.id, id } });
+    await sut.settleInternal(id, AT, { status: "CANCELED" }, chatId);
+    expect(
+      await prisma.scheduled_message.findUnique({ where: { id } }),
+    ).toMatchObject({ status: "SCHEDULED", claimed_at: plus(1000) });
+  });
   it("gives the message to one job only, for exactly its time", async () => {
     const { id } = await create();
     expect(await sut.claimDueInternal(id, plus(1), NOW)).toBeNull();

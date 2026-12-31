@@ -65,7 +65,13 @@ export class SendScheduledMessageUseCase {
 
     const { message } = claim;
     const outcome = await this.outcomeOf(message);
-    await this.scheduled.settleInternal(message.id, now, outcome);
+    const settled = await this.scheduled.settleInternal(
+      message.id,
+      now,
+      outcome,
+      message.chatId,
+    );
+    if (settled === "moved") return new Date(now.getTime() + 1000);
     this.logger.info(
       {
         accountId: message.accountId,

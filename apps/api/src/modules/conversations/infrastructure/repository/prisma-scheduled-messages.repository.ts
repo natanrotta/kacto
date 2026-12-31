@@ -485,15 +485,29 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     id: string,
     claimedAt: Date,
     outcome: ScheduledMessageOutcome,
-  ): Promise<void> {
+    expectedChatId?: string,
+  ): Promise<void | "moved"> {
     return run(() =>
       prisma.$transaction(async (tx) => {
-        await this.settle(
+        const checkChat =
+          outcome.status === "CANCELED" && expectedChatId !== undefined;
+        const claim = { status: "SCHEDULED" as const, claimed_at: claimedAt };
+        const settled = await this.settle(
           tx,
           id,
-          { status: "SCHEDULED", claimed_at: claimedAt },
+          { ...claim, ...(checkChat && { chat_id: expectedChatId }) },
           outcome,
         );
+        // A LID reconciliation can move the row while the worker looks up
+        // the old chat. Only release this exact lease and recheck on claim.
+        if (!settled && checkChat) {
+          const released = await tx.scheduled_message.updateMany({
+            where: { id, ...claim, chat_id: { not: expectedChatId } },
+            data: { claimed_at: null },
+          });
+          if (released.count) return "moved" as const;
+        }
+        return undefined;
       }),
     );
   }

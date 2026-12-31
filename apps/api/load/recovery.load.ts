@@ -115,8 +115,15 @@ it("loses a Redis wake, changes generation, drains with pg-boss and resumes on B
     const queued = await submit("addTag");
     expect(queued.status).toBe("queued");
     expect(await links()).toBe(0);
-    offline = false;
     await close();
+    // Restart with Redis still unreachable. No enqueuer or shutdown may
+    // wait for the initial connection.
+    close = startBullSignals(url, null, log);
+    await expect(
+      sendBullSignal(accountId, previous.generation),
+    ).rejects.toThrow();
+    await close();
+    offline = false;
     const current = await change("pg-boss");
     expect(current.generation).toBeGreaterThan(previous.generation);
     await processTurn(accountId, log, previous);

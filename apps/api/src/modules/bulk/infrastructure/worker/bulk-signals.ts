@@ -61,8 +61,19 @@ export function startBullSignals(
     : undefined;
   consumer?.on("error", report);
   consumer?.on("failed", report);
-  producer = queue;
+  // add() waits for the very first connection before its command timeout
+  // applies. During startup the durable recovery sweep owns pending wakes.
+  let live = true;
+  void queue.client.then(
+    () => {
+      if (live) producer = queue;
+    },
+    () => {
+      if (live) report();
+    },
+  );
   return async () => {
+    live = false;
     if (producer === queue) producer = undefined;
     try {
       await consumer?.close();
