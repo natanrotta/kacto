@@ -4,6 +4,7 @@ import type {
 } from "@kacto/shared-types";
 import { test, expect } from "../../fixtures/auth.fixture";
 import { apiClient } from "../../fixtures/api-client";
+import { retireTestPipeline } from "../../fixtures/pipeline";
 
 test("previews and persists independent contact and deal answers on a pipeline card", async ({
   page,
@@ -111,7 +112,7 @@ test("previews and persists independent contact and deal answers on a pipeline c
     await page.keyboard.press("Escape");
     await expect(gear).toBeFocused();
   } finally {
-    if (path) await apiClient.delete(path);
+    if (path) await retireTestPipeline(path);
     if (contactId) await apiClient.delete("/contacts/" + contactId);
     await apiClient.delete("/custom-fields/templates/" + template.id);
   }

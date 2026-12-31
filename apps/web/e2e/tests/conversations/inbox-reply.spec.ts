@@ -1,8 +1,6 @@
-import type {
-  PipelineDetailDTO,
-  PipelineRetirementDTO,
-} from "@kacto/shared-types";
+import type { PipelineDetailDTO } from "@kacto/shared-types";
 import { apiClient } from "../../fixtures/api-client";
+import { retireTestPipeline } from "../../fixtures/pipeline";
 import {
   checkRouteBudget,
   reportSample,
@@ -424,12 +422,7 @@ test.describe("Inbox Reply", () => {
       await expectStacked();
     } finally {
       if (contactId) await apiClient.delete("/contacts/" + contactId);
-      for (const path of paths) {
-        const { revision } = await apiClient.get<PipelineRetirementDTO>(
-          path + "/retirement",
-        );
-        await apiClient.delete(path + "?" + new URLSearchParams({ revision }));
-      }
+      for (const path of paths) await retireTestPipeline(path);
       await apiClient.delete("/custom-fields/templates/" + template.id);
     }
   });
