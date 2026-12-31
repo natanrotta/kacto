@@ -43,6 +43,7 @@ export function startBullSignals(
   const queue = new Queue<BulkSignal>(name, {
     connection: {
       ...connection,
+      commandTimeout: 1500,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
     },
@@ -63,8 +64,18 @@ export function startBullSignals(
   producer = queue;
   return async () => {
     if (producer === queue) producer = undefined;
-    await consumer?.close();
-    await queue.close();
+    try {
+      await consumer?.close();
+    } finally {
+      try {
+        await queue.close();
+      } catch {
+        // A disconnected producer cannot send QUIT with the offline queue
+        // disabled. Stop reconnects before continuing process shutdown.
+        report();
+        (await queue.client).disconnect();
+      }
+    }
   };
 }
 

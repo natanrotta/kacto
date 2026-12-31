@@ -447,6 +447,8 @@ P3_DRIVER=bullmq P3_ACCOUNTS=100 P3_SIZE=1000 P3_SLOTS=2 P3_SECONDS=20 \
 
 Inspect `MIXED_RESULT` for active-window latency, arrival lag, errors and exact link, event and chat counts.
 Set `P3_KILL=1` only on a separate failure run to kill the child worker after its first turn.
+For a separate transport drill, use `P3_DRIVER=recovery` with the same command on another empty clone.
+It interrupts only its local proxy, verifies recovery with pg-boss, then returns to BullMQ with a new generation.
 The run uses synthetic WhatsApp Official persistence with two local processes and no external provider.
 Keep the results separate from end-to-end channel measurements.
 

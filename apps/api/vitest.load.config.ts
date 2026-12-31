@@ -4,7 +4,11 @@ export default defineConfig({
   ...config,
   test: {
     ...config.test,
-    include: ["load/crm.load.ts"],
+    include: [
+      process.env.P3_DRIVER === "recovery"
+        ? "load/recovery.load.ts"
+        : "load/crm.load.ts",
+    ],
     fileParallelism: false,
   },
 });
