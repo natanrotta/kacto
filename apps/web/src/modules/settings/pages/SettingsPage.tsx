@@ -1,12 +1,20 @@
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
-import { useEnterOnChange, MOTION } from "@/design-system/motion";
+import { Panel } from "@/design-system/layout/Panel";
+import type { SettingsSectionKey } from "@/shared/constants/settings";
+import { DetailPageSkeleton } from "@/design-system/feedback/DetailPageSkeleton";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
+import {
+  useFallbackPhase,
+  useEnterOnChange,
+  MOTION,
+} from "@/design-system/motion";
 import { Suspense, useRef, type ReactNode } from "react";
 import {
   SectorsPanel,
   QuickTextsPanel,
   AccountScheduledPanel,
 } from "@/modules/conversations/routes";
-import { Box, Flex, Skeleton } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 
 import { FiSettings } from "@/design-system/foundations/icons";
 import { PageHeader } from "@/design-system/layout/PageHeader";
@@ -35,11 +43,24 @@ import { lazyWithRetry } from "@/app/router/lazyWithRetry";
 const TrashPanel = lazyWithRetry(() =>
   import("../components/TrashPanel").then((m) => ({ default: m.TrashPanel })),
 );
-const loadingPanel = (
-  <DelayedSkeleton>
-    <Skeleton h="360px" />
-  </DelayedSkeleton>
-);
+function LoadingPanel({ section }: { section: SettingsSectionKey }) {
+  const phase = useFallbackPhase(section);
+  if (section === "custom-fields") {
+    return (
+      <DelayedSkeleton phase={phase}>
+        <DetailPageSkeleton variant="two-column" />
+      </DelayedSkeleton>
+    );
+  }
+  return (
+    <>
+      <SettingsHeader section={section} />
+      <Panel>
+        <TableSkeleton phase={phase} />
+      </Panel>
+    </>
+  );
+}
 
 /**
  * The section is in the URL (`?tab=`), so a link can open one of them; an
@@ -70,6 +91,7 @@ export function SettingsPage(props: {
 
   // The shell renders a page only with a session.
   if (!user) return null;
+  const loadingPanel = <LoadingPanel section={section} />;
   const modulePanel =
     section === "sectors" ||
     section === "quick-texts" ||
@@ -116,15 +138,7 @@ export function SettingsPage(props: {
               <CustomFieldTemplatePage />
             </Suspense>
           ) : modulePanel ? (
-            <Suspense
-              key={section + user.active?.id}
-              fallback={
-                <>
-                  <SettingsHeader section={section} />
-                  {loadingPanel}
-                </>
-              }
-            >
+            <Suspense key={section + user.active?.id} fallback={loadingPanel}>
               {section === "sectors" ? (
                 <SectorsPanel />
               ) : section === "quick-texts" ? (

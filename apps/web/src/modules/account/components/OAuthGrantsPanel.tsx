@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { useMemo } from "react";
 import { Button, Flex, Text } from "@chakra-ui/react";
 
@@ -34,6 +35,7 @@ export function OAuthGrantsPanel() {
     closeRevoke,
     confirmRevoke,
   } = useOAuthGrantsPanelController();
+  const phase = useLoadingPhase(grantsQuery.isPending);
 
   const columns = useMemo<DataTableColumn<OAuthGrant>[]>(
     () => [
@@ -132,8 +134,8 @@ export function OAuthGrantsPanel() {
       description={t("oauthGrant.description")}
       icon={<ToneTile icon={FiLink} tone="info" />}
     >
-      {grantsQuery.isPending ? (
-        <TableSkeleton rows={3} columns={3} hasAvatar={false} />
+      {phase !== "ready" ? (
+        <TableSkeleton phase={phase} columns={3} hasAvatar={false} />
       ) : grantsQuery.isError && !grantsQuery.data ? (
         <Flex p="4">
           <Notice tone="error" title={t("oauthGrant.error.title")}>
@@ -158,7 +160,7 @@ export function OAuthGrantsPanel() {
         />
       )}
 
-      {grantsQuery.hasNextPage && (
+      {phase === "ready" && grantsQuery.hasNextPage && (
         <Button
           variant="ghost"
           size="sm"

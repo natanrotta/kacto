@@ -17,7 +17,9 @@ export function useTeamPanelController({
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search.trim(), 300);
   const term = search.trim() ? debounced : "";
-  const { data, list, action } = useTeamInfiniteQuery(account, term);
+  const { data, list, action } = useTeamInfiniteQuery(account, term, {
+    retainRows: true,
+  });
   const [editor, setEditor] = useState<"invite" | Team["members"][number]>();
   const [pending, setPending] = useState<{
     id: string;

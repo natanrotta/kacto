@@ -72,3 +72,18 @@ it("polls processing documents until terminal status and stops on unmount", asyn
   await tick(3000);
   expect(list).toHaveBeenCalledTimes(3);
 });
+
+it("retains rows on pagination but clears them on an account change", async () => {
+  list
+    .mockResolvedValueOnce(data(1, "ready"))
+    .mockImplementation(() => new Promise(() => {}));
+  const { result, rerender, unmount } = setup();
+  await tick(10);
+  act(() => result.current.setPage(2));
+  expect(result.current.files.isPlaceholderData).toBe(true);
+  expect(result.current.files.data?.page).toBe(1);
+  rerender("other-account");
+  expect(result.current.files.data).toBeUndefined();
+  expect(result.current.files.isPending).toBe(true);
+  unmount();
+});

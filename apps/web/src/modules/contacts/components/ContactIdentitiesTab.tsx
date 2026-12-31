@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { Box, Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
@@ -23,13 +25,16 @@ const shownValue = ({ type, value }: Identity) => {
  *  joined it: why a conversation is of this person. Read only. */
 export function ContactIdentitiesTab(props: { contactId: string }) {
   const { t, query } = useContactIdentitiesTabController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="2" data-cy="contact-identities-loading">
-        <Skeleton h="14" borderRadius="lg" />
-        <Skeleton h="14" borderRadius="lg" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="2" data-cy="contact-identities-loading">
+          <Skeleton h="14" borderRadius="lg" />
+          <Skeleton h="14" borderRadius="lg" />
+        </Stack>
+      </DelayedSkeleton>
     );
   }
   if (!query.data) {

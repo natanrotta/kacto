@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { SaveButton } from "@/design-system/actions/SaveButton";
 
 import {
@@ -37,8 +39,14 @@ import { useDailyLimitFieldController } from "@/modules/email-marketing/hooks/us
 /** Conexão: the account's MillionSend key and sender. */
 export function EmailConnectionPanel() {
   const { t, connection, isPending } = useEmailConnectionPanelController();
+  const phase = useLoadingPhase(isPending, "primary");
 
-  if (isPending) return <SectionCardSkeleton lines={5} />;
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <SectionCardSkeleton lines={5} />
+      </DelayedSkeleton>
+    );
 
   if (!connection) {
     return (

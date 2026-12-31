@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { memo } from "react";
 import {
   Box,
@@ -48,20 +50,23 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
     canViewAction,
     action,
   } = useActivityTimelineController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="4" aria-hidden data-cy="activity-loading">
-        {SKELETON_LINES.map((width) => (
-          <Flex key={width} gap="3" align="center">
-            <Skeleton boxSize="26px" borderRadius="full" flexShrink={0} />
-            <Stack gap="1.5" flex="1">
-              <Skeleton h="3.5" w={width} />
-              <Skeleton h="3" w="32%" />
-            </Stack>
-          </Flex>
-        ))}
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="4" aria-hidden data-cy="activity-loading">
+          {SKELETON_LINES.map((width) => (
+            <Flex key={width} gap="3" align="center">
+              <Skeleton boxSize="26px" borderRadius="full" flexShrink={0} />
+              <Stack gap="1.5" flex="1">
+                <Skeleton h="3.5" w={width} />
+                <Skeleton h="3" w="32%" />
+              </Stack>
+            </Flex>
+          ))}
+        </Stack>
+      </DelayedSkeleton>
     );
   }
   if (query.isError || !query.data) {
@@ -95,7 +100,7 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
   }
   return (
     <>
-      <Box opacity={query.isFetching ? 0.7 : 1} transition="opacity 150ms ease">
+      <Box {...refreshFeedback(!!query.isPlaceholderData)}>
         <Timeline
           dataCy="activity-timeline"
           items={events.map((event) => ({

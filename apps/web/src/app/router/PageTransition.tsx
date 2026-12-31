@@ -1,66 +1,60 @@
-import { useLayoutEffect, useRef } from "react";
+import {
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Flex } from "@chakra-ui/react";
 import { useLocation, useOutlet } from "react-router-dom";
-import {
-  EASE,
-  MOTION,
-  cancelAll,
-  playComposite,
-  useReducedMotion,
-} from "@/design-system/motion";
+import { LoadingScope } from "@/design-system/motion";
+import { RouteContentSkeleton } from "./RouteContentSkeleton";
 
-/**
- * Keep cached pages readable from the first frame. Moving the entire page
- * would also move sticky headers and skew measurements of the board and
- * virtual lists. The individual sections own their travel.
- *
- * The shell's scroll root outlives the routes, so it goes back to the top with
- * each new page. The box is a flex column that grows, so a page can fill the
- * height left in the panel.
- */
 export function PageTransition({
   pageOf = (pathname) => pathname,
+  inShell = false,
 }: {
   pageOf?: (pathname: string) => string;
+  inShell?: boolean;
 }) {
   const { pathname } = useLocation();
   const page = pageOf(pathname);
-  const reduced = useReducedMotion();
   const outlet = useOutlet();
-  const rootRef = useRef<HTMLDivElement>(null);
 
+  // A new boundary can show the destination while its code loads. Edits,
+  // filters and tabs on the same page keep their tree and scroll position.
+  return (
+    <PageFrame key={page}>
+      {inShell ? (
+        <Suspense fallback={<RouteContentSkeleton page={page} />}>
+          {outlet}
+        </Suspense>
+      ) : (
+        outlet
+      )}
+    </PageFrame>
+  );
+}
+
+function PageFrame({ children }: { children: ReactNode }) {
+  const [scope] = useState(() => ({
+    regions: new Map(),
+    entered: performance.now(),
+  }));
+  const rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const scrollRoot = root.closest("[data-app-scroll]");
+    const scrollRoot = rootRef.current?.closest("[data-app-scroll]");
     if (scrollRoot) scrollRoot.scrollTop = 0;
-  }, [page]);
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const animations = reduced
-      ? []
-      : playComposite(
-          root,
-          { opacity: 0.65 },
-          { opacity: 1 },
-          {
-            durationMs: MOTION.fast,
-            easing: EASE.soft,
-          },
-        );
-    return () => cancelAll(animations);
-  }, [page, reduced]);
+  }, []);
 
   return (
     <Flex
-      key={page}
       ref={rootRef}
       direction="column"
       flex="1 0 auto"
       data-cy="page-transition"
     >
-      {outlet}
+      <LoadingScope.Provider value={scope}>{children}</LoadingScope.Provider>
     </Flex>
   );
 }

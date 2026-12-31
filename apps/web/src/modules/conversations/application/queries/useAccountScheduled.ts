@@ -1,6 +1,10 @@
 import type { AccountScheduleFilters } from "@kacto/shared-types";
 import { useLiveEvents } from "@/shared/hooks/useLiveEvents";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";
@@ -22,6 +26,7 @@ export function useAccountScheduled(filters: AccountScheduleFilters = {}) {
   usePageReturn(refresh);
   return useInfiniteQuery({
     queryKey: [...queryKeys.conversations.accountScheduled(), filters],
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: ({ signal, pageParam }) =>
       repositories.scheduledMessages.listAccount(pageParam, signal, filters),

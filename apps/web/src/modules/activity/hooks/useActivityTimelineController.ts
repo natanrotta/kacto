@@ -17,6 +17,7 @@ export interface ActivityTimelineProps {
     isPending: boolean;
     isError: boolean;
     isFetching: boolean;
+    isPlaceholderData?: boolean;
     error: unknown;
     errorUpdatedAt: number;
     refetch: () => Promise<unknown>;

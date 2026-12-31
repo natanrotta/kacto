@@ -28,6 +28,8 @@ export const MOTION = {
   stagger: 12,
   /** Skip loading flashes on fast reads, without holding the response. */
   pendingDelay: 150,
+  /** Minimum visible time for a skeleton that passed the delay. */
+  skeletonHold: 280,
   /** Only the first items cascade: the rest are off-screen and would only delay the settle. */
   maxStaggered: 10,
   /** How far an entering element travels, in px. */

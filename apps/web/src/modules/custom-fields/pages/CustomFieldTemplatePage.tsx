@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 
 import { Heading } from "@chakra-ui/react";
@@ -28,9 +30,15 @@ export function CustomFieldTemplatePage() {
 
 function SavedTemplate(props: { id: string; onSaved: () => void }) {
   const { onSaved, t, query, read } = useSavedTemplateController(props);
+  const phase = useLoadingPhase(!read && !query.isError, "custom-fields");
 
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <DetailPageSkeleton variant="two-column" />
+      </DelayedSkeleton>
+    );
   if (read) return <TemplateEditor template={read} onSaved={onSaved} />;
-  if (!query.isError) return <DetailPageSkeleton variant="two-column" />;
   return (
     <>
       <Heading as="h2" id="settings-section-title" size="lg" mb="4">

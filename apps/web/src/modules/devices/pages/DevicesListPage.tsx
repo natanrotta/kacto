@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 
@@ -74,6 +75,7 @@ export function DevicesListPage() {
     handleDelete,
     handleConfirmDelete,
   } = useDevicesListPageController();
+  const phase = useLoadingPhase(isLoading, "devices");
 
   const channelOptions = useMemo(
     () => [
@@ -130,8 +132,9 @@ export function DevicesListPage() {
           {t("list.add")}
         </Button>
       </SettingsHeader>
-      <Panel>
-        {!isLoading &&
+      <Panel {...refreshFeedback(listQuery.isPlaceholderData)}>
+        {phase === "ready" &&
+        !listQuery.isPlaceholderData &&
         !isError &&
         devices.length === 0 &&
         !Object.keys(filters).length ? (
@@ -175,7 +178,7 @@ export function DevicesListPage() {
                 onChange={setStatus}
                 dataCy="devices-status-filter"
               />
-              {listQuery.hasNextPage && (
+              {phase === "ready" && listQuery.hasNextPage && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -198,11 +201,11 @@ export function DevicesListPage() {
                   onRetry={() => void refetch()}
                 />
               </Box>
-            ) : isLoading ? (
-              <TableSkeleton rows={5} columns={4} />
+            ) : phase !== "ready" ? (
+              <TableSkeleton phase={phase} columns={4} />
             ) : (
               <DevicesTable
-                devices={filtered}
+                devices={listQuery.isPlaceholderData ? devices : filtered}
                 layout={layout}
                 onOpen={handleOpen}
                 onHover={handleHover}

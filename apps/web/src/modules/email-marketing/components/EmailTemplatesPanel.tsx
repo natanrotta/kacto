@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { useMemo } from "react";
@@ -41,6 +42,7 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
     isError,
     refetch,
   } = useEmailTemplatesPanelController(props);
+  const phase = useLoadingPhase(isPending, "primary");
 
   const columns = useMemo<DataTableColumn<EmailTemplate>[]>(
     () => [
@@ -136,7 +138,12 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
     [t],
   );
 
-  if (!search && !isPending && templates?.length === 0) {
+  if (
+    !search &&
+    phase === "ready" &&
+    !listQuery.isPlaceholderData &&
+    templates?.length === 0
+  ) {
     return (
       <EmptyState
         icon={FiMail}
@@ -150,10 +157,11 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
 
   return (
     <Panel
+      {...refreshFeedback(listQuery.isPlaceholderData)}
       title={
         <Flex align="center" gap="2">
           {t("templates.all")}
-          {!listQuery.hasNextPage && !isPending && (
+          {!listQuery.hasNextPage && phase === "ready" && (
             <CountBadge count={templates?.length ?? 0} variant="subtle" />
           )}
         </Flex>
@@ -183,8 +191,8 @@ export function EmailTemplatesPanel(props: EmailTemplatesPanelProps) {
           actionDisabled={retryBlocked || listQuery.isFetching}
           onAction={() => void refetch()}
         />
-      ) : isPending ? (
-        <TableSkeleton rows={4} columns={4} hasAvatar={false} />
+      ) : phase !== "ready" ? (
+        <TableSkeleton phase={phase} columns={4} hasAvatar={false} />
       ) : (
         <DataTable
           columns={columns}

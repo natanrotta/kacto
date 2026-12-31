@@ -285,6 +285,7 @@ const TableExample = editable(
 );
 
 const Rows = editable(TableSkeleton, {
+  phase: ["pending", "skeleton"],
   rows: { min: 1, max: 12 },
   columns: { min: 1, max: 6 },
   hasAvatar: true,
@@ -342,7 +343,7 @@ export default {
   components: ["DataTable", "Panel", "TableSkeleton", "AppDrawer"],
   description:
     "Linhas selecionáveis e agrupadas, ações, paginação e gaveta de detalhes.",
-  rule: "Use uma chave estável por linha. Mantenha o menu de ações sempre visível e preserve a tabela se só a próxima página falhar.",
+  rule: "Use uma chave estável por linha e preserve os resultados enquanto filtra. Mantenha o menu de ações sempre visível e preserve a tabela se só a próxima página falhar.",
   avoid:
     "Em listas que não exigem comparação, use uma lista semântica simples. Em telas pequenas, priorize as colunas essenciais.",
   order: 109,

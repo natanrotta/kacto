@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import {
   Box,
   Button,
@@ -36,6 +38,7 @@ export function AgentQueueTab(props: AgentQueueTabProps) {
     closePause,
     handleResend,
   } = useAgentQueueTabController(props);
+  const phase = useLoadingPhase(works.isPending);
 
   return (
     <Stack gap="4" data-cy="agent-queue">
@@ -84,12 +87,14 @@ export function AgentQueueTab(props: AgentQueueTabProps) {
         <Notice tone="warning">{t("agent.queue.stale")}</Notice>
       ) : null}
 
-      {works.isPending ? (
-        <Stack gap="3" aria-hidden>
-          <Skeleton h="14" />
-          <Skeleton h="14" />
-          <Skeleton h="14" />
-        </Stack>
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <Stack gap="3" aria-hidden>
+            <Skeleton h="14" />
+            <Skeleton h="14" />
+            <Skeleton h="14" />
+          </Stack>
+        </DelayedSkeleton>
       ) : works.isError && !works.data ? (
         <Notice
           tone="error"

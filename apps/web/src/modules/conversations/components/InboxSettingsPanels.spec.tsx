@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { motionRuntime } from "@/design-system/motion";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
 import { SectorsPanel } from "./SectorsPanel";
@@ -22,6 +23,51 @@ vi.mock("@/modules/auth", async (original) => ({
 const meta = { nextCursor: null };
 
 describe("Inbox settings panels", () => {
+  it("replaces a visible skeleton with rows without rendering both at once", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    motionRuntime.enabled = true;
+    try {
+      repositories.quickTexts.list.mockImplementationOnce(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () =>
+                resolve({
+                  items: [
+                    {
+                      id: "1",
+                      title: "Boas-vindas",
+                      shortcut: "oi",
+                      body: "Olá!",
+                    },
+                  ],
+                  meta,
+                }),
+              200,
+            ),
+          ),
+      );
+      const { container, unmount } = renderWithProviders(<QuickTextsPanel />);
+      const advance = async (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await advance(150);
+      await advance(100);
+      expect(
+        container.querySelector('[data-cy="table-skeleton"]'),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("table")).toBeNull();
+      await advance(180);
+      expect(container.querySelector('[data-cy="table-skeleton"]')).toBeNull();
+      expect(screen.getByRole("table")).toHaveTextContent("Boas-vindas");
+      unmount();
+    } finally {
+      motionRuntime.enabled = false;
+      vi.useRealTimers();
+    }
+  });
+
   it("shows only counts, filters by a member and loads private names only when editing", async () => {
     const item = {
       id: "s1",

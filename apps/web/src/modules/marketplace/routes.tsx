@@ -4,3 +4,4 @@ export const MarketplacePage = lazyWithRetry(() =>
     default: m.MarketplacePage,
   })),
 );
+export { CatalogSkeleton } from "./components/CatalogSkeleton";

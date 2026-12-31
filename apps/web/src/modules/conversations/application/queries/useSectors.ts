@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
@@ -23,6 +23,7 @@ export function useSectors(
       membershipId,
     ),
     enabled,
+    placeholderData: manage && !id ? keepPreviousData : undefined,
     // Editing must start with current links and keep that snapshot while typing.
     ...(manage && id
       ? { gcTime: 0, staleTime: Infinity }

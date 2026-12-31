@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { Box, Button, Text } from "@chakra-ui/react";
 import {
   PICKER_SEARCH_MAX_LENGTH,
@@ -46,10 +47,11 @@ export function AccountScheduledPanel({
     cancel,
     confirm,
   } = useAccountScheduledPanelController();
+  const phase = useLoadingPhase(query.isPending, "scheduled-messages");
   return (
     <>
       <SettingsHeader section="scheduled-messages" />
-      <Panel>
+      <Panel {...refreshFeedback(query.isPlaceholderData)}>
         {(items.length > 0 || search || filtered) && (
           <PanelToolbar
             searchValue={search}
@@ -68,8 +70,8 @@ export function AccountScheduledPanel({
             />
           </PanelToolbar>
         )}
-        {query.isPending ? (
-          <TableSkeleton hasAvatar={false} columns={3} rows={3} />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} hasAvatar={false} columns={3} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}
@@ -83,7 +85,7 @@ export function AccountScheduledPanel({
             description={t("scheduled.emptyDescription")}
           />
         ) : null}
-        {items.length > 0 && (
+        {phase === "ready" && items.length > 0 && (
           <DataTable
             ariaLabel={t("scheduled.listLabel")}
             rows={items}
@@ -183,7 +185,7 @@ export function AccountScheduledPanel({
             )}
           />
         )}
-        {query.hasNextPage && (
+        {phase === "ready" && query.hasNextPage && (
           <LoadMoreFooter
             failed={query.isFetchNextPageError}
             retryAt={retryDeadline(query)}

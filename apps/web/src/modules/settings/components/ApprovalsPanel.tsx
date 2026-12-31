@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { FiEdit2 } from "@/design-system/foundations/icons";
 import { StatusBadge } from "@/design-system/data/StatusBadge";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
@@ -23,6 +25,7 @@ const SKELETON_SECTIONS = [0, 1, 2] as const;
 export function ApprovalsPanel() {
   const { t, query, settings, editing, setEditing, connected } =
     useApprovalsPanelController();
+  const phase = useLoadingPhase(query.isPending, "approvals");
 
   return (
     <>
@@ -57,7 +60,26 @@ export function ApprovalsPanel() {
           )
         }
       >
-        {settings ? (
+        {phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="0" aria-hidden data-cy="approvals-skeleton">
+              {SKELETON_SECTIONS.map((section) => (
+                <Stack
+                  key={section}
+                  gap="3"
+                  px="5"
+                  py="5"
+                  borderTopWidth={section === 0 ? 0 : "1px"}
+                  borderColor="border.subtle"
+                >
+                  <Skeleton h="4" w="30%" />
+                  <Skeleton h="3" w="55%" />
+                  <Skeleton h="14" borderRadius="xl" />
+                </Stack>
+              ))}
+            </Stack>
+          </DelayedSkeleton>
+        ) : settings ? (
           <>
             <NotifierSection notifier={settings.notifier} />
             <NoticePhoneSection settings={settings} />
@@ -72,24 +94,7 @@ export function ApprovalsPanel() {
               onRetry={() => void query.refetch()}
             />
           </Box>
-        ) : (
-          <Stack gap="0" aria-hidden data-cy="approvals-skeleton">
-            {SKELETON_SECTIONS.map((section) => (
-              <Stack
-                key={section}
-                gap="3"
-                px="5"
-                py="5"
-                borderTopWidth={section === 0 ? 0 : "1px"}
-                borderColor="border.subtle"
-              >
-                <Skeleton h="4" w="30%" />
-                <Skeleton h="3" w="55%" />
-                <Skeleton h="14" borderRadius="xl" />
-              </Stack>
-            ))}
-          </Stack>
-        )}
+        ) : null}
       </Panel>
       {settings && editing && (
         <NoticeMessageModal

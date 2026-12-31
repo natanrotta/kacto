@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { screen } from "@testing-library/react";
+import { lazy } from "react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "@/test/render";
@@ -44,4 +45,42 @@ describe("PageTransition", () => {
     expect(screen.getByText("page b")).toBeInTheDocument();
     expect(scrollRoot.scrollTop).toBe(300);
   });
+});
+
+it("shows the destination in the shell immediately and ignores a superseded import", async () => {
+  let finish!: () => void;
+  const loading = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const Contacts = lazy(async () => {
+    await loading;
+    return { default: () => <p>results</p> };
+  });
+  renderWithProviders(
+    <>
+      <nav>
+        <Link to="/contacts">open contacts</Link>
+        <Link to="/next">next</Link>
+      </nav>
+      <Routes>
+        <Route element={<PageTransition inShell />}>
+          <Route path="/old" element={<p>previous</p>} />
+          <Route path="/contacts" element={<Contacts />} />
+          <Route path="/next" element={<p>last page</p>} />
+        </Route>
+      </Routes>
+    </>,
+    { initialEntries: ["/old"] },
+  );
+  const nav = screen.getByRole("navigation");
+  await userEvent.click(screen.getByRole("link", { name: "open contacts" }));
+  expect(screen.queryByText("previous")).toBeNull();
+  expect(
+    screen.getByRole("heading", { level: 1, name: "Contatos" }),
+  ).toBeVisible();
+  expect(screen.getByRole("navigation")).toBe(nav);
+  await userEvent.click(screen.getByRole("link", { name: "next" }));
+  await act(async () => finish());
+  expect(screen.getByText("last page")).toBeVisible();
+  expect(screen.queryByText("results")).toBeNull();
 });
