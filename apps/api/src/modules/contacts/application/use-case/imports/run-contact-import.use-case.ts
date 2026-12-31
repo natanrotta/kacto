@@ -46,6 +46,7 @@ export class RunContactImportUseCase {
   ): Promise<boolean> {
     const found = await this.imports.findById(accountId, id);
     if (!found?.isProcessing) return false;
+    await this.imports.checkCapacity(accountId);
     const file = await openImport(this.imports, accountId, id);
     const fail = async (errorCode: string) => {
       await this.imports.finish(accountId, id, { status: "FAILED", errorCode });

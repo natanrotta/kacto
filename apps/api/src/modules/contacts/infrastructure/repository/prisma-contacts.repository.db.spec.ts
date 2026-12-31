@@ -762,6 +762,14 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
         SYSTEM_ORIGIN,
       ),
     ).toBe(1);
+    await prisma.tag.update({
+      where: { id: lead.id },
+      data: { deleted_at: new Date() },
+    });
+    for (const action of ["addTag", "removeTag"] as const)
+      await expect(
+        contacts.bulkTag(accountId, ids, action, lead.id, SYSTEM_ORIGIN),
+      ).rejects.toMatchObject({ statusCode: 404 });
     expect(await contacts.bulkDelete(accountId, ids, SYSTEM_ORIGIN)).toBe(2);
     expect(await contacts.findById(otherId, theirs.id)).toBeTruthy();
   });
@@ -914,7 +922,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       ]);
       expect(await bulk("removeTag")).toBe(2);
       expect(await bulk("removeTag")).toBe(0);
-      expect(await bulk("addTag", "gone")).toBe(0);
+      await expect(bulk("addTag", "gone")).rejects.toMatchObject({
+        statusCode: 404,
+      });
       expect((await lines(3)).map(([type, id]) => [type, id]).sort()).toEqual(
         [
           ["contact.untagged", ana.id],

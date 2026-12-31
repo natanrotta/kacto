@@ -24,6 +24,9 @@ interface Row extends ContactImportProps {
 
 /** In-memory imports for specs; `told` keeps what went to the live stream. */
 export class InMemoryContactImportsRepository implements IContactImportsRepository {
+  async checkCapacity() {
+    return;
+  }
   async commitPrepared(
     accountId: string,
     id: string,

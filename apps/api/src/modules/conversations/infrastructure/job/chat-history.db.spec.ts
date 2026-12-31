@@ -67,3 +67,52 @@ it.skipIf(noTestDatabase)(
     }
   },
 );
+
+it.skipIf(noTestDatabase)(
+  "defers an archived chat without delaying another account, then projects once",
+  async () => {
+    const a = await seedDevice(),
+      b = await seedDevice();
+    const enqueue = async (dev: typeof a) => {
+      const chat = await prisma.chat.create({
+        data: {
+          account_id: dev.accountId,
+          device_id: dev.deviceId,
+          jid: "2@g.us",
+          is_group: true,
+        },
+      });
+      await new PrismaConversationsRepository().setService(
+        dev.accountId,
+        chat.id,
+        "user",
+        true,
+      );
+      return chat.id;
+    };
+    try {
+      const first = await enqueue(a);
+      await prisma.chat.update({
+        where: { id: first },
+        data: { deleted_at: new Date() },
+      });
+      const second = await enqueue(b);
+      const count = (chat_id: string) =>
+        prisma.message.count({ where: { chat_id, type: "INTERNAL" } });
+      await projectHistory();
+      expect(await count(first)).toBe(0);
+      expect(await count(second)).toBe(1);
+      await prisma.chat.update({
+        where: { id: first },
+        data: { deleted_at: null },
+      });
+      await projectHistory();
+      await projectHistory();
+      expect(await count(first)).toBe(1);
+      expect(await count(second)).toBe(1);
+    } finally {
+      await a.remove();
+      await b.remove();
+    }
+  },
+);

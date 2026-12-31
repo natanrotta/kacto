@@ -105,13 +105,8 @@ async function release(tx: Tx, entity: Entity, row: Row) {
     }
   }
   if (entity === "campaign") {
-    const [gone] = await tx.$queryRaw<{ n: number }[]>`WITH removed AS (
-      DELETE FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} AND id IN(SELECT id FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} LIMIT ${page})
-      RETURNING id,email,sent_at,unsubscribed_at
-     ), kept AS (INSERT INTO email_unsubscribe_reference(recipient_id,account_id,email)
-        SELECT id,${account_id},email FROM removed WHERE sent_at IS NOT NULL AND unsubscribed_at IS NULL ON CONFLICT DO NOTHING)
-      SELECT count(*)::int n FROM removed`;
-    const n = gone?.n;
+    const n =
+      await tx.$executeRaw`DELETE FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} AND id IN(SELECT id FROM email_campaign_recipient WHERE account_id=${account_id} AND campaign_id=${id} LIMIT ${page})`;
     if (n === page) return false;
   }
   if (entity === "tag" || entity === "field") {

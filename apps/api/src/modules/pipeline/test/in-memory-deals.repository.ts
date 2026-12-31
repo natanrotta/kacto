@@ -94,7 +94,9 @@ export class InMemoryDealsRepository implements IDealsRepository {
     dealId,
     chatId,
     linked,
-  }: import("../domain/repository/deals-repository.interface").TimelineScope) {
+  }: import("../domain/repository/deals-repository.interface").TimelineScope): Promise<
+    boolean | null
+  > {
     const key = accountId + dealId;
     if (linked) this.timelines.set(key, chatId);
     if (linked === false && this.timelines.get(key) === chatId)

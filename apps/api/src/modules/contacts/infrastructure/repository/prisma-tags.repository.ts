@@ -118,7 +118,7 @@ export class PrismaTagsRepository implements ITagsRepository {
   async findByIds(accountId: string, ids: string[]): Promise<Tag[]> {
     if (ids.length === 0) return [];
     try {
-      const rows = await prisma.tag.findMany({
+      const rows = await bulkClient().tag.findMany({
         where: { deleted_at: null, account_id: accountId, id: { in: ids } },
       });
       return rows.map((row) => this.toEntity(row));

@@ -6,7 +6,10 @@ import { prisma } from "@core/database/prisma/prisma-client";
 export async function projectHistory() {
   const [row] = await prisma.$queryRaw<{ count: number }[]>`
  WITH picked AS (
-   SELECT id FROM chat_history_pending ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 200
+   SELECT p.id FROM chat_history_pending p
+   JOIN chat c ON (c.id,c.device_id,c.account_id)=(p.chat_id,p.device_id,p.account_id)
+   WHERE c.deleted_at IS NULL
+   ORDER BY p.id FOR NO KEY UPDATE OF c,p SKIP LOCKED LIMIT 200
  ), pending AS (
    DELETE FROM chat_history_pending p USING picked q WHERE p.id=q.id
    RETURNING p.*

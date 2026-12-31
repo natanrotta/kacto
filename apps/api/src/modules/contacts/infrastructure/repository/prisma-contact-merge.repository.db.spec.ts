@@ -86,6 +86,12 @@ it.skipIf(noTestDatabase)(
           where: { account_id: accountId, type: "contact.merged" },
         }),
       ).toBe(1);
+      const third = await create("clara");
+      await prisma.$executeRaw`SELECT merge_contacts(${a.id},${third.id},NULL)`;
+      expect(
+        await prisma.$queryRaw`SELECT contact_id FROM contact_secondary_identity WHERE account_id=${accountId} AND value=${b.email}`,
+      ).toEqual([{ contact_id: third.id }]);
+      await expect(create("bia")).rejects.toThrow();
     } finally {
       await dev.remove();
     }

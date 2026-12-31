@@ -1,7 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import {
   CONTACT_IMPORT_IDENTIFIER_FIELDS,
-  ErrorCodes,
   type ContactImportDTO,
   type ContactImportField,
   type ContactImportMappingDTO,
@@ -66,13 +65,8 @@ export class StartContactImportUseCase {
           importId: id,
           error: error instanceof Error ? error.name : "unknown",
         },
-        "the import was not asked for",
+        "import signal failed, pending reconciliation",
       );
-      await this.imports.finish(accountId, id, {
-        status: "FAILED",
-        errorCode: ErrorCodes.INTERNAL_ERROR,
-      });
-      throw error;
     }
     return started.toJSON();
   }

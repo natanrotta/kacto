@@ -86,7 +86,7 @@ describe("StartContactImportUseCase", () => {
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_RUNNING });
   });
 
-  it("fails the import when its job cannot be asked for", async () => {
+  it("keeps the accepted file available for reconciliation on wake failure", async () => {
     const { id } = pending();
     queue.failNext = true;
     await expect(
@@ -96,7 +96,9 @@ describe("StartContactImportUseCase", () => {
         id,
         mapping: { Email: "email" },
       }),
-    ).rejects.toThrow("queue down");
-    expect(await imports.findById("a", id)).toMatchObject({ status: "FAILED" });
+    ).resolves.toMatchObject({ id, status: "PROCESSING" });
+    expect(await imports.findById("a", id)).toMatchObject({
+      status: "PROCESSING",
+    });
   });
 });

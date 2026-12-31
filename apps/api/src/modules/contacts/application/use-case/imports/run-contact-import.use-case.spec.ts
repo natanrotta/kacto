@@ -36,6 +36,18 @@ describe("RunContactImportUseCase", () => {
       mapping: { ...MAPPING },
     });
 
+  it("defers a paused lane without reading or failing the file", async () => {
+    const { id } = processing("Nome,Email,Tags\nAna,a@example.com,vip", 1);
+    vi.spyOn(imports, "checkCapacity").mockRejectedValueOnce(
+      new Error("paused"),
+    );
+    await expect(sut.execute({ accountId: "a", id })).rejects.toThrow("paused");
+    expect((await imports.findById("a", id))?.processedRows).toBe(0);
+    expect(contacts.rows.size).toBe(0);
+    await sut.execute({ accountId: "a", id });
+    expect(contacts.rows.size).toBe(1);
+  });
+
   it("rejects an invalid file before creating any contact or tag", async () => {
     const { id } = processing(
       "Nome,Email,Tags\nAna,a@example.com,vip\nBia,invalid,",

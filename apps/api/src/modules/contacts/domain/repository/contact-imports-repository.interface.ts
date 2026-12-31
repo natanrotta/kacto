@@ -35,6 +35,7 @@ export type ImportLayout = {
   offsets: number[];
 };
 export interface IContactImportsRepository {
+  checkCapacity(accountId: string): Promise<void>;
   commitPrepared(
     accountId: string,
     id: string,

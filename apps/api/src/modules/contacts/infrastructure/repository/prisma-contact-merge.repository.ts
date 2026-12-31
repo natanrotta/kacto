@@ -166,7 +166,6 @@ export class PrismaContactMergeRepository implements IContactMergeRepository {
           await tx.$executeRaw`SELECT merge_contacts(${secondary},${primary},NULL)`;
           await tx.$executeRaw`UPDATE contact_merge SET actor_user_id=${userId},revision=${revision} WHERE account_id=${accountId} AND from_contact_id=${secondary} AND into_contact_id=${primary} AND kind='MERGE'`;
           await tx.$executeRaw`UPDATE contact SET name=${preferred.name}, name_source='USER' WHERE account_id=${accountId} AND id=${primary}`;
-          await tx.$executeRaw`UPDATE contact_secondary_identity SET contact_id=${primary} WHERE account_id=${accountId} AND contact_id=${secondary}`;
           for (const kind of ["email", "phone"] as const)
             if (
               preferred[kind] &&

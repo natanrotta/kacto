@@ -74,16 +74,14 @@ export class DealsController {
 
   async timeline(req: Request, res: Response) {
     const { id, chatId } = req.params as { id: string; chatId: string };
-    const data = await container
-      .resolve(DealTimelineUseCase)
-      .execute({
-        dealId: id,
-        chatId,
-        userId: req.auth.userId,
-        accountId: req.auth.accountId,
-        channels: channelsFor(req.auth.active?.features ?? []),
-        ...(req.method === "PUT" && { linked: req.body.linked }),
-      });
+    const data = await container.resolve(DealTimelineUseCase).execute({
+      dealId: id,
+      chatId,
+      userId: req.auth.userId,
+      accountId: req.auth.accountId,
+      channels: channelsFor(req.auth.active?.features ?? []),
+      ...(req.method === "PUT" && { linked: req.body.linked }),
+    });
     return res.status(200).json({ ok: true, data });
   }
   async create(req: Request, res: Response): Promise<Response> {

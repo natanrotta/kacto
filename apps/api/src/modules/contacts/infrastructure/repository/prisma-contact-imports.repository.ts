@@ -82,6 +82,14 @@ const toEntity = (row: Row): ContactImport =>
 
 @injectable()
 export class PrismaContactImportsRepository implements IContactImportsRepository {
+  async checkCapacity(accountId: string) {
+    // Do not fetch the file when the lane is paused. The commit obtains a
+    // fresh reservation, so no pool connection stays checked out during parsing.
+    const available = await prisma.$transaction((tx) =>
+      admit(tx, accountId, null),
+    );
+    if (!available) throw new TooManyRequestsError();
+  }
   commitPrepared(
     accountId: string,
     id: string,

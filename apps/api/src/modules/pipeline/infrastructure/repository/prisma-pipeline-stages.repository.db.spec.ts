@@ -139,10 +139,29 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     await expect(deals.timeline({ ...key, chatId: two.id })).rejects.toThrow();
     await change("OPEN");
     expect(await history()).toHaveLength(0);
+    const kept = await prisma.chat.create({
+      data: {
+        device_id: one.device_id,
+        account_id: accountId,
+        contact_id: (
+          await prisma.contact.create({
+            data: { account_id: accountId, name: "Alice", source: "MANUAL" },
+          })
+        ).id,
+        jid: "888@lid",
+      },
+    });
+    await prisma.$executeRaw`SELECT merge_person_chats(${one.id},${kept.id})`;
+    await prisma.chat.update({
+      where: { id: kept.id },
+      data: { contact_id: deal.contactId },
+    });
+    key.chatId = kept.id;
+    expect(await deals.timeline({ ...key, linked: undefined })).toBe(true);
     await projectHistory();
     await projectHistory();
     expect(await history()).toMatchObject([
-      { chat_id: one.id, type: "INTERNAL" },
+      { chat_id: kept.id, type: "INTERNAL" },
     ]);
     expect(await deals.timeline({ ...key, linked: false })).toBe(false);
     await change("WON");
