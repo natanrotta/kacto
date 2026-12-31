@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import { AccountMenu } from "@/app/layout/AccountMenu";
 import { BrandMark } from "@/design-system/media/BrandMark";
-import { UnreadDot } from "@/app/layout/UnreadDot";
 import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
@@ -224,13 +223,8 @@ const RailItem = memo(function RailItem({
           outlineOffset: isActive && item.id === "settings" ? "-4px" : "2px",
         }}
       >
-        {item.id === "inbox" && count > 0 ? (
-          <Flex direction="column" align="center" gap="2px">
-            <Icon boxSize="17px" strokeWidth={1.8}>
-              <ItemIcon />
-            </Icon>
-            <NavCount count={count} />
-          </Flex>
+        {count > 0 ? (
+          <NavCount icon={ItemIcon} count={count} />
         ) : item.id === "marketplace" ? (
           <MarketplaceTile />
         ) : item.id === "styleguide" ? (
@@ -256,7 +250,6 @@ const RailItem = memo(function RailItem({
             <ItemIcon />
           </Icon>
         )}
-        {count > 0 && item.id !== "inbox" && <UnreadDot />}
       </RailLink>
     </Tooltip>
   );

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { TrashEntity, TrashRefDTO } from "@kacto/shared-types";
+import { nextPage } from "@/core/query/pagination";
 import { queryKeys } from "@/core/query/queryKeys";
 import { trash } from "../../infrastructure/repositories/trash";
 
@@ -9,20 +10,21 @@ export function useTrash(
   target: TrashRefDTO | null,
 ) {
   const list = useInfiniteQuery({
-    queryKey: [...queryKeys.trash, scope, entity],
+    queryKey: queryKeys.trash.list(scope, entity),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       trash.list(
         { entity, ...(pageParam ? { cursor: pageParam } : {}) },
         signal,
       ),
-    getNextPageParam: (page) => page.next,
+    getNextPageParam: (page, _, __, seen) =>
+      nextPage({ items: page.items, nextCursor: page.next }, seen),
     refetchOnWindowFocus: "always",
     staleTime: 0,
     gcTime: 0,
   });
   const preview = useQuery({
-    queryKey: [...queryKeys.trash, scope, "preview", target],
+    queryKey: queryKeys.trash.preview(scope, target),
     enabled: !!target,
     queryFn: ({ signal }) => trash.preview(target!, signal),
     gcTime: 0,

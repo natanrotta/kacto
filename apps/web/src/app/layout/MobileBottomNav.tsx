@@ -5,7 +5,6 @@ import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/app/layout/AccountMenu";
-import { UnreadDot } from "@/app/layout/UnreadDot";
 import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
@@ -137,13 +136,8 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
         h={10}
         borderRadius="full"
       >
-        {item.id === "inbox" && count > 0 ? (
-          <Flex direction="column" align="center" gap="2px">
-            <Icon boxSize="17px" strokeWidth={1.8}>
-              <ItemIcon />
-            </Icon>
-            <NavCount count={count} />
-          </Flex>
+        {count > 0 ? (
+          <NavCount icon={ItemIcon} count={count} />
         ) : item.id === "marketplace" ? (
           <MarketplaceTile compact />
         ) : (
@@ -151,7 +145,6 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
             <ItemIcon />
           </Icon>
         )}
-        {count > 0 && item.id !== "inbox" && <UnreadDot />}
       </Flex>
     </NavItemLink>
   );

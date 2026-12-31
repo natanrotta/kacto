@@ -601,7 +601,6 @@
     "scheduled_message": "Scheduled messages",
     "member": "Members",
     "openTeam": "Open team",
-    "openTeamFor": "Open team to invite {{name}}",
     "newInvite": "Access was revoked. The person must accept a new invitation to rejoin the team.",
     "local_message": "Unsent local messages",
     "chat_note": "Chat notes",
@@ -617,7 +616,7 @@
     "field": "Custom fields",
     "email_template": "Email templates",
     "agent": "Agents",
-    "empty": "No items in the trash",
+    "empty": "No items of this type in the trash",
     "expires": "Available until {{date}}",
     "restore": "Restore",
     "confirm": "Restore {{name}}",
@@ -629,6 +628,19 @@
     "destination": "Restore the required linked item first.",
     "preview": "Review the selection. Unchecked items stay in the trash. Sending will not resume.",
     "rename": "New name",
-    "more": "Load more"
+    "item": "Item",
+    "deletedAt": "Deleted on",
+    "expiresAt": "Available until",
+    "select": "Select {{name}}",
+    "selectAll": "Select all restorable items in this list",
+    "clear": "Clear selection",
+    "restoreCount": "Restore ({{count}})",
+    "previewOne": "The item will be available in this account again. Sending will not resume.",
+    "confirmMany_one": "Restore {{count}} item?",
+    "confirmMany_other": "Restore {{count}} items?",
+    "previewMany": "Only the selected items will be restored. Linked records will stay in the trash. Sending will not resume.",
+    "progress": "Processing {{completed}} of {{count}}",
+    "partial": "Confirmed restoration of {{done}} of {{total}} items. Check the list before trying again.",
+    "emptyHint": "Choose a different item type to see more results."
   }
 }

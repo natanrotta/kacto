@@ -601,7 +601,6 @@
     "scheduled_message": "Mensajes programados",
     "member": "Miembros",
     "openTeam": "Abrir equipo",
-    "openTeamFor": "Abrir equipo para invitar a {{name}}",
     "newInvite": "Se revocó el acceso. Para volver al equipo, la persona debe aceptar una nueva invitación.",
     "local_message": "Mensajes locales no enviados",
     "chat_note": "Notas del chat",
@@ -617,7 +616,7 @@
     "field": "Campos personalizados",
     "email_template": "Plantillas de correo",
     "agent": "Agentes",
-    "empty": "No hay elementos en la papelera",
+    "empty": "No hay elementos de este tipo en la papelera",
     "expires": "Disponible hasta {{date}}",
     "restore": "Restaurar",
     "confirm": "Restaurar {{name}}",
@@ -629,6 +628,19 @@
     "destination": "Restaura primero el elemento vinculado.",
     "preview": "Revisa la selección. Los elementos sin marcar permanecerán en la papelera. Los envíos no se reanudarán.",
     "rename": "Nuevo nombre",
-    "more": "Cargar más"
+    "item": "Elemento",
+    "deletedAt": "Eliminado el",
+    "expiresAt": "Disponible hasta",
+    "select": "Seleccionar {{name}}",
+    "selectAll": "Seleccionar todos los elementos que se pueden restaurar en esta lista",
+    "clear": "Borrar selección",
+    "restoreCount": "Restaurar ({{count}})",
+    "previewOne": "El elemento volverá a estar disponible en la cuenta. No se reanudará ningún envío.",
+    "confirmMany_one": "¿Restaurar {{count}} elemento?",
+    "confirmMany_other": "¿Restaurar {{count}} elementos?",
+    "previewMany": "Solo se restaurarán los elementos seleccionados. Los registros vinculados permanecerán en la papelera. No se reanudará ningún envío.",
+    "progress": "Procesando {{completed}} de {{count}}",
+    "partial": "Se confirmó la restauración de {{done}} de {{total}} elementos. Revisa la lista antes de volver a intentarlo.",
+    "emptyHint": "Elige otro tipo de elemento para ver más resultados."
   }
 }

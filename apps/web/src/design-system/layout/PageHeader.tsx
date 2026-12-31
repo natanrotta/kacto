@@ -19,13 +19,6 @@ import {
   PAGE_GUTTER_X_BLEED,
 } from "@/shared/constants/layout";
 import { PageIconTile } from "@/design-system/layout/PageIconTile";
-import {
-  EASE,
-  MOTION,
-  cancelAll,
-  playCascade,
-  playComposite,
-} from "@/design-system/motion";
 
 interface PageHeaderAction {
   label: string;
@@ -60,10 +53,6 @@ interface PageHeaderProps {
  * breadcrumb, the title over its description, and the actions, closed by a
  * hairline. It bleeds to the panel's edges and stays put while the page
  * scrolls under it.
- *
- * Entering a page: the tile pops in with a small overshoot, then the title
- * block and the actions rise in, one after the other (all in by ~320ms). A tab
- * change inside the page keeps the header mounted, so it does not replay.
  */
 function PageHeaderComponent({
   title,
@@ -78,28 +67,6 @@ function PageHeaderComponent({
   actions,
 }: PageHeaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const tile = root.querySelector("[data-cy='page-icon-tile']");
-    const animations = [
-      ...(tile
-        ? playComposite(
-            tile,
-            { scale: 0.84, rotate: -5, opacity: 0.6 },
-            { scale: 1, rotate: 0, opacity: 1 },
-            { durationMs: MOTION.enter, easing: EASE.bounce },
-          )
-        : []),
-      ...playCascade(root.querySelectorAll(":scope > [data-enter]"), {
-        y: 4,
-        durationMs: MOTION.base,
-        opacity: 0.55,
-      }),
-    ];
-    return () => cancelAll(animations);
-  }, []);
 
   // The page's container learns how tall the header is (`--page-header-h`),
   // so what sticks below it (a side nav) knows where to stop.
@@ -144,7 +111,6 @@ function PageHeaderComponent({
       data-cy="page-header"
     >
       <Flex
-        data-enter=""
         align="center"
         gap="2.5"
         // On a phone, actions that would leave the title no room go below it.
@@ -192,14 +158,7 @@ function PageHeaderComponent({
       </Flex>
 
       {(primaryAction || actions) && (
-        <Flex
-          data-enter=""
-          align="center"
-          gap={2}
-          flexShrink={0}
-          maxW="full"
-          wrap="wrap"
-        >
+        <Flex align="center" gap={2} flexShrink={0} maxW="full" wrap="wrap">
           {actions}
           {primaryAction && <PrimaryAction action={primaryAction} />}
         </Flex>

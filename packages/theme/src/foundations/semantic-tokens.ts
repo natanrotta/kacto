@@ -74,8 +74,8 @@ export const semanticTokens = defineSemanticTokens({
         to: { value: { _light: "#006630", _dark: "#315d07" } },
         sheen: {
           value: {
-            _light: "rgba(255, 255, 255, 0.38)",
-            _dark: "rgba(255, 255, 255, 0.30)",
+            _light: "rgba(255, 255, 255, 0.10)",
+            _dark: "rgba(255, 255, 255, 0.08)",
           },
         },
       },
@@ -437,14 +437,13 @@ export const semanticTokens = defineSemanticTokens({
           _dark: "0 1px 1px rgba(0, 0, 0, 0.40)",
         },
       },
-      // The primary button: a light top edge, a green rim and a soft green glow
-      // under it.
+      // A subtle highlight and a short contact shadow keep the edges soft.
       solid: {
         value: {
           _light:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 0 1px #006630, 0 1px 2px rgba(0, 0, 0, 0.18), 0 8px 18px -8px rgba(0, 205, 93, 0.45)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.10)",
           _dark:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px #315d07, 0 1px 2px rgba(0, 0, 0, 0.40), 0 8px 18px -8px rgba(148, 209, 47, 0.50)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 2px rgba(0, 0, 0, 0.24)",
         },
       },
       // A card or option that is picked: a green edge and a faint green lift.
@@ -455,13 +454,12 @@ export const semanticTokens = defineSemanticTokens({
             "0 0 0 1px #aaea64, 0 8px 20px -12px rgba(170, 234, 100, 0.40)",
         },
       },
-      // The tile of a page header: the green gradient's rim and drop.
       tile: {
         value: {
           _light:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12), inset 0 -2px 4px rgba(0, 0, 0, 0.18), 0 0 0 1px #006630, 0 1px 2px rgba(0, 0, 0, 0.15), 0 10px 20px -10px rgba(0, 205, 93, 0.45)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 4px rgba(0, 0, 0, 0.10)",
           _dark:
-            "inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.10), inset 0 -2px 4px rgba(0, 0, 0, 0.25), 0 0 0 1px #315d07, 0 1px 2px rgba(0, 0, 0, 0.40), 0 10px 20px -10px rgba(148, 209, 47, 0.50)",
+            "inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 2px 4px rgba(0, 0, 0, 0.26)",
         },
       },
       // The active chip of a segmented control.
@@ -487,13 +485,6 @@ export const semanticTokens = defineSemanticTokens({
             "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.80)",
           _dark:
             "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.80)",
-        },
-      },
-      // The dot of a nav item: a ring of the backdrop and a green glow.
-      navDot: {
-        value: {
-          _light: "0 0 0 2px #060607, 0 0 10px rgba(0, 205, 93, 0.85)",
-          _dark: "0 0 0 2px #060607, 0 0 10px rgba(148, 209, 47, 0.85)",
         },
       },
       // A drawer, against the page it covers.

@@ -16,6 +16,6 @@ export const trash = {
     httpClient.post<TrashRefDTO, TrashItemDTO[]>("/trash/preview", data, {
       signal,
     }),
-  restore: (data: TrashRestoreDTO) =>
-    httpClient.post<TrashRestoreDTO, void>("/trash/restore", data),
+  restore: (data: TrashRestoreDTO, signal: AbortSignal) =>
+    httpClient.post<TrashRestoreDTO, void>("/trash/restore", data, { signal }),
 };

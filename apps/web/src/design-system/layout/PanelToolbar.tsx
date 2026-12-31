@@ -2,14 +2,19 @@ import type { ComponentProps, ReactNode } from "react";
 import { Box, Flex } from "@chakra-ui/react";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 
-type PanelToolbarProps = Pick<
+type SearchProps = Pick<
   ComponentProps<typeof FilterBar>,
   | "searchValue"
   | "onSearchChange"
   | "searchPlaceholder"
   | "searchLabel"
   | "maxLength"
-> & { children?: ReactNode; layout?: ReactNode };
+>;
+
+type PanelToolbarProps = { children?: ReactNode; layout?: ReactNode } & (
+  | SearchProps
+  | { searchValue?: never; onSearchChange?: never; children: ReactNode }
+);
 
 /** Search and filters stay together above the results, inside their panel. */
 export function PanelToolbar({
@@ -28,9 +33,11 @@ export function PanelToolbar({
       borderColor="border.subtle"
       data-cy="panel-toolbar"
     >
-      <Box role="search" w={{ base: "full", md: "260px" }} minW="0">
-        <FilterBar size="sm" {...search} />
-      </Box>
+      {search.searchValue !== undefined && (
+        <Box role="search" w={{ base: "full", md: "260px" }} minW="0">
+          <FilterBar size="sm" {...search} />
+        </Box>
+      )}
       {children}
       {layout && (
         <Box ms="auto" maxW="full">

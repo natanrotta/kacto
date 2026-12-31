@@ -601,7 +601,6 @@
     "scheduled_message": "Mensagens agendadas",
     "member": "Membros",
     "openTeam": "Abrir equipe",
-    "openTeamFor": "Abrir equipe para convidar {{name}}",
     "newInvite": "O acesso foi revogado. Para voltar à equipe, a pessoa precisa aceitar um novo convite.",
     "local_message": "Mensagens locais não enviadas",
     "chat_note": "Notas do chat",
@@ -617,7 +616,7 @@
     "field": "Campos personalizados",
     "email_template": "Modelos de e-mail",
     "agent": "Agentes",
-    "empty": "Nenhum item na lixeira",
+    "empty": "Nenhum item desse tipo na lixeira",
     "expires": "Disponível até {{date}}",
     "restore": "Restaurar",
     "confirm": "Restaurar {{name}}",
@@ -629,6 +628,19 @@
     "destination": "Restaure primeiro o vínculo necessário.",
     "preview": "Confira a seleção. Os itens desmarcados continuam na lixeira. Nenhum envio será retomado.",
     "rename": "Novo nome",
-    "more": "Carregar mais"
+    "item": "Item",
+    "deletedAt": "Excluído em",
+    "expiresAt": "Disponível até",
+    "select": "Selecionar {{name}}",
+    "selectAll": "Selecionar todos os itens disponíveis para restauração nesta lista",
+    "clear": "Limpar seleção",
+    "restoreCount": "Restaurar ({{count}})",
+    "previewOne": "O item voltará a ficar disponível na conta. Nenhum envio será retomado.",
+    "confirmMany_one": "Restaurar {{count}} item?",
+    "confirmMany_other": "Restaurar {{count}} itens?",
+    "previewMany": "Só os itens selecionados serão restaurados. Os registros vinculados continuarão na lixeira. Nenhum envio será retomado.",
+    "progress": "Processando {{completed}} de {{count}}",
+    "partial": "Restauração confirmada para {{done}} de {{total}} itens. Confira a lista antes de tentar novamente.",
+    "emptyHint": "Escolha outro tipo de item para ver mais resultados."
   }
 }

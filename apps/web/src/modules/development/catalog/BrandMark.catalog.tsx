@@ -19,7 +19,6 @@ function Identity() {
         actions={<AppVersion />}
       />
       <Flex
-        position="relative"
         boxSize="10"
         align="center"
         justify="center"
@@ -27,8 +26,7 @@ function Identity() {
         borderRadius="lg"
         bg="bg.ink"
       >
-        <FiMessageCircle />
-        <NavCount count={4} />
+        <NavCount icon={FiMessageCircle} count={4} />
       </Flex>
     </Box>
   );
@@ -54,9 +52,16 @@ export default {
   example: sample("PageHeader · props", () => <HeadingExample />),
   variants: [
     sample("Contador de navegação", () => (
-      <Box position="relative" boxSize="10" bg="bg.ink" borderRadius="lg">
-        <Counter count={4} />
-      </Box>
+      <Flex
+        align="center"
+        justify="center"
+        boxSize="10"
+        color="text.onInk"
+        bg="bg.ink"
+        borderRadius="lg"
+      >
+        <Counter icon={FiMessageCircle} count={4} />
+      </Flex>
     )),
 
     sample("Com marca", () => <HeadingExample brand />),
@@ -77,6 +82,6 @@ export default {
     "BulkProgress",
   ],
   description: "Cabeçalho, marca e versão do painel.",
-  rule: "ShellFrame organiza a navegação. Conversas usa NavCount e Ações da IA usa UnreadDot para pendências. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
+  rule: "ShellFrame organiza a navegação. Use NavCount abaixo do ícone de Conversas e de Ações da IA. Mantenha o total completo no nome acessível. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
   Preview: Identity,
 } satisfies CatalogEntry;
