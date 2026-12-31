@@ -17,3 +17,12 @@ it("bounds samples and measures the local pool rather than spare server capacity
   pool.waitingCount = 1;
   expect(sink.read().free).toBe(0);
 });
+
+it("detects disjoint slow tails on send and completion", () => {
+  const sink = new ChannelPressure();
+  for (let i = 0; i < 100; i++) {
+    sink.record("begin", i < 4 ? 2100 : 1);
+    sink.record("complete", i >= 96 ? 2100 : 1);
+  }
+  expect(sink.read().sent).toBeGreaterThanOrEqual(2000);
+});

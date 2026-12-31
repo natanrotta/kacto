@@ -1,3 +1,4 @@
+import { ForbiddenError } from "@shared/error";
 import {
   applyRollout,
   inspectLinks,
@@ -120,6 +121,46 @@ const mapWriteError = (error: unknown) =>
   error.code === "P2002"
     ? customTemplateNameTaken()
     : mapPrismaError(error);
+
+// Archived owners and unlinked answers still count when changing or
+// deleting a template. The same lock excludes new links until commit.
+async function lockDestinations(
+  tx: Prisma.TransactionClient,
+  account: string,
+  id: string,
+  features?: readonly string[],
+) {
+  if (
+    !features ||
+    (features.includes("CONTACTS") && features.includes("PIPELINE"))
+  )
+    return;
+  const [row] = await tx.$queryRaw<
+    { contacts: boolean; deals: boolean }[]
+  >`SELECT applies_to_contacts contacts,applies_to_deals deals
+ FROM custom_field_template WHERE account_id=${account} AND id=${id} AND deleted_at IS NULL FOR UPDATE`;
+  if (!row) return;
+  if (
+    !features.includes("CONTACTS") &&
+    (row.contacts ||
+      (
+        await tx.$queryRaw<unknown[]>`SELECT 1 WHERE
+ EXISTS(SELECT FROM contact_custom_template WHERE account_id=${account} AND template_id=${id}) OR
+ EXISTS(SELECT FROM contact_custom_value v JOIN custom_field f ON f.id=v.field_id AND f.account_id=v.account_id WHERE f.template_id=${id} AND v.account_id=${account})`
+      ).length)
+  )
+    throw new ForbiddenError();
+  if (
+    !features.includes("PIPELINE") &&
+    (row.deals ||
+      (
+        await tx.$queryRaw<unknown[]>`SELECT 1 WHERE
+ EXISTS(SELECT FROM deal_custom_template WHERE account_id=${account} AND template_id=${id}) OR
+ EXISTS(SELECT FROM deal_custom_value v JOIN custom_field f ON f.id=v.field_id AND f.account_id=v.account_id WHERE f.template_id=${id} AND v.account_id=${account})`
+      ).length)
+  )
+    throw new ForbiddenError();
+}
 
 @injectable()
 export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplatesRepository {
@@ -408,10 +449,11 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     accountId: string,
     id: string,
     readAt: Date,
-    { data, plan, isNewVersion, isRollout, approval }: TemplateSave,
+    { data, plan, isNewVersion, isRollout, approval, features }: TemplateSave,
   ): Promise<CustomFieldTemplate | null> {
     try {
       return await inTransaction(async (tx) => {
+        await lockDestinations(tx, accountId, id, features);
         await this.checkLimits(tx, accountId, data, id);
         const [current] = await tx.$queryRaw<
           { updated_at: Date; version: number; is_archived: boolean }[]
@@ -481,20 +523,27 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   }
 
   // Who links it holds it: after this, no link of it is on its way.
-  async delete(accountId: string, id: string): Promise<boolean> {
+  async delete(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<boolean> {
     try {
-      const { count } = await prisma.custom_field_template.updateMany({
-        where: { id, account_id: accountId, deleted_at: null },
-        data: {
-          deleted_at: new Date(),
-          applies_to_contacts: false,
-          applies_to_deals: false,
-          rollout_snapshot: Prisma.DbNull,
-          rollout_failed: false,
-          rollout_version: null,
-        },
+      return await inTransaction(async (tx) => {
+        await lockDestinations(tx, accountId, id, features);
+        const { count } = await tx.custom_field_template.updateMany({
+          where: { id, account_id: accountId, deleted_at: null },
+          data: {
+            deleted_at: new Date(),
+            applies_to_contacts: false,
+            applies_to_deals: false,
+            rollout_snapshot: Prisma.DbNull,
+            rollout_failed: false,
+            rollout_version: null,
+          },
+        });
+        return count > 0;
       });
-      return count > 0;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -599,9 +648,11 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
     accountId: string,
     id: string,
     isArchived: boolean,
+    features?: readonly string[],
   ): Promise<boolean> {
     try {
       return await inTransaction(async (tx) => {
+        await lockDestinations(tx, accountId, id, features);
         if (!isArchived)
           this.checkCount(await this.othersInUse(tx, accountId, id));
         const { count } = await tx.custom_field_template.updateMany({

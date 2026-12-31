@@ -14,7 +14,7 @@ let producer: Queue<BulkSignal> | undefined;
  * operation states stay in PostgreSQL. Never fall back to the cache Redis. */
 export function startBullSignals(
   url: string,
-  run: SignalHandler,
+  run: SignalHandler | null,
   logger: Pick<ILoggerProvider, "error">,
 ) {
   const parsed = new URL(url);
@@ -48,20 +48,22 @@ export function startBullSignals(
     },
   });
   queue.on("error", report);
-  const consumer = new Worker<BulkSignal>(
-    name,
-    async (job) => {
-      const { accountId, generation } = job.data;
-      await run(accountId, { driver: "bullmq", generation });
-    },
-    { connection, concurrency: 4 },
-  );
-  consumer.on("error", report);
-  consumer.on("failed", report);
+  const consumer = run
+    ? new Worker<BulkSignal>(
+        name,
+        async (job) => {
+          const { accountId, generation } = job.data;
+          await run(accountId, { driver: "bullmq", generation });
+        },
+        { connection, concurrency: 4 },
+      )
+    : undefined;
+  consumer?.on("error", report);
+  consumer?.on("failed", report);
   producer = queue;
   return async () => {
     if (producer === queue) producer = undefined;
-    await consumer.close();
+    await consumer?.close();
     await queue.close();
   };
 }

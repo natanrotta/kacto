@@ -74,6 +74,14 @@ describe("custom field MCP tools", () => {
     expect(allowsTool(keys, "contacts_link_template", false)).toBe(true);
     expect(allowsTool(keys, "deals_link_template", false)).toBe(false);
   });
+  it("rejects defaults outside the requester scope before the approval is created", async () => {
+    const { world, call, templates } = await setup();
+    world.access.features = ["MCP", "AI_ACTIONS", "CONTACTS"];
+    await expect(
+      call("custom_field_templates_create", { ...draft, appliesToDeals: true }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    expect(templates.rows.size).toBe(0);
+  });
   it("creates after approval, preserving the option default, and lists it", async () => {
     const { world, call, templates } = await setup();
     const pending = await call<{ actionId: string }>(

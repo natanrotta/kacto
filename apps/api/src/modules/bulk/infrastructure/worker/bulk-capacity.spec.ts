@@ -41,3 +41,10 @@ it.each([
   expect(evaluateCapacity(stopped, healthy, 4, 64999).slots).toBe(0);
   expect(evaluateCapacity(stopped, healthy, 4, 65000).slots).toBe(1);
 });
+
+it("restores one slot for retention without waiting for an interactive batch", () => {
+  const idle = { ...healthy, ready: 0, poolFree: 2, throughput: 0 };
+  const stopped = { ...start, slots: 0 };
+  expect(evaluateCapacity(stopped, idle, 2, 60000).slots).toBe(1);
+  expect(evaluateCapacity(stopped, idle, 0, 60000).slots).toBe(0);
+});

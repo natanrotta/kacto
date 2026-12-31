@@ -360,7 +360,7 @@ a device or a chat of that type. Delete them in the dashboard first, or roll for
 
 ## F) Background jobs and webhook deliveries
 
-Jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
+Recurring jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
 Use the persisted effect identity and reconcile ambiguous results before permitting more sends.
 Preserve the primary Redis because it stores usage controls. Only the separate context cache is disposable.
 
@@ -385,6 +385,70 @@ Only one instance should run migrations. Check pg_index.indisvalid after interru
 **Load test**, only on your computer: `scripts/load-official-webhooks.mjs` explains how to run it.
 
 ---
+
+### CRM processing cutover
+
+Coordinate the API, jobs and connector in one maintenance window. Legacy readers can show
+retired records. Verify an isolated backup restore before the change. Pause new submissions and
+wait for both queries to return zero before stopping old consumers. Never replay a partially applied
+legacy operation as an atomic batch.
+
+```sql
+SELECT count(*) FROM bulk_operation WHERE finished_at IS NULL;
+SELECT count(*) FROM contact_import WHERE status = 'PROCESSING';
+SELECT account_id, template_id, count(*) FROM custom_field
+WHERE deleted_at IS NULL GROUP BY account_id, template_id, lower(label) HAVING count(*) > 1;
+```
+
+Resolve each group returned by the last query before building the active field index. Keep answers
+on their original field IDs. Check concurrent index validity and the migration ledger after deployment.
+Use the coordinated release procedure. A rollback that brings back a reader from before CRM
+retention is incompatible. Roll forward with the same selection, cancellation and commit protocol.
+
+**Bulk processing** uses PostgreSQL as the durable record. The default signal transport is pg-boss.
+Only configure `BULK_REDIS_URL` against a dedicated Redis with a no-eviction policy. Configure
+the same endpoint on HTTP and worker processes before switching. BullMQ handles CRM operation
+signals, while recurring work and CSV imports still use pg-boss. An outage must leave the original
+operation in place. Inspect `bulk_operation`, `bulk_attempt`, and `contact_import` before any retry.
+A terminal rejection requires a new preview. Check the committed result before resubmitting after a timeout.
+
+1. Read `bulk_executor` row 1. Record the driver, generation, pressure, slots and approved maximum.
+   The switch affects **all** accounts. Exercise it first on an isolated copy. Keep a mixed production cohort
+   on its current adapter until account-level routing and load criteria are verified.
+2. Set `pressure` on row 1 to true and let reservations finish. Take a row lock with a short timeout
+   before changing the driver. Abort on timeout. The database advances the generation and waits for active
+   key-share locks. Keep the previous adapter available for rollback.
+3. Set the desired driver to `bullmq` or `pg-boss`. Release pressure and check the new generation.
+   Recovery samples every five seconds. After a stop, allow at least a healthy minute for the first slot.
+   Check pending IDs, queue age and send/receive latency. Revert with the same sequence. Never reset the cursor.
+4. Limit work to one active transaction per account. The default global ceiling is two. The controller caps
+   it at four and checks the pool budget. `crm_channel_pressure` contains transient aggregates per process.
+   A replica stops contributing after 15 seconds. Monitor missing samples, channel errors and the age of
+   ready messages independently. Stop expansion if p95 grows by over 10% in either direction, reaches
+   two seconds, or if any message is lost or delivered twice.
+
+**Deletion** permits recovery by an authorized account administrator for 720 hours. Physical CRM cleanup
+starts disabled. Keep `crm_purge_control.enabled` false and `crm_purge_pilot` empty until retention,
+object cleanup, backups and per-entity restore tests pass. A pilot row enables cleanup for that account
+across the supported families. Removing it stops further reservations while the global switch is off.
+The deadline remains in effect when cleanup is paused. Never reset a deletion timestamp to force a restore.
+Reauthenticate a recovered QR device. A restored account webhook has a new ID and no destination or secret.
+Save the URL, install the new signing secret at the receiver and resume explicitly.
+
+**Isolated load check** runs from `apps/api` with a migrated disposable PostgreSQL database on loopback
+named `kacto_test` followed by digits. Set `API_TEST_DATABASE_URL` and `DATABASE_URL` to that URL,
+and `P3_TEST_REDIS` to a dedicated loopback Redis with no other users. Use a fresh clone of the same empty
+database for every run. Select `P3_DRIVER=control`, then `bullmq`, then `pg-boss`. For example,
+
+```sh
+P3_DRIVER=bullmq P3_ACCOUNTS=100 P3_SIZE=1000 P3_SLOTS=2 P3_SECONDS=20 \
+  node_modules/.bin/vitest run --config vitest.load.config.ts
+```
+
+Inspect `MIXED_RESULT` for active-window latency, arrival lag, errors and exact link, event and chat counts.
+Set `P3_KILL=1` only on a separate failure run to kill the child worker after its first turn.
+The run uses synthetic WhatsApp Official persistence with two local processes and no external provider.
+Keep the results separate from end-to-end channel measurements.
 
 ## G) Read the content of a message
 

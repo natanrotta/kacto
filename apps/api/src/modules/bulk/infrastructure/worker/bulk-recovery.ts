@@ -1,4 +1,4 @@
-import { reportPressure } from "@core/database/channel-pressure";
+import { channels, reportPressure } from "@core/database/channel-pressure";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { bulk_executor, Prisma } from "@generated/prisma/client";
 import { evaluateCapacity } from "./bulk-capacity";
@@ -72,8 +72,11 @@ export async function sampleCapacity(
 }
 
 export async function recoverReady() {
+  // A two-connection pool must be able to recover from zero. Never count
+  // the sampler's own short transaction as customer pressure.
+  const sample = channels.read();
   const due = await prisma.$transaction(async (tx) => {
-    await reportPressure(tx);
+    await reportPressure(tx, sample);
     // A single coordinator per tick. Never queue behind a transaction
     // applying a customer operation.
     const [config] = await tx.$queryRaw<bulk_executor[]>`
@@ -104,11 +107,14 @@ export async function recoverReady() {
   for (const row of due) await wake(row.account_id);
 }
 
-export function startBulkRecovery(logger: Pick<ILoggerProvider, "error">) {
+export function startBulkRecovery(
+  logger: Pick<ILoggerProvider, "error">,
+  publishOnly = false,
+) {
   let running: Promise<void> | undefined;
   const tick = () => {
     if (running) return;
-    running = recoverReady()
+    running = (publishOnly ? reportPressure(prisma) : recoverReady())
       .catch(() =>
         logger.error({ queue: "crm-bulk" }, "bulk recovery deferred"),
       )

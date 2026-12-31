@@ -63,6 +63,7 @@ export class UpdateCustomFieldTemplateUseCase {
       plan,
       isNewVersion: !current.hasStructure({ ...data, fields: plan.fields }),
       isRollout: applyToLinked,
+      features,
       approval: { userId, fillDefaults, revision },
     });
     if (!saved) throw customTemplateNotFound();

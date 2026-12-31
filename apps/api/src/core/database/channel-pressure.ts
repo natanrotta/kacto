@@ -36,16 +36,21 @@ export class ChannelPressure {
     return () => this.record(phase, performance.now() - start);
   }
   read(now = Date.now()) {
-    const p95 = (phase: Phase) => {
+    const percentile = (phase: Phase, q: number) => {
       const sorted = this.samples[phase]
         .filter((item) => item.at > now - retention)
         .map((item) => item.ms)
         .sort((a, b) => a - b);
-      return sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
+      return sorted[Math.ceil(sorted.length * q) - 1] ?? 0;
     };
     return {
-      received: p95("receive"),
-      sent: Math.min(2147483647, p95("begin") + p95("complete")),
+      received: percentile("receive", 0.95),
+      // Bound each half at 2.5% so disjoint outliers cannot be hidden
+      // by adding two independent p95s. External provider time is excluded.
+      sent: Math.min(
+        2147483647,
+        percentile("begin", 0.975) + percentile("complete", 0.975),
+      ),
       free: this.pool
         ? this.pool.waitingCount
           ? 0
@@ -60,8 +65,10 @@ export const channels = new ChannelPressure();
 
 /** Publish before electing the sampler. A replica that loses the election
  * still contributes its pressure to the following five-second tick. */
-export async function reportPressure(tx: Prisma.TransactionClient) {
-  const { received, sent, free } = channels.read();
+export async function reportPressure(
+  tx: Prisma.TransactionClient,
+  { received, sent, free } = channels.read(),
+) {
   await tx.$executeRaw`INSERT INTO crm_channel_pressure(replica,sampled_at,received_ms,sent_ms,free)
   VALUES (${replica}::uuid,clock_timestamp(),${received},${sent},${free})
   ON CONFLICT(replica) DO UPDATE SET sampled_at=EXCLUDED.sampled_at,received_ms=EXCLUDED.received_ms,

@@ -1,3 +1,4 @@
+import { assertTargets } from "@modules/custom-fields/application/service/template-access";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { ADDS, SETS } from "@modules/public-api/application/service/tool-hints";
 import { randomUUID } from "node:crypto";
@@ -128,7 +129,8 @@ export function createFieldActions(deps: {
     },
     required: ["name", "fields"],
     args: createArgs,
-    plan: async (input, { t }) => {
+    plan: async (input, { t, modules }) => {
+      assertTargets(modules, input);
       planFields([], input.fields);
       return {
         kind: "create_field_template",

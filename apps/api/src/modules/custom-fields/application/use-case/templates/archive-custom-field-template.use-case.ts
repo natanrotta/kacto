@@ -25,7 +25,9 @@ export class ArchiveCustomFieldTemplateUseCase {
     features?: readonly string[],
   ): Promise<CustomFieldTemplateDetailDTO> {
     await assertTemplateAccess(this.templates, accountId, id, features);
-    if (!(await this.templates.setArchived(accountId, id, isArchived)))
+    if (
+      !(await this.templates.setArchived(accountId, id, isArchived, features))
+    )
       throw customTemplateNotFound();
     return this.getTemplate.execute(accountId, id, features);
   }

@@ -1,4 +1,6 @@
 import "reflect-metadata";
+import { startBulkRecovery } from "@modules/bulk/infrastructure/worker/bulk-recovery";
+import { startBullSignals } from "@modules/bulk/infrastructure/worker/bulk-signals";
 import "@core/container";
 import { errorReporter, initErrorReporter } from "@core/service/error-reporter";
 
@@ -75,7 +77,13 @@ if (env.PROCESS_ROLE !== "http") {
     state.registered = true;
   });
 } else {
+  const stopPressure = startBulkRecovery(logger, true);
+  const stopSignals = env.BULK_REDIS_URL
+    ? startBullSignals(env.BULK_REDIS_URL, null, logger)
+    : undefined;
   stopBackgroundJobs = async () => {
+    await stopPressure();
+    await stopSignals?.();
     await container
       .resolve<HistorySyncTracker>(DI_TOKENS.HistorySyncTracker)
       .stopAll(ErrorCodes.HISTORY_SYNC_UNAVAILABLE, new Date());

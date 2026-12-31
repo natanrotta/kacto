@@ -151,7 +151,28 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
         jid: "888@lid",
       },
     });
+    const author = await prisma.user.create({
+      data: {
+        name: "Ada",
+        account_id: accountId,
+        email: one.id + "@example.org",
+      },
+    });
+    const schedule = await prisma.scheduled_message.create({
+      data: {
+        account_id: accountId,
+        device_id: one.device_id,
+        chat_id: one.id,
+        created_by_user_id: author.id,
+        body: "receipt",
+        status: "CANCELED",
+        scheduled_at: new Date(),
+      },
+    });
     await prisma.$executeRaw`SELECT merge_person_chats(${one.id},${kept.id})`;
+    expect(
+      await prisma.scheduled_message.findUnique({ where: { id: schedule.id } }),
+    ).toMatchObject({ chat_id: kept.id, status: "CANCELED" });
     await prisma.chat.update({
       where: { id: kept.id },
       data: { contact_id: deal.contactId },

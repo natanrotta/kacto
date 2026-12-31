@@ -26,7 +26,7 @@ export class DeleteCustomFieldTemplateUseCase {
     features?: readonly string[],
   ): Promise<void> {
     await assertTemplateAccess(this.templates, accountId, id, features);
-    if (!(await this.templates.delete(accountId, id)))
+    if (!(await this.templates.delete(accountId, id, features)))
       throw customTemplateNotFound();
     try {
       await this.erasures.run(

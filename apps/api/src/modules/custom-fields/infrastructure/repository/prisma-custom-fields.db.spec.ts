@@ -478,6 +478,11 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
       });
       expect(restricted.answers.size).toBe(0);
       expect(restricted.impact).toBeUndefined();
+      await expect(
+        templates.delete(accountId, template.id, [
+          kind === "deal" ? "CONTACTS" : "PIPELINE",
+        ]),
+      ).rejects.toMatchObject({ statusCode: 403 });
 
       await records.upgrade(record, template.id, SYSTEM_ORIGIN);
       const { templates: linked, values } = (await records.find(record))!;

@@ -36,7 +36,7 @@ export function evaluateCapacity(
       previousRate: sample.throughput,
     };
   const grow =
-    sample.ready > state.slots &&
+    (sample.ready > state.slots || state.slots === 0) &&
     now - state.stableSince >= 60000 &&
     (state.slots === 0 || sample.throughput > state.previousRate);
   if (grow)
@@ -48,6 +48,8 @@ export function evaluateCapacity(
   return {
     ...state,
     slots: Math.min(state.slots, limit),
-    ...(!sample.ready ? { stableSince: now, previousRate: 0 } : {}),
+    ...(!sample.ready && state.slots > 0
+      ? { stableSince: now, previousRate: 0 }
+      : {}),
   };
 }

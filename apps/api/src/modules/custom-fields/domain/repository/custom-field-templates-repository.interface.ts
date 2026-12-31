@@ -26,6 +26,7 @@ export interface CustomFieldTemplateData {
 }
 
 export interface TemplateSave {
+  features?: readonly string[];
   data: CustomFieldTemplateData;
   plan: FieldsPlan;
   /** Makes a version of it, which every new link has from now on. */
@@ -101,7 +102,11 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<CustomFieldTemplate | null>;
   /** Gone from everywhere at once; what it holds stays stored until
    *  `erasureTurn` takes it. False when there is no such one. */
-  delete(accountId: string, id: string): Promise<boolean>;
+  delete(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<boolean>;
   /** Erases at most `limit` answers and links of each kind of record of a
    *  deleted template, then the template itself when none is left. */
   erasureTurn(
@@ -120,6 +125,7 @@ export interface ICustomFieldTemplatesRepository {
     accountId: string,
     id: string,
     isArchived: boolean,
+    features?: readonly string[],
   ): Promise<boolean>;
   /** Its last version is to go to every record that has an earlier one. False
    *  when there is no such one. */
