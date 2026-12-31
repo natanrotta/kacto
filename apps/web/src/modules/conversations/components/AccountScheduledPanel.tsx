@@ -138,7 +138,11 @@ export function AccountScheduledPanel({
                   );
                   return (
                     <Box minW={0}>
-                      {item.status === "FAILED" ? (
+                      {item.status === "PAUSED" ? (
+                        <Text color="text.muted">
+                          {t("scheduled.pausedAt", { when })}
+                        </Text>
+                      ) : item.status === "FAILED" ? (
                         <>
                           <Text color="status.error.fg">
                             {t("scheduled.failedAt", { when })}

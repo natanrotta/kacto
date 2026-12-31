@@ -1,3 +1,6 @@
+import { env } from "@core/config";
+import { BulkSubmissions } from "./bulk-submissions";
+import { activeRoute, type Executor } from "@core/database/bulk-capacity";
 import { sendBullSignal } from "../worker/bulk-signals";
 import { container } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -13,7 +16,7 @@ import {
   type BulkStore,
 } from "../../application/bulk-operations";
 import type { IJobQueue } from "@shared/provider";
-import { identify, selectionVersion } from "./bulk-intent";
+import { identify, needsTagPreparation, selectionVersion } from "./bulk-intent";
 import { allowed } from "@core/database/bulk-permission";
 import { ConflictError, ForbiddenError, NotFoundError } from "@shared/error";
 export const BULK_QUEUE = "crm-bulk";
@@ -74,24 +77,55 @@ export function summary(
   };
 }
 
-export async function wake(accountId: string, runAt?: Date) {
-  const executor = await prisma.bulk_executor.findUniqueOrThrow({
-    where: { id: 1 },
-  });
-  if (executor.pressure || !executor.max_slots || !executor.slots) return;
+export async function wake(
+  accountId: string,
+  runAt?: Date,
+  previous?: Executor,
+  signal: "prepare" | "wake" = "wake",
+) {
+  const executor = await activeRoute(prisma, accountId);
+  if (
+    !executor ||
+    (previous &&
+      (previous.generation !== executor.generation ||
+        previous.driver !== executor.driver))
+  )
+    return;
   if (executor.driver === "bullmq")
-    return sendBullSignal(accountId, executor.generation, runAt);
+    return sendBullSignal(accountId, executor.generation, runAt, signal);
   return container
     .resolve<IJobQueue>(DI_TOKENS.JobQueue)
     .enqueue(
       BULK_QUEUE,
       { accountId, generation: executor.generation },
-      { key: accountId, runAt },
+      { key: `${executor.generation}-${accountId}`, runAt },
     );
 }
 
+const submissions = new BulkSubmissions(env.DATABASE_POOL_MAX);
+
 export class PrismaBulkStore implements BulkStore {
   async submit(owner: Owner, command: Command): Promise<BulkOperationDTO> {
+    const row = await submissions.run(() => this.persist(owner, command));
+    if (!row.finished_at) {
+      const initial =
+        !row.prepared && !row.attempts && needsTagPreparation(command);
+      await wake(
+        owner.accountId,
+        undefined,
+        undefined,
+        initial ? "prepare" : "wake",
+      ).catch(() =>
+        logger.warn(
+          { accountId: owner.accountId, operationId: row.id },
+          "bulk wake deferred",
+        ),
+      );
+    }
+    return summary(row);
+  }
+
+  private async persist(owner: Owner, command: Command) {
     const { accountId } = owner;
     const aiActionId = "aiActionId" in owner ? owner.aiActionId : undefined;
     const identity = identify(owner, command);
@@ -141,11 +175,7 @@ export class PrismaBulkStore implements BulkStore {
     });
     // The persisted cursor is the source of truth. The periodic sweep repairs
     // a crash or an unavailable queue between this commit and the wake-up.
-    if (!row.finished_at)
-      await wake(accountId).catch(() =>
-        logger.warn({ accountId, operationId: row.id }, "bulk wake deferred"),
-      );
-    return summary(row);
+    return row;
   }
   async get(owner: Owner, id: string) {
     const row = await prisma.bulk_operation.findFirst({

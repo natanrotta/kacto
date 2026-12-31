@@ -115,7 +115,7 @@ export function createScheduledTools(deps: {
       hints: READS,
       output: scheduledMessagesOutput,
       title: "Scheduled messages",
-      description: `Without chatJid, the messages you scheduled that still wait for their time, in every chat, the next to go first (${PAGE} at most). With chatJid, 20 per page (pass meta.nextCursor as cursor until null) of that chat (${SCHEDULED_MESSAGE_LIMITS.maxPerChat} can wait there), yours or of the team: the ones that wait (SCHEDULED) and the ones that did not go (FAILED, with error). Look here before you schedule again after a call you are not sure of.`,
+      description: `Without chatJid, the messages you scheduled that still wait for their time, in every chat, the next to go first (${PAGE} at most). With chatJid, 20 per page (pass meta.nextCursor as cursor until null) of that chat (${SCHEDULED_MESSAGE_LIMITS.maxPerChat} can wait there), yours or of the team: the ones that wait (SCHEDULED), the ones that did not go (FAILED, with error) and restored messages (PAUSED, no delivery until explicitly rescheduled). Look here before you schedule again after a call you are not sure of.`,
       properties: {
         deviceId: DEVICE_ID,
         chatJid: CHAT_JID,

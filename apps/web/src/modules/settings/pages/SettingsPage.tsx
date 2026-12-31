@@ -140,6 +140,7 @@ export function SettingsPage(props: {
           ) : section === "trash" && user.active && canManage ? (
             <Suspense fallback={loadingPanel}>
               <TrashPanel
+                openTeam={() => handleSection("team")}
                 key={user.active.id + user.id + user.active.features.join()}
                 scope={user.active.id + user.id + user.active.features.join()}
                 features={user.active.features}

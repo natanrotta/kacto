@@ -71,6 +71,22 @@ export async function sampleCapacity(
   return next.slots;
 }
 
+/** One broken transport must not stop the other account routes. Limit
+ * outstanding connections and report after every partition was attempted. */
+export async function publishReady(
+  accounts: readonly { account_id: string }[],
+  send = wake,
+) {
+  let failed = 0;
+  for (let start = 0; start < accounts.length; start += 4) {
+    const results = await Promise.allSettled(
+      accounts.slice(start, start + 4).map((row) => send(row.account_id)),
+    );
+    failed += results.filter((result) => result.status === "rejected").length;
+  }
+  return failed;
+}
+
 export async function recoverReady() {
   // A two-connection pool must be able to recover from zero. Never count
   // the sampler's own short transaction as customer pressure.
@@ -84,14 +100,15 @@ export async function recoverReady() {
       (sampled_at IS NULL OR sampled_at<now()-interval '4.8 seconds') FOR NO KEY UPDATE SKIP LOCKED`;
     if (!config) return [];
     await tx.$executeRaw`DELETE FROM crm_channel_pressure WHERE sampled_at<clock_timestamp()-interval '1 minute'`;
-    const rows = await tx.$queryRaw<{ account_id: string }[]>`
-      SELECT account_id FROM (
-       SELECT DISTINCT ON (account_id) account_id,retry_at,coalesce(last_turn_at,created_at) AS turn
+    const rows = await tx.$queryRaw<{ account_id: string; id: string }[]>`
+      SELECT ready.account_id,ready.id FROM (
+       SELECT DISTINCT ON (account_id) id,account_id,retry_at,coalesce(last_turn_at,created_at) AS turn
        FROM bulk_operation WHERE finished_at IS NULL
        ORDER BY account_id,created_at,ordinal NULLS FIRST,id
       ) ready
-      WHERE retry_at IS NULL OR retry_at<=now()
-      ORDER BY turn,account_id LIMIT 100`;
+      LEFT JOIN crm_bulk_route r ON r.account_id=ready.account_id
+      WHERE (retry_at IS NULL OR retry_at<=now()) AND NOT coalesce(r.paused,false)
+      ORDER BY row_number() OVER (PARTITION BY coalesce(r.driver,${config.driver}) ORDER BY turn,ready.account_id),turn,ready.account_id LIMIT 100`;
     const files = await tx.contact_import.count({
       where: { status: "PROCESSING", deleted_at: null },
       take: 5,
@@ -102,9 +119,17 @@ export async function recoverReady() {
       rows.length + files,
       new Date(),
     );
-    return config.pressure ? [] : rows.slice(0, slots * 4);
+    if (config.pressure || !slots || !rows.length) return [];
+    // A recovery attempt is a turn for scheduling purposes, even if the
+    // transport is down. Rotate it behind untouched heads. Never block
+    // cancellation or an active commit. No customer checkpoint changes.
+    const ids = rows.slice(0, slots * 4).map((r) => r.id);
+    return tx.$queryRaw<{ account_id: string }[]>`
+      UPDATE bulk_operation SET last_turn_at=clock_timestamp()
+      WHERE id IN (SELECT id FROM bulk_operation WHERE id=ANY(${ids}::text[]) AND finished_at IS NULL
+        FOR UPDATE SKIP LOCKED) RETURNING account_id`;
   });
-  for (const row of due) await wake(row.account_id);
+  if (await publishReady(due)) throw new Error("Bulk signals deferred");
 }
 
 export function startBulkRecovery(

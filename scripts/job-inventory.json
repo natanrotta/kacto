@@ -85,7 +85,7 @@
       "modules/bulk/infrastructure/repository/prisma-bulk-store.ts"
     ],
     "worker": "modules/bulk/infrastructure/worker/bulk-worker.ts",
-    "concurrency": 4
+    "concurrency": 1
   },
   {
     "name": "crm-bulk-sweep",

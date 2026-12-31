@@ -8,7 +8,7 @@ export async function closeSalesMonths() {
     const rows = await prisma.$queryRaw<
       { id: string }[]
     >`SELECT r.account_id id FROM crm_reporting r JOIN account a ON a.id=r.account_id
-     WHERE a.deleted_at IS NULL AND r.account_id>${after} AND r.next_month<date_trunc('month',timezone(r.zone,clock_timestamp()))::date
+     WHERE a.deleted_at IS NULL AND r.account_id>${after} AND r.next_month<crm_period_at(r.account_id,r.zone,clock_timestamp())
      ORDER BY r.account_id LIMIT 50`;
     for (const { id } of rows) {
       await prisma.$queryRaw`SELECT crm_close_sales(${id})`;

@@ -353,10 +353,12 @@
     "range": "Send date",
     "noMatch": "No matching schedules",
     "when": "{{day}} at {{time}}",
+    "pausedAt": "Paused · previously set for {{when}}",
     "failedAt": "Not sent · was due {{when}}",
     "summary": {
       "waiting_one": "{{count}} scheduled message",
       "waiting_other": "{{count}} scheduled messages",
+      "paused": "{{count}} paused",
       "failed_one": "{{count}} not sent",
       "failed_other": "{{count}} not sent"
     },

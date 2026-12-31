@@ -1,3 +1,5 @@
+import * as transactions from "@core/database/transaction";
+import { activeRoute, admit } from "@core/database/bulk-capacity";
 import { PrismaBulkDashboard } from "../repository/prisma-bulk-dashboard";
 import { CreateCustomFieldTemplateUseCase } from "@modules/custom-fields/application/use-case/templates";
 import { CreateCustomFieldTemplateDTOSchema } from "@modules/custom-fields/application/dto/custom-field.dto";
@@ -74,6 +76,58 @@ describe.skipIf(noTestDatabase)("durable CRM operations", () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     await prisma.account.delete({ where: { id: accountId } });
+  });
+  it("fences a pilot independently during pause, fallback and a second switch", async () => {
+    const initial = (await activeRoute(prisma, accountId))!;
+    const sibling = await prisma.account.create({
+      data: { name: "other tenant" },
+    });
+    try {
+      const op = await service.submit(
+        { accountId, userId },
+        { type: "contacts", input: { contactIds: [id], action: "delete" } },
+      );
+      await prisma.$executeRaw`INSERT INTO crm_bulk_route(account_id,driver,paused) VALUES (${accountId},'bullmq',true)`;
+      expect(await activeRoute(prisma, accountId)).toBeUndefined();
+      await processTurn(accountId, logger, initial);
+      expect(await activeRoute(prisma, sibling.id)).toEqual(initial);
+      await prisma.$executeRaw`UPDATE crm_bulk_route SET paused=false WHERE account_id=${accountId}`;
+      const pilot = (await activeRoute(prisma, accountId))!;
+      expect(pilot.driver).toBe("bullmq");
+      await prisma.$executeRaw`UPDATE crm_bulk_route SET driver='pg-boss' WHERE account_id=${accountId}`;
+      const rollback = (await activeRoute(prisma, accountId))!;
+      expect(rollback.driver).toBe("pg-boss");
+      expect(rollback.generation).not.toBe(initial.generation);
+      await prisma.$executeRaw`UPDATE crm_bulk_route SET driver='bullmq' WHERE account_id=${accountId}`;
+      const current = (await activeRoute(prisma, accountId))!;
+      expect(current.generation).not.toBe(pilot.generation);
+      for (const old of [initial, pilot, rollback])
+        await processTurn(accountId, logger, old);
+      expect(await service.get({ accountId, userId }, op.id)).toMatchObject({
+        status: "queued",
+        attempts: 0,
+      });
+      expect(await told()).toHaveLength(0);
+      await prisma.$transaction(async (tx) => {
+        expect(await admit(tx, accountId, current)).toBe(true);
+        expect(
+          await prisma.$transaction((other) =>
+            admit(other, accountId, current),
+          ),
+        ).toBe(false);
+      });
+      expect(await told()).toHaveLength(0);
+      await processTurn(accountId, logger, current);
+      expect(await service.get({ accountId, userId }, op.id)).toMatchObject({
+        status: "completed",
+      });
+      expect(await told()).toHaveLength(1);
+      await expect(
+        prisma.$executeRaw`DELETE FROM crm_bulk_route WHERE account_id=${accountId}`,
+      ).rejects.toThrow();
+    } finally {
+      await prisma.account.delete({ where: { id: sibling.id } });
+    }
   });
   it("rolls back the entire set after a write and retries without duplicate history", async () => {
     const second = await prisma.contact.create({
@@ -385,6 +439,34 @@ describe.skipIf(noTestDatabase)("durable CRM operations", () => {
       }
     },
   );
+  it("does not let a retired worker consume a retry after rollback", async () => {
+    const op = await service.submit(
+      { accountId, userId },
+      { type: "contacts", input: { action: "delete", contactIds: [id] } },
+    );
+    const previous = (await activeRoute(prisma, accountId))!;
+    vi.spyOn(BulkContactsUseCase.prototype, "execute").mockRejectedValueOnce(
+      new Error("offline"),
+    );
+    const original = transactions.withBulkItem;
+    vi.spyOn(transactions, "withBulkItem").mockImplementationOnce(
+      async (run) => {
+        try {
+          return await original(run);
+        } finally {
+          await prisma.$executeRaw`INSERT INTO crm_bulk_route(account_id,driver,paused) VALUES (${accountId},'bullmq',true)`;
+        }
+      },
+    );
+    await processTurn(accountId, logger, previous);
+    expect(await service.get({ accountId, userId }, op.id)).toMatchObject({
+      status: "queued",
+      attempts: 0,
+    });
+    expect(
+      await prisma.bulk_attempt.count({ where: { operation_id: op.id } }),
+    ).toBe(0);
+  });
   it("parks the whole operation after three retries without touching any record", async () => {
     const op = await service.submit(
       { accountId, userId },
@@ -626,6 +708,51 @@ describe.skipIf(noTestDatabase)("durable CRM operations", () => {
       { accountId, userId, requestKey },
       { type: "contacts", input: { action: "delete", contactIds: ids } },
     );
+  it("never commits a continuation or a replacement from a fast preparation signal", async () => {
+    const tag = await prisma.tag.create({
+      data: { account_id: accountId, label: "Test", color: "blue" },
+    });
+    const ids = Array.from({ length: 201 }, () => randomUUID());
+    await prisma.contact.createMany({
+      data: ids.map((id) => ({
+        id,
+        account_id: accountId,
+        name: "Test",
+        source: "MANUAL" as const,
+      })),
+    });
+    const op = await service.submit(
+      { accountId, userId },
+      {
+        type: "contacts",
+        input: { action: "addTag", tagId: tag.id, contactIds: ids },
+      },
+    );
+    const owner = { accountId, userId };
+    const route = await activeRoute(prisma, accountId);
+    expect(route).toBeTruthy();
+    const fast = () =>
+      processTurn(accountId, logger, { ...route!, preparationOnly: true });
+    await fast();
+    await fast();
+    expect(await service.get(owner, op.id)).toMatchObject({
+      prepared: 200,
+      processed: 0,
+    });
+    expect(
+      await prisma.contact_tag.count({ where: { account_id: accountId } }),
+    ).toBe(0);
+    await dashboard.cancel(scope(), op.id);
+    const next = await remove([id]);
+    await fast();
+    expect(await service.get(owner, next.id)).toMatchObject({
+      prepared: 0,
+      processed: 0,
+    });
+    expect(await told("contact.deleted")).toHaveLength(0);
+    await processTurn(accountId, logger);
+    expect(await told("contact.deleted")).toHaveLength(1);
+  });
   it("deduplicates parallel submissions, rejects different content and returns the winner of a late cancel", async () => {
     const key = randomUUID();
     const [a, b] = await Promise.all([remove([id], key), remove([id], key)]);

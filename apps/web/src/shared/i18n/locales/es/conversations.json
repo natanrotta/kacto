@@ -353,10 +353,12 @@
     "range": "Fecha de envío",
     "noMatch": "No se encontraron envíos programados",
     "when": "{{day}} a las {{time}}",
+    "pausedAt": "En pausa · hora anterior {{when}}",
     "failedAt": "No enviado · era para {{when}}",
     "summary": {
       "waiting_one": "{{count}} mensaje programado",
       "waiting_other": "{{count}} mensajes programados",
+      "paused": "{{count}} en pausa",
       "failed_one": "{{count}} no enviado",
       "failed_other": "{{count}} no enviados"
     },

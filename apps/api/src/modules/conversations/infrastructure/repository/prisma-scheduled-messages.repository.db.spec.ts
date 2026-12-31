@@ -77,6 +77,47 @@ describe.skipIf(noTestDatabase)("PrismaScheduledMessagesRepository", () => {
       orderBy: { created_at: "asc" },
     });
 
+  it("never restarts old jobs after retiring and restoring the destination", async () => {
+    const free = await create();
+    const inFlight = await create();
+    await sut.claimDueInternal(inFlight.id, AT, NOW);
+    await prisma.chat.update({
+      where: { id: chatId },
+      data: { deleted_at: NOW },
+    });
+    expect(await sut.cancel(device.accountId, free.id, NOW, null)).toBe(false);
+    await prisma.chat.update({
+      where: { id: chatId },
+      data: { deleted_at: null, deletion_id: null },
+    });
+    expect((await row(free.id)).status).toBe("PAUSED");
+    expect(await sut.claimDueInternal(free.id, AT, NOW)).toBeNull();
+    expect(
+      await sut.claimDueInternal(inFlight.id, AT, new Date(+NOW + 121000)),
+    ).toBeNull();
+    expect((await row(inFlight.id)).status).toBe("CANCELED");
+  });
+  it("does not expose the new name of a revoked author on a paused schedule", async () => {
+    await create();
+    await prisma.chat.update({
+      where: { id: chatId },
+      data: { deleted_at: NOW },
+    });
+    await prisma.account_membership.updateMany({
+      where: { account_id: device.accountId, user_id: userId },
+      data: { deleted_at: NOW },
+    });
+    await prisma.user.update({
+      where: { id: userId },
+      data: { name: "Private name" },
+    });
+    await prisma.chat.update({
+      where: { id: chatId },
+      data: { deleted_at: null, deletion_id: null },
+    });
+    const [item] = await sut.listOpenByChat(device.accountId, chatId);
+    expect(item?.author).toEqual({ id: userId, type: "user", name: "—" });
+  });
   it("shows the destination only to permitted accounts and channels", async () => {
     const saved = await create();
     const window = { take: 20 };

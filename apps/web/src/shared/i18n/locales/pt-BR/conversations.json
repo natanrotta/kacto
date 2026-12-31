@@ -353,10 +353,12 @@
     "range": "Data de envio",
     "noMatch": "Nenhum agendamento encontrado",
     "when": "{{day}} às {{time}}",
+    "pausedAt": "Em pausa · horário anterior {{when}}",
     "failedAt": "Não enviada · era para {{when}}",
     "summary": {
       "waiting_one": "{{count}} mensagem agendada",
       "waiting_other": "{{count}} mensagens agendadas",
+      "paused": "{{count}} em pausa",
       "failed_one": "{{count}} não enviada",
       "failed_other": "{{count}} não enviadas"
     },

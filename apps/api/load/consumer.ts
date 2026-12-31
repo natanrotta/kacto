@@ -2,6 +2,7 @@
 import "reflect-metadata";
 import { container, DI_TOKENS } from "@core/container";
 import { PgBossJobQueue } from "@core/provider/queue/pg-boss-job-queue";
+import { reportPressure } from "@core/database/channel-pressure";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { BULK_QUEUE } from "@modules/bulk/infrastructure/repository/prisma-bulk-store";
 import { processTurn } from "@modules/bulk/infrastructure/worker/bulk-worker";
@@ -35,10 +36,17 @@ async function run() {
     settled = 0;
   const handle = async (
     accountId: string,
-    { generation }: { generation: number },
+    {
+      generation,
+      preparationOnly,
+    }: { generation: number; preparationOnly?: boolean },
   ) => {
     attempts++;
-    await processTurn(accountId, log, { driver: mode!, generation });
+    await processTurn(accountId, log, {
+      driver: mode!,
+      generation,
+      preparationOnly,
+    });
     if (++settled === 1) process.send?.("active");
   };
   let stop: () => Promise<void>;
@@ -47,13 +55,21 @@ async function run() {
   } else {
     const q = new PgBossJobQueue(log);
     container.registerInstance(DI_TOKENS.JobQueue, q);
-    await q.work<BulkSignal>(BULK_QUEUE, { concurrency: 4 }, (msg) =>
+    await q.work<BulkSignal>(BULK_QUEUE, { concurrency: 1 }, (msg) =>
       handle(msg.accountId, msg),
     );
     stop = () => q.stop();
   }
+  // The harness elects a single coordinator in the parent. Workers still
+  // contribute their own pool pressure, as in separate deployments.
+  await reportPressure(prisma);
+  const pressure = setInterval(
+    () => void reportPressure(prisma).catch(() => log.error()),
+    5000,
+  );
   process.once("disconnect", () => process.exit(1));
   process.once("message", async () => {
+    clearInterval(pressure);
     await stop();
     await prisma.$disconnect();
     process.send?.({ attempts, settled }, () => process.exit(0));

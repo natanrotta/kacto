@@ -5,6 +5,9 @@ export const TRASH_ENTITIES = [
   "deal",
   "chat",
   "chat_note",
+  "local_message",
+  "member",
+  "scheduled_message",
   "account_webhook",
   "pipeline",
   "pipeline_stage",
@@ -21,11 +24,14 @@ export const TRASH_ENTITIES = [
   "device",
 ] as const;
 export type TrashEntity = (typeof TRASH_ENTITIES)[number];
-export const TRASH_FEATURE: Record<TrashEntity, PlatformFeature> = {
+export const TRASH_FEATURE: Record<TrashEntity, PlatformFeature | null> = {
   contact: "CONTACTS",
   deal: "PIPELINE",
   chat: "INBOX",
   chat_note: "INBOX",
+  local_message: "INBOX",
+  member: null,
+  scheduled_message: "SCHEDULED_MESSAGES",
   account_webhook: "DEVICE_WEBHOOKS",
   pipeline: "PIPELINE",
   pipeline_stage: "PIPELINE",
@@ -45,9 +51,11 @@ export function canViewTrash(
   keys: readonly PlatformFeature[],
   entity: TrashEntity,
 ) {
+  const feature = TRASH_FEATURE[entity];
   return (
+    feature === null ||
     entity === "knowledge" ||
-    keys.includes(TRASH_FEATURE[entity]) ||
+    keys.includes(feature) ||
     ((entity === "field" || entity === "template") && keys.includes("PIPELINE"))
   );
 }

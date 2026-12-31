@@ -1,10 +1,19 @@
 import { env } from "@core/config";
-import { startBulkRecovery } from "./bulk-recovery";
+import { startBulkRecovery, publishReady } from "./bulk-recovery";
 import { startBullSignals, type BulkSignal } from "./bulk-signals";
 import { container } from "tsyringe";
 import { allowed } from "@core/database/bulk-permission";
-import { selectionVersion, targets } from "../repository/bulk-intent";
-import { admit, type Executor } from "@core/database/bulk-capacity";
+import {
+  needsTagPreparation,
+  selectionVersion,
+  targets,
+  TAG_TURN_SIZE,
+} from "../repository/bulk-intent";
+import {
+  activeRoute,
+  admit,
+  type Executor,
+} from "@core/database/bulk-capacity";
 import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { withBulkItem } from "@core/database/transaction";
@@ -26,11 +35,7 @@ import { BulkDealsUseCase } from "@modules/pipeline/application/use-case/deals/b
 import { ImportDealsUseCase } from "@modules/pipeline/application/use-case/deals";
 import { AppError } from "@shared/error";
 import type { ILoggerProvider } from "@shared/provider";
-import {
-  BULK_QUEUE,
-  bulkQueueOrder,
-  wake,
-} from "../repository/prisma-bulk-store";
+import { BULK_QUEUE, wake } from "../repository/prisma-bulk-store";
 import type { Command } from "../../application/bulk-operations";
 
 const DELAYS = [5000, 15000, 60000];
@@ -225,7 +230,13 @@ async function finish(
   const accountId = row.account_id;
   if (
     row.selection_version !==
-    (await selectionVersion(tx, accountId, command, true))
+    (await selectionVersion(
+      tx,
+      accountId,
+      command,
+      true,
+      row.selection_version,
+    ))
   )
     throw new Rejected("SELECTION_CHANGED");
   if (command.type === "importContacts") {
@@ -264,7 +275,12 @@ async function finish(
     },
   });
 }
-async function recordFailure(row: bulk_operation, id: string, error: unknown) {
+async function recordFailure(
+  row: bulk_operation,
+  id: string,
+  error: unknown,
+  executor?: Executor,
+) {
   const delay = retryDelay(error, row.attempts);
   const terminal = delay === undefined;
   const code =
@@ -289,7 +305,18 @@ async function recordFailure(row: bulk_operation, id: string, error: unknown) {
           rejected: command.plan.rejected,
         }
       : undefined;
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
+    // Rollback released both fences. A paused or replaced worker no longer
+    // owns the right to consume an attempt or terminate this operation.
+    const route = await activeRoute(tx, row.account_id, true);
+    if (
+      !route ||
+      (executor
+        ? route.driver !== executor.driver ||
+          route.generation !== executor.generation
+        : route.driver !== "pg-boss" || route.generation < 0)
+    )
+      return;
     const updated = await tx.bulk_operation.updateMany({
       where: checkpoint(row),
       data: {
@@ -319,89 +346,103 @@ async function recordFailure(row: bulk_operation, id: string, error: unknown) {
         reason: code,
       },
     });
+    return { next, dead, code };
   });
-  return { next, dead, code };
 }
 
 export async function processTurn(
   accountId: string,
   logger: Pick<ILoggerProvider, "error">,
-  executor?: Executor,
+  executor?: Executor & { preparationOnly?: boolean },
 ) {
-  const row = await prisma.bulk_operation.findFirst({
-    where: { account_id: accountId, finished_at: null },
-    orderBy: bulkQueueOrder,
-  });
-  if (!row) return;
-  if (row.retry_at && row.retry_at.getTime() > Date.now())
-    return wake(accountId, row.retry_at);
-  const command = row.payload as unknown as Command;
-  // Tag changes validate a set of ids and finish with a single write. Bound
-  // the number of large-payload wake-ups without changing the cancellation lock.
-  const stride =
-    command.type === "contacts" &&
-    command.input.action !== "delete" &&
-    row.total > 200
-      ? 200
-      : TURN_SIZE;
-  const end = Math.min(row.prepared + stride, row.total);
-  let id = target(command, row.prepared);
-  let progressed: boolean;
+  let attempt: { row: bulk_operation; id: string } | undefined;
+  let outcome: "busy" | "empty" | "defer" | "advance" | "done" | Date;
   try {
-    progressed = await withBulkItem(async (tx) => {
-      if (!(await admit(tx, accountId, executor))) return false;
-      // A no-op CAS takes the row lock. Cancellation can win up to this point.
-      const lock = await tx.bulk_operation.updateMany({
-        where: checkpoint(row),
-        data: { last_turn_at: new Date() },
-      });
-      if (!lock.count) return false;
+    outcome = await withBulkItem(async (tx) => {
+      if (!(await admit(tx, accountId, executor))) return "busy" as const;
+      // Recheck the head after acquiring capacity. Lock the row instead of
+      // writing it twice. Never skip a locked head and overtake cancellation.
+      const [row] = await tx.$queryRaw<bulk_operation[]>`
+        SELECT * FROM bulk_operation WHERE account_id=${accountId}
+        AND finished_at IS NULL ORDER BY created_at, ordinal NULLS FIRST, id
+        LIMIT 1 FOR UPDATE`;
+      if (!row) return "empty" as const;
+      if (row.retry_at && row.retry_at.getTime() > Date.now())
+        return row.retry_at;
+      const command = row.payload as unknown as Command;
+      const largeTag = needsTagPreparation(command);
+      // A deduplicated wake can outlive the operation that requested it.
+      // Under the head lock, a fast turn may only prepare the first page.
+      // Defer everything else to a normal wake, including a changed head.
+      if (
+        executor?.preparationOnly &&
+        (!largeTag ||
+          row.prepared !== 0 ||
+          row.attempts !== 0 ||
+          row.total <= TAG_TURN_SIZE)
+      )
+        return "defer" as const;
+      const stride = largeTag ? TAG_TURN_SIZE : TURN_SIZE;
+      const end = Math.min(row.prepared + stride, row.total);
+      const current = { row, id: target(command, row.prepared) };
+      attempt = current;
       if (!(await allowed(tx, row))) throw new Rejected("FORBIDDEN");
       await prepare(tx, row, command, end);
       if (end < row.total) {
         await tx.bulk_operation.update({
           where: checkpoint(row),
-          data: { prepared: end, retry_at: null },
+          data: { prepared: end, retry_at: null, last_turn_at: new Date() },
         });
       } else {
         await finish(tx, row, command, (value) => {
-          id = value;
+          current.id = value;
         });
       }
-      return true;
+      return end < row.total ? ("advance" as const) : ("done" as const);
     });
   } catch (error) {
+    if (!attempt) throw error;
+    const { row, id } = attempt;
     // A commit with an uncertain response has already closed the protocol.
-    // The comparison inside recordFailure cannot reopen it or schedule a replay.
-    const { next, dead, code } = await recordFailure(row, id, error);
+    const failure = await recordFailure(row, id, error, executor);
+    if (!failure) return;
+    const { next, dead, code } = failure;
     if (dead)
       logger.error({ operationId: row.id, code }, "bulk retries exhausted");
     return wake(accountId, next ?? undefined);
   }
-  if (progressed) await wake(accountId);
-  else if (executor) {
-    // A full P3 lane costs no delivery attempt. Yield to other accounts.
-    const current = await prisma.bulk_executor.findUnique({ where: { id: 1 } });
-    if (
-      current?.generation === executor.generation &&
-      current.driver === executor.driver &&
-      current.slots > 0 &&
-      !current.pressure
-    )
+  if (outcome === "empty") return;
+  if (outcome === "busy") {
+    if (executor)
       await wake(
         accountId,
-        new Date(Date.now() + 250 + Math.floor(Math.random() * 250)),
+        new Date(Date.now() + 750 + Math.floor(Math.random() * 500)),
+        executor,
       );
+    return;
   }
+  if (outcome === "done") {
+    // Concurrent submissions wake their own account. Only re-arm an existing
+    // successor, never a completed operation.
+    const pending = await prisma.bulk_operation.findFirst({
+      where: { account_id: accountId, finished_at: null },
+      select: { id: true },
+    });
+    if (!pending) return;
+  }
+  return wake(accountId, outcome instanceof Date ? outcome : undefined);
 }
 
 export async function startBulkJobs(
   workers: JobWorkers,
   logger: Pick<ILoggerProvider, "error">,
 ) {
+  // The fallback transport polls PostgreSQL. A single reservation per
+  // replica prevents a burst of losing transactions from refilling that
+  // same queue. The database still grants lanes across all replicas.
   await workers.work<BulkSignal>(
     BULK_QUEUE,
-    { concurrency: 4 },
+    { concurrency: 1 },
     ({ accountId, generation }) =>
       processTurn(accountId, logger, { driver: "pg-boss", generation }),
   );
@@ -418,13 +459,9 @@ export async function startBulkJobs(
         orderBy: { account_id: "asc" },
         take: size,
       });
-      for (let index = 0; index < accounts.length; index += 10) {
-        await Promise.all(
-          accounts
-            .slice(index, index + 10)
-            .map(({ account_id }) => wake(account_id)),
-        );
-      }
+      const failed = await publishReady(accounts);
+      if (failed)
+        logger.error({ queue: SWEEP, failed }, "Bulk signals deferred");
       if (accounts.length < size) break;
       after = accounts.at(-1)!.account_id;
     }

@@ -13,6 +13,7 @@ import { useTrash } from "../application/queries/useTrash";
 import { useRestoreTrash } from "../application/mutations/useRestoreTrash";
 
 export type TrashProps = {
+  openTeam: () => void;
   scope: string;
   features: readonly PlatformFeature[];
 };

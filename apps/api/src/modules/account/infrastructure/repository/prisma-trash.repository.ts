@@ -47,6 +47,9 @@ const tables: Record<TrashEntity, Prisma.Sql> = {
   contact: sql`contact`,
   deal: sql`deal`,
   chat: sql`chat`,
+  scheduled_message: sql`scheduled_message`,
+  member: sql`account_membership`,
+  local_message: sql`archived_local_message`,
   chat_note: sql`archived_chat_note`,
   account_webhook: sql`archived_account_webhook`,
   pipeline: sql`pipeline`,
@@ -81,7 +84,7 @@ async function scope(
   if (!canViewTrash(keys, entity)) throw new ForbiddenError();
   return { accountId, userId, keys };
 }
-const pageSize = 40;
+const pageSize = 20;
 type Row = {
   id: string;
   generation: string;
@@ -107,6 +110,29 @@ function shape(entity: TrashEntity, scope: Scope, parent?: TrashRefDTO) {
       return {
         label: sql`concat('Webhook · ',left(array_to_string(r.event_types,', '),80),' · ',right(r.id,6))`,
         conflict: sql`CASE WHEN (SELECT count(*) FROM account_webhook w WHERE w.account_id=r.account_id)>=${MAX_ACCOUNT_WEBHOOKS} THEN 'destination' END`,
+      };
+    case "scheduled_message":
+      return {
+        label: sql`left(r.body,90)`,
+        filter: sql`AND r.status='CANCELED' AND EXISTS(SELECT FROM device d WHERE d.id=r.device_id AND d.account_id=r.account_id AND NOT d.is_notifier AND d.type::text=ANY(${channelsFor(scope.keys)}::text[]))`,
+        conflict: sql`CASE WHEN NOT EXISTS(SELECT FROM chat c JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+          WHERE c.id=r.chat_id AND c.device_id=r.device_id AND c.account_id=r.account_id AND c.deleted_at IS NULL AND d.deleted_at IS NULL) THEN 'destination' END`,
+      };
+    case "member":
+      return {
+        label: sql`r.retired_name`,
+        filter: sql`AND NOT r.is_owner AND r.retired_name IS NOT NULL AND EXISTS(SELECT FROM "user" u WHERE u.id=r.user_id AND u.deleted_at IS NULL)`,
+        conflict: sql`NULL::text`,
+      };
+    case "local_message":
+      return {
+        label: sql`left(r.content::jsonb->>'text',90)`,
+        filter: sql`AND EXISTS(SELECT FROM message m JOIN device d ON (d.id,d.account_id)=(m.device_id,m.account_id)
+          WHERE m.id=r.id AND m.account_id=r.account_id AND m.deleted_at=r.deleted_at AND m.deleted_scope='ME'
+          AND m.wa_message_id IS NULL AND m.status='FAILED' AND NOT d.is_notifier AND d.type::text=ANY(${channelsFor(scope.keys)}::text[]))`,
+        conflict: sql`CASE WHEN NOT EXISTS(SELECT FROM message m JOIN chat c ON (c.id,c.device_id,c.account_id)=(m.chat_id,m.device_id,m.account_id)
+          JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+          WHERE m.id=r.id AND m.account_id=r.account_id AND c.deleted_at IS NULL AND d.deleted_at IS NULL) THEN 'destination' END`,
       };
     case "chat_note":
       return {
@@ -258,6 +284,31 @@ async function restoreHook(
    SELECT gen_random_uuid()::text,account_id,'','',event_types,pipeline_ids,now(),now(),'manual',now() FROM old`;
 }
 
+async function restoreLocalText(
+  tx: Tx,
+  s: Scope,
+  id: string,
+  generation: string,
+) {
+  // Lock the current destination first. Restore display text only. The failed
+  // state stays terminal, without a provider payload or a new send job.
+  const [chat] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT c.id FROM message m JOIN chat c ON (c.id,c.device_id,c.account_id)=(m.chat_id,m.device_id,m.account_id)
+    JOIN device d ON d.account_id=c.account_id AND d.id=c.device_id
+    WHERE m.account_id=${s.accountId} AND m.id=${id} AND c.deleted_at IS NULL AND d.deleted_at IS NULL
+      AND NOT d.is_notifier AND d.type::text=ANY(${channelsFor(s.keys)}::text[])
+    FOR NO KEY UPDATE OF c FOR SHARE OF d`;
+  if (!chat) return 0;
+  return tx.$executeRaw`WITH saved AS (
+    DELETE FROM archived_local_message WHERE account_id=${s.accountId} AND id=${id} AND deletion_id=${generation}::uuid
+      AND deleted_at>timezone('UTC',clock_timestamp())-interval '720 hours' RETURNING *
+  )
+  UPDATE message m SET deleted_at=NULL,deleted_scope=NULL,content_type='text',content=r.content,updated_at=now()
+    FROM saved r WHERE m.id=r.id AND m.account_id=r.account_id AND m.chat_id=${chat.id}
+      AND m.type='OUTBOUND' AND m.source='dashboard' AND m.status='FAILED' AND m.wa_message_id IS NULL AND m.attempts=0
+      AND m.deleted_scope='ME' AND m.deleted_at=r.deleted_at AND m.content_type='system' AND NOT m.has_media AND m.raw IS NULL AND m.outgoing IS NULL`;
+}
+
 async function restoreNote(
   tx: Tx,
   s: Scope,
@@ -299,6 +350,17 @@ async function apply(
 ) {
   if (!ids.length) return;
   const extra: Prisma.Sql[] = [];
+  if (entity === "scheduled_message") {
+    const [live] = await tx.$queryRaw<
+      unknown[]
+    >`SELECT c.id FROM scheduled_message m
+      JOIN chat c ON c.id=m.chat_id AND c.device_id=m.device_id AND c.account_id=m.account_id
+      JOIN device d ON d.account_id=c.account_id AND d.id=c.device_id
+      WHERE m.account_id=${s.accountId} AND m.id=${ids[0]} AND m.status='CANCELED'
+       AND c.deleted_at IS NULL AND d.deleted_at IS NULL FOR SHARE OF c,d`;
+    if (!live) throw new ConflictError("Unavailable chat");
+    extra.push(sql`status='PAUSED',claimed_at=NULL,error=NULL`);
+  }
   if (entity === "knowledge")
     extra.push(
       sql`status='pending',failure=NULL,attempts=0,chunks=0,revision=revision+1`,
@@ -372,9 +434,11 @@ async function apply(
   const changes =
     entity === "account_webhook"
       ? await restoreHook(tx, s, ids, generation)
-      : entity === "chat_note"
-        ? await restoreNote(tx, s, ids, generation)
-        : await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
+      : entity === "local_message"
+        ? await restoreLocalText(tx, s, ids[0]!, generation)
+        : entity === "chat_note"
+          ? await restoreNote(tx, s, ids, generation)
+          : await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
  WHERE r.account_id=${s.accountId} AND id=ANY(${ids}::text[]) AND deletion_id=${generation}::uuid`);
   if (changes !== ids.length) throw new ConflictError("Selection changed");
   if (entity === "device")
@@ -414,6 +478,8 @@ export class PrismaTrashRepository implements ITrashRepository {
     });
   }
   async preview(actor: TrashActor, target: TrashRefDTO) {
+    if (target.entity === "member")
+      throw new ConflictError("A new invitation is required");
     return prisma.$transaction(async (tx) => {
       const s = await scope(tx, actor, target.entity);
       if (!(await read(tx, s, target.entity, { target })).length)
@@ -425,6 +491,8 @@ export class PrismaTrashRepository implements ITrashRepository {
     actor: TrashActor,
     { target, dependents, name }: TrashRestoreDTO,
   ) {
+    if (target.entity === "member")
+      throw new ConflictError("A new invitation is required");
     try {
       await retryDeadlock(() =>
         prisma.$transaction(

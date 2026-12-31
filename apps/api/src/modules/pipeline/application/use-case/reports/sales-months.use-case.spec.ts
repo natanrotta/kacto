@@ -17,6 +17,12 @@ function setup() {
   return { repo, snapshot, sut: new SalesMonthsUseCase(repo) };
 }
 describe("SalesMonthsUseCase", () => {
+  it("keeps the reviewed effective month on a later change", async () => {
+    const { sut, repo } = setup();
+    const change = { actor: "user", effectiveMonth: "2028-03" };
+    await sut.configure("a", "UTC", change);
+    expect(repo.configure).toHaveBeenCalledWith("a", "UTC", change);
+  });
   it("uses the same scope for configuration and the resulting report", async () => {
     const { sut, repo, snapshot } = setup();
     expect(await sut.configure("a", snapshot.zone)).toEqual(snapshot);

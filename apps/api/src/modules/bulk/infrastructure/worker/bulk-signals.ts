@@ -7,7 +7,10 @@ export interface BulkSignal {
   accountId: string;
   generation: number;
 }
-type SignalHandler = (accountId: string, executor: Executor) => Promise<void>;
+type SignalHandler = (
+  accountId: string,
+  executor: Executor & { preparationOnly?: boolean },
+) => Promise<void>;
 let producer: Queue<BulkSignal> | undefined;
 
 /** Redis only carries a wake-up. All customer data, retry budgets and
@@ -49,14 +52,37 @@ export function startBullSignals(
     },
   });
   queue.on("error", report);
+  const interval = env.BULK_TURN_INTERVAL_MS;
+  const initial = Math.min(
+    interval,
+    env.BULK_PREPARATION_INTERVAL_MS ?? interval,
+  );
   const consumer = run
     ? new Worker<BulkSignal>(
         name,
         async (job) => {
           const { accountId, generation } = job.data;
-          await run(accountId, { driver: "bullmq", generation });
+          // Only the wake from a new multi-turn tag submission can request
+          // the shorter gap. Continuations, retries, recovery and legacy jobs
+          // extend the same queue-wide limiter before entering PostgreSQL.
+          // The hint never selects a row or bypasses the database fences.
+          if (initial < interval && job.name !== "prepare")
+            await queue.rateLimit(interval);
+          // Let the active turn enqueue its successor, including retries.
+          await job.removeDeduplicationKey();
+          await run(accountId, {
+            driver: "bullmq",
+            generation,
+            preparationOnly: initial < interval && job.name === "prepare",
+          });
         },
-        { connection, concurrency: 4 },
+        {
+          connection,
+          concurrency: 4,
+          // Global to this Redis queue across workers. Space out admissions
+          // before touching Prisma. DB slots still cap work in flight.
+          limiter: { max: 1, duration: initial },
+        },
       )
     : undefined;
   consumer?.on("error", report);
@@ -94,18 +120,20 @@ export async function sendBullSignal(
   accountId: string,
   generation: number,
   runAt?: Date,
+  signal: "prepare" | "wake" = "wake",
 ) {
   if (!producer) throw new Error("Bulk Redis producer not configured");
   await producer.add(
-    "wake",
+    signal,
     { accountId, generation },
     {
       delay: Math.max(0, (runAt?.getTime() ?? 0) - Date.now()),
       attempts: 1,
       removeOnComplete: true,
       removeOnFail: true,
-      // A successful turn can enqueue its successor before this job returns.
-      // The durable cursor, not a Redis TTL, rejects duplicate deliveries.
+      // Recovery and new submissions may find the same head already waiting.
+      // A new route must never be suppressed by an old queue generation.
+      deduplication: { id: `${generation}-${accountId}` },
     },
   );
 }

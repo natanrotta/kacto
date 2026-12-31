@@ -55,7 +55,11 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
           fontSize="xs"
           color={isFailed ? "status.error.fg" : "text.muted"}
         >
-          {isFailed ? t("scheduled.failedAt", { when }) : when}
+          {message.status === "PAUSED"
+            ? t("scheduled.pausedAt", { when })
+            : isFailed
+              ? t("scheduled.failedAt", { when })
+              : when}
         </Text>
         {author.type === "agent" ? (
           <Flex
@@ -73,7 +77,7 @@ export const ScheduledMessageRow = memo(function ScheduledMessageRow({
         <Text fontSize="sm" color="text.primary" lineClamp={2}>
           {message.body}
         </Text>
-        {message.cancelOnReply && !isFailed ? (
+        {message.cancelOnReply && message.status === "SCHEDULED" ? (
           <Text fontSize="xs" color="text.muted">
             {t("scheduled.cancelsOnReply")}
           </Text>
@@ -108,7 +112,7 @@ export function ScheduledActions({
 }: Omit<ScheduledMessageRowProps, "highlightRef"> & { menuLabel?: string }) {
   const { t } = useTranslation("conversations");
   const editLabel = t(
-    message.status === "FAILED"
+    message.status === "FAILED" || message.status === "PAUSED"
       ? "scheduled.reschedule"
       : "common:actions.edit",
   );

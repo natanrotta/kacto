@@ -459,11 +459,13 @@ export interface CreateLostReasonRequestDTO {
 
 /** Amounts are decimal counts of cents, including totals beyond Number precision. */
 export interface SalesMonthsDTO {
+  nextZone?: { zone: string; effectiveMonth: string } | null;
   zone: string | null;
   first: string | null;
   current: string | null;
   asOf: string;
   months: {
+    zone?: string;
     period: string;
     closed: boolean;
     rule: number;

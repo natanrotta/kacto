@@ -55,6 +55,8 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
 
   const { waiting, failed, next } = summarizeScheduled(items);
   const waitingCount = summary?.waiting ?? waiting.length;
+  const pausedCount =
+    summary?.paused ?? items.filter((item) => item.status === "PAUSED").length;
   const failureCount = summary?.failed ?? failed.length;
   const nextAt = summary ? summary.nextAt : next?.scheduledAt;
   const [now, setNow] = useState(() => Date.now());
@@ -195,6 +197,11 @@ export function ScheduledMessagesStrip(props: ScheduledMessagesStripProps) {
               {nextAt
                 ? ` · ${t("scheduled.when", formatSchedule(nextAt))}`
                 : ""}
+            </chakra.span>
+          ) : null}
+          {pausedCount > 0 ? (
+            <chakra.span>
+              {t("scheduled.summary.paused", { count: pausedCount })}
             </chakra.span>
           ) : null}
           {failureCount > 0 ? (

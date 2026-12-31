@@ -86,21 +86,37 @@ export function TrashPanel(props: TrashProps) {
                       date: formatDateTime(item.expiresAt),
                     })}
                   </Text>
+                  {item.entity === "member" && (
+                    <Text fontSize="xs" color="text.muted">
+                      {t("trash.newInvite")}
+                    </Text>
+                  )}
                   {item.conflict && (
                     <Text fontSize="xs" color="status.warning.fg">
                       {t("trash." + item.conflict)}
                     </Text>
                   )}
                 </Box>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!!conflict}
-                  aria-label={t("trash.confirm", { name: item.label })}
-                  onClick={() => choose(item)}
-                >
-                  {t("trash.restore")}
-                </Button>
+                {item.entity === "member" ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={props.openTeam}
+                    aria-label={t("trash.openTeamFor", { name: item.label })}
+                  >
+                    {t("trash.openTeam")}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!!conflict}
+                    aria-label={t("trash.confirm", { name: item.label })}
+                    onClick={() => choose(item)}
+                  >
+                    {t("trash.restore")}
+                  </Button>
+                )}
               </Flex>
             );
           })}

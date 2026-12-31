@@ -413,8 +413,8 @@ operation in place. Inspect `bulk_operation`, `bulk_attempt`, and `contact_impor
 A terminal rejection requires a new preview. Check the committed result before resubmitting after a timeout.
 
 1. Read `bulk_executor` row 1. Record the driver, generation, pressure, slots and approved maximum.
-   The switch affects **all** accounts. Exercise it first on an isolated copy. Keep a mixed production cohort
-   on its current adapter until account-level routing and load criteria are verified.
+   A global switch affects all accounts **without** an explicit row in `crm_bulk_route`.
+   Exercise both directions on an isolated copy first. Keep the default on pg-boss until load criteria pass.
 2. Set `pressure` on row 1 to true and let reservations finish. Take a row lock with a short timeout
    before changing the driver. Abort on timeout. The database advances the generation and waits for active
    key-share locks. Keep the previous adapter available for rollback.
@@ -427,15 +427,79 @@ A terminal rejection requires a new preview. Check the committed result before r
    ready messages independently. Stop expansion if p95 grows by over 10% in either direction, reaches
    two seconds, or if any message is lost or delivered twice.
 
+For an account pilot, provision both adapters. Use a private worker pool separate from HTTP.
+Set `BULK_TURN_INTERVAL_MS` identically across workers. The default interval is 120 ms between
+BullMQ starts across the queue. The database controls simultaneous turns across adapters.
+Optionally set `BULK_PREPARATION_INTERVAL_MS=30` on all workers to trial faster first signals
+for large tag submissions. Omit it to use one interval. Subsequent turns and recovery signals
+retain the regular interval. An accelerated signal can only prepare the first page of a
+qualifying head. The worker checks this under lock and defers all other work to a normal signal. Monitor both channels before widening this pilot.
+The pg-boss fallback starts a single bulk consumer per worker process. With two worker replicas
+this avoids eight concurrent contenders for two slots. Scale the number of replicas within the
+connection budget. This setting does not apply to messages, CSV or other pg-boss queues.
+A queued account has one pending Redis wake per generation. Each HTTP process reserves at most
+two submissions, proportional to its pool, and keeps up to 200 waiters. A 429 at this gate has
+no protocol. Retry using the original idempotency key. Keep the submission timeout above the
+measured admission latency.
+
+1. Start a short transaction with a five-second lock timeout. Use a bound account ID. Insert
+   `crm_bulk_route(account_id,driver,paused)` with the current driver and `paused=true` for the first
+   switch. For an existing row use `UPDATE` by account ID. Serialize operator changes. Commit.
+   The trigger waits for the account's current turn. A timeout means the pause did not take effect.
+2. Check unfinished protocols and recent attempts. The override covers bulk operations only.
+   CSV and maintenance use the common budget. Global pressure stops new reservations across all routes.
+3. Update the same row to the target driver and `paused=false` in one statement. Verify a new
+   negative generation. Allow recovery to signal pending heads. Old jobs cannot claim a turn or
+   record its failure. For rollback repeat these steps with pg-boss. Keep the row, including after
+   rollback. Deleting it would allow a stale global wake. Always inspect paused overrides separately.
+4. Check `crm_channel_pressure` on every replica. An unavailable transport must leave the other
+   adapter draining. Recovery alternates adapters and advances past failed wake-ups.
+
 **Deletion** permits recovery by an authorized account administrator for 720 hours. Physical CRM cleanup
-starts disabled. Keep `crm_purge_control.enabled` false and `crm_purge_pilot` empty until retention,
-object cleanup, backups and per-entity restore tests pass. A pilot row enables cleanup for that account
-across the supported families. Removing it stops further reservations while the global switch is off.
+starts disabled. Check all three independent grants before every trial. Global
+`crm_purge_control.enabled` covers every account. A row in `crm_purge_pilot` enables cleanup
+across the account, including independent maintenance. Prefer `crm_purge_family(account_id,entity)`
+for a single verified category in the trash worker inventory. It does not activate independent template,
+receipt or inbox cleanup. Start with a leaf category. Parents wait for retained children. To stop,
+turn off the global flag and remove both pilot grants for the target. Verify the last reservation
+has settled. Require retention, object cleanup, backup and per-entity restore tests before adding grants.
 The deadline remains in effect when cleanup is paused. Never reset a deletion timestamp to force a restore.
 Reauthenticate a recovered QR device. A restored account webhook has a new ID and no destination or secret.
 Save the URL, install the new signing secret at the receiver and resume explicitly.
 
-**Isolated load check** runs from `apps/api` with a migrated disposable PostgreSQL database on loopback
+A recovered scheduled message requires a new delivery time. Retiring a chat pauses pending work.
+An existing lease may settle, but an expired interrupted lease cannot trigger a new send.
+Only failed dashboard text without a provider ID, raw payload, media or prior attempt is recoverable.
+Member recovery shows the removal snapshot. Reinstatement requires a fresh invitation and current permissions.
+
+**Reporting time zones** use the admin-only sales month configuration. Supply `zone` and
+`effectiveMonth` (YYYY-MM) to schedule the next complete month after enrollment. The old zone
+determines the transition instant. Read the returned periods and pending zone before retrying.
+Reconcile closed periods separately from adjustments.
+
+**Disposable load lab** requires Docker with at least 11 logical CPUs. Run
+`bash apps/api/load/isolated.sh control bullmq control pg-boss control` from a clean checkout.
+The script uses only the committed revision. Dependency installation uses normal build networking.
+The runners have no external network or published ports. PostgreSQL 15 uses CPUs 6–9, two Redis
+instances use CPU 10, and Node processes use CPUs 0–5. This separates resources within the VM.
+Other host activity can still invalidate a comparison. Each run gets an empty migrated database
+and a fresh signal broker. Only the generated logs survive. Run `recovery crash skew` separately
+for transport loss, a stopped replica and 80/10/10 traffic across three of the hundred accounts.
+Use `skew-control skew skew-control` to bracket that distribution. The `cache` profile exercises
+read-cache invalidation, concurrent fills and a lost connection using the disposable Redis.
+In batch runs, `allStartedByMs` is the first poll with progress on every account. It includes
+submission and 300 ms polling intervals from the start of traffic.
+
+Use 100 batches of 1,000 tag additions with 30 synthetic inbound messages per second, one stored
+reply per arrival and ten percent duplicate inputs. Set `P3_RATE` from 1 to 30 to probe lower arrival rates without changing the batch volume.
+Compare only runs at the same rate. The two worker processes report pool pressure.
+The generator preserves planned ticks, bounds outstanding exchanges at 60 and drains queued arrivals.
+Compare both concurrent p95s with adjacent controls. Check generated counts, scheduled latencies,
+arrival lag, individual windows, errors, per-account totals and both active peers. A passing assertion
+verifies integrity only. These short trials do not certify a sustained rate or provider delivery.
+Repeat on a quiet dedicated host before any customer rollout.
+
+**Manual load check** runs from `apps/api` with a migrated disposable PostgreSQL database on loopback
 named `kacto_test` followed by digits. Set `API_TEST_DATABASE_URL` and `DATABASE_URL` to that URL,
 and `P3_TEST_REDIS` to a dedicated loopback Redis with no other users. Use a fresh clone of the same empty
 database for every run. Select `P3_DRIVER=control`, then `bullmq`, then `pg-boss`. For example,

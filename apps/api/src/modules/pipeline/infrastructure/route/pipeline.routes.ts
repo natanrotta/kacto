@@ -145,6 +145,10 @@ pipelineRoutes.post(
   validateRequest({
     body: z
       .object({
+        effectiveMonth: z
+          .string()
+          .regex(/^20\d{2}-(0[1-9]|1[012])$/)
+          .optional(),
         zone: z
           .string()
           .max(80)

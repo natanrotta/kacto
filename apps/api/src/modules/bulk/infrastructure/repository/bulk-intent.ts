@@ -38,6 +38,16 @@ export function identify(owner: Owner, command: Command) {
     fingerprint: digest(command),
   };
 }
+export const TAG_TURN_SIZE = 200;
+
+export function needsTagPreparation(command: Command) {
+  return (
+    command.type === "contacts" &&
+    command.input.action !== "delete" &&
+    command.input.contactIds.length > TAG_TURN_SIZE
+  );
+}
+
 export function targets(command: Command) {
   switch (command.type) {
     case "contacts":
@@ -58,9 +68,26 @@ export async function selectionVersion(
   accountId: string,
   command: Command,
   lock = false,
+  previous?: string | null,
 ) {
   const ids = targets(command);
   if (!ids.length) return null;
+  // Keep legacy cursors readable until drained. For new tag selections
+  // return one 32-byte digest instead of transferring up to a thousand
+  // row versions twice. The ordered subquery locks exactly those contacts.
+  if (
+    command.type === "contacts" &&
+    command.input.action !== "delete" &&
+    (!lock || previous?.startsWith("v2:"))
+  ) {
+    const [result] = await tx.$queryRaw<{ version: string }[]>`
+      SELECT encode(sha256(convert_to(coalesce(json_agg(selected ORDER BY id)::text,'[]'),'UTF8')),'hex') AS version
+      FROM (SELECT id, updated_at FROM contact
+            WHERE account_id=${accountId} AND id=ANY(${ids}::text[]) AND deleted_at IS NULL
+            ORDER BY id ${lock ? Prisma.sql`FOR UPDATE` : Prisma.empty}) AS selected`;
+    if (!result) throw new Error("Missing version");
+    return "v2:" + result.version;
+  }
   const deal =
     command.type === "deals" ||
     (command.type === "template" && command.kind === "deal");

@@ -10,6 +10,21 @@ const inventory = {
     reference: null,
     guard: Prisma.empty,
   },
+  scheduled_message: {
+    table: sql`scheduled_message`,
+    reference: null,
+    guard: sql`AND r.status='CANCELED'`,
+  },
+  member: {
+    table: sql`account_membership`,
+    reference: null,
+    guard: sql`AND NOT r.is_owner`,
+  },
+  local_message: {
+    table: sql`archived_local_message`,
+    reference: null,
+    guard: Prisma.empty,
+  },
   chat_note: {
     table: sql`archived_chat_note`,
     reference: null,
@@ -50,7 +65,14 @@ const inventory = {
   AND NOT EXISTS(SELECT FROM deal_note WHERE account_id=r.account_id AND author_agent_id=r.id)
   AND NOT EXISTS(SELECT FROM scheduled_message WHERE account_id=r.account_id AND created_by_agent_id=r.id)`,
   },
-  chat: { table: sql`chat`, reference: sql`chat_id`, guard: Prisma.empty },
+  chat: {
+    table: sql`chat`,
+    reference: sql`chat_id`,
+    guard: sql`
+     AND NOT EXISTS(SELECT FROM scheduled_message s WHERE s.account_id=r.account_id AND s.chat_id=r.id AND (s.deleted_at IS NOT NULL OR s.claimed_at IS NOT NULL))
+     AND NOT EXISTS(SELECT FROM archived_chat_note n WHERE n.account_id=r.account_id AND n.chat_id=r.id)
+     AND NOT EXISTS(SELECT FROM archived_local_message l JOIN message m ON m.id=l.id AND m.account_id=l.account_id WHERE m.chat_id=r.id AND l.account_id=r.account_id)`,
+  },
   deal: { table: sql`deal`, reference: sql`deal_id`, guard: Prisma.empty },
   contact: {
     table: sql`contact`,
@@ -162,11 +184,11 @@ export async function purgeTurn(entity: Entity, account?: string) {
   return prisma.$transaction(async (tx) => {
     const [control] = await tx.$queryRaw<
       { enabled: boolean }[]
-    >`SELECT (enabled OR EXISTS(SELECT FROM crm_purge_pilot)) AS enabled FROM crm_purge_control WHERE id=1`;
+    >`SELECT (enabled OR EXISTS(SELECT FROM crm_purge_pilot) OR EXISTS(SELECT FROM crm_purge_family WHERE entity=${entity})) AS enabled FROM crm_purge_control WHERE id=1`;
     if (!control?.enabled) return false;
     const [record] = await tx.$queryRaw<Row[]>(sql`
     SELECT r.id,r.account_id,r.deletion_id::text generation FROM ${table} r
-    WHERE ((SELECT enabled FROM crm_purge_control WHERE id=1) OR EXISTS (SELECT FROM crm_purge_pilot p WHERE p.account_id=r.account_id)) AND r.deletion_id IS NOT NULL AND r.deleted_at IS NOT NULL
+    WHERE ((SELECT enabled FROM crm_purge_control WHERE id=1) OR EXISTS (SELECT FROM crm_purge_pilot p WHERE p.account_id=r.account_id) OR EXISTS(SELECT FROM crm_purge_family f WHERE f.account_id=r.account_id AND f.entity=${entity})) AND r.deletion_id IS NOT NULL AND r.deleted_at IS NOT NULL
       AND r.deleted_at<=timezone('utc',statement_timestamp())-interval '720 hours'
       ${account ? sql`AND r.account_id=${account}` : Prisma.empty} ${guard}
     ORDER BY r.deleted_at,r.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`);

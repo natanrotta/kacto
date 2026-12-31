@@ -10,9 +10,15 @@ export class SalesMonthsController {
     return res.json({ ok: true, data });
   }
   async configure(req: Request, res: Response) {
-    const data = await container
-      .resolve(SalesMonthsUseCase)
-      .configure(req.auth.accountId, req.body.zone);
+    const service = container.resolve(SalesMonthsUseCase);
+    const { accountId, userId } = req.auth;
+    const { zone, effectiveMonth } = req.body;
+    const data = effectiveMonth
+      ? await service.configure(accountId, zone, {
+          effectiveMonth,
+          actor: userId,
+        })
+      : await service.configure(accountId, zone);
     return res.json({ ok: true, data });
   }
   async adjust(req: Request, res: Response) {

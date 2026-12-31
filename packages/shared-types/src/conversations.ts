@@ -531,6 +531,7 @@ export interface MarkChatReadResponseDTO {
  *  canceled, and nothing sends it again by itself); CANCELED was given up, by
  *  a person or because its chat was deleted. */
 export const SCHEDULED_MESSAGE_STATUSES = [
+  "PAUSED",
   "SCHEDULED",
   "SENT",
   "FAILED",
@@ -596,7 +597,12 @@ export type ScheduledMessagesPage =
   import("./pagination").CursorPage<ScheduledMessageDTO> & {
     /** First pending send when failures fill the first page. Outside cursor pagination. */
     nextWaiting?: ScheduledMessageDTO;
-    summary?: { waiting: number; failed: number; nextAt: string | null };
+    summary?: {
+      waiting: number;
+      paused?: number;
+      failed: number;
+      nextAt: string | null;
+    };
   };
 
 export interface ScheduledMessagesResponseDTO {

@@ -1,4 +1,6 @@
 import { PrismaTagsRepository } from "@modules/contacts/infrastructure/repository/prisma-tags.repository";
+import { addWhatsAppChat } from "@test/chats";
+import { PrismaScheduledMessagesRepository } from "@modules/conversations/infrastructure/repository/prisma-scheduled-messages.repository";
 import { purgeTurn } from "./trash-purge";
 import { randomUUID } from "node:crypto";
 import { seedDevice, noTestDatabase } from "@test/database";
@@ -8,6 +10,8 @@ import { PrismaPipelinesRepository } from "@modules/pipeline/infrastructure/repo
 import { PrismaPipelineGroupsRepository } from "@modules/pipeline/infrastructure/repository/prisma-pipeline-groups.repository";
 import { PrismaContactsRepository } from "@modules/contacts/infrastructure/repository/prisma-contacts.repository";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
+
+import { deleteForMe } from "@modules/conversations/infrastructure/repository/conversation-writes";
 
 describe.skipIf(noTestDatabase)("trash access and generations", () => {
   const repo = new PrismaTrashRepository();
@@ -34,6 +38,161 @@ describe.skipIf(noTestDatabase)("trash access and generations", () => {
   });
   afterEach(async () => {
     await dev.remove();
+  });
+  it("shows a removal snapshot, requires a new invitation and expires only the selected tenant and family", async () => {
+    const { accountId } = actor;
+    const other = await seedDevice();
+    try {
+      const member = await prisma.user.create({
+        data: {
+          name: "Bea",
+          email: randomUUID() + "@example.org",
+          account_id: accountId,
+          memberships: {
+            create: [
+              { account_id: accountId },
+              { account_id: other.accountId },
+            ],
+          },
+        },
+      });
+      const where = { account_id: accountId, user_id: member.id };
+      await prisma.account_membership.updateMany({
+        where,
+        data: { deleted_at: new Date() },
+      });
+      await prisma.user.update({
+        where: { id: member.id },
+        data: { name: "Private" },
+      });
+      const target = (await repo.list(actor, { entity: "member" })).items[0]!;
+      expect(target.label).toBe("Bea");
+      await expect(
+        repo.restore(actor, { target, dependents: [] }),
+      ).rejects.toMatchObject({ statusCode: 409 });
+      await prisma.$executeRaw`UPDATE account_membership SET deleted_at=now()-interval '720 hours' WHERE id=${target.id}`;
+      await prisma.$executeRaw`INSERT INTO crm_purge_family(account_id,entity) VALUES (${accountId},'local_message')`;
+      expect(await purgeTurn("member", accountId)).toBe(false);
+      await prisma.$executeRaw`INSERT INTO crm_purge_family(account_id,entity) VALUES (${accountId},'member')`;
+      expect(await purgeTurn("member", accountId)).toBe(true);
+      expect(await purgeTurn("member", accountId)).toBe(false);
+      expect(
+        await prisma.account_membership.findMany({
+          where: { user_id: member.id },
+          select: { account_id: true, deleted_at: true },
+        }),
+      ).toEqual([{ account_id: other.accountId, deleted_at: null }]);
+    } finally {
+      await other.remove();
+    }
+  });
+  it("paginates the same deletion instant and restores only local text, never a provider send", async () => {
+    const { accountId, userId } = actor;
+    const chat = await addWhatsAppChat(dev, randomUUID() + "@lid", {
+      name: "Ana",
+    });
+    const now = new Date();
+    const erase = (id: string) => deleteForMe(accountId, dev.deviceId, id, now);
+    const draft = async (providerId: string | null) => {
+      const { id } = await prisma.message.create({
+        data: {
+          account_id: accountId,
+          device_id: dev.deviceId,
+          chat_id: chat.id,
+          type: "OUTBOUND",
+          source: "dashboard",
+          sent_by_user_id: userId,
+          content_type: "text",
+          content: '{"text":"Private"}',
+          status: "FAILED",
+          outgoing: '{"type":"text"}',
+          occurred_at: now,
+          wa_message_id: providerId,
+        },
+      });
+      expect(await erase(id)).toBe("deleted");
+      return id;
+    };
+    await draft(randomUUID());
+    const ids = [];
+    for (let i = 0; i < 21; i++) ids.push(await draft(null));
+    const page = await repo.list(actor, { entity: "local_message" });
+    expect(page.items).toHaveLength(20);
+    const tail = await repo.list(actor, {
+      entity: "local_message",
+      cursor: page.next!,
+    });
+    expect(tail.next).toBeNull();
+    expect([...page.items, ...tail.items].map((item) => item.id)).toEqual(
+      ids.sort().reverse(),
+    );
+    const target = page.items[0]!;
+    expect(target.label).toBe("Private");
+    await repo.restore(actor, { target, dependents: [] });
+    await expect(
+      repo.restore(actor, { target, dependents: [] }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(
+      await prisma.message.findUnique({ where: { id: target.id } }),
+    ).toMatchObject({
+      content: '{"text":"Private"}',
+      status: "FAILED",
+      deleted_at: null,
+      outgoing: null,
+      wa_message_id: null,
+    });
+    await prisma.$executeRaw`INSERT INTO crm_purge_pilot(account_id) VALUES (${accountId})`;
+    await prisma.$executeRaw`UPDATE archived_local_message SET deleted_at=now()-interval '720 hours' WHERE account_id=${accountId}`;
+    for (let index = 0; index < 20; index++)
+      expect(await purgeTurn("local_message", accountId)).toBe(true);
+    expect(await purgeTurn("local_message", accountId)).toBe(false);
+  });
+  it("restores a cancelled schedule paused, rejects the old job and purges only a new expired generation", async () => {
+    const schedules = new PrismaScheduledMessagesRepository();
+    const { accountId, userId } = actor;
+    const chat = await addWhatsAppChat(dev, randomUUID() + "@lid", {
+      name: "Ana",
+    });
+    const now = new Date();
+    const at = new Date(+now + 3600000);
+    const saved = await schedules.create(
+      {
+        accountId,
+        chatId: chat.id,
+        deviceId: dev.deviceId,
+        author: { type: "user", userId },
+        body: "Hello",
+        cancelOnReply: false,
+        scheduledAt: at,
+      },
+      20,
+    );
+    if (typeof saved === "string" || !saved) throw new Error("seed");
+    const id = saved.id;
+    expect(await schedules.cancel(accountId, id, now, null)).toBe(true);
+    const target = (await repo.list(actor, { entity: "scheduled_message" }))
+      .items[0]!;
+    expect(target).toMatchObject({ id, label: "Hello", conflict: null });
+    await repo.restore(actor, { target, dependents: [] });
+    expect(await schedules.claimDueInternal(id, at, at)).toBeNull();
+    expect(
+      (await schedules.listOpenByChat(accountId, chat.id))[0]?.status,
+    ).toBe("PAUSED");
+    expect(
+      await schedules.update(accountId, id, { body: "other" }, 20, now),
+    ).toBe("not_editable");
+    expect(await schedules.cancel(accountId, id, now, null)).toBe(true);
+    await expect(
+      repo.restore(actor, { target, dependents: [] }),
+    ).rejects.toThrow();
+    await prisma.$executeRaw`INSERT INTO crm_purge_pilot(account_id) VALUES (${accountId})`;
+    expect(await purgeTurn("scheduled_message", accountId)).toBe(false);
+    await prisma.$executeRaw`UPDATE chat SET deleted_at=now()-interval '721 hours' WHERE id=${chat.id} AND account_id=${accountId}`;
+    expect(await purgeTurn("chat", accountId)).toBe(false);
+    await prisma.$executeRaw`UPDATE scheduled_message SET deleted_at=now()-interval '720 hours' WHERE id=${id} AND account_id=${accountId}`;
+    expect(await purgeTurn("scheduled_message", accountId)).toBe(true);
+    expect(await purgeTurn("scheduled_message", accountId)).toBe(false);
+    expect(await purgeTurn("chat", accountId)).toBe(true);
   });
   it("suspends a tag, restores the original links under a free name and purges only the expired generation", async () => {
     const { accountId: account_id } = actor;

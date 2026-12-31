@@ -11,6 +11,7 @@ export interface AccountScheduleWindow extends ScheduleWindow {
 }
 export interface OpenSummary {
   waiting: number;
+  paused?: number;
   failed: number;
   nextAt: string | null;
 }

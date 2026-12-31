@@ -110,14 +110,23 @@ export async function deleteForMe(
 ): Promise<"deleted" | "already" | "missing"> {
   try {
     const deleted = await prisma.$executeRaw`
-        UPDATE message SET
+        WITH original AS MATERIALIZED (
+          SELECT id,account_id,content,
+            (type='OUTBOUND' AND source='dashboard' AND status='FAILED' AND wa_message_id IS NULL
+             AND content_type='text' AND NOT has_media AND raw IS NULL AND attempts=0) AS recoverable
+          FROM message WHERE id=${id} AND account_id=${accountId}
+            AND device_id=${deviceId} AND deleted_at IS NULL AND ${notACarrier("message")}
+          FOR UPDATE
+        ), archived AS (
+          INSERT INTO archived_local_message(id,account_id,content,deleted_at)
+          SELECT id,account_id,content,${now} FROM original WHERE recoverable
+        )
+        UPDATE message m SET
           content = '{}', content_type = 'system', has_media = false,
           media_mime_type = NULL, media_size = NULL, raw = NULL,
+          outgoing=CASE WHEN o.recoverable THEN NULL ELSE m.outgoing END,
           deleted_at = ${now}, deleted_scope = 'ME'
-        WHERE id = ${id} AND account_id = ${accountId}
-          AND device_id = ${deviceId} AND deleted_at IS NULL
-          -- It would become a message of the chat.
-          AND ${notACarrier("message")}`;
+        FROM original o WHERE m.id=o.id AND m.account_id=o.account_id`;
     if (deleted > 0) return "deleted";
     const found = await prisma.message.count({
       where: {

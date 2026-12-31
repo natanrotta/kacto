@@ -189,6 +189,55 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     await projectHistory();
     expect(await history()).toHaveLength(1);
   });
+  it.each(["America/Los_Angeles", "Pacific/Kiritimati"])(
+    "changes the zone to %s exactly at the prior boundary",
+    async (zone) => {
+      const repo = new PrismaSalesClosing();
+      const admin = await prisma.user.create({
+        data: {
+          name: "Zone admin",
+          email: randomUUID() + "@example.org",
+          account_id: accountId,
+          memberships: { create: { account_id: accountId, role: "ADMIN" } },
+        },
+      });
+      await repo.configure(accountId, "UTC");
+      const [calendar] = await prisma.$queryRaw<
+        { previous: string; month: string; next: string }[]
+      >`
+      UPDATE crm_reporting SET first_month=first_month-interval '2 months',next_month=next_month-interval '2 months'
+      WHERE account_id=${accountId} RETURNING to_char(first_month,'YYYY-MM') previous,
+       to_char(first_month+interval '1 month','YYYY-MM') AS "month", to_char(first_month+interval '2 months','YYYY-MM') AS next`;
+      const change = { actor: admin.id, effectiveMonth: calendar!.next };
+      await expect(
+        repo.configure(accountId, zone, { ...change, actor: randomUUID() }),
+      ).rejects.toThrow();
+      await expect(
+        repo.configure(accountId, zone, {
+          ...change,
+          effectiveMonth: calendar!.month,
+        }),
+      ).rejects.toThrow();
+      await expect(
+        repo.configure(accountId, "Invalid/Subdivision", change),
+      ).rejects.toThrow();
+      await repo.configure(accountId, zone, change);
+      await repo.configure(accountId, zone, change);
+      await expect(
+        repo.configure(accountId, "Europe/Lisbon", change),
+      ).rejects.toThrow();
+      const report = await repo.read(accountId);
+      expect(report.zone).toBe("UTC");
+      expect(report.nextZone).toEqual({ zone, effectiveMonth: calendar!.next });
+      expect(report.months.map((m) => m.zone)).toEqual(["UTC", "UTC"]);
+      const [cut] = await prisma.$queryRaw<{ before: string; after: string }[]>`
+      SELECT to_char(crm_period_at(account_id,'UTC',starts_at-interval '1 microsecond'),'YYYY-MM') AS before,
+        to_char(crm_period_at(account_id,'UTC',starts_at),'YYYY-MM') AS after
+      FROM crm_reporting_zone WHERE account_id=${accountId}`;
+      expect(cut).toEqual({ before: calendar!.month, after: calendar!.next });
+      expect((await repo.read(otherAccountId)).nextZone).toBeUndefined();
+    },
+  );
   it("keeps the previous month immutable across a correction, trash and replays", async () => {
     const repo = new PrismaSalesClosing();
     expect((await repo.read(accountId)).zone).toBeNull();

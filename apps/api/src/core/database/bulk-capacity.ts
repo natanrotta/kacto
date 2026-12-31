@@ -1,4 +1,4 @@
-import { Prisma, type bulk_executor } from "@generated/prisma/client";
+import type { Prisma, bulk_executor } from "@generated/prisma/client";
 import { env } from "@core/config";
 
 export type Executor = Pick<bulk_executor, "driver" | "generation">;
@@ -9,28 +9,35 @@ export async function admit(
   accountId: string,
   executor?: Executor | null,
 ) {
-  const [config] = await tx.$queryRaw<
-    bulk_executor[]
-  >`SELECT * FROM bulk_executor WHERE id=1 FOR KEY SHARE`;
-  if (
-    !config ||
-    config.pressure ||
-    (executor !== null && config.driver !== (executor?.driver ?? "pg-boss")) ||
-    (executor && config.generation !== executor.generation)
-  )
-    return false;
-  const slots = Math.min(
-    config.max_slots,
-    config.slots,
-    Math.max(1, Math.floor(env.DATABASE_POOL_MAX / 4)),
-  );
-  if (slots <= 0) return false;
-  const [tenant] = await tx.$queryRaw<
-    { ok: boolean }[]
-  >`SELECT pg_try_advisory_xact_lock(hashtextextended('bulk:'||${accountId}::text,0)) AS ok`;
-  if (!tenant?.ok) return false;
-  const slot = await tx.$queryRaw<unknown[]>(Prisma.sql`
-  SELECT n FROM generate_series(1,${slots}::int) slots(n)
-  WHERE pg_try_advisory_xact_lock(31567,n) LIMIT 1`);
-  return slot.length === 1;
+  if (executor && !Number.isSafeInteger(executor.generation)) return false;
+  const budget = Math.max(1, Math.floor(env.DATABASE_POOL_MAX / 4));
+  const driver = executor === null ? null : (executor?.driver ?? "pg-boss");
+  const [row] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT crm_bulk_admit(
+    ${accountId}::text, ${driver}::text, ${executor?.generation ?? null}::int,
+    ${budget}::int
+  ) AS ok`;
+  return row?.ok === true;
+}
+
+/** A signal is a hint. The transaction validates this snapshot after taking
+ * the same tenant lock as the route switch, including for a first override. */
+export async function activeRoute(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  fence = false,
+) {
+  if (fence) {
+    const [reservation] = await tx.$queryRaw<
+      { ok: boolean }[]
+    >`SELECT pg_try_advisory_xact_lock(hashtextextended('bulk:'||${accountId},0)) AS ok`;
+    if (!reservation?.ok) return;
+    // The unique (id,driver,generation) index makes this conflict with
+    // switches, but still permits pressure samples to change the budget.
+    await tx.$queryRaw`SELECT id FROM bulk_executor WHERE id=1 FOR KEY SHARE`;
+  }
+  const [route] = await tx.$queryRaw<Executor[]>`
+    SELECT coalesce(r.driver,e.driver) AS driver, coalesce(r.generation,e.generation) AS generation
+    FROM bulk_executor e LEFT JOIN crm_bulk_route r ON r.account_id=${accountId}
+    WHERE e.id=1 AND NOT e.pressure AND e.max_slots>0 AND e.slots>0 AND NOT coalesce(r.paused,false)`;
+  return route;
 }

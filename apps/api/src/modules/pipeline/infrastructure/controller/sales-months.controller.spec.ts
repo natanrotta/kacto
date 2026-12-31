@@ -35,6 +35,15 @@ function setup() {
   };
 }
 describe("SalesMonthsController", () => {
+  it("schedules only for the authenticated administrator", async () => {
+    const { sut, req, res, auth } = setup();
+    req.body.effectiveMonth = "2028-03";
+    await sut.configure(req, res);
+    expect(operations.configure).toHaveBeenCalledWith(auth.accountId, "UTC", {
+      actor: auth.userId,
+      effectiveMonth: "2028-03",
+    });
+  });
   beforeEach(() => vi.clearAllMocks());
   it.each(["read", "configure", "adjust"] as const)(
     "uses the session identity for %s",
