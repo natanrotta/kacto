@@ -1,212 +1,290 @@
-import { useEffect, useRef, useState } from "react";
-import { Box, chakra, Flex, Grid, Text } from "@chakra-ui/react";
-import { Bot, Kanban, MessagesSquare, Play } from "lucide-react";
-import { SectionHeading } from "../components/SectionHeading";
-import { SectionShell } from "../components/SectionShell";
-import { useMediaQuery } from "../hooks/useMediaQuery";
-import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
-import { Fx } from "../motion/Fx";
-import { useInView } from "../motion/useInView";
-import inbox from "../assets/inbox.mp4";
-import inboxPoster from "../assets/inbox.webp";
-import inboxMobile from "../assets/inbox-mobile.mp4";
-import inboxMobilePoster from "../assets/inbox-mobile.webp";
-import pipeline from "../assets/pipeline.mp4";
-import pipelinePoster from "../assets/pipeline.webp";
-import pipelineMobile from "../assets/pipeline-mobile.mp4";
-import pipelineMobilePoster from "../assets/pipeline-mobile.webp";
-import agents from "../assets/ai-actions.mp4";
-import agentsPoster from "../assets/ai-actions.webp";
-import agentsMobile from "../assets/ai-actions-mobile.mp4";
-import agentsMobilePoster from "../assets/ai-actions-mobile.webp";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { flushSync } from "react-dom";
+import {
+  MessageCircle,
+  ContactRound,
+  ChartNoAxesCombined,
+  SlidersHorizontal,
+  MessagesSquare,
+  BrainCircuit,
+  Bot,
+  Mail,
+  Store,
+  Import,
+  Webhook,
+  Play,
+  Pause,
+  RefreshCw,
+} from "lucide-react";
+import { motion } from "motion/react";
+import { useCopy } from "../content";
+import { film } from "../films";
+import logo from "../../../web/public/kacto-logo.svg";
+import "../theme/gallery.css";
 
-const demos = [
-  {
-    title: "Conversas",
-    Icon: MessagesSquare,
-    src: inbox,
-    poster: inboxPoster,
-    mobile: inboxMobile,
-    mobilePoster: inboxMobilePoster,
-    text: "Marina pediu um orçamento pelo WhatsApp. Sua equipe vê o histórico e confirma a visita sem fazer a cliente repetir tudo.",
-    label:
-      "No Kacto, a equipe consulta a conversa com Marina e prepara a confirmação da visita.",
-  },
-  {
-    title: "Agentes de IA",
-    Icon: Bot,
-    src: agents,
-    poster: agentsPoster,
-    mobile: agentsMobile,
-    mobilePoster: agentsMobilePoster,
-    text: "A agente Lia pode tirar dúvidas sobre o projeto. Quando Marina pede uma visita, Lia passa a conversa para a Laura, da equipe comercial.",
-    label:
-      "O especialista ajusta as permissões e as instruções de repasse da agente Lia.",
-  },
-  {
-    title: "Funil de vendas",
-    Icon: Kanban,
-    src: pipeline,
-    poster: pipelinePoster,
-    mobile: pipelineMobile,
-    mobilePoster: pipelineMobilePoster,
-    text: "Laura move a oportunidade de Marina para a próxima etapa. A equipe vê quem cuida da venda, quanto ela vale e há quanto tempo está parada.",
-    label:
-      "O negócio de Marina passa de Novos contatos para Qualificação no funil.",
-  },
+const icons = [
+  MessageCircle,
+  ContactRound,
+  ChartNoAxesCombined,
+  SlidersHorizontal,
+  MessagesSquare,
+  BrainCircuit,
+  Bot,
+  Mail,
+  Store,
+  Import,
+  Webhook,
 ];
+type Playback = { onPlaying: (active: boolean) => void; suspended: boolean };
+type Topic = { index: number; select: (index: number) => void };
 
-function Film({ demo }: { demo: (typeof demos)[number] }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const phone = useMediaQuery("(max-width: 600px)");
-  const visible = useInView(ref, 0.55);
-  const reduced = usePrefersReducedMotion();
-  useEffect(() => {
-    const player = ref.current;
-    if (!player) return;
-    if (visible && !reduced)
-      void player.play().catch(() => {
-        /* Native controls remain available. */
-      });
-    return () => player.pause();
-  }, [visible, reduced, phone]);
+function Cover({
+  index,
+  small = false,
+  failed = false,
+}: {
+  index: number;
+  small?: boolean;
+  failed?: boolean;
+}) {
+  const { web: c, language } = useCopy();
+  const { poster, duration } = film(language, index);
+  const [title, name, detail] = c.covers[index];
+  const Icon = icons[index];
   return (
-    <chakra.video
-      ref={ref}
-      src={phone ? demo.mobile : demo.src}
-      poster={phone ? demo.mobilePoster : demo.poster}
-      aria-label={demo.label}
-      w="full"
-      mx="auto"
-      maxW={phone ? "min(396px, 49svh)" : "none"}
-      aspectRatio={phone ? "396/570" : "1280/780"}
-      display="block"
-      preload="none"
-      playsInline
-      muted
-      controls
-      borderRadius={{ base: "12px", md: "20px" }}
-      boxShadow="panel"
-      animation="site-film-in .4s ease-out"
-    />
+    <span className="cover" data-for={index} aria-hidden>
+      <span className="orbital" />
+      <img className="coverLogo" alt="" src={logo} />
+      <span className="coverText">
+        <small>{c.names[index]}</small>
+        {title}
+      </span>
+      <img
+        alt=""
+        src={poster}
+        loading={small ? "lazy" : "eager"}
+        className="coverScreen"
+      />
+      <span className="coverTile">
+        <Icon />
+        <span>
+          {name}
+          <small>{detail}</small>
+        </span>
+      </span>
+      {!small && (
+        <span className="coverPlay">
+          {failed ? <RefreshCw /> : <Play fill="currentColor" />}
+          {failed ? c.retry : c.watch} · <time>{duration}</time>
+        </span>
+      )}
+    </span>
   );
 }
 
-export function Demo() {
-  const [index, select] = useState(0);
-  const desktop = useMediaQuery("(min-width: 62rem)");
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const demo = demos[index];
+export function Demo({
+  index,
+  select,
+  onPlaying,
+  suspended,
+}: Topic & Playback) {
+  const { web: c, language } = useCopy();
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, playingNow] = useState(false);
+  const topicButtons = useRef<Array<HTMLButtonElement | null>>([]);
+  function watch(i: number) {
+    // Keep play() inside the original click gesture, including on iOS.
+    flushSync(() => select(i));
+    const el = video.current!;
+    if (!el.paused) {
+      el.pause();
+      return;
+    }
+    el.scrollIntoView({ block: "nearest", behavior: "instant" });
+    if (el.error) el.load();
+    void el.play().catch(() => {
+      if (video.current === el && el.paused) playingNow(false);
+    });
+  }
   return (
-    <SectionShell
+    <section
+      className="showroom"
       id="produto"
-      maxW="1240px"
-      py={{ base: 12, lg: 20 }}
-      rails={false}
+      tabIndex={-1}
+      aria-labelledby="tour-title"
     >
-      <SectionHeading
-        title="O cliente pediu um orçamento."
-        titleAccent="Quem ficou de responder?"
-        lede="WhatsApp aberto, planilha em dia e o cliente ainda esperando. Veja como a equipe divide o atendimento no Kacto."
-      />
-      <Grid
-        mt={{ base: 8, lg: 14 }}
-        templateColumns={{
-          base: "minmax(0,1fr)",
-          lg: "minmax(275px,.38fr) minmax(0,1fr)",
-        }}
-        gap={{ base: 5, lg: "5vw" }}
-        alignItems="center"
+      <motion.h2
+        id="tour-title"
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
       >
-        <Fx>
-          <Flex
-            role="tablist"
-            aria-label="Demonstrações do Kacto"
-            aria-orientation={desktop ? "vertical" : "horizontal"}
-            direction={{ base: "row", lg: "column" }}
-            gap={{ base: "1", lg: "0" }}
-          >
-            {demos.map(({ title, Icon }, i) => {
-              const on = index === i;
-              return (
-                <chakra.button
-                  key={title}
-                  type="button"
-                  id={"tab-" + i}
-                  role="tab"
-                  aria-selected={on}
-                  tabIndex={on ? 0 : -1}
-                  ref={(el: HTMLButtonElement | null) => {
-                    tabs.current[i] = el;
-                  }}
-                  aria-controls="demonstracao"
-                  onClick={() => select(i)}
-                  onKeyDown={(e) => {
-                    const next: Record<string, number> = {
-                      Home: 0,
-                      End: demos.length - 1,
-                      ArrowRight: i + 1,
-                      ArrowLeft: i - 1,
-                      ...(desktop ? { ArrowDown: i + 1, ArrowUp: i - 1 } : {}),
-                    };
-                    if (!(e.key in next)) return;
-                    e.preventDefault();
-                    const n = (next[e.key] + demos.length) % demos.length;
-                    select(n);
-                    tabs.current[n]?.focus();
-                  }}
-                  display="flex"
-                  flex="1"
-                  alignItems="center"
-                  flexDirection={{ base: "column", sm: "row" }}
-                  justifyContent={{ base: "center", lg: "start" }}
-                  gap={{ base: "6px", lg: 3 }}
-                  py={{ base: "12px", lg: 6 }}
-                  rounded={{ base: "xl", lg: "none" }}
-                  borderBottom={{ lg: "1px solid" }}
-                  borderColor={{ lg: on ? "border.brand" : "border.subtle" }}
-                  color={on ? "text.brand" : "text.secondary"}
-                  bg={{
-                    base: on ? "bg.brand.subtle" : "bg.subtle",
-                    lg: "transparent",
-                  }}
-                  fontSize={{ base: "clamp(12px,3.2vw,16px)", lg: "21px" }}
-                  letterSpacing="-.025em"
-                  fontWeight="500"
-                  _hover={{ color: "text.brand" }}
-                >
-                  <Icon size={20} aria-hidden />
-                  {title}
-                  {on && (
-                    <Box hideBelow="lg" ml="auto">
-                      <Play size={15} fill="currentColor" aria-hidden />
-                    </Box>
-                  )}
-                </chakra.button>
-              );
-            })}
-          </Flex>
-          <Text
-            aria-live="polite"
-            mt={{ base: 4, lg: 6 }}
-            fontSize={{ base: "16px", lg: "17px" }}
-            minH={{ lg: "9em" }}
-            lineHeight="1.6"
-            color="text.secondary"
-          >
-            {demo.text}
-          </Text>
-        </Fx>
-        <Fx
-          role="tabpanel"
-          tabIndex={0}
-          id="demonstracao"
-          aria-labelledby={"tab-" + index}
-          minW="0"
+        {c.title}
+      </motion.h2>
+      <div className="showGrid">
+        <div className="moduleList" role="group" aria-label={c.product}>
+          {c.names.map((name, i) => {
+            const { duration } = film(language, i);
+            const active = index === i && playing;
+            return (
+              <div key={name}>
+                {i === 3 && <div className="groupTitle">{c.group}</div>}
+                {i === 6 && <div className="groupTitle">{c.useCases}</div>}
+                <div className="module" data-active={i === index}>
+                  <button
+                    className="smallCover"
+                    onClick={() => watch(i)}
+                    aria-label={
+                      (active ? c.pause : c.watch) +
+                      " · " +
+                      name +
+                      " · " +
+                      duration
+                    }
+                  >
+                    <Cover index={i} small />
+                    <span>
+                      {active ? (
+                        <Pause fill="currentColor" />
+                      ) : (
+                        <Play fill="currentColor" />
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    className="moduleName"
+                    ref={(button) => {
+                      topicButtons.current[i] = button;
+                    }}
+                    onKeyDown={(event) => {
+                      const { key } = event;
+                      const delta =
+                        key === "ArrowRight" || key === "ArrowDown"
+                          ? 1
+                          : key === "ArrowLeft" || key === "ArrowUp"
+                            ? -1
+                            : 0;
+                      if (!delta) return;
+                      event.preventDefault();
+                      const next =
+                        (i + delta + c.names.length) % c.names.length;
+                      select(next);
+                      topicButtons.current[next]?.focus();
+                    }}
+                    onClick={() => select(i)}
+                    aria-pressed={i === index}
+                  >
+                    {name}
+                    <time>{duration}</time>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="reel">
+          <Player
+            index={index}
+            key={index}
+            video={video}
+            onPlaying={onPlaying}
+            playingNow={playingNow}
+            watch={() => watch(index)}
+            suspended={suspended}
+          />
+          <p key={c.summary[index]} aria-live="polite">
+            {c.summary[index]}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+type PlayerProps = Playback & {
+  index: number;
+  watch: () => void;
+  video: RefObject<HTMLVideoElement | null>;
+  playingNow: (playing: boolean) => void;
+};
+
+function Player({
+  index,
+  onPlaying,
+  suspended,
+  video,
+  playingNow,
+  watch,
+}: PlayerProps) {
+  const { web: c, language } = useCopy();
+  const { src } = film(language, index);
+  const [started, start] = useState(false),
+    [failed, fail] = useState(false);
+  const resume = useRef(false);
+  useLayoutEffect(() => {
+    const el = video.current!;
+    fail(false);
+    start(false);
+    if (resume.current) void el.play().catch(() => start(false));
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) el.pause();
+    });
+    observer.observe(el);
+    return () => {
+      resume.current = !el.paused;
+      observer.disconnect();
+      el.pause();
+      onPlaying(false);
+      playingNow(false);
+    };
+  }, [video, onPlaying, playingNow, language]);
+  useEffect(() => {
+    if (suspended) video.current?.pause();
+  }, [suspended, video]);
+  function status(active: boolean) {
+    onPlaying(active);
+    playingNow(active);
+  }
+  return (
+    <div className="player">
+      <video
+        ref={video}
+        key={language}
+        preload="none"
+        aria-label={c.names[index]}
+        src={src}
+        controls={started && !failed}
+        playsInline
+        onPlaying={() => start(true)}
+        onPlay={() => {
+          fail(false);
+          status(true);
+        }}
+        onPause={() => status(false)}
+        onEnded={() => {
+          start(false);
+          status(false);
+        }}
+        onError={() => {
+          fail(true);
+          status(false);
+        }}
+      />
+      {(!started || failed) && (
+        <button
+          className="watch"
+          onClick={watch}
+          aria-label={(failed ? c.retry : c.watch) + " · " + c.names[index]}
         >
-          <Film key={demo.src} demo={demo} />
-        </Fx>
-      </Grid>
-    </SectionShell>
+          <Cover index={index} failed={failed} />
+        </button>
+      )}
+      {failed && <span role="alert">{c.failed}</span>}
+    </div>
   );
 }
