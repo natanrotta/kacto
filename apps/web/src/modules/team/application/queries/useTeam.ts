@@ -1,5 +1,5 @@
 import { nextPage } from "@/core/query/pagination";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { partialMatchKey, useInfiniteQuery } from "@tanstack/react-query";
 import type { Team } from "@/modules/team/domain/team";
 import { repositories } from "@/core/di/repositories";
 
@@ -8,7 +8,10 @@ import { useTeamMutation } from "../mutations/useTeamMutation";
 export function useTeamInfiniteQuery(
   account: AccountSeatDTO,
   search: string,
-  enabled = true,
+  {
+    enabled = true,
+    retainRows = false,
+  }: { enabled?: boolean; retainRows?: boolean } = {},
 ) {
   const { team } = repositories;
 
@@ -19,6 +22,10 @@ export function useTeamInfiniteQuery(
     queryKey: [...queryKey, search],
     initialPageParam: null as Team["next"],
     queryFn: ({ pageParam, signal }) => team.list(pageParam, signal, search),
+    placeholderData: (data, previous) =>
+      retainRows && previous && partialMatchKey(previous.queryKey, queryKey)
+        ? data
+        : undefined,
     getNextPageParam: (page, _pages, _previous, seen) =>
       nextPage(
         {

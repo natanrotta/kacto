@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 
@@ -97,6 +98,10 @@ export function TemplatesPage({
     handleOpen,
     handleNewTemplate,
   } = useTemplatesPageController(embedded);
+  const phase = useLoadingPhase(
+    devicesQuery.isLoading || (devices.length > 0 && catalogQuery.isPending),
+    "templates",
+  );
 
   const deviceOptions = useMemo(
     () => [
@@ -171,8 +176,9 @@ export function TemplatesPage({
     : null;
 
   const renderBody = () => {
-    if (catalogQuery.isLoading || !catalog) {
-      return catalogQuery.isError ? (
+    if (phase !== "ready") return <TableSkeleton phase={phase} columns={5} />;
+    if (!catalog) {
+      return (
         <Box p="4">
           {" "}
           <RetryNotice
@@ -183,8 +189,6 @@ export function TemplatesPage({
             onRetry={() => void catalogQuery.refetch()}
           />
         </Box>
-      ) : (
-        <TableSkeleton rows={6} columns={5} />
       );
     }
     if (all.length === 0 && !Object.keys(filters).length) {
@@ -200,7 +204,7 @@ export function TemplatesPage({
     }
     return (
       <TemplatesTable
-        templates={filtered}
+        templates={catalogQuery.isPlaceholderData ? all : filtered}
         layout={layout}
         onOpen={handleOpen}
         empty={
@@ -218,7 +222,8 @@ export function TemplatesPage({
   };
 
   const renderContent = () => {
-    if (devicesQuery.isLoading) return <TableSkeleton rows={6} columns={5} />;
+    if (phase !== "ready" && !devices.length)
+      return <TableSkeleton phase={phase} columns={5} />;
     if (devices.length === 0) {
       // Not "you have no official device": only the list failed.
       return devicesQuery.isError ? (
@@ -340,7 +345,7 @@ export function TemplatesPage({
             </Notice>
           </Box>
         )}
-        {catalogQuery.hasNextPage && (
+        {phase === "ready" && catalogQuery.hasNextPage && (
           <Box px="4" pt="3">
             <Button
               size="sm"
@@ -381,7 +386,9 @@ export function TemplatesPage({
           {t("newTemplate")}
         </Button>
       </SettingsHeader>
-      <Panel>{renderContent()}</Panel>
+      <Panel {...refreshFeedback(catalogQuery.isPlaceholderData)}>
+        {renderContent()}
+      </Panel>
 
       <TemplateRulesDrawer isOpen={rules.open} onClose={rules.onClose} />
       {shown ? (

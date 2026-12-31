@@ -114,7 +114,7 @@ export default {
   group: "fundamentos",
   components: ["PageTransition"],
   description: "Entrada das páginas, cascata da lista e estados vazios.",
-  rule: "Mostre o conteúdo assim que estiver pronto. Em esperas acima de 150 ms, use um esqueleto na primeira carga e mantenha os dados anteriores visíveis ao filtrar. Respeite a preferência por movimento reduzido.",
+  rule: "Mostre o conteúdo em cache sem repetir a entrada. Na primeira carga, espere 150 ms e, se o esqueleto aparecer, mantenha-o por pelo menos 280 ms. Ao filtrar, mantenha os dados anteriores visíveis. Respeite a preferência por movimento reduzido.",
   avoid:
     "Evite animar cada atualização de dados. Prefira uma entrada por mudança de contexto e respeite a preferência de movimento.",
   order: 90,

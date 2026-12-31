@@ -1,4 +1,5 @@
 import {
+  partialMatchKey,
   useInfiniteQuery,
   type InfiniteData,
   useQueryClient,
@@ -65,6 +66,11 @@ export function useAccountTemplatesQuery(
     refetchInterval: (query) =>
       query.state.data?.pages[0]?.sync?.status === "PENDING" ? 3000 : false,
     queryKey: key,
+    placeholderData: (data, previous) =>
+      previous &&
+      partialMatchKey(previous.queryKey, queryKeys.templates.account(deviceId))
+        ? data
+        : undefined,
     queryFn: async ({ signal, pageParam }) => {
       const result = Object.keys(filters).length
         ? await repositories.templates.listForAccount(

@@ -288,6 +288,20 @@ describe("MarketplacePage", () => {
     expect(screen.queryByText("Tentar novamente")).toBeNull();
   });
 
+  it("keeps the last catalog available when a refresh fails", async () => {
+    const { queryClient } = renderWithProviders(<MarketplacePage />, TAGS);
+    const model = await screen.findByText("Temperatura");
+    marketplace.list.mockRejectedValueOnce(new Error("offline"));
+    await queryClient.refetchQueries({ type: "active" });
+    const retry = await screen.findByRole("button", {
+      name: "Tentar novamente",
+    });
+    expect(model).toBeVisible();
+    await userEvent.click(retry);
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
+    expect(screen.getByText("Temperatura")).toBeVisible();
+  });
+
   it("offers to try again when the catalog fails", async () => {
     marketplace.list.mockRejectedValueOnce(new Error("offline"));
     renderWithProviders(<MarketplacePage />, TAGS);

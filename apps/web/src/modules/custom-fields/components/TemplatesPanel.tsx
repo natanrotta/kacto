@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
@@ -63,6 +65,11 @@ export function TemplatesPanel() {
     setSearch,
     visible,
   } = useTemplatesPanelController();
+  const displayed = waitingForMatches ? templates : visible;
+  const phase = useLoadingPhase(
+    active.isPending || archived.isPending,
+    "custom-fields",
+  );
 
   return (
     <>
@@ -74,7 +81,13 @@ export function TemplatesPanel() {
           </RouterLink>
         </Button>
       </SettingsHeader>
-      <Panel>
+      <Panel
+        {...refreshFeedback(
+          active.isPlaceholderData ||
+            archived.isPlaceholderData ||
+            waitingForMatches,
+        )}
+      >
         {(filtering || templates.length > 0) && (
           <PanelToolbar
             maxLength={PICKER_SEARCH_MAX_LENGTH}
@@ -96,12 +109,19 @@ export function TemplatesPanel() {
               }
             />
           </Box>
-        ) : active.isPending || archived.isPending || waitingForMatches ? (
-          <Stack gap="3" p="5" aria-hidden data-cy="custom-templates-skeleton">
-            <Skeleton h="12" />
-            <Skeleton h="12" />
-            <Skeleton h="12" />
-          </Stack>
+        ) : phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack
+              gap="3"
+              p="5"
+              aria-hidden
+              data-cy="custom-templates-skeleton"
+            >
+              <Skeleton h="12" />
+              <Skeleton h="12" />
+              <Skeleton h="12" />
+            </Stack>
+          </DelayedSkeleton>
         ) : templates.length === 0 && !filtering ? (
           <EmptyState
             icon={FiLayoutTemplate}
@@ -110,7 +130,7 @@ export function TemplatesPanel() {
           />
         ) : (
           <>
-            {!visible.length && filter !== "ALL" ? (
+            {waitingForMatches ? null : !visible.length && filter !== "ALL" ? (
               <EmptyState
                 size="sm"
                 icon={FiLayoutTemplate}
@@ -126,7 +146,7 @@ export function TemplatesPanel() {
               />
             ) : null}
             <Box as="ul" listStyleType="none" data-cy="custom-templates">
-              {visible.map((template, index) => (
+              {displayed.map((template, index) => (
                 <Flex
                   as="li"
                   key={template.id}
@@ -183,7 +203,9 @@ export function TemplatesPanel() {
                           </RouterLink>
                         </Link>
                         <Text fontSize="xs" color="text.muted">
-                          {t("fields.count", { count: template.fields.length })}
+                          {t("fields.count", {
+                            count: template.fields.length,
+                          })}
                         </Text>
                       </Flex>
                       <Text fontSize="xs" color="text.muted" truncate mt="0.5">
@@ -227,7 +249,9 @@ export function TemplatesPanel() {
                   </Flex>
                   <Box position="relative">
                     <ActionMenu
-                      triggerLabel={t("panel.actions", { name: template.name })}
+                      triggerLabel={t("panel.actions", {
+                        name: template.name,
+                      })}
                       items={[
                         {
                           label: t("panel.edit"),

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { motionRuntime } from "@/design-system/motion";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { ErrorCodes } from "@kacto/shared-types";
@@ -232,6 +233,60 @@ describe("ChatConversation", () => {
     expect(
       screen.queryByRole("button", { name: "Tentar novamente", hidden: true }),
     ).not.toBeInTheDocument();
+  });
+
+  it("counts the read delay from the reveal, excluding the skeleton", async () => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "performance",
+        "Date",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+      ],
+    });
+    motionRuntime.enabled = true;
+    try {
+      conversations.listMessages.mockImplementationOnce(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () =>
+                resolve(
+                  page([makeMessage({ id: "m1", content: { text: "Olá" } })]),
+                ),
+              200,
+            ),
+          ),
+      );
+      const { unmount } = renderConversation(
+        <ChatConversation
+          device={makeWhatsAppDevice({ id: "d1" })}
+          chat={makeChat({ id: "c1", deviceId: "d1", unreadCount: 3 })}
+          {...props}
+        />,
+      );
+      const advance = async (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await advance(150);
+      await advance(100);
+      expect(screen.queryByText("Olá")).toBeNull();
+      await advance(180);
+      // Let the virtual list measure its first rows.
+      await advance(50);
+      expect(screen.getByText("Olá")).toBeInTheDocument();
+      await advance(749);
+      expect(conversations.markRead).not.toHaveBeenCalled();
+      await advance(2);
+      expect(conversations.markRead).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      motionRuntime.enabled = false;
+      vi.useRealTimers();
+    }
   });
 
   it("marks what is unread as read while it is on screen", async () => {

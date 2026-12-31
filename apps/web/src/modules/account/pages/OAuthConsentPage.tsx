@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import {
   Box,
   Button,
@@ -33,6 +35,7 @@ const KNOWN_ERRORS = [
  */
 export function OAuthConsentPage() {
   const { t, params, refusal, previewQuery } = useOAuthConsentPageController();
+  const phase = useLoadingPhase(refusal === null && previewQuery.isPending);
 
   return (
     <Flex
@@ -63,15 +66,17 @@ export function OAuthConsentPage() {
                 : "oauthConsent.refused.generic",
             )}
           />
-        ) : previewQuery.isPending ? (
-          <Stack gap={4} aria-busy="true" data-cy="oauth-consent-loading">
-            <Skeleton h="14px" w="30%" borderRadius="md" />
-            <Skeleton h="28px" w="80%" borderRadius="md" />
-            <Skeleton h="64px" borderRadius="md" />
-            <Skeleton h="48px" borderRadius="md" />
-            <Skeleton h="40px" borderRadius="md" />
-          </Stack>
-        ) : previewQuery.isError ? (
+        ) : phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap={4} aria-busy="true" data-cy="oauth-consent-loading">
+              <Skeleton h="14px" w="30%" borderRadius="md" />
+              <Skeleton h="28px" w="80%" borderRadius="md" />
+              <Skeleton h="64px" borderRadius="md" />
+              <Skeleton h="48px" borderRadius="md" />
+              <Skeleton h="40px" borderRadius="md" />
+            </Stack>
+          </DelayedSkeleton>
+        ) : previewQuery.isError || !previewQuery.data ? (
           <Refused
             reason={
               previewQuery.error instanceof Error

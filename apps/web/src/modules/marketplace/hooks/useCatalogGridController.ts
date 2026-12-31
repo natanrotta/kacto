@@ -12,7 +12,7 @@ import {
   emailShapeOf,
 } from "@/modules/marketplace/utils/emailShape";
 
-import { useCascade } from "@/design-system/motion";
+import { MOTION, useCascade } from "@/design-system/motion";
 
 export const BATCH = INFINITE_PAGE_SIZE;
 
@@ -61,8 +61,12 @@ export function useCatalogGridController({
   useCascade(
     grid,
     limit,
-    (node) => Array.from(node.querySelectorAll("ul > li")).slice(limit - BATCH),
-    { y: 9, durationMs: 235 },
+    // Filters remount the first batch to reset pagination. Only new batches enter.
+    (node) =>
+      limit === BATCH
+        ? []
+        : Array.from(node.querySelectorAll("ul > li")).slice(limit - BATCH),
+    { y: 4, opacity: 0.6, durationMs: MOTION.base },
   );
   const groups = sections();
   const total = groups.reduce((sum, group) => sum + group.models.length, 0);

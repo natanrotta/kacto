@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import { ChatHistoryLine } from "./ChatHistoryLine";
 import { ChatNote } from "./ChatNote";
@@ -66,6 +67,7 @@ export function ChatConversation(props: ChatConversationProps) {
     t,
     tc,
     thread,
+    phase,
     retry,
     discard,
     detailsTab,
@@ -182,7 +184,14 @@ export function ChatConversation(props: ChatConversationProps) {
   if (thread.isGone) return <ChatGone onClose={onBack} />;
 
   const renderMessages = () => {
-    if (thread.isLoading) return <TimelineSkeleton />;
+    if (phase !== "ready")
+      return (
+        <Box flex="1" bg="chat.bg">
+          <DelayedSkeleton phase={phase}>
+            <TimelineSkeleton />
+          </DelayedSkeleton>
+        </Box>
+      );
     if (thread.isError && entries.length === 0) {
       return (
         <Flex flex="1" bg="chat.bg" align="center" justify="center">

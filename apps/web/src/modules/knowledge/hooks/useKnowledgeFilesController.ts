@@ -64,6 +64,10 @@ export function useKnowledgeFilesController({ account }: { account: string }) {
   const selected = files.data?.items.find(
     (file) => file.id === confirm.pendingId,
   );
+  const { isOpen, cancel } = confirm;
+  useEffect(() => {
+    if (isOpen && !selected) cancel();
+  }, [isOpen, selected, cancel]);
   return {
     t,
     files,

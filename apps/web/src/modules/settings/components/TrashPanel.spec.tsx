@@ -140,6 +140,44 @@ describe("TrashPanel", () => {
     );
   });
 
+  it("keeps matching-scope rows inert during a refresh and drops them when the type changes", async () => {
+    let resolve!: (page: ReturnType<typeof list>) => void;
+    const pending = () =>
+      new Promise<ReturnType<typeof list>>((done) => {
+        resolve = done;
+      });
+    renderPanel();
+    await screen.findByText("Ana");
+    trash.list.mockImplementationOnce(pending);
+    const search = screen.getByRole("textbox", { name: "Buscar na lixeira" });
+    await userEvent.type(search, "Bia");
+    await waitFor(() => expect(trash.list).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("Ana")).toBeVisible();
+    expect(box("Selecionar Ana")).toBeDisabled();
+    expect(box(/Selecionar todos/)).toBeDisabled();
+    expect(button("Ações de Ana")).toBeDisabled();
+    expect(search).toBeEnabled();
+    resolve(list(bia));
+    await waitFor(() => expect(box("Selecionar Bia")).toBeEnabled());
+    expect(screen.queryByText("Ana")).toBeNull();
+
+    trash.list.mockImplementationOnce(pending);
+    await userEvent.click(button("Tipo de item: Contatos"));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Membros" }),
+    );
+    await waitFor(() => expect(trash.list).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText("Bia")).toBeNull();
+    resolve(list());
+    await screen.findByText("Nenhum item encontrado");
+    trash.list.mockImplementationOnce(pending);
+    await userEvent.clear(search);
+    await waitFor(() => expect(trash.list).toHaveBeenCalledTimes(4));
+    expect(screen.queryByText("Nenhum item desse tipo na lixeira")).toBeNull();
+    resolve(list());
+    await screen.findByText("Nenhum item desse tipo na lixeira");
+  });
+
   it("combines the text, type and local inclusive days without carrying a selection", async () => {
     renderPanel();
     const search = screen.getByRole("textbox", { name: "Buscar na lixeira" });

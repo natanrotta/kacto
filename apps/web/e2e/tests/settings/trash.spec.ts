@@ -32,6 +32,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       const search = toolbar.getByRole("textbox", {
         name: /Buscar na lixeira|Search trash/i,
       });
+      const filtered = page.waitForResponse((res) => {
+        if (
+          !res.url().endsWith("/api/trash/list") ||
+          res.request().method() !== "POST"
+        )
+          return false;
+        const body = res.request().postDataJSON();
+        return body.search === name && !!body.from && !!body.to;
+      });
       await search.fill(name);
       const period = toolbar.getByRole("button", {
         name: /Excluído em|Deleted (on|at)/i,
@@ -42,6 +51,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(period).toHaveAttribute("data-active", "true");
       await page.keyboard.press("Escape");
       await expect(period).toBeFocused();
+      expect((await filtered).ok()).toBe(true);
       const filter = toolbar.getByRole("button", {
         name: /Tipo de item: Contatos|Item type: Contacts/i,
       });
@@ -52,6 +62,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         page.getByRole("menuitemradio", { name: /Contatos|Contacts/i }),
       ).toHaveAttribute("aria-checked", "true");
       await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
       await expect(filter).toBeFocused();
 
       const table = page.getByRole("table", { name: /Lixeira|Trash/i });
@@ -60,8 +71,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       });
       await expect(trigger).toBeInViewport();
       const box = table.getByRole("checkbox", { name: new RegExp(name, "i") });
+      await expect(box).toBeEnabled();
       await box.focus();
-      await page.keyboard.press("Space");
+      await expect(box).toBeFocused();
+      await box.press("Space");
       const bar = page.getByRole("region", {
         name: /Ações da seleção na lixeira|Actions for selected trash/i,
       });
@@ -150,9 +163,15 @@ test("the last trash row and its menu stay reachable above the mobile selection 
     expiresAt: "2026-03-31T14:00:00Z",
     conflict: null,
   }));
-  await page.route("**/api/trash/list", (route) =>
-    route.fulfill({ json: { ok: true, data: { items, next: null } } }),
-  );
+  await page.route("**/api/trash/list", (route) => {
+    const { search } = route.request().postDataJSON();
+    const rows = search
+      ? items.map((item) => ({ ...item, label: search + " " + item.label }))
+      : items;
+    return route.fulfill({
+      json: { ok: true, data: { items: rows, next: null } },
+    });
+  });
   await page.goto("/settings?tab=trash");
   const table = page.getByRole("table", { name: /Lixeira|Trash/i });
   await table.getByRole("checkbox", { name: /Pessoa 1$/ }).focus();
@@ -184,4 +203,14 @@ test("the last trash row and its menu stay reachable above the mobile selection 
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await expect(bar).toBeVisible();
+
+  const search = page.getByRole("textbox", {
+    name: /Buscar na lixeira|Search trash/i,
+  });
+  await search.fill("Outra");
+  await expect(
+    table.getByText("Outra Pessoa 1", { exact: true }),
+  ).toBeInViewport();
+  await expect(bar).toBeHidden();
+  await expect.poll(() => table.evaluate((el) => el.scrollTop)).toBe(0);
 });

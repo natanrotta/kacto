@@ -30,6 +30,7 @@ export function TrashTable({
     toggleAll,
     hasEligible,
     compact,
+    refreshing,
     entity,
     openTeam,
     choose,
@@ -48,7 +49,7 @@ export function TrashTable({
           size="sm"
           colorPalette="brand"
           checked={all || (selected.length ? "indeterminate" : false)}
-          disabled={!hasEligible}
+          disabled={refreshing || !hasEligible}
           onCheckedChange={toggleAll}
           inputProps={{ "aria-label": t("trash.selectAll") }}
         />
@@ -58,7 +59,7 @@ export function TrashTable({
           size="sm"
           colorPalette="brand"
           checked={canSelect(item) && keys.has(trashKey(item))}
-          disabled={!canSelect(item)}
+          disabled={refreshing || !canSelect(item)}
           onCheckedChange={() => toggleRow(item)}
           inputProps={{ "aria-label": t("trash.select", { name: item.label }) }}
         />
@@ -121,6 +122,7 @@ export function TrashTable({
       footer={footer}
       renderRowActions={(item) => (
         <ActionMenu
+          disabled={refreshing}
           triggerLabel={t("common:actions.forItem", { name: item.label })}
           placement={rowMenuPlacement(indexes.get(item) ?? 0, rows.length)}
           items={[

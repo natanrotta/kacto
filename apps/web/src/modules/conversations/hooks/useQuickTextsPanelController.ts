@@ -9,7 +9,7 @@ export function useQuickTextsPanelController() {
   const { t } = useTranslation("conversations");
   const [search, setSearch] = useState("");
   const term = useDebounce(search.trim(), 300);
-  const query = useQuickTexts(term);
+  const query = useQuickTexts(term, { retainRows: true });
   const [editing, setEditing] = useState<QuickTextDTO | null | undefined>();
   const [deleting, setDeleting] = useState<QuickTextDTO | null>(null);
   const { remove } = useQuickTextMutations();

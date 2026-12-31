@@ -1,4 +1,8 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  partialMatchKey,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import type { TrashListDTO, TrashRefDTO } from "@kacto/shared-types";
 import { nextPage } from "@/core/query/pagination";
 import { queryKeys } from "@/core/query/queryKeys";
@@ -9,14 +13,19 @@ export function useTrash(
   { entity, ...filters }: Omit<TrashListDTO, "cursor">,
   target: TrashRefDTO | null,
 ) {
+  const queryKey = queryKeys.trash.list(scope, entity);
   const list = useInfiniteQuery({
-    queryKey: [...queryKeys.trash.list(scope, entity), filters],
+    queryKey: [...queryKey, filters],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       trash.list(
         { entity, ...filters, ...(pageParam ? { cursor: pageParam } : {}) },
         signal,
       ),
+    placeholderData: (data, previous) =>
+      previous && partialMatchKey(previous.queryKey, queryKey)
+        ? data
+        : undefined,
     getNextPageParam: (page, _, __, seen) =>
       nextPage({ items: page.items, nextCursor: page.next }, seen),
     refetchOnWindowFocus: "always",

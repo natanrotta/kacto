@@ -1,15 +1,26 @@
 import { searchTemplates } from "../../utils/templateForm";
 import { useDebounce } from "@/shared/hooks/useDebounce";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 /** The account's templates, the most recently edited first. */
-export function useEmailTemplatesQuery(search = "", enabled = true) {
+export function useEmailTemplatesQuery(
+  search = "",
+  {
+    enabled = true,
+    retainRows = false,
+  }: { enabled?: boolean; retainRows?: boolean } = {},
+) {
   const term = useDebounce(search.trim(), 250);
   return useInfiniteQuery({
     queryKey: [...queryKeys.emailMarketing.templates(), "pages", term],
     initialPageParam: null as string | null,
     enabled,
+    placeholderData: retainRows ? keepPreviousData : undefined,
     queryFn: async ({ signal, pageParam }) => {
       const result = await repositories.emailTemplates.list(signal, {
         ...(term && { search: term }),

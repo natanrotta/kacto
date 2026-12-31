@@ -1,7 +1,9 @@
+import { useAuth } from "@/modules/auth";
+import { permissionScope } from "@/core/query/sessionScope";
 import { useMenuCounts } from "@/app/layout/useMenuCounts";
-import { Center } from "@chakra-ui/react";
+import { Box, Center } from "@chakra-ui/react";
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
-import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
+import { SectionCardSkeleton } from "@/design-system/feedback/SectionCardSkeleton";
 import { useFeature } from "@/core/access/FeatureContext";
 import {
   memo,
@@ -26,7 +28,6 @@ import { PageTransition } from "@/app/router/PageTransition";
 import { AppShell } from "@/app/layout/AppShell";
 import { LiveEventsProvider } from "@/shared/contexts/LiveEventsProvider";
 import { RouteProgress } from "./RouteProgress";
-import { RouteContentSkeleton } from "@/app/router/RouteContentSkeleton";
 import { useIncomingMessageSound } from "@/modules/conversations";
 import { HistorySyncWidget, type Device } from "@/modules/devices";
 import { BulkProgress } from "@/modules/bulk-operations";
@@ -79,7 +80,9 @@ function PublicLayout() {
         fallback={
           <Center minH="100dvh">
             <DelayedSkeleton>
-              <LoadingIndicator muted />
+              <Box w="sm" maxW="90vw">
+                <SectionCardSkeleton lines={5} />
+              </Box>
             </DelayedSkeleton>
           </Center>
         }
@@ -135,18 +138,18 @@ const pageOf = (pathname: string): string => {
 // transition keyed by page. The live stream is
 // one per session: it opens with the session and closes when it ends.
 function ProtectedLayout() {
+  const { user } = useAuth();
   const location = useLocation();
   return (
     <ProtectedRoute>
       <LiveEventsProvider>
         <ShellWithInbox>
           <RouteErrorBoundary locationKey={location.key}>
-            {/* Only while the lazy chunk downloads: each page owns its loading
-              state once it mounts. The skeleton reveals itself after a short
-              delay, so fast chunk loads never flash it. */}
-            <Suspense fallback={<RouteContentSkeleton />}>
-              <PageTransition pageOf={pageOf} />
-            </Suspense>
+            <PageTransition
+              key={permissionScope(user)}
+              pageOf={pageOf}
+              inShell
+            />
           </RouteErrorBoundary>
         </ShellWithInbox>
       </LiveEventsProvider>
@@ -154,8 +157,8 @@ function ProtectedLayout() {
   );
 }
 
-// Start the destination immediately, keeping the mounted page while its
-// code downloads. Search params and edits within a page stay synchronous.
+// Let React prepare navigation concurrently. The shell has a fresh Suspense
+// boundary per page, while public forms can remain visible during an import.
 export function AppRouter() {
   const location = useLocation();
   const deferred = useDeferredValue(location);

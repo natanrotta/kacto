@@ -143,3 +143,28 @@ it("requires confirmation for membership changes and keeps the selected member",
   );
   expect(team.change).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the table and search focus while the next result is in flight", async () => {
+  const user = userEvent.setup();
+  renderWithProviders(<TeamPanel account={account} />);
+  const table = await screen.findByRole("table");
+  const search = screen.getByRole("textbox", {
+    name: "Buscar por nome ou e-mail",
+  });
+  let finish!: () => void;
+  team.list.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ next: null, members: [], invitations: [] });
+      }),
+  );
+  await user.type(search, "xyz");
+  await waitFor(() =>
+    expect(table.closest('[aria-busy="true"]')).not.toBeNull(),
+  );
+  expect(table).toHaveTextContent("Ana");
+  expect(search).toHaveFocus();
+  finish();
+  await waitFor(() => expect(screen.queryByText("Ana")).toBeNull());
+  expect(search).toHaveFocus();
+});

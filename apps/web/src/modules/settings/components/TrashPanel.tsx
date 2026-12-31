@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Box, Button, chakra } from "@chakra-ui/react";
 import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
+import { refreshFeedback, useLoadingPhase } from "@/design-system/motion";
 import { SelectionBar } from "@/design-system/actions/SelectionBar";
 import { DayRangeFilterMenu } from "@/design-system/navigation/DayRangeFilterMenu";
 import { retryDeadline } from "@/core/errors/AppError";
@@ -31,6 +32,7 @@ export function TrashPanel(props: TrashProps) {
   const view = useTrashController(props);
   const { t, options, entity, change, list, rows, selected, clear, choose } =
     view;
+  const phase = useLoadingPhase(list.isPending, "trash");
   const trigger = useRef<HTMLButtonElement | null>(null);
   const lastCheckbox = useRef<HTMLInputElement>(null);
   const typeFilter = useRef<HTMLDivElement>(null);
@@ -46,6 +48,7 @@ export function TrashPanel(props: TrashProps) {
     <>
       <SettingsHeader section="trash" />
       <Panel
+        {...refreshFeedback(view.refreshing)}
         maxH={rows.length > 0 ? "75dvh" : undefined}
         mb={selectedCount ? "20" : undefined}
         onFocusCapture={(event) => {
@@ -78,27 +81,33 @@ export function TrashPanel(props: TrashProps) {
             />
           </Box>
         </PanelToolbar>
-        {!view.searching && list.isError && !list.isFetchNextPageError && (
-          <Box p="4">
-            <RetryNotice
-              title={t("trash.error")}
-              description={t("trash.refresh")}
-              retryLabel={t("trash.retry")}
-              disabled={list.isFetching}
-              onRetry={() => void list.refetch()}
-            />
-          </Box>
-        )}
-        {view.searching || list.isPending ? (
+        {phase === "ready" &&
+          !view.refreshing &&
+          list.isError &&
+          !list.isFetchNextPageError && (
+            <Box p="4">
+              <RetryNotice
+                title={t("trash.error")}
+                description={t("trash.refresh")}
+                retryLabel={t("trash.retry")}
+                disabled={list.isFetching}
+                onRetry={() => void list.refetch()}
+              />
+            </Box>
+          )}
+        {phase !== "ready" ? (
           <TableSkeleton
+            phase={phase}
             hasAvatar={false}
             columns={view.compact ? 2 : 3}
             rows={4}
           />
         ) : rows.length > 0 ? (
           <TrashTable
+            key={view.tableKey}
             view={view}
             footer={
+              !view.refreshing &&
               list.hasNextPage && (
                 <LoadMoreFooter
                   failed={list.isFetchNextPageError}
@@ -111,7 +120,7 @@ export function TrashPanel(props: TrashProps) {
               )
             }
           />
-        ) : list.isError ? null : view.filtered ? (
+        ) : list.isError || view.refreshing ? null : view.filtered ? (
           <SearchEmptyState
             title={t("trash.noMatch")}
             onClear={view.resetFilters}

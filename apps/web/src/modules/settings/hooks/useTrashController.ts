@@ -57,14 +57,15 @@ export function useTrashController({ scope, features, openTeam }: TrashProps) {
   const single = choice?.kind === "row" ? choice.item : null;
   const targets =
     choice?.kind === "selection" ? choice.items : single ? [single] : [];
+  const filters = {
+    entity,
+    ...(term && { search: term }),
+    ...(range.from && { from: range.from }),
+    ...(range.to && { to: range.to }),
+  };
   const { list, preview } = useTrash(
     scope,
-    {
-      entity,
-      ...(term && { search: term }),
-      ...(range.from && { from: range.from }),
-      ...(range.to && { to: range.to }),
-    },
+    filters,
     single ? trashRef(single) : null,
   );
   const restore = useRestoreTrash(scope, entity);
@@ -154,7 +155,8 @@ export function useTrashController({ scope, features, openTeam }: TrashProps) {
     t,
     compact,
     search,
-    searching,
+    refreshing: searching || list.isPlaceholderData,
+    tableKey: JSON.stringify(filters),
     changeSearch,
     days,
     changeDays,

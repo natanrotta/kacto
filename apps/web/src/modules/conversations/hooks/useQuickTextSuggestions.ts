@@ -38,11 +38,10 @@ export function useQuickTextSuggestions(
   const query = active?.query ?? "";
   const term = useDebounce(query, 500);
   const ready = query === "" || term === query;
-  const result = useQuickTexts(
-    query ? term : "",
-    !!active && ready,
-    query ? undefined : 5,
-  );
+  const result = useQuickTexts(query ? term : "", {
+    enabled: !!active && ready,
+    limit: query ? undefined : 5,
+  });
   const items = ready
     ? (result.data?.pages.flatMap((page) => page.items) ?? [])
     : [];

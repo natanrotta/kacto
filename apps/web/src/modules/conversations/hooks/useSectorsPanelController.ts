@@ -125,7 +125,7 @@ export function useSectorPeople(
     search.trim().slice(0, PICKER_SEARCH_MAX_LENGTH),
     250,
   );
-  const { data, list } = useTeamInfiniteQuery(seat, term, open);
+  const { data, list } = useTeamInfiniteQuery(seat, term, { enabled: open });
   const options =
     data?.members.map(({ id, user }) => ({
       id,
