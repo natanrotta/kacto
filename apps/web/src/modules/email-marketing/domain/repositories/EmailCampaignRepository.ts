@@ -14,16 +14,15 @@ import type {
 
 /** What a campaign can be told to do once saved. */
 export type EmailCampaignCommand =
-  | "start"
-  | "unschedule"
-  | "pause"
-  | "resume"
-  | "cancel";
+  "start" | "unschedule" | "pause" | "resume" | "cancel" | "trash";
 
 export interface EmailCampaignRepository {
   quota(signal?: AbortSignal): Promise<EmailQuota>;
   /** The newest first. */
-  list(status?: EmailCampaignStatus, signal?: AbortSignal): Promise<EmailCampaign[]>;
+  list(
+    status?: EmailCampaignStatus,
+    signal?: AbortSignal,
+  ): Promise<EmailCampaign[]>;
   getById(id: string, signal?: AbortSignal): Promise<EmailCampaignDetail>;
   create(input: CreateEmailCampaignInput): Promise<EmailCampaign>;
   update(id: string, input: UpdateEmailCampaignInput): Promise<EmailCampaign>;

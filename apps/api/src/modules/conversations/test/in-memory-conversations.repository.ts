@@ -350,6 +350,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       chatIds,
       assignee,
       reply,
+      service,
       window,
       after,
       limit,
@@ -374,6 +375,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
           (!types || types.includes(chat.type)) &&
           (!chatIds || chatIds.includes(chat.id)) &&
           tabs[tab](chat) &&
+          (!service || !!chat.serviceClosed === (service === "closed")) &&
           (!reply ||
             (reply === "waiting"
               ? !!chat.waitingSince
@@ -428,6 +430,9 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         const chat = new Chat(chatPropsOf(row));
         const state = {
           waitingSince: row.waitingSince ?? null,
+          ...(row.serviceClosed !== undefined && {
+            serviceClosed: row.serviceClosed,
+          }),
           hasPostMessages: row.hasPostMessages ?? false,
         };
         const [last] = await this.listMessages(accountId, chat.deviceId, {
@@ -767,6 +772,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     });
   }
 
+  async setService(
+    accountId: string,
+    chatId: string,
+    _userId: string,
+    closed: boolean,
+  ) {
+    const chat = this.liveChat(accountId, chatId);
+    if (!chat) return false;
+    chat.serviceClosed = closed;
+    return true;
+  }
   async setAssignee(
     accountId: string,
     chatId: string,

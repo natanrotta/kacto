@@ -45,7 +45,10 @@ const toRecordTemplate = ({
   linked_version,
   hidden_field_ids,
 }: LinkRow): RecordTemplate => {
-  const own = linked_version.fields as unknown as VersionField[];
+  const retained = new Set(template.fields.map((f) => f.id));
+  const own = (linked_version.fields as unknown as VersionField[]).filter(
+    (field) => retained.has(field.id),
+  );
   const ownIds = new Set(own.map(({ id }) => id));
   const fields = [
     ...own.map((field) => ({ ...field, isArchived: false })),
@@ -124,7 +127,7 @@ export class PrismaRecordCustomFieldsRepository implements IRecordCustomFieldsRe
           ON v.field_id=f.id AND v.account_id=f.account_id AND v.${owner}=r.id
         WHERE r.id=${id} AND r.account_id=${accountId} AND t.id IN (${Prisma.join(ids)})
           AND l.deleted_at IS NULL AND t.deleted_at IS NULL AND t.archived_at IS NULL
-          ${contact ? sql`AND r.deleted_at IS NULL` : Prisma.empty}
+          AND r.deleted_at IS NULL
         GROUP BY l.created_at,l.hidden_field_ids,t.id,s.template_id,s.number ORDER BY l.created_at,t.id`);
       return {
         templates: rows.map(toRecordTemplate),

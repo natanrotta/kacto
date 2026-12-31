@@ -1,6 +1,14 @@
 import { RECOVERY_BATCH } from "@shared/util/recovery";
-import { withBulkItem, retryDeadlock } from "@core/database/transaction";
-import type { ImportContactKeptField } from "@kacto/shared-types";
+import { admit } from "@core/database/bulk-capacity";
+import { allowed } from "@core/database/bulk-permission";
+import { ForbiddenError, TooManyRequestsError } from "@shared/error";
+import { CONTACT_IMPORT_MAX_ROWS, ErrorCodes } from "@kacto/shared-types";
+import {
+  withBulkItem,
+  inTransaction,
+  retryDeadlock,
+} from "@core/database/transaction";
+import type { ContactImportCountersDTO } from "@kacto/shared-types";
 import { injectable } from "tsyringe";
 import type {
   ContactImportMappingDTO,
@@ -28,6 +36,7 @@ const LIVE_EVENTS = "live_events";
 /** Every column but the file, which only the reads that need it take. */
 const COLUMNS = {
   id: true,
+  confirmed_by: true,
   account_id: true,
   status: true,
   file_name: true,
@@ -73,33 +82,75 @@ const toEntity = (row: Row): ContactImport =>
 
 @injectable()
 export class PrismaContactImportsRepository implements IContactImportsRepository {
-  withReceipt(
+  async checkCapacity(accountId: string) {
+    // Do not fetch the file when the lane is paused. The commit obtains a
+    // fresh reservation, so no pool connection stays checked out during parsing.
+    const available = await prisma.$transaction((tx) =>
+      admit(tx, accountId, null),
+    );
+    if (!available) throw new TooManyRequestsError();
+  }
+  commitPrepared(
     accountId: string,
     id: string,
-    from: number,
-    line: number,
-    write: () => Promise<ImportContactKeptField[] | null>,
-  ): Promise<ImportContactKeptField[] | null> {
+    write: (userId: string) => Promise<ContactImportCountersDTO>,
+  ): Promise<void> {
     return retryDeadlock(() =>
       withBulkItem(async (tx) => {
         const [job] = await tx.$queryRaw<
-          { processed_rows: number }[]
-        >`SELECT processed_rows FROM contact_import
-        WHERE id=${id} AND account_id=${accountId} AND status='PROCESSING' AND deleted_at IS NULL FOR UPDATE`;
-        if (!job || job.processed_rows !== from) return [];
-        const [prior] = await tx.$queryRaw<
-          { result: ImportContactKeptField[] | null }[]
-        >`SELECT result FROM contact_import_receipt WHERE import_id=${id} AND line=${line}`;
-        if (prior) return prior.result;
-        const result = await write();
-        await tx.$executeRaw`INSERT INTO contact_import_receipt(import_id,line,result) VALUES (${id},${line},${JSON.stringify(result)}::jsonb)`;
-        return result;
+          { confirmed_by: string | null; needs_tags: boolean }[]
+        >`SELECT confirmed_by,EXISTS(SELECT FROM jsonb_each_text(mapping) WHERE value='tags') AS needs_tags FROM contact_import
+        WHERE id=${id} AND account_id=${accountId} AND status='PROCESSING' AND deleted_at IS NULL
+        AND processed_rows=total_rows AND total_rows BETWEEN 1 AND ${CONTACT_IMPORT_MAX_ROWS} FOR UPDATE`;
+        if (!job) return;
+        if (!(await admit(tx, accountId, null)))
+          throw new TooManyRequestsError();
+        if (
+          !job.confirmed_by ||
+          !(await allowed(tx, {
+            requires_tags: job.needs_tags,
+            user_id: job.confirmed_by,
+            account_id: accountId,
+            agent_id: null,
+            token_id: null,
+            kind: "contact",
+            action: "import",
+          }))
+        ) {
+          await this.finish(accountId, id, {
+            status: "FAILED",
+            errorCode: ErrorCodes.FORBIDDEN,
+          });
+          return;
+        }
+        const counters = await write(job.confirmed_by);
+        await this.changeAndTell(accountId, id, (db) =>
+          db.contact_import.updateMany({
+            where: {
+              id,
+              account_id: accountId,
+              status: "PROCESSING",
+              deleted_at: null,
+            },
+            data: {
+              status: "COMPLETED",
+              file: null,
+              batch_map: Prisma.DbNull,
+              completed_at: new Date(),
+              created_count: counters.created,
+              updated_count: counters.updated,
+              skipped_count: counters.skipped,
+              failed_count: counters.failed,
+            },
+          }),
+        );
       }),
     );
   }
 
   async create(data: {
     accountId: string;
+    userId: string;
     fileName: string;
     file: Uint8Array;
     layout?: ImportLayout;
@@ -109,6 +160,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
       const row = await prisma.contact_import.create({
         data: {
           account_id: data.accountId,
+          confirmed_by: data.userId,
           file_name: data.fileName,
           file: Buffer.from(data.file),
           batch_map: data.layout,
@@ -122,10 +174,19 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async findById(accountId: string, id: string): Promise<ContactImport | null> {
+  async findById(
+    accountId: string,
+    id: string,
+    owner?: string,
+  ): Promise<ContactImport | null> {
     try {
       const row = await prisma.contact_import.findFirst({
-        where: { id, account_id: accountId, deleted_at: null },
+        where: {
+          confirmed_by: owner,
+          id,
+          account_id: accountId,
+          deleted_at: null,
+        },
         select: COLUMNS,
       });
       return row ? toEntity(row) : null;
@@ -168,10 +229,14 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async findProcessing(accountId: string): Promise<ContactImport | null> {
+  async findProcessing(
+    accountId: string,
+    owner?: string,
+  ): Promise<ContactImport | null> {
     try {
       const row = await prisma.contact_import.findFirst({
         where: {
+          confirmed_by: owner,
           account_id: accountId,
           status: "PROCESSING",
           deleted_at: null,
@@ -186,11 +251,16 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
 
   async page(
     accountId: string,
-    { after, limit }: { after?: PagePosition; limit: number },
+    {
+      after,
+      limit,
+      owner,
+    }: { after?: PagePosition; limit: number; owner?: string },
   ): Promise<ContactImportPage> {
     try {
       const rows = await prisma.contact_import.findMany({
         where: {
+          confirmed_by: owner,
           account_id: accountId,
           deleted_at: null,
           status: { not: "PENDING" },
@@ -221,10 +291,15 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async discardPending(accountId: string): Promise<void> {
+  async discardPending(accountId: string, owner?: string): Promise<void> {
     try {
       await prisma.contact_import.updateMany({
-        where: { account_id: accountId, status: "PENDING", deleted_at: null },
+        where: {
+          confirmed_by: owner,
+          account_id: accountId,
+          status: "PENDING",
+          deleted_at: null,
+        },
         data: { deleted_at: new Date(), file: null, batch_map: Prisma.DbNull },
       });
     } catch (error) {
@@ -236,17 +311,36 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     accountId: string,
     id: string,
     mapping: ContactImportMappingDTO,
+    userId: string,
   ): Promise<ContactImport | null> {
+    if (
+      !(await allowed(prisma, {
+        kind: "contact",
+        action: "import",
+        user_id: userId,
+        account_id: accountId,
+        agent_id: null,
+        token_id: null,
+        requires_tags: Object.values(mapping).includes("tags"),
+      }))
+    )
+      throw new ForbiddenError();
     try {
       return await this.changeAndTell(accountId, id, (db) =>
         db.contact_import.updateMany({
           where: {
+            confirmed_by: userId,
             id,
             account_id: accountId,
             status: "PENDING",
             deleted_at: null,
           },
-          data: { status: "PROCESSING", mapping, started_at: new Date() },
+          data: {
+            status: "PROCESSING",
+            mapping,
+            confirmed_by: userId,
+            started_at: new Date(),
+          },
         }),
       );
     } catch (error) {
@@ -291,11 +385,13 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     end:
       | { status: "COMPLETED" | "CANCELED" }
       | { status: "FAILED"; errorCode: string },
+    owner?: string,
   ): Promise<ContactImport | null> {
     try {
       return await this.changeAndTell(accountId, id, (db) =>
         db.contact_import.updateMany({
           where: {
+            confirmed_by: owner,
             id,
             account_id: accountId,
             status: "PROCESSING",
@@ -303,6 +399,11 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
           },
           data: {
             status: end.status as ContactImportStatus,
+            retry_at: null,
+            ...(end.status === "FAILED" &&
+            end.errorCode === ErrorCodes.INTERNAL_ERROR
+              ? { dead_at: new Date() }
+              : {}),
             error_code: end.status === "FAILED" ? end.errorCode : null,
             completed_at: new Date(),
             file: null,
@@ -315,10 +416,15 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
-  async remove(accountId: string, id: string): Promise<boolean> {
+  async remove(
+    accountId: string,
+    id: string,
+    owner?: string,
+  ): Promise<boolean> {
     try {
       const { count } = await prisma.contact_import.updateMany({
         where: {
+          confirmed_by: owner,
           id,
           account_id: accountId,
           status: { not: "PROCESSING" },
@@ -348,9 +454,29 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     }
   }
 
+  async retry(
+    accountId: string,
+    id: string,
+    attempt: number,
+    retryAt: Date,
+  ): Promise<boolean> {
+    const { count } = await prisma.contact_import.updateMany({
+      where: {
+        id,
+        account_id: accountId,
+        status: "PROCESSING",
+        deleted_at: null,
+        attempts: attempt,
+      },
+      data: { attempts: { increment: 1 }, retry_at: retryAt },
+    });
+    return count === 1;
+  }
   async processingInternal(
     after?: string,
-  ): Promise<Array<{ accountId: string; id: string }>> {
+  ): Promise<
+    Array<{ accountId: string; id: string; failures?: number; retryAt?: Date }>
+  > {
     try {
       const rows = await prisma.contact_import.findMany({
         where: {
@@ -360,9 +486,14 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
         },
         orderBy: { id: "asc" },
         take: RECOVERY_BATCH,
-        select: { id: true, account_id: true },
+        select: { id: true, account_id: true, attempts: true, retry_at: true },
       });
-      return rows.map((row) => ({ accountId: row.account_id, id: row.id }));
+      return rows.map((row) => ({
+        accountId: row.account_id,
+        id: row.id,
+        failures: row.attempts,
+        retryAt: row.retry_at ?? undefined,
+      }));
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -377,7 +508,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     id: string,
     change: (db: Prisma.TransactionClient) => Promise<{ count: number }>,
   ): Promise<ContactImport | null> {
-    return prisma.$transaction(async (tx) => {
+    return inTransaction(async (tx) => {
       const { count } = await change(tx);
       if (count === 0) return null;
       const row = await tx.contact_import.findFirst({
@@ -390,6 +521,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
         a: accountId,
         t: "contact_import.progress",
         i: found.toProgress(),
+        u: row.confirmed_by,
       });
       await tx.$executeRaw`SELECT pg_notify(${LIVE_EVENTS}, ${notice})`;
       return found;

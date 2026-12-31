@@ -81,6 +81,16 @@ httpClient.interceptors.request.use((config) => {
     }
   }
 
+  // Preserve the confirmation key when the session interceptor replays a request.
+  if (
+    config.method === "post" &&
+    /^\/(?:contacts\/bulk|pipeline\/pipelines\/[^/]+\/deals\/(?:bulk|import)|custom-fields\/templates\/[^/]+\/(?:contacts|deals))$/.test(
+      config.url ?? "",
+    ) &&
+    !config.headers["Idempotency-Key"]
+  )
+    config.headers["Idempotency-Key"] = crypto.randomUUID();
+
   // Attach CSRF token for state-changing requests
   const csrf = getCsrfToken();
   if (csrf) {

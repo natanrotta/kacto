@@ -658,6 +658,7 @@
       "confirm": "Cancelar sincronização",
       "keep": "Continuar"
     },
-    "canceled": "Sincronização cancelada."
+    "canceled": "Sincronização cancelada.",
+    "working": "Sincronizando…"
   }
 }

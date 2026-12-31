@@ -5,6 +5,7 @@ import type {
 } from "@kacto/shared-types";
 
 export const queryKeys = {
+  trash: ["trash"] as const,
   home: {
     all: ["home"] as const,
     overview: (
@@ -318,7 +319,7 @@ export const queryKeys = {
     inbox: (
       filter: Pick<
         InboxQueryDTO,
-        "assignee" | "reply" | "window" | "sectorId"
+        "assignee" | "reply" | "service" | "window" | "sectorId"
       > & {
         tab: string;
         channel: string | null;
@@ -342,6 +343,7 @@ export const queryKeys = {
         filter.sectorId ?? "",
         filter.reply ?? "",
         filter.window ?? "",
+        ...(filter.service ? [filter.service] : []),
       ] as const,
     /** Every chat read by its id. */
     chatsById: () => [...queryKeys.conversations.allChats(), "by-id"] as const,

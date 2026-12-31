@@ -7,7 +7,11 @@ import {
   type StoredContent,
   type StoredMessageType,
 } from "@kacto/shared-types";
-import { CHAT_PERSON, personOf } from "@core/database/chat-person";
+import {
+  CHAT_PERSON,
+  personOf,
+  type ChatPerson,
+} from "@core/database/chat-person";
 import { Prisma } from "@generated/prisma/client";
 import type {
   chat_window_source,
@@ -54,9 +58,11 @@ export const CHAT = {
 /** Only the list with previews reads these. */
 export const PREVIEW = {
   ...CHAT,
+  device: false,
   sector: { select: { id: true, name: true, emoji: true, color: true } },
   last_message: true,
   waiting_since: true,
+  service_closed: true,
   has_post_messages: true,
 } as const satisfies Prisma.chatSelect;
 
@@ -125,7 +131,13 @@ const WINDOW_SOURCE = {
 } as const satisfies Record<chat_window_source, ChatWindowSource>;
 
 export function toChat(row: ChatRow): Chat {
-  const person = personOf(row);
+  return chatWithPerson(row, personOf(row));
+}
+
+export function chatWithPerson(
+  row: Omit<ChatRow, "device">,
+  person: ChatPerson,
+): Chat {
   return new Chat({
     id: row.id,
     type: row.type,

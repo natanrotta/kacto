@@ -137,7 +137,8 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
         (row) =>
           row.accountId === accountId &&
           (row.status === "SCHEDULED" ||
-            (!waitingOnly && row.status === "FAILED")) &&
+            (!waitingOnly &&
+              (row.status === "FAILED" || row.status === "PAUSED"))) &&
           (!after ||
             row.scheduledAt > after.at ||
             (row.scheduledAt.getTime() === after.at.getTime() &&
@@ -181,7 +182,10 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
     if (this.waiting(accountId, row.chatId, id) >= maxPerChat) {
       return "limit_reached";
     }
-    const isOpen = row.status === "SCHEDULED" || row.status === "FAILED";
+    const isOpen =
+      row.status === "SCHEDULED" ||
+      row.status === "FAILED" ||
+      row.status === "PAUSED";
     if (!isOpen || this.isBeingSent(row, now)) return "not_editable";
     Object.assign(row, {
       ...(data.body !== undefined && { body: data.body }),
@@ -207,7 +211,10 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
       (candidate) => candidate.id === id && candidate.accountId === accountId,
     );
     if (!row) return false;
-    const isOpen = row.status === "SCHEDULED" || row.status === "FAILED";
+    const isOpen =
+      row.status === "SCHEDULED" ||
+      row.status === "FAILED" ||
+      row.status === "PAUSED";
     if (!isOpen || this.isBeingSent(row, now)) return false;
     if (row.status === "SCHEDULED") this.canceled.push({ id, origin });
     Object.assign(row, { status: "CANCELED", error: null, claimedAt: null });

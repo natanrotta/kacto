@@ -17,11 +17,12 @@ import {
   FiX,
 } from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
-import { ProgressBar } from "@/design-system/feedback/ProgressBar";
 import {
-  rowsDoneOf,
-  type ContactImport,
-} from "@/modules/contacts/domain/entities/ContactImport";
+  preparedPercent,
+  useBackgroundWork,
+} from "@/shared/hooks/useBackgroundWork";
+import { ProgressBar } from "@/design-system/feedback/ProgressBar";
+import { type ContactImport } from "@/modules/contacts/domain/entities/ContactImport";
 
 import { openContactImportModal } from "@/modules/contacts/hooks/useContactImportModal";
 import { ContactImportResultSummary } from "@/modules/contacts/components/imports/ContactImportResultSummary";
@@ -45,6 +46,26 @@ export function ContactImportWidget() {
     handleConfirmCancel,
     retry,
   } = useContactImportWidgetController();
+  const running = current?.status === "PROCESSING";
+  const pct = running
+    ? preparedPercent(current.processedRows, current.totalRows)
+    : null;
+  const label = running
+    ? t("import.widget.running") +
+      " · " +
+      (pct !== null
+        ? t("queue.preparing", { percent: pct })
+        : t("queue.saving"))
+    : current?.status === "COMPLETED"
+      ? "100% · " + t("import.progress.completed")
+      : current?.status === "FAILED"
+        ? t("import.progress.failed")
+        : t("import.progress.cancelled");
+  useBackgroundWork(
+    label,
+    current && current.status !== "PENDING" ? 1 : 0,
+    running ? 1 : 0,
+  );
 
   return (
     <>
@@ -133,7 +154,8 @@ function RunningCard({
   isCancelling,
 }: RunningCardProps) {
   const { t, i18n } = useTranslation("contacts");
-  const done = rowsDoneOf(contactImport.counters);
+  const done = contactImport.processedRows;
+  const pct = preparedPercent(done, contactImport.totalRows);
   const total = contactImport.totalRows;
   const format = (value: number) => value.toLocaleString(i18n.language);
   return (
@@ -162,13 +184,18 @@ function RunningCard({
             {t("import.widget.running")}
           </Text>
           <Box mt={2}>
-            <ProgressBar
-              value={total > 0 ? done / total : 0}
-              ariaLabel={t("import.progress.barLabel")}
-            />
+            {pct === null ? (
+              <Text role="status">{t("queue.saving")}</Text>
+            ) : (
+              <ProgressBar
+                value={pct / 100}
+                ariaLabel={t("import.progress.barLabel")}
+              />
+            )}
           </Box>
           <Text fontSize="xs" color="text.muted" mt={1.5}>
             {format(done)}/{total > 0 ? format(total) : "—"}
+            {pct !== null && " · " + t("queue.preparing", { percent: pct })}
           </Text>
         </Box>
       </chakra.button>
@@ -177,6 +204,7 @@ function RunningCard({
           size="xs"
           variant="ghost"
           color="status.error.fg"
+          disabled={pct === null}
           onClick={onCancel}
           loading={isCancelling}
           data-cy="contact-import-widget-cancel"

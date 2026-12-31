@@ -18,9 +18,13 @@ describe("DeleteCustomFieldTemplateUseCase", () => {
     const notFound = { code: ErrorCodes.CUSTOM_FIELD_TEMPLATE_NOT_FOUND };
     await expect(sut.execute("b", id)).rejects.toMatchObject(notFound);
     expect(queue.runs).toEqual([]);
+    const earliest = Date.now() + 30 * 86400_000;
     await sut.execute("a", id);
     await expect(sut.execute("a", id)).rejects.toMatchObject(notFound);
-    expect(queue.runs).toEqual([{ accountId: "a", templateId: id }]);
+    expect(queue.runs).toEqual([
+      { accountId: "a", templateId: id, runAt: expect.any(Date) },
+    ]);
+    expect(queue.runs[0]!.runAt!.getTime()).toBeGreaterThanOrEqual(earliest);
   });
 
   it("is deleted even when the queue does not answer", async () => {

@@ -1,3 +1,4 @@
+import { trashRoutes } from "@modules/account/infrastructure/route/trash.routes";
 import { bulkRoutes } from "@modules/bulk/infrastructure/route/bulk.routes";
 import { actionPermissions } from "./action-permissions";
 import { channelPermissions } from "./channel-permissions";
@@ -118,6 +119,7 @@ router.use(
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
 // Home returns only the modules enabled for the active seat.
+router.use("/trash", trashRoutes);
 router.use("/account/home", homeRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(

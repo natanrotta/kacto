@@ -1,3 +1,5 @@
+import { PrismaTrashRepository } from "./infrastructure/repository/prisma-trash.repository";
+import type { ITrashRepository } from "./domain/repository/trash-repository.interface";
 import type { IHomeRepository } from "./domain/repository/home-repository.interface";
 import { PrismaHomeRepository } from "./infrastructure/repository/prisma-home.repository";
 import type { DependencyContainer } from "tsyringe";
@@ -11,6 +13,10 @@ import { PrismaApiTokenRepository } from "@modules/account/infrastructure/reposi
  * resolved on demand.
  */
 export function registerAccountModule(container: DependencyContainer): void {
+  container.registerSingleton<ITrashRepository>(
+    DI_TOKENS.TrashRepository,
+    PrismaTrashRepository,
+  );
   container.registerSingleton<IHomeRepository>(
     DI_TOKENS.HomeRepository,
     PrismaHomeRepository,

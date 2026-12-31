@@ -11,6 +11,7 @@ export interface AccountScheduleWindow extends ScheduleWindow {
 }
 export interface OpenSummary {
   waiting: number;
+  paused?: number;
   failed: number;
   nextAt: string | null;
 }
@@ -134,7 +135,8 @@ export interface IScheduledMessagesRepository {
     id: string,
     claimedAt: Date,
     outcome: ScheduledMessageOutcome,
-  ): Promise<void>;
+    expectedChatId?: string,
+  ): Promise<void | "moved">;
   /** A bounded page of waiting messages for catch-up at boot. */
   pendingInternal(
     limit: number,

@@ -62,10 +62,20 @@ export async function startCustomFieldErasureJobs(
           ),
       ),
   );
-  await recoverPages<{ accountId: string; id: string }>(
-    RECOVERY_BATCH,
-    (after) => templates.erasuresInternal(after?.id),
-    ({ accountId, id }) => queue.run(accountId, id),
-    1,
+  const recover = async () =>
+    recoverPages<{ accountId: string; id: string }>(
+      RECOVERY_BATCH,
+      (after) => templates.erasuresInternal(after?.id),
+      ({ accountId, id }) => queue.run(accountId, id),
+      1,
+    );
+  // A process can die after retiring the record but before scheduling it.
+  // Boot alone misses future expiries when that process stays up for weeks.
+  await workers.work(
+    "custom-field-erasure-recover",
+    { concurrency: 1 },
+    recover,
   );
+  await workers.schedule("custom-field-erasure-recover", "*/15 * * * *");
+  await recover();
 }

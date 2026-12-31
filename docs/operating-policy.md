@@ -42,14 +42,16 @@ The account retains commercial history and authorship during the applicable rete
 
 | Data | Target |
 |---|---|
-| Contacts, deals, commercial history and messages | Account lifetime |
+| Contacts, deals, commercial history and messages | Account lifetime, subject to explicit deletion |
+| Explicitly deleted product records and their dependent history | Recoverable for 720 hours from deletion. Queue erasure at expiry. Do not restart the clock on retry or backup promotion. |
 | Media | 12 months, configurable by plan |
 | Administrative changes | 24 months |
 | Security events | 12 months |
 | Technical logs and permanent job failures | 30 days |
 | Detailed processing logs | 15 days |
 | Temporary webhook payloads | 7 days |
-| Temporary imports and completed jobs | 24 hours after completion |
+| Import source files | Remove at terminal completion |
+| Completed jobs | 24 hours after completion |
 | Import error reports | 30 days |
 | Expired invitation metadata | 90 days |
 | Authentication codes | Invalidate on consumption or expiry |

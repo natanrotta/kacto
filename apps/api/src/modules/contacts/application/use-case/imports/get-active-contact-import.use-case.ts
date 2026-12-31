@@ -11,8 +11,11 @@ export class GetActiveContactImportUseCase {
     private readonly imports: IContactImportsRepository,
   ) {}
 
-  async execute(accountId: string): Promise<ContactImportDTO | null> {
-    const found = await this.imports.findProcessing(accountId);
+  async execute(
+    accountId: string,
+    owner?: string,
+  ): Promise<ContactImportDTO | null> {
+    const found = await this.imports.findProcessing(accountId, owner);
     return found?.toJSON() ?? null;
   }
 }

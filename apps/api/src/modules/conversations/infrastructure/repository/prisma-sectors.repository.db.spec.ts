@@ -1,3 +1,4 @@
+import { projectHistory } from "../job/chat-history.job";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { addWhatsAppChat } from "@test/chats";
@@ -117,6 +118,7 @@ describe.skipIf(noTestDatabase)("PrismaSectorsRepository", () => {
         ),
       ).toEqual([]);
       await repo.remove(accountId, next);
+      await projectHistory();
       const events = await prisma.message.findMany({
         where: { chat_id: chat.id, content_type: "event" },
       });

@@ -25,8 +25,7 @@ export function canStream(auth: Request["auth"], event: LiveEventDTO) {
       );
     case "bulk.progress":
       return (
-        (event.bulkUserId === auth.userId ||
-          (event.bulkUserId === null && seat.role === "ADMIN")) &&
+        (event.bulkUserId === auth.userId || seat.role === "ADMIN") &&
         seat.features.includes(
           event.bulkKind === "deal" ? "PIPELINE" : "CONTACTS",
         )
@@ -36,7 +35,10 @@ export function canStream(auth: Request["auth"], event: LiveEventDTO) {
     case "deal.updated":
       return seat.features.includes("PIPELINE");
     case "contact_import.progress":
-      return seat.features.includes("CONTACT_IMPORTS");
+      return (
+        (event.importUserId === auth.userId || seat.role === "ADMIN") &&
+        seat.features.includes("CONTACT_IMPORTS")
+      );
     case "email_campaign.updated":
       return seat.features.includes("EMAIL_MARKETING");
     case "device.updated":
@@ -57,7 +59,7 @@ export async function visibleDevices(accountId: string, types: DeviceType[]) {
   if (types.length === DEVICE_TYPES.length) return undefined;
   if (!types.length) return [];
   const rows = await prisma.device.findMany({
-    where: { account_id: accountId, type: { in: types } },
+    where: { account_id: accountId, deleted_at: null, type: { in: types } },
     select: { id: true },
   });
   return rows.map((d) => d.id);

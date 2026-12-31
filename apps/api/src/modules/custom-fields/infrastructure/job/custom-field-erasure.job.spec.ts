@@ -23,10 +23,13 @@ const NOW = new Date("2026-12-25T12:00:00.000Z");
 const job = { accountId: "a", templateId: "t1" };
 
 const setup = async () => {
+  let sweep: JobHandler<object> = async () => undefined;
   let handler: JobHandler<object> = async () => undefined;
   const workers: JobWorkers = {
     work: vi.fn(async (_name: string, _options, given) => {
-      handler = given as JobHandler<object>;
+      if (_name === "custom-field-erasure-recover")
+        sweep = given as JobHandler<object>;
+      else handler = given as JobHandler<object>;
     }) as JobWorkers["work"],
     schedule: vi.fn(),
   };
@@ -35,14 +38,26 @@ const setup = async () => {
     execute: vi.fn().mockResolvedValue({ erased: 2, isPending: false }),
   };
   registry.set(DI_TOKENS.CustomFieldErasureQueue, queue);
+  const erasuresInternal = vi
+    .fn()
+    .mockResolvedValue([{ accountId: "a", id: "t1" }]);
   registry.set(DI_TOKENS.CustomFieldTemplatesRepository, {
-    erasuresInternal: vi.fn().mockResolvedValue([{ accountId: "a", id: "t1" }]),
+    erasuresInternal,
   });
   registry.set(RunCustomFieldErasureUseCase, turn);
   const logger = { error: vi.fn() };
   await startCustomFieldErasureJobs(workers, logger);
   const atBoot = queue.runs.splice(0);
-  return { workers, queue, turn, logger, atBoot, run: () => handler(job) };
+  return {
+    workers,
+    queue,
+    turn,
+    logger,
+    atBoot,
+    erasuresInternal,
+    sweep: () => sweep({}),
+    run: () => handler(job),
+  };
 };
 
 describe("custom field erasure job", () => {
@@ -60,6 +75,17 @@ describe("custom field erasure job", () => {
       expect.any(Function),
     );
     expect(atBoot).toEqual([job]);
+  });
+
+  it("recovers a template that expired after boot when its original wakeup was lost", async () => {
+    const { workers, queue, erasuresInternal, sweep } = await setup();
+    expect(workers.schedule).toHaveBeenCalledWith(
+      "custom-field-erasure-recover",
+      "*/15 * * * *",
+    );
+    erasuresInternal.mockResolvedValueOnce([{ accountId: "a", id: "missed" }]);
+    await sweep();
+    expect(queue.runs).toEqual([{ accountId: "a", templateId: "missed" }]);
   });
 
   it("asks for the next turn only while something is left", async () => {

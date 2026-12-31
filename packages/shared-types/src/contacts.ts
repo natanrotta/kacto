@@ -1,3 +1,4 @@
+import { MAX_BULK_RECORDS } from "./bulk.js";
 // ------------------------------------------------------------------
 // Contacts — the people of the account, with e-mail, phone and tags.
 // ------------------------------------------------------------------
@@ -55,7 +56,7 @@ export const CONTACT_BULK_ACTIONS = ["addTag", "removeTag", "delete"] as const;
 export type ContactBulkAction = (typeof CONTACT_BULK_ACTIONS)[number];
 
 /** The most contacts one import or MCP contact action takes. */
-export const MAX_CONTACTS_PER_BATCH = 500;
+export const MAX_CONTACTS_PER_BATCH = MAX_BULK_RECORDS;
 
 /** The most campaign ids each list of `ListContactsRequestDTO.campaigns`
  *  takes. */
@@ -283,12 +284,12 @@ export const CONTACT_IMPORT_IDENTIFIER_FIELDS = [
 ] as const satisfies readonly ContactImportField[];
 
 /** The most lines (after the header) one file takes. */
-export const CONTACT_IMPORT_MAX_ROWS = 10_000;
+export const CONTACT_IMPORT_MAX_ROWS = MAX_BULK_RECORDS;
 
 /** The largest file one import takes. */
 export const CONTACT_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 
-/** How the lines went. Their sum is `processedRows`. */
+/** Committed results. During preparation only `processedRows` advances. */
 export interface ContactImportCountersDTO {
   /** New contacts. */
   created: number;

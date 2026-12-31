@@ -1,3 +1,6 @@
+import { SalesMonthsModal } from "../components/SalesMonthsModal";
+import { SelectField } from "@/design-system/forms/SelectField";
+import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 
 import { DealCreateModal } from "@/modules/pipeline/components/DealCreateModal";
@@ -46,6 +49,7 @@ export function PipelinePage() {
     opened,
     setOpened,
     pendingDelete,
+    retirement,
     setPendingDelete,
     groups,
     detail,
@@ -143,8 +147,10 @@ export function PipelinePage() {
                   })
                 }
                 onEditOrigin={(origin) => open({ kind: "origin", origin })}
-                onDeleteOrigin={(origin) =>
-                  setPendingDelete({ kind: "origin", origin })
+                onDeleteOrigin={
+                  isAdmin
+                    ? (origin) => setPendingDelete({ kind: "origin", origin })
+                    : undefined
                 }
               />
             </Flex>
@@ -154,6 +160,15 @@ export function PipelinePage() {
         actions={
           hasOrigins ? (
             <Flex gap="2" align="center" wrap="wrap">
+              {isAdmin && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => open({ kind: "months" })}
+                >
+                  {t("months.title")}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -251,11 +266,20 @@ export function PipelinePage() {
           canAssign={isAdmin}
         />
       ) : null}
+      {opened?.kind === "months" && isAdmin && (
+        <SalesMonthsModal onClose={() => setOpened(null)} />
+      )}
       <ConfirmDialog
         isOpen={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
         onConfirm={confirmDelete}
-        isLoading={deleteGroup.isPending || deletePipeline.isPending}
+        isLoading={
+          deleteGroup.isPending ||
+          deletePipeline.isPending ||
+          (pendingDelete?.kind === "origin" &&
+            !retirement.isError &&
+            retirement.isFetching)
+        }
         title={
           pendingDelete?.kind === "group"
             ? t("deleteGroup.title", { name: pendingDelete.group.name })
@@ -266,7 +290,58 @@ export function PipelinePage() {
         description={
           pendingDelete?.kind === "group"
             ? t("deleteGroup.description")
-            : t("deleteOrigin.description")
+            : pendingDelete?.kind === "origin" &&
+              (retirement.isError ? (
+                <RetryNotice
+                  title={t("error.title")}
+                  description={t("deleteOrigin.failed")}
+                  retryLabel={t("error.retry")}
+                  onRetry={() => void retirement.refetch()}
+                />
+              ) : retirement.data ? (
+                <Box>
+                  <Text>
+                    {t("deleteOrigin.description", {
+                      open: retirement.data.open,
+                      closed: retirement.data.closed,
+                    })}
+                  </Text>
+                  {retirement.data.open + retirement.data.closed > 0 && (
+                    <Box mt="3">
+                      <SelectField
+                        searchable
+                        label={t("deleteOrigin.target")}
+                        value={pendingDelete.destination ?? "trash"}
+                        onChange={(destination) =>
+                          setPendingDelete({ ...pendingDelete, destination })
+                        }
+                        options={[
+                          { value: "trash", label: t("deleteOrigin.trash") },
+                          ...(options ?? groups ?? []).flatMap((group) =>
+                            group.pipelines
+                              .filter(
+                                (origin) =>
+                                  origin.id !== pendingDelete.origin.id,
+                              )
+                              .map((origin) => ({
+                                value: origin.id,
+                                label: origin.name,
+                              })),
+                          ),
+                        ]}
+                      />
+                      <Text mt="2">
+                        {t(
+                          pendingDelete.destination &&
+                            pendingDelete.destination !== "trash"
+                            ? "deleteOrigin.move"
+                            : "deleteOrigin.retention",
+                        )}
+                      </Text>
+                    </Box>
+                  )}
+                </Box>
+              ) : null)
         }
         confirmLabel={t(
           pendingDelete?.kind === "group"

@@ -101,7 +101,10 @@ describe.skipIf(noTestDatabase)("account knowledge in pgvector", () => {
       await prisma.knowledge_file.findUnique({
         where: { account_id: accountId, id: key.id },
       }),
-    ).toMatchObject({ original: null });
+    ).toMatchObject({
+      original: expect.any(Uint8Array),
+      deleted_at: expect.any(Date),
+    });
   });
 
   it("combines same-account lexical and vector results once and ignores removed or incompatible vectors", async () => {

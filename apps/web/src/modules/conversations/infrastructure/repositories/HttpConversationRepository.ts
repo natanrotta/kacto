@@ -42,6 +42,7 @@ const queryOf = ({
   assignee,
   sectorId,
   reply,
+  service,
   window,
   deviceIds,
   channel,
@@ -53,6 +54,7 @@ const queryOf = ({
   ...(sectorId ? { sectorId } : {}),
   ...(assignee ? { assignee } : {}),
   ...(reply ? { reply } : {}),
+  ...(service ? { service } : {}),
   ...(window ? { window } : {}),
   ...(deviceIds.length > 0 ? { deviceIds: [...deviceIds] } : {}),
   ...(channel ? { types: [channel] } : {}),
@@ -157,6 +159,9 @@ export class HttpConversationRepository implements ConversationRepository {
     return withAvatar(chat);
   }
 
+  async setService(chatId: string, closed: boolean) {
+    await httpClient.put(`/chats/${chatId}/service`, { closed });
+  }
   async deleteChat(chatId: string): Promise<void> {
     await httpClient.delete(`/chats/${chatId}`);
   }

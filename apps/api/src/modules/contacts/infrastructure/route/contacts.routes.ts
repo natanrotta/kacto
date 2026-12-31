@@ -1,4 +1,5 @@
 import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
+import { z } from "zod";
 import { Router } from "express";
 import { requireFieldAccess } from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
@@ -22,6 +23,24 @@ const contactRoutes = Router();
 const controller = container.resolve(ContactsController);
 
 contactRoutes.use(authMiddleware());
+const pair = z
+  .object({ primary: z.string().uuid(), secondary: z.string().uuid() })
+  .strict();
+contactRoutes.post(
+  "/merge/preview",
+  validateRequest({ body: pair }),
+  asyncHandler(controller.mergePreview.bind(controller)),
+);
+contactRoutes.post(
+  "/merge",
+  validateRequest({
+    body: pair.extend({
+      revision: z.string().regex(/^[a-f0-9]{64}$/),
+      useSecondary: z.array(z.string().uuid()).max(1000),
+    }),
+  }),
+  asyncHandler(controller.merge.bind(controller)),
+);
 
 // A POST: the filter carries lists of ids, too long for a query string.
 contactRoutes.post(

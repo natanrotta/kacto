@@ -69,6 +69,11 @@
         "label": "Scheduled messages",
         "hint": "Upcoming sends",
         "description": "Review, edit or cancel pending messages and check failed sends."
+      },
+      "trash": {
+        "label": "Trash",
+        "hint": "Recover deleted items",
+        "description": "Items remain available for 30 days after deletion. Restoring other items does not extend this period."
       }
     }
   },
@@ -585,5 +590,45 @@
     "save": "Save changes",
     "rollback": "Load previous selection",
     "rollbackHelp": "Review and save to restore modules. Revoked member and invitation permissions must be granted again."
+  },
+  "trash": {
+    "entities": "Item type",
+    "contact": "Contacts",
+    "chat": "Conversations",
+    "deal": "Deals",
+    "pipeline": "Pipelines",
+    "pipeline_group": "Groups",
+    "scheduled_message": "Scheduled messages",
+    "member": "Members",
+    "openTeam": "Open team",
+    "openTeamFor": "Open team to invite {{name}}",
+    "newInvite": "Access was revoked. The person must accept a new invitation to rejoin the team.",
+    "local_message": "Unsent local messages",
+    "chat_note": "Chat notes",
+    "account_webhook": "Account webhooks",
+    "pipeline_stage": "Stages",
+    "quick_text": "Quick replies",
+    "sector": "Departments",
+    "campaign": "Campaigns",
+    "knowledge": "Knowledge base",
+    "device": "Devices",
+    "tag": "Tags",
+    "template": "Field templates",
+    "field": "Custom fields",
+    "email_template": "Email templates",
+    "agent": "Agents",
+    "empty": "No items in the trash",
+    "expires": "Available until {{date}}",
+    "restore": "Restore",
+    "confirm": "Restore {{name}}",
+    "restored": "Restored",
+    "error": "Could not open trash",
+    "refresh": "Check your access and refresh the list before trying again.",
+    "retry": "Refresh",
+    "duplicate": "An active record has the same identity.",
+    "destination": "Restore the required linked item first.",
+    "preview": "Review the selection. Unchecked items stay in the trash. Sending will not resume.",
+    "rename": "New name",
+    "more": "Load more"
   }
 }

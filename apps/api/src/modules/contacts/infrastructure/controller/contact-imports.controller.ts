@@ -14,6 +14,9 @@ import { BadRequestError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 /** The imports of contacts from a CSV file. */
+const owner = (req: Request) =>
+  req.auth.active?.role === "ADMIN" ? undefined : req.auth.userId;
+
 export class ContactImportsController {
   /** The file (multipart `file`) waits for its mapping. */
   async create(req: Request, res: Response): Promise<Response> {
@@ -27,6 +30,7 @@ export class ContactImportsController {
     }
     const data = await container.resolve(CreateContactImportUseCase).execute({
       accountId: req.auth.accountId,
+      userId: req.auth.userId,
       fileName: file.originalname,
       file: file.buffer,
     });
@@ -38,6 +42,7 @@ export class ContactImportsController {
     const data = await container.resolve(StartContactImportUseCase).execute({
       accountId: req.auth.accountId,
       id,
+      userId: req.auth.userId,
       mapping: req.body.mapping,
     });
     return res.status(200).json({ ok: true, data });
@@ -46,13 +51,14 @@ export class ContactImportsController {
   async active(req: Request, res: Response): Promise<Response> {
     const data = await container
       .resolve(GetActiveContactImportUseCase)
-      .execute(req.auth.accountId);
+      .execute(req.auth.accountId, owner(req));
     return res.status(200).json({ ok: true, data });
   }
 
   async list(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(ListContactImportsUseCase).execute({
       ...(req.query as unknown as ListContactImportsDTO),
+      owner: owner(req),
       accountId: req.auth.accountId,
     });
     return res.status(200).json({ ok: true, data });
@@ -62,7 +68,7 @@ export class ContactImportsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(GetContactImportUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, owner(req));
     return res.status(200).json({ ok: true, data });
   }
 
@@ -70,7 +76,7 @@ export class ContactImportsController {
     const { id } = req.params as { id: string };
     const data = await container
       .resolve(CancelContactImportUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, owner(req));
     return res.status(200).json({ ok: true, data });
   }
 
@@ -78,7 +84,7 @@ export class ContactImportsController {
     const { id } = req.params as { id: string };
     await container
       .resolve(DeleteContactImportUseCase)
-      .execute(req.auth.accountId, id);
+      .execute(req.auth.accountId, id, owner(req));
     return res.status(204).send();
   }
 }

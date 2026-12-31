@@ -1,3 +1,4 @@
+import { PrismaTrashRepository } from "@modules/account/infrastructure/repository/prisma-trash.repository";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { noTestDatabase } from "@test/database";
@@ -75,6 +76,39 @@ describe.skipIf(noTestDatabase)("account webhooks (Postgres)", () => {
     expect(await add(otherAccountId, 2)).not.toBeNull();
   });
 
+  it("restores a subscription under a fresh id without secrets, delivery backlog or execution", async () => {
+    const user = await prisma.user.create({
+      data: {
+        account_id: accountId,
+        name: "Ana",
+        email: randomUUID() + "@example.org",
+        memberships: { create: { account_id: accountId, role: "ADMIN" } },
+      },
+    });
+    const { id } = (await add())!;
+    await reserve(id);
+    expect(await sut.delete(accountId, id)).toBe(true);
+    const trash = new PrismaTrashRepository(),
+      actor = { accountId, userId: user.id };
+    const [target] = (await trash.list(actor, { entity: "account_webhook" }))
+      .items;
+    expect(target?.label).not.toContain("e.com");
+    await trash.restore(actor, { target: target!, dependents: [] });
+    const [restored] = await sut.list(accountId);
+    expect(restored!.id).not.toBe(id);
+    expect(restored!.url).toBe("");
+    expect(restored!.sealedSecret).toBe("");
+    expect(restored!.paused?.reason).toBe("manual");
+    expect(await sut.listListening(accountId)).toHaveLength(0);
+    expect(
+      await prisma.webhook_delivery.count({
+        where: { account_webhook_id: { in: [id, restored!.id] } },
+      }),
+    ).toBe(0);
+    await expect(
+      trash.restore(actor, { target: target!, dependents: [] }),
+    ).rejects.toThrow();
+  });
   it("belongs to its account", async () => {
     const { id } = (await add())!;
     expect(await sut.findById(otherAccountId, id)).toBeNull();

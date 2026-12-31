@@ -3,8 +3,9 @@
 Dump lógico **2x/dia (03:30 e 15:30)** → criptografado client-side (`age`) →
 offsite (Cloudflare R2) → dead-man switch (healthchecks.io). Retenção do tier
 `daily/`: **count-based — os 5 dumps mais recentes** (`DAILY_RETENTION_COUNT`,
-default 5; ~2,5 dias a 2x/dia). GFS **weekly/monthly** (4 · 12) seguem como rede
-de longo prazo, em prefixos separados — não contam no limite dos 5.
+default 5; ~2,5 dias a 2x/dia). As cópias semanais vencem em 28 dias. As diárias e mensais vencem em até 30 dias desde a captura original em UTC. A promoção preserva o nome e o prazo. Cada execução diária verifica as três pastas.
+
+Antes de ativar a poda, inventariar cópias antigas, versões e réplicas. Configurar o ciclo de vida do armazenamento para impedir retenção além do prazo, inclusive em falha do agendamento. A verificação e a restauração recusam cópias vencidas. O ensaio ocorre em rede isolada. Antes de qualquer recuperação real, reconciliar exclusões, revogações, expurgos e recibos posteriores por conta. Na ausência de evidência, manter os dados isolados e suspender os envios.
 
 > **"Backup nunca restaurado é hipótese, não backup."** Só conta depois de um
 > `restore-drill` testado. Ligar isto é a TRAVA antes do 1º cliente real (contas,

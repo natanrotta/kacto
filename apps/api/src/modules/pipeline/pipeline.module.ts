@@ -1,3 +1,5 @@
+import { PrismaSalesClosing } from "./infrastructure/repository/prisma-sales-closing";
+import type { ISalesClosing } from "./domain/repository/sales-closing.interface";
 import type { IPipelineAnalytics } from "./domain/repository/pipeline-analytics.interface";
 import { PrismaPipelineAnalytics } from "./infrastructure/repository/prisma-pipeline-analytics";
 import type { DependencyContainer } from "tsyringe";
@@ -30,6 +32,10 @@ export function registerPipelineModule(container: DependencyContainer): void {
   container.registerSingleton<IPipelineGroupsRepository>(
     DI_TOKENS.PipelineGroupsRepository,
     PrismaPipelineGroupsRepository,
+  );
+  container.registerSingleton<ISalesClosing>(
+    DI_TOKENS.SalesClosing,
+    PrismaSalesClosing,
   );
   container.registerSingleton<IPipelinesRepository>(
     DI_TOKENS.PipelinesRepository,

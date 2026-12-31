@@ -33,9 +33,9 @@ export function filterSql(
   const tagIds = filter.tagIds ?? [];
   const tags =
     tagIds.length > 0
-      ? Prisma.sql`AND (EXISTS (SELECT 1 FROM deal_tag dt
+      ? Prisma.sql`AND (EXISTS (SELECT 1 FROM deal_tag dt JOIN tag active ON active.id=dt.tag_id AND active.account_id=dt.account_id AND active.deleted_at IS NULL
               WHERE dt.deal_id = d.id AND dt.tag_id = ANY(${tagIds}::text[]))
-            OR EXISTS (SELECT 1 FROM contact_tag ct
+            OR EXISTS (SELECT 1 FROM contact_tag ct JOIN tag active ON active.id=ct.tag_id AND active.account_id=ct.account_id AND active.deleted_at IS NULL
               WHERE ct.contact_id = d.contact_id AND ct.tag_id = ANY(${tagIds}::text[])))`
       : Prisma.empty;
   const statuses = filter.statuses ?? [];
@@ -58,7 +58,7 @@ export function filterSql(
   const stopped = filter.enteredBefore
     ? Prisma.sql`AND d.stage_entered_at <= ${filter.enteredBefore}`
     : Prisma.empty;
-  return Prisma.sql`d.account_id = ${accountId} AND d.pipeline_id = ${pipelineId}
+  return Prisma.sql`d.deleted_at IS NULL AND d.account_id = ${accountId} AND d.pipeline_id = ${pipelineId}
       ${status} ${owner} ${contact} ${stopped} ${tags} ${search}
       ${fieldFilterSql("deal", filter.fields)}`;
 }

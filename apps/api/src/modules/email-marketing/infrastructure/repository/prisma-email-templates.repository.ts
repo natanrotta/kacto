@@ -16,7 +16,9 @@ import type {
 
 type TemplateRow = email_template & { _count?: { campaigns: number } };
 
-const withCampaignCount = { _count: { select: { campaigns: true } } } as const;
+const withCampaignCount = {
+  _count: { select: { campaigns: { where: { deleted_at: null } } } },
+} as const;
 
 /** The CHECK `email_template_body_chk` keeps the body of its format set. */
 const bodyOfRow = ({ format, html, text }: TemplateRow): EmailBodyDTO =>
@@ -182,7 +184,7 @@ export class PrismaEmailTemplatesRepository implements IEmailTemplatesRepository
       const row = rows[0];
       if (!row) return null;
       const campaignCount = await prisma.email_campaign.count({
-        where: { template_id: row.id, account_id: accountId },
+        where: { template_id: row.id, account_id: accountId, deleted_at: null },
       });
       return this.toEntity(row, campaignCount);
     } catch (error) {

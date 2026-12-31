@@ -49,11 +49,22 @@ export class PipelinesController {
     return res.status(200).json({ ok: true, data });
   }
 
+  async retirement(req: Request, res: Response) {
+    const data = await container
+      .resolve(DeletePipelineUseCase)
+      .preview(req.auth.accountId, req.params["id"] as string);
+    return res.status(200).json({ ok: true, data });
+  }
   async delete(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     await container
       .resolve(DeletePipelineUseCase)
-      .execute(req.auth.accountId, id, userOrigin(req.auth.userId));
+      .execute(
+        req.auth.accountId,
+        id,
+        userOrigin(req.auth.userId),
+        req.query as unknown as import("@kacto/shared-types").RetirePipelineDTO,
+      );
     return res.status(204).send();
   }
 }

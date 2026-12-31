@@ -163,3 +163,14 @@ export function useDeleteChatMutation() {
     },
   });
 }
+
+export function useServiceMutation() {
+  const client = useQueryClient();
+  const { handleError } = useErrorHandler();
+  return useMutation({
+    mutationFn: ({ id, closed }: { id: string; closed: boolean }) =>
+      repositories.conversations.setService(id, closed),
+    onError: (error) => handleError(error),
+    onSettled: (_result, _error, { id }) => refreshInboxChats(client, [id]),
+  });
+}

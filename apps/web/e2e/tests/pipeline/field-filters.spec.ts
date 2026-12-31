@@ -5,6 +5,7 @@ import type {
 } from "@kacto/shared-types";
 import { test, expect } from "../../fixtures/auth.fixture";
 import { apiClient } from "../../fixtures/api-client";
+import { retireTestPipeline } from "../../fixtures/pipeline";
 
 async function chooseField(page: Page, source: string, label: string) {
   await page.getByTestId("filter-field").last().click();
@@ -115,7 +116,7 @@ test("combines custom and standard conditions before listing contacts and counti
     );
   } finally {
     for (const id of ids) await apiClient.delete("/contacts/" + id);
-    if (path) await apiClient.delete(path);
+    if (path) await retireTestPipeline(path);
     await apiClient.delete("/custom-fields/templates/" + template.id);
   }
 });

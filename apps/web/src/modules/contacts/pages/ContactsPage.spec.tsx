@@ -351,7 +351,7 @@ describe("ContactsPage", () => {
       expect(toaster.create).toHaveBeenCalledWith(
         expect.objectContaining({
           type: "success",
-          title: "Aplicar etiqueta · Contatos — Concluído (20)",
+          title: "Aplicar etiqueta · Contatos — 100% · Concluído (20)",
         }),
       ),
     );

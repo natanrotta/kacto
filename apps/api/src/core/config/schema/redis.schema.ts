@@ -2,6 +2,14 @@ import { z } from "zod";
 import { optionalEnv } from "./primitives";
 
 export const redisSchema = z.object({
+  BULK_PREPARATION_INTERVAL_MS: z.coerce
+    .number()
+    .int()
+    .min(10)
+    .max(1000)
+    .optional(),
+  BULK_TURN_INTERVAL_MS: z.coerce.number().int().min(10).max(1000).default(120),
+  BULK_REDIS_URL: optionalEnv(z.string().url()),
   CONTEXT_REDIS_HOST: optionalEnv(z.string().trim().min(1)),
   CONTEXT_REDIS_PORT: z.coerce
     .number()

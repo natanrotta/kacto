@@ -22,6 +22,7 @@ export const DI_TOKENS = {
   SiteLeadRepository: "SiteLeadRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
+  TrashRepository: "TrashRepository",
   BulkDashboard: "BulkDashboard",
   BulkStore: "BulkStore",
   SessionStore: "SessionStore",
@@ -60,6 +61,7 @@ export const DI_TOKENS = {
   NoticeChannel: "NoticeChannel",
 
   // Contacts
+  ContactMergeRepository: "ContactMergeRepository",
   ContactsRepository: "ContactsRepository",
   TagsRepository: "TagsRepository",
   CustomFieldTemplatesRepository: "CustomFieldTemplatesRepository",
@@ -79,6 +81,7 @@ export const DI_TOKENS = {
 
   // Pipeline
   PipelineGroupsRepository: "PipelineGroupsRepository",
+  SalesClosing: "SalesClosing",
   PipelinesRepository: "PipelinesRepository",
   PipelineStagesRepository: "PipelineStagesRepository",
   PipelineAnalytics: "PipelineAnalytics",

@@ -1,4 +1,3 @@
-import type { ImportContactKeptField } from "@kacto/shared-types";
 import type {
   ContactImportCountersDTO,
   ContactImportMappingDTO,
@@ -36,22 +35,26 @@ export type ImportLayout = {
   offsets: number[];
 };
 export interface IContactImportsRepository {
-  withReceipt(
+  checkCapacity(accountId: string): Promise<void>;
+  commitPrepared(
     accountId: string,
     id: string,
-    from: number,
-    line: number,
-    write: () => Promise<ImportContactKeptField[] | null>,
-  ): Promise<ImportContactKeptField[] | null>;
+    write: (userId: string) => Promise<ContactImportCountersDTO>,
+  ): Promise<void>;
 
   create(data: {
     accountId: string;
+    userId: string;
     fileName: string;
     file: Uint8Array;
     layout?: ImportLayout;
     totalRows: number;
   }): Promise<ContactImport>;
-  findById(accountId: string, id: string): Promise<ContactImport | null>;
+  findById(
+    accountId: string,
+    id: string,
+    owner?: string,
+  ): Promise<ContactImport | null>;
   /** With its file; null when it has none (it ended). */
   layout(accountId: string, id: string): Promise<ImportLayout | null>;
   findFile(
@@ -60,20 +63,24 @@ export interface IContactImportsRepository {
     range?: { start: number; end: number },
   ): Promise<Uint8Array | null>;
   /** The one PROCESSING, if any. */
-  findProcessing(accountId: string): Promise<ContactImport | null>;
+  findProcessing(
+    accountId: string,
+    owner?: string,
+  ): Promise<ContactImport | null>;
   /** The ones that started, the most recent first. */
   page(
     accountId: string,
-    query: { after?: PagePosition; limit: number },
+    query: { after?: PagePosition; limit: number; owner?: string },
   ): Promise<ContactImportPage>;
   /** Removes the PENDING ones (uploaded and never started). */
-  discardPending(accountId: string): Promise<void>;
+  discardPending(accountId: string, owner?: string): Promise<void>;
   /** PENDING → PROCESSING with the mapping; null when it was not PENDING.
    *  409 `CONTACT_IMPORT_RUNNING` when another one runs. */
   start(
     accountId: string,
     id: string,
     mapping: ContactImportMappingDTO,
+    userId: string,
   ): Promise<ContactImport | null>;
   /** Adds a batch while it is PROCESSING and at `batch.from`; null when it
    *  is not (it was canceled, or the batch was counted already). */
@@ -89,14 +96,23 @@ export interface IContactImportsRepository {
     end:
       | { status: "COMPLETED" | "CANCELED" }
       | { status: "FAILED"; errorCode: string },
+    owner?: string,
   ): Promise<ContactImport | null>;
   /** Removes it, unless it is PROCESSING. */
-  remove(accountId: string, id: string): Promise<boolean>;
+  remove(accountId: string, id: string, owner?: string): Promise<boolean>;
   /** System-triggered (the sweep): removes the PENDING imports of every
    *  account uploaded before `before` (a file left behind); how many. */
   discardStalePendingInternal(before: Date): Promise<number>;
   /** System-triggered (the boot): the PROCESSING imports of every account. */
+  retry(
+    accountId: string,
+    id: string,
+    attempt: number,
+    retryAt: Date,
+  ): Promise<boolean>;
   processingInternal(
     after?: string,
-  ): Promise<Array<{ accountId: string; id: string }>>;
+  ): Promise<
+    Array<{ accountId: string; id: string; failures?: number; retryAt?: Date }>
+  >;
 }

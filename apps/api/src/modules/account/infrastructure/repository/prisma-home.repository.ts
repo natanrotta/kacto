@@ -116,7 +116,7 @@ export class PrismaHomeRepository implements IHomeRepository {
           FROM deal d
           JOIN contact c ON c.account_id=d.account_id AND c.id=d.contact_id AND c.deleted_at IS NULL
           CROSS JOIN LATERAL (VALUES ('created', d.created_at), (d.status::text, d.closed_at)) e(event, at)
-          WHERE d.account_id=${accountId} ${origin} ${owner} AND e.at >= ${from}::timestamp AND e.at < ${to}::timestamp
+          WHERE d.deleted_at IS NULL AND d.account_id=${accountId} ${origin} ${owner} AND e.at >= ${from}::timestamp AND e.at < ${to}::timestamp
           GROUP BY 1, 2`;
 
         // Rank after filtering and before grouping so the preview is bounded
@@ -128,7 +128,7 @@ export class PrismaHomeRepository implements IHomeRepository {
                    row_number() OVER (ORDER BY d.stage_entered_at, d.id) AS rank
             FROM deal d
             JOIN contact c ON c.account_id=d.account_id AND c.id=d.contact_id AND c.deleted_at IS NULL
-            WHERE d.account_id=${accountId} AND d.status='OPEN' ${origin} ${owner} ${stage} ${wait}
+            WHERE d.deleted_at IS NULL AND d.account_id=${accountId} AND d.status='OPEN' ${origin} ${owner} ${stage} ${wait}
           )
           SELECT p.id AS "pipelineId", p.name AS "pipelineName", s.id, s.name, s.color::text,
                  count(d.id)::int AS count, sum(d.value_cents)::float8 AS "valueCents",
@@ -149,16 +149,16 @@ export class PrismaHomeRepository implements IHomeRepository {
           LEFT JOIN agent a ON d.rank <= 5 AND a.account_id=d.account_id AND a.id=d.assignee_agent_id AND a.deleted_at IS NULL
           LEFT JOIN account_membership m ON d.rank <= 5 AND m.account_id=d.account_id AND m.user_id=d.assignee_user_id AND m.deleted_at IS NULL
           LEFT JOIN "user" u ON u.id=m.user_id AND u.deleted_at IS NULL
-          WHERE p.account_id=${accountId} AND s.kind<>'EXIT'
+          WHERE p.account_id=${accountId} AND s.kind<>'EXIT' AND p.deleted_at IS NULL AND s.deleted_at IS NULL
           GROUP BY p.id, s.id
           ORDER BY p.name, p.id, s.position`;
         const owners = await tx.$queryRaw<{ id: string; name: string }[]>`
           SELECT a.id, a.name FROM agent a WHERE a.account_id=${accountId} AND a.deleted_at IS NULL
-            AND EXISTS (SELECT 1 FROM deal d WHERE d.account_id=a.account_id AND d.assignee_agent_id=a.id)
+            AND EXISTS (SELECT 1 FROM deal d WHERE d.deleted_at IS NULL AND d.account_id=a.account_id AND d.assignee_agent_id=a.id)
           UNION ALL
           SELECT u.id, u.name FROM account_membership m JOIN "user" u ON u.id=m.user_id
           WHERE m.account_id=${accountId} AND m.deleted_at IS NULL AND u.deleted_at IS NULL
-            AND EXISTS (SELECT 1 FROM deal d WHERE d.account_id=m.account_id AND d.assignee_user_id=u.id)
+            AND EXISTS (SELECT 1 FROM deal d WHERE d.deleted_at IS NULL AND d.account_id=m.account_id AND d.assignee_user_id=u.id)
           ORDER BY name, id`;
         return { flow, rows, owners };
       });
@@ -326,6 +326,7 @@ export class PrismaHomeRepository implements IHomeRepository {
       const where = {
         account_id: accountId,
         is_notifier: false,
+        deleted_at: null,
         type: { in: types },
       };
       const [total, connected] = await prisma.$transaction([

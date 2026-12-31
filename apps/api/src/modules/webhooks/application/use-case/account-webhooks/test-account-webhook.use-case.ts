@@ -1,3 +1,4 @@
+import { ConflictError } from "@shared/error";
 import { inject, injectable } from "tsyringe";
 import {
   sampleAccountEvent,
@@ -41,6 +42,8 @@ export class TestAccountWebhookUseCase {
   ): Promise<TestWebhookResponseDTO> {
     const webhook = await this.webhooks.findById(accountId, id);
     if (!webhook) throw accountWebhookNotFound();
+    if (!webhook.url)
+      throw new ConflictError("Configure a new URL before testing");
     const secret = this.cipher.open(
       accountWebhookSecretContext(id),
       webhook.sealedSecret,

@@ -112,7 +112,7 @@ export const AccountWebhookRow = memo(function AccountWebhookRow(
             {t("row.failed", { count: failed })}
           </Button>
         ) : null}
-        {paused ? (
+        {paused && webhook.url ? (
           <Button
             size="xs"
             flexShrink={0}
@@ -135,12 +135,13 @@ export const AccountWebhookRow = memo(function AccountWebhookRow(
               label: t("test.action"),
               icon: FiSend,
               onClick: handleTest,
-              isDisabled: test.isPending,
+              isDisabled: !webhook.url || test.isPending,
             },
             paused
               ? {
                   label: t("row.resume"),
                   icon: FiPlay,
+                  isDisabled: !webhook.url,
                   onClick: () => setPaused(false),
                 }
               : {

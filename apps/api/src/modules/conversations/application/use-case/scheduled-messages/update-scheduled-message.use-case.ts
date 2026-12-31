@@ -58,6 +58,8 @@ export class UpdateScheduledMessageUseCase {
     const isMoved =
       dto.scheduledAt !== undefined &&
       dto.scheduledAt.getTime() !== current.scheduledAt.getTime();
+    if (current.status === "PAUSED" && !isMoved)
+      throw scheduledMessageNotEditable();
     if (isMoved || current.status === "FAILED") {
       const refusal = scheduleRefusal(
         dto.scheduledAt ?? current.scheduledAt,

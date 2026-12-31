@@ -54,7 +54,9 @@ export async function transferStageDeals(
     });
     if (!moving.length) return;
     const keys = positionsBetween(tail, null, moving.length);
-    const changed = await tx.$executeRaw`
+    const changed = await tx.$queryRaw<
+      { id: string; deleted_at: Date | null }[]
+    >`
               UPDATE deal SET
                 stage_id = ${plan.entryId},
                 position = moved.position,
@@ -62,27 +64,33 @@ export async function transferStageDeals(
                 updated_at = now()
               FROM unnest(${moving.map((deal) => deal.id)}::text[], ${keys}::text[])
                 AS moved(id, position)
-              WHERE deal.id = moved.id AND deal.account_id = ${accountId} AND deal.pipeline_id=${pipelineId}`;
-    if (changed !== moving.length)
+              WHERE deal.id = moved.id AND deal.account_id = ${accountId} AND deal.pipeline_id=${pipelineId}
+              RETURNING deal.id,deal.deleted_at`;
+    const active = new Set(
+      changed.filter((row) => !row.deleted_at).map((row) => row.id),
+    );
+    if (changed.length !== moving.length)
       throw new InternalError("Stage transfer lost a deal");
     tail = keys.at(-1)!;
     await appendAccountEvents(
       tx,
-      moving.map((deal) => ({
-        accountId,
-        type: "deal.stage_moved",
-        dealId: deal.id,
-        pipelineId,
-        contactId: deal.contact_id,
-        assignee: assigneeTargetOf(deal),
-        origin: batch,
-        payload: {
-          fromStageId: deal.stage_id,
-          fromStageName: nameOf.get(deal.stage_id) ?? "",
-          toStageId: plan.entryId,
-          toStageName: nameOf.get(plan.entryId) ?? "",
-        },
-      })),
+      moving
+        .filter((deal) => active.has(deal.id))
+        .map((deal) => ({
+          accountId,
+          type: "deal.stage_moved",
+          dealId: deal.id,
+          pipelineId,
+          contactId: deal.contact_id,
+          assignee: assigneeTargetOf(deal),
+          origin: batch,
+          payload: {
+            fromStageId: deal.stage_id,
+            fromStageName: nameOf.get(deal.stage_id) ?? "",
+            toStageId: plan.entryId,
+            toStageName: nameOf.get(plan.entryId) ?? "",
+          },
+        })),
     );
 
     if (moving.length < size) return;

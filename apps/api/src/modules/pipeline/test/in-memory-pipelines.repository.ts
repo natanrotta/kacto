@@ -120,6 +120,13 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
     return new Pipeline(saved);
   }
 
+  async retirement(accountId: string, id: string) {
+    const rows = [...(this.deals?.rows.values() ?? [])].filter(
+      (r) => r.pipelineId === id && r.accountId === accountId,
+    );
+    const open = rows.filter((r) => r.status === "OPEN").length;
+    return { open, closed: rows.length - open, revision: JSON.stringify(rows) };
+  }
   async delete(accountId: string, id: string): Promise<boolean> {
     if (this.rows.get(id)?.accountId !== accountId) return false;
     for (const [key, stage] of this.stages.rows) {

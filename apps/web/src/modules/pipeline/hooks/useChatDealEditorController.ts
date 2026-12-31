@@ -8,6 +8,7 @@ import { useAgentsListQuery } from "@/modules/ai-actions";
 import type { Contact, TagWithCount } from "@/modules/contacts";
 import {
   useDealQuery,
+  useTimeline,
   useRefreshContactDeals,
 } from "@/modules/pipeline/application/queries/usePipelineDeals";
 import {
@@ -16,12 +17,14 @@ import {
 } from "@/modules/pipeline/application/queries/usePipeline";
 import {
   useMoveDealMutation,
+  useTimelineMutation,
   useUpdateDealStatusMutation,
 } from "@/modules/pipeline/application/mutations/usePipelineDealsMutations";
 import type { DealTab } from "@/modules/pipeline/hooks/useDealEditorController";
 
 export interface ChatDealEditorProps {
   selected: ContactDealDTO;
+  chatId?: string;
   contact: Contact;
   tags: TagWithCount[];
   areTagsLoaded: boolean;
@@ -29,12 +32,15 @@ export interface ChatDealEditorProps {
 }
 export function useChatDealEditorController({
   selected,
+  chatId,
   contact,
 }: ChatDealEditorProps) {
   const { t } = useTranslation("pipeline");
   const refresh = useRefreshContactDeals(contact.id);
   const { showSuccess } = useNotify();
   const { id, pipelineId } = selected;
+  const timeline = useTimeline(pipelineId, id, chatId);
+  const link = useTimelineMutation(pipelineId, id, chatId);
   const query = useDealQuery(pipelineId, id);
   const detail = usePipelineDetailQuery(pipelineId);
   const agents = useAgentsListQuery();
@@ -75,6 +81,8 @@ export function useChatDealEditorController({
     );
   };
   return {
+    timeline,
+    link,
     t,
     query,
     detail,

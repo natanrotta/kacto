@@ -1,3 +1,4 @@
+import { assertTemplateAccess } from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
 import type { CustomFieldTemplateDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -21,9 +22,13 @@ export class ArchiveCustomFieldTemplateUseCase {
     accountId: string,
     id: string,
     isArchived: boolean,
+    features?: readonly string[],
   ): Promise<CustomFieldTemplateDetailDTO> {
-    if (!(await this.templates.setArchived(accountId, id, isArchived)))
+    await assertTemplateAccess(this.templates, accountId, id, features);
+    if (
+      !(await this.templates.setArchived(accountId, id, isArchived, features))
+    )
       throw customTemplateNotFound();
-    return this.getTemplate.execute(accountId, id);
+    return this.getTemplate.execute(accountId, id, features);
   }
 }

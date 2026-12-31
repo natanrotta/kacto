@@ -15,9 +15,12 @@ export class GetCustomFieldTemplateUseCase {
   async execute(
     accountId: string,
     id: string,
+    features?: readonly string[],
   ): Promise<CustomFieldTemplateDetailDTO> {
     const [template] = await this.templates.findByIds(accountId, [id]);
     if (!template) throw customTemplateNotFound();
-    return template.toDetail(await this.templates.usage(accountId, id));
+    return template.toDetail(
+      await this.templates.usage(accountId, id, features),
+    );
   }
 }

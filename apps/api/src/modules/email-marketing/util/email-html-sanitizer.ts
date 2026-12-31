@@ -98,7 +98,16 @@ const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
 
 /** Counts the tags and estimates how deep they go, without parsing. */
 function precheck(html: string): void {
+  // The complete-tag scan below cannot see an unterminated tail. Bound
+  // its candidate openers too, before parse5 tokenizes a malformed template.
+  // A plain less-than sign in copy never contributes to the element limit.
   let elements = 0;
+  const incomplete = /<[a-zA-Z]/g;
+  incomplete.lastIndex = html.lastIndexOf(">") + 1;
+  while (incomplete.test(html)) {
+    if (++elements > MAX_EMAIL_HTML_ELEMENTS)
+      throw emailHtmlRefused("too_many_elements");
+  }
   let depth = 0;
   for (const [, closing, rawName, rest] of html.matchAll(TAG)) {
     const selfClosing = (rest as string).endsWith("/");

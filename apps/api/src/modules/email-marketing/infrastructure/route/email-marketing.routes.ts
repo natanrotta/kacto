@@ -1,3 +1,4 @@
+import { requireAccountAdmin } from "@core/http/middlewares/account-access";
 import { campaignOptionsQuery } from "../../application/dto/campaign-options.dto";
 import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
@@ -193,6 +194,12 @@ emailMarketingRoutes.get(
   "/contacts/:id/emails",
   validateRequest({ params: UuidParamSchema }),
   asyncHandler(campaigns.contactEmails.bind(campaigns)),
+);
+emailMarketingRoutes.post(
+  "/campaigns/:id/trash",
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(campaigns.trash.bind(campaigns)),
 );
 for (const action of [
   "start",

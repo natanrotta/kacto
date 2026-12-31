@@ -73,7 +73,7 @@ export async function eventSubjectOf(
   const assignee = { assignee_user_id: true, assignee_agent_id: true } as const;
   if (dealId) {
     const deal = await tx.deal.findFirst({
-      where: { id: dealId, account_id: accountId },
+      where: { deleted_at: null, id: dealId, account_id: accountId },
       select: { contact_id: true, pipeline_id: true, ...assignee },
     });
     return {

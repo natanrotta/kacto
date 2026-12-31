@@ -25,7 +25,7 @@ const ROW_TAGS = 2;
 /**
  * Contacts of the base into the origin, each a new open deal at the top of the
  * stage picked: the ones checked, or every contact the search and tags match
- * (up to `MAX_CONTACTS_PER_BATCH`, the oldest first, picked on the server).
+ * (the server also rejects selections over the limit).
  */
 export function ImportContactsModal(props: ImportContactsModalProps) {
   const {
@@ -74,7 +74,9 @@ export function ImportContactsModal(props: ImportContactsModalProps) {
       primaryActionIcon={<FiUsers aria-hidden />}
       onPrimaryAction={submit}
       isPrimaryLoading={importDeals.isPending}
-      isPrimaryDisabled={count === 0 || isSettling}
+      isPrimaryDisabled={
+        count === 0 || count > MAX_CONTACTS_PER_BATCH || isSettling
+      }
       footerLeft={
         <Text
           fontSize="sm"

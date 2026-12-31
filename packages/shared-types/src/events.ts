@@ -205,6 +205,7 @@ export type MessageDirection = "inbound" | "outbound";
 export interface LiveEventDTO {
   type: LiveEventType;
   bulkUserId?: string | null;
+  importUserId?: string;
   bulkKind?: "contact" | "deal";
   /** Only for ai_action.updated. No content or customer identifiers travel here. */
   actionId?: string;

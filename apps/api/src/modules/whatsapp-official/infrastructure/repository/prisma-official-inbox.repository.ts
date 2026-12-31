@@ -1,3 +1,4 @@
+import { channels } from "@core/database/channel-pressure";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -5,6 +6,8 @@ import { toMessageError } from "@modules/conversations/domain/value-object/messa
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
+  existingInbound,
+  routeDirectInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   logRefusedDrop,
@@ -73,21 +76,38 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
     const { error, occurredAt } = message;
     const content = JSON.stringify(message.content);
     const raw = JSON.stringify(message.raw);
+    const stop = channels.time("receive");
     try {
       await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, deviceId, "WHATSAPP_OFFICIAL")))
           return;
-        // For a deleted chat or contact: nothing of it is kept.
-        const isDropped = await isInboundDropped(
-          tx,
-          deviceId,
-          message.from,
-          message.waMessageId,
-        );
-        if (isDropped) return;
+        if (await existingInbound(tx, accountId, deviceId, message.waMessageId))
+          return;
+        const route =
+          message.opensWindow && !error
+            ? await routeDirectInbound(
+                tx,
+                deviceId,
+                message.waMessageId,
+                message.from,
+                occurredAt,
+                message,
+              )
+            : "ordinary";
+        if (route === "held") return;
+        if (
+          route === "ordinary" &&
+          (await isInboundDropped(
+            tx,
+            deviceId,
+            message.from,
+            message.waMessageId,
+          ))
+        )
+          return;
         const chatId = await resolveChat(tx, target, message.from, {
           seenAt: occurredAt,
-          inbound: true,
+          inbound: route === "ordinary",
         });
         // The chat is locked. `created_at`: see `core/database/stored-at.ts`.
         const [saved] = await tx.$queryRaw<{ id: string; chat_id: string }[]>`
@@ -135,6 +155,8 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
         return;
       }
       throw mapPrismaError(cause);
+    } finally {
+      stop();
     }
   }
 

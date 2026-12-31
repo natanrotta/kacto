@@ -41,7 +41,7 @@ async function chatOf(
 }
 
 /** Whether the person of the chat has no username yet. */
-async function lacksUsername(tx: Tx, chatId: string): Promise<boolean> {
+export async function lacksUsername(tx: Tx, chatId: string): Promise<boolean> {
   const [row] = await tx.$queryRaw<{ lacks: boolean }[]>`
     SELECT NOT EXISTS (
       SELECT 1 FROM chat c JOIN messaging_identity i ON i.contact_id = c.contact_id

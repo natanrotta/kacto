@@ -92,6 +92,27 @@ export interface PersonKeys {
   username?: string | null;
 }
 
+/** Take the external key before chat or identity locks. Use a separate
+ * statement for the lookup so a waiter sees the winning transaction. */
+export async function existingInbound(
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  deviceId: string,
+  externalId: string,
+  firstPart = externalId,
+) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`inbound:${deviceId}:${externalId}`}, 0))`;
+  return tx.message.findFirst({
+    where: {
+      account_id: accountId,
+      device_id: deviceId,
+      wa_message_id: firstPart,
+      type: "INBOUND",
+    },
+    select: { chat_id: true },
+  });
+}
+
 /**
  * Whether what the person sends must be dropped, before anything of it is
  * stored: it is for a chat, or a contact, that was deleted (`inbound_dropped`,
@@ -189,4 +210,22 @@ export async function releaseDeletedChats(
   await tx.$executeRaw`
     SELECT release_deleted_chats(${deviceId}, ${keys.jid ?? null},
       ${keys.phone ?? null}, NULL, NULL, NULL)`;
+}
+
+/** Invoke under the provider ID lock, before chat resolution. Replays,
+ * receipts, edits, reactions, echoes and historical sync never reach this path.
+ * Only a validated return may start a new chat past a previous tombstone. */
+export async function routeDirectInbound(
+  tx: Prisma.TransactionClient,
+  deviceId: string,
+  externalId: string,
+  identity: PersonKeys,
+  occurredAt: Date,
+  envelope: unknown,
+) {
+  const [row] = await tx.$queryRaw<{ route: "fresh" | "ordinary" | "held" }[]>`
+    SELECT crm_inbound_route(${deviceId},${externalId},${identity.bsuid ?? identity.igsid ?? null},
+      ${identity.phone ?? null},NULL,${occurredAt}::timestamp,${JSON.stringify(envelope)}) AS route`;
+  if (!row) throw new Error("Missing inbound route");
+  return row.route;
 }

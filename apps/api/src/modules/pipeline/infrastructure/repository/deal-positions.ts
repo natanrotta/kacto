@@ -14,7 +14,7 @@ export async function lockPipeline(
 ): Promise<boolean> {
   const rows = await tx.$queryRaw<unknown[]>`
     SELECT 1 FROM pipeline
-    WHERE id = ${pipelineId} AND account_id = ${accountId}
+    WHERE deleted_at IS NULL AND id = ${pipelineId} AND account_id = ${accountId}
     FOR SHARE`;
   return rows.length > 0;
 }
@@ -26,7 +26,7 @@ export async function stagesOf(
 ): Promise<PipelineStage[]> {
   const rows = await tx.pipeline_stage.findMany({
     take: MAX_STAGES_PER_PIPELINE,
-    where: { account_id: accountId, pipeline_id: pipelineId },
+    where: { deleted_at: null, account_id: accountId, pipeline_id: pipelineId },
     orderBy: { position: "asc" },
   });
   return rows.map(pipelineStageToEntity);
@@ -105,10 +105,10 @@ export async function lockDealForMove(
   const rows = await tx.$queryRaw<{ id: string }[]>`
     WITH parent AS MATERIALIZED (
       SELECT p.id FROM pipeline p JOIN deal d ON d.pipeline_id=p.id AND d.account_id=p.account_id
-      WHERE d.id=${id} AND d.account_id=${accountId} FOR SHARE OF p
+      WHERE p.deleted_at IS NULL AND d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} FOR SHARE OF p
     )
     SELECT d.id FROM deal d JOIN parent p ON p.id=d.pipeline_id
-    WHERE d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d`;
+    WHERE d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d`;
   return rows.length > 0;
 }
 
@@ -120,7 +120,7 @@ export async function lockTargetStage(
 ) {
   const [row] = await tx.$queryRaw<pipeline_stage[]>`
     SELECT id,account_id,pipeline_id,name,color,kind,position,created_at,updated_at
-    FROM pipeline_stage WHERE account_id=${accountId} AND pipeline_id=${pipelineId}
+    FROM pipeline_stage WHERE deleted_at IS NULL AND account_id=${accountId} AND pipeline_id=${pipelineId}
       AND id=${stageId} FOR UPDATE`;
   return row ? pipelineStageToEntity(row) : null;
 }

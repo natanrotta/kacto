@@ -43,10 +43,6 @@ import { AppError, ValidationError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 export interface ImportContactsInput {
-  receipt?: (
-    index: number,
-    write: () => Promise<ImportContactKeptField[] | null>,
-  ) => Promise<ImportContactKeptField[] | null>;
   accountId: string;
   rows: ImportContactRowDTO[];
   source: "MCP" | "API" | "IMPORT";
@@ -218,7 +214,6 @@ export class ImportContactsUseCase {
   private async perform({
     accountId,
     rows,
-    receipt,
     source,
     origin,
   }: ImportContactsInput): Promise<ImportContactsResultDTO> {
@@ -259,20 +254,21 @@ export class ImportContactsUseCase {
       );
       try {
         const initial = match(item.email, item.phone?.e164 ?? null);
-        const write = () => this.upsert(by, item, tagIds, !!receipt, initial);
-        const refresh = () => this.upsert(by, item, tagIds, !!receipt);
-        const fields = receipt
-          ? await receipt(item.indexes[0]!, write).catch((error: unknown) => {
-              // The failed INSERT aborted the transaction. Re-read the winner
-              // in a fresh receipt transaction, once, under the same cursor.
-              if (!isTaken(error) && !(error instanceof ImportMatchChanged))
-                throw error;
-              return receipt(item.indexes[0]!, refresh);
-            })
-          : await write().catch((error: unknown) => {
-              if (error instanceof ImportMatchChanged) return refresh();
-              throw error;
-            });
+        const fields = await this.upsert(
+          by,
+          item,
+          tagIds,
+          source === "IMPORT" || !!origin.batchId,
+          initial,
+        ).catch((error: unknown) => {
+          if (
+            error instanceof ImportMatchChanged &&
+            source !== "IMPORT" &&
+            !origin.batchId
+          )
+            return this.upsert(by, item, tagIds);
+          throw error;
+        });
         if (fields === null) {
           created += 1;
           report(item, []);

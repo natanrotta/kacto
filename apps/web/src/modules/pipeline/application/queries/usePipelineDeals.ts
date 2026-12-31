@@ -114,3 +114,15 @@ export function useRefreshContactDeals(contactId: string) {
       queryKey: queryKeys.pipeline.contactDeals(contactId),
     });
 }
+
+export const timelineKey = (pipeline: string, id: string, chatId?: string) =>
+  [...queryKeys.pipeline.deal(pipeline, id), "timeline", chatId] as const;
+export function useTimeline(pipeline: string, id: string, chatId?: string) {
+  return useQuery({
+    queryKey: timelineKey(pipeline, id, chatId),
+    enabled: !!chatId,
+    queryFn: ({ signal }) =>
+      repositories.pipeline.dealTimeline(id, chatId!, signal),
+    retry: false,
+  });
+}

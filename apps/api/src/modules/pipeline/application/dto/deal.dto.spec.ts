@@ -106,7 +106,7 @@ describe("deal DTOs", () => {
     );
   });
 
-  it("imports picked contacts (each once, up to 500) or a filter of the base", () => {
+  it("imports picked contacts (each once, up to 1000) or a filter of the base", () => {
     expect(
       ImportDealsDTOSchema.parse({ stageId: id, contactIds: [other, other] }),
     ).toEqual({ stageId: id, contactIds: [other] });
@@ -119,7 +119,7 @@ describe("deal DTOs", () => {
     expect(
       ImportDealsDTOSchema.safeParse({
         stageId: id,
-        contactIds: Array.from({ length: 501 }, () => other),
+        contactIds: Array.from({ length: 1001 }, () => other),
       }).success,
     ).toBe(false);
     expect(

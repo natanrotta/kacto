@@ -658,6 +658,7 @@
       "confirm": "Cancel sync",
       "keep": "Keep going"
     },
-    "canceled": "Sync canceled."
+    "canceled": "Sync canceled.",
+    "working": "Syncing…"
   }
 }

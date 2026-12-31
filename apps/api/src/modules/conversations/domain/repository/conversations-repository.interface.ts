@@ -131,6 +131,7 @@ export interface InboxFilter {
   chatIds?: string[] | undefined;
   assignee?: InboxAssigneeFilter | undefined;
   sectorId?: string | undefined;
+  service?: "open" | "closed" | undefined;
   reply?: InboxReply | undefined;
   window?: InboxWindow | undefined;
   /** Only chats after this one in the list. */
@@ -242,6 +243,12 @@ export interface IConversationsRepository {
    * the chat stays (true). False when the account has no such chat; one
    * already deleted stays as it was (true).
    */
+  setService(
+    accountId: string,
+    chatId: string,
+    userId: string,
+    closed: boolean,
+  ): Promise<boolean>;
   deleteChat(
     accountId: string,
     chatId: string,

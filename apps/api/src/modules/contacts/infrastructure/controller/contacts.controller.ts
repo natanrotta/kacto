@@ -1,3 +1,5 @@
+import { MergeContactsUseCase } from "../../application/use-case/contacts/merge-contacts.use-case";
+import { bulkKey } from "@shared/util/bulk";
 import { cursorResponse } from "@core/http/page-response";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
@@ -34,6 +36,16 @@ function projection({ auth }: Request) {
 }
 /** The account's contacts, in the dashboard. */
 export class ContactsController {
+  async mergePreview(req: Request, res: Response) {
+    const data = await container
+      .resolve(MergeContactsUseCase)
+      .preview(req.auth, req.body);
+    return res.json({ ok: true, data });
+  }
+  async merge(req: Request, res: Response) {
+    await container.resolve(MergeContactsUseCase).confirm(req.auth, req.body);
+    return res.status(204).send();
+  }
   async list(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(ListContactsUseCase).execute({
       ...contactInput(req.body, req.auth.active),
@@ -118,12 +130,14 @@ export class ContactsController {
   }
 
   async bulk(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(BulkOperations)
-      .submit(
-        { accountId: req.auth.accountId, userId: req.auth.userId },
-        { type: "contacts", input: contactInput(req.body, req.auth.active) },
-      );
+    const data = await container.resolve(BulkOperations).submit(
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
+      { type: "contacts", input: contactInput(req.body, req.auth.active) },
+    );
     return res.status(202).json({ ok: true, data });
   }
 }

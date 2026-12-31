@@ -1,7 +1,13 @@
+import { SalesMonthsController } from "../controller/sales-months.controller";
+import { z } from "zod";
 import { AssigneeQuerySchema } from "@shared/dto/common.dto";
 import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
 import { Router } from "express";
-import { requireFieldAccess } from "@core/http/middlewares/account-access";
+import {
+  requireAccountAdmin,
+  requireFeature,
+  requireFieldAccess,
+} from "@core/http/middlewares/account-access";
 import { container } from "tsyringe";
 import {
   asyncHandler,
@@ -106,12 +112,90 @@ pipelineRoutes.put(
   }),
   asyncHandler(pipelines.saveStages.bind(pipelines)),
 );
+pipelineRoutes.get(
+  "/pipelines/:id/retirement",
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(pipelines.retirement.bind(pipelines)),
+);
 pipelineRoutes.delete(
   "/pipelines/:id",
-  validateRequest({ params: UuidParamSchema }),
+  requireAccountAdmin,
+  validateRequest({
+    params: UuidParamSchema,
+    query: z
+      .object({
+        revision: z.string().regex(/^[0-9a-f]{64}$/),
+        destination: z.string().uuid().optional(),
+      })
+      .strict(),
+  }),
   asyncHandler(pipelines.delete.bind(pipelines)),
 );
 
+const months = new SalesMonthsController();
+pipelineRoutes.get(
+  "/sales/months",
+  requireAccountAdmin,
+  asyncHandler(months.read),
+);
+pipelineRoutes.post(
+  "/sales/months",
+  requireAccountAdmin,
+  validateRequest({
+    body: z
+      .object({
+        effectiveMonth: z
+          .string()
+          .regex(/^20\d{2}-(0[1-9]|1[012])$/)
+          .optional(),
+        zone: z
+          .string()
+          .max(80)
+          .regex(/^(UTC|[a-zA-Z_]+(\/[a-zA-Z0-9_+-]+)+)$/),
+      })
+      .strict(),
+  }),
+  asyncHandler(months.configure),
+);
+pipelineRoutes.post(
+  "/sales/adjustments",
+  requireAccountAdmin,
+  validateRequest({
+    body: z
+      .object({
+        period: z.string().regex(/^20\d{2}-(0[1-9]|1[012])$/),
+        key: z.string().uuid(),
+        quantity: z.number().int().min(-1000).max(1000),
+        cents: z.number().int().safe(),
+        reason: z.string().trim().min(3).max(120),
+      })
+      .strict()
+      .refine((v) => !!(v.quantity || v.cents)),
+  }),
+  asyncHandler(months.adjust),
+);
+const linkParams = z.object({
+  id: z.string().uuid(),
+  chatId: z.string().uuid(),
+});
+pipelineRoutes.get(
+  "/deals/:id/timeline/:chatId",
+  requireFeature("INBOX"),
+  requireFeature("CONTACTS"),
+  validateRequest({ params: linkParams }),
+  asyncHandler(deals.timeline.bind(deals)),
+);
+pipelineRoutes.put(
+  "/deals/:id/timeline/:chatId",
+  requireFeature("INBOX"),
+  requireFeature("CONTACTS"),
+  validateRequest({
+    params: linkParams,
+    body: z.object({ linked: z.boolean() }).strict(),
+  }),
+  asyncHandler(deals.timeline.bind(deals)),
+);
 // POST for the lists, like `/contacts/list`: the filter carries lists of ids.
 pipelineRoutes.post(
   "/pipelines/:id/board",

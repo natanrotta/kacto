@@ -172,6 +172,18 @@ describe("sanitizeEmailHtml", () => {
     expect(once).toBe("<p>a<a>c</a></p>");
   });
 
+  it("bounds unfinished markup using the element budget and preserves comparisons", () => {
+    expect(
+      refusal("<p>Hi</p>" + "<SPAN title=".repeat(MAX_EMAIL_HTML_ELEMENTS)),
+    ).toMatchObject({
+      statusCode: 422,
+      details: { reason: "too_many_elements" },
+    });
+    expect(
+      sanitizeEmailHtml("a < 2 ".repeat(MAX_EMAIL_HTML_ELEMENTS + 1)),
+    ).toBe("a &lt; 2 ".repeat(MAX_EMAIL_HTML_ELEMENTS + 1));
+  });
+
   it.each([
     ["<a", "<a"],
     ["<p<p", "<p"],

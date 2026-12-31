@@ -1,10 +1,6 @@
 import { TooManyRequestsError } from "@shared/error";
 import { DI_TOKENS } from "@core/container/tokens";
-import {
-  FAILED_JOB_RETRY_MS,
-  type JobHandler,
-  type JobWorkers,
-} from "@core/provider/queue";
+import { type JobHandler, type JobWorkers } from "@core/provider/queue";
 import { RunContactImportUseCase } from "@modules/contacts/application/use-case/imports";
 import { FakeContactImportQueue } from "@modules/contacts/test/fake-contact-import-queue";
 import { CONTACT_IMPORT_QUEUE } from "@modules/contacts/infrastructure/provider/job-contact-import-queue.provider";
@@ -32,6 +28,7 @@ const setup = async (rows = [{ accountId: "a", id: "i1" }]) => {
   const runImport = { execute: vi.fn().mockResolvedValue(false) };
   const imports = {
     finish: vi.fn().mockResolvedValue(null),
+    retry: vi.fn().mockResolvedValue(true),
     processingInternal: vi.fn(async (after?: string) =>
       rows.filter((row) => !after || row.id > after).slice(0, 100),
     ),
@@ -110,9 +107,7 @@ describe("contact import jobs", () => {
     const [again] = queue.runs;
     expect(again?.importId).toBe("i1");
     expect(again?.failures).toBe(1);
-    expect(again?.runAt?.getTime()).toBeGreaterThanOrEqual(
-      before + FAILED_JOB_RETRY_MS,
-    );
+    expect(again?.runAt?.getTime()).toBeGreaterThanOrEqual(before + 5000);
   });
 
   it("ends the import FAILED once its turns failed too many times in a row", async () => {

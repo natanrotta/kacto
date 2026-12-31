@@ -79,7 +79,16 @@ func TestALIDRevealedAfterThePhoneKeepsTheContact(t *testing.T) {
 	}
 }
 
-func TestTwoChatsOfADeviceJoinWhenAnotherNumberLinksTheirContacts(t *testing.T) {
+// Fixtures simulating an explicit, approved merge. Receiving an address
+// alone can no longer authorize joining two independent contacts.
+func confirmContactMerge(t *testing.T, d *DB, deviceID, phone, lid string) {
+	t.Helper()
+	exec(t, d, `SELECT merge_contacts(a.contact_id,b.contact_id,b.id)
+	FROM chat a JOIN chat b ON b.device_id=a.device_id AND b.account_id=a.account_id
+	WHERE a.device_id=$1 AND a.jid=$2 AND b.jid=$3`, deviceID, phone, lid)
+}
+
+func TestTwoChatsOfADeviceJoinOnlyUponConfirmation(t *testing.T) {
 	d, deviceID := testDB(t)
 	other := secondDevice(t, d, deviceID)
 	// This number knows the person twice: by phone, and by a LID with no phone.
@@ -96,6 +105,13 @@ func TestTwoChatsOfADeviceJoinWhenAnotherNumberLinksTheirContacts(t *testing.T) 
 	if err := d.SaveMessage(t.Context(), other, inbound("B1", "111@lid", "5511988887777")); err != nil {
 		t.Fatal(err)
 	}
+	if n := contactsOf(t, d, deviceID); n != 2 {
+		t.Fatalf("silent merge: %d contacts", n)
+	}
+	if n := one[int](t, d, `SELECT count(*) FROM inbound_review WHERE device_id=$1 AND external_id='B1'`, other); n != 1 {
+		t.Fatal("inbound was not parked")
+	}
+	confirmContactMerge(t, d, deviceID, "5511988887777@s.whatsapp.net", "111@lid")
 	if n := contactsOf(t, d, deviceID); n != 1 {
 		t.Errorf("%d contacts", n)
 	}
@@ -174,9 +190,8 @@ func TestASeedLinksThousandsOfChats(t *testing.T) {
 	}
 }
 
-// Deleting is final (contacts, Etapa 4b): neither a message, the seed nor the
-// history brings back a contact the user deleted, on any number.
-func TestNothingBringsBackADeletedContact(t *testing.T) {
+// Only a fresh direct message with the known strong identity may restore.
+func TestLateDeliveryAndHistoryCannotRestoreADeletedContact(t *testing.T) {
 	d, deviceID := testDB(t)
 	other := secondDevice(t, d, deviceID)
 	if err := d.SaveMessage(t.Context(), deviceID, inbound("A1", "111@lid", "5511988887777")); err != nil {
@@ -199,6 +214,7 @@ func TestNothingBringsBackADeletedContact(t *testing.T) {
 		inbound("B1", "111@lid", "5511988887777"),
 		inbound("B2", "5511988887777@s.whatsapp.net", "5511988887777"),
 	} {
+		m.SentAt = time.Now().Add(-time.Minute)
 		for _, device := range []string{deviceID, other} {
 			if err := d.SaveMessage(t.Context(), device, m); err != nil {
 				t.Fatal(err)
@@ -213,5 +229,17 @@ func TestNothingBringsBackADeletedContact(t *testing.T) {
 	}
 	if n := one[int](t, d, `SELECT count(*)::int FROM message WHERE device_id IN ($1, $2)`, deviceID, other); n != 1 {
 		t.Errorf("%d messages, want only the first", n)
+	}
+	fresh := inbound("B3", "111@lid", "5511988887777")
+	for range 2 {
+		if err := d.SaveMessage(t.Context(), other, fresh); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := one[int](t, d, `SELECT count(*) FROM contact WHERE id=$1 AND deleted_at IS NULL`, contactID); n != 1 {
+		t.Error("did not recover the initial contact")
+	}
+	if n := one[int](t, d, `SELECT count(*) FROM message WHERE device_id=$1 AND wa_message_id='B3'`, other); n != 1 {
+		t.Error("did not store exactly one new message")
 	}
 }

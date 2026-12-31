@@ -15,7 +15,16 @@
     "retrying": "Retry {{attempt}} of 3 scheduled",
     "queued": "Queued",
     "running": "Running in the background",
-    "waiting": "{{total}} more queued"
+    "waiting": "{{total}} more queued",
+    "title": "Background operations",
+    "close": "Close operations",
+    "active": "{{count}} operations in progress",
+    "operations": "{{count}} operations",
+    "saving": "Saving changes…",
+    "preparing": "{{percent}}% prepared",
+    "cancelAction": "Cancel {{title}}",
+    "cancelled": "Canceled. No changes saved.",
+    "failed": "Save failed. No changes applied."
   },
   "title": "Contacts",
   "description": "The people of the account, with e-mail, phone and tags.",
@@ -303,7 +312,7 @@
     },
     "cancelDialog": {
       "title": "Cancel import?",
-      "body": "Contacts already processed stay in the system. The remaining lines won't be imported.",
+      "body": "Canceling discards preparation. A completed import remains saved.",
       "confirm": "Yes, cancel",
       "keep": "Keep importing"
     },
@@ -343,11 +352,11 @@
       "summary_other": "We'll import <strong>{{rows}}</strong> lines.",
       "dedupeTitle": "How we handle duplicates",
       "dedupeIntro": "We detect duplicate contacts automatically by comparing:",
-      "dedupeBody": "If any of these matches an existing contact, it is updated instead of creating a duplicate. Lines with none of these aren't imported.",
+      "dedupeBody": "We check email and phone to avoid duplicates. Invalid data or conflicting identities stop the entire import.",
       "noIdentifierTitle": "Map an identifier",
       "noIdentifierBody": "To detect duplicates, map at least one email or phone column before importing.",
       "rowLimitTitle": "File over the limit",
-      "rowLimitBody": "Your file has {{rows}} lines. The limit is {{limit}} contacts per import. Shorten the file and upload it again.",
+      "rowLimitBody": "You can import up to {{limit}} records per operation.",
       "showMapping": "Show mapping",
       "hideMapping": "Hide mapping",
       "ignoredColumnsTitle": "Won't be imported"
@@ -388,7 +397,7 @@
       "completedTitle": "Import completed",
       "failedTitle": "Import failed",
       "cancelledTitle": "Import canceled",
-      "cancelledSummary": "Records already processed were kept.",
+      "cancelledSummary": "No contacts were changed.",
       "tryAgain": "Try again",
       "dismiss": "Close",
       "cancel": "Cancel",
@@ -467,5 +476,18 @@
       "description": "Try again in a moment.",
       "retry": "Try again"
     }
+  },
+  "merge": {
+    "action": "Merge",
+    "title": "Merge contacts",
+    "primary": "Primary contact",
+    "secondary": "Contact to incorporate",
+    "notice": "Merging is permanent. The primary contact keeps its name and existing values. Other addresses and numbers are saved as alternatives. Deals kept · {{deals}}. Conversations kept · {{chats}}.",
+    "switch": "Switch primary contact",
+    "value": "For {{name}}, replace {{old}} with {{next}}",
+    "prompt": "Type {{word}} to confirm.",
+    "keyword": "MERGE",
+    "conflict": "Check access, pending sends and active chats on the same device. Reopen the preview before confirming.",
+    "success": "Contacts merged"
   }
 }

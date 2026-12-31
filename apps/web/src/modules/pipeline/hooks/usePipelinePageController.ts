@@ -15,6 +15,7 @@ import type {
 
 import {
   usePipelineDetailQuery,
+  usePipelineRetirement,
   useInvalidatePipelineGroups,
   usePipelineGroupsQuery,
 } from "@/modules/pipeline/application/queries/usePipeline";
@@ -39,13 +40,14 @@ type Opening =
   | { kind: "stages" }
   | { kind: "webhooks" }
   | { kind: "deal"; stageId?: string }
+  | { kind: "months" }
   | { kind: "import" };
 
 type Opened = Opening & { opening: number };
 
 type PendingDelete =
   | { kind: "group"; group: PipelineGroup }
-  | { kind: "origin"; origin: Pipeline };
+  | { kind: "origin"; origin: Pipeline; destination?: string };
 
 export const isPipelineMissing = (error: unknown): boolean =>
   error instanceof AppError && error.code === ErrorCodes.PIPELINE_NOT_FOUND;
@@ -70,6 +72,9 @@ export function usePipelinePageController() {
     null,
   );
 
+  const retirement = usePipelineRetirement(
+    pendingDelete?.kind === "origin" ? pendingDelete.origin.id : undefined,
+  );
   const tagsQuery = useTagsQuery(
     opened?.kind === "deal" ||
       opened?.kind === "import" ||
@@ -78,8 +83,8 @@ export function usePipelinePageController() {
   const groups = groupsQuery.data;
   const editor = usePipelineGroupsQuery(
     !!groupsQuery.hasNextPage &&
-      !!opened &&
-      ["origin", "deal", "webhooks"].includes(opened.kind),
+      (pendingDelete?.kind === "origin" ||
+        (!!opened && ["origin", "deal", "webhooks"].includes(opened.kind))),
   );
   const options = groupsQuery.hasNextPage ? editor.data : groups;
   const detail = detailQuery.data;
@@ -132,17 +137,27 @@ export function usePipelinePageController() {
       });
       return;
     }
-    const { origin } = pendingDelete;
-    deletePipeline.mutate(origin.id, {
-      onSuccess: () => {
-        showSuccess(t("deleteOrigin.done"));
-        if (origin.id === pipelineId) {
-          rememberPipelineId(null);
-          navigate(pipelinePath(), { replace: true });
-        }
+    const { origin, destination } = pendingDelete;
+    if (!retirement.data || retirement.isFetching || !isAdmin) return;
+    deletePipeline.mutate(
+      {
+        id: origin.id,
+        approval: {
+          revision: retirement.data.revision,
+          ...(destination && destination !== "trash" && { destination }),
+        },
       },
-      onSettled: () => setPendingDelete(null),
-    });
+      {
+        onSuccess: () => {
+          showSuccess(t("deleteOrigin.done"));
+          if (origin.id === pipelineId) {
+            rememberPipelineId(null);
+            navigate(pipelinePath(), { replace: true });
+          }
+        },
+        onSettled: () => setPendingDelete(null),
+      },
+    );
   };
 
   const hasOrigins =
@@ -163,6 +178,7 @@ export function usePipelinePageController() {
     opened,
     setOpened,
     pendingDelete,
+    retirement,
     setPendingDelete,
     groups,
     detail,

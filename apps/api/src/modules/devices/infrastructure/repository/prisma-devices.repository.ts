@@ -39,7 +39,7 @@ type DeviceRow = Prisma.deviceGetPayload<{ include: typeof WITH_DETAILS }>;
 
 /** The notifier of Ações da IA is a row of `device` that no device read or
  *  write may see: every tenant-scoped query of this file carries this. */
-const NOT_NOTIFIER = { is_notifier: false } as const;
+const NOT_NOTIFIER = { is_notifier: false, deleted_at: null } as const;
 const NOTIFIER_NAME = "kacto-notifier";
 
 const notFound = (): NotFoundError =>
@@ -515,9 +515,8 @@ export class PrismaDevicesRepository implements IDevicesRepository {
 
   async delete(accountId: string, id: string): Promise<void> {
     try {
-      // Scoped delete (R1): deleteMany with the account filter, then assert a
-      // row was actually removed — a cross-account id deletes nothing → 404.
-      const result = await prisma.device.deleteMany({
+      const result = await prisma.device.updateMany({
+        data: { deleted_at: new Date(), signing_secret: randomUUID() },
         where: { id, account_id: accountId, ...NOT_NOTIFIER },
       });
       if (result.count === 0) throw notFound();
@@ -614,7 +613,10 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     where: Prisma.deviceWhereInput,
   ): Promise<AnyDevice | null> {
     const row = await prisma.device
-      .findFirst({ where, include: WITH_DETAILS })
+      .findFirst({
+        where: { ...where, deleted_at: null },
+        include: WITH_DETAILS,
+      })
       .catch((error: unknown) => {
         throw mapPrismaError(error);
       });

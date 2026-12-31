@@ -8,7 +8,7 @@ import { userAssignee } from "./user-assignee";
 // The assignee by its own foreign keys. An agent is only soft-deleted, so a
 // deleted one still has its name.
 export const include = {
-  tags: { select: { tag_id: true } },
+  tags: { where: { tag: { deleted_at: null } }, select: { tag_id: true } },
   assignee_user: { select: { id: true, name: true, avatar_ref: true } },
   assignee_agent: { select: { id: true, name: true, color: true } },
 } as const;
@@ -16,6 +16,7 @@ export const include = {
 type DealRow = Prisma.dealGetPayload<{ include: typeof include }>;
 
 export const tagSelect = {
+  where: { tag: { deleted_at: null } },
   select: { tag: { select: { id: true, label: true, color: true } } },
 } as const;
 

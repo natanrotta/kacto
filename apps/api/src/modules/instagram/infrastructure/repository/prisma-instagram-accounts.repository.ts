@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { inject, injectable } from "tsyringe";
 import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -114,7 +115,7 @@ export class PrismaInstagramAccountsRepository implements IInstagramAccountsRepo
           token_changed_at: new Date(),
         },
       });
-      if (count === 0) throw notFound();
+      if (!count) throw notFound();
     } catch (error) {
       if (error instanceof AppError) throw error;
       throw mapPrismaError(error);
@@ -124,13 +125,14 @@ export class PrismaInstagramAccountsRepository implements IInstagramAccountsRepo
   async delete(accountId: string, deviceId: string): Promise<void> {
     try {
       await prisma.$transaction(async (tx) => {
-        // First the chats, as the official devices do: the cascade locks its
-        // rows in any order, and could deadlock with a send.
-        await tx.$executeRaw`
-          SELECT 1 FROM chat WHERE device_id = ${deviceId}
-          ORDER BY id FOR UPDATE`;
-        const { count } = await tx.device.deleteMany({
-          where: { id: deviceId, account_id: accountId, type: "INSTAGRAM" },
+        const { count } = await tx.device.updateMany({
+          data: { deleted_at: new Date(), signing_secret: randomUUID() },
+          where: {
+            id: deviceId,
+            account_id: accountId,
+            deleted_at: null,
+            type: "INSTAGRAM",
+          },
         });
         if (count === 0) throw notFound();
       });

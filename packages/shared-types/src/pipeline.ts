@@ -122,6 +122,18 @@ export const CARD_FIELDS = [
 ] as const;
 export const MAX_CARD_CUSTOM_FIELDS_PER_KIND = 12;
 
+export interface PipelineRetirementDTO {
+  open: number;
+  closed: number;
+  revision: string;
+}
+export interface RetirePipelineDTO {
+  revision: string;
+  destination?: string;
+}
+export interface DealTimelineDTO {
+  linked: boolean;
+}
 export interface PipelineDTO {
   cardFields?: string[];
   id: string;
@@ -391,7 +403,7 @@ export interface MoveDealRequestDTO {
 /** `POST /pipeline/pipelines/:id/deals/import` body: contacts of the base
  *  into the origin, each a new open deal at the top of `stageId` (never
  *  Concluído). Picked one by one (up to `MAX_CONTACTS_PER_BATCH`), or every
- *  contact the filter matches (the oldest `MAX_CONTACTS_PER_BATCH`). A contact
+ *  contact the filter matches (reject if more than `MAX_CONTACTS_PER_BATCH`). A contact
  *  already in the origin gets one more deal. */
 export type ImportDealsRequestDTO =
   | { stageId: string; contactIds: string[] }
@@ -443,4 +455,38 @@ export interface LostReasonPageDTO {
  *  answered instead of a second one (200; 201 when made). */
 export interface CreateLostReasonRequestDTO {
   label: string;
+}
+
+/** Amounts are decimal counts of cents, including totals beyond Number precision. */
+export interface SalesMonthsDTO {
+  nextZone?: { zone: string; effectiveMonth: string } | null;
+  zone: string | null;
+  first: string | null;
+  current: string | null;
+  asOf: string;
+  months: {
+    zone?: string;
+    period: string;
+    closed: boolean;
+    rule: number;
+    quantity: number;
+    cents: string;
+    adjustments: number;
+    adjustmentCents: string;
+  }[];
+  adjustments: {
+    period: string;
+    origin: string;
+    recordedAt: string;
+    reason: string;
+    quantity: number;
+    cents: string;
+  }[];
+}
+export interface SalesAdjustmentDTO {
+  period: string;
+  quantity: number;
+  cents: number;
+  key: string;
+  reason: string;
 }

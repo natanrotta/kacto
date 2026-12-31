@@ -1,3 +1,4 @@
+import { channels } from "@core/database/channel-pressure";
 import { isSamePhone } from "@shared/util/phone-forms";
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
@@ -150,6 +151,7 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
     const reaction =
       data.outgoing.type === "reaction" ? data.outgoing.reaction : undefined;
     let to: OfficialIdentity | null = null;
+    const stop = channels.time("begin");
     try {
       to = await inTransaction(async (tx) => {
         await requireChannel(tx, accountId, "WHATSAPP_OFFICIAL");
@@ -231,6 +233,8 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
         );
       }
       if (!isKeyInUse(error)) throw mapPrismaError(error);
+    } finally {
+      stop();
     }
     const message = await this.findByIdempotencyKey(deviceId, idempotencyKey);
     if (!message) {
@@ -247,6 +251,7 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
     { id, accountId, deviceId, outgoing }: OfficialSend,
     sent: { waMessageId: string; phone: string | null; bsuid: string | null },
   ): Promise<void> {
+    const stop = channels.time("complete");
     try {
       await inTransaction(async (tx) => {
         const { waMessageId, ...identity } = sent;
@@ -317,6 +322,8 @@ export class PrismaOfficialSendsRepository implements IOfficialSendsRepository {
       });
     } catch (error) {
       throw mapPrismaError(error);
+    } finally {
+      stop();
     }
   }
 

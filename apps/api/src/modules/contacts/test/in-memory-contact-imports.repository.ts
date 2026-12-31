@@ -1,5 +1,5 @@
 import { RECOVERY_BATCH } from "@shared/util/recovery";
-import type { ImportContactKeptField } from "@kacto/shared-types";
+import type { ContactImportCountersDTO } from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
 import type { ContactImportMappingDTO } from "@kacto/shared-types";
 import { contactImportRunning } from "@modules/contacts/application/service/contact-errors";
@@ -16,6 +16,7 @@ import type {
 import type { PagePosition } from "@shared/util/page-cursor";
 
 interface Row extends ContactImportProps {
+  confirmedBy?: string;
   layout?: ImportLayout;
   file: Uint8Array | null;
   deletedAt: Date | null;
@@ -23,14 +24,23 @@ interface Row extends ContactImportProps {
 
 /** In-memory imports for specs; `told` keeps what went to the live stream. */
 export class InMemoryContactImportsRepository implements IContactImportsRepository {
-  withReceipt(
+  async checkCapacity() {
+    return;
+  }
+  async commitPrepared(
     accountId: string,
     id: string,
-    from: number,
-    line: number,
-    write: () => Promise<ImportContactKeptField[] | null>,
-  ): Promise<ImportContactKeptField[] | null> {
-    return write();
+    write: (userId: string) => Promise<ContactImportCountersDTO>,
+  ): Promise<void> {
+    const row = this.live(accountId, id);
+    if (
+      !row ||
+      row.status !== "PROCESSING" ||
+      row.totalRows !== row.processedRows
+    )
+      return;
+    row.counters = await write(row.confirmedBy ?? "user");
+    await this.finish(accountId, id, { status: "COMPLETED" });
   }
 
   readonly rows = new Map<string, Row>();
@@ -74,6 +84,7 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     accountId: string;
     fileName: string;
     file: Uint8Array;
+    confirmedBy?: string;
     layout?: ImportLayout;
     totalRows: number;
   }): Promise<ContactImport> {
@@ -156,6 +167,7 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     accountId: string,
     id: string,
     mapping: ContactImportMappingDTO,
+    userId: string,
   ): Promise<ContactImport | null> {
     const row = this.live(accountId, id);
     if (!row || row.status !== "PENDING") return null;
@@ -163,6 +175,7 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     Object.assign(row, {
       status: "PROCESSING",
       mapping,
+      confirmedBy: userId,
       startedAt: new Date(),
     });
     return this.tell(row);
@@ -229,9 +242,14 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     return count;
   }
 
+  async retry(accountId: string, id: string): Promise<boolean> {
+    return !!this.live(accountId, id);
+  }
   async processingInternal(
     after?: string,
-  ): Promise<Array<{ accountId: string; id: string }>> {
+  ): Promise<
+    Array<{ accountId: string; id: string; failures?: number; retryAt?: Date }>
+  > {
     return [...this.rows.values()]
       .filter((row) => row.status === "PROCESSING" && !row.deletedAt)
       .filter(({ id }) => !after || id > after)

@@ -116,6 +116,14 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInboxRepository", () => {
     const again = await saveKept(target, instagramMessage());
     expect(first).toMatchObject({ outcome: "done", needsProfile: true });
     expect(again).toMatchObject({ chatId: first.chatId, needsProfile: true });
+    expect(
+      await sut.saveMessage(target, { ...instagramMessage(), peer: "other" }),
+    ).toEqual({ outcome: "dropped" });
+    expect(
+      await prisma.chat.count({
+        where: { account_id: target.accountId, device_id: target.deviceId },
+      }),
+    ).toBe(1);
     expect(await messagesOf(first.chatId)).toHaveLength(1);
     const chat = await prisma.chat.findUniqueOrThrow({
       where: { id: first.chatId },

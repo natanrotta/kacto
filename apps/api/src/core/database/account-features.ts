@@ -10,6 +10,7 @@ export const hasModules = (
 export const activeDevice = (
   ...keys: PlatformFeature[]
 ): Prisma.deviceWhereInput => ({
+  deleted_at: null,
   OR: DEVICE_TYPES.map((type) => ({
     type,
     account: hasModules(...keys, type === "WHATSAPP" ? "WHATSAPP_QR" : type),
@@ -21,7 +22,7 @@ export const canDeliverWebhook = Prisma.sql`EXISTS (
  JOIN account_feature channel ON channel.account_id=d.account_id
    AND channel.key=CASE WHEN d.type='WHATSAPP' THEN 'WHATSAPP_QR' ELSE d.type::text END
  JOIN account_feature hooks ON hooks.account_id=d.account_id AND hooks.key='DEVICE_WEBHOOKS'
- WHERE d.id=webhook_delivery.device_id
+ WHERE d.deleted_at IS NULL AND d.id=webhook_delivery.device_id
 )`;
 /** The same for a webhook of the account, which can also be paused, and for
  *  an agent. */
@@ -63,8 +64,8 @@ export async function lockInboundChannel(
     SELECT f.key FROM device d
     JOIN account a ON a.id=d.account_id AND a.deleted_at IS NULL
     JOIN account_feature f ON f.account_id=a.id
-    WHERE d.id=${deviceId} AND d.type::text=${type}
+    WHERE d.deleted_at IS NULL AND d.id=${deviceId} AND d.type::text=${type}
       AND f.key IN (${type}, ${channel})
-    ORDER BY f.key FOR KEY SHARE OF f`;
+    ORDER BY f.key FOR SHARE OF d FOR KEY SHARE OF f`;
   return rows.length === (channel === type ? 1 : 2);
 }

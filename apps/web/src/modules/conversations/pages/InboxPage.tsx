@@ -322,6 +322,18 @@ export function InboxPage() {
               flexShrink={0}
               data-cy="inbox-tags"
             >
+              {filter.service && (
+                <Tag
+                  icon={
+                    <StatusDot
+                      tone={filter.service === "open" ? "success" : "info"}
+                    />
+                  }
+                  onRemove={() => filters.setService()}
+                >
+                  {t("filters.service")} · {t("service." + filter.service)}
+                </Tag>
+              )}
               {filter.reply && (
                 <Tag
                   icon={

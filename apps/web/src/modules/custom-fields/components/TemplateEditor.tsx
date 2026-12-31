@@ -231,7 +231,8 @@ export function TemplateEditor(props: TemplateEditorProps) {
           changes={editor.changes}
           isSaving={isSaving}
           onClose={editor.stopAsking}
-          onSave={editor.send}
+          draft={draft}
+          onSave={(apply, fill) => editor.send(apply, false, fill)}
         />
       ) : null}
       <TemplatePreviewModal

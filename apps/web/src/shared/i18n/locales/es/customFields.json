@@ -311,6 +311,10 @@
     "done": "Todos los registros están en la versión actual"
   },
   "scope": {
+    "fill": "Completar campos vacíos con los valores predeterminados",
+    "preview": "{{label}} · {{value}} · {{empty}} vacíos · {{preserved}} completos",
+    "filledNotice": "Al guardar, solo se completan los campos vacíos con los valores indicados. Se conservan las respuestas existentes.",
+    "limit": "Puedes actualizar hasta {{count}} registros por operación.",
     "title": "¿Dónde aplicar los cambios?",
     "description": "Este modelo está en {{usage}}.",
     "changes": "Qué cambia",

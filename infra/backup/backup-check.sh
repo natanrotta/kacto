@@ -23,18 +23,17 @@ set -euo pipefail
 : "${RCLONE_REMOTE:=r2}"
 : "${RCLONE_BUCKET:=kacto-backups}"
 : "${DAILY_RETENTION_COUNT:=5}"
-case "${DAILY_RETENTION_COUNT}" in ''|*[!0-9]*) echo "[backup-check] ERRO: DAILY_RETENTION_COUNT='${DAILY_RETENTION_COUNT}' não é inteiro."; exit 2 ;; esac
+case "${DAILY_RETENTION_COUNT}" in ''|0*|*[!0-9]*|??????????*) echo "[backup-check] ERRO: DAILY_RETENTION_COUNT='${DAILY_RETENTION_COUNT}' não é inteiro."; exit 2 ;; esac
 [ "${DAILY_RETENTION_COUNT}" -ge 1 ] || { echo "[backup-check] ERRO: DAILY_RETENTION_COUNT deve ser >= 1."; exit 2; }
 
 command -v rclone >/dev/null 2>&1 || { echo "[backup-check] ERRO: rclone não instalado."; exit 2; }
 
-# Conta só os NOSSOS dumps (kacto-YYYYMMDD-HHMM.dump.age) — ignora objeto de nome inesperado.
-LIST="$(rclone lsf "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/" --files-only 2>/dev/null | grep -E '^kacto-[0-9]{8}-[0-9]{4}\.dump\.age$' | sort || true)"
-if [ -n "${LIST}" ]; then
-  COUNT="$(printf '%s\n' "${LIST}" | grep -c . || true)"
-else
-  COUNT=0
-fi
+source "$(dirname "$0")/retention.sh"
+backup_retention check daily
+COUNT=$BACKUP_COUNT
+LATEST=$(backup_latest daily)
+backup_retention check weekly
+backup_retention check monthly
 
 DEST="${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/"
 
@@ -46,10 +45,10 @@ elif [ "${COUNT}" -gt "${DAILY_RETENTION_COUNT}" ]; then
   exit 1
 elif [ "${COUNT}" -lt "${DAILY_RETENTION_COUNT}" ]; then
   echo "[backup-check] ! AVISO: ${COUNT}/${DAILY_RETENTION_COUNT} dumps em ${DEST} — aquecendo ou houve lacuna."
-  echo "[backup-check]   mais recente: $(printf '%s\n' "${LIST}" | tail -1)"
+  echo "[backup-check]   mais recente: ${LATEST}"
   exit 0
 else
   echo "[backup-check] ✓ OK: ${COUNT}/${DAILY_RETENTION_COUNT} dumps em ${DEST} (retenção estável)."
-  echo "[backup-check]   mais recente: $(printf '%s\n' "${LIST}" | tail -1)"
+  echo "[backup-check]   mais recente: ${LATEST}"
   exit 0
 fi

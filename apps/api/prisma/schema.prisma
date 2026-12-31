@@ -164,6 +164,7 @@ model account {
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
   bulk_operations bulk_operation[]
+  bulk_route crm_bulk_route?
   features        account_feature[]
   memberships     account_membership[]
   invites         account_invite[]
@@ -281,6 +282,7 @@ enum agent_source {
 /// `agent-webhook:<id>`) and never read back. The CHECK `agent_color_chk` (not
 /// modeled) keeps `color` in 0..8.
 model agent {
+  deletion_id String? @db.Uuid
   id                      String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id              String
   key                     String
@@ -339,6 +341,7 @@ model agent {
 // ============================================================
 
 model user {
+  bulk_seen bulk_seen[]
   memberships              account_membership[]
   login_challenges         login_challenge[]
   sessions                 auth_session[]
@@ -446,7 +449,26 @@ model device_avatar {
 /// both types have is here. The rest is in the table of its type, and the
 /// composite foreign keys on `(id, type)`, with a CHECK in each of those tables,
 /// make the wrong one impossible.
+model inbound_review {
+  device_id   String
+  account_id  String
+  type        device_type
+  external_id String
+  reason      String
+  envelope    String
+  occurred_at DateTime
+  created_at  DateTime @default(now())
+
+  device device @relation(fields: [device_id, type, account_id], references: [id, type, account_id], onDelete: Cascade)
+
+  @@id([device_id, external_id])
+  @@index([account_id, created_at])
+}
+
 model device {
+  reviews inbound_review[]
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   manual_sync manual_history_sync?
   id         String      @id @default(uuid())
   account_id String
@@ -501,8 +523,7 @@ model device {
   events             device_event[]
   webhook_deliveries webhook_delivery[]
 
-  // Device names are unique per account, not globally (multi-tenancy).
-  @@unique([account_id, name])
+  /// device_account_id_name_key covers live devices only.
   @@unique([id, type])
   // For the foreign keys that also keep the account of the device.
   @@unique([id, type, account_id])
@@ -629,6 +650,9 @@ model device_event {
 /// `chat_assignee_user_idx` (hand-written, partial): the live chats with a
 /// person, newest first.
 model chat {
+  service_closed Boolean @default(false)
+  retired_jid String?
+  deletion_id String? @db.Uuid
   routing_version Int @default(0)
   id         String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
@@ -937,6 +961,8 @@ model scheduled_reply_cache {
 }
 
 model quick_text {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   title         String
@@ -949,11 +975,12 @@ model quick_text {
 
   account account @relation(fields: [account_id], references: [id], onDelete: Cascade)
 
-  @@unique([account_id, shortcut_key])
+  // Active shortcuts only, enforced by quick_text_shortcut_active.
   @@index([account_id, updated_at, id])
 }
 
 enum scheduled_message_status {
+  PAUSED
   SCHEDULED
   SENT
   FAILED
@@ -976,6 +1003,9 @@ enum scheduled_message_status {
 /// written, 4096 characters at most), `scheduled_message_sent_chk`,
 /// `scheduled_message_error_chk` and `scheduled_message_claim_chk`.
 model scheduled_message {
+  interrupted_at DateTime?
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   id                  String                   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id          String
   chat_id             String
@@ -1336,6 +1366,7 @@ model phone {
 /// that only wrote on Instagram has neither e-mail nor phone, so the database
 /// does not ask for one; the dashboard and the import do.
 model contact {
+  deletion_id String? @db.Uuid
   id                String              @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id        String
   name              String
@@ -1389,6 +1420,10 @@ model contact {
 /// (`contact_import_counts_chk`), and the file at most 5 MB
 /// (`contact_import_file_size_chk`).
 model contact_import {
+  attempts Int @default(0)
+  retry_at DateTime?
+  dead_at DateTime?
+  confirmed_by String?
   receipts contact_import_receipt[]
   id             String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id     String
@@ -1501,6 +1536,8 @@ model whatsapp_marketing_preference {
 /// `merged_chat_ids` are the chats of a device that had one of each and
 /// joined the other; `chat_ids` the ones that moved as they were.
 model contact_merge {
+  actor_user_id String?
+  revision String?
   id              String             @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id      String
   from_contact_id String
@@ -1525,6 +1562,8 @@ model contact_merge {
 
 /// Not modeled by Prisma: `tag_label_key`, one label per account whatever its case.
 model tag {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   label      String
@@ -1586,6 +1625,7 @@ enum custom_field_type {
 /// have it do not show it. One with `deleted_at` is waiting for the job that
 /// erases its answers and links, and then its own row.
 model custom_field_template {
+  deletion_id String? @db.Uuid
   id                  String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id          String
   name                String    @db.VarChar(80)
@@ -1593,6 +1633,7 @@ model custom_field_template {
   applies_to_contacts Boolean   @default(false)
   applies_to_deals    Boolean   @default(false)
   version             Int       @default(1)
+  rollout_snapshot    Json?
   rollout_version     Int?
   rollout_failed      Boolean   @default(false)
   created_at          DateTime  @default(now())
@@ -1636,6 +1677,7 @@ model custom_field_template_version {
 /// `[{ id, label, isArchived }]`: an answer keeps the option's id, so renaming
 /// one rewrites nothing. Its type never changes: another type is another field.
 model custom_field {
+  deletion_id String? @db.Uuid
   id            String            @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   template_id   String
@@ -1663,7 +1705,7 @@ model custom_field {
 /// it to a later one. Unlinking sets `deleted_at` and keeps the answers:
 /// linking again brings them back. The trigger `contact_custom_fields`
 /// (hand-written) moves links and answers when the contact is merged, and
-/// erases them when it is deleted.
+/// preserves them until a deleted contact is purged.
 model contact_custom_template {
   account_id       String
   contact_id       String
@@ -1829,6 +1871,7 @@ enum email_format {
 /// changes. Not modeled by Prisma: the CHECK `email_template_body_chk` (it
 /// has the body of its format, and only that one). Soft-deleted.
 model email_template {
+  deletion_id String? @db.Uuid
   id         String       @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
@@ -1902,6 +1945,8 @@ model email_suppression {
 /// recipients, tells the live stream once per campaign
 /// (`email_campaign.updated`, migration `email_campaigns_v2`).
 model email_campaign {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   id            String                @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id    String
   name          String
@@ -2024,6 +2069,8 @@ enum deal_status {
 /// `pipeline_group_default_key` (one default group per account) and
 /// `pipeline_group_name_key` (one name per account, whatever its case).
 model pipeline_group {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
@@ -2048,6 +2095,8 @@ model pipeline_group {
 /// modeled by Prisma: `pipeline_name_key` (one name per account, whatever its
 /// case).
 model pipeline {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   card_fields String[] @default(["contactLine", "contactTags", "dealTags", "value", "assignee", "age"])
   id           String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id   String
@@ -2074,6 +2123,8 @@ model pipeline {
 /// and `pipeline_stage_exit_key` (one ENTRY and one EXIT per pipeline). `pipeline_stage_position_key` is
 /// DEFERRABLE so a reorder can swap positions inside one transaction.
 model pipeline_stage {
+  deleted_at DateTime?
+  deletion_id String? @db.Uuid
   id          String              @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id  String
   pipeline_id String
@@ -2100,10 +2151,12 @@ model pipeline_stage {
 /// `position` is a fractional key (`deal-position`) compared byte by byte:
 /// the column is `COLLATE "C"` (not modeled by Prisma). A stage with deals is
 /// never deleted (NO ACTION): they move first. The trigger `contact_deals`
-/// (hand-written) deletes the deals of a contact deleted for good and moves
+/// (hand-written) retires live deals with their contact and moves
 /// those of a merged one to the contact it merged into.
 /// `deal_assignee_user_idx` (hand-written, partial): the deals with a person.
 model deal {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
   /// chat_deal_history snapshots status, stage and pipeline changes in live contact chats.
   routing_version Int @default(0)
   id                 String      @id @default(dbgenerated("(gen_random_uuid())::text"))
@@ -2752,6 +2805,8 @@ model account_membership {
   version    Int                          @default(0)
   created_at DateTime                     @default(now())
   deleted_at DateTime?
+  deletion_id String? @db.Uuid
+  retired_name String?
   account    account                      @relation(fields: [account_id], references: [id], onDelete: Cascade)
   user       user                         @relation(fields: [user_id], references: [id], onDelete: Cascade)
   sectors    sector_member[]
@@ -2886,7 +2941,59 @@ model request_budget {
 }
 
 /// Durable cursor. Only the account id travels through pg-boss.
+model bulk_seen {
+  operation_id String
+  account_id String
+  user_id String
+  seen_at DateTime @default(now())
+  operation bulk_operation @relation(fields: [operation_id,account_id],references: [id,account_id],onDelete: Cascade)
+  user user @relation(fields: [user_id],references: [id],onDelete: Cascade)
+  @@id([operation_id,user_id])
+}
+
+model bulk_attempt {
+  operation_id String
+  account_id String
+  attempt Int
+  outcome String
+  reason String?
+  recorded_at DateTime @default(now())
+  operation bulk_operation @relation(fields: [operation_id,account_id],references: [id,account_id],onDelete: Cascade)
+  @@id([operation_id,attempt])
+}
+
+/// Pilot assignment. The database rotates generation on every switch.
+model crm_bulk_route {
+  account_id String @id
+  driver String
+  paused Boolean @default(false)
+  generation Int
+  account account @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model bulk_executor {
+  id Int @id
+  generation Int @default(1)
+  driver String @default("pg-boss")
+  max_slots Int @default(2)
+  slots Int @default(2)
+  stable_since DateTime @default(now())
+  previous_rate Float @default(0)
+  sampled_at DateTime?
+  pressure Boolean @default(false)
+}
+
 model bulk_operation {
+  requires_tags Boolean @default(false)
+  intent String?
+  fingerprint String?
+  selection_version String?
+  prepared Int @default(0)
+  cancelled_at DateTime?
+  dead_at DateTime?
+  last_turn_at DateTime?
+  readers bulk_seen[]
+  journal bulk_attempt[]
   id           String    @id @default(uuid())
   ordinal      BigInt?   @default(autoincrement())
   account_id   String
@@ -2908,6 +3015,8 @@ model bulk_operation {
   seen_at      DateTime?
   account      account   @relation(fields: [account_id], references: [id], onDelete: Cascade)
 
+  @@unique([account_id, intent])
+  @@unique([id, account_id])
   @@index([account_id, finished_at, created_at])
   @@index([finished_at])
 }
@@ -2995,6 +3104,7 @@ enum knowledge_status {
 }
 
 model knowledge_file {
+  deletion_id String? @db.Uuid
   id         String @id @default(uuid())
   account_id String
   account    account @relation(fields: [account_id], references: [id], onDelete: Cascade)
@@ -3156,6 +3266,9 @@ model site_lead {
 }
 
 model sector {
+  deletion_id String? @db.Uuid
+  deleted_at DateTime?
+  updated_at DateTime @default(now()) @updatedAt
   id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id String
   name       String
@@ -3168,7 +3281,7 @@ model sector {
   chats      chat[]
 
   @@unique([account_id, id])
-  @@unique([account_id, name_key])
+  // Live names only, enforced by sector_name_active.
   @@index([account_id, created_at, id])
 }
 

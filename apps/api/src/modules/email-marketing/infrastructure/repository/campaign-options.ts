@@ -9,6 +9,7 @@ export function campaignOptions(
   return prisma.email_campaign.findMany({
     where: {
       account_id: accountId,
+      deleted_at: null,
       ...(ids && { id: { in: ids } }),
       ...(search && {
         name: { contains: likeLiteral(search), mode: "insensitive" as const },

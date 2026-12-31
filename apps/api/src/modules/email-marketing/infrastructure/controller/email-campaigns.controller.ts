@@ -25,7 +25,7 @@ import {
 } from "@modules/email-marketing/application/use-case/campaigns";
 
 type CampaignAction =
-  "start" | "schedule" | "unschedule" | "pause" | "resume" | "cancel";
+  "start" | "schedule" | "unschedule" | "pause" | "resume" | "cancel" | "trash";
 
 /** Who changed a campaign's sending, and how: ids only. */
 function logAction(req: Request, campaignId: string, action: CampaignAction) {
@@ -159,6 +159,14 @@ export class EmailCampaignsController {
     return res.status(200).json({ ok: true, data });
   }
 
+  async trash(req: Request, res: Response) {
+    const { id } = req.params as { id: string };
+    const data = await container
+      .resolve(CancelEmailCampaignUseCase)
+      .trash(req.auth.accountId, id);
+    logAction(req, id, "trash");
+    return res.status(200).json({ ok: true, data });
+  }
   async cancel(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container

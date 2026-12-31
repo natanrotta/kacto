@@ -311,6 +311,10 @@
     "done": "Every record is on the current version"
   },
   "scope": {
+    "fill": "Fill empty fields with default values",
+    "preview": "{{label}} · {{value}} · {{empty}} empty · {{preserved}} filled",
+    "filledNotice": "Saving fills only empty fields with the values shown. Existing answers are preserved.",
+    "limit": "You can update up to {{count}} records per operation.",
     "title": "Where should the changes apply?",
     "description": "This template is on {{usage}}.",
     "changes": "What changes",

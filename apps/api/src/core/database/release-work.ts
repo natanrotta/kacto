@@ -54,7 +54,12 @@ export async function releaseDeals(
   for (;;) {
     const released = await tx.deal.updateManyAndReturn({
       limit: RELEASE_BATCH,
-      where: { ...where, account_id: { in: ids }, ...columnOf(holder) },
+      where: {
+        ...where,
+        account_id: { in: ids },
+        ...columnOf(holder),
+        deleted_at: null,
+      },
       data: { assignee_user_id: null, assignee_agent_id: null },
       select: {
         id: true,

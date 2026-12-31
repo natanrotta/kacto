@@ -56,7 +56,7 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
           profile_requested_at + interval '1 millisecond',
           profile_checked_at + interval '1 millisecond'
         ), updated_at = now()
-        WHERE id=${deviceId} AND account_id=${accountId} AND NOT is_notifier
+        WHERE id=${deviceId} AND account_id=${accountId} AND deleted_at IS NULL AND NOT is_notifier
         RETURNING profile_requested_at AS revision`;
         if (!row) return null;
         await jobTransaction.run(tx, () => enqueue(row.revision));
@@ -68,7 +68,12 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
   findAvatarKey(accountId: string, deviceId: string): Promise<string | null> {
     return run(async () => {
       const row = await prisma.device.findFirst({
-        where: { id: deviceId, account_id: accountId, is_notifier: false },
+        where: {
+          id: deviceId,
+          account_id: accountId,
+          is_notifier: false,
+          deleted_at: null,
+        },
         select: { avatar_key: true },
       });
       return row?.avatar_key ?? null;
@@ -84,6 +89,7 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
           device: {
             account_id: accountId,
             is_notifier: false,
+            deleted_at: null,
             avatar_key: key,
           },
         },
@@ -103,7 +109,12 @@ export class PrismaDeviceProfilesRepository implements IDeviceProfilesRepository
     return run(() =>
       prisma.$transaction(async (tx) => {
         const { count } = await tx.device.updateMany({
-          where: { id: deviceId, account_id: accountId, is_notifier: false },
+          where: {
+            id: deviceId,
+            account_id: accountId,
+            is_notifier: false,
+            deleted_at: null,
+          },
           data: { avatar_key: avatarKey, avatar_uploaded_at: now },
         });
         if (count) await storePhoto(tx, deviceId, avatarKey, localPhoto);

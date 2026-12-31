@@ -1,6 +1,7 @@
 import { Box, Flex, HStack, Icon, SimpleGrid, Text } from "@chakra-ui/react";
 
 import { Notice } from "@/design-system/feedback/Notice";
+import { preparedPercent } from "@/shared/hooks/useBackgroundWork";
 import { ProgressBar } from "@/design-system/feedback/ProgressBar";
 
 import { useContactImportProgressStepController } from "@/modules/contacts/hooks/useContactImportProgressStepController";
@@ -26,6 +27,7 @@ export function ContactImportProgressStep(
     header,
   } = useContactImportProgressStepController(props);
 
+  const pct = preparedPercent(done, totalRows);
   return (
     <Flex
       direction="column"
@@ -48,11 +50,15 @@ export function ContactImportProgressStep(
         </Notice>
       ) : isCanceled ? null : (
         <Box>
-          <ProgressBar
-            value={isDone ? 1 : totalRows > 0 ? done / totalRows : 0}
-            tone={isDone ? "success" : "info"}
-            ariaLabel={t("import.progress.barLabel")}
-          />
+          {isRunning && pct === null ? (
+            <Text role="status">{t("queue.saving")}</Text>
+          ) : (
+            <ProgressBar
+              value={isDone ? 1 : (pct ?? 0) / 100}
+              tone={isDone ? "success" : "info"}
+              ariaLabel={t("import.progress.barLabel")}
+            />
+          )}
           <Text mt={2} fontSize="sm" color="text.muted">
             {t("import.progress.rowsDone", {
               done: format(done),

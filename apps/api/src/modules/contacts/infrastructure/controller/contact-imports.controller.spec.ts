@@ -40,6 +40,7 @@ describe("ContactImportsController", () => {
     await controller.create(req, res);
     expect(mockExecute).toHaveBeenCalledWith({
       accountId: "acc-1",
+      userId: "u-1",
       fileName: "lista.csv",
       file: buffer,
     });
@@ -63,6 +64,7 @@ describe("ContactImportsController", () => {
     expect(mockExecute).toHaveBeenCalledWith({
       accountId: "acc-1",
       id: "i1",
+      userId: "u-1",
       mapping: { Email: "email" },
     });
     expect(status).toHaveBeenCalledWith(200);
@@ -71,7 +73,7 @@ describe("ContactImportsController", () => {
   it("active → 200", async () => {
     const { req, res, status } = mockReqRes();
     await controller.active(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "u-1");
     expect(status).toHaveBeenCalledWith(200);
   });
 
@@ -80,20 +82,24 @@ describe("ContactImportsController", () => {
       query: { limit: 5, accountId: "x" } as never,
     });
     await controller.list(req, res);
-    expect(mockExecute).toHaveBeenCalledWith({ limit: 5, accountId: "acc-1" });
+    expect(mockExecute).toHaveBeenCalledWith({
+      limit: 5,
+      accountId: "acc-1",
+      owner: "u-1",
+    });
   });
 
   it.each(["get", "cancel"] as const)("%s → 200", async (action) => {
     const { req, res, status } = mockReqRes();
     await controller[action](req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "i1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "i1", "u-1");
     expect(status).toHaveBeenCalledWith(200);
   });
 
   it("delete → 204", async () => {
     const { req, res, status, send } = mockReqRes();
     await controller.delete(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "i1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", "i1", "u-1");
     expect(status).toHaveBeenCalledWith(204);
     expect(send).toHaveBeenCalled();
   });

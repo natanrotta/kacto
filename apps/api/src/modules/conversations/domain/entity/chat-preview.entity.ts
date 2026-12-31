@@ -42,6 +42,7 @@ function cut({
 /** What the tabs of the inbox read, kept by whoever stores a message
  *  (`core/database/chat-activity.ts`, and the connector). */
 export interface InboxState {
+  serviceClosed?: boolean;
   waitingSince: Date | null;
   hasPostMessages: boolean;
 }
@@ -83,6 +84,9 @@ export class ChatPreview {
     const last = this.lastMessage;
     return {
       ...this.chat.toJSON(),
+      ...(this.inbox.serviceClosed !== undefined && {
+        serviceClosed: this.inbox.serviceClosed,
+      }),
       deviceId: this.chat.deviceId,
       avatarUrl: this.avatarKey
         ? chatAvatarUrl(this.chat.id, this.avatarKey)

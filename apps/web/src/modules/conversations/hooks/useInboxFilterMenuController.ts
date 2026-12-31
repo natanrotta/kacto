@@ -31,9 +31,17 @@ export function useInboxFilterMenuController({
   const { t } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
   const [section, setSection] = useState<Section | null>(null);
-  const { filter, days, period, setReply, setWindow, setAssignee, setPeriod } =
-    filters;
-  const { reply, window, channel, deviceIds } = filter;
+  const {
+    filter,
+    days,
+    period,
+    setReply,
+    setService,
+    setWindow,
+    setAssignee,
+    setPeriod,
+  } = filters;
+  const { reply, service, window, channel, deviceIds } = filter;
   const body = useRef<HTMLDivElement>(null);
   // Replacing the section removes the focused control. Keep keyboard
   // navigation in the panel and return to the row that opened the section.
@@ -73,10 +81,12 @@ export function useInboxFilterMenuController({
     days,
     period,
     setReply,
+    setService,
     setWindow,
     setAssignee,
     setPeriod,
     reply,
+    service,
     window,
     channel,
     deviceIds,

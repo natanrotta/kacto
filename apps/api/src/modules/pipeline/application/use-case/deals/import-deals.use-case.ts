@@ -1,3 +1,4 @@
+import { assertBulkSize } from "@shared/util/bulk";
 import type { WorkCapacity } from "@shared/provider/work-capacity";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -29,7 +30,7 @@ export type ImportDealsInput = ImportDealsDTO & {
 };
 
 /** Contacts of the base into an origin, a new open deal each at the top of
- *  the stage: the ones picked, or the oldest `MAX_CONTACTS_PER_BATCH` a
+ *  the stage: the ones picked, or all the contacts a
  *  filter matches. One call, one transaction. The history gets one
  *  `deal.created` per deal. */
 @injectable()
@@ -71,9 +72,10 @@ export class ImportDealsUseCase {
                   : undefined,
                 tagMatch: input.filter.tagMatch,
               },
-              MAX_CONTACTS_PER_BATCH,
+              MAX_CONTACTS_PER_BATCH + 1,
             )
           ).map(({ id }) => id);
+    assertBulkSize(contactIds.length);
     // The names of the moment, read before the write.
     const [pipeline, stages] = await Promise.all([
       this.pipelines.findById(accountId, pipelineId),

@@ -21,8 +21,8 @@ const ACTIONS: Record<EmailCampaignDetail["status"], Action[]> = {
   SCHEDULED: ["start", "schedule", "unschedule"],
   SENDING: ["pause", "cancel"],
   PAUSED: ["resume", "cancel"],
-  COMPLETED: [],
-  CANCELED: [],
+  COMPLETED: ["trash"],
+  CANCELED: ["trash"],
 };
 
 export type Tab = "summary" | "recipients";
@@ -62,6 +62,7 @@ export function useEmailCampaignModalController({
       {
         onSuccess: () => {
           setIsCanceling(false);
+          if (action === "trash") onClose();
           showSuccess(t(`detail.done.${action}`));
         },
       },

@@ -31,6 +31,10 @@ import { AccountWebhooksPanel } from "@/modules/webhooks";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useSettingsPageController } from "@/modules/settings/hooks/useSettingsPageController";
 
+import { lazyWithRetry } from "@/app/router/lazyWithRetry";
+const TrashPanel = lazyWithRetry(() =>
+  import("../components/TrashPanel").then((m) => ({ default: m.TrashPanel })),
+);
 const loadingPanel = (
   <DelayedSkeleton>
     <Skeleton h="360px" />
@@ -132,6 +136,15 @@ export function SettingsPage(props: {
               ) : (
                 templates
               )}
+            </Suspense>
+          ) : section === "trash" && user.active && canManage ? (
+            <Suspense fallback={loadingPanel}>
+              <TrashPanel
+                openTeam={() => handleSection("team")}
+                key={user.active.id + user.id + user.active.features.join()}
+                scope={user.active.id + user.id + user.active.features.join()}
+                features={user.active.features}
+              />
             </Suspense>
           ) : section === "api" ? (
             <Suspense fallback={loadingPanel}>

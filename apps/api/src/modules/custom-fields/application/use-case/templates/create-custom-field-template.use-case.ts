@@ -1,3 +1,4 @@
+import { assertTargets } from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
 import type { CustomFieldTemplateDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -8,6 +9,7 @@ import { planFields } from "@modules/custom-fields/domain/value-object/custom-fi
 
 export interface CreateCustomFieldTemplateInput extends CreateCustomFieldTemplateDTO {
   accountId: string;
+  features?: readonly string[];
 }
 
 @injectable()
@@ -20,8 +22,10 @@ export class CreateCustomFieldTemplateUseCase {
   async execute({
     accountId,
     fields,
+    features,
     ...data
   }: CreateCustomFieldTemplateInput): Promise<CustomFieldTemplateDetailDTO> {
+    assertTargets(features, data);
     const plan = planFields([], fields);
     const template = await this.templates.create(accountId, data, plan);
     return template.toDetail(UNUSED);

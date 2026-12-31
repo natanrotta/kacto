@@ -177,7 +177,16 @@ export interface DealChange {
   after: Deal;
 }
 
+export interface TimelineScope {
+  accountId: string;
+  userId: string;
+  channels: string[];
+  dealId: string;
+  chatId: string;
+  linked?: boolean;
+}
 export interface IDealsRepository {
+  timeline(input: TimelineScope): Promise<boolean | null>;
   findById(accountId: string, id: string): Promise<Deal | null>;
   findCard(accountId: string, id: string): Promise<DealCard | null>;
   /** The contact's deals in every pipeline of the account, the newest

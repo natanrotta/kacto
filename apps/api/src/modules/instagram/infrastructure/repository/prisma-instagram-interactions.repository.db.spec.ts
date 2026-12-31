@@ -684,7 +684,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
     });
 
     // Deleting is final (the user's decision, Etapa 4b).
-    it("drops what the person of a deleted chat sends: messages, reactions, edits, comments", async () => {
+    it("keeps late messages, reactions, edits and comments out of a deleted chat", async () => {
       const { chatId } = await saveKept(target, instagramMessage());
       await inbox.saveProfile(target.deviceId, chatId, {
         name: "Ana",
@@ -696,7 +696,13 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       });
 
       expect(
-        await inbox.saveMessage(target, instagramMessage({ mid: "m-2" })),
+        await inbox.saveMessage(
+          target,
+          instagramMessage({
+            mid: "m-2",
+            occurredAt: new Date(Date.now() - 60000),
+          }),
+        ),
       ).toEqual({ outcome: "dropped" });
       expect(
         await inbox.saveReaction(target, {

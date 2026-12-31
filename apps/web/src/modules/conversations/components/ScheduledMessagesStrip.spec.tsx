@@ -109,6 +109,16 @@ describe("ScheduledMessagesStrip", () => {
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
+  it("offers a new time for restored messages without announcing a pending delivery", async () => {
+    scheduledMessages.list.mockResolvedValue([make({ status: "PAUSED" })]);
+    renderStrip();
+    const button = await screen.findByRole("button", { name: /em pausa/ });
+    expect(button).toHaveTextContent("1 em pausa");
+    await userEvent.click(button);
+    expect(screen.getByRole("listitem")).toHaveTextContent("Em pausa");
+    expect(screen.getByRole("listitem")).not.toHaveTextContent("Não enviada");
+  });
+
   it("opens the list, with why a failed one was not sent", async () => {
     scheduledMessages.list.mockResolvedValue([failed, make()]);
     renderStrip();

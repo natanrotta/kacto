@@ -22,6 +22,7 @@ describe("StartContactImportUseCase", () => {
   it("starts it with the mapping and asks for its first turn", async () => {
     const { id } = pending();
     const result = await sut.execute({
+      userId: "user",
       accountId: "a",
       id,
       mapping: { Nome: "name", Email: "email" },
@@ -41,7 +42,7 @@ describe("StartContactImportUseCase", () => {
   ] as const)("refuses %s", async (_case, mapping) => {
     const { id } = pending();
     await expect(
-      sut.execute({ accountId: "a", id, mapping }),
+      sut.execute({ userId: "user", accountId: "a", id, mapping }),
     ).rejects.toMatchObject({
       code: ErrorCodes.CONTACT_IMPORT_INVALID_MAPPING,
     });
@@ -51,14 +52,24 @@ describe("StartContactImportUseCase", () => {
   it("is a 404 for another account's import", async () => {
     const { id } = imports.seed({ accountId: "b", file: FILE });
     await expect(
-      sut.execute({ accountId: "a", id, mapping: { Email: "email" } }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        id,
+        mapping: { Email: "email" },
+      }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_NOT_FOUND });
   });
 
   it("refuses one that already started", async () => {
     const { id } = imports.seed({ status: "COMPLETED" });
     await expect(
-      sut.execute({ accountId: "a", id, mapping: { Email: "email" } }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        id,
+        mapping: { Email: "email" },
+      }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_NOT_PENDING });
   });
 
@@ -66,16 +77,28 @@ describe("StartContactImportUseCase", () => {
     imports.seed({ status: "PROCESSING" });
     const { id } = pending();
     await expect(
-      sut.execute({ accountId: "a", id, mapping: { Email: "email" } }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        id,
+        mapping: { Email: "email" },
+      }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_RUNNING });
   });
 
-  it("fails the import when its job cannot be asked for", async () => {
+  it("keeps the accepted file available for reconciliation on wake failure", async () => {
     const { id } = pending();
     queue.failNext = true;
     await expect(
-      sut.execute({ accountId: "a", id, mapping: { Email: "email" } }),
-    ).rejects.toThrow("queue down");
-    expect(await imports.findById("a", id)).toMatchObject({ status: "FAILED" });
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        id,
+        mapping: { Email: "email" },
+      }),
+    ).resolves.toMatchObject({ id, status: "PROCESSING" });
+    expect(await imports.findById("a", id)).toMatchObject({
+      status: "PROCESSING",
+    });
   });
 });

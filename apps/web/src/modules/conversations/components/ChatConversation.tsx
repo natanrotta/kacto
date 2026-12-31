@@ -344,6 +344,7 @@ export function ChatConversation(props: ChatConversationProps) {
                 }}
                 renderDeals={(details) => (
                   <ChatDeals
+                    chatId={chat.id}
                     {...details}
                     now={now}
                     selectedId={dealId}

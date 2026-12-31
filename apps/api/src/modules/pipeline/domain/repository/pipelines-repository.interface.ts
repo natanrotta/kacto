@@ -1,4 +1,8 @@
-import type { TagColor } from "@kacto/shared-types";
+import type {
+  TagColor,
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { Pipeline } from "../entity/pipeline.entity";
 import type { PipelineStage } from "../entity/pipeline-stage.entity";
@@ -52,5 +56,11 @@ export interface IPipelinesRepository {
   ): Promise<Pipeline | null>;
   /** With its stages and deals, each deal with its event; false when it is
    *  not the account's. */
-  delete(accountId: string, id: string, origin: ChangeOrigin): Promise<boolean>;
+  retirement(accountId: string, id: string): Promise<PipelineRetirementDTO>;
+  delete(
+    accountId: string,
+    id: string,
+    origin: ChangeOrigin,
+    approval?: RetirePipelineDTO,
+  ): Promise<boolean>;
 }

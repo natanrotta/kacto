@@ -1,3 +1,9 @@
+import type { SalesMonthsDTO } from "@kacto/shared-types";
+import type { DealTimelineDTO } from "@kacto/shared-types";
+import type {
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
 import { collection } from "@/core/http/collection";
 import { pageHeaders, cursorPage } from "@/core/http/page";
 import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
@@ -146,8 +152,16 @@ export class HttpPipelineRepository implements PipelineRepository {
     );
   }
 
-  deletePipeline(id: string): Promise<void> {
-    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`);
+  retirement(id: string, signal?: AbortSignal) {
+    return httpClient.get<never, PipelineRetirementDTO>(
+      `/pipeline/pipelines/${id}/retirement`,
+      { signal },
+    );
+  }
+  deletePipeline(id: string, approval: RetirePipelineDTO): Promise<void> {
+    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`, {
+      params: approval,
+    });
   }
 
   getBoard(
@@ -183,6 +197,29 @@ export class HttpPipelineRepository implements PipelineRepository {
     );
   }
 
+  dealTimeline(id: string, chatId: string, signal?: AbortSignal) {
+    return httpClient.get<never, DealTimelineDTO>(
+      `/pipeline/deals/${id}/timeline/${chatId}`,
+      { signal },
+    );
+  }
+  setDealTimeline(id: string, chatId: string, data: DealTimelineDTO) {
+    return httpClient.put<DealTimelineDTO, DealTimelineDTO>(
+      `/pipeline/deals/${id}/timeline/${chatId}`,
+      data,
+    );
+  }
+  salesMonths(signal?: AbortSignal) {
+    return httpClient.get<never, SalesMonthsDTO>("/pipeline/sales/months", {
+      signal,
+    });
+  }
+  startSalesClosing(zone: string) {
+    return httpClient.post<{ zone: string }, SalesMonthsDTO>(
+      "/pipeline/sales/months",
+      { zone },
+    );
+  }
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard> {
     return httpClient.get<never, DealCard>(`/pipeline/deals/${id}`, { signal });
   }

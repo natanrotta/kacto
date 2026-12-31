@@ -64,6 +64,7 @@ const inboxSchema = (limit: typeof limitField) =>
           z.object({ agentId: z.string().uuid() }).strict(),
         ])
         .optional(),
+      service: z.enum(["open", "closed"]).optional(),
       reply: z.enum(["waiting", "sent"]).optional(),
       window: z.enum(["open", "closed"]).optional(),
       deviceIds: devicesField,

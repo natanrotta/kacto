@@ -20,6 +20,9 @@ const repositories = vi.hoisted(() => ({
     getPipeline: vi.fn(),
     deleteGroup: vi.fn(),
     deletePipeline: vi.fn(),
+    retirement: vi.fn(),
+    salesMonths: vi.fn(),
+    startSalesClosing: vi.fn(),
     createPipeline: vi.fn(),
     getBoard: vi.fn(),
     listDeals: vi.fn(),
@@ -237,7 +240,48 @@ describe("PipelinePage", () => {
     );
   });
 
+  it("keeps months and adjustments in separate columns and only reads them on request", async () => {
+    pipeline.salesMonths.mockResolvedValue({
+      zone: "UTC",
+      current: "2026-04",
+      asOf: "2026-04-05T00:00:00.000Z",
+      months: [
+        {
+          period: "2026-03",
+          closed: true,
+          quantity: 1,
+          cents: "1000000",
+          adjustments: 0,
+          adjustmentCents: "0",
+        },
+        {
+          period: "2026-04",
+          closed: false,
+          quantity: 0,
+          cents: "0",
+          adjustments: 0,
+          adjustmentCents: "200000",
+        },
+      ],
+      adjustments: [],
+    });
+    render("/pipeline/p1");
+    const button = await screen.findByRole("button", {
+      name: "Fechamento mensal",
+    });
+    expect(pipeline.salesMonths).not.toHaveBeenCalled();
+    await userEvent.click(button);
+    expect(await screen.findByText("2026-03")).toBeInTheDocument();
+    expect(screen.getByText(/10\.000,00/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.000,00/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar JSON" })).toBeEnabled();
+  });
   it("deletes an origin from the selector, after a confirmation", async () => {
+    pipeline.retirement.mockResolvedValue({
+      revision: "r",
+      open: 1,
+      closed: 2,
+    });
     pipeline.deletePipeline.mockResolvedValue(undefined);
     render("/pipeline/p1");
     await userEvent.click(await findCy("pipeline-origin-switcher"));
@@ -247,11 +291,16 @@ describe("PipelinePage", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Excluir a origem Eventos?",
     });
+    expect(
+      await within(dialog).findByText(/1 em aberto e 2 encerrados/),
+    ).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Excluir origem" }),
     );
     await waitFor(() =>
-      expect(pipeline.deletePipeline).toHaveBeenCalledWith("p2"),
+      expect(pipeline.deletePipeline).toHaveBeenCalledWith("p2", {
+        revision: "r",
+      }),
     );
   });
 

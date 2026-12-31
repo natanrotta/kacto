@@ -1,3 +1,4 @@
+import { CheckboxField } from "@/design-system/forms/CheckboxField";
 import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
 import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import { FiSettings, FiLayers } from "@/design-system/foundations/icons";
@@ -32,6 +33,8 @@ export function ChatDealEditor(props: ChatDealEditorProps) {
   const {
     t,
     query,
+    timeline,
+    link,
     detail,
     agents,
     tab,
@@ -152,6 +155,15 @@ export function ChatDealEditor(props: ChatDealEditorProps) {
           ))}
         </Flex>
       </Stack>
+      {props.chatId && timeline.data && (
+        <CheckboxField
+          label={t("timeline.link")}
+          description={t("timeline.description")}
+          checked={timeline.data.linked}
+          disabled={link.isPending || timeline.isFetching}
+          onChange={(value) => link.mutate(value)}
+        />
+      )}
       <DealEditor
         key={version}
         inChat

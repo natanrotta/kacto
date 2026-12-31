@@ -5,7 +5,8 @@
     "stage": "Etapa",
     "origin": "Origem",
     "status": "Status do negócio",
-    "nobody": "Sem responsável"
+    "nobody": "Sem responsável",
+    "service": "Atendimento"
   },
   "sector": {
     "limit": "Limite de {{count}} pessoas atingido",
@@ -79,7 +80,8 @@
     "allChannels": "Todos os canais",
     "device": "Dispositivo",
     "clear": "Limpar filtros",
-    "period": "Período"
+    "period": "Período",
+    "service": "Atendimento"
   },
   "period": {
     "anyDate": "Qualquer data",
@@ -351,10 +353,12 @@
     "range": "Data de envio",
     "noMatch": "Nenhum agendamento encontrado",
     "when": "{{day}} às {{time}}",
+    "pausedAt": "Em pausa · horário anterior {{when}}",
     "failedAt": "Não enviada · era para {{when}}",
     "summary": {
       "waiting_one": "{{count}} mensagem agendada",
       "waiting_other": "{{count}} mensagens agendadas",
+      "paused": "{{count}} em pausa",
       "failed_one": "{{count}} não enviada",
       "failed_other": "{{count}} não enviadas"
     },
@@ -430,5 +434,11 @@
     "edit": "Editar nota",
     "remove": "Excluir nota",
     "confirm": "Excluir esta nota da conversa para toda a equipe?"
+  },
+  "service": {
+    "open": "Aberto",
+    "closed": "Fechado",
+    "close": "Fechar atendimento",
+    "reopen": "Reabrir atendimento"
   }
 }

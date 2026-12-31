@@ -3,7 +3,7 @@ import { ListBulkOperationsUseCase } from "./list-bulk-operations.use-case";
 it.each(["USER", "ADMIN"])(
   "restricts %s by account, channel and owner",
   async (role) => {
-    const store = { list: vi.fn(), markSeen: vi.fn() };
+    const store = { list: vi.fn(), markSeen: vi.fn(), cancel: vi.fn() };
     await new ListBulkOperationsUseCase(store).execute({
       userId: "u",
       accountId: "a",

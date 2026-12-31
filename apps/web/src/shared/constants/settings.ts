@@ -12,5 +12,6 @@ export const SETTINGS_SECTIONS = [
   "team",
   "api",
   "webhooks",
+  "trash",
 ] as const;
 export type SettingsSectionKey = (typeof SETTINGS_SECTIONS)[number];

@@ -1,3 +1,4 @@
+import { SetServiceUseCase } from "../../application/use-case/conversations/set-service.use-case";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { randomUUID } from "node:crypto";
@@ -95,6 +96,18 @@ export class ConversationController {
   }
 
   /** Who answers the chat. `user` is always the person of the session. */
+  async setService(req: Request, res: Response) {
+    await container
+      .resolve(SetServiceUseCase)
+      .execute(
+        req.auth.accountId,
+        String(req.params["id"]),
+        req.auth.userId,
+        req.body.closed,
+      );
+    return res.status(204).send();
+  }
+
   async setAssignee(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const { accountId, userId } = req.auth;
