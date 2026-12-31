@@ -278,7 +278,10 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   async usage(
     accountId: string,
     id: string,
+    features?: readonly string[],
   ): Promise<CustomFieldTemplateUsage> {
+    const showContacts = !features || features.includes("CONTACTS");
+    const showDeals = !features || features.includes("PIPELINE");
     const ever = { account_id: accountId, template_id: id };
     const linked = { ...ever, deleted_at: null };
     const unlinked = { ...ever, deleted_at: { not: null } };
@@ -306,39 +309,58 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
         contacts,
         deals,
       ] = await Promise.all([
-        prisma.contact_custom_template.count({
-          where: { ...linked, contact: { deleted_at: null } },
-        }),
-        prisma.deal_custom_template.count({
-          where: { ...linked, deal: { deleted_at: null } },
-        }),
-        prisma.contact_custom_template.count({
-          where: { ...outdated, contact: { deleted_at: null } },
-        }),
-        prisma.deal_custom_template.count({
-          where: { ...outdated, deal: { deleted_at: null } },
-        }),
-        prisma.contact_custom_template.count({
-          where: { ...unlinked, contact: { deleted_at: null } },
-        }),
-        prisma.deal_custom_template.count({
-          where: { ...unlinked, deal: { deleted_at: null } },
-        }),
-        prisma.contact_custom_value.groupBy({
-          ...answered,
-          where: { ...answered.where, contact: { deleted_at: null } },
-        }),
-        prisma.deal_custom_value.groupBy({
-          ...answered,
-          where: { ...answered.where, deal: { deleted_at: null } },
-        }),
+        showContacts
+          ? prisma.contact_custom_template.count({
+              where: { ...linked, contact: { deleted_at: null } },
+            })
+          : 0,
+        showDeals
+          ? prisma.deal_custom_template.count({
+              where: { ...linked, deal: { deleted_at: null } },
+            })
+          : 0,
+        showContacts
+          ? prisma.contact_custom_template.count({
+              where: { ...outdated, contact: { deleted_at: null } },
+            })
+          : 0,
+        showDeals
+          ? prisma.deal_custom_template.count({
+              where: { ...outdated, deal: { deleted_at: null } },
+            })
+          : 0,
+        showContacts
+          ? prisma.contact_custom_template.count({
+              where: { ...unlinked, contact: { deleted_at: null } },
+            })
+          : 0,
+        showDeals
+          ? prisma.deal_custom_template.count({
+              where: { ...unlinked, deal: { deleted_at: null } },
+            })
+          : 0,
+        showContacts
+          ? prisma.contact_custom_value.groupBy({
+              ...answered,
+              where: { ...answered.where, contact: { deleted_at: null } },
+            })
+          : [],
+        showDeals
+          ? prisma.deal_custom_value.groupBy({
+              ...answered,
+              where: { ...answered.where, deal: { deleted_at: null } },
+            })
+          : [],
       ]);
       const answers = new Map<string, number>();
       for (const { field_id, _count } of [...contacts, ...deals])
         answers.set(field_id, (answers.get(field_id) ?? 0) + _count._all);
       return {
         answers,
-        ...(template && contactCount + dealCount <= 1000
+        ...(template &&
+        showContacts &&
+        showDeals &&
+        contactCount + dealCount <= 1000
           ? {
               impact: summarize(
                 await inspectLinks(prisma, accountId, id),

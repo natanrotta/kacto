@@ -468,6 +468,16 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
         outdatedCount: 1,
         unlinkedCount: 0,
       });
+      const restricted = await templates.usage(accountId, template.id, [
+        kind === "deal" ? "CONTACTS" : "PIPELINE",
+      ]);
+      expect(restricted).toMatchObject({
+        contactCount: 0,
+        dealCount: 0,
+        outdatedCount: 0,
+      });
+      expect(restricted.answers.size).toBe(0);
+      expect(restricted.impact).toBeUndefined();
 
       await records.upgrade(record, template.id, SYSTEM_ORIGIN);
       const { templates: linked, values } = (await records.find(record))!;

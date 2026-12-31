@@ -151,8 +151,10 @@ export function createFieldActions(deps: {
         ),
       };
     },
-    execute: (input, { accountId }) =>
-      deps.createCustomFieldTemplate().execute({ ...input, accountId }),
+    execute: (input, { accountId, modules }) =>
+      deps
+        .createCustomFieldTemplate()
+        .execute({ ...input, accountId, features: modules }),
   });
 
   const linkFieldTemplate = (kind: "contact" | "deal") =>
@@ -182,10 +184,13 @@ export function createFieldActions(deps: {
           updatedAt: z.string().datetime().optional(),
         })
         .strict(),
-      plan: async ({ templateId, ids, updatedAt }, { accountId, t }) => {
+      plan: async (
+        { templateId, ids, updatedAt },
+        { accountId, modules, t },
+      ) => {
         const template = await deps
           .getCustomFieldTemplate()
-          .execute(accountId, templateId);
+          .execute(accountId, templateId, modules);
         if (template.isArchived) throw customTemplateArchived();
         if (updatedAt && template.updatedAt !== updatedAt)
           throw customTemplateChanged();

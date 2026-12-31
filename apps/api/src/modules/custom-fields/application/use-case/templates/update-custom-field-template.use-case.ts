@@ -1,3 +1,7 @@
+import {
+  assertTargets,
+  assertTemplateAccess,
+} from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
 import type { CustomFieldTemplateDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -14,6 +18,7 @@ import { GetCustomFieldTemplateUseCase } from "./get-custom-field-template.use-c
 
 export interface UpdateCustomFieldTemplateInput extends UpdateCustomFieldTemplateDTO {
   accountId: string;
+  features?: readonly string[];
   userId?: string;
   id: string;
 }
@@ -41,6 +46,7 @@ export class UpdateCustomFieldTemplateUseCase {
     fillDefaults,
     revision,
     fields,
+    features,
     ...data
   }: UpdateCustomFieldTemplateInput): Promise<CustomFieldTemplateDetailDTO> {
     const [current] = await this.templates.findByIds(accountId, [id]);
@@ -49,6 +55,8 @@ export class UpdateCustomFieldTemplateUseCase {
     if (current.updatedAt.getTime() !== updatedAt.getTime())
       throw customTemplateChanged();
     if (current.isArchived) throw customTemplateArchived();
+    assertTargets(features, data);
+    await assertTemplateAccess(this.templates, accountId, id, features);
     const plan = planFields(current.allFields, fields);
     const saved = await this.templates.update(accountId, id, updatedAt, {
       data,
@@ -59,8 +67,10 @@ export class UpdateCustomFieldTemplateUseCase {
     });
     if (!saved) throw customTemplateNotFound();
     if (!applyToLinked)
-      return saved.toDetail(await this.templates.usage(accountId, id));
+      return saved.toDetail(
+        await this.templates.usage(accountId, id, features),
+      );
     await this.rollouts.ask(accountId, id);
-    return this.getTemplate.execute(accountId, id);
+    return this.getTemplate.execute(accountId, id, features);
   }
 }

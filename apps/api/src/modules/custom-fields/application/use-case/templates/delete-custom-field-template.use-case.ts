@@ -1,3 +1,4 @@
+import { assertTemplateAccess } from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ICustomFieldErasureQueue } from "@modules/custom-fields/domain/provider/custom-field-erasure-queue.interface";
@@ -19,7 +20,12 @@ export class DeleteCustomFieldTemplateUseCase {
     private readonly logger: ILoggerProvider,
   ) {}
 
-  async execute(accountId: string, id: string): Promise<void> {
+  async execute(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<void> {
+    await assertTemplateAccess(this.templates, accountId, id, features);
     if (!(await this.templates.delete(accountId, id)))
       throw customTemplateNotFound();
     try {

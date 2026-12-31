@@ -80,7 +80,11 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<CustomFieldTemplateSummary[]>;
   /** The live ones of the ids given. */
   findByIds(accountId: string, ids: string[]): Promise<CustomFieldTemplate[]>;
-  usage(accountId: string, id: string): Promise<CustomFieldTemplateUsage>;
+  usage(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<CustomFieldTemplateUsage>;
   create(
     accountId: string,
     data: CustomFieldTemplateData,

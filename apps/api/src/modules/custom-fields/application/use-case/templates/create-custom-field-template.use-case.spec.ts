@@ -51,4 +51,12 @@ describe("CreateCustomFieldTemplateUseCase", () => {
       sut.execute({ ...input, accountId: "b" }),
     ).resolves.toBeDefined();
   });
+  it("prevents a contacts-only user from installing deal defaults", async () => {
+    await expect(
+      sut.execute({ ...input, features: ["CONTACTS"], appliesToDeals: true }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      sut.execute({ ...input, features: ["CONTACTS"] }),
+    ).resolves.toMatchObject({ appliesToDeals: false });
+  });
 });
