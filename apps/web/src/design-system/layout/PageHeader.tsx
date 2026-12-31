@@ -1,10 +1,4 @@
-import {
-  memo,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-} from "react";
+import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   Box,
   Button,
@@ -25,14 +19,6 @@ import {
   PAGE_GUTTER_X_BLEED,
 } from "@/shared/constants/layout";
 import { PageIconTile } from "@/design-system/layout/PageIconTile";
-import {
-  EASE,
-  MOTION,
-  cancelAll,
-  playCascade,
-  playComposite,
-  LoadingScope,
-} from "@/design-system/motion";
 
 interface PageHeaderAction {
   label: string;
@@ -67,9 +53,6 @@ interface PageHeaderProps {
  * breadcrumb, the title over its description, and the actions, closed by a
  * hairline. It bleeds to the panel's edges and stays put while the page
  * scrolls under it.
- *
- * The route already paints this band while its code loads. Only a standalone
- * header plays an entrance.
  */
 function PageHeaderComponent({
   title,
@@ -84,29 +67,6 @@ function PageHeaderComponent({
   actions,
 }: PageHeaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-
-  const scope = useContext(LoadingScope);
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root || scope) return;
-    const tile = root.querySelector("[data-cy='page-icon-tile']");
-    const animations = [
-      ...(tile
-        ? playComposite(
-            tile,
-            { scale: 0.84, rotate: -5, opacity: 0.6 },
-            { scale: 1, rotate: 0, opacity: 1 },
-            { durationMs: MOTION.enter, easing: EASE.bounce },
-          )
-        : []),
-      ...playCascade(root.querySelectorAll(":scope > [data-enter]"), {
-        y: 4,
-        durationMs: MOTION.base,
-        opacity: 0.55,
-      }),
-    ];
-    return () => cancelAll(animations);
-  }, [scope]);
 
   // The page's container learns how tall the header is (`--page-header-h`),
   // so what sticks below it (a side nav) knows where to stop.
@@ -151,7 +111,6 @@ function PageHeaderComponent({
       data-cy="page-header"
     >
       <Flex
-        data-enter=""
         align="center"
         gap="2.5"
         // On a phone, actions that would leave the title no room go below it.
@@ -199,14 +158,7 @@ function PageHeaderComponent({
       </Flex>
 
       {(primaryAction || actions) && (
-        <Flex
-          data-enter=""
-          align="center"
-          gap={2}
-          flexShrink={0}
-          maxW="full"
-          wrap="wrap"
-        >
+        <Flex align="center" gap={2} flexShrink={0} maxW="full" wrap="wrap">
           {actions}
           {primaryAction && <PrimaryAction action={primaryAction} />}
         </Flex>

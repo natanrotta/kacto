@@ -1,4 +1,9 @@
 {
+  "selection": {
+    "selected_one": "{{count}} seleccionado",
+    "selected_other": "{{count}} seleccionados",
+    "clear": "Limpiar selección"
+  },
   "actions": {
     "save": "Guardar",
     "cancel": "Cancelar",

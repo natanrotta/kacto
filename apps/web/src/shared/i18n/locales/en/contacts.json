@@ -78,8 +78,6 @@
   },
   "bulk": {
     "label": "Actions on the selected contacts",
-    "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected",
     "deals": "Selected deal actions",
     "partial": "{{failed}} of {{total}} records failed. Review the selected items.",
     "success_one": "{{count}} record updated",
@@ -87,7 +85,6 @@
     "addTag": "Apply tag",
     "removeTag": "Remove tag",
     "delete": "Delete",
-    "clear": "Clear selection",
     "done": {
       "addTag_one": "Tag applied to {{count}} contact",
       "addTag_other": "Tag applied to {{count}} contacts",

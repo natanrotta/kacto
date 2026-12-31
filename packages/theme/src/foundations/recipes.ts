@@ -25,6 +25,9 @@ const focusRing = {
   outlineOffset: "2px",
 } as const;
 
+export const brandGradient =
+  "linear-gradient(180deg, {colors.bg.brand.sheen}, transparent 45%, rgba(0, 0, 0, 0.08))";
+
 export const buttonRecipe = defineRecipe({
   base: {
     // Canonical button shape (`.btn`): an 8px corner, the interface weight.
@@ -48,8 +51,7 @@ export const buttonRecipe = defineRecipe({
         overflow: "hidden",
         isolation: "isolate",
         bg: "bg.brand.solid",
-        bgImage:
-          "linear-gradient(180deg, {colors.bg.brand.from} 0%, {colors.bg.brand.solid} 55%, {colors.bg.brand.to} 100%)",
+        bgImage: brandGradient,
         color: "text.onBrand",
         borderWidth: "1px",
         borderColor: "transparent",
@@ -61,12 +63,11 @@ export const buttonRecipe = defineRecipe({
           zIndex: "-1",
           pointerEvents: "none",
           bgImage:
-            "linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%)",
+            "linear-gradient(110deg, transparent 30%, {colors.bg.brand.sheen} 50%, transparent 70%)",
           transform: "translateX(-120%)",
         },
         _hover: {
           bg: "bg.brand.solid-hover",
-          filter: "brightness(1.05)",
           _after: {
             transform: "translateX(120%)",
             transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",

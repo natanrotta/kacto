@@ -2,10 +2,17 @@ import type {
   FieldFilterDTO,
   HomeFilters,
   InboxQueryDTO,
+  TrashEntity,
+  TrashRefDTO,
 } from "@kacto/shared-types";
 
 export const queryKeys = {
-  trash: ["trash"] as const,
+  trash: {
+    list: (scope: string, entity: TrashEntity) =>
+      ["trash", scope, entity] as const,
+    preview: (scope: string, target: TrashRefDTO | null) =>
+      ["trash", scope, "preview", target] as const,
+  },
   home: {
     all: ["home"] as const,
     overview: (
@@ -350,12 +357,13 @@ export const queryKeys = {
     /** A chat read by its id: the one a link opens, when no list has it. */
     chat: (chatId: string) =>
       [...queryKeys.conversations.chatsById(), chatId] as const,
-    /** The unread chats of the account: the dot on the menu. */
+    /** The unread chat count in the navigation. */
     summary: () => [...queryKeys.conversations.all, "summary"] as const,
     /** The messages of a conversation, a page at a time from the newest.
      *  Never polled: the live stream patches it. */
+    messageLists: () => [...queryKeys.conversations.all, "messages"] as const,
     messages: (chatId: string) =>
-      [...queryKeys.conversations.all, "messages", chatId] as const,
+      [...queryKeys.conversations.messageLists(), chatId] as const,
     sectors: () => [...queryKeys.conversations.all, "sectors"] as const,
     sectorList: (
       search: string,
@@ -379,7 +387,8 @@ export const queryKeys = {
     accountScheduled: () =>
       [...queryKeys.conversations.all, "account-scheduled"] as const,
     /** The messages of a chat that wait for their time, or that failed. */
+    schedules: () => [...queryKeys.conversations.all, "scheduled"] as const,
     scheduled: (chatId: string) =>
-      [...queryKeys.conversations.all, "scheduled", chatId] as const,
+      [...queryKeys.conversations.schedules(), chatId] as const,
   },
 } as const;

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { TRASH_ENTITIES, MAX_BULK_RECORDS } from "@kacto/shared-types";
 import { asyncHandler, validateRequest } from "@core/http/middlewares";
 import { requireAccountAdmin } from "@core/http/middlewares/account-access";
+import { TrashListSchema } from "../../application/dto/trash.dto";
 import { TrashController } from "../controller/trash.controller";
 
 const entity = z.enum(TRASH_ENTITIES);
@@ -19,9 +20,7 @@ export const trashRoutes = Router();
 trashRoutes.use(requireAccountAdmin);
 trashRoutes.post(
   "/list",
-  validateRequest({
-    body: z.object({ entity, cursor: z.string().max(160).optional() }).strict(),
-  }),
+  validateRequest({ body: TrashListSchema }),
   asyncHandler(controller.list),
 );
 trashRoutes.post(

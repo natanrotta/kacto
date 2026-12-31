@@ -123,6 +123,7 @@ export {
 export { radii } from "./foundations/radii";
 export {
   badgeRecipe,
+  brandGradient,
   buttonRecipe,
   FIELD_HEIGHT,
   fieldBase,

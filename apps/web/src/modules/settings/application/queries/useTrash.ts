@@ -1,28 +1,39 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { TrashEntity, TrashRefDTO } from "@kacto/shared-types";
+import {
+  partialMatchKey,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import type { TrashListDTO, TrashRefDTO } from "@kacto/shared-types";
+import { nextPage } from "@/core/query/pagination";
 import { queryKeys } from "@/core/query/queryKeys";
 import { trash } from "../../infrastructure/repositories/trash";
 
 export function useTrash(
   scope: string,
-  entity: TrashEntity,
+  { entity, ...filters }: Omit<TrashListDTO, "cursor">,
   target: TrashRefDTO | null,
 ) {
+  const queryKey = queryKeys.trash.list(scope, entity);
   const list = useInfiniteQuery({
-    queryKey: [...queryKeys.trash, scope, entity],
+    queryKey: [...queryKey, filters],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       trash.list(
-        { entity, ...(pageParam ? { cursor: pageParam } : {}) },
+        { entity, ...filters, ...(pageParam ? { cursor: pageParam } : {}) },
         signal,
       ),
-    getNextPageParam: (page) => page.next,
+    placeholderData: (data, previous) =>
+      previous && partialMatchKey(previous.queryKey, queryKey)
+        ? data
+        : undefined,
+    getNextPageParam: (page, _, __, seen) =>
+      nextPage({ items: page.items, nextCursor: page.next }, seen),
     refetchOnWindowFocus: "always",
     staleTime: 0,
     gcTime: 0,
   });
   const preview = useQuery({
-    queryKey: [...queryKeys.trash, scope, "preview", target],
+    queryKey: queryKeys.trash.preview(scope, target),
     enabled: !!target,
     queryFn: ({ signal }) => trash.preview(target!, signal),
     gcTime: 0,

@@ -67,7 +67,6 @@
     "CornerStack",
     "NavCount",
     "ShellFrame",
-    "UnreadDot",
     "LanguageFlag"
   ],
   "modules/bulk-operations": ["BulkProgress"],

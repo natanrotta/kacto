@@ -24,7 +24,13 @@ import {
   NotFoundError,
   ValidationError,
 } from "@shared/error";
-import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
+import { containsPattern } from "@shared/util/search-terms";
+import {
+  cursorScope,
+  scopedCursor,
+  decodeCursor,
+  encodeCursor,
+} from "@shared/util/page-cursor";
 import type {
   TrashActor,
   ITrashRepository,
@@ -94,8 +100,7 @@ type Row = {
   expiresAt: Date;
   conflict: TrashItemDTO["conflict"];
 };
-type Selection = {
-  cursor?: string;
+type Selection = Omit<TrashListDTO, "entity"> & {
   target?: TrashRefDTO;
   parent?: TrashRefDTO;
   lock?: boolean;
@@ -225,7 +230,7 @@ async function read(
   tx: Tx,
   s: Scope,
   entity: TrashEntity,
-  { target, parent, cursor, lock }: Selection = {},
+  { target, parent, cursor, lock, search, from, to }: Selection = {},
 ): Promise<TrashItemDTO[]> {
   const after = cursor ? decodeCursor(cursor) : null;
   const { label, conflict, filter } = shape(entity, s, parent);
@@ -236,6 +241,9 @@ async function read(
   FROM ${tables[entity]} r WHERE r.account_id=${s.accountId} AND r.deleted_at IS NOT NULL AND r.deletion_id IS NOT NULL
   AND r.deleted_at>statement_timestamp() AT TIME ZONE 'UTC' - interval '720 hours'
   ${filter ?? Prisma.empty}
+  ${from ? sql`AND r.deleted_at >= ${new Date(from)}` : Prisma.empty}
+  ${to ? sql`AND r.deleted_at <= ${new Date(to)}` : Prisma.empty}
+  ${search ? sql`AND search_fold(${label}) LIKE ${containsPattern(search)}` : Prisma.empty}
   ${after ? sql`AND (r.deleted_at,r.id)<(${after.at},${after.id})` : Prisma.empty}
   ${target ? sql`AND r.id=${target.id} AND r.deletion_id=${target.generation}::uuid AND r.xmin::text=${target.version}` : Prisma.empty}
   ${parent ? sql`AND r.contact_id=${parent.id} AND r.deletion_id=${parent.generation}::uuid` : Prisma.empty}
@@ -461,10 +469,30 @@ async function apply(
 
 @injectable()
 export class PrismaTrashRepository implements ITrashRepository {
-  async list(actor: TrashActor, { entity, cursor }: TrashListDTO) {
+  async list(
+    actor: TrashActor,
+    { entity, cursor, search, from, to }: TrashListDTO,
+  ) {
     return prisma.$transaction(async (tx) => {
-      const rows = await read(tx, await scope(tx, actor, entity), entity, {
-        cursor,
+      const account = await scope(tx, actor, entity);
+      const position = scopedCursor(
+        cursorScope(
+          "trash",
+          account.accountId,
+          account.userId,
+          [...account.keys].sort(),
+          entity,
+          search,
+          from,
+          to,
+        ),
+        !search && !from && !to,
+      );
+      const rows = await read(tx, account, entity, {
+        search,
+        from,
+        to,
+        cursor: cursor ? position.decode(cursor) : undefined,
       });
       const items = rows.slice(0, pageSize);
       const last = items.at(-1);
@@ -472,7 +500,9 @@ export class PrismaTrashRepository implements ITrashRepository {
         items,
         next:
           last && rows.length > pageSize
-            ? encodeCursor({ id: last.id, at: new Date(last.deletedAt) })
+            ? position.encode(
+                encodeCursor({ id: last.id, at: new Date(last.deletedAt) }),
+              )
             : null,
       };
     });
