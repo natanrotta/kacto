@@ -86,6 +86,10 @@ export interface TrashPageDTO {
 export interface TrashListDTO {
   entity: TrashEntity;
   cursor?: string;
+  search?: string;
+  /** Inclusive deletion instants in ISO 8601, in the user's local day range. */
+  from?: string;
+  to?: string;
 }
 export interface TrashRestoreDTO {
   target: TrashRefDTO;

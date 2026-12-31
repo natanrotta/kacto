@@ -1,11 +1,17 @@
 import { useRef } from "react";
-import { Box, Button, Flex } from "@chakra-ui/react";
+import { Box, Button, chakra } from "@chakra-ui/react";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
+import { SelectionBar } from "@/design-system/actions/SelectionBar";
+import { DayRangeFilterMenu } from "@/design-system/navigation/DayRangeFilterMenu";
 import { retryDeadline } from "@/core/errors/AppError";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { Panel } from "@/design-system/layout/Panel";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { FilterMenu } from "@/design-system/navigation/FilterMenu";
-import { EmptyState } from "@/design-system/feedback/EmptyState";
+import {
+  EmptyState,
+  SearchEmptyState,
+} from "@/design-system/feedback/EmptyState";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
@@ -26,36 +32,43 @@ export function TrashPanel(props: TrashProps) {
   const { t, options, entity, change, list, rows, selected, clear, choose } =
     view;
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const toolbar = useRef<HTMLDivElement>(null);
+  const lastCheckbox = useRef<HTMLInputElement>(null);
+  const typeFilter = useRef<HTMLDivElement>(null);
+  const filterButton = () =>
+    typeFilter.current?.querySelector("button") ?? null;
+  const clearSelection = () => {
+    clear();
+    const box = lastCheckbox.current;
+    (box?.isConnected && !box.disabled ? box : filterButton())?.focus();
+  };
   const selectedCount = selected.length;
   return (
     <>
       <SettingsHeader section="trash" />
       <Panel
         maxH={rows.length > 0 ? "75dvh" : undefined}
+        mb={selectedCount ? "20" : undefined}
         onFocusCapture={(event) => {
-          if (event.target instanceof HTMLButtonElement)
-            trigger.current = event.target;
+          const target = event.target;
+          if (target instanceof HTMLButtonElement) trigger.current = target;
+          if (target instanceof HTMLInputElement && target.type === "checkbox")
+            lastCheckbox.current = target;
         }}
       >
         <PanelToolbar
-          layout={
-            selectedCount > 0 && (
-              <Flex align="center" gap="2" wrap="wrap">
-                <Button variant="ghost" onClick={clear}>
-                  {t("trash.clear")}
-                </Button>
-                <Button
-                  onClick={() => choose({ kind: "selection", items: selected })}
-                >
-                  <FiRotateCcw />
-                  {t("trash.restoreCount", { count: selectedCount })}
-                </Button>
-              </Flex>
-            )
-          }
+          searchValue={view.search}
+          onSearchChange={view.changeSearch}
+          searchPlaceholder={t("trash.search")}
+          maxLength={PICKER_SEARCH_MAX_LENGTH}
         >
-          <Box ref={toolbar} maxW="full">
+          <DayRangeFilterMenu
+            label={t("trash.deletedAt")}
+            {...view.days}
+            singleDayOnStart
+            onChange={view.changeDays}
+            onClear={view.clearDays}
+          />
+          <Box ref={typeFilter} maxW="full">
             <FilterMenu
               label={t("trash.entities")}
               icon={FiFilter}
@@ -65,7 +78,7 @@ export function TrashPanel(props: TrashProps) {
             />
           </Box>
         </PanelToolbar>
-        {list.isError && !list.isFetchNextPageError && (
+        {!view.searching && list.isError && !list.isFetchNextPageError && (
           <Box p="4">
             <RetryNotice
               title={t("trash.error")}
@@ -76,7 +89,7 @@ export function TrashPanel(props: TrashProps) {
             />
           </Box>
         )}
-        {list.isPending ? (
+        {view.searching || list.isPending ? (
           <TableSkeleton
             hasAvatar={false}
             columns={view.compact ? 2 : 3}
@@ -98,24 +111,48 @@ export function TrashPanel(props: TrashProps) {
               )
             }
           />
+        ) : list.isError ? null : view.filtered ? (
+          <SearchEmptyState
+            title={t("trash.noMatch")}
+            onClear={view.resetFilters}
+          />
         ) : (
-          !list.isError && (
-            <EmptyState
-              title={t("trash.empty")}
-              description={t("trash.emptyHint")}
-              icon={FiTrash2}
-              size="md"
-            />
-          )
+          <EmptyState
+            title={t("trash.empty")}
+            description={t("trash.emptyHint")}
+            icon={FiTrash2}
+            size="md"
+          />
         )}
       </Panel>
+      {selectedCount > 0 && (
+        <SelectionBar
+          label={t("trash.selection")}
+          count={selectedCount}
+          isBusy={view.restore.isPending}
+          onClear={clearSelection}
+        >
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("trash.restoreCount", { count: selectedCount })}
+            title={t("trash.restore")}
+            disabled={view.restore.isPending}
+            onClick={(event) => {
+              trigger.current = event.currentTarget;
+              choose({ kind: "selection", items: selected });
+            }}
+          >
+            <FiRotateCcw />
+            <chakra.span data-caption="">{t("trash.restore")}</chakra.span>
+          </Button>
+        </SelectionBar>
+      )}
       {view.targets.length > 0 && (
         <RestoreTrashModal
           view={view}
           finalFocusEl={() =>
-            trigger.current?.isConnected
-              ? trigger.current
-              : (toolbar.current?.querySelector("button") ?? null)
+            trigger.current?.isConnected ? trigger.current : filterButton()
           }
         />
       )}

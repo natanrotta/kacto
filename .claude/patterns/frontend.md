@@ -583,7 +583,7 @@ What already moves, so a screen rarely needs its own:
 
 ## Reuse-First Catalog
 
-Use `AGENTS.md` § Interface do painel as the review checklist. The live examples, usage, props and states are under `/dev/styleguide`. Search by purpose before copying an existing screen. For a list, compose `Panel`, `PanelToolbar`, `DataTable` and `ActionMenu`. Keep destructive items separate. Use the existing header CTA, `EmptyState` on first use, `SearchEmptyState` for no matches and a retry for errors. Use `FilterBar` for search, `SearchSelect` for a searchable choice and the shared picker controls for dates, hours and file selection.
+Use `AGENTS.md` § Interface do painel as the review checklist. The live examples, usage, props and states are under `/dev/styleguide`. Search by purpose before copying an existing screen. For a list, compose `Panel`, `PanelToolbar`, `DataTable` and `ActionMenu`. Place search and filters in the toolbar and use the floating `SelectionBar` for bulk actions. Keep destructive items separate. Use the existing header CTA, `EmptyState` on first use, `SearchEmptyState` for no matches and a retry for errors. Use `FilterBar` for search, `SearchSelect` for a searchable choice and the shared picker controls for dates, hours and file selection.
 
 ### Layout & Page-Level UI (`design-system/`)
 

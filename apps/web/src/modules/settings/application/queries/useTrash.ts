@@ -1,20 +1,20 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { TrashEntity, TrashRefDTO } from "@kacto/shared-types";
+import type { TrashListDTO, TrashRefDTO } from "@kacto/shared-types";
 import { nextPage } from "@/core/query/pagination";
 import { queryKeys } from "@/core/query/queryKeys";
 import { trash } from "../../infrastructure/repositories/trash";
 
 export function useTrash(
   scope: string,
-  entity: TrashEntity,
+  { entity, ...filters }: Omit<TrashListDTO, "cursor">,
   target: TrashRefDTO | null,
 ) {
   const list = useInfiniteQuery({
-    queryKey: queryKeys.trash.list(scope, entity),
+    queryKey: [...queryKeys.trash.list(scope, entity), filters],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       trash.list(
-        { entity, ...(pageParam ? { cursor: pageParam } : {}) },
+        { entity, ...filters, ...(pageParam ? { cursor: pageParam } : {}) },
         signal,
       ),
     getNextPageParam: (page, _, __, seen) =>

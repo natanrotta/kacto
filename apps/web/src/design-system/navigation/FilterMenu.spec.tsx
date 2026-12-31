@@ -42,10 +42,10 @@ describe("FilterMenu", () => {
     expect(onChange).toHaveBeenCalledWith("on");
   });
 
-  it("shows the required choice in a toolbar without a search box", async () => {
+  it("shows the required choice alongside the standard search box", async () => {
     const onChange = vi.fn();
     renderWithProviders(
-      <PanelToolbar>
+      <PanelToolbar searchValue="Ana" onSearchChange={vi.fn()}>
         <FilterMenu
           label="Status"
           icon={FiCircleDot}
@@ -55,7 +55,7 @@ describe("FilterMenu", () => {
         />
       </PanelToolbar>,
     );
-    expect(screen.queryByRole("search")).toBeNull();
+    expect(screen.getByRole("textbox")).toHaveValue("Ana");
     const trigger = screen.getByRole("button", { name: "Status: Conectados" });
     expect(trigger).toHaveTextContent("Conectados");
     await userEvent.click(trigger);

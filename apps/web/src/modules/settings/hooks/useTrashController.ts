@@ -9,6 +9,8 @@ import {
   type TrashItemDTO,
   type TrashRefDTO,
 } from "@kacto/shared-types";
+import { useDebounce } from "@/shared/hooks/useDebounce";
+import { dayRangeOf } from "@/shared/utils/date/dayRange";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { useTrash } from "../application/queries/useTrash";
 import { useRestoreTrash } from "../application/mutations/useRestoreTrash";
@@ -36,19 +38,33 @@ export function useTrashController({ scope, features, openTeam }: TrashProps) {
   const compact = useBreakpointValue({ base: true, md: false });
   const kinds = TRASH_ENTITIES.filter((kind) => canViewTrash(features, kind));
   const [entity, setEntity] = useState<TrashEntity>(kinds[0]);
+  const [search, setSearch] = useState("");
+  const debounced = useDebounce(search.trim(), 250);
+  const term = search.trim() ? debounced : "";
+  const searching = term !== search.trim();
+  const [days, setDays] = useState<{ from: string | null; to: string | null }>({
+    from: null,
+    to: null,
+  });
+  const range = dayRangeOf(days.from, days.to ?? days.from);
   const [keys, setKeys] = useState(new Set<string>());
   const [choice, setChoice] = useState<RestoreChoice | null>(null);
   const [skipped, skip] = useState(new Set<string>());
   const [name, rename] = useState("");
   const [completed, setCompleted] = useState(0);
   const sending = useRef<AbortController | null>(null);
-  // A retry from the toolbar may have just one row. Only row menus include dependents.
+  // A retry from the selection bar may have just one row. Only row menus include dependents.
   const single = choice?.kind === "row" ? choice.item : null;
   const targets =
     choice?.kind === "selection" ? choice.items : single ? [single] : [];
   const { list, preview } = useTrash(
     scope,
-    entity,
+    {
+      entity,
+      ...(term && { search: term }),
+      ...(range.from && { from: range.from }),
+      ...(range.to && { to: range.to }),
+    },
     single ? trashRef(single) : null,
   );
   const restore = useRestoreTrash(scope, entity);
@@ -62,6 +78,19 @@ export function useTrashController({ scope, features, openTeam }: TrashProps) {
   const selected = eligible.filter((item) => keys.has(trashKey(item)));
   const all = eligible.length > 0 && selected.length === eligible.length;
   const clear = useCallback(() => setKeys(new Set()), []);
+  const changeSearch = (value: string) => {
+    clear();
+    setSearch(value);
+  };
+  const changeDays = (from: string, to: string) => {
+    clear();
+    setDays({ from: from || null, to: to || null });
+  };
+  const clearDays = () => changeDays("", "");
+  const resetFilters = () => {
+    setSearch("");
+    clearDays();
+  };
   const change = (value: TrashEntity) => {
     if (value === entity || !kinds.includes(value)) return;
     clear();
@@ -124,6 +153,14 @@ export function useTrashController({ scope, features, openTeam }: TrashProps) {
   return {
     t,
     compact,
+    search,
+    searching,
+    changeSearch,
+    days,
+    changeDays,
+    clearDays,
+    filtered: Boolean(term || days.from || days.to),
+    resetFilters,
     openTeam,
     options: kinds.map((value) => ({ value, label: t("trash." + value) })),
     entity,

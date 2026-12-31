@@ -5,6 +5,7 @@ import type { PlatformFeature, TrashItemDTO } from "@kacto/shared-types";
 import { onlineManager } from "@tanstack/react-query";
 import { queryKeys } from "@/core/query/queryKeys";
 import { AppError } from "@/core/errors/AppError";
+import { dayOf, dayRangeOf } from "@/shared/utils/date/dayRange";
 import { renderWithProviders } from "@/test/render";
 import { TrashPanel } from "./TrashPanel";
 
@@ -98,6 +99,98 @@ describe("TrashPanel", () => {
     );
     expect(openTeam).toHaveBeenCalledOnce();
     expect(trash.restore).not.toHaveBeenCalled();
+  });
+
+  it("clears the floating selection on search and scopes pagination to the term", async () => {
+    renderPanel();
+    await selectAll();
+    const region = screen.getByRole("region", {
+      name: "Ações da seleção na lixeira",
+    });
+    expect(
+      within(region).getByRole("button", { name: "Restaurar (2)" }),
+    ).toBeEnabled();
+    const input = screen.getByRole("textbox", { name: "Buscar na lixeira" });
+    trash.list
+      .mockResolvedValueOnce({ items: [ana], next: "cursor-match" })
+      .mockResolvedValue(list(bia));
+    await userEvent.type(input, " Ana ");
+    expect(region).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Carregar mais/ }),
+    );
+    await screen.findByText("Bia");
+    expect(trash.list).toHaveBeenLastCalledWith(
+      { entity: "contact", search: "Ana", cursor: "cursor-match" },
+      expect.any(AbortSignal),
+    );
+    expect(box("Selecionar Ana")).not.toBeChecked();
+    trash.list.mockResolvedValueOnce(list());
+    await userEvent.type(input, "Silva");
+    await screen.findByText("Nenhum item encontrado");
+    await userEvent.click(
+      within(
+        screen.getByText("Nenhum item encontrado").parentElement!,
+      ).getByRole("button", { name: "Limpar" }),
+    );
+    await waitFor(() => expect(input).toHaveValue(""));
+    expect(trash.list).toHaveBeenLastCalledWith(
+      { entity: "contact" },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("combines the text, type and local inclusive days without carrying a selection", async () => {
+    renderPanel();
+    const search = screen.getByRole("textbox", { name: "Buscar na lixeira" });
+    await userEvent.type(search, "Ana");
+    await waitFor(() =>
+      expect(trash.list).toHaveBeenLastCalledWith(
+        { entity: "contact", search: "Ana" },
+        expect.any(AbortSignal),
+      ),
+    );
+    await selectAll();
+    await userEvent.click(button("Excluído em"));
+    const calendar = await screen.findByRole("menu");
+    const dayCell = (day: number) =>
+      within(calendar)
+        .getAllByText(String(day))
+        .find((cell) => !cell.closest("[data-outside-range]")) as HTMLElement;
+    const today = new Date();
+    const last = dayOf(today);
+    const first = last.slice(0, 8) + "01";
+    await userEvent.click(dayCell(1));
+    await waitFor(() =>
+      expect(trash.list).toHaveBeenLastCalledWith(
+        { entity: "contact", search: "Ana", ...dayRangeOf(first, first) },
+        expect.any(AbortSignal),
+      ),
+    );
+    expect(
+      screen.queryByRole("region", { name: "Ações da seleção na lixeira" }),
+    ).toBeNull();
+    await userEvent.click(dayCell(today.getDate()));
+    const range = dayRangeOf(first, last);
+    await waitFor(() =>
+      expect(trash.list).toHaveBeenLastCalledWith(
+        { entity: "contact", search: "Ana", ...range },
+        expect.any(AbortSignal),
+      ),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    trash.list.mockResolvedValue(list({ ...ana, entity: "member" }));
+    await userEvent.click(button("Tipo de item: Contatos"));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Membros" }),
+    );
+    await waitFor(() =>
+      expect(trash.list).toHaveBeenLastCalledWith(
+        { entity: "member", search: "Ana", ...range },
+        expect.any(AbortSignal),
+      ),
+    );
   });
 
   it("shows an empty state for the current type and retries a failed first page", async () => {

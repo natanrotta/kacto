@@ -39,6 +39,59 @@ describe.skipIf(noTestDatabase)("trash access and generations", () => {
   afterEach(async () => {
     await dev.remove();
   });
+  it("filters labels and inclusive deletion times before pagination within the account", async () => {
+    const other = await seedDevice();
+    try {
+      const end = Date.now() - 10000;
+      const start = end - 86400000;
+      const row = (name: string, at: number, account_id = actor.accountId) => ({
+        name,
+        account_id,
+        source: "MANUAL" as const,
+        deleted_at: new Date(at),
+        deletion_id: randomUUID(),
+      });
+      await prisma.contact.createMany({
+        data: [
+          ...Array.from({ length: 21 }, (_, i) =>
+            row("João 50%_ " + i, i === 0 ? start : end),
+          ),
+          row("João 50%_ antes", start - 1),
+          row("João 50%_ depois", end + 1),
+          row("João 50%_ outra", end, other.accountId),
+          row("João 50xy", end),
+        ],
+      });
+      const filters = {
+        entity: "contact" as const,
+        search: "JOAO 50%_",
+        from: new Date(start).toISOString(),
+        to: new Date(end).toISOString(),
+      };
+      const page = await repo.list(actor, filters);
+      expect(page.items).toHaveLength(20);
+      expect(
+        page.items.every(
+          (item) =>
+            /^João 50%_ [0-9]+$/.test(item.label) &&
+            item.deletedAt === filters.to,
+        ),
+      ).toBe(true);
+      const cursor = page.next!;
+      const tail = await repo.list(actor, { ...filters, cursor });
+      expect(tail.items.map((item) => item.label)).toEqual(["João 50%_ 0"]);
+      expect(tail.next).toBeNull();
+      await expect(
+        repo.list(actor, { ...filters, cursor, search: "other" }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+      await expect(
+        repo.list(actor, { ...filters, cursor, from: filters.to }),
+      ).rejects.toMatchObject({ statusCode: 400 });
+    } finally {
+      await other.remove();
+    }
+  });
+
   it("shows a removal snapshot, requires a new invitation and expires only the selected tenant and family", async () => {
     const { accountId } = actor;
     const other = await seedDevice();

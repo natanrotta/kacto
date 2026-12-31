@@ -78,8 +78,6 @@
   },
   "bulk": {
     "label": "Acciones en los contactos seleccionados",
-    "selected_one": "{{count}} seleccionado",
-    "selected_other": "{{count}} seleccionados",
     "deals": "Acciones para los negocios seleccionados",
     "partial": "Fallaron {{failed}} de {{total}} registros. Revisa los elementos seleccionados.",
     "success_one": "{{count}} registro actualizado",
@@ -87,7 +85,6 @@
     "addTag": "Aplicar etiqueta",
     "removeTag": "Quitar etiqueta",
     "delete": "Eliminar",
-    "clear": "Limpiar selección",
     "done": {
       "addTag_one": "Etiqueta aplicada a {{count}} contacto",
       "addTag_other": "Etiqueta aplicada a {{count}} contactos",
