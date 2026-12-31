@@ -336,7 +336,15 @@ export async function processTurn(
   if (row.retry_at && row.retry_at.getTime() > Date.now())
     return wake(accountId, row.retry_at);
   const command = row.payload as unknown as Command;
-  const end = Math.min(row.prepared + TURN_SIZE, row.total);
+  // Tag changes validate a set of ids and finish with a single write. Bound
+  // the number of large-payload wake-ups without changing the cancellation lock.
+  const stride =
+    command.type === "contacts" &&
+    command.input.action !== "delete" &&
+    row.total > 200
+      ? 200
+      : TURN_SIZE;
+  const end = Math.min(row.prepared + stride, row.total);
   let id = target(command, row.prepared);
   let progressed: boolean;
   try {

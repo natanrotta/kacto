@@ -456,3 +456,35 @@ export interface LostReasonPageDTO {
 export interface CreateLostReasonRequestDTO {
   label: string;
 }
+
+/** Amounts are decimal counts of cents, including totals beyond Number precision. */
+export interface SalesMonthsDTO {
+  zone: string | null;
+  first: string | null;
+  current: string | null;
+  asOf: string;
+  months: {
+    period: string;
+    closed: boolean;
+    rule: number;
+    quantity: number;
+    cents: string;
+    adjustments: number;
+    adjustmentCents: string;
+  }[];
+  adjustments: {
+    period: string;
+    origin: string;
+    recordedAt: string;
+    reason: string;
+    quantity: number;
+    cents: string;
+  }[];
+}
+export interface SalesAdjustmentDTO {
+  period: string;
+  quantity: number;
+  cents: number;
+  key: string;
+  reason: string;
+}

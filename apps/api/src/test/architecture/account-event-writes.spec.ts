@@ -18,11 +18,11 @@ const WRITES: Record<string, Record<string, number>> = {
   // Assignment and transfer write their events in the relay transaction.
   "api/src/core/database/reserve-operation.ts": { "chat assignee": 1, deal: 1 },
   "api/src/core/database/release-work.ts": { "chat assignee": 1, deal: 1 },
-  // The contact.merged fact and choice receipt cover the selected values.
   // Final deletion of an already merged source never republishes the merge.
   "api/src/modules/account/infrastructure/repository/trash-purge.ts": {
     contact: 1,
   },
+  // The contact.merged fact and choice receipt cover the selected values.
   "api/src/modules/contacts/infrastructure/repository/prisma-contact-merge.repository.ts":
     { contact: 1, contact_custom_value: 1 },
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":

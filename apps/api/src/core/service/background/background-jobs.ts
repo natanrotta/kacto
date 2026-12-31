@@ -1,3 +1,4 @@
+import { startSalesClosing } from "@modules/pipeline/infrastructure/job/monthly-closing.job";
 import { startTemplateImportJobs } from "@modules/whatsapp-official/infrastructure/job/template-import.job";
 import { startChatHistoryJobs } from "@modules/conversations/infrastructure/job/chat-history.job";
 import { startTrashJobs } from "@modules/account/infrastructure/job/trash.job";
@@ -68,6 +69,7 @@ export function startBackgroundJobs(
     stopBulk = await startBulkJobs(queue, logger);
     await startContactImportJobs(queue, logger);
     await startTrashJobs(queue);
+    await startSalesClosing(queue);
     await startCustomFieldRolloutJobs(queue, logger);
     await startCustomFieldErasureJobs(queue, logger);
     await startKnowledgeJobs(queue);

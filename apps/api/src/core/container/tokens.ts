@@ -81,6 +81,7 @@ export const DI_TOKENS = {
 
   // Pipeline
   PipelineGroupsRepository: "PipelineGroupsRepository",
+  SalesClosing: "SalesClosing",
   PipelinesRepository: "PipelinesRepository",
   PipelineStagesRepository: "PipelineStagesRepository",
   PipelineAnalytics: "PipelineAnalytics",

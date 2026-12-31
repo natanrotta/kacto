@@ -73,6 +73,29 @@
     "confirm": "Eliminar grupo",
     "done": "Grupo eliminado"
   },
+  "months": {
+    "title": "Cierre mensual",
+    "cents": "{{value}} centavos",
+    "download": "Exportar JSON",
+    "enable": "Activar cierre",
+    "setup": "Elige la zona horaria de la cuenta. El primer cierre abarca el próximo mes completo. Revisa la zona antes de activar. Quedará fija.",
+    "zone": "Zona horaria de la cuenta",
+    "asOf": "Zona de los períodos {{zone}} · Consulta del {{at}}",
+    "criterion": "Ventas ganadas por mes. Los ajustes de meses anteriores aparecen por separado. Valores en BRL. Últimos 24 meses.",
+    "period": "Mes",
+    "closed": "Cerrado",
+    "open": "Abierto",
+    "pending": "En revisión",
+    "won": "Ventas ganadas",
+    "quantity": "Cantidad {{n}}",
+    "adjust": "Ajustes",
+    "latest": "Últimos 100 ajustes",
+    "line": "{{date}} · referencia {{origin}} · {{reason}} · {{n}} negocios · {{total}}",
+    "first": "El primer mes completo será {{first}}.",
+    "valueReason": "Corrección de valor",
+    "reopenedReason": "Reapertura",
+    "wonReason": "Venta registrada con retraso"
+  },
   "timeline": {
     "link": "Mostrar cambios del negocio en esta conversación",
     "description": "El equipo verá los próximos cambios de etapa y estado. El contacto no recibirá mensajes."

@@ -1,3 +1,4 @@
+import { SalesMonthsController } from "../controller/sales-months.controller";
 import { z } from "zod";
 import { AssigneeQuerySchema } from "@shared/dto/common.dto";
 import { validatePageRequest } from "@core/http/middlewares/validate-request.middleware";
@@ -132,6 +133,44 @@ pipelineRoutes.delete(
   asyncHandler(pipelines.delete.bind(pipelines)),
 );
 
+const months = new SalesMonthsController();
+pipelineRoutes.get(
+  "/sales/months",
+  requireAccountAdmin,
+  asyncHandler(months.read),
+);
+pipelineRoutes.post(
+  "/sales/months",
+  requireAccountAdmin,
+  validateRequest({
+    body: z
+      .object({
+        zone: z
+          .string()
+          .max(80)
+          .regex(/^(UTC|[a-zA-Z_]+(\/[a-zA-Z0-9_+-]+)+)$/),
+      })
+      .strict(),
+  }),
+  asyncHandler(months.configure),
+);
+pipelineRoutes.post(
+  "/sales/adjustments",
+  requireAccountAdmin,
+  validateRequest({
+    body: z
+      .object({
+        period: z.string().regex(/^20\d{2}-(0[1-9]|1[012])$/),
+        key: z.string().uuid(),
+        quantity: z.number().int().min(-1000).max(1000),
+        cents: z.number().int().safe(),
+        reason: z.string().trim().min(3).max(120),
+      })
+      .strict()
+      .refine((v) => !!(v.quantity || v.cents)),
+  }),
+  asyncHandler(months.adjust),
+);
 const linkParams = z.object({
   id: z.string().uuid(),
   chatId: z.string().uuid(),

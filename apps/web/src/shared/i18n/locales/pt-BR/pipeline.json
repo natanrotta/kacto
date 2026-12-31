@@ -73,6 +73,29 @@
     "confirm": "Excluir grupo",
     "done": "Grupo excluído"
   },
+  "months": {
+    "title": "Fechamento mensal",
+    "cents": "{{value}} centavos",
+    "download": "Exportar JSON",
+    "enable": "Ativar fechamento",
+    "setup": "Escolha o fuso da conta. O primeiro fechamento abrange o próximo mês completo. Confira o fuso antes de ativar. Ele ficará fixo.",
+    "zone": "Fuso da conta",
+    "asOf": "Fuso dos períodos {{zone}} · Consulta em {{at}}",
+    "criterion": "Vendas ganhas por mês. Os ajustes de meses anteriores ficam separados. Valores em reais. Últimos 24 meses.",
+    "period": "Mês",
+    "closed": "Fechado",
+    "open": "Em aberto",
+    "pending": "Em conferência",
+    "won": "Vendas ganhas",
+    "quantity": "Quantidade {{n}}",
+    "adjust": "Ajustes",
+    "latest": "Últimos 100 ajustes",
+    "line": "{{date}} · referência {{origin}} · {{reason}} · {{n}} negócios · {{total}}",
+    "first": "O primeiro mês completo será {{first}}.",
+    "valueReason": "Correção de valor",
+    "reopenedReason": "Reabertura",
+    "wonReason": "Ganho registrado em atraso"
+  },
   "timeline": {
     "link": "Mostrar mudanças do negócio nesta conversa",
     "description": "A equipe verá as próximas mudanças de etapa e status. O contato não recebe mensagens."

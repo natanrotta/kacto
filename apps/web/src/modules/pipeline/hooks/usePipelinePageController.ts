@@ -40,6 +40,7 @@ type Opening =
   | { kind: "stages" }
   | { kind: "webhooks" }
   | { kind: "deal"; stageId?: string }
+  | { kind: "months" }
   | { kind: "import" };
 
 type Opened = Opening & { opening: number };

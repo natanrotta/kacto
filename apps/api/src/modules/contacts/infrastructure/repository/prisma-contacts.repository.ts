@@ -1,3 +1,4 @@
+import { correlationId } from "@core/operation-context";
 import { checkImportMatch } from "../../domain/value-object/import-match";
 import { bounded } from "@core/database/bounded-read";
 import { inOrderOf } from "@shared/util/in-order-of";
@@ -734,49 +735,30 @@ export class PrismaContactsRepository implements IContactsRepository {
   ): Promise<number> {
     try {
       return await inTransaction(async (tx) => {
-        const tag = await tx.tag.findFirst({
-          where: { deleted_at: null, id: tagId, account_id: accountId },
-          select: { id: true, label: true },
-        });
-        if (!tag) return 0;
-        /** Only the contacts it changed: the others keep their history. */
-        const log = (changed: { contact_id: string }[]) =>
-          appendAccountEvents(
-            tx,
-            changed.map(({ contact_id }) => ({
-              accountId,
-              contactId: contact_id,
-              origin,
-              type: action === "addTag" ? "contact.tagged" : "contact.untagged",
-              payload: { tags: [tag] },
-            })),
-          );
-        if (action === "removeTag") {
-          const untagged = await tx.$queryRaw<{ contact_id: string }[]>`
-            DELETE FROM contact_tag t USING contact c
-            WHERE t.account_id = ${accountId} AND t.tag_id = ${tagId}
-              AND t.contact_id = ANY(${ids}::text[])
-              AND c.id = t.contact_id AND c.deleted_at IS NULL
-            RETURNING t.contact_id`;
-          await log(untagged);
-          return untagged.length;
-        }
-        const live = await tx.contact.findMany({
-          where: { id: { in: ids }, account_id: accountId, deleted_at: null },
-          select: { id: true },
-        });
-        await log(
-          await tx.contact_tag.createManyAndReturn({
-            data: live.map(({ id }) => ({
-              account_id: accountId,
-              contact_id: id,
-              tag_id: tagId,
-            })),
-            skipDuplicates: true,
-            select: { contact_id: true },
-          }),
-        );
-        return live.length;
+        // PostgreSQL returns only counts. The history uses the exact RETURNING
+        // rows, avoiding a large round-trip and per-row JSON work on the API loop.
+        const { actor, source, aiActionId, batchId } = origin;
+        const remove = action === "removeTag";
+        const change = remove
+          ? Prisma.sql`
+          DELETE FROM contact_tag t USING live,chosen
+          WHERE t.account_id=${accountId} AND t.tag_id=chosen.id AND t.contact_id=live.id
+          RETURNING t.contact_id`
+          : Prisma.sql`
+          INSERT INTO contact_tag(account_id,contact_id,tag_id)
+          SELECT ${accountId},live.id,chosen.id FROM live CROSS JOIN chosen
+          ON CONFLICT(contact_id,tag_id) DO NOTHING RETURNING contact_id`;
+        const [result] = await tx.$queryRaw<{ matched: number }[]>(Prisma.sql`
+        WITH chosen AS MATERIALIZED (SELECT id,label FROM tag WHERE account_id=${accountId} AND id=${tagId} AND deleted_at IS NULL FOR SHARE),
+        live AS MATERIALIZED (SELECT id FROM contact WHERE account_id=${accountId} AND id=ANY(${ids}::text[]) AND deleted_at IS NULL ORDER BY id FOR SHARE),
+        changed AS (${change}),
+        logged AS (INSERT INTO account_event(id,account_id,type,contact_id,actor_user_id,actor_agent_id,source,ai_action_id,batch_id,correlation_id,payload,occurred_at)
+          SELECT gen_random_uuid()::text,${accountId},${remove ? "contact.untagged" : "contact.tagged"},contact_id,
+             ${actor?.type === "user" ? actor.userId : null},${actor?.type === "agent" ? actor.agentId : null},${source},${aiActionId ?? null},${batchId ?? null},${correlationId() ?? null},
+             jsonb_build_object('tags',jsonb_build_array(to_jsonb(chosen))),timezone('UTC',statement_timestamp())
+          FROM changed CROSS JOIN chosen)
+        SELECT count(*)::int matched FROM ${remove ? Prisma.sql`changed` : Prisma.sql`live CROSS JOIN chosen`}`);
+        return result?.matched ?? 0;
       });
     } catch (error) {
       throw mapPrismaError(error);

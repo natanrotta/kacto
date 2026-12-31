@@ -99,6 +99,12 @@ export interface PipelineRepository {
     chatId: string,
     data: import("@kacto/shared-types").DealTimelineDTO,
   ): Promise<import("@kacto/shared-types").DealTimelineDTO>;
+  salesMonths(
+    signal?: AbortSignal,
+  ): Promise<import("@kacto/shared-types").SalesMonthsDTO>;
+  startSalesClosing(
+    zone: string,
+  ): Promise<import("@kacto/shared-types").SalesMonthsDTO>;
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard>;
   updateDealStatus(id: string, input: UpdateDealStatusInput): Promise<DealCard>;
   /** Dropped in a stage between the cards seen there; the server places it. */

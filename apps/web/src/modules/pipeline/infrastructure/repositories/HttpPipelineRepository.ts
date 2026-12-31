@@ -1,3 +1,4 @@
+import type { SalesMonthsDTO } from "@kacto/shared-types";
 import type { DealTimelineDTO } from "@kacto/shared-types";
 import type {
   PipelineRetirementDTO,
@@ -206,6 +207,17 @@ export class HttpPipelineRepository implements PipelineRepository {
     return httpClient.put<DealTimelineDTO, DealTimelineDTO>(
       `/pipeline/deals/${id}/timeline/${chatId}`,
       data,
+    );
+  }
+  salesMonths(signal?: AbortSignal) {
+    return httpClient.get<never, SalesMonthsDTO>("/pipeline/sales/months", {
+      signal,
+    });
+  }
+  startSalesClosing(zone: string) {
+    return httpClient.post<{ zone: string }, SalesMonthsDTO>(
+      "/pipeline/sales/months",
+      { zone },
     );
   }
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard> {

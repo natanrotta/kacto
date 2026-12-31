@@ -243,6 +243,13 @@
     "cron": "* * * * *"
   },
   {
+    "name": "sales-closing",
+    "producers": [],
+    "worker": "modules/pipeline/infrastructure/job/monthly-closing.job.ts",
+    "concurrency": 1,
+    "cron": "7 * * * *"
+  },
+  {
     "name": "scheduled-message-send",
     "producers": [
       "modules/conversations/infrastructure/provider/job-scheduled-message-queue.provider.ts"

@@ -73,6 +73,29 @@
     "confirm": "Delete group",
     "done": "Group deleted"
   },
+  "months": {
+    "title": "Monthly closing",
+    "cents": "{{value}} cents",
+    "download": "Export JSON",
+    "enable": "Enable closing",
+    "setup": "Choose the account time zone. Closing starts with the next full month. Check the zone before enabling. It will be fixed.",
+    "zone": "Account time zone",
+    "asOf": "Reporting zone {{zone}} · Retrieved {{at}}",
+    "criterion": "Won sales by month. Adjustments to earlier months appear separately. Values in BRL. Last 24 months.",
+    "period": "Month",
+    "closed": "Closed",
+    "open": "Open",
+    "pending": "Reconciling",
+    "won": "Won sales",
+    "quantity": "Quantity {{n}}",
+    "adjust": "Adjustments",
+    "latest": "Last 100 adjustments",
+    "line": "{{date}} · for {{origin}} · {{reason}} · {{n}} deals · {{total}}",
+    "first": "The first full month will be {{first}}.",
+    "valueReason": "Value correction",
+    "reopenedReason": "Reopening",
+    "wonReason": "Late win"
+  },
   "timeline": {
     "link": "Show deal updates in this conversation",
     "description": "The team will see future stage and status changes. The contact receives no messages."

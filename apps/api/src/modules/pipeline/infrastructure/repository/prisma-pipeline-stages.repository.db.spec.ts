@@ -1,3 +1,5 @@
+import { PrismaSalesClosing } from "./prisma-sales-closing";
+import { randomUUID } from "node:crypto";
 import { projectHistory } from "@modules/conversations/infrastructure/job/chat-history.job";
 import { stagePositions } from "@modules/pipeline/test/stage-positions";
 import {
@@ -146,6 +148,98 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
     await change("WON");
     await projectHistory();
     expect(await history()).toHaveLength(1);
+  });
+  it("keeps the previous month immutable across a correction, trash and replays", async () => {
+    const repo = new PrismaSalesClosing();
+    expect((await repo.read(accountId)).zone).toBeNull();
+    await repo.configure(accountId, "America/Sao_Paulo");
+    expect((await repo.read(accountId)).months).toEqual([]);
+    await expect(repo.configure(accountId, "UTC")).rejects.toThrow();
+    const [month] = await prisma.$queryRaw<
+      { origin: string }[]
+    >`UPDATE crm_reporting SET first_month=first_month-interval '2 months',next_month=next_month-interval '2 months',activated_at=activated_at-interval '2 months' WHERE account_id=${accountId} RETURNING to_char(first_month,'YYYY-MM') origin`;
+    const row = await newDeal(base);
+    const edit = (amount: number) =>
+      prisma.deal.update({
+        where: { id: row.id },
+        data: { value_cents: amount },
+      });
+    await edit(1000000);
+    await deals.changeStatus(
+      accountId,
+      row.id,
+      { status: "WON", lostReason: null },
+      new Date(month!.origin + "-15T12:00:00Z"),
+    );
+    // Simulate the earlier write occurring inside its original month.
+    await prisma.$executeRaw`UPDATE sales_delta SET period=origin_month WHERE account_id=${accountId}`;
+    const close = async () =>
+      (
+        await prisma.$queryRaw<
+          { done: boolean }[]
+        >`SELECT crm_close_sales(${accountId}) done`
+      )[0]!.done;
+    const fact = await prisma.account_event.create({
+      data: {
+        id: randomUUID(),
+        type: "deal.won",
+        source: "system",
+        account_id: accountId,
+        deal_id: row.id,
+        payload: {},
+        occurred_at: new Date(month!.origin + "-15T12:00:00Z"),
+      },
+    });
+    expect(await close()).toBe(false);
+    await prisma.account_event.update({
+      where: { id: fact.id },
+      data: { seq: 1, disposition: "unmatched" },
+    });
+    expect(await close()).toBe(true);
+    expect(await close()).toBe(false);
+    await edit(1200000);
+    await edit(1200000);
+    await prisma.deal.update({
+      where: { id: row.id },
+      data: { deleted_at: new Date() },
+    });
+    await prisma.deal.update({
+      where: { id: row.id },
+      data: { deleted_at: null },
+    });
+    const result = await repo.read(accountId);
+    expect(result.months).toMatchObject([
+      { closed: false, quantity: 0, cents: "0", adjustmentCents: "200000" },
+      { closed: true, quantity: 1, cents: "1000000", adjustmentCents: "0" },
+    ]);
+    expect(result.adjustments).toHaveLength(1);
+    const admin = await prisma.user.create({
+      data: {
+        account_id: accountId,
+        email: randomUUID() + "@example.org",
+        name: "Admin",
+        memberships: { create: { account_id: accountId, role: "ADMIN" } },
+      },
+    });
+    const correction = {
+      period: month!.origin,
+      reason: "Review",
+      quantity: 0,
+      cents: 500,
+      key: randomUUID(),
+    };
+    await expect(
+      repo.adjust(accountId, randomUUID(), correction),
+    ).rejects.toThrow();
+    await repo.adjust(accountId, admin.id, correction);
+    await repo.adjust(accountId, admin.id, correction);
+    await expect(
+      repo.adjust(accountId, admin.id, { ...correction, cents: 501 }),
+    ).rejects.toThrow();
+    expect((await repo.read(accountId)).months[0]?.adjustmentCents).toBe(
+      "200500",
+    );
+    expect((await repo.read(otherAccountId)).months).toEqual([]);
   });
   it("creates, reorders and renames in one save, Concluído always last", async () => {
     const first = (await stages.save(

@@ -1,3 +1,4 @@
+import { SalesMonthsModal } from "../components/SalesMonthsModal";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
@@ -159,6 +160,15 @@ export function PipelinePage() {
         actions={
           hasOrigins ? (
             <Flex gap="2" align="center" wrap="wrap">
+              {isAdmin && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => open({ kind: "months" })}
+                >
+                  {t("months.title")}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -256,6 +266,9 @@ export function PipelinePage() {
           canAssign={isAdmin}
         />
       ) : null}
+      {opened?.kind === "months" && isAdmin && (
+        <SalesMonthsModal onClose={() => setOpened(null)} />
+      )}
       <ConfirmDialog
         isOpen={pendingDelete !== null}
         onClose={() => setPendingDelete(null)}
