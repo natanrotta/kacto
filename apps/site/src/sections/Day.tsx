@@ -28,12 +28,14 @@ export function Day() {
   const section = useRef<HTMLElement>(null);
   const progress = useRef({ value: 0 });
   const frame = useRef<HTMLDivElement>(null);
+  const [example, selectExample] = useState(0);
+  const messages = example === 0 ? c.moments : c.support;
   const [index, setIndex] = useState(0);
   const reduced = useReducedMotion();
   const compact = useMediaQuery("(max-height: 570px)");
   const pinned = !reduced && !compact;
   const { at, scene } = moments[index];
-  const [person, headline, detail] = c.moments[index];
+  const [person, headline, detail] = messages[index];
   useMotion(
     ({ gsap }) => {
       const el = section.current,
@@ -130,9 +132,20 @@ export function Day() {
         </div>
         <div className="dayStory">
           <h2>{c.dayTitle}</h2>
+          <div className="dayCases" role="group" aria-label={c.dayTitle}>
+            {c.dayCases.map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={example === i}
+                onClick={() => selectExample(i)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
           <div aria-live="polite" aria-atomic="true">
             <motion.div
-              key={at}
+              key={example + at}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.36 }}
@@ -154,7 +167,7 @@ export function Day() {
             <button
               key={at}
               onClick={() => visit(i)}
-              aria-label={at + " · " + c.moments[i][1]}
+              aria-label={at + " · " + messages[i][1]}
               aria-pressed={index === i}
             >
               {at}

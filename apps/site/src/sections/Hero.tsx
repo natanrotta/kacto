@@ -111,7 +111,7 @@ export function Hero({
           <span>{c.end}</span>
         </h1>
         <p>{c.lede}</p>
-        <a href="#produto" className="primary">
+        <a href="#plataforma" className="primary">
           {c.demo}
           <ArrowDownRight size={20} />
         </a>
