@@ -1,18 +1,15 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Grid } from "@chakra-ui/react";
-import { MAX_PIPELINE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/design-system/forms/FormField";
-import { PipelineGroupField } from "./PipelineGroupField";
 
 interface PipelineFieldsProps {
   nameRef: RefObject<HTMLInputElement | null>;
   name: string;
   onNameChange: (name: string) => void;
   nameError?: string;
-  /** None: the default group. */
-  groupId: string | undefined;
-  onGroupChange: (groupId: string) => void;
+  groupField: ReactNode;
 }
 
 /** What the user decides about the pipeline of a model. */
@@ -21,12 +18,14 @@ export function PipelineFields({
   name,
   onNameChange,
   nameError,
-  groupId,
-  onGroupChange,
+  groupField,
 }: PipelineFieldsProps) {
   const { t } = useTranslation("marketplace");
   return (
-    <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap="4">
+    <Grid
+      templateColumns={{ base: "1fr", sm: "repeat(2, minmax(0, 1fr))" }}
+      gap="4"
+    >
       <FormField
         ref={nameRef}
         label={t("pipeline.name")}
@@ -36,7 +35,7 @@ export function PipelineFields({
         maxLength={MAX_PIPELINE_NAME_LENGTH}
         autoComplete="off"
       />
-      <PipelineGroupField value={groupId} onChange={onGroupChange} />
+      {groupField}
     </Grid>
   );
 }

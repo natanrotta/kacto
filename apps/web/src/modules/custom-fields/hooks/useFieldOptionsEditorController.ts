@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   MAX_CUSTOM_FIELD_LABEL_LENGTH,
   MAX_CUSTOM_FIELD_OPTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   addOption,
   canAddOption,

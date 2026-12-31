@@ -1,4 +1,4 @@
-import { PAGE_SIZE, type CursorPage } from "@pingo/shared-types";
+import { PAGE_SIZE, type CursorPage } from "@kacto/shared-types";
 import {
   cursorScope,
   decodeCursor,

@@ -2,7 +2,7 @@ import { useImperativeHandle, type Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS, ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { makeContact, makeEmailTemplate } from "@/test/factories";
 import { renderWithProviders } from "@/test/render";
@@ -97,6 +97,22 @@ beforeEach(() => {
 });
 
 describe("EmailTemplateEditor", () => {
+  it("keeps both actions in the footer and folds pasted subject lines", async () => {
+    await render(TEMPLATE);
+    const save = screen.getByRole("button", { name: "Salvar" });
+    const cancel = screen.getByRole("button", { name: "Cancelar" });
+    expect(save).toHaveAttribute("data-cy", "app-modal-primary");
+    expect(cancel).toHaveAttribute("data-cy", "app-modal-cancel");
+    expect(save.parentElement).toBe(cancel.parentElement);
+    expect(save).toBeDisabled();
+    const subject = screen.getByLabelText("Assunto");
+    fireEvent.change(subject, { target: { value: "Olá!\r\nQue bom ter você aqui" } });
+    expect(subject).toHaveValue("Olá! Que bom ter você aqui");
+    expect(save).toBeEnabled();
+    await userEvent.click(cancel);
+    expect(emailTemplates.update).not.toHaveBeenCalled();
+  });
+
   it("has only a name, a subject and the HTML: no button link, or preheader", async () => {
     await render(TEMPLATE);
     await showHtml();
@@ -129,7 +145,7 @@ describe("EmailTemplateEditor", () => {
       await userEvent.click(screen.getByRole("button", { name: where }));
       fireEvent.click(await screen.findByRole("menuitem", { name }));
     };
-    const subject = screen.getByLabelText<HTMLInputElement>("Assunto");
+    const subject = screen.getByLabelText<HTMLTextAreaElement>("Assunto");
     subject.setSelectionRange(0, 2);
     await insert("Inserir variável no assunto", "Nome");
     expect(subject.value).toBe("{{contato.nome | 'cliente'}} {{contato.primeiro_nome}}");

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailTrackingDTO } from "@pingo/shared-types";
+import type { EmailTrackingDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   markInvalidOnRefusal,

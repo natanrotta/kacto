@@ -3,7 +3,7 @@ import {
   META_ERROR_REASONS,
   metaErrorReason,
   metaErrorRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** Every code in Meta's documentation of the Cloud API. */
 const DOCUMENTED_CODES = [

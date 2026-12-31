@@ -15,7 +15,16 @@
     "retrying": "Reintento {{attempt}} de 3 programado",
     "queued": "En cola",
     "running": "Procesando en segundo plano",
-    "waiting": "{{total}} más en cola"
+    "waiting": "{{total}} más en cola",
+    "title": "Operaciones en segundo plano",
+    "close": "Cerrar operaciones",
+    "active": "{{count}} operaciones en curso",
+    "operations": "{{count}} operaciones",
+    "saving": "Guardando cambios…",
+    "preparing": "{{percent}}% de preparación",
+    "cancelAction": "Cancelar {{title}}",
+    "cancelled": "Cancelada. No se guardó ningún cambio.",
+    "failed": "Error al guardar. No se aplicó ningún cambio."
   },
   "title": "Contactos",
   "description": "Las personas de la cuenta, con e-mail, teléfono y etiquetas.",
@@ -69,8 +78,6 @@
   },
   "bulk": {
     "label": "Acciones en los contactos seleccionados",
-    "selected_one": "{{count}} seleccionado",
-    "selected_other": "{{count}} seleccionados",
     "deals": "Acciones para los negocios seleccionados",
     "partial": "Fallaron {{failed}} de {{total}} registros. Revisa los elementos seleccionados.",
     "success_one": "{{count}} registro actualizado",
@@ -78,7 +85,6 @@
     "addTag": "Aplicar etiqueta",
     "removeTag": "Quitar etiqueta",
     "delete": "Eliminar",
-    "clear": "Limpiar selección",
     "done": {
       "addTag_one": "Etiqueta aplicada a {{count}} contacto",
       "addTag_other": "Etiqueta aplicada a {{count}} contactos",
@@ -127,7 +133,8 @@
       "emails": "Correos",
       "fields": "Campos personalizados",
       "fieldsMissing": "hay campos obligatorios en blanco",
-      "history": "Historial"
+      "history": "Historial",
+      "identities": "Identificadores"
     }
   },
   "source": {
@@ -302,7 +309,7 @@
     },
     "cancelDialog": {
       "title": "¿Cancelar importación?",
-      "body": "Los contactos ya procesados siguen en el sistema. Las líneas restantes no se importarán.",
+      "body": "Cancelar descarta la preparación. Una importación completada se conserva.",
       "confirm": "Sí, cancelar",
       "keep": "Seguir importando"
     },
@@ -342,11 +349,11 @@
       "summary_other": "Vamos a importar <strong>{{rows}}</strong> líneas.",
       "dedupeTitle": "Cómo tratamos los duplicados",
       "dedupeIntro": "Detectamos contactos duplicados automáticamente comparando:",
-      "dedupeBody": "Si alguno de estos datos coincide con un contacto ya registrado, se actualiza en lugar de crear un duplicado. Las líneas sin ninguno de estos datos no se importan.",
+      "dedupeBody": "Comparamos correo y teléfono para evitar duplicados. Un dato inválido o una identidad en conflicto detiene toda la importación.",
       "noIdentifierTitle": "Mapea un identificador",
       "noIdentifierBody": "Para detectar duplicados, mapea al menos una columna de correo o teléfono antes de importar.",
       "rowLimitTitle": "Archivo por encima del límite",
-      "rowLimitBody": "Tu archivo tiene {{rows}} líneas. El límite es de {{limit}} contactos por importación. Reduce el archivo y envíalo de nuevo.",
+      "rowLimitBody": "Puedes importar hasta {{limit}} registros por operación.",
       "showMapping": "Ver mapeo",
       "hideMapping": "Ocultar mapeo",
       "ignoredColumnsTitle": "No se importarán"
@@ -387,7 +394,7 @@
       "completedTitle": "Importación completada",
       "failedTitle": "La importación falló",
       "cancelledTitle": "Importación cancelada",
-      "cancelledSummary": "Los registros ya procesados se mantuvieron.",
+      "cancelledSummary": "No se modificó ningún contacto.",
       "tryAgain": "Intentar de nuevo",
       "dismiss": "Cerrar",
       "cancel": "Cancelar",
@@ -395,6 +402,8 @@
     }
   },
   "deals": {
+    "open": "Abrir negocio",
+    "switch": "Cambiar de negocio",
     "inStage_zero": "entró hoy en esta etapa",
     "inStage_one": "hace {{count}}d en esta etapa",
     "inStage_other": "hace {{count}}d en esta etapa",
@@ -435,5 +444,47 @@
       "retry": "Intentar de nuevo"
     }
   },
-  "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí."
+  "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
+  "identities": {
+    "marketingStopped": "A pedido de la persona, no recibe mensajes de marketing por WhatsApp oficial desde el {{date}}.",
+    "description": "Con estos datos cada canal reconoce a esta persona. Llegan con los mensajes y no se pueden editar.",
+    "types": {
+      "phone": "Teléfono",
+      "lid": "Código de la persona en WhatsApp (LID)",
+      "bsuid": "Código de la persona en la API oficial (BSUID)",
+      "igsid": "Código de la persona en Instagram (IGSID)",
+      "instagram_username": "Usuario de Instagram",
+      "whatsapp_username": "Usuario de WhatsApp"
+    },
+    "since": "desde {{date}}",
+    "merges": {
+      "title": "Contactos unidos",
+      "merge": "Otro contacto de la misma persona se unió el {{date}}",
+      "handover": "La persona volvió a escribir el {{date}}, después de que se eliminó su contacto",
+      "chats_one": "{{count}} conversación",
+      "chats_other": "{{count}} conversaciones"
+    },
+    "empty": {
+      "title": "Aún no hay identificadores",
+      "description": "Cuando esta persona converse por un canal, sus datos en ese canal aparecerán aquí."
+    },
+    "error": {
+      "title": "No se pudieron cargar los identificadores",
+      "description": "Inténtalo de nuevo en unos instantes.",
+      "retry": "Intentar de nuevo"
+    }
+  },
+  "merge": {
+    "action": "Combinar",
+    "title": "Combinar contactos",
+    "primary": "Ficha principal",
+    "secondary": "Ficha que se incorporará",
+    "notice": "La unión es definitiva. La ficha principal conserva el nombre y los valores existentes. Otros correos y teléfonos se guardan como alternativos. Negocios conservados · {{deals}}. Conversaciones conservadas · {{chats}}.",
+    "switch": "Cambiar ficha principal",
+    "value": "En {{name}}, reemplazar {{old}} por {{next}}",
+    "prompt": "Para confirmar, escribe {{word}}.",
+    "keyword": "COMBINAR",
+    "conflict": "Revisa los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo. Vuelve a abrir la vista previa antes de confirmar.",
+    "success": "Contactos combinados"
+  }
 }

@@ -64,10 +64,10 @@ describe("readClientMetadata", () => {
   it("cleans the name a stranger chose: one line, no hidden characters, 120 at most", () => {
     const read = readClientMetadata({
       ...valid,
-      client_name: `  Pingo\u202e\n(official)\u200b ${"x".repeat(200)}`,
+      client_name: `  Kacto CRM\u202e\n(official)\u200b ${"x".repeat(200)}`,
     });
     expect(read).toMatchObject({
-      name: expect.stringMatching(/^Pingo \(official\) x+$/) as string,
+      name: expect.stringMatching(/^Kacto CRM \(official\) x+$/) as string,
     });
     expect((read as { name: string }).name).toHaveLength(120);
     expect(readClientMetadata({ ...valid, client_name: " \n " })).toMatchObject(

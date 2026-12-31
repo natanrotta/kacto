@@ -83,6 +83,9 @@ export async function releaseMemberWork(
     if (unsent.length < RELEASE_BATCH) break;
   }
   const scope = { account_id, user_id };
+  await tx.sector_member.deleteMany({
+    where: { account_id, membership: { user_id } },
+  });
   await tx.oauth_code.deleteMany({ where: scope });
   await tx.oauth_grant.updateMany({
     where: { ...scope, revoked_at: null },

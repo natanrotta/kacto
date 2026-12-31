@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router-dom";
-import { HOME_WAIT_DAYS, type HomeFilters } from "@pingo/shared-types";
+import { HOME_WAIT_DAYS, type HomeFilters } from "@kacto/shared-types";
 import { parseDay } from "@/shared/utils/date/dayRange";
 
 // Keep the current slice when returning from a deal, request or campaign.

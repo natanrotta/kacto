@@ -1,3 +1,4 @@
+import { assertBulkSize } from "@shared/util/bulk";
 import type { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import type { createFieldValueActions } from "@modules/public-api/application/action/custom-field-values.action";
 import type { createFieldActions } from "@modules/public-api/application/action/custom-fields.action";
@@ -19,7 +20,7 @@ import {
   type AiActionKind,
   type DealCardDTO,
   type PipelineDetailDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { z } from "zod";
 
 import type { ActionDescription } from "@modules/ai-actions/domain/value-object/action-description";
@@ -335,7 +336,7 @@ export function createDealsActions(deps: {
       name: "deals_import",
       hints: ADDS,
       title: "Bring contacts into a pipeline",
-      description: `Makes a new open deal for each contact, at the top of the stage picked: the contacts of contactIds, or the oldest ${MAX_CONTACTS_PER_BATCH} a filter of the base matches (send one of the two). A contact that already has a deal there gets one more. The deals are left with nobody: take the ones you will work with deals_claim. Returns an operation id for bulk_operations_get.`,
+      description: `Makes a new open deal for each contact, at the top of the stage picked: the contacts of contactIds, or all the contacts a filter matches (at most ${MAX_CONTACTS_PER_BATCH}, larger selections are refused) (send one of the two). A contact that already has a deal there gets one more. The deals are left with nobody: take the ones you will work with deals_claim. Returns an operation id for bulk_operations_get.`,
       properties: {
         pipelineId: PIPELINE_ID,
         stageId: STAGE_ID,
@@ -371,9 +372,14 @@ export function createDealsActions(deps: {
                 tagIds: filter?.tagIds?.length ? filter.tagIds : undefined,
                 tagMatch: filter?.tagMatch ?? "any",
               },
-          MAX_CONTACTS_PER_BATCH,
+          MAX_CONTACTS_PER_BATCH + 1,
         );
-        if (contacts.length === 0) throw contactNotFound();
+        if (
+          contacts.length === 0 ||
+          (contactIds && contacts.length !== new Set(contactIds).size)
+        )
+          throw contactNotFound();
+        assertBulkSize(contacts.length);
         const count = t("contacts.count", { count: contacts.length });
         return {
           kind: "import_deals",

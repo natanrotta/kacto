@@ -1,4 +1,4 @@
-import type { AssignedPayloadDTO, AssigneeDTO } from "@pingo/shared-types";
+import type { AssignedPayloadDTO, AssigneeDTO } from "@kacto/shared-types";
 import { type Actor, type AssigneeTarget, isSelfAssignment } from "./actor";
 
 export const assigneeTarget = (assignee: AssigneeDTO | null): AssigneeTarget =>

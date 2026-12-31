@@ -11,7 +11,7 @@ import { READS } from "@modules/public-api/application/service/tool-hints";
 import type {
   AccountTemplateDTO,
   DeviceResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DescribeAgentsUseCase } from "@modules/ai-actions/application/use-case/agents";
 import { ListTagsUseCase } from "@modules/contacts/application/use-case/tags";
 import { ListDeviceGroupsUseCase } from "@modules/devices/application/use-case/devices";

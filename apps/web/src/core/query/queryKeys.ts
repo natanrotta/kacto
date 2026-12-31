@@ -2,9 +2,17 @@ import type {
   FieldFilterDTO,
   HomeFilters,
   InboxQueryDTO,
-} from "@pingo/shared-types";
+  TrashEntity,
+  TrashRefDTO,
+} from "@kacto/shared-types";
 
 export const queryKeys = {
+  trash: {
+    list: (scope: string, entity: TrashEntity) =>
+      ["trash", scope, entity] as const,
+    preview: (scope: string, target: TrashRefDTO | null) =>
+      ["trash", scope, "preview", target] as const,
+  },
   home: {
     all: ["home"] as const,
     overview: (
@@ -80,6 +88,9 @@ export const queryKeys = {
     /** What happened to it: under it, so a save reads it again. */
     history: (id: string, kind: string | null) =>
       [...queryKeys.contacts.detail(id), "history", kind ?? "all"] as const,
+    /** By which ids the channels recognize it. */
+    identities: (id: string) =>
+      [...queryKeys.contacts.detail(id), "identities"] as const,
     /** The campaign e-mails it was sent (`contacts` owns this read). */
     emails: (id: string) =>
       [...queryKeys.contacts.detail(id), "emails"] as const,
@@ -231,8 +242,6 @@ export const queryKeys = {
   },
   account: {
     all: ["account"] as const,
-    branding: (account: string) =>
-      [...queryKeys.account.all, "branding", account] as const,
     apiTokens: () => [...queryKeys.account.all, "api-tokens"] as const,
     apiHealth: () => [...queryKeys.account.all, "api-health"] as const,
     /** The MCP server's tools and prompts: they change only with a deploy. */
@@ -307,10 +316,18 @@ export const queryKeys = {
     /** Every list, whatever its filter. */
     allChats: () => [...queryKeys.conversations.all, "chats"] as const,
     assignees: () => [...queryKeys.conversations.all, "assignees"] as const,
+    assigneeList: (filter: { kind?: "user" | "agent" }) =>
+      [...queryKeys.conversations.assignees(), filter] as const,
+    selectedAssignee: (
+      lookup: { kind: "user" | "agent"; id: string } | undefined,
+    ) => [...queryKeys.conversations.assignees(), "selected", lookup] as const,
     /** One list of the inbox, a page at a time. The devices are sorted by the
      *  caller, so the same choice is the same list. */
     inbox: (
-      filter: Pick<InboxQueryDTO, "assignee" | "reply" | "window"> & {
+      filter: Pick<
+        InboxQueryDTO,
+        "assignee" | "reply" | "service" | "window" | "sectorId"
+      > & {
         tab: string;
         channel: string | null;
         deviceIds: readonly string[];
@@ -330,22 +347,48 @@ export const queryKeys = {
         filter.from ?? "",
         filter.to ?? "",
         filter.assignee ?? null,
+        filter.sectorId ?? "",
         filter.reply ?? "",
         filter.window ?? "",
+        ...(filter.service ? [filter.service] : []),
       ] as const,
     /** Every chat read by its id. */
     chatsById: () => [...queryKeys.conversations.allChats(), "by-id"] as const,
     /** A chat read by its id: the one a link opens, when no list has it. */
     chat: (chatId: string) =>
       [...queryKeys.conversations.chatsById(), chatId] as const,
-    /** The unread chats of the account: the dot on the menu. */
+    /** The unread chat count in the navigation. */
     summary: () => [...queryKeys.conversations.all, "summary"] as const,
     /** The messages of a conversation, a page at a time from the newest.
      *  Never polled: the live stream patches it. */
+    messageLists: () => [...queryKeys.conversations.all, "messages"] as const,
     messages: (chatId: string) =>
-      [...queryKeys.conversations.all, "messages", chatId] as const,
+      [...queryKeys.conversations.messageLists(), chatId] as const,
+    sectors: () => [...queryKeys.conversations.all, "sectors"] as const,
+    sectorList: (
+      search: string,
+      manage: boolean,
+      id?: string,
+      membershipId?: string,
+    ) =>
+      [
+        ...queryKeys.conversations.sectors(),
+        manage,
+        search,
+        id ?? null,
+        membershipId ?? null,
+      ] as const,
+    quickTexts: (search?: string, limit?: number) =>
+      [
+        ...queryKeys.conversations.all,
+        "quick-texts",
+        ...(search === undefined ? [] : [search, limit]),
+      ] as const,
+    accountScheduled: () =>
+      [...queryKeys.conversations.all, "account-scheduled"] as const,
     /** The messages of a chat that wait for their time, or that failed. */
+    schedules: () => [...queryKeys.conversations.all, "scheduled"] as const,
     scheduled: (chatId: string) =>
-      [...queryKeys.conversations.all, "scheduled", chatId] as const,
+      [...queryKeys.conversations.schedules(), chatId] as const,
   },
 } as const;

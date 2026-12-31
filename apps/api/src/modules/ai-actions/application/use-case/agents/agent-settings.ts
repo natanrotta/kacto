@@ -3,7 +3,7 @@ import {
   AI_ACTION_KINDS,
   type AgentPolicy,
   type AiActionKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

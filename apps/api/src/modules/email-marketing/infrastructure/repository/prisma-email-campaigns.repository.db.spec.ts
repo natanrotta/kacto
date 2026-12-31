@@ -235,6 +235,23 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     );
   });
 
+  it("retires a settled campaign once and keeps its receipts", async () => {
+    const draft = await campaigns.create(
+      accountId,
+      base({ recipients: await contacts(1) }),
+    );
+    expect(await campaigns.trash(accountId, draft.id)).toBe(false);
+    await campaigns.cancel(accountId, draft.id, ["DRAFT"]);
+    expect(await campaigns.trash(otherId, draft.id)).toBe(false);
+    expect(await campaigns.trash(accountId, draft.id)).toBe(true);
+    expect(await campaigns.trash(accountId, draft.id)).toBe(false);
+    expect(await campaigns.findById(accountId, draft.id)).toBeNull();
+    expect(
+      await prisma.email_campaign_recipient.count({
+        where: { campaign_id: draft.id },
+      }),
+    ).toBe(1);
+  });
   it("cancels a draft, which never had a copy", async () => {
     const [a, b] = await contacts(2);
     const draft = await campaigns.create(
@@ -701,6 +718,39 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     expect(await sends.countSentSinceInternal(otherId, day)).toBe(0);
   });
 
+  it("keeps only the suppression target when a sent recipient cascades with its contact", async () => {
+    await connect(accountId);
+    const [a, b] = await contacts(2);
+    const campaign = await campaigns.create(
+      accountId,
+      base({ recipients: [a!, b!] }),
+    );
+    const recipient = (contact_id: string) =>
+      prisma.email_campaign_recipient.findFirstOrThrow({
+        where: { campaign_id: campaign.id, contact_id },
+      });
+    const sent = await recipient(a!.contactId),
+      pending = await recipient(b!.contactId);
+    await prisma.email_campaign_recipient.update({
+      where: { id: sent.id },
+      data: { sent_at: new Date(), status: "SENT" },
+    });
+    await prisma.contact.deleteMany({
+      where: {
+        id: { in: [a!.contactId, b!.contactId] },
+        account_id: accountId,
+      },
+    });
+    expect(await sends.unsubscribeTargetInternal(sent.id)).toEqual({
+      accountId,
+      email: a!.email,
+      contactId: null,
+      fromName: null,
+    });
+    expect(await sends.unsubscribeTargetInternal(pending.id)).toBeNull();
+    await sends.markUnsubscribedInternal(accountId, sent.id, new Date());
+    expect(await sends.unsubscribeTargetInternal(sent.id)).toBeNull();
+  });
   it("finds who an unsubscribe link names, suppresses the address and stamps the recipient", async () => {
     await connect(accountId, { from_name: "Loja da Ana" });
     const [a] = await contacts(1);
@@ -957,7 +1007,7 @@ describe.skipIf(noTestDatabase)("Prisma e-mail campaigns (Postgres)", () => {
     await turn();
 
     const keys = provider.sent
-      .filter((s) => s.email.tags["pingo_campaign"])
+      .filter((s) => s.email.tags["kacto_campaign"])
       .map((s) => s.email.idempotencyKey);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).toHaveLength(30);

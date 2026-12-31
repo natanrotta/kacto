@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { useState } from "react";
 import { Button, Skeleton, Stack } from "@chakra-ui/react";
@@ -12,11 +14,15 @@ import { Notice } from "@/design-system/feedback/Notice";
 
 interface RecordFieldsPanelProps {
   form: RecordFieldsFormState;
+  singleColumn?: boolean;
 }
 
 /** The "Campos personalizados" tab of a contact or a deal that exists: the
  *  templates linked to it, to fill, link and take out. */
-export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
+export function RecordFieldsPanel({
+  form,
+  singleColumn,
+}: RecordFieldsPanelProps) {
   const { t } = useTranslation("customFields");
   const [upgrading, setUpgrading] = useState<{
     id: string;
@@ -28,6 +34,7 @@ export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
     label: string;
   } | null>(null);
   const { templates } = form;
+  const phase = useLoadingPhase(form.isLoading);
 
   if (form.isError)
     return (
@@ -38,12 +45,14 @@ export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
         onRetry={form.refetch}
       />
     );
-  if (form.isLoading)
+  if (phase !== "ready")
     return (
-      <Stack gap="4" aria-hidden data-cy="custom-fields-skeleton">
-        <Skeleton h="8" />
-        <Skeleton h="40" borderRadius="xl" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="4" aria-hidden data-cy="custom-fields-skeleton">
+          <Skeleton h="8" />
+          <Skeleton h="40" borderRadius="xl" />
+        </Stack>
+      </DelayedSkeleton>
     );
 
   const linkAction = (
@@ -59,6 +68,7 @@ export function RecordFieldsPanel({ form }: RecordFieldsPanelProps) {
       {form.isMissing ? <Notice>{t("record.missing")}</Notice> : null}
       <TemplateFields
         templates={templates}
+        singleColumn={singleColumn}
         valueOf={form.valueOf}
         errorOf={form.errorOf}
         onChange={form.change}

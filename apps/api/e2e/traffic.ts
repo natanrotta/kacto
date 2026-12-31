@@ -49,7 +49,7 @@ export async function startTraffic() {
       data: { token: string; csrfToken: string };
     };
     headers.set("Authorization", "Bearer " + data.token);
-    headers.set("Cookie", "pingo_csrf=" + data.csrfToken);
+    headers.set("Cookie", "kacto_csrf=" + data.csrfToken);
     headers.set("X-CSRF-Token", data.csrfToken);
   }
   await authorize(

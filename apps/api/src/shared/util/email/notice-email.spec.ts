@@ -3,7 +3,7 @@ import { type NoticeEmail, renderNoticeEmail } from "./notice-email";
 const notice: NoticeEmail = {
   locale: "en",
   subject: "Something stopped",
-  brandTagline: "Pingo",
+  brandTagline: "Kacto CRM",
   headline: "Hi Bia",
   why: "The agent A & B stopped",
   highlight: "A & B",

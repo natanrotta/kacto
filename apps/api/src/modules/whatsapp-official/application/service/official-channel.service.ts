@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   MarkChatReadResponseDTO,
   SentMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   ChannelMedia,
   ChannelMessage,

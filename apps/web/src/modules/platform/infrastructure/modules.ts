@@ -1,4 +1,4 @@
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 export interface Preview {
   accountId: string;

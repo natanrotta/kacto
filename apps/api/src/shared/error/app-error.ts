@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from "@pingo/shared-types";
+import type { ApiErrorBody } from "@kacto/shared-types";
 import { ErrorCodes, type ErrorCode } from "./error-codes";
 
 export abstract class AppError extends Error {

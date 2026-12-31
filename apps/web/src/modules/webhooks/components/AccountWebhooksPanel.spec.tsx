@@ -5,7 +5,7 @@ import {
   ACCOUNT_EVENT_TYPES,
   MAX_ACCOUNT_WEBHOOKS,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import { renderWithProviders } from "@/test/render";
 import type {
@@ -218,6 +218,20 @@ describe("AccountWebhooksPanel", () => {
     ]);
   });
 
+  it("requires a new URL before resuming a restored subscription", async () => {
+    accountWebhooks.list.mockResolvedValue([
+      webhook({
+        url: "",
+        paused: { at: "2026-12-21T10:00:00.000Z", reason: "manual" },
+      }),
+    ]);
+    open();
+    const item = await row("Edite o webhook e informe uma nova URL");
+    expect(
+      within(item).queryByRole("button", { name: /Retomar/ }),
+    ).not.toBeInTheDocument();
+    expect(within(item).getByRole("button", { name: /Ações/ })).toBeVisible();
+  });
   it("tests, pauses and deletes from the menu", async () => {
     accountWebhooks.test.mockResolvedValueOnce({
       delivered: false,
@@ -256,7 +270,7 @@ describe("AccountWebhooksPanel", () => {
     expect(accountWebhooks.delete).toHaveBeenCalledWith("w1");
   });
 
-  it("says why Pingo paused one, and starts it again", async () => {
+  it("says why Kacto CRM paused one, and starts it again", async () => {
     accountWebhooks.list.mockResolvedValue([
       webhook({
         paused: { at: "2026-12-21T10:00:00.000Z", reason: "failures" },

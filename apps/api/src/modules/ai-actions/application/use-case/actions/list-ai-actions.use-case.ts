@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiActionListDTO } from "@pingo/shared-types";
+import type { AiActionListDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListAiActionsDTO } from "@modules/ai-actions/application/dto/ai-action.dto";
 import type { IAiActionsRepository } from "@modules/ai-actions/domain/repository/ai-actions-repository.interface";

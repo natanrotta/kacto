@@ -1,4 +1,4 @@
-import { UPLOAD_MIME_TYPES } from "@pingo/shared-types";
+import { UPLOAD_MIME_TYPES } from "@kacto/shared-types";
 import { matchesMimeType } from "./sniff-mime-type";
 
 const bytes = (...values: (number | string)[]): Buffer =>
@@ -26,7 +26,21 @@ describe("matchesMimeType", () => {
     ["video/mp4", bytes(0, 0, 0, 0x18, "ftypmp42")],
     ["video/3gpp", bytes(0, 0, 0, 0x18, "ftyp3gp4")],
     ["audio/mp4", bytes(0, 0, 0, 0x18, "ftypM4A ")],
-    ["audio/ogg", bytes("OggS", 0)],
+    [
+      "audio/ogg",
+      bytes(
+        "OggS",
+        0,
+        2,
+        "\0".repeat(20),
+        1,
+        19,
+        "OpusHead",
+        1,
+        1,
+        "\0".repeat(9),
+      ),
+    ],
     ["audio/amr", bytes("#!AMR\n")],
     ["audio/mpeg", bytes("ID3", 3, 0)],
     ["audio/aac", bytes(0xff, 0xf1, 0x50)],
@@ -57,6 +71,17 @@ describe("matchesMimeType", () => {
     ],
     ["text/plain", bytes("hello, world\n")],
   ];
+
+  it("rejects non-Opus, stereo and incomplete Ogg voice headers", () => {
+    const opus = files.find(([type]) => type === "audio/ogg")![1];
+    const stereo = Buffer.from(opus);
+    stereo[37] = 2;
+    const vorbis = Buffer.from(opus);
+    vorbis.write("vorbis", 28);
+    for (const invalid of [stereo, vorbis, opus.subarray(0, 46)]) {
+      expect(matchesMimeType(invalid, "audio/ogg")).toBe(false);
+    }
+  });
 
   it.each(files)("knows a %s by its first bytes", (mimeType, head) => {
     expect(matchesMimeType(head, mimeType)).toBe(true);

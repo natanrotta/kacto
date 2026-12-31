@@ -3,7 +3,7 @@ import type { AudienceContact } from "@modules/email-marketing/domain/provider/e
 import { hasModules } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
-import type { EmailCampaignPauseReason } from "@pingo/shared-types";
+import type { EmailCampaignPauseReason } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type {
@@ -422,7 +422,14 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
         where: { id: recipientId },
         select: { account_id: true, contact_id: true, email: true },
       });
-      if (!row) return null;
+      if (!row) {
+        const [reference] = await prisma.$queryRaw<
+          { accountId: string; email: string }[]
+        >`SELECT account_id "accountId",email FROM email_unsubscribe_reference WHERE recipient_id=${recipientId}`;
+        return reference
+          ? { ...reference, contactId: null, fromName: null }
+          : null;
+      }
       const connection = await prisma.millionsend_connector_auth.findUnique({
         where: { account_id: row.account_id },
         select: { from_name: true },
@@ -445,6 +452,7 @@ export class PrismaEmailSendsRepository implements IEmailSendsRepository {
   ): Promise<void> {
     try {
       await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`DELETE FROM email_unsubscribe_reference WHERE recipient_id=${recipientId} AND account_id=${accountId}`;
         const { count } = await tx.email_campaign_recipient.updateMany({
           where: {
             id: recipientId,

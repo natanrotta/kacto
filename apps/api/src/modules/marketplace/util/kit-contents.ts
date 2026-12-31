@@ -1,4 +1,4 @@
-import { accountEventKind } from "@pingo/shared-types";
+import { accountEventKind } from "@kacto/shared-types";
 import type {
   MarketplaceAgent,
   MarketplaceModel,

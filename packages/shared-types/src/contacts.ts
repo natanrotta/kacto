@@ -1,9 +1,11 @@
+import { MAX_BULK_RECORDS } from "./bulk.js";
 // ------------------------------------------------------------------
 // Contacts — the people of the account, with e-mail, phone and tags.
 // ------------------------------------------------------------------
 
 import type { FieldFilterDTO } from "./field-filters.js";
 import type { AvatarRef } from "./avatars.js";
+import type { DeviceType } from "./devices.js";
 import type { NewRecordCustomFieldsDTO } from "./custom-fields.js";
 import type { ErrorCode } from "./error-codes.js";
 
@@ -54,7 +56,7 @@ export const CONTACT_BULK_ACTIONS = ["addTag", "removeTag", "delete"] as const;
 export type ContactBulkAction = (typeof CONTACT_BULK_ACTIONS)[number];
 
 /** The most contacts one import or MCP contact action takes. */
-export const MAX_CONTACTS_PER_BATCH = 500;
+export const MAX_CONTACTS_PER_BATCH = MAX_BULK_RECORDS;
 
 /** The most campaign ids each list of `ListContactsRequestDTO.campaigns`
  *  takes. */
@@ -282,12 +284,12 @@ export const CONTACT_IMPORT_IDENTIFIER_FIELDS = [
 ] as const satisfies readonly ContactImportField[];
 
 /** The most lines (after the header) one file takes. */
-export const CONTACT_IMPORT_MAX_ROWS = 10_000;
+export const CONTACT_IMPORT_MAX_ROWS = MAX_BULK_RECORDS;
 
 /** The largest file one import takes. */
 export const CONTACT_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
 
-/** How the lines went. Their sum is `processedRows`. */
+/** Committed results. During preparation only `processedRows` advances. */
 export interface ContactImportCountersDTO {
   /** New contacts. */
   created: number;
@@ -350,4 +352,46 @@ export interface ContactImportProgressDTO {
   totalRows: number;
   processedRows: number;
   counters: ContactImportCountersDTO;
+}
+
+/** What a channel calls a person by. A username is no proof of who they are:
+ *  it may change hands. */
+export type ContactIdentityType =
+  | "phone"
+  | "lid"
+  | "bsuid"
+  | "igsid"
+  | "instagram_username"
+  | "whatsapp_username";
+
+export interface ContactIdentityDTO {
+  id: string;
+  channel: DeviceType;
+  type: ContactIdentityType;
+  /** As the channel gave it: digits, an id, a username without the `@`. */
+  value: string;
+  since: string;
+}
+
+/** Why the contact has what another one had: they were found to be the same
+ *  person, or that one had been deleted and the person came back. */
+export interface ContactMergeDTO {
+  id: string;
+  kind: "merge" | "handover";
+  /** Where it was found out; `null` when no channel did. */
+  channel: DeviceType | null;
+  fromContactId: string;
+  at: string;
+  /** How many conversations came along. */
+  chats: number;
+}
+
+/** `GET /contacts/:id/identities` 200: by which ids the contact is recognized,
+ *  and the contacts that joined it, both the newest first. */
+export interface ContactIdentitiesDTO {
+  /** Since when the person takes no marketing message on the official
+   *  WhatsApp; `null` when they never asked to stop, or asked for it again. */
+  marketingStoppedAt: string | null;
+  identities: ContactIdentityDTO[];
+  merges: ContactMergeDTO[];
 }

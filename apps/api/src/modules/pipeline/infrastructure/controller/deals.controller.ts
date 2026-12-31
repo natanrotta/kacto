@@ -1,3 +1,6 @@
+import { channelsFor } from "@kacto/shared-types";
+import { DealTimelineUseCase } from "../../application/use-case/deals/deal-timeline.use-case";
+import { bulkKey } from "@shared/util/bulk";
 import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { DealCommand } from "@modules/pipeline/application/service/deal-command";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
@@ -9,7 +12,7 @@ import type {
   ContactDealDTO,
   DealNoteDTO,
   AccountHistoryDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type AssigneeTarget,
   userOrigin,
@@ -35,7 +38,11 @@ import {
 export class DealsController {
   async bulk(req: Request, res: Response): Promise<Response> {
     const data = await container.resolve(BulkOperations).submit(
-      { accountId: req.auth.accountId, userId: req.auth.userId },
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
       {
         type: "deals",
         pipelineId: req.params["id"] as string,
@@ -58,12 +65,25 @@ export class DealsController {
     const data = await container.resolve(ListDealsUseCase).execute({
       ...req.body,
       ...legacyPosition(req),
+      canReadContacts: req.auth.active?.features.includes("CONTACTS") ?? false,
       accountId: req.auth.accountId,
       pipelineId: id,
     });
     return cursorResponse(req, res, data, "deals");
   }
 
+  async timeline(req: Request, res: Response) {
+    const { id, chatId } = req.params as { id: string; chatId: string };
+    const data = await container.resolve(DealTimelineUseCase).execute({
+      dealId: id,
+      chatId,
+      userId: req.auth.userId,
+      accountId: req.auth.accountId,
+      channels: channelsFor(req.auth.active?.features ?? []),
+      ...(req.method === "PUT" && { linked: req.body.linked }),
+    });
+    return res.status(200).json({ ok: true, data });
+  }
   async create(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const data = await container.resolve(CreateDealUseCase).execute({
@@ -77,13 +97,15 @@ export class DealsController {
 
   async import(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(BulkOperations)
-      .importDeals(
-        { accountId: req.auth.accountId, userId: req.auth.userId },
-        id,
-        req.body,
-      );
+    const data = await container.resolve(BulkOperations).importDeals(
+      {
+        accountId: req.auth.accountId,
+        userId: req.auth.userId,
+        ...bulkKey(req),
+      },
+      id,
+      req.body,
+    );
     return res.status(202).json({ ok: true, data });
   }
 

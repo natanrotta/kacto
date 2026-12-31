@@ -3,7 +3,7 @@ import type {
   FieldConditionDTO,
   FieldFilterDTO,
   StandardFilterField,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { Prisma } from "@generated/prisma/client";
 import { containsPattern, searchFold } from "@shared/util/search-terms";
 
@@ -78,11 +78,11 @@ function standard(
         AND ${phone(sql`p.e164`, condition)})`;
     case "stageName":
       return sql`EXISTS (SELECT 1 FROM pipeline_stage s
-        WHERE s.id = d.stage_id AND s.account_id = d.account_id
+        WHERE s.deleted_at IS NULL AND s.id = d.stage_id AND s.account_id = d.account_id
         AND ${text(sql`s.name`, condition)})`;
     case "pipelineName":
       return sql`EXISTS (SELECT 1 FROM pipeline pl
-        WHERE pl.id = d.pipeline_id AND pl.account_id = d.account_id
+        WHERE pl.deleted_at IS NULL AND pl.id = d.pipeline_id AND pl.account_id = d.account_id
         AND ${text(sql`pl.name`, condition)})`;
     case "createdAt":
       return timestamp(
@@ -111,6 +111,12 @@ function standard(
   }
 }
 
+export function plainRichTextSql(scalar: Sql): Sql {
+  return sql`btrim(replace(replace(replace(replace(replace(
+        regexp_replace(regexp_replace(${scalar}, '</(p|li|h[1-6])>|<br[^>]*>', ' ', 'gi'), '<[^>]*>', '', 'g'),
+        '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&'))`;
+}
+
 function answer(type: CustomFieldType, condition: FieldConditionDTO): Sql {
   const scalar = sql`(v.value #>> '{}')`;
   switch (type) {
@@ -126,12 +132,7 @@ function answer(type: CustomFieldType, condition: FieldConditionDTO): Sql {
         condition,
       );
     case "RICH_TEXT":
-      return text(
-        sql`btrim(replace(replace(replace(replace(replace(
-        regexp_replace(regexp_replace(${scalar}, '</(p|li|h[1-6])>|<br[^>]*>', ' ', 'gi'), '<[^>]*>', '', 'g'),
-        '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&amp;', '&'))`,
-        condition,
-      );
+      return text(plainRichTextSql(scalar), condition);
     case "TEXT":
       return text(scalar, condition);
     case "PHONE":
@@ -181,7 +182,7 @@ export function fieldFilterSql(kind: Kind, fields?: FieldFilterDTO): Sql {
     const rules = Prisma.join(related, join);
     own.push(
       kind === "contact"
-        ? sql`EXISTS (SELECT 1 FROM deal d WHERE d.contact_id = c.id
+        ? sql`EXISTS (SELECT 1 FROM deal d WHERE d.deleted_at IS NULL AND d.contact_id = c.id
           AND d.account_id = c.account_id AND (${rules}))`
         : sql`EXISTS (SELECT 1 FROM contact c WHERE c.id = d.contact_id
           AND c.account_id = d.account_id AND c.deleted_at IS NULL AND (${rules}))`,

@@ -1,3 +1,4 @@
+import { EmojiGrid } from "@/design-system/media/EmojiGrid";
 import { EmojiPickerDialog } from "@/design-system/media/EmojiPickerDialog";
 import { useState } from "react";
 import { Button, Flex, Stack, Text } from "@chakra-ui/react";
@@ -9,8 +10,7 @@ import {
   type CatalogEntry,
 } from "@/modules/development/catalog/entry";
 
-/** The emoji button of a composer: a grid of common emojis, by keyboard
- *  too; and how it looks disabled. */
+/** Composer picker with search and the disabled state. */
 function EmojiPickers() {
   const [picked, setPicked] = useState("");
   return (
@@ -18,6 +18,7 @@ function EmojiPickers() {
       <StyleguideLabel>Seletor de emoji</StyleguideLabel>
       <Flex gap={3} align="center">
         <EmojiPicker
+          full
           label="Emoji"
           onSelect={(emoji) => setPicked(picked + emoji)}
         />
@@ -34,18 +35,25 @@ function EmojiPickers() {
   );
 }
 
-const Picker = editable(EmojiPicker, { label: "text", isDisabled: false });
+const Picker = editable(EmojiPicker, {
+  label: "text",
+  isDisabled: false,
+  full: true,
+});
 function EmojiExample({
   disabled = false,
   initial = "",
+  full = true,
 }: {
   disabled?: boolean;
   initial?: string;
+  full?: boolean;
 }) {
   const [picked, set] = useState(initial);
   return (
     <Flex gap="2" align="center">
       <Picker
+        full={full}
         label="Emoji"
         isDisabled={disabled}
         onSelect={(emoji) => set(picked + emoji)}
@@ -74,11 +82,25 @@ function AllEmojis({ title }: { title: string }) {
   );
 }
 
+const EditableGrid = editable(EmojiGrid, { label: "text", moreLabel: "text" });
+function GridExample() {
+  const [value, set] = useState("🚀");
+  return (
+    <EditableGrid
+      label="Emoji"
+      moreLabel="Mais emojis"
+      value={value}
+      onChange={set}
+    />
+  );
+}
 const DialogExample = editable(AllEmojis, { title: "text" });
 
 export default {
   example: sample("EmojiPicker · props", () => <EmojiExample />),
   variants: [
+    sample("Grade compacta", () => <EmojiExample full={false} />),
+    sample("Seleção no formulário", () => <GridExample />),
     sample("Com mensagem", () => <EmojiExample initial="Olá!" />),
     sample("Seletor completo", () => <DialogExample title="Escolher emoji" />),
   ],
@@ -86,9 +108,14 @@ export default {
   id: "emoji",
   title: "Emojis",
   group: "midia",
-  components: ["EmojiPicker", "EmojiPickerDialog"],
+  components: [
+    "EmojiPicker",
+    "EmojiPickerDialog",
+    "EmojiPickerPanel",
+    "EmojiGrid",
+  ],
   description: "Escolha de emoji por teclado ou ponteiro.",
-  rule: "Use a grade rápida na conversa e o seletor com busca para escolher qualquer emoji nos grupos.",
+  rule: "Na conversa, use EmojiPicker com full para abrir a busca e as categorias junto ao botão. Em formulários de grupos e setores, use EmojiGrid com a busca em popover.",
   avoid:
     "Evite carregar o catálogo completo em repouso. Para opções fixas de reação, use os controles de reação da conversa.",
   order: 102,

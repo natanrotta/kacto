@@ -2,7 +2,7 @@ import type {
   AiActionKindOrHandoff,
   AiActionStatus,
   AiActionVia,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AccountEventFact } from "@modules/activity/domain/entity/account-event.entity";
 import {
   agentOrigin,

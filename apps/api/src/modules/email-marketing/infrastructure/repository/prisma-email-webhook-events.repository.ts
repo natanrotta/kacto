@@ -1,5 +1,5 @@
 import { injectable } from "tsyringe";
-import type { EmailCampaignPauseReason } from "@pingo/shared-types";
+import type { EmailCampaignPauseReason } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { retryDeadlock } from "@core/database/transaction";

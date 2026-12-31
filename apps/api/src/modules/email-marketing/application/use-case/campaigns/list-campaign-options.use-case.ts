@@ -1,4 +1,4 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import type { CampaignOptionsQuery } from "../../dto/campaign-options.dto";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";

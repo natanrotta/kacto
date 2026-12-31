@@ -9,6 +9,15 @@ done by the operator). Full detail: `.claude/skills/devops/reference.md` · back
 
 ---
 
+## CRM retention schema transition
+
+The release containing `20270222000001_crm_deletion_scope` changes how data is hidden. Older readers expose retired deals and older workers can destroy retained records. The deployment check refuses a version on the wrong side of this boundary. Schedule a maintenance window. Disable automatic promotion across this boundary.
+
+1. Rehearse with an encrypted copy in isolation. Confirm object lifecycles, available space and the recovery log kept outside the copy. Record account counts, pending receipts and outbox positions. Keep this release off production until the coordinated restore and purge exercises pass.
+2. Stop admissions, leave provider retries enabled, drain in-flight calls and stop **all** API, MCP, job and connector replicas. Check all hosts and DB sessions. Prevent older images from restarting. Never acknowledge an inbound delivery that has not been persisted.
+3. Apply the complete migration set from the approved API image with `prisma migrate deploy` in isolation. Check migration history, active/retired counts by account, the live name indexes and the delivery backlog. If any check fails, keep services stopped and repair forward.
+4. Deploy compatible API and connector images together. Verify a scoped read, a private inbound replay, a paused webhook and a deleted contact before reopening traffic. Reconcile uncertain external calls before retries. Roll back only within the compatible schema family. Any recovery from a snapshot must reapply subsequent restrictions and reconcile receipts before enabling traffic.
+
 ## 0) Targets — `infra/deploy.env` (your machine)
 
 ```sh
@@ -32,7 +41,7 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    It updates the system and installs Docker and swap, creates the secrets, starts the database, the Redis and Caddy,
    opens 80/443 only to Cloudflare, and **turns the SSH password off**. It checks first that this session used a key.
    If you ever lose the key, use the terminal in the provider's panel.
-3. Store a copy of `/opt/pingo/app/infra/.env.prod` in your vault, away from the database backups. **Losing
+3. Store a copy of `/opt/kacto/app/infra/.env.prod` in your vault, away from the database backups. **Losing
    `MESSAGE_ENCRYPTION_KEY` makes the receivers' webhook secrets unreadable.** The messages are not encrypted.
 4. Fill in the optional integrations that you use (Resend, Cloudflare R2, Bugsnag, Google) in that file. Before the first deploy
    there is nothing else to do; after it, run `make apply-env`. **Without `RESEND_API_KEY` no e-mail is sent:** the
@@ -46,9 +55,9 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 3. **Origin certificate:** SSL/TLS → Origin Server → Create Certificate → *Use my private key and CSR*. Paste what this
    prints: `ssh root@<server> cat /etc/caddy/certs/origin.csr`. Save the certificate that Cloudflare shows as
    `/etc/caddy/certs/origin.crt` on the server, and then
-   `cd /opt/pingo/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
+   `cd /opt/kacto/app/infra/app && docker compose -f docker-compose.caddy.yml restart`.
 4. **SSL/TLS → Overview:** mode **Full (strict)**.
-5. **Web**. Keep the static Worker `pingo` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
+5. **Web**. Keep the static Worker `kacto` in manual mode. In Settings → Builds enable **Disable builds** for production and turn off **Builds for Preview branches**. Keep the existing custom domain, `workers_dev: false` and `preview_urls: false`. Use the [local release CLI](../DEPLOY.md) to publish the compiled files. Configure public build variables in `infra/deploy.env` and validate credentials with `yarn deploy:token`.
 
    Then add the custom domain in the Worker's settings: `WEB_URL`, which can be the domain itself or a subdomain such
    as `app.<domain>`. The login only works there: its cookies belong to `.<domain>`, so `*.workers.dev` cannot sign in.
@@ -66,8 +75,8 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
 
 ```sh
 git switch develop && git pull --ff-only
-yarn make-tag        # v1.0
-yarn deploy          # the connector goes along, because the server has none yet
+yarn make-tag --interactive    # first installation
+yarn deploy --interactive      # the connector goes along, because the server has none yet
 yarn monitor-status
 ```
 
@@ -80,15 +89,16 @@ The v1.12 API depends on `deal.description`. It cannot run against the new schem
 1. Verify the current tag, the candidate images and a tested encrypted backup. Check for non-null deal descriptions again under the final write freeze and stop if any exist. Preserve the full text before proceeding.
 2. Rehearse a logical restore in an isolated PG15 instance with vector available, no workers, connector or network access. Check database locale and encoding, migration history, account, deal, contact, chat, message and device counts and invalid indexes. Keep backup keys outside the server.
 3. During the approved window, block incoming requests, stop API, jobs and connector gracefully and preserve the previous images, configuration, Redis state and PostgreSQL volume. Restore the final consistent dump to a separate volume. Apply the release migrations there, check the counts, migrations, extensions and indexes again. Preserve the old volume intact.
-4. Before accepting traffic, verify readiness using the new API, the dedicated context cache, and the primary Redis configured for no eviction. A safe rollback to the original database requires that no new writes, worker effects or connector session changes have occurred. If this check fails, restore the previous configuration and services on the preserved volume.
-5. Once jobs, connector or writes have resumed, prefer a forward fix. Before any database switch reconcile changed messages, connector credentials, pending deliveries, idempotency records and external effects. Never replay all jobs or switch to the old image against the new schema. Confirm the connector and public health, then release the matching dashboard.
+4. Set `KACTO_PG_VOLUME` in `infra/data/.env` to the exact Docker volume name of the restored database. If Redis also uses a separate volume, set `KACTO_REDIS_VOLUME` to its name. Check both mounts before starting the API. Keep these settings on subsequent host setups. Without them Compose selects the original project volumes.
+5. Before accepting traffic, verify readiness using the new API, the dedicated context cache, and the primary Redis configured for no eviction. A safe rollback to the original database requires that no new writes, worker effects or connector session changes have occurred. If this check fails, restore the previous configuration and services on the preserved volume.
+6. Once jobs, connector or writes have resumed, prefer a forward fix. Before any database switch reconcile changed messages, connector credentials, pending deliveries, idempotency records and external effects. Never replay all jobs or switch to the old image against the new schema. Confirm the connector and public health, then release the matching dashboard.
 
 ### Release notes that change how to deploy
 
 **Historical baseline (20270109000000_baseline).**
 The migrations were squashed into a new baseline. It cannot upgrade the
 databases of an older version: follow **D) The rebuild: start on empty databases** before its first `yarn deploy`.
-What changes for whoever runs or uses Pingo:
+What changes for whoever runs or uses Kacto:
 
 - **Customers start over:** accounts, devices, API tokens and webhook secrets are created again, and every number is
   paired again. Tell them before.
@@ -111,7 +121,7 @@ What changes for whoever runs or uses Pingo:
 ## B) Database backup — dump → object storage, with retention
 
 Logical dump on a schedule → client-side encrypted (`age`) → offsite object storage → keep the most recent
-dumps (`daily/`) → dead-man switch. GFS weekly/monthly as the long-term net. Step-by-step and restore commands
+dumps (`daily/`) → dead-man switch. Keep weekly copies for 28 days and monthly copies for 30 days from capture. Step-by-step and restore commands
 in `infra/backup/README.md`.
 
 1. **`age` key** (the PRIVATE one stays OFFSITE, never on the host):
@@ -119,19 +129,19 @@ in `infra/backup/README.md`.
    age-keygen -o backup-age.key    # on YOUR machine; "Public key: age1..." → AGE_RECIPIENT
    ```
    Store `backup-age.key` in a vault (1Password/etc). **Losing it = permanent data loss.**
-2. **Object storage:** create the `pingo-backups` bucket + an API token scoped to it with
+2. **Object storage:** create the `kacto-backups` bucket + an API token scoped to it with
    **Object Read & Write** → generates an **Access Key ID + Secret Access Key + endpoint**.
    On the server, `rclone config` (or write `/root/.config/rclone/rclone.conf` as **root**):
    type=s3, the access/secret, the endpoint, and **`no_check_bucket = true`**.
    - ⚠️ **`no_check_bucket = true` is required** for a bucket-scoped token — without it rclone tries to
      check/create the bucket and gets a **403**.
-   - ✅ Validate with `rclone lsf <remote>:pingo-backups/` (inside the bucket) — **not** `rclone lsd`
+   - ✅ Validate with `rclone lsf <remote>:kacto-backups/` (inside the bucket) — **not** `rclone lsd`
      (lists the whole account → 403 on a scoped token).
    - Confirm **egress** from the server to the storage endpoint (if `ufw` is `deny outgoing`, the upload
      fails silently — only the dead-man switch catches it).
 3. **Dead-man switch:** create a check at healthchecks.io → copy the ping URL. Set the check period to match
    the schedule + grace.
-4. **`/etc/pingo/backup.env`** (on the server): copy from `infra/backup/backup.env.example`, fill in
+4. **`/etc/kacto/backup.env`** (on the server): copy from `infra/backup/backup.env.example`, fill in
    `AGE_RECIPIENT` · `HC_PING_URL` · `RCLONE_*` (optional `DAILY_RETENTION_COUNT`), then `chmod 600`.
 5. **Activate (from your machine):**
    ```sh
@@ -163,7 +173,7 @@ Then `make app-status` (is the connector healthy? how many restarts?) and `make 
 | "Banned" | Nothing to do here: ask for a review in WhatsApp, on the phone. |
 | "Needs an update" | Update whatsmeow (below), deploy and replace the connector, then click Connect. The pairing is kept. |
 | "Needs attention" | Check the history and the logs before you click Connect. |
-| "The phone has been silent" | Open WhatsApp on that phone. It unlinks Pingo after about 14 days without it. |
+| "The phone has been silent" | Open WhatsApp on that phone. It unlinks Kacto after about 14 days without it. |
 | The connector container keeps restarting | `make logs-connector`. "Lock" = another connector uses this database (a local one, or an old container): stop that one. Otherwise, check the database (`make db-status`). |
 
 **Update whatsmeow** (pinned in `apps/connector/go.mod`): follow `.claude/patterns/connector.md` §7 — backup
@@ -177,7 +187,7 @@ longer accept them: messages fail to decrypt, or the number is unlinked. Two cop
 fight each other.
 
 1. **Never** start a connector on a restored copy while the real one runs. A drill only checks the data.
-2. In a real recovery, stop the connector first (`docker stop pingo-connector`), and then restore.
+2. In a real recovery, stop the connector first (`docker stop kacto-connector`), and then restore.
 3. **Before you start it again**, hold the messages that were still in the queue. They would be sent by
    themselves as soon as the number connects, and some of them may have left after the backup:
 
@@ -192,10 +202,10 @@ fight each other.
       AND m.status IN ('PENDING', 'SENDING');
    ```
 
-4. Start it: `docker start pingo-connector`.
+4. Start it: `docker start kacto-connector`.
 5. Test each number with a message in each direction. If one fails, use **Unlink** and pair it again. The
    device, its settings, its tokens and its history stay.
-6. Those messages stay `UNCERTAIN` until a late receipt settles them: Pingo never sends them again. Check the
+6. Those messages stay `UNCERTAIN` until a late receipt settles them: Kacto never sends them again. Check the
    chats in **Conversations**, and send as a new message only what did not arrive. A message that left after the
    backup is back in its earlier state too.
 
@@ -216,8 +226,8 @@ Do it in a quiet hour. No number works from step 3 to step 8.
 1. Write down what has to be created again: the names of the devices, their webhook URLs, and who uses each token.
 2. `make backup-now`, and check it with `make backup-check`. It is the only way back.
 3. Stop everything that uses the database, on the server:
-   `docker stop pingo-api pingo-connector`.
-4. On the phones, remove Pingo under **Linked devices**. The keys are about to be erased, and it would stay listed there.
+   `docker stop kacto-api kacto-connector`.
+4. On the phones, remove Kacto under **Linked devices**. The keys are about to be erased, and it would stay listed there.
 5. Run `make host-setup`, which starts the database and Redis. Check that nothing else is connected
    (`SELECT application_name, client_addr FROM pg_stat_activity WHERE datname = current_database()`). Then empty the
    database, the sessions included:
@@ -238,7 +248,7 @@ Do it in a quiet hour. No number works from step 3 to step 8.
 6. Verify the private production R2 bucket and its lifecycle rule in [Media in R2](README.md#media-in-r2-outside-the-pg_dump-scope).
    A database reset leaves bucket contents untouched.
 7. Add the new variables to `.env.prod` on the server (`infra/.env.prod.example` has all of them). Deploy **with the
-   connector**: `yarn deploy`, and answer yes. The order is fixed: the API applies the migrations
+   connector**: `yarn deploy --interactive`, and answer yes. The order is fixed: the API applies the migrations
    (`prisma migrate deploy`) and starts, then the connector.
 8. Check `/api/health`, `make db-status` and `make app-status`. Sign up, create the devices and pair the numbers.
 
@@ -261,7 +271,7 @@ On your computer, `yarn docker:reset` empties the local database.
 
 ### Turn it on
 
-1. In [Meta's console](https://developers.facebook.com/apps), use **one** app for the whole Pingo, with the WhatsApp
+1. In [Meta's console](https://developers.facebook.com/apps), use **one** app for the whole Kacto, with the WhatsApp
    product and in **Live** mode: in Dev mode, some webhooks never arrive.
 2. Set `META_APP_ID`, `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `OFFICIAL_CREDENTIALS_KEY`, `API_PUBLIC_URL` and
    `WHATSAPP_OFFICIAL_ENABLED=true` in `.env.prod`. Keep the key in your vault, away from the backups. Deploy.
@@ -270,6 +280,8 @@ On your computer, `yarn docker:reset` empties the local database.
    ever fill that route (Meta gets `503` and its messages arrive late), block their addresses in Cloudflare.
 4. In the console, under **WhatsApp > Configuration**, paste the URL and the verify token, and subscribe to the fields.
    The dashboard shows all of them when you add an official device.
+   When a version of Kacto adds one, subscribe to it by hand **after** that version is up: an older one drops what it
+   does not know. `user_preferences` says who stopped marketing messages; without it nobody is ever marked.
 5. Create the Facebook Login for Business configuration of `DEPLOY.md` › "Meta app configuration" and set
    `META_WHATSAPP_SIGNUP_CONFIG_ID`. The number must already be registered in the Cloud API.
 6. Add the device in the dashboard, with **Log in with Facebook**: it is the only way to connect one. It stays in "waiting for the first webhook" until somebody writes to the number.
@@ -281,8 +293,8 @@ On your computer, `yarn docker:reset` empties the local database.
 |---|---|
 | "The token does not work any more" | Log in with Facebook again on the device page. It applies to every number of that account. What failed is not sent again. |
 | "Meta blocked the sends" | See the account, the number and the payment method in the WhatsApp Manager. Then press "Verificar agora" on the device page: nothing checks it by the clock. |
-| A message "not confirmed" | Meta did not answer, so nobody knows whether it left. Pingo never sends it again: a later status settles it. Check with the person before you write it again. |
-| A failed message | Its bubble says why, with Meta's code when Pingo does not know the reason. |
+| A message "not confirmed" | Meta did not answer, so nobody knows whether it left. Kacto never sends it again: a later status settles it. Check with the person before you write it again. |
+| A failed message | Its bubble says why, with Meta's code when Kacto does not know the reason. |
 | "(code N)" in a message | Meta has a new code. Add it to `packages/shared-types/src/meta-errors.ts`, with its reason. |
 | "Already in use" for an account that is the customer's | Whoever registers a WABA first with a valid token owns it here, and a token does not prove who the real owner is. Confirm it with Meta's Business Manager. Then whoever has it deletes its devices in the dashboard, which frees the WABA (and deletes their chats), and the real owner registers it. Never move a row in the database. |
 | A registration without an answer | The device may exist, and nobody saw its webhook secret. If it is in the list, delete it and register it again. |
@@ -323,6 +335,8 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
 7. An image sent from the dashboard is an upload (`POST /media`, under `uploads/` in the bucket), and Meta fetches it by
    a signed link. The lifecycle rule of `infra/README.md` › "Media in R2" covers it. Without the bucket, only images by
    URL can be sent (API and MCP).
+8. Optional: to let people answer for 7 days instead of 24 h, ask for the **Human Agent** feature in App Review. Once
+   granted, set `INSTAGRAM_HUMAN_AGENT_ENABLED=true` and deploy. Only what a person writes in the dashboard uses it.
 
 ### Day to day
 
@@ -333,9 +347,9 @@ It uses the same Meta app, secret and verify token as the official WhatsApp, and
 | "Instagram blocked the messages of this account" | Usually "Allow access to messages" was turned off on the account. Turn it on; the next send that works brings the device back. |
 | Comments and DMs from the team arrive, the customers' do not | The app is not live, or it has no Advanced Access yet (step 5). |
 | DMs never arrive, even from the team, and comments do | Meta's known limitation: an account linked to a Facebook Page may need that Page in the login, with `pages_show_list`. |
-| The log says "an item of an Instagram webhook cannot be read" | Meta sent a shape that Pingo does not know: the line names the field. Meta got its 200 and will not send it again: fix the reader. |
-| A comment answer "not confirmed" | Meta did not answer. Pingo never posts it again: look at the post before you answer again. |
-| Where are the comments and mentions? | In the inbox, in the chat of who wrote them (there is no comments page): it is found by @username. Somebody who never wrote in a direct message has a chat with only the @username, which cannot be sent to; it joins their direct-message chat as soon as Pingo learns the username there (their first message, or our private answer). |
+| The log says "an item of an Instagram webhook cannot be read" | Meta sent a shape that Kacto does not know: the line names the field. Meta got its 200 and will not send it again: fix the reader. |
+| A comment answer "not confirmed" | Meta did not answer. Kacto never posts it again: look at the post before you answer again. |
+| Where are the comments and mentions? | In the inbox, in the chat of who wrote them (there is no comments page): it is found by @username. Somebody who never wrote in a direct message has a chat with only the @username, which cannot be sent to; it joins their direct-message chat as soon as Kacto learns the username there (their first message, or our private answer). |
 | A comment or a share shows "Meta no longer shows this picture" | Normal for a story that expired, or a post Meta does not show to the account. The text and the link to the post stay. |
 | A comment or a mention that is nowhere | Meta did not say who wrote it (no `from.username`), or refused the details of a mention. Without an author there is no chat to show it in and nothing to answer, so it is not kept: every interaction of the API and MCP (`instagram_interactions`) is a message of a chat. If Meta tells it again with the author, it is kept then. |
 
@@ -346,7 +360,7 @@ a device or a chat of that type. Delete them in the dashboard first, or roll for
 
 ## F) Background jobs and webhook deliveries
 
-Jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
+Recurring jobs run on pg-boss (Postgres schema `pgboss`). A crashed job may run again after its lease.
 Use the persisted effect identity and reconcile ambiguous results before permitting more sends.
 Preserve the primary Redis because it stores usage controls. Only the separate context cache is disposable.
 
@@ -371,6 +385,136 @@ Only one instance should run migrations. Check pg_index.indisvalid after interru
 **Load test**, only on your computer: `scripts/load-official-webhooks.mjs` explains how to run it.
 
 ---
+
+### CRM processing cutover
+
+Coordinate the API, jobs and connector in one maintenance window. Legacy readers can show
+retired records. Verify an isolated backup restore before the change. Pause new submissions and
+wait for both queries to return zero before stopping old consumers. Never replay a partially applied
+legacy operation as an atomic batch.
+
+```sql
+SELECT count(*) FROM bulk_operation WHERE finished_at IS NULL;
+SELECT count(*) FROM contact_import WHERE status = 'PROCESSING';
+SELECT account_id, template_id, count(*) FROM custom_field
+WHERE deleted_at IS NULL GROUP BY account_id, template_id, lower(label) HAVING count(*) > 1;
+```
+
+Resolve each group returned by the last query before building the active field index. Keep answers
+on their original field IDs. Check concurrent index validity and the migration ledger after deployment.
+Use the coordinated release procedure. A rollback that brings back a reader from before CRM
+retention is incompatible. Roll forward with the same selection, cancellation and commit protocol.
+
+**Bulk processing** uses PostgreSQL as the durable record. The default signal transport is pg-boss.
+Only configure `BULK_REDIS_URL` against a dedicated Redis with a no-eviction policy. Configure
+the same endpoint on HTTP and worker processes before switching. BullMQ handles CRM operation
+signals, while recurring work and CSV imports still use pg-boss. An outage must leave the original
+operation in place. Inspect `bulk_operation`, `bulk_attempt`, and `contact_import` before any retry.
+A terminal rejection requires a new preview. Check the committed result before resubmitting after a timeout.
+
+1. Read `bulk_executor` row 1. Record the driver, generation, pressure, slots and approved maximum.
+   A global switch affects all accounts **without** an explicit row in `crm_bulk_route`.
+   Exercise both directions on an isolated copy first. Keep the default on pg-boss until load criteria pass.
+2. Set `pressure` on row 1 to true and let reservations finish. Take a row lock with a short timeout
+   before changing the driver. Abort on timeout. The database advances the generation and waits for active
+   key-share locks. Keep the previous adapter available for rollback.
+3. Set the desired driver to `bullmq` or `pg-boss`. Release pressure and check the new generation.
+   Recovery samples every five seconds. After a stop, allow at least a healthy minute for the first slot.
+   Check pending IDs, queue age and send/receive latency. Revert with the same sequence. Never reset the cursor.
+4. Limit work to one active transaction per account. The default global ceiling is two. The controller caps
+   it at four and checks the pool budget. `crm_channel_pressure` contains transient aggregates per process.
+   A replica stops contributing after 15 seconds. Monitor missing samples, channel errors and the age of
+   ready messages independently. Stop expansion if p95 grows by over 10% in either direction, reaches
+   two seconds, or if any message is lost or delivered twice.
+
+For an account pilot, provision both adapters. Use a private worker pool separate from HTTP.
+Set `BULK_TURN_INTERVAL_MS` identically across workers. The default interval is 120 ms between
+BullMQ starts across the queue. The database controls simultaneous turns across adapters.
+Optionally set `BULK_PREPARATION_INTERVAL_MS=30` on all workers to trial faster first signals
+for large tag submissions. Omit it to use one interval. Subsequent turns and recovery signals
+retain the regular interval. An accelerated signal can only prepare the first page of a
+qualifying head. The worker checks this under lock and defers all other work to a normal signal. Monitor both channels before widening this pilot.
+The pg-boss fallback starts a single bulk consumer per worker process. With two worker replicas
+this avoids eight concurrent contenders for two slots. Scale the number of replicas within the
+connection budget. This setting does not apply to messages, CSV or other pg-boss queues.
+A queued account has one pending Redis wake per generation. Each HTTP process reserves at most
+two submissions, proportional to its pool, and keeps up to 200 waiters. A 429 at this gate has
+no protocol. Retry using the original idempotency key. Keep the submission timeout above the
+measured admission latency.
+
+1. Start a short transaction with a five-second lock timeout. Use a bound account ID. Insert
+   `crm_bulk_route(account_id,driver,paused)` with the current driver and `paused=true` for the first
+   switch. For an existing row use `UPDATE` by account ID. Serialize operator changes. Commit.
+   The trigger waits for the account's current turn. A timeout means the pause did not take effect.
+2. Check unfinished protocols and recent attempts. The override covers bulk operations only.
+   CSV and maintenance use the common budget. Global pressure stops new reservations across all routes.
+3. Update the same row to the target driver and `paused=false` in one statement. Verify a new
+   negative generation. Allow recovery to signal pending heads. Old jobs cannot claim a turn or
+   record its failure. For rollback repeat these steps with pg-boss. Keep the row, including after
+   rollback. Deleting it would allow a stale global wake. Always inspect paused overrides separately.
+4. Check `crm_channel_pressure` on every replica. An unavailable transport must leave the other
+   adapter draining. Recovery alternates adapters and advances past failed wake-ups.
+
+**Deletion** permits recovery by an authorized account administrator for 720 hours. Physical CRM cleanup
+starts disabled. Check all three independent grants before every trial. Global
+`crm_purge_control.enabled` covers every account. A row in `crm_purge_pilot` enables cleanup
+across the account, including independent maintenance. Prefer `crm_purge_family(account_id,entity)`
+for a single verified category in the trash worker inventory. It does not activate independent template,
+receipt or inbox cleanup. Start with a leaf category. Parents wait for retained children. To stop,
+turn off the global flag and remove both pilot grants for the target. Verify the last reservation
+has settled. Require retention, object cleanup, backup and per-entity restore tests before adding grants.
+The deadline remains in effect when cleanup is paused. Never reset a deletion timestamp to force a restore.
+Reauthenticate a recovered QR device. A restored account webhook has a new ID and no destination or secret.
+Save the URL, install the new signing secret at the receiver and resume explicitly.
+
+A recovered scheduled message requires a new delivery time. Retiring a chat pauses pending work.
+An existing lease may settle, but an expired interrupted lease cannot trigger a new send.
+Only failed dashboard text without a provider ID, raw payload, media or prior attempt is recoverable.
+Member recovery shows the removal snapshot. Reinstatement requires a fresh invitation and current permissions.
+
+**Reporting time zones** use the admin-only sales month configuration. Supply `zone` and
+`effectiveMonth` (YYYY-MM) to schedule the next complete month after enrollment. The old zone
+determines the transition instant. Read the returned periods and pending zone before retrying.
+Reconcile closed periods separately from adjustments.
+
+**Disposable load lab** requires Docker with at least 11 logical CPUs. Run
+`bash apps/api/load/isolated.sh control bullmq control pg-boss control` from a clean checkout.
+The script uses only the committed revision. Dependency installation uses normal build networking.
+The runners have no external network or published ports. PostgreSQL 15 uses CPUs 6–9, two Redis
+instances use CPU 10, and Node processes use CPUs 0–5. This separates resources within the VM.
+Other host activity can still invalidate a comparison. Each run gets an empty migrated database
+and a fresh signal broker. Only the generated logs survive. Run `recovery crash skew` separately
+for transport loss, a stopped replica and 80/10/10 traffic across three of the hundred accounts.
+Use `skew-control skew skew-control` to bracket that distribution. The `cache` profile exercises
+read-cache invalidation, concurrent fills and a lost connection using the disposable Redis.
+In batch runs, `allStartedByMs` is the first poll with progress on every account. It includes
+submission and 300 ms polling intervals from the start of traffic.
+
+Use 100 batches of 1,000 tag additions with 30 synthetic inbound messages per second, one stored
+reply per arrival and ten percent duplicate inputs. Set `P3_RATE` from 1 to 30 to probe lower arrival rates without changing the batch volume.
+Compare only runs at the same rate. The two worker processes report pool pressure.
+The generator preserves planned ticks, bounds outstanding exchanges at 60 and drains queued arrivals.
+Compare both concurrent p95s with adjacent controls. Check generated counts, scheduled latencies,
+arrival lag, individual windows, errors, per-account totals and both active peers. A passing assertion
+verifies integrity only. These short trials do not certify a sustained rate or provider delivery.
+Repeat on a quiet dedicated host before any customer rollout.
+
+**Manual load check** runs from `apps/api` with a migrated disposable PostgreSQL database on loopback
+named `kacto_test` followed by digits. Set `API_TEST_DATABASE_URL` and `DATABASE_URL` to that URL,
+and `P3_TEST_REDIS` to a dedicated loopback Redis with no other users. Use a fresh clone of the same empty
+database for every run. Select `P3_DRIVER=control`, then `bullmq`, then `pg-boss`. For example,
+
+```sh
+P3_DRIVER=bullmq P3_ACCOUNTS=100 P3_SIZE=1000 P3_SLOTS=2 P3_SECONDS=20 \
+  node_modules/.bin/vitest run --config vitest.load.config.ts
+```
+
+Inspect `MIXED_RESULT` for active-window latency, arrival lag, errors and exact link, event and chat counts.
+Set `P3_KILL=1` only on a separate failure run to kill the child worker after its first turn.
+For a separate transport drill, use `P3_DRIVER=recovery` with the same command on another empty clone.
+It interrupts only its local proxy, verifies recovery with pg-boss, then returns to BullMQ with a new generation.
+The run uses synthetic WhatsApp Official persistence with two local processes and no external provider.
+Keep the results separate from end-to-end channel measurements.
 
 ## G) Read the content of a message
 
@@ -413,7 +557,7 @@ Run the concurrent index outside an enclosing transaction. Confirm the new index
   before SIGKILL and supervise the process with restart on failure. Restore a combined replica before
   retiring the last worker. Daily maintenance checks the last completed São Paulo business day on
   startup and on the hour. The PostgreSQL advisory lock and maintenance_checkpoint cover replicas.
-* Start redis-context on the private pingo network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
+* Start redis-context on the private kacto network and set CONTEXT_REDIS_HOST and CONTEXT_REDIS_PORT
   in all roles. It uses the same Redis credential and a separate memory budget. Without a host the
   development fallback uses the primary server. Inspect evicted_keys and context.active,
   context.wait_ms and context.requests with an OpenTelemetry metrics provider.

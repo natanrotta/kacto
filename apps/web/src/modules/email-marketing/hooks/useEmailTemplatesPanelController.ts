@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import type { EmailTemplateSummaryDTO as EmailTemplate } from "@pingo/shared-types";
+import type { EmailTemplateSummaryDTO as EmailTemplate } from "@kacto/shared-types";
 import { useEmailTemplatesQuery } from "@/modules/email-marketing/application/queries/useEmailTemplates";
 
 export interface EmailTemplatesPanelProps {
@@ -17,7 +17,7 @@ export function useEmailTemplatesPanelController({
 }: EmailTemplatesPanelProps) {
   const { t } = useTranslation("emailMarketing");
   const [search, setSearch] = useState("");
-  const listQuery = useEmailTemplatesQuery(search);
+  const listQuery = useEmailTemplatesQuery(search, { retainRows: true });
   const retryBlocked = useRetryBlocked(retryDeadline(listQuery));
   const { data: templates, isPending, isError, refetch } = listQuery;
   return {

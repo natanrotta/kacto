@@ -1,4 +1,4 @@
-import { MAX_CUSTOM_STAGES, type TagColor } from "@pingo/shared-types";
+import { MAX_CUSTOM_STAGES, type TagColor } from "@kacto/shared-types";
 import { InternalError, ValidationError } from "@shared/error";
 import type { PipelineStage } from "../entity/pipeline-stage.entity";
 import { pipelineStageNotFound } from "./pipeline-errors";

@@ -1,4 +1,4 @@
-import { HISTORY_SYNC_STATUSES } from "@pingo/shared-types";
+import { HISTORY_SYNC_STATUSES } from "@kacto/shared-types";
 import { isActiveHistorySync } from "./history-sync";
 
 describe("history sync vocabulary", () => {

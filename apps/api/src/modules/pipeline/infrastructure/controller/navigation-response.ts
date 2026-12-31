@@ -5,7 +5,7 @@ import { wantsPage } from "@core/http/page-response";
 import type {
   CursorPage,
   PipelineGroupWithPipelinesDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { PageQuery } from "@shared/util/created-page";
 
 // A legacy group can span any number of pages. Keep its array open on the wire.

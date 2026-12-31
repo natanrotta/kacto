@@ -54,10 +54,15 @@ describe("RegisterOfficialDeviceUseCase", () => {
     const result = await sut.execute("account-1", "user-1", dto);
 
     expect(refresh).toHaveBeenCalledExactlyOnceWith("device-1");
-    expect(callsBeforeSaving).toEqual(["inspectToken", "listPhoneNumbers"]);
+    expect(callsBeforeSaving).toEqual([
+      "inspectToken",
+      "listPhoneNumbers",
+      "getOwnerBusiness",
+    ]);
     expect(meta.calls.map(({ method }) => method)).toEqual([
       "inspectToken",
       "listPhoneNumbers",
+      "getOwnerBusiness",
       "subscribe",
     ]);
     expect(meta.callsTo("listPhoneNumbers")).toEqual([[dto.token, "100"]]);
@@ -67,6 +72,7 @@ describe("RegisterOfficialDeviceUseCase", () => {
       name: "Loja",
       webhookSecret: result.webhookSecret,
       wabaId: "100",
+      businessId: "900",
       token: dto.token,
       tokenExpiresAt: expiresAt,
       phone: {
@@ -77,6 +83,15 @@ describe("RegisterOfficialDeviceUseCase", () => {
       },
     });
     expect(accounts.delete).not.toHaveBeenCalled();
+  });
+
+  it("registers without the business when Meta does not say it", async () => {
+    const { sut, meta, accounts } = setup();
+    meta.answer("getOwnerBusiness", new MetaApiError(200, null));
+    await sut.execute("account-1", "user-1", dto);
+    expect(accounts.register).toHaveBeenCalledWith(
+      expect.objectContaining({ businessId: null }),
+    );
   });
 
   it("each device has its own secret, and nothing shows the token", async () => {
@@ -150,6 +165,7 @@ describe("RegisterOfficialDeviceUseCase", () => {
       expect(meta.calls.map(({ method }) => method)).toEqual([
         "inspectToken",
         "listPhoneNumbers",
+        "getOwnerBusiness",
         "subscribe",
       ]);
     });

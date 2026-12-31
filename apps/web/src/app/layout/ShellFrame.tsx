@@ -11,16 +11,9 @@ interface ShellFrameProps {
   isBusy?: boolean;
 }
 
-// Night with a blue haze at the top left, over a faint glow (the prototype's
-// Grafite + Azul elétrico backdrop).
-const BACKDROP = [
-  "radial-gradient(760px 420px at 0% 0%, {colors.bg.backdrop-tint}, transparent 62%)",
-  "radial-gradient(1200px 640px at 0% 0%, {colors.bg.backdrop-glow} 0%, {colors.bg.backdrop} 64%)",
-].join(", ");
-
 /**
  * The authenticated frame, shared by `AppShell` and its skeleton: the content
- * panel on the dark backdrop, with the rail beside it on a wide screen and the
+ * panel on the solid backdrop, with the rail beside it on a wide screen and the
  * bottom navigation under it on a narrow one. It is exactly the screen, so the
  * page never scrolls: `main` (`data-app-scroll`) is the only scroll root. It
  * is a flex column, so a page can fill the height left to it (the inbox).
@@ -43,7 +36,6 @@ export function ShellFrame({
       h="100dvh"
       overflow="hidden"
       bg="bg.backdrop"
-      backgroundImage={BACKDROP}
       pt={isWide ? 2 : 1}
       pe={isWide ? 2 : 1}
       pb={isWide ? 2 : 0}

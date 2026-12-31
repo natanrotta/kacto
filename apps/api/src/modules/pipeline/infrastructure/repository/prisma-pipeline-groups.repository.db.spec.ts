@@ -220,11 +220,27 @@ describe.skipIf(noTestDatabase)("groups and origins (Postgres)", () => {
     await expect(
       pipelines.update(accountId, pipeline.id, { name: "eventos" }),
     ).rejects.toMatchObject({ code: ErrorCodes.PIPELINE_NAME_TAKEN });
-    expect(await pipelines.delete(accountId, pipeline.id, SYSTEM_ORIGIN)).toBe(
-      true,
-    );
     expect(
-      await prisma.deal.count({ where: { pipeline_id: pipeline.id } }),
+      await pipelines.delete(
+        accountId,
+        pipeline.id,
+        SYSTEM_ORIGIN,
+        await pipelines.retirement(accountId, pipeline.id),
+      ),
+    ).toBe(true);
+    expect(
+      await prisma.deal.count({
+        where: {
+          pipeline_id: pipeline.id,
+          deleted_at: { not: null },
+          deletion_id: { not: null },
+        },
+      }),
+    ).toBe(1);
+    expect(
+      await prisma.deal.count({
+        where: { pipeline_id: pipeline.id, deleted_at: null },
+      }),
     ).toBe(0);
   });
 

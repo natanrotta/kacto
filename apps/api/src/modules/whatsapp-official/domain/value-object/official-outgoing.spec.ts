@@ -1,4 +1,4 @@
-import { OFFICIAL_MEDIA } from "@pingo/shared-types";
+import { OFFICIAL_MEDIA } from "@kacto/shared-types";
 import {
   mediaIdOf,
   mediaTypeOf,
@@ -189,7 +189,7 @@ describe("official outgoing messages", () => {
           type: "buttons",
           text: "Confirma o horário?",
           header: "Agenda",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttons: [
             { id: "yes", title: "Confirmar" },
             { id: "no", title: "Mudar" },
@@ -201,7 +201,7 @@ describe("official outgoing messages", () => {
             type: "button",
             header: { type: "text", text: "Agenda" },
             body: { text: "Confirma o horário?" },
-            footer: { text: "Pingo" },
+            footer: { text: "Kacto CRM" },
             action: {
               buttons: [
                 { type: "reply", reply: { id: "yes", title: "Confirmar" } },
@@ -215,7 +215,7 @@ describe("official outgoing messages", () => {
           interactive: {
             kind: "buttons",
             header: "Agenda",
-            footer: "Pingo",
+            footer: "Kacto CRM",
             buttons: [
               { id: "yes", title: "Confirmar" },
               { id: "no", title: "Mudar" },
@@ -253,7 +253,7 @@ describe("official outgoing messages", () => {
         {
           type: "list",
           text: "Qual serviço?",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttonText: "Ver serviços",
           sections: [
             {
@@ -271,7 +271,7 @@ describe("official outgoing messages", () => {
           interactive: {
             type: "list",
             body: { text: "Qual serviço?" },
-            footer: { text: "Pingo" },
+            footer: { text: "Kacto CRM" },
             action: {
               button: "Ver serviços",
               sections: [
@@ -291,7 +291,7 @@ describe("official outgoing messages", () => {
           text: "Qual serviço?",
           interactive: {
             kind: "list",
-            footer: "Pingo",
+            footer: "Kacto CRM",
             list: {
               button: "Ver serviços",
               sections: [

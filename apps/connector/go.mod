@@ -1,4 +1,4 @@
-module pingo/connector
+module kacto/connector
 
 go 1.27
 

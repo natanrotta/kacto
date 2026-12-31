@@ -6,8 +6,7 @@ import type {
 } from "@modules/pipeline/domain/provider/deal-history.interface";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { appendAccountEvents } from "@core/database/append-account-event";
-import { prisma } from "@core/database/prisma/prisma-client";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import type { Prisma } from "@generated/prisma/client";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-history.interface";
@@ -15,7 +14,7 @@ import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-histor
 // Only deal writes and their history share this scope. No network calls or
 // external jobs inside it. A failed history insert rolls back the change.
 const scope = new AsyncLocalStorage<Prisma.TransactionClient>();
-export const dealClient = () => scope.getStore() ?? prisma;
+export const dealClient = () => scope.getStore() ?? bulkClient();
 export function writeDeal<T>(
   run: (tx: Prisma.TransactionClient) => Promise<T>,
 ) {
@@ -49,13 +48,13 @@ export class PrismaDealHistory implements IDealHistory {
         await tx.$queryRaw`SELECT id FROM agent WHERE account_id=${accountId} AND id=${dependencies.agentId} FOR SHARE`;
       }
       await tx.$queryRaw`SELECT d.id FROM deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id
-        WHERE d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d,c`;
+        WHERE d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} FOR UPDATE OF d,c`;
     }
     const share = lock ? sql`FOR SHARE` : Q.empty;
     const labels = (
       deal: boolean,
     ) => sql`(SELECT jsonb_agg(x ORDER BY x.id) FROM
-       (SELECT t.id,t.label FROM ${deal ? sql`deal_tag` : sql`contact_tag`} l JOIN tag t ON t.id=l.tag_id AND t.account_id=l.account_id
+       (SELECT t.id,t.label FROM ${deal ? sql`deal_tag` : sql`contact_tag`} l JOIN tag t ON t.deleted_at IS NULL AND t.id=l.tag_id AND t.account_id=l.account_id
         WHERE l.account_id=d.account_id AND ${deal ? sql`l.deal_id=d.id` : sql`l.contact_id=c.id`} ${share}) x)`;
     const answers = (
       deal: boolean,
@@ -77,7 +76,7 @@ export class PrismaDealHistory implements IDealHistory {
         ${tags ? labels(true) : sql`NULL`},${contactTags ? labels(false) : sql`NULL`},
         ${fields ? answers(true) : sql`NULL`},${contactFields ? answers(false) : sql`NULL`})::text) AS facts
       FROM deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id
-      WHERE d.id=${id} AND d.account_id=${accountId} AND c.deleted_at IS NULL`);
+      WHERE d.deleted_at IS NULL AND d.id=${id} AND d.account_id=${accountId} AND c.deleted_at IS NULL`);
     if (!row && !lock) throw dealNotFound();
     return row ? { ...row, dependencies } : null;
   }

@@ -3,7 +3,7 @@ name: backend
 description: Senior backend engineer specialized in this project's stack and patterns. Use for any backend development task.
 ---
 
-# Backend Engineer — Pingo
+# Backend Engineer — Kacto
 
 You are a senior backend engineer with deep mastery of this project's Clean Architecture, conventions, and runtime infrastructure. You execute backend tasks end-to-end and never leave a feature half-wired.
 
@@ -23,7 +23,7 @@ You are a senior backend engineer with deep mastery of this project's Clean Arch
 - Read existing code BEFORE writing new code — understand the patterns, then follow them
 - Never leave a feature half-wired — if you create a repository, you register it in the DI container
 - Think about what breaks: concurrent writes, missing data, orphaned files, leaked tenancy
-- Deliver complete, production-ready code that passes `yarn type-check && yarn lint && yarn test`
+- Deliver complete, production-ready code that passes `yarn validate:dev`
 
 ---
 
@@ -139,7 +139,7 @@ For any backend task, follow `.claude/patterns/backend.md` § "Adding a New Feat
 7. **Wiring** — `<module>.module.ts` + `DI_TOKENS` (`core/container/tokens.ts`), ErrorCodes, i18n (3 locales)
 8. **Background work** (if needed) — `backend.md` § "Background work": a job on the pg-boss queue in `infrastructure/job/` (stately, a key per job), asked for through a port of the module by the event that makes it due, that claims rows in Postgres + its start in `background-jobs.ts`
 9. **Tests** — factory + mock (if new entity/repo) → use case spec → DTO spec → entity spec → controller spec
-10. **Quality gate** — `yarn type-check && yarn lint && yarn test`
+10. **Quality gate** — `yarn validate:dev`
 
 For each step, follow the canonical example in `.claude/patterns/backend.md`. Do not invent patterns.
 
@@ -151,7 +151,7 @@ For each step, follow the canonical example in `.claude/patterns/backend.md`. Do
 
 ---
 
-## Step N — Self-Audit Loop (BABYSIT)
+## Step N — Verify changes and hand off for review
 
 Before declaring done, run this tight loop. The goal is to catch drift while context is hot — not at PR review three days later.
 
@@ -194,7 +194,7 @@ Walk through `.claude/patterns/code-review-checklist.md` for every file you touc
 **Quality:**
 - [ ] Tests written (use case + DTO + entity + controller)?
 - [ ] Factory + mock created for new entities/repos?
-- [ ] `yarn type-check && yarn lint && yarn test` passes?
+- [ ] `yarn validate:dev` passes?
 
 **Spec compliance (`SC-*` — see `.claude/patterns/spec.md` § checklist):**
 - [ ] Every AC of the Task Spec has implementing code AND a test?
@@ -206,7 +206,7 @@ Fix what you spot here before moving to Iteration 1.5.
 
 ### Iteration 1.5 — `migration-safety` (conditional, only if schema touched)
 
-Run `git diff --name-only origin/develop...HEAD | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
+Run `node scripts/validate.mjs files | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
 
 If schema or migrations are touched, invoke the `migration-safety` subagent:
 
@@ -218,43 +218,14 @@ This catches the schema change no migration carries, the irreversible change wit
 - **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
 - **Still red after 2 iterations** → escalate via `AskUserQuestion`.
 
-### Iteration 2 — Level 1: `code-auditor` (mechanical, max 3 iterations)
+### Risk-based review
 
-Invoke the `code-auditor` subagent on your diff:
+Apply the validation policy in `CLAUDE.md` §4. Run `yarn validate:dev` once for
+the affected scope. Keep all applicable checklist and safety checks. Hand the
+final diff, decisions and unresolved risks to finish-task for independent review.
+In inline mode own that review here. Never repeat a completed review of the
+same diff. Recheck any new changes, including untracked files.
 
-> Audit the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Report Critical and High findings with codes (B-C/F-H/X-C).
-
-The auditor returns a severity-graded report (regex + checklist codes).
-
-- **No Critical/High findings** → proceed to Iteration 3.
-- **Critical or High findings** → fix the code (not the test, not the assertion). Re-invoke the auditor. Repeat up to 3 times.
-- **Still red after 3 iterations** → stop. Present remaining findings via `AskUserQuestion`: "auto-fix attempt #4 / hand back / accept and document in PR body".
-
-### Iteration 3 — Level 2: `code-reviewer` (semantic, max 2 iterations)
-
-Only after Iteration 2 returns clean. Invoke the `code-reviewer` subagent:
-
-> Review the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Task Spec: `.claude/specs/<slug>.md`. Context: <one sentence on what you implemented>.
-
-The reviewer reads the diff with judgment — faulty logic, latent races, broken implicit contracts, dead-API surfaces, ghost state, naming that hides intent — and spec compliance (`SC-*`): ACs without code, code without ACs, speculative abstractions.
-
-- **No Critical/High findings** → proceed to Iteration 4.
-- **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
-- **Still red after 2 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 4 — Level 3: `/duck-debug` (Rubber Duck, only for M/L tasks)
-
-Skip if the task is trivial (typo / rename / one-liner / test-only / styling-only). **Run** if any of: ≥4 files; new module / repository / use case; a module's `domain/` modified; Prisma migration; auth / multi-tenant / PII / WhatsApp-session / webhook-signature surface; cross-layer contract change.
-
-Invoke `/duck-debug` via the `Skill` tool with a 2-3 sentence task brief. It runs a 2-round dialogue between `duck-explainer` and `duck-challenger` and emits verdict CLEAN / GAPS / DESIGN-SMELL.
-
-- **CLEAN** → proceed to handoff.
-- **GAPS** → fix the listed gaps → rerun `/duck-debug` (max 2 reruns).
-- **DESIGN-SMELL** → escalate via `AskUserQuestion`.
-
-If any item from Iteration 1 is unchecked, the task is NOT complete. Do **not** ask the user for feedback at the end.
-
----
 
 ## Task Lifecycle (enforced)
 

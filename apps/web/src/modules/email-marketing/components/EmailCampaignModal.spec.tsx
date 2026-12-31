@@ -224,8 +224,8 @@ describe("EmailCampaignModal", () => {
     const TEXT: EmailCampaignDetail = {
       ...SENDING,
       format: "TEXT",
-      fromName: "Ana, da Pingo",
-      replyTo: "ana@pingo.com",
+      fromName: "Ana, da Kacto CRM",
+      replyTo: "ana@kacto.com",
       metrics: makeEmailMetrics({
         sent: 40,
         delivered: 38,
@@ -239,8 +239,8 @@ describe("EmailCampaignModal", () => {
       render();
       expect(await screen.findAllByText("Não medido")).toHaveLength(2);
       expect(screen.getByText("Texto")).toBeInTheDocument();
-      expect(screen.getByText("Ana, da Pingo")).toBeInTheDocument();
-      expect(screen.getByText("ana@pingo.com")).toBeInTheDocument();
+      expect(screen.getByText("Ana, da Kacto CRM")).toBeInTheDocument();
+      expect(screen.getByText("ana@kacto.com")).toBeInTheDocument();
     });
 
     it("offers no column and no filter of what it does not measure", async () => {

@@ -20,9 +20,8 @@ const CASCADE_ITEMS = [
 ];
 
 /**
- * The motion of the system in one place: the page tile (pop, streak and
- * float), a cascade that can be replayed, and the empty state's living
- * picture in both sizes. The sliding indicators live with their components
+ * A static page icon, a replayable cascade and both sizes of the
+ * empty state illustration. The sliding indicators live with their components
  * (tabs, segmented control). All of it stands still under reduced motion.
  */
 function MotionSection({ count = 4 }: { count?: number }) {
@@ -115,7 +114,7 @@ export default {
   group: "fundamentos",
   components: ["PageTransition"],
   description: "Entrada das páginas, cascata da lista e estados vazios.",
-  rule: "Respeite a preferência por movimento reduzido. Use os tempos do tema.",
+  rule: "Mostre o conteúdo em cache sem repetir a entrada. Na primeira carga, espere 150 ms e, se o esqueleto aparecer, mantenha-o por pelo menos 280 ms. Ao filtrar, mantenha os dados anteriores visíveis. Respeite a preferência por movimento reduzido.",
   avoid:
     "Evite animar cada atualização de dados. Prefira uma entrada por mudança de contexto e respeite a preferência de movimento.",
   order: 90,

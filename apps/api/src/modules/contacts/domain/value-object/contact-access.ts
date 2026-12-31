@@ -5,7 +5,7 @@ import {
   readableEventTypes,
   type PlatformFeature,
   type ContactDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 
 export type ContactReader = {

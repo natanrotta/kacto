@@ -1,4 +1,4 @@
-import { WEBHOOK_EVENT_TYPES } from "@pingo/shared-types";
+import { WEBHOOK_EVENT_TYPES } from "@kacto/shared-types";
 import {
   CreateAccountWebhookDTOSchema,
   EventOperationsQuerySchema,

@@ -1,4 +1,4 @@
-import type { ListTagPageQueryDTO, TagPageDTO } from "@pingo/shared-types";
+import type { ListTagPageQueryDTO, TagPageDTO } from "@kacto/shared-types";
 import type {
   CreateTagInput,
   Tag,

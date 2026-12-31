@@ -2,7 +2,7 @@ import type {
   FailedSendDetailsDTO,
   MessageErrorDTO,
   MessageStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type StoredMessageError,
   toMessageError,

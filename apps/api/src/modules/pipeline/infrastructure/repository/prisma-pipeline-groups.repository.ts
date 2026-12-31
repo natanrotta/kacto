@@ -40,7 +40,7 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
   async findById(accountId: string, id: string): Promise<PipelineGroup | null> {
     try {
       const row = await bulkClient().pipeline_group.findFirst({
-        where: { id, account_id: accountId },
+        where: { id, account_id: accountId, deleted_at: null },
       });
       return row ? this.toEntity(row) : null;
     } catch (error) {
@@ -65,7 +65,7 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
         ON CONFLICT DO NOTHING`;
       await db.$executeRaw`
         UPDATE pipeline_group SET is_default = true, updated_at = now()
-        WHERE account_id = ${accountId} AND lower(name) = lower(${name})
+        WHERE account_id = ${accountId} AND deleted_at IS NULL AND lower(name) = lower(${name})
           AND NOT EXISTS (
             SELECT 1 FROM pipeline_group
             WHERE account_id = ${accountId} AND is_default)`;
@@ -109,7 +109,10 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
   ): Promise<PipelineGroup | null> {
     try {
       const row = await prisma.pipeline_group.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: changes,
       });
       return this.toEntity(row);
@@ -134,7 +137,7 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
       return await inTransaction(async (tx) => {
         const [group] = await tx.$queryRaw<{ id: string }[]>`
           SELECT id FROM pipeline_group
-          WHERE id = ${id} AND account_id = ${accountId} AND NOT is_default
+          WHERE id = ${id} AND account_id = ${accountId} AND NOT is_default AND deleted_at IS NULL
             AND id <> ${defaultGroupId}
           FOR UPDATE`;
         if (!group) return false;
@@ -157,7 +160,10 @@ export class PrismaPipelineGroupsRepository implements IPipelineGroupsRepository
               position = (tail.last_position + moving.ordinal)::int
           FROM moving, tail
           WHERE p.id = moving.id AND p.account_id = ${accountId} AND p.group_id = ${id}`;
-        await tx.pipeline_group.delete({ where: { id } });
+        await tx.pipeline_group.update({
+          where: { id, account_id: accountId },
+          data: { deleted_at: new Date() },
+        });
         return true;
       });
     } catch (error) {

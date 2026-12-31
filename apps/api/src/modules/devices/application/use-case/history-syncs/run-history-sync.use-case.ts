@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { HISTORY_SYNC_DAYS } from "@pingo/shared-types";
+import { HISTORY_SYNC_DAYS } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IWhatsAppGateway } from "@modules/devices/domain/provider/whatsapp-gateway.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";

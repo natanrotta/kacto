@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/design-system/primitives/popover";
 import { FiChevronDown } from "@/design-system/foundations/icons";
 

@@ -1,6 +1,6 @@
 import { Box, Button, chakra, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 
-import { MAX_CUSTOM_FIELDS_PER_TEMPLATE } from "@pingo/shared-types";
+import { MAX_CUSTOM_FIELDS_PER_TEMPLATE } from "@kacto/shared-types";
 
 import { FieldModal } from "@/modules/custom-fields/components/FieldModal";
 import { SaveScopeModal } from "@/modules/custom-fields/components/SaveScopeModal";
@@ -231,7 +231,8 @@ export function TemplateEditor(props: TemplateEditorProps) {
           changes={editor.changes}
           isSaving={isSaving}
           onClose={editor.stopAsking}
-          onSave={editor.send}
+          draft={draft}
+          onSave={(apply, fill) => editor.send(apply, false, fill)}
         />
       ) : null}
       <TemplatePreviewModal

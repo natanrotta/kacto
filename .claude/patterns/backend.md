@@ -34,7 +34,7 @@ Dashboard responses use `{ok:true,data}` or `{ok:false,error:{code,message,detai
 - **Logger:** Pino through `ILoggerProvider` — never `console.*`
 - **Errors:** `AppError` hierarchy; reporting through the error-reporter facade (Bugsnag behind it, see `bugsnag.md`)
 - **i18n:** i18next (pt-BR primary, en, es)
-- **Wire contract:** `@pingo/shared-types`, shared with the web
+- **Wire contract:** `@kacto/shared-types`, shared with the web
 - **Tests:** Vitest 3.2 (globals)
 
 ---
@@ -44,7 +44,7 @@ Dashboard responses use `{ok:true,data}` or `{ok:false,error:{code,message,detai
 For `POST /devices` (the real flow — `modules/devices`):
 
 1. `modules/devices/infrastructure/route/device.routes.ts` → router matches verb/path (mounted at `/devices` by `core/http/routes/index.ts`, behind the global limiter, CSRF and `userRateLimit`)
-2. `authMiddleware()` — verifies the JWT from the `pingo_at` cookie, loads the user, attaches `req.auth = { userId, accountId, language, scope? }`
+2. `authMiddleware()` — verifies the JWT from the `kacto_at` cookie, loads the user, attaches `req.auth = { userId, accountId, language, scope? }`
 3. `validateRequest({ body: RegisterDeviceDTOSchema })` — Zod parse; on failure throws `ValidationError`
 4. `asyncHandler(controller.register.bind(controller))` — wraps async to forward rejections to error middleware
 5. `DeviceController.register(req, res)` — `container.resolve(RegisterDeviceUseCase).execute(req.auth.accountId, req.body)`
@@ -83,13 +83,13 @@ export class Device {
   get name(): string { return this.props.name; }
   // ... one getter per field
 
-  public toJSON(): DeviceResponseDTO {   // wire DTO from @pingo/shared-types
+  public toJSON(): DeviceResponseDTO {   // wire DTO from @kacto/shared-types
     return { id: this.id, name: this.name, /* ... */ };  // never the webhookSecret
   }
 }
 ```
 
-**Rules:** immutable props, private; only getters; `toJSON()` controls serialization and is typed with the response DTO from `@pingo/shared-types` (the web consumes the same type; status/type unions and `DeviceWebhooks` are re-exported from the package, and a `*-status.spec.ts` pins each union to its Prisma enum; each request Zod schema is pinned to its DTO with `expectTypeOf<z.input<typeof Schema>>()` in the `*.dto.spec.ts`, see § Wire contract) — and a projection with a DIFFERENT exposure gets its own named method instead of a flag (`ApiToken.toMetadata()` hides the hash; never a `toJSON(includeSecret)`); no business behavior in entities (use cases own logic) — derived read-only getters over own state (`user.isActive`, `device.isConnected`) are fine and preferred over `status === "ACTIVE"` literals in use cases; nested relations as `Xxx[]` of IDs or nested entities.
+**Rules:** immutable props, private; only getters; `toJSON()` controls serialization and is typed with the response DTO from `@kacto/shared-types` (the web consumes the same type; status/type unions and `DeviceWebhooks` are re-exported from the package, and a `*-status.spec.ts` pins each union to its Prisma enum; each request Zod schema is pinned to its DTO with `expectTypeOf<z.input<typeof Schema>>()` in the `*.dto.spec.ts`, see § Wire contract) — and a projection with a DIFFERENT exposure gets its own named method instead of a flag (`ApiToken.toMetadata()` hides the hash; never a `toJSON(includeSecret)`); no business behavior in entities (use cases own logic) — derived read-only getters over own state (`user.isActive`, `device.isConnected`) are fine and preferred over `status === "ACTIVE"` literals in use cases; nested relations as `Xxx[]` of IDs or nested entities.
 
 ### Repository Interface (`modules/<m>/domain/repository/<x>-repository.interface.ts`)
 
@@ -199,7 +199,7 @@ export const UpdateDeviceWebhooksDTOSchema = z.object({
 
 export type RegisterDeviceDTO = z.infer<typeof RegisterDeviceDTOSchema>;
 export type UpdateDeviceWebhooksDTO = z.infer<typeof UpdateDeviceWebhooksDTOSchema>;
-// The response type (DeviceResponseDTO) comes from @pingo/shared-types.
+// The response type (DeviceResponseDTO) comes from @kacto/shared-types.
 ```
 
 **Reuse first:** `UuidParamSchema` from `shared/dto/common.dto.ts` for every `/:id` route param. **No custom messages on Zod checks** (`.uuid("…")`, `.min(1, "…")`): a schema-level message overrides the per-request error map that localizes validation errors (`validate-request.middleware.ts`) — the plain check is what makes `validation:string.uuid` apply. Always `.trim()` strings; use `z.coerce.date()` for date strings, `z.coerce.number()` for query numerics; nullable+optional means `null` clears and omit means unchanged. A validator for a value the client picked from a list must accept **everything** that list returns. Check its shape, not an assumed narrow id format (the group JID is `/^[^@\s]+@g\.us$/`).
@@ -267,7 +267,7 @@ export function registerAccountModule(container: DependencyContainer): void {
 
 ### Auth context
 
-`authMiddleware()` populates `req.auth = { userId, accountId, language, scope? }` (session JWT in the `pingo_at` cookie). `apiTokenAuthMiddleware()` populates `req.apiAuth = { accountId, tokenId }` on the public `/api/v1/*` surface (`pgo_` Bearer token, SHA-256 matched against the stored hash). Treat them as guaranteed inside any route after the middleware runs. Never trust a client-supplied `accountId` — always read the tenant from `req.auth.accountId` / `req.apiAuth.accountId`.
+`authMiddleware()` populates `req.auth = { userId, accountId, language, scope? }` (session JWT in the `kacto_at` cookie). `apiTokenAuthMiddleware()` populates `req.apiAuth = { accountId, tokenId }` on the public `/api/v1/*` surface (`pgo_` Bearer token, SHA-256 matched against the stored hash). Treat them as guaranteed inside any route after the middleware runs. Never trust a client-supplied `accountId` — always read the tenant from `req.auth.accountId` / `req.apiAuth.accountId`.
 
 ### Multi-tenancy
 
@@ -342,7 +342,7 @@ When adding a new `ErrorCode`: (1) add it to `packages/shared-types/src/error-co
 
 ### Pagination
 
-Use the shared `PAGE_SIZE`, `CursorPage` and `NumberedPage` definitions. A dashboard client opts into the common contract with `Accept: application/vnd.pingo.page+json`. Send `Vary: Accept` on both responses. Use `validatePageRequest` for a route with a previous contract. Keep legacy limits and response shapes while clients migrate. Treat MCP, OAuth, callbacks and live event sequences as distinct contracts.
+Use the shared `PAGE_SIZE`, `CursorPage` and `NumberedPage` definitions. A dashboard client opts into the common contract with `Accept: application/vnd.kacto.page+json`. Send `Vary: Accept` on both responses. Use `validatePageRequest` for a route with a previous contract. Keep legacy limits and response shapes while clients migrate. Treat MCP, OAuth, callbacks and live event sequences as distinct contracts.
 
 - For numbered pages use `NumberedPageSchema`, starting at 1 with 20 items by default and a maximum of 100.
 - For infinite lists use `CursorLimitSchema`, with 20 items by default and a maximum of 20. Query one extra row. Order by the business key and a unique ID. Carry the position in the cursor so a deleted anchor does not break the next read. Bind the position to the resource, account, visibility, filters and order. Recheck authorization independently on every read. End with `nextCursor: null`.
@@ -429,14 +429,14 @@ Use `ILoggerProvider` (Pino) — never `console.log`. Structured fields: `accoun
 
 3 locales: pt-BR (default), en, es. `localeMiddleware` reads `Accept-Language` and sets `req.locale`. Error messages auto-translated by `errorHandlerMiddleware`. Add new ErrorCodes to **all 3** locale files.
 
-### Wire contract (`@pingo/shared-types`)
+### Wire contract (`@kacto/shared-types`)
 
 Everything the web reads or sends is declared once in `packages/shared-types`: DTOs, status unions, `ErrorCodes`, upload limits. Only shapes the web never sees (the `/api/v1` DTOs) stay in the API.
 
 - **Unions are `as const` arrays** (`DEVICE_STATUSES` → `DeviceStatus`). The `*-status.spec.ts` next to the value object compares each array with the Prisma enum, at runtime and with `expectTypeOf`.
 - **Request schemas are pinned to their DTO** with `expectTypeOf<z.input<typeof Schema>>().toEqualTypeOf<RequestDTO>()`. Use `z.input`, not `z.infer`, because the client sends the input side. `yarn type-check` includes the specs, so a drift fails there.
 - **A response DTO describes the controller body, not the use-case output.** A use-case result may carry more (the refresh token that only goes to a cookie): keep it an API-internal type, and end the controller body with `satisfies ApiSuccessResponse<Dto>`.
-- **The API reads the built `dist`** (CommonJS), so run `yarn shared:build` after a change. The web reads the TypeScript source through `apps/web/aliases.ts`: a linked package that goes through Vite's pre-bundle goes stale and leaves the app blank. A package that only the web uses points `main`, `types` and `exports` at its source instead, as `@pingo/theme` does.
+- **The API reads the built `dist`** (CommonJS), so run `yarn shared:build` after a change. The web reads the TypeScript source through `apps/web/aliases.ts`: a linked package that goes through Vite's pre-bundle goes stale and leaves the app blank. A package that only the web uses points `main`, `types` and `exports` at its source instead, as `@kacto/theme` does.
 
 ---
 
@@ -455,7 +455,7 @@ Before creating anything new, check this table.
 | `DeviceEventsListener` | port in `modules/events/domain/provider` | `PgDeviceEventsListener` | `LISTEN`: a device has new events, whoever wrote them |
 | `MetaCloudApi` | port in `modules/whatsapp-official/domain/provider` | `GraphMetaCloudApi` | Meta's Cloud API. Call it through `OfficialMetaService.call`, which saves what an error says about the device |
 | `CredentialsCipher` | `IContentCipher` | `core/provider/cipher` | Seals Meta's tokens, with a key that only the API has |
-| `EmailCampaignProvider` | `IEmailCampaignProvider` | `modules/email-marketing/infrastructure/provider` (MillionSend, plain `fetch`) | Checks the customer's key, quota (`usage`) and sending domains; sends a campaign e-mail with tags and an idempotency key; registers and deletes Pingo's webhook; reads and turns on the domain's open/click tracking |
+| `EmailCampaignProvider` | `IEmailCampaignProvider` | `modules/email-marketing/infrastructure/provider` (MillionSend, plain `fetch`) | Checks the customer's key, quota (`usage`) and sending domains; sends a campaign e-mail with tags and an idempotency key; registers and deletes Kacto's webhook; reads and turns on the domain's open/click tracking |
 | `EmailWebhookEndpoint` | `IEmailWebhookEndpoint` | `modules/email-marketing/infrastructure/provider` (`PublicEmailWebhookEndpoint`, over `API_PUBLIC_URL`) | The URL MillionSend posts a connection's events to; `null` when the API has no public https URL |
 | `EmailAudience` | `IEmailAudience` | `modules/email-marketing/infrastructure/provider` (`ContactsEmailAudience`, over `IContactsRepository.findAudience`) | A campaign's contacts, by ids or the contacts list's filters, without reading the `contact` table |
 | `LoggerProvider` | `ILoggerProvider` | `core/provider/logger` (Pino) | Structured logging; every line is also a Bugsnag breadcrumb |

@@ -1,4 +1,4 @@
-import { isAllowedWebhookPort } from "@pingo/shared-types";
+import { isAllowedWebhookPort } from "@kacto/shared-types";
 
 /** An https address on an allowed port, as the API takes it. */
 const isHttpsUrl = (value: string): boolean => {

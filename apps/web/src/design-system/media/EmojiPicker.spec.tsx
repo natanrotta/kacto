@@ -50,6 +50,22 @@ describe("EmojiPicker", () => {
     expect(onSelect).toHaveBeenCalledWith(COMMON_EMOJIS[0]);
   });
 
+  it("opens the searchable catalog on demand and closes with Escape", async () => {
+    const select = vi.fn();
+    renderWithProviders(<EmojiPicker full label="Emoji" onSelect={select} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Emoji" }));
+    expect(await screen.findByRole("dialog", { name: "Emoji" })).toBeVisible();
+    expect(
+      screen.queryByRole("group", { name: "Emoji" }),
+    ).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it("does not open while disabled", () => {
     renderWithProviders(
       <EmojiPicker label="Emoji" onSelect={() => undefined} isDisabled />,

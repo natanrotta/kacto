@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "./DelayedSkeleton";
 import { Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,8 +25,13 @@ export function DetailPageGuard({
   children,
 }: DetailPageGuardProps) {
   const { t } = useTranslation("common");
-  if (isLoading) {
-    return <DetailPageSkeleton variant={skeletonVariant} />;
+  const phase = useLoadingPhase(isLoading && !entity, "detail");
+  if (phase !== "ready") {
+    return (
+      <DelayedSkeleton phase={phase}>
+        <DetailPageSkeleton variant={skeletonVariant} />
+      </DelayedSkeleton>
+    );
   }
 
   if (error) {

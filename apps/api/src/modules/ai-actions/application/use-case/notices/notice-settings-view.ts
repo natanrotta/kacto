@@ -1,4 +1,4 @@
-import type { AiNoticeSettingsDTO } from "@pingo/shared-types";
+import type { AiNoticeSettingsDTO } from "@kacto/shared-types";
 import type { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";
 import type { NoticeSettings } from "@modules/ai-actions/domain/entity/notice-settings.entity";
 import type { Device } from "@modules/devices/domain/entity/device.entity";

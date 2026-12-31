@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { DealNoteDTO } from "@pingo/shared-types";
+import type { DealNoteDTO } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { CreateDealNoteDTO } from "@modules/pipeline/application/dto/deal.dto";
 import { dealNoteAddedEvent } from "@modules/pipeline/application/service/deal-events";

@@ -1,5 +1,5 @@
 import { useFilterSearch } from "@/shared/hooks/useFilterSearch";
-import type { FieldFilterDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO } from "@kacto/shared-types";
 import { useCallback, useMemo, useState } from "react";
 
 import type { DealSort } from "@/modules/pipeline/domain/entities/Pipeline";

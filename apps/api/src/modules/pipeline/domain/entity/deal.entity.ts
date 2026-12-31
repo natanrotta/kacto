@@ -1,4 +1,4 @@
-import type { AssigneeDTO, DealDTO, DealStatus } from "@pingo/shared-types";
+import type { AssigneeDTO, DealDTO, DealStatus } from "@kacto/shared-types";
 import { InternalError } from "@shared/error";
 import { dealStatusStageMismatch } from "../value-object/pipeline-errors";
 import type { PipelineStage } from "./pipeline-stage.entity";

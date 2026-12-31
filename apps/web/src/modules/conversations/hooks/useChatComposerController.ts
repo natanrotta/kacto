@@ -1,3 +1,4 @@
+import { useQuickTextSuggestions } from "./useQuickTextSuggestions";
 import {
   useCallback,
   useEffect,
@@ -7,7 +8,7 @@ import {
 } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 
 import { useChannelFile } from "@/modules/messaging";
 
@@ -33,6 +34,8 @@ export interface ChatComposerProps {
   onChooseTemplate?: () => void;
   /** The clock: schedules a message for later, starting from the draft. */
   onSchedule?: () => void;
+  onToggleNote?: () => void;
+  noteMode?: boolean;
   /** How much of the channel's limit the text uses, when it counts it
    *  (Instagram counts bytes, and characters in a public answer). */
   budgetOf?: (text: string) => TextBudget;
@@ -66,6 +69,22 @@ export function useChatComposerController({
   const { t } = useTranslation("conversations");
   const { t: ti } = useTranslation("instagram");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  // Measure a non-interactive copy. Resizing the textarea itself to measure
+  // each keystroke would interrupt the animation and reset its scroll position.
+  const measureDraft = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.contentRect.height;
+      if (height && fieldRef.current)
+        fieldRef.current.style.setProperty(
+          "--draft-height",
+          Math.ceil(height) + "px",
+        );
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const menu = useQuickTextSuggestions(fieldRef, text, onTextChange, maxLength);
   const noFileChange = useCallback(() => undefined, []);
   const upload = useChannelFile(null, channel, noFileChange);
 
@@ -107,6 +126,7 @@ export function useChatComposerController({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (menu.handleKey(event)) return;
     // Enter also confirms a word in some keyboards (IME): that is not a send.
     if (
       event.key !== "Enter" ||
@@ -142,7 +162,9 @@ export function useChatComposerController({
     header,
     t,
     ti,
+    menu,
     fieldRef,
+    measureDraft,
     upload,
     budget,
     hasFile,

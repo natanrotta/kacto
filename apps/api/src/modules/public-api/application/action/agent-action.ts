@@ -8,7 +8,7 @@ import {
   conditionProperty,
   type ContextCondition,
 } from "../dto/mcp-context-tool.dto";
-import type { AiActionKind } from "@pingo/shared-types";
+import type { AiActionKind } from "@kacto/shared-types";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import {
   workCallOf,

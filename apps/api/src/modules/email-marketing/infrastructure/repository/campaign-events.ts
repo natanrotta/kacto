@@ -1,4 +1,4 @@
-import type { EmailCampaignPauseReason } from "@pingo/shared-types";
+import type { EmailCampaignPauseReason } from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import type { Prisma } from "@generated/prisma/client";
 import type { AccountEventFact } from "@modules/activity/domain/entity/account-event.entity";

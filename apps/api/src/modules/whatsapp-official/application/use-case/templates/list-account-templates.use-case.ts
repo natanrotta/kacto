@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { scopedCursor, cursorScope } from "@shared/util/page-cursor";
 import type { ListAccountTemplatesQuery } from "../../dto/template.dto";
 import type {
@@ -17,7 +17,7 @@ import {
   ACCOUNT_TEMPLATES_LIMIT,
   TEMPLATE_SENDS_DAYS,
   type AccountTemplatesDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IMessageTemplatesRepository } from "@modules/whatsapp-official/domain/repository/message-templates-repository.interface";
 import type {
@@ -31,7 +31,7 @@ import {
   summarizeSyncs,
 } from "@modules/whatsapp-official/domain/value-object/template-sync-summary";
 import { officialAccountPages } from "./official-account-pages";
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,3 +1,4 @@
+import { channels } from "@core/database/channel-pressure";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -5,6 +6,8 @@ import { toMessageError } from "@modules/conversations/domain/value-object/messa
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
+  existingInbound,
+  routeDirectInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   logRefusedDrop,
@@ -23,9 +26,11 @@ import {
 import type { OfficialTarget } from "@modules/whatsapp-official/domain/repository/official-accounts-repository.interface";
 import type {
   IdentityChange,
+  NumberChange,
   InboundMessage,
   InboundReaction,
   IOfficialInboxRepository,
+  MarketingPreference,
   StatusUpdate,
 } from "@modules/whatsapp-official/domain/repository/official-inbox-repository.interface";
 import { parseJson } from "@shared/util/parse-json";
@@ -71,21 +76,38 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
     const { error, occurredAt } = message;
     const content = JSON.stringify(message.content);
     const raw = JSON.stringify(message.raw);
+    const stop = channels.time("receive");
     try {
       await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, deviceId, "WHATSAPP_OFFICIAL")))
           return;
-        // For a deleted chat or contact: nothing of it is kept.
-        const isDropped = await isInboundDropped(
-          tx,
-          deviceId,
-          message.from,
-          message.waMessageId,
-        );
-        if (isDropped) return;
+        if (await existingInbound(tx, accountId, deviceId, message.waMessageId))
+          return;
+        const route =
+          message.opensWindow && !error
+            ? await routeDirectInbound(
+                tx,
+                deviceId,
+                message.waMessageId,
+                message.from,
+                occurredAt,
+                message,
+              )
+            : "ordinary";
+        if (route === "held") return;
+        if (
+          route === "ordinary" &&
+          (await isInboundDropped(
+            tx,
+            deviceId,
+            message.from,
+            message.waMessageId,
+          ))
+        )
+          return;
         const chatId = await resolveChat(tx, target, message.from, {
           seenAt: occurredAt,
-          inbound: true,
+          inbound: route === "ordinary",
         });
         // The chat is locked. `created_at`: see `core/database/stored-at.ts`.
         const [saved] = await tx.$queryRaw<{ id: string; chat_id: string }[]>`
@@ -133,6 +155,8 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
         return;
       }
       throw mapPrismaError(cause);
+    } finally {
+      stop();
     }
   }
 
@@ -223,6 +247,7 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
             ...(update.pricing && {
               pricing_category: update.pricing.category,
               pricing_type: update.pricing.type,
+              pricing_model: update.pricing.model,
             }),
             ...(isNew && {
               status: to,
@@ -233,6 +258,12 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
             }),
           },
         });
+        if (update.freeEntryUntil) {
+          await tx.$executeRaw`
+            UPDATE chat SET free_entry_until =
+              GREATEST(free_entry_until, ${update.freeEntryUntil}::timestamp)
+            WHERE id = ${chatId}`;
+        }
         if (!isNew) return true;
         if (error?.reason === "window_closed") {
           await closeWindow(tx, chatId, occurredAt);
@@ -250,23 +281,81 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
     }
   }
 
+  async savePreference(
+    { accountId, deviceId }: OfficialTarget,
+    { from, stopped, changedAt }: MarketingPreference,
+  ): Promise<void> {
+    const phone = from.phone?.replace(/\D/g, "") ?? "";
+    try {
+      await inTransaction(async (tx) => {
+        // The scope stays as it is until the end (`set_official_business`).
+        await tx.$queryRaw`
+          SELECT 1 FROM whatsapp_official_account a
+          JOIN device_whatsapp_official o ON o.official_account_id = a.id
+          WHERE o.device_id = ${deviceId} AND o.account_id = ${accountId}
+          FOR SHARE OF a`;
+        await tx.$executeRaw`
+          INSERT INTO whatsapp_marketing_preference
+            (account_id, scope, bsuid, phone, stopped, changed_at)
+          SELECT d.account_id, device_identity_scope(d.id), ${from.bsuid ?? ""},
+            ${phone}, ${stopped}, ${changedAt}::timestamp
+          FROM device d
+          WHERE d.id = ${deviceId} AND d.account_id = ${accountId}
+          ON CONFLICT DO NOTHING`;
+      });
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async changeIdentity(
     deviceId: string,
-    { previousBsuid, current }: IdentityChange,
+    change: IdentityChange,
   ): Promise<boolean> {
     try {
       return await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, deviceId, "WHATSAPP_OFFICIAL")))
           return false;
+        const { current } = change;
+        let previousBsuid: string;
+        let oldPhone: string | null = null;
+        if ("previousBsuid" in change) {
+          previousBsuid = change.previousBsuid;
+        } else {
+          // Meta did not say the old id: the one who has the old number.
+          const old = await chatOfPhone(tx, deviceId, change.previousPhone);
+          // Nobody here had it, or it was already taken from them.
+          if (!old) return true;
+          const { bsuid = null } = (await findChatPerson(tx, old.id)) ?? {};
+          if (!bsuid || !current.bsuid || bsuid === current.bsuid) {
+            await changeNumber(tx, deviceId, old, change);
+            return true;
+          }
+          previousBsuid = bsuid;
+          oldPhone = old.phone_id;
+        }
         // The keys `person_chat` takes, before anything is read: what is
         // captured below (the chats, the old phones) cannot change under it.
         const digits = current.phone?.replace(/\D/g, "") || null;
         await tx.$executeRaw`
           SELECT lock_person_keys(d.account_id, 'WHATSAPP_CLOUD', 'BSUID',
-            o.official_account_id, ${current.bsuid}, ${previousBsuid}, 'PHONE',
+            device_identity_scope(d.id), ${current.bsuid}, ${previousBsuid}, 'PHONE',
             ${digits}, ${digits})
-          FROM device d JOIN device_whatsapp_official o ON o.device_id = d.id
+          FROM device d
           WHERE d.id = ${deviceId}`;
+        // What they asked about marketing is still of the same person.
+        if (current.bsuid) {
+          await tx.$executeRaw`
+            INSERT INTO whatsapp_marketing_preference
+              (account_id, scope, bsuid, phone, stopped, changed_at)
+            SELECT p.account_id, p.scope, ${current.bsuid}, p.phone, p.stopped,
+              p.changed_at
+            FROM device d JOIN whatsapp_marketing_preference p
+              ON p.account_id = d.account_id
+              AND p.scope = device_identity_scope(d.id)
+            WHERE d.id = ${deviceId} AND p.bsuid = ${previousBsuid}
+            ON CONFLICT DO NOTHING`;
+        }
         const known = await chatOfBsuid(tx, deviceId, previousBsuid);
         // Deleting is final: the person of a deleted chat is nobody's now,
         // and a deleted chat keeps the new id (what comes with it is
@@ -291,18 +380,16 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
           current,
           { previousBsuid },
         );
+        if (oldPhone) await forgetPhones(tx, chatId, [oldPhone]);
         // A new number that is not shared: the old one Meta gave is not
         // theirs any more. Only those: never the phone a person typed on the
         // contact (`contact.phone_id`), nor one a merge brought.
-        if (renamed === null && current.phone === null && oldPhones.length) {
-          await tx.$executeRaw`
-            DELETE FROM messaging_identity i
-            USING chat c JOIN contact ct ON ct.id = c.contact_id
-            WHERE c.id = ${chatId} AND i.contact_id = ct.id
-              AND i.id = ANY(${oldPhones.map(({ id }) => id)}::text[])
-              AND NOT EXISTS (
-                SELECT 1 FROM phone p
-                WHERE p.id = ct.phone_id AND p.e164 = '+' || i.external_id)`;
+        if (renamed === null && current.phone === null) {
+          await forgetPhones(
+            tx,
+            chatId,
+            oldPhones.map(({ id }) => id),
+          );
         }
         return true;
       });
@@ -453,12 +540,82 @@ async function chatOfBsuid(
   >`
     SELECT c.id, c.account_id, c.deleted_at IS NOT NULL AS deleted
     FROM chat c
-    JOIN device_whatsapp_official o ON o.device_id = c.device_id
     JOIN messaging_identity i ON i.contact_id = c.contact_id
       AND i.channel = 'WHATSAPP_CLOUD' AND i.identifier_type = 'BSUID'
-      AND i.scope = o.official_account_id AND i.external_id = ${bsuid}
+      AND i.scope = device_identity_scope(c.device_id) AND i.external_id = ${bsuid}
     WHERE c.device_id = ${deviceId}
     ORDER BY c.deleted_at IS NULL DESC, c.id
     LIMIT 1`;
   return row ?? null;
+}
+
+/** The live chat of the device whose person Meta gave this phone for. */
+async function chatOfPhone(
+  tx: Prisma.TransactionClient,
+  deviceId: string,
+  phone: string,
+): Promise<{ id: string; account_id: string; phone_id: string } | null> {
+  const [row] = await tx.$queryRaw<
+    { id: string; account_id: string; phone_id: string }[]
+  >`
+    SELECT c.id, c.account_id, i.id AS phone_id FROM chat c
+    JOIN messaging_identity i ON i.contact_id = c.contact_id
+      AND i.channel = 'WHATSAPP_CLOUD' AND i.identifier_type = 'PHONE'
+      AND i.external_id = ANY(phone_forms(${phone}))
+    WHERE c.device_id = ${deviceId} AND c.deleted_at IS NULL
+    ORDER BY i.updated_at DESC, c.id
+    LIMIT 1`;
+  return row ?? null;
+}
+
+/** The person of a chat has another number, and no other id to compare. A
+ *  number that is already somebody's stays with them: nothing says that they
+ *  are the same person. */
+async function changeNumber(
+  tx: Prisma.TransactionClient,
+  deviceId: string,
+  old: { id: string; account_id: string; phone_id: string },
+  { current }: NumberChange,
+): Promise<void> {
+  const [linked] = await tx.$queryRaw<{ ours: boolean }[]>`
+    WITH mine AS (SELECT account_id, contact_id FROM chat WHERE id = ${old.id}),
+    added AS (
+      INSERT INTO messaging_identity
+        (account_id, contact_id, channel, identifier_type, external_id)
+      SELECT account_id, contact_id, 'WHATSAPP_CLOUD', 'PHONE', ${current.phone}
+      FROM mine
+      WHERE NOT EXISTS (
+        SELECT 1 FROM messaging_identity i
+        WHERE i.account_id = mine.account_id AND i.channel = 'WHATSAPP_CLOUD'
+          AND i.identifier_type = 'PHONE'
+          AND i.external_id = ANY(phone_forms(${current.phone})))
+      ON CONFLICT DO NOTHING
+      RETURNING 1)
+    SELECT EXISTS (SELECT 1 FROM added) AS ours`;
+  if (!linked?.ours) return;
+  const chatId = await resolveChat(
+    tx,
+    { accountId: old.account_id, deviceId },
+    current,
+    { knownChatId: old.id },
+  );
+  await forgetPhones(tx, chatId, [old.phone_id]);
+}
+
+/** Phones Meta gave that are not the person's any more, but the one typed on
+ *  the contact. */
+async function forgetPhones(
+  tx: Prisma.TransactionClient,
+  chatId: string,
+  identityIds: string[],
+): Promise<void> {
+  if (identityIds.length === 0) return;
+  await tx.$executeRaw`
+    DELETE FROM messaging_identity i
+    USING chat c JOIN contact ct ON ct.id = c.contact_id
+    WHERE c.id = ${chatId} AND i.contact_id = ct.id
+      AND i.id = ANY(${identityIds}::text[])
+      AND NOT EXISTS (
+        SELECT 1 FROM phone p
+        WHERE p.id = ct.phone_id AND p.e164 = '+' || phone_dialable(i.external_id))`;
 }

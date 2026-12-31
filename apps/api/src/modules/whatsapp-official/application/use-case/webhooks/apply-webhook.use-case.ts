@@ -20,7 +20,7 @@ import type {
  *  yet, and may be in a moment. */
 type Outcome = "done" | "unknown";
 type NumberItem = Extract<WebhookItem, { phoneNumberId: string }>;
-/** The device of a number of Meta's; null when it is not a number of Pingo's. */
+/** The device of a number of Meta's; null when it is not a number of Kacto CRM's. */
 type FindTarget = (phoneNumberId: string) => Promise<OfficialTarget | null>;
 
 /**
@@ -195,6 +195,7 @@ export class ApplyWebhookUseCase {
       case "reaction":
       case "status":
       case "identity":
+      case "preference":
         return this.applyToNumber(item, find);
     }
   }
@@ -204,7 +205,7 @@ export class ApplyWebhookUseCase {
     find: FindTarget,
   ): Promise<Outcome> {
     const target = await find(item.phoneNumberId);
-    // Not a number of Pingo's.
+    // Not a number of Kacto CRM's.
     if (!target) return "done";
     switch (item.kind) {
       case "message":
@@ -212,6 +213,9 @@ export class ApplyWebhookUseCase {
         return "done";
       case "reaction":
         await this.inbox.saveReaction(target, item.reaction);
+        return "done";
+      case "preference":
+        await this.inbox.savePreference(target, item.preference);
         return "done";
       case "identity":
         return (await this.inbox.changeIdentity(target.deviceId, item.change))
@@ -232,7 +236,7 @@ function retryKey(item: WebhookItem): string | undefined {
     case "status":
       return `status:${item.phoneNumberId}:${item.update.waMessageId}:${item.update.status}`;
     case "identity":
-      return `identity:${item.phoneNumberId}:${item.change.previousBsuid}:${item.change.current.bsuid ?? ""}`;
+      return `identity:${item.phoneNumberId}:${"previousBsuid" in item.change ? item.change.previousBsuid : item.change.previousPhone}:${item.change.current.bsuid ?? ""}`;
     default:
       return undefined;
   }

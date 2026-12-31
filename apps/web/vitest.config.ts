@@ -10,6 +10,7 @@ import { aliases, dedupe } from "./aliases";
  *
  * Tests live alongside source as `*.spec.ts` / `*.spec.tsx`.
  */
+let cssWarnings = 0;
 export default defineConfig({
   plugins: [react(), guideUsage()],
   // Mirror vite.config.ts so __APP_VERSION__ exists under test (see appVersion.ts).
@@ -18,6 +19,15 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // jsdom emits the full Chakra layer for every mount. Keep the first
+    // sample and count repetitions without swallowing other CSS diagnostics.
+    onConsoleLog(message, type) {
+      if (type === "stderr" && message.includes("Could not parse CSS stylesheet") && message.includes("@layer")) {
+        cssWarnings++;
+        if (cssWarnings % 500 === 0) process.stderr.write("jsdom @layer warnings: " + cssWarnings + "\n");
+        if (cssWarnings > 1) return false;
+      }
+    },
     // Node 26 ships its own `localStorage` global (undefined without
     // `--localstorage-file`), which shadows jsdom's. Turn it off in the workers.
     pool: "forks",

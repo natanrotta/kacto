@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DeviceWebhookHook } from "@pingo/shared-types";
+import type { DeviceWebhookHook, WebhookPersonDTO } from "@kacto/shared-types";
 import type { AnyDevice } from "@modules/devices/domain/entity/official-device.entity";
 import type {
   WebhookData,
@@ -10,6 +10,30 @@ import type {
 /** Every id of a sample: it points to nothing. */
 const SAMPLE_ID = "00000000-0000-0000-0000-000000000000";
 const SAMPLE_PHONE = "5511999999999";
+
+/** The ids the channel of the device gives, all made up. */
+const SAMPLE_PERSON: Record<
+  AnyDevice["type"],
+  NonNullable<WebhookPersonDTO>
+> = {
+  WHATSAPP: person({ phone: SAMPLE_PHONE, lid: "100000000000001" }),
+  WHATSAPP_OFFICIAL: person({ phone: SAMPLE_PHONE, bsuid: "BR.1" }),
+  INSTAGRAM: person({ username: "kacto", igsid: "1000000000000001" }),
+};
+
+function person(
+  ids: Partial<NonNullable<WebhookPersonDTO>>,
+): NonNullable<WebhookPersonDTO> {
+  return {
+    contactId: SAMPLE_ID,
+    phone: null,
+    username: null,
+    lid: null,
+    bsuid: null,
+    igsid: null,
+    ...ids,
+  };
+}
 
 type Sample = {
   [T in WebhookType]: { type: T; data: WebhookData[T] };
@@ -26,13 +50,15 @@ export function buildSampleWebhookEvent(
   hook: DeviceWebhookHook,
   now: Date,
 ): WebhookEvent {
+  const sample = sampleOf(device, hook, now);
   return {
     eventId: `evt_test_${randomUUID()}`,
     deviceId: device.id,
     seq: 0,
     timestamp: now.toISOString(),
     test: true,
-    ...sampleOf(device, hook, now),
+    ...("chatId" in sample.data && { person: SAMPLE_PERSON[device.type] }),
+    ...sample,
   } as WebhookEvent;
 }
 
@@ -62,9 +88,9 @@ function sampleOf(
           ...ref,
           chatJid,
           phone,
-          senderName: "Pingo",
+          senderName: "Kacto CRM",
           messageType: "text",
-          preview: "Teste do Pingo",
+          preview: "Teste do Kacto CRM",
         },
       };
     case "onSend":
@@ -77,7 +103,7 @@ function sampleOf(
           chatJid,
           phone,
           messageType: "text",
-          origin: "pingo",
+          origin: "kacto",
           assignee: null,
         },
       };

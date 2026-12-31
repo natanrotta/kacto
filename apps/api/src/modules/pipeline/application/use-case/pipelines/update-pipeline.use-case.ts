@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { PipelineDTO } from "@pingo/shared-types";
+import type { PipelineDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdatePipelineDTO } from "@modules/pipeline/application/dto/pipeline.dto";
 import type { IPipelineGroupsRepository } from "@modules/pipeline/domain/repository/pipeline-groups-repository.interface";
@@ -11,11 +11,11 @@ import {
 
 export interface UpdatePipelineInput extends UpdatePipelineDTO {
   accountId: string;
+  canEditContactFields?: boolean;
   id: string;
 }
 
-/** A new name, another group of the account (after its last origin), or
- *  both. */
+/** Change the board layout, rename the origin or move it to another group. */
 @injectable()
 export class UpdatePipelineUseCase {
   constructor(

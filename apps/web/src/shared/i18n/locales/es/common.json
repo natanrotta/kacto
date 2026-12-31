@@ -1,4 +1,9 @@
 {
+  "selection": {
+    "selected_one": "{{count}} seleccionado",
+    "selected_other": "{{count}} seleccionados",
+    "clear": "Limpiar selección"
+  },
   "actions": {
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -13,7 +18,11 @@
     "reload": "Recargar página",
     "actions": "Acciones",
     "copy": "Copiar",
-    "copyFailed": "No se pudo copiar"
+    "copyFailed": "No se pudo copiar",
+    "create": "Crear",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "forItem": "Acciones de {{name}}"
   },
   "nav": {
     "home": "Inicio",
@@ -70,6 +79,8 @@
     "retryIn": "Espera {{time}}."
   },
   "layout": {
+    "mute": "Silenciar notificaciones",
+    "unmute": "Activar sonido de notificaciones",
     "mainNavigation": "Navegación principal",
     "account": "Tu cuenta",
     "accountMenu": "Perfil y configuración",
@@ -80,8 +91,8 @@
     "hidePassword": "Ocultar contraseña"
   },
   "platform": {
-    "name": "Pingo",
-    "tagline": "Reúne WhatsApp, Instagram y ventas en un solo panel con el nombre, el logo y los colores de tu empresa."
+    "name": "Kacto CRM",
+    "tagline": "Gestione la atención al cliente, el soporte, las ventas y los lanzamientos por WhatsApp e Instagram."
   },
   "theme": {
     "switchToLight": "Cambiar a tema claro",
@@ -245,7 +256,11 @@
   "schedule": {
     "date": "Fecha",
     "time": "Hora",
-    "helper": "Hora de Brasilia. De 5 minutos a 90 días desde ahora."
+    "helper": "Hora de Brasilia. De 5 minutos a 90 días desde ahora.",
+    "navigate": "Navegar",
+    "choose": "Seleccionar",
+    "datePlaceholder": "dd/mm/aaaa",
+    "calendar": "Abrir calendario"
   },
   "timeline": {
     "today": "Hoy",
@@ -259,5 +274,13 @@
     "noResults": "Ningún país encontrado",
     "numberPlaceholder": "Número"
   },
-  "unsavedChanges": "Tienes cambios sin guardar. ¿Quieres salir de todos modos?"
+  "unsavedChanges": "Tienes cambios sin guardar. ¿Quieres salir de todos modos?",
+  "fileSelection": {
+    "drop": "Arrastra el archivo aquí",
+    "selectFile": "selecciona un archivo",
+    "changeFile": "Cambiar archivo",
+    "or": "o",
+    "oneFile": "Selecciona un archivo a la vez.",
+    "formatsTitle": "Formatos admitidos"
+  }
 }

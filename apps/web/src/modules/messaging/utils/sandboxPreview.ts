@@ -2,7 +2,7 @@ import type {
   DeviceType,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { fillText, type FilledTemplate } from "@/modules/templates";
 import type { ChannelMessageRequest } from "@/modules/messaging/domain/entities/Message";
 
@@ -22,7 +22,10 @@ export interface PreviewFile {
   sizeBytes: number;
 }
 
-function mediaOf(file: PreviewFile | null, extra: { gif?: boolean } = {}) {
+function mediaOf(
+  file: PreviewFile | null,
+  extra: { gif?: boolean; voice?: boolean } = {},
+) {
   return {
     ...(file && {
       mimeType: file.mimeType,
@@ -60,6 +63,15 @@ export function previewOf(
         },
       };
     case "audio":
+      return {
+        type: "audio",
+        content: {
+          media: mediaOf(
+            file,
+            file?.mimeType === "audio/ogg" ? { voice: true } : {},
+          ),
+        },
+      };
     case "sticker":
       return { type: message.type, content: { media: mediaOf(file) } };
     case "document":

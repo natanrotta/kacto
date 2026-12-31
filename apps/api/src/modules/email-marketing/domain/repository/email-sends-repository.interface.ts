@@ -5,7 +5,7 @@ import type {
 import type {
   EmailCampaignPauseReason,
   EmailSkipReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { EmailCampaignCopy } from "../entity/email-campaign.entity";
 
 /** A SENDING campaign, as the send job sends it. */
@@ -42,7 +42,7 @@ export interface ScheduledSend {
 /** Who an unsubscribe link names. */
 export interface UnsubscribeTarget {
   accountId: string;
-  contactId: string;
+  contactId: string | null;
   /** The address the e-mail went to: the one suppressed. */
   email: string;
   /** The sender's name of the account (`null` once disconnected). */

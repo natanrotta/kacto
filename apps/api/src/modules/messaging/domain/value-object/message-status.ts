@@ -4,5 +4,5 @@
  * pins the two). The connector moves the status forward once a message is
  * claimed.
  */
-export type { MessageStatus } from "@pingo/shared-types";
-export { MESSAGE_STATUSES } from "@pingo/shared-types";
+export type { MessageStatus } from "@kacto/shared-types";
+export { MESSAGE_STATUSES } from "@kacto/shared-types";

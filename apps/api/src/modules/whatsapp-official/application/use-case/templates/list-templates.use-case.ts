@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 

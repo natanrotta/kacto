@@ -1,4 +1,4 @@
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 export type Seat = {
   id: string;
   name: string;

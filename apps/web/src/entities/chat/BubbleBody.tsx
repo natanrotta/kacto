@@ -1,7 +1,7 @@
 import { ReplyLabel } from "./ReplyLabel";
 import type { ReactNode } from "react";
 import { chakra, Icon } from "@chakra-ui/react";
-import type { MediaStatus } from "@pingo/shared-types";
+import type { MediaStatus } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import {
   FiHelpCircle,

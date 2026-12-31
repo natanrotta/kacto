@@ -6,7 +6,7 @@ const vars = {
   reason: "failures" as const,
   count: 20,
   agentsUrl: "https://app.example.com/ai-actions?tab=agents",
-  logoUrl: "https://app.example.com/pingo-icon.svg",
+  logoUrl: "https://app.example.com/kacto-icon.svg",
 };
 
 describe("renderAgentQueueEmail", () => {

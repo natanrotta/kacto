@@ -22,6 +22,7 @@ import {
   StartChatDTOSchema,
 } from "@modules/conversations/application/dto/conversation.dto";
 import {
+  AccountScheduleQuerySchema,
   CreateScheduledMessageDTOSchema,
   UpdateScheduledMessageDTOSchema,
 } from "@modules/conversations/application/dto/scheduled-message.dto";
@@ -30,6 +31,20 @@ import { ConversationController } from "../controller/conversation.controller";
 import { MediaController } from "../controller/media.controller";
 import { ScheduledMessageController } from "../controller/scheduled-message.controller";
 
+import { QuickTextController } from "../controller/quick-text.controller";
+import { QuickTextSchema } from "@modules/conversations/application/dto/quick-text.dto";
+import { CHAT_NOTE_MAX_LENGTH } from "@kacto/shared-types";
+import { ChatNoteController } from "../controller/chat-note.controller";
+import { requireAccountAdmin } from "@core/http/middlewares/account-access";
+import { SectorController } from "../controller/sector.controller";
+import {
+  SectorListSchema,
+  SectorSchema,
+  SetChatSectorSchema,
+} from "@modules/conversations/application/dto/sector.dto";
+const notes = new ChatNoteController();
+const sectors = new SectorController();
+const quick = new QuickTextController();
 const conversationRoutes = Router();
 const controller = container.resolve(ConversationController);
 const media = new MediaController();
@@ -88,10 +103,126 @@ conversationRoutes.delete(
 );
 
 conversationRoutes.put(
+  "/chats/:id/service",
+  guard,
+  validateRequest({
+    params: UuidParamSchema,
+    body: z.object({ closed: z.boolean() }).strict(),
+  }),
+  asyncHandler(controller.setService.bind(controller)),
+);
+
+conversationRoutes.put(
   "/chats/:id/assignee",
   guard,
   validateRequest({ params: UuidParamSchema, body: SetChatAssigneeDTOSchema }),
   asyncHandler(controller.setAssignee.bind(controller)),
+);
+
+const NoteBodySchema = z
+  .object({ body: z.string().trim().min(1).max(CHAT_NOTE_MAX_LENGTH) })
+  .strict();
+const NoteParamsSchema = z.object({
+  id: z.string().uuid(),
+  noteId: z.string().uuid(),
+});
+conversationRoutes.post(
+  "/chats/:id/notes",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: NoteBodySchema }),
+  asyncHandler(notes.save.bind(notes)),
+);
+conversationRoutes.put(
+  "/chats/:id/notes/:noteId",
+  guard,
+  validateRequest({ params: NoteParamsSchema, body: NoteBodySchema }),
+  asyncHandler(notes.save.bind(notes)),
+);
+conversationRoutes.delete(
+  "/chats/:id/notes/:noteId",
+  guard,
+  validateRequest({ params: NoteParamsSchema }),
+  asyncHandler(notes.remove.bind(notes)),
+);
+
+conversationRoutes.post(
+  "/sectors/list",
+  guard,
+  validateRequest({ body: SectorListSchema.omit({ membershipId: true }) }),
+  asyncHandler((req, res) => sectors.list(req, res)),
+);
+conversationRoutes.post(
+  "/sectors",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ body: SectorSchema }),
+  asyncHandler(sectors.save.bind(sectors)),
+);
+conversationRoutes.put(
+  "/sectors/:id",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema, body: SectorSchema }),
+  asyncHandler(sectors.save.bind(sectors)),
+);
+conversationRoutes.delete(
+  "/sectors/:id",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(sectors.remove.bind(sectors)),
+);
+
+conversationRoutes.post(
+  "/sectors/manage",
+  guard,
+  requireAccountAdmin,
+  validateRequest({ body: SectorListSchema }),
+  asyncHandler((req, res) => sectors.list(req, res, true)),
+);
+conversationRoutes.put(
+  "/chats/:id/sector",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: SetChatSectorSchema }),
+  asyncHandler(sectors.assign.bind(sectors)),
+);
+
+conversationRoutes.post(
+  "/quick-texts/list",
+  guard,
+  validateRequest({ body: PickerPageQuerySchema }),
+  asyncHandler(quick.list.bind(quick)),
+);
+conversationRoutes.post(
+  "/quick-texts",
+  guard,
+  validateRequest({ body: QuickTextSchema }),
+  asyncHandler(quick.save.bind(quick)),
+);
+conversationRoutes.put(
+  "/quick-texts/:id",
+  guard,
+  validateRequest({ params: UuidParamSchema, body: QuickTextSchema }),
+  asyncHandler(quick.save.bind(quick)),
+);
+conversationRoutes.delete(
+  "/quick-texts/:id",
+  guard,
+  validateRequest({ params: UuidParamSchema }),
+  asyncHandler(quick.remove.bind(quick)),
+);
+
+conversationRoutes.get(
+  "/scheduled-messages",
+  guard,
+  validateRequest({ query: PickerPageQuerySchema.omit({ search: true }) }),
+  asyncHandler(scheduled.listAccount.bind(scheduled)),
+);
+conversationRoutes.post(
+  "/scheduled-messages",
+  guard,
+  validateRequest({ body: AccountScheduleQuerySchema }),
+  asyncHandler(scheduled.listAccount.bind(scheduled)),
 );
 
 // The messages a person schedules for a chat ("Agendar mensagem").

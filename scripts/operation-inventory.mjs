@@ -66,7 +66,10 @@ process.env.DOTENV_CONFIG_QUIET = "true";
 require("tsx/cjs");
 const { env } = require("./src/core/config");
 Object.assign(env, {
-  ...(process.argv.includes("--access-matrix") && { RATE_LIMIT_USER_MAX: 2 }),
+  ...(process.argv.includes("--access-matrix") && {
+    RATE_LIMIT_USER_MAX: 2,
+    RATE_LIMIT_PUBLIC_MAX: 2,
+  }),
   REDIS_HOST: undefined,
   CONTEXT_REDIS_HOST: undefined,
   NODE_ENV: "local",
@@ -120,15 +123,6 @@ function walk(router, prefix, account = false, userBudget = false) {
         const method = verb === "_all" ? "ALL" : verb.toUpperCase();
         const template =
           (prefix + path).replace(/\/{2,}/g, "/").replace(/\/$/, "") || "/";
-        // The root PUT only installs a JSON parser. The actual branding
-        // handler belongs to its module and is inventoried there.
-        if (
-          router === app._router &&
-          method === "PUT" &&
-          template === "/api/account/branding" &&
-          layer.route.stack.every((item) => item.handle.name === "jsonParser")
-        )
-          continue;
         const guards = layer.route.stack.map((item) => item.handle);
         operations.push({
           activeAccount: account || guards.includes(activeAccount),

@@ -1,4 +1,4 @@
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 
 // Only the resources published in public-api.routes.ts have a policy.
 // Device identity and its actual channel are checked separately by requireDevice.

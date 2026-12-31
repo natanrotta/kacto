@@ -1,10 +1,10 @@
 // Static icon barrel for apps/web — hand-maintained (NOT auto-generated).
 // Re-exports the legacy react-icons identifiers (Fi*/Lu*) as plain, non-animated
-// Lucide components, plus the channels' brand marks (`@pingo/theme/channels`). Add or rename
+// Lucide components, plus the channels' brand marks (`@kacto/theme/channels`). Add or rename
 // an icon by editing this file directly.
 //
 // Every Lucide icon is passed through `lucide()` so it defaults to a **1em** box
-// (matching Chakra's own `<Icon>` and the channel marks of `@pingo/theme/channels`)
+// (matching Chakra's own `<Icon>` and the channel marks of `@kacto/theme/channels`)
 // instead of Lucide's fixed 24px. This keeps the react-icons render contract the
 // app was built on — a bare `<FiX />`, `icon={<FiX />}` or `separator={<FiX />}`
 // scales with the surrounding font size — while explicit `size` / `boxSize` still
@@ -76,6 +76,7 @@ import {
   Grid,
   Headphones,
   Heart,
+  Globe,
   House,
   Image,
   Inbox,
@@ -120,6 +121,9 @@ import {
   Smartphone,
   Smile,
   Sticker,
+  StickyNote,
+  Volume2,
+  VolumeX,
   Sun,
   Tag,
   Terminal,
@@ -138,7 +142,7 @@ import {
 /**
  * Structural component type mirroring how react-icons' `IconType` was used
  * across the app (`icon: IconType`). Both the Lucide re-exports below and the
- * channel marks of `@pingo/theme/channels` satisfy it.
+ * channel marks of `@kacto/theme/channels` satisfy it.
  */
 export type IconType = ComponentType<
   SVGProps<SVGSVGElement> & {
@@ -229,6 +233,7 @@ export const FiFilter = lucide(Filter, "FiFilter");
 export const FiFlask = lucide(FlaskConical, "FiFlask");
 export const FiGrid = lucide(Grid, "FiGrid");
 export const FiHeadphones = lucide(Headphones, "FiHeadphones");
+export const FiGlobe = lucide(Globe, "FiGlobe");
 export const FiHome = lucide(House, "FiHome");
 export const FiHeart = lucide(Heart, "FiHeart");
 export const FiHelpCircle = lucide(CircleHelp, "FiHelpCircle");
@@ -279,6 +284,8 @@ export const FiStore = lucide(Store, "FiStore");
 export const FiSmartphone = lucide(Smartphone, "FiSmartphone");
 export const FiSlash = lucide(Ban, "FiSlash");
 export const FiSmile = lucide(Smile, "FiSmile");
+export const FiVolume2 = lucide(Volume2, "FiVolume2");
+export const FiVolumeX = lucide(VolumeX, "FiVolumeX");
 export const FiSun = lucide(Sun, "FiSun");
 export const FiTag = lucide(Tag, "FiTag");
 export const FiTerminal = lucide(Terminal, "FiTerminal");
@@ -293,9 +300,10 @@ export const FiUsers = lucide(Users, "FiUsers");
 export const FiWebhook = lucide(Webhook, "FiWebhook");
 export const FiX = lucide(X, "FiX");
 export const LuSticker = lucide(Sticker, "LuSticker");
+export const LuStickyNote = lucide(StickyNote, "LuStickyNote");
 
 // The channels' logos: fixed-color artwork, kept in the theme package
-// (`@pingo/theme/channels`).
+// (`@kacto/theme/channels`).
 export {
   FACEBOOK_BLUE,
   FACEBOOK_BLUE_ACTIVE,
@@ -303,4 +311,4 @@ export {
   InstagramTile,
   WhatsappOfficialTile,
   WhatsappTile,
-} from "@pingo/theme/channels";
+} from "@kacto/theme/channels";

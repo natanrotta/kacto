@@ -1,4 +1,4 @@
-import { PICKER_SEARCH_MAX_LENGTH } from "@pingo/shared-types";
+import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { SearchEmptyState } from "@/design-system/feedback/EmptyState";
 import { GroupTile } from "./GroupTile";
 import { memo, useMemo, useRef, useState } from "react";
@@ -51,7 +51,7 @@ interface OriginSwitcherProps {
   /** A new origin in a group; `undefined` for the one on the board. */
   onCreateOrigin: (groupId: string | undefined) => void;
   onEditOrigin: (origin: Pipeline) => void;
-  onDeleteOrigin: (origin: Pipeline) => void;
+  onDeleteOrigin?: (origin: Pipeline) => void;
 }
 
 /** Shown on hover or focus of its own row (`data-row`), not of the group's. */
@@ -377,17 +377,19 @@ export const OriginSwitcher = memo(function OriginSwitcher({
                             >
                               <FiEdit2 />
                             </IconButton>
-                            <IconButton
-                              aria-label={t("switcher.deleteOrigin", {
-                                origin: pipeline.name,
-                              })}
-                              size="2xs"
-                              variant="ghost"
-                              color="text.muted"
-                              onClick={then(() => onDeleteOrigin(pipeline))}
-                            >
-                              <FiTrash2 />
-                            </IconButton>
+                            {onDeleteOrigin && (
+                              <IconButton
+                                aria-label={t("switcher.deleteOrigin", {
+                                  origin: pipeline.name,
+                                })}
+                                size="2xs"
+                                variant="ghost"
+                                color="text.muted"
+                                onClick={then(() => onDeleteOrigin(pipeline))}
+                              >
+                                <FiTrash2 />
+                              </IconButton>
+                            )}
                           </Flex>
                           <Icon
                             boxSize="3.5"

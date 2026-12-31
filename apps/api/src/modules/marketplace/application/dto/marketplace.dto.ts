@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ApplyMarketplaceModelRequestDTO } from "@pingo/shared-types";
+import type { ApplyMarketplaceModelRequestDTO } from "@kacto/shared-types";
 import {
   agentNameField,
   agentReachField,

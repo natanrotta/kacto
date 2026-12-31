@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { retryDeadlock } from "@core/database/transaction";
 import { hasModules } from "@core/database/account-features";
 import { inject, injectable } from "tsyringe";
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { appendDeviceEvents } from "@core/database/append-device-event";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -35,6 +37,9 @@ const alreadyRegistered = (): ConflictError =>
     ErrorCodes.OFFICIAL_ALREADY_REGISTERED,
   );
 
+/** Every person of a WhatsApp account changes scope at once. */
+const RESCOPE_TIMEOUT_MS = 60_000;
+
 @injectable()
 export class PrismaOfficialAccountsRepository implements IOfficialAccountsRepository {
   constructor(
@@ -46,7 +51,7 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
     const { accountId, wabaId, phone } = data;
     const now = new Date();
     try {
-      return await prisma.$transaction(async (tx) => {
+      const registered = await prisma.$transaction(async (tx) => {
         // Two registrations of one WABA at once, or a registration and the
         // deletion of its last device, take turns.
         await this.lockWaba(tx, wabaId);
@@ -71,7 +76,6 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
           }));
         // After the row exists: its id is part of the seal.
         await this.saveToken(tx, account.id, data.token, data.tokenExpiresAt);
-
         const device = await tx.device.create({
           select: { id: true },
           data: {
@@ -94,8 +98,16 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
             health_checked_at: now,
           },
         });
-        return device.id;
+        return { deviceId: device.id, officialAccountId: account.id };
       });
+      if (data.businessId) {
+        // Not worth losing the device for: the health check asks again.
+        await this.setBusinessInternal(
+          registered.officialAccountId,
+          data.businessId,
+        ).catch(() => undefined);
+      }
+      return registered.deviceId;
     } catch (error) {
       if (error instanceof AppError) throw error;
       if (
@@ -180,14 +192,16 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
         });
         if (!found) throw this.notFound();
         await this.lockWaba(tx, found.official_account.waba_id);
-        // First the chats, as in `official-chat.transaction.ts`: the cascade
-        // locks its rows in any order, and could deadlock with a send.
-        await tx.$executeRaw`
-          SELECT 1 FROM chat WHERE device_id = ${deviceId}
-          ORDER BY id FOR UPDATE`;
-        await tx.device.deleteMany({
-          where: { id: deviceId, account_id: accountId },
+        const retired = await tx.device.updateMany({
+          data: { deleted_at: new Date(), signing_secret: randomUUID() },
+          where: {
+            id: deviceId,
+            account_id: accountId,
+            deleted_at: null,
+            type: "WHATSAPP_OFFICIAL",
+          },
         });
+        if (!retired.count) throw this.notFound();
         const { count } = await tx.whatsapp_official_account.deleteMany({
           where: { id: found.official_account_id, devices: { none: {} } },
         });
@@ -381,6 +395,23 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
     }
   }
 
+  async setBusinessInternal(
+    officialAccountId: string,
+    businessId: string,
+  ): Promise<void> {
+    try {
+      await retryDeadlock(() =>
+        prisma.$transaction(
+          (tx) =>
+            tx.$executeRaw`SELECT set_official_business(${officialAccountId}, ${businessId})`,
+          { timeout: RESCOPE_TIMEOUT_MS },
+        ),
+      );
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
   async saveHealthInternal(
     deviceId: string,
     health: MetaHealth,
@@ -421,6 +452,7 @@ export class PrismaOfficialAccountsRepository implements IOfficialAccountsReposi
       deviceId: row.device_id,
       officialAccountId: account.id,
       wabaId: account.waba_id,
+      businessId: account.business_id,
       phoneNumberId: row.phone_number_id,
       status: row.status,
       token: this.cipher.open(

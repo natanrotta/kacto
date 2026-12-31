@@ -1,4 +1,4 @@
-import type { CursorCollection } from "@pingo/shared-types";
+import type { CursorCollection } from "@kacto/shared-types";
 
 /** Keep directional wire cursors intact. Never request an empty or already visited page. */
 export function nextPage<C>(

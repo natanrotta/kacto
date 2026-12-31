@@ -53,6 +53,9 @@ export const mockOfficialAccountsRepository = () => ({
   markWebhookReceivedInternal: vi
     .fn<IOfficialAccountsRepository["markWebhookReceivedInternal"]>()
     .mockResolvedValue(undefined),
+  setBusinessInternal: vi
+    .fn<IOfficialAccountsRepository["setBusinessInternal"]>()
+    .mockResolvedValue(undefined),
   saveHealthInternal: vi
     .fn<IOfficialAccountsRepository["saveHealthInternal"]>()
     .mockResolvedValue(undefined),
@@ -71,6 +74,9 @@ export const mockOfficialInboxRepository = () => ({
   changeIdentity: vi
     .fn<IOfficialInboxRepository["changeIdentity"]>()
     .mockResolvedValue(true),
+  savePreference: vi
+    .fn<IOfficialInboxRepository["savePreference"]>()
+    .mockResolvedValue(undefined),
   findLastUnread: vi
     .fn<IOfficialInboxRepository["findLastUnread"]>()
     .mockResolvedValue(null),
@@ -79,6 +85,9 @@ export const mockOfficialInboxRepository = () => ({
 });
 
 export const mockOfficialSendsRepository = () => ({
+  hasStoppedMarketing: vi
+    .fn<IOfficialSendsRepository["hasStoppedMarketing"]>()
+    .mockResolvedValue(false),
   findById: vi
     .fn<IOfficialSendsRepository["findById"]>()
     .mockResolvedValue(null),

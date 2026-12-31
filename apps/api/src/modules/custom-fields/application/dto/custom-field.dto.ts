@@ -1,3 +1,4 @@
+import { PickerPageQuerySchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   CUSTOM_FIELD_TYPES,
@@ -8,7 +9,25 @@ import {
   MAX_CUSTOM_TEMPLATE_DESCRIPTION_LENGTH,
   MAX_CUSTOM_TEMPLATE_NAME_LENGTH,
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
+
+export const ListCustomFieldTemplatesQuerySchema = PickerPageQuerySchema.extend(
+  {
+    fieldType: z.enum(CUSTOM_FIELD_TYPES).optional(),
+    state: z.enum(["active", "archived"]).optional(),
+    include: z
+      .string()
+      .max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD * 37)
+      .transform((value) => value.split(","))
+      .pipe(z.array(z.string().uuid()).max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD))
+      .optional(),
+  },
+).refine(
+  (q) => !q.include || (q.state === "active" && !q.search && !q.fieldType),
+  {
+    path: ["include"],
+  },
+);
 
 /** Every answer a record can have. */
 const MAX_VALUES =
@@ -86,6 +105,9 @@ const templateFields = {
     .array(fieldSchema)
     .min(1)
     .max(MAX_CUSTOM_FIELDS_PER_TEMPLATE)
+    .refine((fields) => isUnique(fields.map((f) => f.label.toLowerCase())), {
+      message: "Duplicate field name",
+    })
     .refine(
       (fields) => isUnique(fields.flatMap(({ id }) => (id ? [id] : []))),
       { message: "Repeated field" },
@@ -108,6 +130,11 @@ export const UpdateCustomFieldTemplateDTOSchema = z
       .datetime()
       .transform((value) => new Date(value)),
     applyToLinked: z.boolean().default(false),
+    fillDefaults: z.boolean().optional(),
+    revision: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   })
   .strict();
 

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { AI_ACTION_HANDOFF_KIND } from "@pingo/shared-types";
+import { AI_ACTION_HANDOFF_KIND } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ActionNoticeService } from "@modules/ai-actions/application/service/action-notice.service";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";

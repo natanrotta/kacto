@@ -1,5 +1,5 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
-import type { CursorPage } from "@pingo/shared-types";
+import type { CursorPage } from "@kacto/shared-types";
 import { queryKeys } from "@/core/query/queryKeys";
 import type { Device } from "@/modules/devices/domain/entities/Device";
 

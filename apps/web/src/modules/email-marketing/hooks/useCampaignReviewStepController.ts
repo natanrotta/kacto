@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { emailVariablesOf } from "@pingo/shared-types";
+import { emailVariablesOf } from "@kacto/shared-types";
 import type { EmailTemplate } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 import { useEmailAudiencePreviewQuery } from "@/modules/email-marketing/application/queries/useEmailCampaigns";

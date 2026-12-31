@@ -4,15 +4,17 @@ import type {
   InstagramPostRef,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-/** The webhook fields that Pingo reads, for who sets them up. */
+/** The webhook fields that Kacto CRM reads, for who sets them up. */
 export const INSTAGRAM_WEBHOOK_FIELDS = [
   "messages",
   // A button of a button template was tapped.
   "messaging_postbacks",
   "message_edit",
   "message_reactions",
+  // An `ig.me` link opened a conversation that already exists.
+  "messaging_referral",
   // The person saw our messages: they become READ.
   "messaging_seen",
   "comments",
@@ -37,13 +39,15 @@ export interface InstagramMessage {
   mid: string;
   /** The person on the other side, whoever wrote. */
   peer: string;
-  /** The account wrote it: on the Instagram app, through Pingo, or through
+  /** The account wrote it: on the Instagram app, through Kacto CRM, or through
    *  another tool. */
   isEcho: boolean;
   isDeleted: boolean;
   /** The message it answers, when it answers one. */
   replyToMid: string | null;
   parts: InstagramMessagePart[];
+  /** It came from an ad that opens the Direct (Click to Direct). */
+  isFromAd: boolean;
   occurredAt: Date;
   /** The webhook item, for who investigates. */
   raw: unknown;
@@ -71,6 +75,9 @@ export type InstagramWebhookItem =
       emoji: string;
       occurredAt: Date;
     }
+  /** The person came back to the conversation by an `ig.me` link: nothing was
+   *  written, but the reply window opens again. */
+  | { kind: "referral"; accountId: string; peer: string; occurredAt: Date }
   | {
       kind: "comment";
       accountId: string;
@@ -165,6 +172,9 @@ const attachmentSchema = z.object({
     .nullish(),
 });
 
+/** Where a message or a visit came from: an ad, an `ig.me` link, a product. */
+const referralSchema = z.object({ source: z.string().nullish() }).passthrough();
+
 const eventSchema = z.object({
   sender: z.object({ id: pathId }),
   recipient: z.object({ id: pathId }),
@@ -187,7 +197,7 @@ const eventSchema = z.object({
           story: z.object({ id: id.nullish() }).passthrough().nullish(),
         })
         .nullish(),
-      referral: z.unknown().nullish(),
+      referral: referralSchema.nullish().catch(null),
     })
     .nullish(),
   /** The person tapped a button of a button template. */
@@ -196,6 +206,7 @@ const eventSchema = z.object({
       mid: z.string().nullish(),
       title: z.string().nullish(),
       payload: z.string().nullish(),
+      referral: referralSchema.nullish().catch(null),
     })
     .nullish(),
   message_edit: z.object({ mid: z.string(), text }).nullish(),
@@ -218,6 +229,8 @@ const eventSchema = z.object({
       emoji: text,
     })
     .nullish(),
+  /** `messaging_referral`: alone, without a message. */
+  referral: referralSchema.nullish(),
 });
 
 const commentSchema = z.object({
@@ -294,7 +307,7 @@ const isGiphySticker = (url: string | null): boolean => {
 /**
  * Why a file the person sent cannot be shown, or null when it can. A GIF or a
  * sticker comes from Giphy (or as Instagram's own `sticker_id`), whose files
- * Pingo does not fetch; a file without its URL (a photo seen once) has nothing
+ * Kacto CRM does not fetch; a file without its URL (a photo seen once) has nothing
  * to show. Each is kept as unsupported, so the person's message is never lost.
  */
 function unshownFile(
@@ -309,6 +322,12 @@ function unshownFile(
   if (url === null) return type;
   return null;
 }
+
+/** Meta names an ad by its `source`. An `ig.me` link or a product of the shop
+ *  is a referral too, and is no ad. */
+const isAd = (
+  referral: z.infer<typeof referralSchema> | null | undefined,
+): boolean => referral?.source === "ADS";
 
 /** Meta's ids of posts are numbers: anything else is no post. */
 const postIdOf = (value: string | null | undefined): string | undefined =>
@@ -344,6 +363,7 @@ function readChange(
     case "messaging_postbacks":
     case "message_edit":
     case "message_reactions":
+    case "messaging_referral":
     case "messaging_seen":
       return readEvent(accountId, field, value);
     case "comments":
@@ -384,7 +404,7 @@ function readChange(
       ];
     }
     default:
-      return []; // a field that Pingo has no use for
+      return []; // a field that Kacto CRM has no use for
   }
 }
 
@@ -457,7 +477,10 @@ function readEvent(
       },
     ];
   }
-  if (!event.message) return [];
+  if (!event.message) {
+    if (!event.referral || fromAccount) return [];
+    return [{ kind: "referral", accountId, peer, occurredAt }];
+  }
   const { message } = event;
   return [
     {
@@ -469,6 +492,7 @@ function readEvent(
         isEcho: fromAccount || message.is_echo === true,
         isDeleted: message.is_deleted === true,
         replyToMid: message.reply_to?.mid ?? null,
+        isFromAd: isAd(message.referral),
         parts: message.is_deleted
           ? []
           : quoting(
@@ -522,6 +546,7 @@ function readPostback(
     isEcho: false,
     isDeleted: false,
     replyToMid: null,
+    isFromAd: isAd(postback.referral),
     parts: [
       {
         mid,
@@ -562,7 +587,7 @@ function readTemplate(
   };
 }
 
-/** Something the person sent that Pingo does not show: it keeps its place,
+/** Something the person sent that Kacto CRM does not show: it keeps its place,
  *  with what Meta said it is. */
 const unsupportedPart = (
   base: Pick<InstagramMessagePart, "mid" | "occurredAt">,
@@ -580,7 +605,7 @@ const unsupportedPart = (
 
 type Attachment = z.infer<typeof attachmentSchema>;
 
-/** `isEcho`: the account sent it, maybe through Pingo, whose row of a GIF is
+/** `isEcho`: the account sent it, maybe through Kacto CRM, whose row of a GIF is
  *  a file that its echo must match. */
 function readParts(
   message: EventMessage,
@@ -590,7 +615,7 @@ function readParts(
   const story = message.reply_to?.story;
   const context: InstagramContext | null = story
     ? "story_reply"
-    : message.referral
+    : isAd(message.referral)
       ? "ad"
       : null;
   // The story it answers is a post of the account: its picture can be read

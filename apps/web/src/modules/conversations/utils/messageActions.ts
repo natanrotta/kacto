@@ -1,4 +1,4 @@
-import type { DeviceType, MessageReactionDTO } from "@pingo/shared-types";
+import type { DeviceType, MessageReactionDTO } from "@kacto/shared-types";
 import { canSendNow, type Device } from "@/modules/devices";
 import type {
   ChatMessage,
@@ -38,8 +38,10 @@ export interface ActionContext {
   channel: DeviceType;
   /** The device sends, or queues what is sent. */
   canWrite: boolean;
-  /** The 24 h window of an official number or of the Direct. */
+  /** The reply window of an official number or of the Direct. */
   isWindowOpen: boolean;
+  /** `false` when only a person's message still goes, and no reaction. */
+  canReact?: boolean;
   /** How much the server's clock is ahead of the browser's. */
   clockOffset: number;
 }
@@ -56,7 +58,7 @@ export interface MessageActionSet {
 }
 
 /** Meta's id of a direct message: a comment, a mention or a tap on a button
- *  carries Pingo's own (`comment:…`), which nothing quotes or reacts to. */
+ *  carries Kacto CRM's own (`comment:…`), which nothing quotes or reacts to. */
 const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
   waMessageId !== null && !waMessageId.includes(":");
 
@@ -69,12 +71,18 @@ const hasChannelId = ({ waMessageId }: Pick<ChatMessage, "waMessageId">) =>
  *   inside the 24 h window.
  * - Instagram: a heart only to theirs, and quotes, inside the window, never
  *   to a comment, a mention or a postback.
- * Any message is deleted for me, only in Pingo, with its file (D9). A deleted
+ * Any message is deleted for me, only in Kacto CRM, with its file (D9). A deleted
  * message offers nothing; a text or a caption can be copied.
  */
 export function messageActionsOf(
   message: ChatMessage,
-  { channel, canWrite, isWindowOpen, clockOffset }: ActionContext,
+  {
+    channel,
+    canWrite,
+    isWindowOpen,
+    canReact = true,
+    clockOffset,
+  }: ActionContext,
   now = Date.now() + clockOffset,
 ): MessageActionSet | null {
   if (message.deletedAt !== null || message.type === "system") return null;
@@ -86,7 +94,7 @@ export function messageActionsOf(
   const opens = canWrite && (isQr || isWindowOpen) && hasChannelId(message);
 
   let reactions: readonly string[] = [];
-  if (opens) {
+  if (opens && canReact) {
     if (isQr) reactions = WHATSAPP_REACTIONS;
     else if (channel === "WHATSAPP_OFFICIAL") {
       reactions =

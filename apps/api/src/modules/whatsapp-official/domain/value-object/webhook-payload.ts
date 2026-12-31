@@ -4,18 +4,19 @@ import {
   type StoredContent,
   type StoredMessageType,
   type StoredReferral,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { TemplateChange } from "../repository/message-templates-repository.interface";
 import type {
   IdentityChange,
   InboundMessage,
   InboundReaction,
+  MarketingPreference,
   OfficialIdentity,
   StatusUpdate,
   StoredMetaError,
 } from "../repository/official-inbox-repository.interface";
 
-/** The webhook fields that Pingo reads, for who sets them up. */
+/** The webhook fields that Kacto CRM reads, for who sets them up. */
 export const WEBHOOK_FIELDS = [
   "messages",
   "message_template_status_update",
@@ -25,6 +26,7 @@ export const WEBHOOK_FIELDS = [
   "account_update",
   "phone_number_quality_update",
   "phone_number_name_update",
+  "user_preferences",
 ];
 
 const ACCOUNT_FIELDS = new Set([
@@ -37,6 +39,8 @@ const ACCOUNT_FIELDS = new Set([
 ]);
 
 const MAX_DETAILS = 500;
+/** `pricing.type` of a message in a chat that came from an ad. */
+const FREE_ENTRY_POINT = "free_entry_point";
 
 /** One thing that happened. Each one can be processed, and repeated, alone. */
 export type WebhookItem =
@@ -44,6 +48,11 @@ export type WebhookItem =
   | { kind: "reaction"; phoneNumberId: string; reaction: InboundReaction }
   | { kind: "status"; phoneNumberId: string; update: StatusUpdate }
   | { kind: "identity"; phoneNumberId: string; change: IdentityChange }
+  | {
+      kind: "preference";
+      phoneNumberId: string;
+      preference: MarketingPreference;
+    }
   | {
       kind: "template";
       wabaId: string;
@@ -75,6 +84,8 @@ const payloadSchema = z.object({
   ),
 });
 
+// `parent_user_id`, `from_parent_user_id` and the like are left out on purpose:
+// they name the person for a business above ours, and are no key of a chat.
 const contactSchema = z.object({
   wa_id: text,
   user_id: text,
@@ -187,7 +198,29 @@ const statusSchema = z.object({
   recipient_user_id: text,
   biz_opaque_callback_data: text,
   errors: errorsSchema,
-  pricing: z.object({ category: text, type: text }).nullish(),
+  pricing: z
+    .object({ category: text, type: text, pricing_model: text })
+    .nullish(),
+  // Only about the cost: one that cannot be read does not lose the status.
+  conversation: z
+    .object({ expiration_timestamp: seconds.nullish() })
+    .nullish()
+    .catch(null),
+});
+
+const preferencesSchema = z.object({
+  metadata: z.object({ phone_number_id: id }),
+  // They only add to who each preference names: none is lost for them.
+  contacts: z.array(contactSchema).nullish().catch(null),
+  user_preferences: z.array(z.unknown()),
+});
+
+const preferenceSchema = z.object({
+  wa_id: text,
+  user_id: text,
+  category: z.string(),
+  value: z.string(),
+  timestamp: seconds,
 });
 
 const templateSchema = z.object({
@@ -248,6 +281,14 @@ function readChange(
       ),
     ];
   }
+  if (field === "user_preferences") {
+    const parsed = preferencesSchema.safeParse(value);
+    if (!parsed.success) return invalid;
+    const { metadata, contacts, user_preferences } = parsed.data;
+    return user_preferences.flatMap((preference) =>
+      readPreference(metadata.phone_number_id, contacts ?? [], preference),
+    );
+  }
   if (ACCOUNT_FIELDS.has(field)) return [{ kind: "account", wabaId }];
   if (field === "message_template_components_update") {
     return [{ kind: "template-content", wabaId }];
@@ -271,7 +312,7 @@ function readChange(
           },
         ];
   }
-  return []; // a field that Pingo has no use for
+  return []; // a field that Kacto CRM has no use for
 }
 
 function readTemplateChange(
@@ -363,6 +404,25 @@ function readMessage(
             change: { previousBsuid: system.previous_user_id, current },
           },
         ];
+  }
+
+  // Without the old id, the old number says who changed.
+  if (
+    message.type === "system" &&
+    system?.type === "user_changed_number" &&
+    isPhone(message.from) &&
+    isPhone(system.wa_id)
+  ) {
+    return [
+      {
+        kind: "identity",
+        phoneNumberId,
+        change: {
+          previousPhone: message.from,
+          current: { bsuid: system.user_id || null, phone: system.wa_id },
+        },
+      },
+    ];
   }
 
   const from = readIdentity(contacts, message.from_user_id, message.from);
@@ -545,6 +605,29 @@ function readContent(message: Message): {
   };
 }
 
+/** Whether the person still takes marketing messages of the business. */
+function readPreference(
+  phoneNumberId: string,
+  contacts: Contact[],
+  value: unknown,
+): WebhookItem[] {
+  const parsed = preferenceSchema.safeParse(value);
+  if (!parsed.success) return [{ kind: "invalid", field: "user_preferences" }];
+  const { category, value: choice, timestamp, user_id, wa_id } = parsed.data;
+  // Another category, or a choice made after this was written.
+  if (category !== "marketing_messages") return [];
+  if (choice !== "stop" && choice !== "resume") return [];
+  const from = readIdentity(contacts, user_id, wa_id);
+  if (!from) return [{ kind: "invalid", field: "user_preferences" }];
+  return [
+    {
+      kind: "preference",
+      phoneNumberId,
+      preference: { from, stopped: choice === "stop", changedAt: timestamp },
+    },
+  ];
+}
+
 function readStatus(
   phoneNumberId: string,
   contacts: Contact[],
@@ -577,8 +660,13 @@ function readStatus(
           ? {
               category: data.pricing.category ?? null,
               type: data.pricing.type ?? null,
+              model: data.pricing.pricing_model ?? null,
             }
           : null,
+        freeEntryUntil:
+          data.pricing?.type === FREE_ENTRY_POINT
+            ? (data.conversation?.expiration_timestamp ?? null)
+            : null,
       },
     },
   ];

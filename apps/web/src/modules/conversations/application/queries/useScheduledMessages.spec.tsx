@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import { queryKeys } from "@/core/query/queryKeys";
 import {
   LiveEventsContext,
@@ -122,7 +122,7 @@ describe("useScheduledMessages", () => {
     );
   });
 
-  it("reads again when the chat gets a new message, and only this chat", async () => {
+  it("uses the cache across message bursts until this chat’s schedule changes", async () => {
     const { wrapper, emit } = setup();
     const { result } = renderHook(() => useScheduledMessagesQuery("c1"), {
       wrapper,
@@ -134,7 +134,14 @@ describe("useScheduledMessages", () => {
     expect(scheduledMessages.list).toHaveBeenCalledTimes(1);
 
     scheduledMessages.list.mockResolvedValue([]);
-    act(() => emit({ type: "message.created", chatId: "c1" }));
+    act(() => {
+      for (let i = 0; i < 20; i++)
+        emit({ type: "message.created", chatId: "c1" });
+      emit({ type: "chat.updated", chatId: "c1" });
+      emit({ type: "schedule.updated", chatId: "other" });
+    });
+    expect(scheduledMessages.list).toHaveBeenCalledTimes(1);
+    act(() => emit({ type: "schedule.updated", chatId: "c1" }));
     await waitFor(() => expect(result.current.items).toEqual([]));
     expect(scheduledMessages.list).toHaveBeenCalledTimes(2);
   });
@@ -148,7 +155,7 @@ describe("useScheduledMessages", () => {
     expect(scheduledMessages.list).toHaveBeenCalledTimes(1);
   });
 
-  it("reads again when the chat changes: an agent may have scheduled the first one", async () => {
+  it("reads the first schedule created by another user or agent", async () => {
     scheduledMessages.list.mockResolvedValue([]);
     const { wrapper, emit } = setup();
     const { result } = renderHook(() => useScheduledMessagesQuery("c1"), {
@@ -156,7 +163,7 @@ describe("useScheduledMessages", () => {
     });
     await waitFor(() => expect(scheduledMessages.list).toHaveBeenCalled());
     scheduledMessages.list.mockResolvedValue([make()]);
-    act(() => emit({ type: "chat.updated", chatId: "c1" }));
+    act(() => emit({ type: "schedule.updated", chatId: "c1" }));
     await waitFor(() => expect(result.current.items).toHaveLength(1));
   });
 
@@ -204,12 +211,13 @@ describe("useScheduledMessages", () => {
 });
 
 describe("the changes of a scheduled message", () => {
+  const accountKey = { queryKey: queryKeys.conversations.accountScheduled() };
   const scheduledKey = {
     queryKey: queryKeys.conversations.scheduled("c1"),
     exact: true,
   };
 
-  it("schedules a text for the chat and reads only its list again", async () => {
+  it("schedules a text for the chat and refreshes both lists", async () => {
     scheduledMessages.create.mockResolvedValue(make());
     const { wrapper, invalidate } = setup();
     const { result } = renderHook(() => useScheduleMessage("c1"), { wrapper });
@@ -220,7 +228,7 @@ describe("the changes of a scheduled message", () => {
     };
     await act(() => result.current.mutateAsync(draft));
     expect(scheduledMessages.create).toHaveBeenCalledWith("c1", draft);
-    expect(invalidate.mock.calls).toEqual([[scheduledKey]]);
+    expect(invalidate.mock.calls).toEqual([[accountKey], [scheduledKey]]);
   });
 
   it("edits one by its id", async () => {
@@ -233,7 +241,7 @@ describe("the changes of a scheduled message", () => {
     expect(scheduledMessages.update).toHaveBeenCalledWith("s1", {
       body: "novo",
     });
-    expect(invalidate.mock.calls).toEqual([[scheduledKey]]);
+    expect(invalidate.mock.calls).toEqual([[accountKey], [scheduledKey]]);
   });
 
   it("says a refusal and reads the list again: the message may be gone", async () => {
@@ -248,6 +256,6 @@ describe("the changes of a scheduled message", () => {
     });
     expect(scheduledMessages.cancel).toHaveBeenCalledWith("s1");
     expect(notify.showError).toHaveBeenCalledWith(refusal, undefined);
-    expect(invalidate.mock.calls).toEqual([[scheduledKey]]);
+    expect(invalidate.mock.calls).toEqual([[accountKey], [scheduledKey]]);
   });
 });

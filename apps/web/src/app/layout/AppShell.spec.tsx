@@ -40,7 +40,6 @@ function renderShell(path: string, unreadChats = 0) {
   );
 }
 
-const DOT = '[data-cy="nav-unread-dot"]';
 const COUNT = '[data-cy="nav-count"]';
 const nav = () =>
   screen.getByRole("navigation", { name: "Navegação principal" });
@@ -86,6 +85,15 @@ describe("AppShell on a wide screen", () => {
     expect(screen.getByText("page")).toBeInTheDocument();
   });
 
+  it("returns home from the cactus without adding a duplicate to arrow navigation", async () => {
+    useWideScreen();
+    renderShell("/inbox");
+    await userEvent.click(
+      screen.getByRole("link", { name: /Kacto CRM · Início/ }),
+    );
+    expect(link(/^Início$/)).toHaveAttribute("aria-current", "page");
+  });
+
   it("moves between the items with the arrows, Home and End", async () => {
     useWideScreen();
     renderShell("/inbox");
@@ -122,19 +130,19 @@ describe("AppShell on a wide screen", () => {
     expect(link(/^Conversas$/)).toBeInTheDocument();
   });
 
-  it("shows a dot for pending AI actions and keeps the pending count in the accessible name", () => {
+  it("uses the same badge for AI and inbox and keeps exact totals in accessible names", () => {
     useWideScreen();
     const { rerender } = renderWithProviders(
-      <AppShell counts={{ aiActions: 3 }}>
+      <AppShell counts={{ aiActions: 3, inbox: 2 }}>
         <p>page</p>
       </AppShell>,
       { initialEntries: ["/devices"] },
     );
 
     const item = link(/^Ações da IA, 3 pedidos esperando você$/);
-    expect(item.querySelector(DOT)).toBeInTheDocument();
-    expect(item).not.toHaveTextContent("3");
-    expect(document.querySelectorAll(DOT)).toHaveLength(1);
+    expect(item.querySelector(COUNT)).toHaveTextContent("3");
+    expect(link(/^Conversas, 2/).querySelector(COUNT)).toHaveTextContent("2");
+    expect(document.querySelectorAll(COUNT)).toHaveLength(2);
 
     rerender(
       <AppShell counts={{ aiActions: 120 }}>
@@ -142,9 +150,8 @@ describe("AppShell on a wide screen", () => {
       </AppShell>,
     );
     expect(
-      link(/Ações da IA, 120 pedidos/).querySelector(DOT),
-    ).toBeInTheDocument();
-    expect(item).not.toHaveTextContent("99+");
+      link(/Ações da IA, 120 pedidos/).querySelector(COUNT),
+    ).toHaveTextContent("99+");
 
     rerender(
       <AppShell counts={{ aiActions: 1 }}>
@@ -158,7 +165,7 @@ describe("AppShell on a wide screen", () => {
         <p>page</p>
       </AppShell>,
     );
-    expect(document.querySelector(DOT)).not.toBeInTheDocument();
+    expect(document.querySelector(COUNT)).not.toBeInTheDocument();
     expect(link(/^Ações da IA$/)).toBeInTheDocument();
   });
 
@@ -183,7 +190,7 @@ describe("AppShell on a narrow screen", () => {
       "narrow",
     );
     expect(
-      screen.queryByRole("img", { name: "Pingo" }),
+      screen.queryByRole("img", { name: "Kacto CRM" }),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");
@@ -197,7 +204,7 @@ describe("AppShell on a narrow screen", () => {
     expect(link(/^Ações da IA$/)).toHaveFocus();
   });
 
-  it("shows a pending dot on the bottom navigation too", () => {
+  it("shows the pending count on the bottom navigation too", () => {
     renderWithProviders(
       <AppShell counts={{ aiActions: 2 }}>
         <p>page</p>
@@ -206,7 +213,7 @@ describe("AppShell on a narrow screen", () => {
     );
 
     expect(
-      link(/^Ações da IA, 2 pedidos esperando você$/).querySelector(DOT),
-    ).toBeInTheDocument();
+      link(/^Ações da IA, 2 pedidos esperando você$/).querySelector(COUNT),
+    ).toHaveTextContent("2");
   });
 });

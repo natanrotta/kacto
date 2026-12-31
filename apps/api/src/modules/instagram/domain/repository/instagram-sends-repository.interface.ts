@@ -4,7 +4,7 @@ import type {
   MessageStatus,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { SentFile } from "@modules/conversations/domain/provider/channel.interface";
 import type { StoredMessageError } from "@modules/conversations/domain/value-object/message-error";
 import type { InstagramOutgoing } from "../provider/instagram-graph-api.interface";
@@ -53,6 +53,8 @@ export interface StoredInstagramSend extends Omit<
   InstagramSendContent,
   "outgoing"
 > {
+  /** An agent or the API wrote it, not a person. */
+  isAutomated: boolean;
   id: string;
   chatId: string;
   status: MessageStatus;

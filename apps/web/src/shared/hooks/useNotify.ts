@@ -5,7 +5,7 @@ import {
   isRateLimitError,
   retryAfterSeconds,
 } from "@/core/errors/AppError";
-import { ErrorCodes, type ValidationErrorDetails } from "@pingo/shared-types";
+import { ErrorCodes, type ValidationErrorDetails } from "@kacto/shared-types";
 import { toaster } from "@/design-system/primitives/toaster";
 
 export function useNotify() {

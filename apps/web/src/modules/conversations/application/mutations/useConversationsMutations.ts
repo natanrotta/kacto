@@ -14,7 +14,7 @@ import type {
   ChatRef,
 } from "@/modules/conversations/domain/entities/Conversation";
 
-/** Marks a conversation as read in Pingo (the receipts follow on the API's
+/** Marks a conversation as read in Kacto CRM (the receipts follow on the API's
  *  queue). It runs by itself while the conversation is on screen
  *  (`useAutoMarkRead`), so a failure says nothing: that hook tries again. */
 export function useMarkChatReadMutation() {
@@ -161,5 +161,16 @@ export function useDeleteChatMutation() {
         queryKey: queryKeys.conversations.summary(),
       });
     },
+  });
+}
+
+export function useServiceMutation() {
+  const client = useQueryClient();
+  const { handleError } = useErrorHandler();
+  return useMutation({
+    mutationFn: ({ id, closed }: { id: string; closed: boolean }) =>
+      repositories.conversations.setService(id, closed),
+    onError: (error) => handleError(error),
+    onSettled: (_result, _error, { id }) => refreshInboxChats(client, [id]),
   });
 }

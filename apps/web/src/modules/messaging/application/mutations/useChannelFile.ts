@@ -2,7 +2,7 @@ import { useUploadProgress } from "@/shared/hooks/useUploadProgress";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
 import type {
@@ -77,16 +77,24 @@ export function useChannelFile(
   const [error, setError] = useState<string | null>(null);
 
   const urlsRef = useRef<string[]>([]);
+  const pending = useRef<string | null>(null);
+  const revokePending = useCallback(() => {
+    if (pending.current) URL.revokeObjectURL(pending.current);
+    pending.current = null;
+  }, []);
 
   // Nobody would use a file that arrives after this, nor see its preview.
   useEffect(
     () => () => {
+      revokePending();
       urlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      urlsRef.current = [];
     },
-    [],
+    [revokePending],
   );
 
   const clear = useCallback(() => {
+    revokePending();
     reset();
     setFile(null);
     setSrc(null);
@@ -94,7 +102,7 @@ export function useChannelFile(
     setMedia(null);
     setError(null);
     onChange(null);
-  }, [reset, onChange, stop]);
+  }, [reset, onChange, stop, revokePending]);
 
   const choose = useCallback(
     (chosen: File) => {
@@ -115,7 +123,7 @@ export function useChannelFile(
 
       const controller = begin();
       const url = URL.createObjectURL(chosen);
-      urlsRef.current.push(url);
+      pending.current = url;
       setFile({
         name: chosen.name,
         size: chosen.size,
@@ -134,12 +142,15 @@ export function useChannelFile(
           onSuccess: (uploaded) => {
             if (controller.signal.aborted) return;
             stop();
+            pending.current = null;
+            urlsRef.current.push(url);
             setMedia(uploaded);
             onChange(uploaded);
             reset();
           },
           onError: () => {
             if (controller.signal.aborted) return;
+            revokePending();
             setFile(null);
             setSrc(null);
             stop();
@@ -150,7 +161,18 @@ export function useChannelFile(
         },
       );
     },
-    [begin, stop, clear, type, channel, mutate, reset, onChange, t],
+    [
+      begin,
+      stop,
+      clear,
+      type,
+      channel,
+      mutate,
+      reset,
+      onChange,
+      t,
+      revokePending,
+    ],
   );
 
   return { file, src, progress, media, error, choose, clear };

@@ -67,10 +67,8 @@
     "CornerStack",
     "NavCount",
     "ShellFrame",
-    "UnreadDot",
     "LanguageFlag"
   ],
-  "entities/branding": ["BrandHeader"],
   "modules/bulk-operations": ["BulkProgress"],
   "design-system/feedback": [
     "DelayedSkeleton",

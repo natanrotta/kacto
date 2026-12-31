@@ -1,3 +1,4 @@
+import { assertTemplateAccess } from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ICustomFieldErasureQueue } from "@modules/custom-fields/domain/provider/custom-field-erasure-queue.interface";
@@ -5,8 +6,9 @@ import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/dom
 import { customTemplateNotFound } from "@modules/custom-fields/domain/value-object/custom-field-errors";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
-/** The template leaves every record at once, for good; a job then erases what
- *  they answered. */
+import { TRASH_RETENTION_MS } from "@shared/util/trash-retention";
+
+/** Hide immediately. The worker rechecks expiry under the template lock. */
 @injectable()
 export class DeleteCustomFieldTemplateUseCase {
   constructor(
@@ -18,11 +20,20 @@ export class DeleteCustomFieldTemplateUseCase {
     private readonly logger: ILoggerProvider,
   ) {}
 
-  async execute(accountId: string, id: string): Promise<void> {
-    if (!(await this.templates.delete(accountId, id)))
+  async execute(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<void> {
+    await assertTemplateAccess(this.templates, accountId, id, features);
+    if (!(await this.templates.delete(accountId, id, features)))
       throw customTemplateNotFound();
     try {
-      await this.erasures.run(accountId, id);
+      await this.erasures.run(
+        accountId,
+        id,
+        new Date(Date.now() + TRASH_RETENTION_MS),
+      );
     } catch (error) {
       // It is deleted all the same: the next start of the process asks again.
       this.logger.error(

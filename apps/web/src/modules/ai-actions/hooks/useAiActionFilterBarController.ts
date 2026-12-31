@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
-import { AI_ACTION_TARGET_TYPES } from "@pingo/shared-types";
+import { AI_ACTION_TARGET_TYPES } from "@kacto/shared-types";
 import { STATUS_TONES } from "@/modules/ai-actions/utils/aiActionDisplay";
 
 import { type FilterMenuOption } from "@/design-system/navigation/FilterMenu";

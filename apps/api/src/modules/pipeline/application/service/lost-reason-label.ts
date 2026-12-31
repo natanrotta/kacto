@@ -1,4 +1,4 @@
-import type { DealStatus } from "@pingo/shared-types";
+import type { DealStatus } from "@kacto/shared-types";
 import type { ILostReasonsRepository } from "@modules/pipeline/domain/repository/lost-reasons-repository.interface";
 import { lostReasonNotFound } from "@modules/pipeline/domain/value-object/pipeline-errors";
 

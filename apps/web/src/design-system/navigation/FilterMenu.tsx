@@ -17,8 +17,8 @@ interface FilterMenuProps<T extends string> {
   /** What it filters, drawn before the text: every filter has one. */
   icon: IconType;
   value: T;
-  /** The option that filters nothing out ("Todos"). */
-  allValue: T;
+  /** Omit when a choice is required. Otherwise this option clears the filter. */
+  allValue?: T;
   options: InlineSelectOption<T>[];
   onChange: (value: T) => void;
   onOpenChange?: (open: boolean) => void;
@@ -48,7 +48,6 @@ function FilterMenuComponent<T extends string>({
 
   return (
     <InlineSelect
-      variant="menu"
       onOpenChange={onOpenChange}
       ariaLabel={label}
       value={value}

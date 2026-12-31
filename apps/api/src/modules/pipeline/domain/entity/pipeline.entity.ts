@@ -1,4 +1,4 @@
-import type { PipelineDTO, TagColor } from "@pingo/shared-types";
+import type { PipelineDTO, TagColor } from "@kacto/shared-types";
 import type { NewPipelineStage } from "./pipeline-stage.entity";
 
 export interface PipelineProps {
@@ -7,6 +7,7 @@ export interface PipelineProps {
   groupId: string;
   name: string;
   position: number;
+  cardFields?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -53,6 +54,7 @@ export class Pipeline {
       groupId: this.props.groupId,
       name: this.props.name,
       position: this.props.position,
+      ...(this.props.cardFields && { cardFields: this.props.cardFields }),
     };
   }
 }

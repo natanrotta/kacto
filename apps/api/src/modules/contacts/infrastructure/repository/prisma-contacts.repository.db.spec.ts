@@ -1,4 +1,4 @@
-import type { FieldConditionDTO, FieldFilterDTO } from "@pingo/shared-types";
+import type { FieldConditionDTO, FieldFilterDTO } from "@kacto/shared-types";
 import { ContactAvatarsUseCase } from "@modules/contacts/application/use-case/contacts/contact-avatars.use-case";
 import {
   SYSTEM_ORIGIN,
@@ -55,6 +55,93 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     await prisma.account.deleteMany({
       where: { id: { in: [accountId, otherId] } },
     });
+  });
+
+  it("says by which ids a contact is recognized, with what joined it", async () => {
+    const ana = await create("Ana", "ana@example.com");
+    const old = await create("Ana antiga", "old@example.com");
+    const stranger = await create("X", "x@example.com", null, [], otherId);
+    const identity = (
+      account_id: string,
+      contact_id: string,
+      channel: "WHATSAPP_WEB" | "INSTAGRAM",
+      identifier_type: "LID" | "IGSID",
+      external_id: string,
+    ) =>
+      prisma.messaging_identity.create({
+        data: {
+          account_id,
+          contact_id,
+          channel,
+          identifier_type,
+          external_id,
+        },
+      });
+    await identity(accountId, ana.id, "WHATSAPP_WEB", "LID", "99");
+    await identity(accountId, ana.id, "INSTAGRAM", "IGSID", "17");
+    await identity(otherId, stranger.id, "WHATSAPP_WEB", "LID", "99");
+    await prisma.contact.update({
+      where: { id: old.id },
+      data: { merged_into_id: ana.id, deleted_at: new Date() },
+    });
+    const merge = (into_contact_id: string, channel: "INSTAGRAM" | null) =>
+      prisma.contact_merge.create({
+        data: {
+          account_id: accountId,
+          from_contact_id: "gone",
+          into_contact_id,
+          chat_ids: ["a"],
+          merged_chat_ids: ["b"],
+          channel,
+        },
+      });
+    await merge(ana.id, "INSTAGRAM");
+    await merge(old.id, null); // joined the one that joined Ana
+
+    const read = (
+      channels: Parameters<typeof contacts.findIdentities>[2],
+      account = accountId,
+    ) => contacts.findIdentities(account, ana.id, channels, 10);
+    const all = await read(["WHATSAPP", "WHATSAPP_OFFICIAL", "INSTAGRAM"]);
+    expect(all.identities.map(({ type, value }) => [type, value])).toEqual([
+      ["igsid", "17"],
+      ["lid", "99"],
+    ]);
+    expect(all.merges).toMatchObject([
+      { kind: "merge", channel: null, chats: 2 },
+      { kind: "merge", channel: "INSTAGRAM", chats: 2 },
+    ]);
+    const some = await read(["INSTAGRAM"]);
+    expect(some.identities).toHaveLength(1);
+    // Not the one that no channel found: it may bring chats of the others.
+    expect(some.merges).toMatchObject([{ channel: "INSTAGRAM" }]);
+    expect(await read(["WHATSAPP"], otherId)).toEqual({
+      marketingStoppedAt: null,
+      identities: [],
+      merges: [],
+    });
+
+    // A business of the account was asked to stop, by this phone.
+    const bia = await create("Bia", null, "+55 48 99102-3381");
+    const changedAt = new Date("2026-12-01T10:00:00Z");
+    await prisma.whatsapp_marketing_preference.create({
+      data: {
+        account_id: accountId,
+        scope: "business",
+        phone: "554891023381", // without the ninth digit
+        stopped: true,
+        changed_at: changedAt,
+      },
+    });
+    const stopped = async (
+      id: string,
+      channel: "WHATSAPP_OFFICIAL" | "INSTAGRAM" = "WHATSAPP_OFFICIAL",
+    ) =>
+      (await contacts.findIdentities(accountId, id, [channel], 10))
+        .marketingStoppedAt;
+    expect(await stopped(bia.id)).toBe(changedAt.toISOString());
+    expect(await stopped(bia.id, "INSTAGRAM")).toBeNull();
+    expect(await stopped(ana.id)).toBeNull();
   });
 
   it("uses a stable tag position after deletion, isolates accounts and skips picker counts", async () => {
@@ -675,6 +762,14 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
         SYSTEM_ORIGIN,
       ),
     ).toBe(1);
+    await prisma.tag.update({
+      where: { id: lead.id },
+      data: { deleted_at: new Date() },
+    });
+    for (const action of ["addTag", "removeTag"] as const)
+      await expect(
+        contacts.bulkTag(accountId, ids, action, lead.id, SYSTEM_ORIGIN),
+      ).rejects.toMatchObject({ statusCode: 404 });
     expect(await contacts.bulkDelete(accountId, ids, SYSTEM_ORIGIN)).toBe(2);
     expect(await contacts.findById(otherId, theirs.id)).toBeTruthy();
   });
@@ -827,7 +922,9 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       ]);
       expect(await bulk("removeTag")).toBe(2);
       expect(await bulk("removeTag")).toBe(0);
-      expect(await bulk("addTag", "gone")).toBe(0);
+      await expect(bulk("addTag", "gone")).rejects.toMatchObject({
+        statusCode: 404,
+      });
       expect((await lines(3)).map(([type, id]) => [type, id]).sort()).toEqual(
         [
           ["contact.untagged", ana.id],
@@ -856,13 +953,41 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
           tagIds: [],
         }))!;
       const removed = await deal(ana.id);
-      await deal(bia.id);
+      const unaffected = await deal(bia.id);
+      const independent = await deal(ana.id);
+      expect(await deals.delete(otherId, independent.id)).toBe(false);
+      expect(await deals.delete(accountId, independent.id)).toBe(true);
+      expect(await deals.delete(accountId, independent.id)).toBe(false);
+      const prior = await prisma.deal.findFirstOrThrow({
+        where: { id: independent.id, account_id: accountId },
+        select: { deletion_id: true, deleted_at: true },
+      });
+      expect(prior.deletion_id).toBeTruthy();
 
       expect(
         await contacts.bulkDelete(accountId, [ana.id, "gone"], origin),
       ).toBe(1);
       expect(await contacts.softDelete(accountId, ana.id, origin)).toBe(false);
       expect(await contacts.softDelete(otherId, bia.id, origin)).toBe(false);
+      const deletion = await prisma.contact.findFirstOrThrow({
+        where: { id: ana.id, account_id: accountId },
+        select: { deletion_id: true, deleted_at: true },
+      });
+      expect(deletion.deletion_id).toBeTruthy();
+      expect(deletion.deletion_id).not.toBe(prior.deletion_id);
+      for (const [id, expected] of [
+        [removed.id, deletion],
+        [independent.id, prior],
+      ] as const) {
+        expect(await deals.findById(accountId, id)).toBeNull();
+        expect(
+          await prisma.deal.findFirst({
+            where: { id, account_id: accountId },
+            select: { deletion_id: true, deleted_at: true },
+          }),
+        ).toEqual(expected);
+      }
+      expect(await deals.findById(accountId, unaffected.id)).not.toBeNull();
 
       expect((await lines(2)).sort()).toEqual([
         ["contact.deleted", ana.id, {}],

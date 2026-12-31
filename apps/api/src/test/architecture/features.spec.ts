@@ -4,7 +4,7 @@ import {
   FEATURE_CATALOG,
   normalizeSeatFeatures,
   PLATFORM_FEATURES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 describe("account feature catalog", () => {
   const account = [

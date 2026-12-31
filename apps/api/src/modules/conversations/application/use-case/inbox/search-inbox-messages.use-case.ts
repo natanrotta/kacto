@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MessageSearchPageDTO } from "@pingo/shared-types";
+import type { MessageSearchPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { SearchInboxMessagesDTO } from "@modules/conversations/application/dto/conversation.dto";
 import { accountDevices } from "@modules/conversations/application/service/account-devices";

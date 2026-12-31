@@ -1,4 +1,4 @@
-import { DEVICE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import {
   chatsGetOutput,
   chatsListOutput,
@@ -17,7 +17,7 @@ import {
   READS,
   type ToolHints,
 } from "@modules/public-api/application/service/tool-hints";
-import type { KnowledgeResult } from "@pingo/shared-types";
+import type { KnowledgeResult } from "@kacto/shared-types";
 import type { Readable } from "node:stream";
 
 import type { z } from "zod";
@@ -30,7 +30,7 @@ import {
   type DeviceType,
   INBOX_TABS,
   isFeatureActive,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
@@ -175,7 +175,7 @@ const LIMIT = {
 export const CHAT_JID = {
   type: "string",
   description:
-    "The chat's jid, from another tool. In an official number, which has no jid, the chat's id.",
+    "The chat's id, from another tool: it never changes. The jid of a WhatsApp chat is accepted too.",
 };
 
 /** How much of each message a transcript keeps. */
@@ -198,6 +198,7 @@ const chatSummary = (chat: ChatPreviewDTO) => ({
   lastMessageAt: chat.lastMessageAt,
   lastInboundAt: chat.lastInboundAt,
   windowClosesAt: chat.windowClosesAt,
+  windowSource: chat.windowSource,
   assignee: chat.assignee,
   lastMessage: chat.lastMessage,
 });
@@ -403,7 +404,7 @@ export function createWhatsAppTools(deps: {
       output: devicesCapabilitiesOutput,
       title: "What each device can send",
       description:
-        "For each WhatsApp number and Instagram account (or for one), what it can do (capabilities: the kinds of message it sends, and whether it reacts, quotes, marks as read or deletes for everybody). devices_list says whether each one works. With type WHATSAPP, messages can be read while a number is disconnected, and sends wait for it to come back; firstContactsPausedUntil says until when it may not write first. With type WHATSAPP_OFFICIAL (Meta's API), its chats have an id and no jid, and it sends anything but a template (text, files, location, contacts, buttons, a list, a link button, a reaction) only within 24 hours of the person's last message (windowClosesAt). Type INSTAGRAM works the same way (messages_send lists what it sends), and has comments and mentions: see instagram_interactions. They are also in the chat of who wrote them (type comment or mention); a chat that only has those cannot be sent to until the person writes in a direct message. Pass meta.nextCursor as cursor until null.",
+        "For each WhatsApp number and Instagram account (or for one), what it can do (capabilities: the kinds of message it sends, and whether it reacts, quotes, marks as read or deletes for everybody). devices_list says whether each one works. With type WHATSAPP, messages can be read while a number is disconnected, and sends wait for it to come back; firstContactsPausedUntil says until when it may not write first. With type WHATSAPP_OFFICIAL (Meta's API), its chats have an id and no jid, and it sends anything but a template (text, files, location, contacts, buttons, a list, a link button, a reaction) only within 24 hours of the person's last message (windowClosesAt). In type INSTAGRAM nothing goes outside of that time (outsideWindow), which is 7 days for a chat that began from an ad (windowSource); messages_send lists what it sends. It has comments and mentions: see instagram_interactions. They are also in the chat of who wrote them (type comment or mention); a chat that only has those cannot be sent to until the person writes in a direct message. Pass meta.nextCursor as cursor until null.",
       readOnly: true,
       properties: {
         ...cursorTool.properties,
@@ -435,7 +436,7 @@ export function createWhatsAppTools(deps: {
       output: chatsListOutput,
       title: "List chats",
       description:
-        "Lists the conversations of every device of the account (or of one), most recent first, with the newest message of each and who the chat is with (assignee). filter narrows it to the unread ones, the ones waiting for an answer, or the groups; search finds a person or a group by part of the name, the phone or the username; from and to bound the time of the last message; assignee keeps the chats of one holder. Use the jid of a chat with the other tools, or its id in an official number or an Instagram account. lastInboundAt is null when the person never wrote. For more, pass nextCursor as cursor.",
+        "Lists the conversations of every device of the account (or of one), most recent first, with the newest message of each and who the chat is with (assignee). filter narrows it to the unread ones, the ones waiting for an answer, or the groups; search finds a person or a group by part of the name, the phone or the username; from and to bound the time of the last message; assignee keeps the chats of one holder. Use the id of a chat as chatJid with the other tools: the jid of a WhatsApp chat works too, but changes when WhatsApp hides the phone. lastInboundAt is null when the person never wrote. For more, pass nextCursor as cursor.",
       readOnly: true,
       properties: {
         deviceId: { type: "string", description: "Only this device." },
@@ -467,7 +468,7 @@ export function createWhatsAppTools(deps: {
           type: "string",
           enum: ["open", "closed"],
           description:
-            "24-hour reply window on official WhatsApp and Instagram Direct. Excludes QR chats.",
+            "Reply window on official WhatsApp and Instagram Direct. Excludes QR chats.",
         },
         assignee: CHAT_ASSIGNEE,
         cursor: {
@@ -505,7 +506,7 @@ export function createWhatsAppTools(deps: {
       output: chatsGetOutput,
       title: "One chat",
       description:
-        "One conversation by its jid (or its id): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it only a template goes), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest). Related contact and deals are omitted without module access.",
+        "One conversation by its id (or its jid): who it is with (assignee), whether somebody waits in it (waitingSince), the 24-hour window of an official number or an Instagram account (windowClosesAt and windowOpen: outside of it an official number sends only a template, and Instagram nothing until the person acts again), its newest message, the contact of the person (name, email, phone, tags) and the contact's deals, newest first, each with its pipeline, stage, status and assignee (deals_get has the rest). Related contact and deals are omitted without module access.",
       readOnly: true,
       properties: { chatJid: CHAT_JID },
       required: ["chatJid"],
@@ -722,10 +723,10 @@ export function createWhatsAppTools(deps: {
       output: chatsWaitingOutput,
       title: "Chats waiting for an answer",
       description: [
-        "Returns the chats and groups where somebody waits for an answer, the longest wait first, each with its newest messages, oldest first. Call it when Pingo calls you with chats.waiting, or when your queue has a work of a device. You get the chats that are yours and the ones with nobody, never those of the user or of another agent.",
+        "Returns the chats and groups where somebody waits for an answer, the longest wait first, each with its newest messages, oldest first. Call it when Kacto CRM calls you with chats.waiting, or when your queue has a work of a device. You get the chats that are yours and the ones with nobody, never those of the user or of another agent.",
         "Answer what has isNew: true; the other messages are context. If newMessages is larger than the ones shown, read the rest with messages_list.",
         "For each chat, answer with messages_send, passing the id of the last message you read as lastMessageId, or call chats_dismiss. For analysis use reports_unanswered. Only an agent allowed to send to the requested chat types reserves these chats for 10 minutes (use groups to select one type): handle them before asking for more. If hasMore is true, call again for the next ones.",
-        "A message with failed: true is ours and did not arrive. In an official number, answer to the chat's id. Chats whose windowClosesAt has passed come last: a text to them is refused (WINDOW_CLOSED), so do not try again, and tell your user that they need a template.",
+        "A message with failed: true is ours and did not arrive. In an official number, answer to the chat's id. Chats whose windowClosesAt has passed come last: a text to them is refused (WINDOW_CLOSED), so do not try again, and tell your user that they need a template (official) or have to wait for the person (Instagram).",
         "If enabled is false, this list is off for this number.",
       ].join(" "),
       readOnly: true,
@@ -773,7 +774,7 @@ export function createWhatsAppTools(deps: {
           type: "string",
           format: "uuid",
           description:
-            "Pingo messageId returned by the send, not the provider id or actionId.",
+            "Kacto CRM messageId returned by the send, not the provider id or actionId.",
         },
       },
       required: ["messageId"],

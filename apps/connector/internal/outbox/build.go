@@ -12,13 +12,15 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
+
+const voiceMIME = "audio/ogg; codecs=opus"
 
 // Outgoing is what the API put in the row to send (`message.outgoing`: the
 // kind and the OutgoingContent of the API's messaging module). Message
-// references are Pingo ids.
+// references are Kacto CRM ids.
 type Outgoing struct {
 	// Type is the kind of send: text, image, audio, video, document, sticker,
 	// gif, location, contacts, reaction or revoke.
@@ -159,7 +161,7 @@ func mediaMessage(
 		// Only Opus plays as a voice note; as one, anything else is silent on
 		// some phones.
 		return &waE2E.Message{AudioMessage: &waE2E.AudioMessage{
-			Mimetype: &mimeType, PTT: new(strings.HasPrefix(mimeType, "audio/ogg")), ContextInfo: quote,
+			Mimetype: &mimeType, PTT: new(mimeType == voiceMIME), ContextInfo: quote,
 			URL: &up.URL, DirectPath: &up.DirectPath, MediaKey: up.MediaKey,
 			FileEncSHA256: up.FileEncSHA256, FileSHA256: up.FileSHA256, FileLength: &up.FileLength,
 		}}
@@ -193,14 +195,20 @@ func mediaMime(kind string, source file, fileName string) (string, bool) {
 	case "audio":
 		switch {
 		case sniffed == "application/ogg":
-			return "audio/ogg; codecs=opus", true
-		case sniffed == "video/mp4": // an .m4a has the same container
+			// The first page of a mono Opus stream holds only OpusHead.
+			h := source.data
+			valid := len(h) >= 47 && h[5] == 2 && h[26] == 1 && h[27] == 19 &&
+				string(h[28:36]) == "OpusHead" && h[36] == 1 && h[37] == 1 && h[46] == 0
+			return voiceMIME, valid
+		case len(source.data) >= 6 && string(source.data[:6]) == "#!AMR\n":
+			return "audio/amr", true
+		case sniffed == "video/mp4" || (len(source.data) >= 12 && string(source.data[4:12]) == "ftypM4A "): // an .m4a has the same container
 			return "audio/mp4", true
 		case strings.HasPrefix(sniffed, "audio/"):
 			return sniffed, true
 		}
 		// Raw MP3 and AAC frames often have no signature to sniff.
-		return declared, sniffed == "application/octet-stream" && strings.HasPrefix(declared, "audio/")
+		return declared, sniffed == "application/octet-stream" && (declared == "audio/mpeg" || declared == "audio/aac")
 	}
 	if byName := mime.TypeByExtension(filepath.Ext(fileName)); byName != "" {
 		plain, _, _ := strings.Cut(byName, ";")

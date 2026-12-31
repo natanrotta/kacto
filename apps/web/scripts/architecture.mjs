@@ -42,7 +42,39 @@ export function violations(files) {
     const ui = file.startsWith("design-system/");
     const lower = ui || /^(shared|entities)\//.test(file);
     const domain = /^modules\/[^/]+\/domain\//.test(file);
+    if (
+      /^(?:components\/ui|shared\/components|modules\/[^/]+\/presentation)\//.test(
+        file,
+      )
+    )
+      errors.push(
+        file + " · diretório antigo · consulte src/modules/README.md",
+      );
     const refs = dependencies(file, code, (n) => {
+      if (
+        !ui &&
+        (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) &&
+        ["input", "chakra.input", "Input", "FormField"].includes(
+          n.tagName.getText(),
+        )
+      ) {
+        for (const attr of n.attributes.properties) {
+          if (!ts.isJsxAttribute(attr) || attr.name.getText() !== "type")
+            continue;
+          const value = attr.initializer;
+          const literal =
+            value && ts.isJsxExpression(value) ? value.expression : value;
+          if (
+            literal &&
+            ts.isStringLiteralLike(literal) &&
+            /^(date|time|datetime-local)$/.test(literal.text)
+          )
+            errors.push(
+              file +
+                " · use DateFieldInput, HourFieldInput ou ScheduleFields do Styleguide",
+            );
+        }
+      }
       if (!ts.isCallExpression(n) && !ts.isNewExpression(n)) return;
       const callee = n.expression.getText();
       if (
@@ -72,6 +104,11 @@ export function violations(files) {
         dep.match(/^modules\/([^/]+)(?:\/(.*))?$/) ?? [];
       const reason = (message) =>
         errors.push(file + " → " + dep + " · " + message);
+      if (
+        !ui &&
+        /^(lucide-react|react-icons|@chakra-ui\/icons)(\/|$)/.test(dep)
+      )
+        reason("usar @/design-system/foundations/icons");
       if (lower && /^(modules|app)\//.test(dep))
         reason("camada compartilhada depende de uma tela");
       if (

@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { LoadingScope } from "./useLoadingPhase";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type RefObject,
+} from "react";
 import {
   cancelAll,
   playCascade,
@@ -6,7 +13,11 @@ import {
   playEnter,
   type EnterOptions,
 } from "@/design-system/motion/presets/composite";
-import { EASE, MOTION, canAnimate } from "@/design-system/motion/presets/tokens";
+import {
+  EASE,
+  MOTION,
+  canAnimate,
+} from "@/design-system/motion/presets/tokens";
 
 export type IndicatorAxis = "x" | "y";
 
@@ -118,14 +129,23 @@ export function useSlidingIndicator(
   }, [rootRef, indicatorRef, activeSelector, activeKey, axis]);
 }
 
+// A warm navigation paints at full opacity. Only content arriving later
+// needs an entrance. Scope this to the page so overlays elsewhere still work.
+export function usePageEntry() {
+  const scope = useContext(LoadingScope);
+  return () =>
+    !!scope && performance.now() - scope.entered < MOTION.pendingDelay;
+}
+
 /** Plays an enter on the node when it mounts. */
 export function useEnterOnMount(
   nodeRef: RefObject<Element | null>,
   options: EnterOptions = {},
 ) {
+  const entering = usePageEntry();
   useLayoutEffect(() => {
     const node = nodeRef.current;
-    if (!node) return;
+    if (!node || entering()) return;
     const animations = playEnter(node, options);
     return () => cancelAll(animations);
     // Only on mount: the options are a literal at every call site.
@@ -140,12 +160,10 @@ export function useEnterOnChange(
   key: unknown,
   options: EnterOptions = { y: 6, durationMs: MOTION.base },
 ) {
-  const first = useRef(true);
+  const previous = useRef(key);
   useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (Object.is(previous.current, key)) return;
+    previous.current = key;
     const node = nodeRef.current;
     if (!node) return;
     const animations = playEnter(node, options);
@@ -161,9 +179,10 @@ export function useCascade(
   pick: (root: HTMLElement) => ArrayLike<Element>,
   options: Omit<EnterOptions, "delayMs"> & { delayMs?: number } = {},
 ) {
+  const entering = usePageEntry();
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || !canAnimate() || entering()) return;
     const animations = playCascade(pick(root), options);
     return () => cancelAll(animations);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -25,11 +25,11 @@ export async function assign(
   try {
     return await writeDeal(async (tx) => {
       const locked = await tx.$queryRaw<unknown[]>`
-          SELECT 1 FROM deal WHERE id = ${id} AND account_id = ${accountId}
+          SELECT 1 FROM deal WHERE deleted_at IS NULL AND id = ${id} AND account_id = ${accountId}
           FOR UPDATE`;
       if (locked.length === 0) return null;
       const current = await tx.deal.findFirstOrThrow({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         include,
       });
       const from = assigneeOf(current);
@@ -42,7 +42,10 @@ export async function assign(
           throw assigneeUserNotFound();
       }
       const row = await tx.deal.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: assigneeColumns(target),
         include,
       });
@@ -65,6 +68,7 @@ export async function claimFree(
       const { count } = isAvailable
         ? await tx.deal.updateMany({
             where: {
+              deleted_at: null,
               id,
               account_id: accountId,
               assignee_user_id: null,
@@ -74,7 +78,7 @@ export async function claimFree(
           })
         : { count: 0 };
       const row = await tx.deal.findFirst({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         include,
       });
       return row ? { deal: toEntity(row), claimed: count > 0 } : null;

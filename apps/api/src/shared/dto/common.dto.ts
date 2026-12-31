@@ -4,7 +4,7 @@ import {
   MAX_NUMBERED_PAGE_SIZE,
   PICKER_SEARCH_MAX_LENGTH,
   PICKER_PAGE_SIZE,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /**
  * Request schemas every module shares. No custom messages on purpose: a
@@ -74,3 +74,8 @@ export const AssigneeQuerySchema = PickerPageQuerySchema.omit({ search: true })
     path: ["id"],
     message: "Select a kind and omit cursor when resolving an id",
   });
+
+// Unicode's RGI set includes complete flags, skin tones and joined emoji.
+export const SingleEmojiSchema = z
+  .string()
+  .regex(new RegExp("^\\p{RGI_Emoji}$", "v"));

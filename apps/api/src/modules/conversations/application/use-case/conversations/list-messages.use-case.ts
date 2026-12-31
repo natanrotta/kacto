@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ChatMessagesPageDTO } from "@pingo/shared-types";
+import type { ChatMessagesPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListMessagesDTO } from "@modules/conversations/application/dto/conversation.dto";
 import type { ChatMessage } from "@modules/conversations/domain/entity/chat-message.entity";
@@ -7,7 +7,10 @@ import type {
   IConversationsRepository,
   ListMessagesFilter,
   MessagePosition,
+  MessageAudience,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
+import { humanReplyEnd } from "@modules/conversations/domain/value-object/service-window";
+import type { AppConfig } from "@shared/provider/app-config.interface";
 import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { BadRequestError, NotFoundError } from "@shared/error";
@@ -30,12 +33,14 @@ export class ListMessagesUseCase {
     private readonly devicesRepository: IDevicesRepository,
     @inject(DI_TOKENS.ConversationsRepository)
     private readonly conversations: IConversationsRepository,
+    @inject(DI_TOKENS.AppConfig) private readonly config: AppConfig,
   ) {}
 
   async execute(
     accountId: string,
     deviceId: string,
     { before, after, around, limit, ...target }: ListMessagesDTO,
+    audience: MessageAudience = "external",
   ): Promise<ChatMessagesPageDTO> {
     const device = await this.devicesRepository.findRef(accountId, deviceId);
     if (!device) {
@@ -77,6 +82,7 @@ export class ListMessagesUseCase {
       this.conversations.listMessages(accountId, device.id, {
         chatId: chat.id,
         ...filter,
+        audience,
       });
 
     let page: ChatMessage[];
@@ -88,6 +94,7 @@ export class ListMessagesUseCase {
         accountId,
         device.id,
         around,
+        audience,
       );
       if (target?.chatId !== chat.id) {
         throw new NotFoundError(
@@ -130,6 +137,13 @@ export class ListMessagesUseCase {
       nextBefore,
       nextAfter,
       windowClosesAt: chat.windowClosesAt?.toISOString() ?? null,
+      windowSource: chat.windowSource,
+      humanReplyUntil:
+        device.type === "INSTAGRAM" &&
+        audience !== "external" &&
+        this.config.INSTAGRAM_HUMAN_AGENT_ENABLED
+          ? (humanReplyEnd(chat.windowOpenedAt)?.toISOString() ?? null)
+          : null,
       serverTime: new Date().toISOString(),
     };
   }

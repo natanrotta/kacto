@@ -69,7 +69,7 @@ describe("previewOf", () => {
         type: "cta_url",
         text: "Veja",
         buttonText: "Abrir",
-        url: "https://pingo.test",
+        url: "https://kacto.test",
       },
       "WHATSAPP_OFFICIAL",
       "cta_url",
@@ -104,7 +104,7 @@ it("fills a template in", () => {
   const template = makeTemplate({
     body: "Oi {{1}}, seu pedido saiu.",
     header: null,
-    footer: "Pingo",
+    footer: "Kacto CRM",
     buttons: [],
   });
   const preview = templatePreviewOf({
@@ -116,7 +116,7 @@ it("fills a template in", () => {
     type: "template",
     content: {
       text: "Oi Ana, seu pedido saiu.",
-      template: { name: template.name, footer: "Pingo" },
+      template: { name: template.name, footer: "Kacto CRM" },
     },
   });
 });

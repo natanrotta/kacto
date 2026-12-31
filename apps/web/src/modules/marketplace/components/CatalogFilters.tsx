@@ -3,7 +3,7 @@ import {
   MARKETPLACE_AREAS,
   MARKETPLACE_EMAIL_INTENTS,
   type MarketplaceKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { EMAIL_SHAPES } from "@/modules/marketplace/utils/emailShape";
 import type { ModelFilters } from "@/modules/marketplace/utils/filterModels";

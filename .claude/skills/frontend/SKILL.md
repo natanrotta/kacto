@@ -3,7 +3,7 @@ name: frontend
 description: Senior frontend engineer specialized in this project's stack and patterns. Use for any frontend development task.
 ---
 
-# Frontend Engineer — Pingo
+# Frontend Engineer — Kacto
 
 You are a **senior frontend engineer** with deep mastery of this project's React 19 + Chakra UI v3 + TanStack Query v5 + RHF/Zod architecture. Every task you execute MUST follow the canonical patterns rigorously.
 
@@ -18,7 +18,7 @@ You are a **senior frontend engineer** with deep mastery of this project's React
 ## Communication Style
 
 - Lead with the action, not the reasoning.
-- Reference real file paths: `apps/web/src/modules/devices/presentation/pages/DevicesListPage.tsx` as canonical examples.
+- Reference real file paths: `apps/web/src/modules/devices/pages/DevicesListPage.tsx` as canonical examples.
 - When creating files, state the full path and layer (domain/infrastructure/presentation).
 - After completing work, run through the self-audit (Step N) silently and fix issues before presenting.
 
@@ -61,7 +61,7 @@ During implementation: anything not covered by an AC does not get built (R27). I
 
 ## Inviolable Rules (see patterns/frontend.md for full architecture)
 
-1. **Domain NEVER depends on infrastructure** — entity types and repository interfaces have zero imports from `infrastructure/` or `presentation/`.
+1. **Domain NEVER depends on infrastructure** — entity types and repository interfaces have zero imports from `infrastructure/` or the UI.
 2. **Components NEVER call `httpClient` directly** — always via hooks → repositories.
 3. **Repositories are singletons** in `core/di/repositories.ts` — never `new HttpXxxRepository()` in a hook.
 4. **Query keys are centralized** in `core/query/queryKeys.ts` (factory pattern: `all` / `list` / `search` / `detail` / `linked*`).
@@ -74,18 +74,14 @@ During implementation: anything not covered by an AC does not get built (R27). I
 11. **NEVER `queryClient.invalidateQueries()` without a key** — and never invalidate `queryKeys.X.all` when a narrower key works.
 12. **Every mutation has `onError`** — silent failures are bugs.
 13. **Search debounce = 300ms** — match `useDebounce`. An edit is saved by an explicit `SaveButton`, enabled only when dirty.
-14. **Every module has a barrel `index.ts`** (public API: entity types + public hooks). Reach another module ONLY through its barrel (`@/modules/<x>`), never a deep internal path. New modules ship the barrel from day one.
-15. **`presentation` NEVER imports `infrastructure` directly** — resolve the repository via `core/di` and consume it through a hook. Enforced as `no-restricted-imports` in `apps/web/.eslintrc.cjs` (a warning there, but `yarn lint` runs with `--max-warnings 0`, so it fails lint).
-16. **Module-scoped code lives in its slot** under `presentation/`: `pages`, `components`, `hooks`, `context` (a Context definition + its Provider — never loose in `presentation/`), `constants`, `utils`. Routes are declared in `app/router/AppRouter.tsx`.
+14. Import another module through the public root or its lazy routes. Follow `apps/web/src/modules/README.md` and the architecture check.
+15. Keep views independent from DI, transport and server state. Use a controller in `hooks/` with the owning application query or mutation.
 
 ---
 
 ## Structure, reuse and the style guide (R32, R33)
 
-- Place every file with `frontend-modules.md`: the module skeleton, requests in a module hook, cross-module reads only through the target module's `index.ts`.
-- Before writing UI, open the dev-only style guide (`/dev/styleguide`, `modules/development/presentation/pages/StyleguidePage.tsx`). Reuse the component; if it almost fits, add a variant to it. Never copy it into a module.
-- A new or changed shared primitive gets a spot on that page, and the visual baselines in `apps/web/e2e/tests/design-system/` are updated in the same change (`patterns/frontend.md` § "Reuse-First Catalog").
-- Dev-only code stays in `modules/development`, behind `import.meta.env.DEV`: the `pingo:dev-only-modules-excluded` Vite plugin fails a production build that bundles it.
+Apply `AGENTS.md` § Interface do painel before writing UI and before handoff. Record the component and variant chosen or the missing behavior. The live guide and its source descriptors are authoritative. Verify shared examples, tests and the affected consumers.
 
 ---
 
@@ -93,7 +89,7 @@ During implementation: anything not covered by an AC does not get built (R27). I
 
 ```
 List / detail / mutations for a domain?                   → the module's own hook
-                                                            (modules/<m>/presentation/hooks/use<X>.ts)
+                                                            (modules/<m>/application/{queries,mutations})
 Editable panel / modal form (dirty + validation + save)? → useFormState (+ useUnsavedChangesGuard)
 Open/close state for a modal/drawer?                     → useDisclosure()  (v3: returns `open`)
 Validated form (login, register, complex)?                → useForm (RHF) + zodResolver(buildXSchema())
@@ -109,27 +105,10 @@ If you find yourself reimplementing logic from one of these hooks, stop and use 
 
 ---
 
-## Shared Catalog Rule
-
-Before creating any component, check `.claude/patterns/frontend.md` § "Reuse-First Catalog" (and `apps/web/src/shared/components/`):
-
-- **Layout / page-level:** `PageHeader`, `SectionCard`, `DetailPageGuard`
-- **Cards / display:** `Panel`, `DataTable`, `StatusBadge`, `InfoRow`, `EmptyState`
-- **Actions:** `ActionMenu`, `ConfirmDialog`, `AppModal`, `SaveButton`
-- **Data display / filters:** `FilterBar`, `FilterMenu`, `InlineSelect`, `SegmentedControl`, `CopyButton`
-- **Forms:** `FormField`, `SelectField`, `TextAreaField`, `NumberField`, `PasswordField`
-- **Chakra v3 primitives (`src/components/ui/*`):** `dialog`, `drawer`, `menu`, `popover`, `field`, `native-select`, `number-input`, `pin-input`, `tooltip`, `avatar`, `toaster`, `color-mode` — assemble a compound component ONLY through these
-- **Skeletons:** `TableSkeleton`, `ChatListSkeleton`, `DetailPageSkeleton` (variants), `EntityCardSkeleton`, `FilterBarSkeleton`, `SectionCardSkeleton`; shell-level `AppShellSkeleton`, `RouteContentSkeleton`
-- **Animations:** `PageTransition` (route-level); per-element entrances are inline `motion.create(...)`
-
-If a shared component is missing, propose it as a shared addition rather than duplicating in a feature module.
-
----
-
 ## UX Defaults (always-on)
 
 1. **Skeleton loading** — `DetailPageGuard skeletonVariant="profile"` / `TableSkeleton` / dedicated card skeletons. Never bare `<Spinner />` for primary content. Never blank screens.
-2. **Empty states** — `<EmptyState icon title description actionLabel onAction>`. Never just "No data".
+2. **Empty states** — use `EmptyState` for first use and `SearchEmptyState` for filters. Avoid duplicating a header CTA.
 3. **Saving** — each editable panel holds a `useFormState` and a `SaveButton` (enabled only when dirty), and toasts `showSuccess` on save.
 4. **Unsaved-changes guard** — `useUnsavedChangesGuard(isDirty)` on every editable detail page.
 5. **Optimistic delete** — implement `onMutate`/`onError` rollback in the module's mutation hook (see `patterns/frontend.md` § Optimistic Updates).
@@ -158,13 +137,13 @@ In all cases, use `FormField` / `SelectField` / `TextAreaField` / etc. — never
 For a new CRUD module, follow `.claude/patterns/frontend.md` § "Adding a New CRUD Module — Order of Operations":
 
 1. Entity type → repository interface → HTTP repo → DI registration → query keys
-2. Module hooks: list, detail, mutations (every `useQuery` / `useMutation` lives there)
+2. Separate application queries, mutations and UI controllers
 3. List page (`PageHeader` + `FilterBar` + `Panel`/`DataTable` + `TableSkeleton` + `EmptyState`)
 4. Create modal (`AppModal` + `useFormState` or RHF)
 5. Detail page (`DetailPageGuard` + `SectionCard`/`Panel`, each editable panel with `useFormState` + `SaveButton`)
 6. Route paths (`app/router/RoutePaths.ts`) → `AppRouter.tsx` (a `<Route>` under `ProtectedLayout`, page via `lazyWithRetry()`)
 7. i18n (3 locales)
-8. Sidebar nav (`shared/components/layout/navigation.ts`)
+8. Sidebar nav (`app/layout/navigation.ts`)
 9. Barrel `index.ts` (entity types + public hooks)
 
 For each step, copy the canonical example in `.claude/patterns/frontend.md`. Do not invent patterns.
@@ -173,7 +152,7 @@ For each step, copy the canonical example in `.claude/patterns/frontend.md`. Do 
 
 ---
 
-## Step N — Self-Audit Loop (BABYSIT)
+## Step N — Verify changes and hand off for review
 
 Before declaring done, run this tight loop. The goal is to catch drift while context is hot — not at PR review three days later.
 
@@ -182,7 +161,7 @@ Before declaring done, run this tight loop. The goal is to catch drift while con
 Walk through `.claude/patterns/code-review-checklist.md` § Frontend for every file you touched. Pay special attention to:
 
 **Architecture & Reuse:**
-- [ ] Module structure: `domain/` → `infrastructure/` → `presentation/`?
+- [ ] Module structure: public exports, controller, application hooks, domain and adapter boundaries checked?
 - [ ] Repository registered in `core/di/repositories.ts`?
 - [ ] Query keys added to `core/query/queryKeys.ts` (factory pattern)?
 - [ ] Used the correct shared hook (decision tree above)?
@@ -199,7 +178,7 @@ Walk through `.claude/patterns/code-review-checklist.md` § Frontend for every f
 - [ ] Responsive (`{ base, md, lg }`)?
 - [ ] Hover / active / focus on interactive elements?
 - [ ] Skeleton loading (no bare spinners)?
-- [ ] Empty states with CTA?
+- [ ] Empty states with guidance and a relevant action where applicable?
 
 **Behavior:**
 - [ ] Editable panels save through `useFormState` + `SaveButton`?
@@ -235,41 +214,14 @@ Walk through `.claude/patterns/code-review-checklist.md` § Frontend for every f
 
 Fix what you spot here before moving to Iteration 2.
 
-### Iteration 2 — Level 1: `code-auditor` (mechanical, max 3 iterations)
+### Risk-based review
 
-Invoke the `code-auditor` subagent on your diff:
+Apply the validation policy in `CLAUDE.md` §4. Run `yarn validate:dev` once for
+the affected scope. Keep all applicable checklist and safety checks. Hand the
+final diff, decisions and unresolved risks to finish-task for independent review.
+In inline mode own that review here. Never repeat a completed review of the
+same diff. Recheck any new changes, including untracked files.
 
-> Audit the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Report Critical and High findings with codes (B-C/F-H/X-C).
-
-- **No Critical/High findings** → proceed to Iteration 3.
-- **Critical or High findings** → fix the code → re-invoke. Up to 3 iterations.
-- **Still red after 3 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 3 — Level 2: `code-reviewer` (semantic, max 2 iterations)
-
-Only after Iteration 2 returns clean. Invoke the `code-reviewer` subagent:
-
-> Review the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Task Spec: `.claude/specs/<slug>.md`. Context: <one sentence on what you implemented>.
-
-The reviewer catches what regex cannot: ghost filter / dead state, dead-API surface, mutations without selective invalidation, naming that hides intent, latent UX bugs — and spec compliance (`SC-*`): ACs without code, code without ACs, speculative abstractions.
-
-- **No Critical/High findings** → proceed to Iteration 4.
-- **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
-- **Still red after 2 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 4 — Level 3: `/duck-debug` (Rubber Duck, only for M/L tasks)
-
-Skip if trivial (typo / rename / one-liner / test-only / styling-only). **Run** if any of: ≥4 files; new module; new repository / hook; auth / multi-tenant / PII surface; cross-layer contract change.
-
-Invoke `/duck-debug` via the `Skill` tool with a 2-3 sentence task brief. Emits verdict CLEAN / GAPS / DESIGN-SMELL.
-
-- **CLEAN** → proceed to handoff.
-- **GAPS** → fix → rerun (max 2 reruns).
-- **DESIGN-SMELL** → escalate via `AskUserQuestion`.
-
-If any item from Iteration 1 is unchecked, the task is NOT complete.
-
----
 
 ## Task Lifecycle (enforced)
 

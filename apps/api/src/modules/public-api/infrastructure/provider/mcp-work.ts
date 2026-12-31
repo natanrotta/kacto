@@ -1,11 +1,11 @@
-import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
+import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";
 import {
   PLATFORM_FEATURES,
   type AiActionKind,
   aiActionKind,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { authorizedContext } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { agentWorkNotFound } from "@modules/ai-actions/application/use-case/works/agent-work-errors";
@@ -127,6 +127,8 @@ export async function resolveWorkContext(
         where: {
           account_id: accountId,
           kind: "ENTRY",
+          deleted_at: null,
+          pipeline: { deleted_at: null },
           ...(agent!.reach.pipelineIds.length && {
             pipeline_id: { in: agent!.reach.pipelineIds },
           }),
@@ -209,7 +211,12 @@ export async function resolveWorkContext(
     if (chat.contact_id) await contactActions(chat.contact_id);
   } else if (subject.dealId) {
     const deal = await prisma.deal.findFirst({
-      where: { id, account_id: accountId, assignee_agent_id: agent.id },
+      where: {
+        deleted_at: null,
+        id,
+        account_id: accountId,
+        assignee_agent_id: agent.id,
+      },
       select: { stage_id: true, pipeline_id: true, status: true },
     });
     if (!deal) return result;
@@ -224,6 +231,8 @@ export async function resolveWorkContext(
             account_id: accountId,
             pipeline_id: deal.pipeline_id,
             kind: { not: "EXIT" },
+            deleted_at: null,
+            pipeline: { deleted_at: null },
             id: { not: deal.stage_id },
           },
           orderBy: { position: "asc" },

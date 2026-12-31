@@ -1,4 +1,4 @@
-import type { AiActionKind } from "@pingo/shared-types";
+import type { AiActionKind } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 
 export interface ApprovedActionCall {

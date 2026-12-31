@@ -1,6 +1,6 @@
 import { Flex, Grid, Text } from "@chakra-ui/react";
 
-import { STAGE_AGE_DAYS, type HomeFilters } from "@pingo/shared-types";
+import { STAGE_AGE_DAYS, type HomeFilters } from "@kacto/shared-types";
 
 import { FiKanban } from "@/design-system/foundations/icons";
 
@@ -55,7 +55,6 @@ export function PipelinePanel(props: {
           <>
             {origins.size > 1 && (
               <InlineSelect
-                variant="menu"
                 ariaLabel={t("origin")}
                 value={origin}
                 onChange={(pipelineId) =>

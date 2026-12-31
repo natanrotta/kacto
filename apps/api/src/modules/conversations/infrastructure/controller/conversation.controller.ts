@@ -1,9 +1,10 @@
+import { SetServiceUseCase } from "../../application/use-case/conversations/set-service.use-case";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { legacyPosition, cursorResponse } from "@core/http/page-response";
 import { randomUUID } from "node:crypto";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
-import type { AssigneeResponseDTO } from "@pingo/shared-types";
+import type { AssigneeResponseDTO } from "@kacto/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { SetChatAssigneeDTO } from "@modules/conversations/application/dto/conversation.dto";
 import {
@@ -49,6 +50,11 @@ function inboxFilter(req: Request) {
       : allowed,
   };
 }
+function canReadDeals(req: Request) {
+  const features = req.auth.active?.features;
+  return !!features?.includes("CONTACTS") && features.includes("PIPELINE");
+}
+
 export class ConversationController {
   async assignees(req: Request, res: Response): Promise<Response> {
     const { accountId, userId, deviceIds } = req.auth;
@@ -66,6 +72,7 @@ export class ConversationController {
     const data = await useCase.execute(req.auth.accountId, {
       ...inboxFilter(req),
       ...legacyPosition(req),
+      includeDealPreview: canReadDeals(req),
     });
     return cursorResponse(req, res, data, "chats");
   }
@@ -78,7 +85,7 @@ export class ConversationController {
     return res.json({ ok: true, data });
   }
 
-  /** "Apagar conversa": out of the inbox, in Pingo only. */
+  /** "Apagar conversa": out of the inbox, in Kacto CRM only. */
   async deleteChat(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const { accountId, userId } = req.auth;
@@ -89,6 +96,18 @@ export class ConversationController {
   }
 
   /** Who answers the chat. `user` is always the person of the session. */
+  async setService(req: Request, res: Response) {
+    await container
+      .resolve(SetServiceUseCase)
+      .execute(
+        req.auth.accountId,
+        String(req.params["id"]),
+        req.auth.userId,
+        req.body.closed,
+      );
+    return res.status(204).send();
+  }
+
   async setAssignee(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const { accountId, userId } = req.auth;
@@ -123,7 +142,12 @@ export class ConversationController {
   async listMessages(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
     const useCase = container.resolve(ListMessagesUseCase);
-    const data = await useCase.execute(req.auth.accountId, id, req.body);
+    const data = await useCase.execute(
+      req.auth.accountId,
+      id,
+      req.body,
+      canReadDeals(req) ? "crm" : "dashboard",
+    );
     return res.status(200).json({ ok: true, data });
   }
 

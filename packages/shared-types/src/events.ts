@@ -65,7 +65,7 @@ export interface DeviceEventPayloads {
    *  the `messageId` returned by the send, which on every channel is also the
    *  id of the message in the chat (`messageId` here). */
   "message.sent": StoredMessageRef & {
-    origin: "pingo" | "phone";
+    origin: "kacto" | "phone";
     outboxId?: string;
   };
   "message.status": {
@@ -95,7 +95,7 @@ export interface DeviceEventPayloads {
     /** Who reacted: the JID, the phone or BSUID, the IGSID. `null` for ours. */
     sender: string | null;
     senderName: string | null;
-    /** Ours, sent through Pingo: the `messageId` returned by the send. */
+    /** Ours, sent through Kacto: the `messageId` returned by the send. */
     outboxId?: string;
   };
   "device.alert": {
@@ -109,7 +109,7 @@ export interface DeviceEventPayloads {
    *  Instagram). */
   "message.updated": StoredMessageRef & {
     change: "edited" | "deleted";
-    /** A delete for everyone asked through Pingo: the `messageId` returned by
+    /** A delete for everyone asked through Kacto: the `messageId` returned by
      *  the delete. */
     outboxId?: string;
   };
@@ -177,6 +177,7 @@ export const LIVE_EVENT_TYPES = [
   "media.updated",
   /** It was read, or its name or photo changed. */
   "chat.updated",
+  "schedule.updated",
   /** A device was added, renamed, removed, or its status changed. */
   "device.updated",
   /** An import of the history started, moved or ended: `historySync` has it. */
@@ -204,6 +205,7 @@ export type MessageDirection = "inbound" | "outbound";
 export interface LiveEventDTO {
   type: LiveEventType;
   bulkUserId?: string | null;
+  importUserId?: string;
   bulkKind?: "contact" | "deal";
   /** Only for ai_action.updated. No content or customer identifiers travel here. */
   actionId?: string;

@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 
@@ -42,6 +43,7 @@ export function HistoryActionsTab(props: HistoryActionsTabProps) {
     blocked,
     rows,
   } = useHistoryActionsTabController(props);
+  const phase = useLoadingPhase(query.isPending, "primary");
 
   const columns = useMemo<DataTableColumn<AiAction>[]>(
     () => [
@@ -109,9 +111,9 @@ export function HistoryActionsTab(props: HistoryActionsTabProps) {
         onChange={onFiltersChange}
         onClear={onFiltersClear}
       />
-      <Panel>
-        {query.isPending ? (
-          <TableSkeleton rows={6} columns={4} />
+      <Panel {...refreshFeedback(query.isPlaceholderData)}>
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={4} />
         ) : query.isError && !query.data ? (
           <Box p="4">
             <RetryNotice

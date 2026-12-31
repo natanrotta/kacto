@@ -1,8 +1,9 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Suspense } from "react";
 import { Box, Button, HStack, Skeleton } from "@chakra-ui/react";
 
 import { Link as RouterLink } from "react-router-dom";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { AppError } from "@/core/errors/AppError";
 import { DetailPageGuard } from "@/design-system/feedback/DetailPageGuard";
@@ -87,7 +88,13 @@ function DeviceDetail(props: { device: Device } & DeviceDetailPageProps) {
             // The sandbox runs edge to edge: the form and the phone side by
             // side, with no card around them.
             <Box mb="-10">
-              <Suspense fallback={<Skeleton h="560px" />}>
+              <Suspense
+                fallback={
+                  <DelayedSkeleton>
+                    <Skeleton h="560px" />
+                  </DelayedSkeleton>
+                }
+              >
                 {renderSandbox?.(device)}
               </Suspense>
             </Box>

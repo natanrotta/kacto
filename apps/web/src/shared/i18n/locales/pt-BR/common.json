@@ -1,4 +1,9 @@
 {
+  "selection": {
+    "selected_one": "{{count}} selecionado",
+    "selected_other": "{{count}} selecionados",
+    "clear": "Limpar seleção"
+  },
   "actions": {
     "save": "Salvar",
     "cancel": "Cancelar",
@@ -13,7 +18,11 @@
     "reload": "Recarregar página",
     "actions": "Ações",
     "copy": "Copiar",
-    "copyFailed": "Não foi possível copiar"
+    "copyFailed": "Não foi possível copiar",
+    "create": "Criar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "forItem": "Ações de {{name}}"
   },
   "nav": {
     "home": "Início",
@@ -70,6 +79,8 @@
     "retryIn": "Aguarde {{time}}."
   },
   "layout": {
+    "mute": "Silenciar notificações",
+    "unmute": "Ativar som das notificações",
     "mainNavigation": "Navegação principal",
     "account": "Sua conta",
     "accountMenu": "Perfil e configurações",
@@ -80,8 +91,8 @@
     "hidePassword": "Ocultar senha"
   },
   "platform": {
-    "name": "Pingo",
-    "tagline": "Reúna WhatsApp, Instagram e vendas em um só painel, com o nome, a logo e as cores da sua empresa."
+    "name": "Kacto CRM",
+    "tagline": "Organize atendimento, suporte, vendas e lançamentos no WhatsApp e no Instagram."
   },
   "theme": {
     "switchToLight": "Mudar para tema claro",
@@ -245,7 +256,11 @@
   "schedule": {
     "date": "Data",
     "time": "Hora",
-    "helper": "Horário de Brasília. De 5 minutos a 90 dias a partir de agora."
+    "helper": "Horário de Brasília. De 5 minutos a 90 dias a partir de agora.",
+    "navigate": "Navegar",
+    "choose": "Selecionar",
+    "datePlaceholder": "dd/mm/aaaa",
+    "calendar": "Abrir calendário"
   },
   "timeline": {
     "today": "Hoje",
@@ -259,5 +274,13 @@
     "noResults": "Nenhum país encontrado",
     "numberPlaceholder": "Número"
   },
-  "unsavedChanges": "Você tem alterações não salvas. Deseja sair mesmo assim?"
+  "unsavedChanges": "Você tem alterações não salvas. Deseja sair mesmo assim?",
+  "fileSelection": {
+    "drop": "Arraste o arquivo aqui",
+    "selectFile": "selecione um arquivo",
+    "changeFile": "Trocar arquivo",
+    "or": "ou",
+    "oneFile": "Selecione um arquivo por vez.",
+    "formatsTitle": "Formatos aceitos"
+  }
 }

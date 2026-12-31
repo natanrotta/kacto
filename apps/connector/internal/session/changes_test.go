@@ -6,8 +6,8 @@ import (
 
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 func TestOnlyTheAuthorChangesAMessage(t *testing.T) {

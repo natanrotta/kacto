@@ -1,6 +1,6 @@
 /**
  * The WhatsApp notices of Ações da IA (Configurações › Aprovações). The wire
- * contract is declared once in `@pingo/shared-types`; these aliases only give
+ * contract is declared once in `@kacto/shared-types`; these aliases only give
  * it the module's names.
  */
 import type {
@@ -10,9 +10,9 @@ import type {
   AiNotifierDTO,
   DeviceQrResponseDTO,
   UpdateAiNoticeSettingsRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { AiNoticeType, AiNoticeVariable } from "@pingo/shared-types";
+export type { AiNoticeType, AiNoticeVariable } from "@kacto/shared-types";
 
 /** The notifier, the user's number, what arrives and the approval message. */
 export type AiNoticeSettings = AiNoticeSettingsDTO;

@@ -11,8 +11,11 @@ import {
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  FiBriefcase,
   FiCode,
+  FiTrash2,
+  FiClock,
+  FiLayers,
+  FiList,
   FiFileText,
   FiListOrdered,
   FiSettings,
@@ -24,6 +27,7 @@ import {
   FiWebhook,
 } from "@/design-system/foundations/icons";
 
+import { TRASH_ENTITIES, canViewTrash } from "@kacto/shared-types";
 import { useAuth } from "@/modules/auth";
 
 import { useCanManageTemplates } from "@/modules/custom-fields";
@@ -37,9 +41,12 @@ import {
 
 const ICONS = {
   api: FiCode,
+  trash: FiTrash2,
+  sectors: FiLayers,
+  "quick-texts": FiList,
+  "scheduled-messages": FiClock,
   profile: FiUser,
   team: FiUsers,
-  account: FiBriefcase,
   devices: FiSmartphone,
   templates: FiMessageCircle,
   preferences: FiSettings,
@@ -68,9 +75,17 @@ export function useSettingsPageController({
       : matchPath(ROUTE_PATHS.templates, pathname)
         ? "templates"
         : params.get("tab");
+  const inbox = user?.active?.features.includes("INBOX");
+  const scheduled =
+    inbox && user?.active?.features.includes("SCHEDULED_MESSAGES");
   const canSeeDevices = user?.active?.features.includes("DEVICES");
   const canSeeTemplates = user?.active?.features.includes("TEMPLATES");
   const canManage = user?.active?.role === "ADMIN";
+  const trash =
+    canManage &&
+    TRASH_ENTITIES.some((kind) =>
+      canViewTrash(user?.active?.features ?? [], kind),
+    );
   const approvals =
     canManage && !!user?.active?.features.includes("AI_ACTIONS");
   const api = user?.active?.features.includes("PUBLIC_API");
@@ -82,8 +97,11 @@ export function useSettingsPageController({
     () =>
       SETTINGS_SECTIONS.filter(
         (value) =>
-          (value !== "account" || canManage) &&
+          (value !== "sectors" || (inbox && canManage)) &&
+          (value !== "quick-texts" || inbox) &&
+          (value !== "scheduled-messages" || scheduled) &&
           (value !== "team" || canManage) &&
+          (value !== "trash" || trash) &&
           (value !== "devices" || canSeeDevices) &&
           (value !== "templates" || canSeeTemplates) &&
           (value !== "approvals" || approvals) &&
@@ -99,10 +117,13 @@ export function useSettingsPageController({
     [
       t,
       canManage,
+      trash,
       approvals,
       customFields,
       api,
       webhooks,
+      inbox,
+      scheduled,
       canSeeDevices,
       canSeeTemplates,
     ],

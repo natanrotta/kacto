@@ -3,7 +3,7 @@ name: start-task
 description: First step of EVERY code task in this repo. Creates a git worktree + branch from develop (or reopens an existing branch for a follow-up, or uses the worktree the session already runs in), then continues the whole task in the SAME session — /triage → specialist → /finish-task, which opens the PR and removes the worktree. Use whenever the user describes a change, a bug or a feature, unless they explicitly ask to stay on the current branch.
 ---
 
-# Start Task — Pingo Orchestrator
+# Start Task — Kacto Orchestrator
 
 You start a new task in **worktree mode**. Your job is **Phase 0** of the task lifecycle: create an isolated git worktree + branch from `develop`, prepare it for work (env files + deps + Prisma client), and then **continue the entire task in the current Claude Code session** with the worktree as the working directory. Do NOT open a new editor window. Do NOT write a handoff file. There is no handoff — it's the same conversation from `/start-task` all the way to the PR.
 
@@ -63,10 +63,10 @@ Parse `$ARGUMENTS`. Keep the **full original text** as the `TASK_BRIEF` variable
 
 ### 4. Create the worktree
 
-Worktree path convention (fixed): a `pingo-worktrees` folder beside the main checkout, whatever the checkout's own folder is called:
+Worktree path convention (fixed): a `kacto-worktrees` folder beside the main checkout, whatever the checkout's own folder is called:
 
 ```
-<parent of the main checkout>/pingo-worktrees/<branch-name-sanitized>
+<parent of the main checkout>/kacto-worktrees/<branch-name-sanitized>
 ```
 
 Where `<branch-name-sanitized>` replaces `/` with `+` (e.g. `feature/DEVEL-1234-foo` → `feature+DEVEL-1234-foo`).
@@ -75,7 +75,7 @@ Create the parent directory if it doesn't exist. Shell variables don't survive b
 
 ```bash
 MAIN="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
-WORKTREES="$(dirname "$MAIN")/pingo-worktrees"
+WORKTREES="$(dirname "$MAIN")/kacto-worktrees"
 mkdir -p "$WORKTREES"
 ```
 
@@ -152,8 +152,8 @@ this worktree at the end.
 
 Instead, immediately continue with the task lifecycle in the current conversation (the worktree-mode protocol in `CLAUDE.md`):
 
-1. **Invoke `/triage`** via the `Skill` tool with the `TASK_BRIEF` — it runs the three perspectives in parallel, batches questions into ONE `AskUserQuestion`, writes the **Task Spec** locally to `.claude/specs/<slug>.md` (gitignored), and hands off to the recommended specialist itself. Skip `/triage` only for trivial fixes; go straight to `/architect` for L-sized / High-risk features (it writes the spec at Gate 2).
-2. **Invoke the specialist yourself only if `/triage` returned without invoking one** (it escalated to `/architect`, or the user overrode the recommendation), passing the spec path + content as `$ARGUMENTS`.
+1. Apply `CLAUDE.md` §4. Use one implementer for routine triage and a short acceptance contract.
+2. Involve extra perspectives only for unresolved risks. Use the relevant specialist in this worktree.
 3. **All tool calls from this point on must target the worktree path**, not the main checkout:
    - Absolute paths rooted at the worktree (preferred for `Read`, `Edit`, `Write`, `Glob`, `Grep`).
    - `cd <worktree-path> && …` for `Bash` commands that must run with the worktree as cwd (tests, yarn scripts, git commands).
@@ -166,7 +166,7 @@ Instead, immediately continue with the task lifecycle in the current conversatio
 
 - This command focuses purely on the worktree + local branch creation. The PR is opened at the end by `/finish-task` Phase 7.
 - One worktree per task, removed by `/finish-task` once the PR is open; `/cleanup-task` sweeps any leftover.
-- Every worktree shares the same local Postgres and Redis (`docker-compose.local.yml`, `:5442` / `:6389`) and the same dev ports (`:4444` / `:4000`): only one worktree can run the dev servers at a time, and `yarn dev` kills whatever listens on those ports.
+- Development uses persistent volumes controlled by the owning checkout. E2E allocates an isolated stack per run. Leave unrelated listeners and volumes intact.
 - **Forbidden commands in this skill:** `code <path>`, `cursor <path>`, any editor-launch command. The user rejected the "new window per task" workflow.
 
 $ARGUMENTS

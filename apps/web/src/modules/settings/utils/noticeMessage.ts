@@ -2,7 +2,7 @@ import {
   AI_NOTICE_REQUIRED_VARIABLES,
   AI_NOTICE_WORD_MAX,
   type AiNoticeVariable,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A variable as it is written in the message. */
 export const noticeToken = (variable: AiNoticeVariable): string =>

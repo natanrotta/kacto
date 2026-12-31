@@ -3,7 +3,7 @@ import type {
   OperationChoices,
   OperationChoicePage,
   OperationView,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { STALE_TIMES } from "@/core/query/staleTimes";

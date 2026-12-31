@@ -1,11 +1,14 @@
 import { pageHeaders } from "@/core/http/page";
 import type {
+  AccountScheduleFilters,
+  AccountScheduledMessageDTO,
+  CursorPage,
   CreateScheduledMessageRequestDTO,
   ScheduledMessageDTO,
   ScheduledMessagesResponseDTO,
   ScheduledMessagesPage,
   UpdateScheduledMessageRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { ScheduledMessageRepository } from "@/modules/conversations/domain/repositories/ScheduledMessageRepository";
 import type {
@@ -14,6 +17,17 @@ import type {
 } from "@/modules/conversations/domain/entities/ScheduledMessage";
 
 export class HttpScheduledMessageRepository implements ScheduledMessageRepository {
+  listAccount(
+    cursor: string | null,
+    signal: AbortSignal,
+    filters: AccountScheduleFilters = {},
+  ) {
+    return httpClient.post<never, CursorPage<AccountScheduledMessageDTO>>(
+      "/scheduled-messages",
+      { ...filters, ...(cursor && { cursor }) },
+      { signal },
+    );
+  }
   async list(
     chatId: string,
     signal?: AbortSignal,

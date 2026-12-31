@@ -6,7 +6,7 @@ import {
   type StoredContent,
   type StoredInteractive,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 type MetaMedia = { id: string } | { link: string };
 
@@ -66,7 +66,7 @@ export interface OfficialOutgoing {
     | "template";
   text?: { body: string; preview_url: boolean };
   image?: MetaMedia & { caption?: string };
-  audio?: MetaMedia;
+  audio?: MetaMedia & { voice?: boolean };
   video?: MetaMedia & { caption?: string };
   document?: MetaMedia & { caption?: string; filename: string };
   sticker?: MetaMedia;
@@ -217,7 +217,10 @@ const toContactCard = ({
   }),
 });
 
-export function toOutgoing(message: PlainContent): OfficialOutgoing {
+export function toOutgoing(
+  message: PlainContent,
+  voice = false,
+): OfficialOutgoing {
   switch (message.type) {
     case "text":
       return {
@@ -233,7 +236,10 @@ export function toOutgoing(message: PlainContent): OfficialOutgoing {
         },
       };
     case "audio":
-      return { type: "audio", audio: toMetaMedia(message.media) };
+      return {
+        type: "audio",
+        audio: { ...toMetaMedia(message.media), ...(voice && { voice: true }) },
+      };
     case "video":
       return {
         type: "video",
@@ -324,7 +330,10 @@ function toStoredInteractive(message: InteractiveContent): StoredInteractive {
 }
 
 /** The same message, as the chat shows it: as one received of that type. */
-export function toStoredContent(message: PlainContent): StoredContent {
+export function toStoredContent(
+  message: PlainContent,
+  voice = false,
+): StoredContent {
   const caption = (text: string | undefined) => (text ? { text } : {});
   switch (message.type) {
     case "text":
@@ -333,6 +342,7 @@ export function toStoredContent(message: PlainContent): StoredContent {
     case "video":
       return { media: {}, ...caption(message.caption) };
     case "audio":
+      return { media: voice ? { voice: true } : {} };
     case "sticker":
       return { media: {} };
     case "document":

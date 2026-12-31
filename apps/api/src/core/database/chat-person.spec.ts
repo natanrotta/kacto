@@ -1,4 +1,4 @@
-import { personOf, type ChatPersonRow } from "./chat-person";
+import { personInScope, personOf, type ChatPersonRow } from "./chat-person";
 
 type Identity = NonNullable<ChatPersonRow["contact"]>["identities"][number];
 
@@ -12,7 +12,7 @@ const row = (overrides: Partial<ChatPersonRow> = {}): ChatPersonRow => ({
   avatar_key: "avatars/chat",
   avatar_checked_at: NOW,
   contact: null,
-  device: { official: null },
+  device: { official: null, instagram: null },
   ...overrides,
 });
 
@@ -43,6 +43,7 @@ describe("personOf", () => {
       name: "the chat's own name",
       phone: null,
       username: null,
+      lid: null,
       igsid: null,
       bsuid: null,
       avatarKey: "avatars/chat",
@@ -57,6 +58,7 @@ describe("personOf", () => {
       name: null,
       phone: null,
       username: null,
+      lid: null,
       igsid: null,
       bsuid: null,
       avatarKey: null,
@@ -91,44 +93,65 @@ describe("personOf", () => {
     );
   });
 
-  it("reads an IGSID only of the chat's device: it is scoped", () => {
+  it("reads an IGSID only of the device's Instagram account: it is scoped", () => {
     const igsids = [
-      identity("INSTAGRAM", "IGSID", "of-another-device", "device-2"),
-      identity("INSTAGRAM", "IGSID", "of-this-device", "device-1"),
+      identity("INSTAGRAM", "IGSID", "of-another-account", "ig-2"),
+      identity("INSTAGRAM", "IGSID", "of-this-account", "ig-1"),
       identity("INSTAGRAM", "IG_USERNAME", "ana"),
     ];
-    expect(
-      personOf(row({ type: "INSTAGRAM", contact: contact(igsids) })),
-    ).toMatchObject({ igsid: "of-this-device", username: "ana", phone: null });
-    expect(
-      personOf(row({ type: "INSTAGRAM", contact: contact(igsids.slice(0, 1)) }))
-        .igsid,
-    ).toBeNull();
+    const chat = (identities: Identity[]) =>
+      personOf(
+        row({
+          type: "INSTAGRAM",
+          contact: contact(identities),
+          device: { official: null, instagram: { instagram_id: "ig-1" } },
+        }),
+      );
+    expect(chat(igsids)).toMatchObject({
+      igsid: "of-this-account",
+      username: "ana",
+      phone: null,
+    });
+    expect(chat(igsids.slice(0, 1)).igsid).toBeNull();
   });
 
-  it("reads a BSUID only of the device's official account: it is scoped", () => {
+  it("reads a BSUID only of the device's business, or WABA while it is not known", () => {
     const bsuids = [
       identity("WHATSAPP_CLOUD", "BSUID", "BR.other", "waba-2"),
       identity("WHATSAPP_CLOUD", "BSUID", "BR.mine", "waba-1"),
       identity("WHATSAPP_CLOUD", "PHONE", "5511900000004"),
+      identity("WHATSAPP_CLOUD", "WA_USERNAME", "ana.lu"),
     ];
-    const official = (officialAccountId: string | null) =>
+    const official = (
+      waba_id: string | null,
+      business_id: string | null = null,
+    ) =>
       row({
         type: "WHATSAPP_OFFICIAL",
         contact: contact(bsuids),
         device: {
           official:
-            officialAccountId === null
+            waba_id === null
               ? null
-              : { official_account_id: officialAccountId },
+              : { official_account: { waba_id, business_id } },
+          instagram: null,
         },
       });
     expect(personOf(official("waba-1"))).toMatchObject({
       bsuid: "BR.mine",
       phone: "5511900000004",
+      username: "ana.lu",
     });
+    expect(personOf(official("waba-9", "waba-1")).bsuid).toBe("BR.mine");
+    expect(personOf(official("waba-1", "business-1")).bsuid).toBeNull();
     expect(personOf(official("waba-3")).bsuid).toBeNull();
     // A device with no official account has no BSUID to read.
     expect(personOf(official(null)).bsuid).toBeNull();
+    const preview = official(null);
+    expect(personInScope(preview, "waba-1")).toEqual(
+      personOf(official("waba-1")),
+    );
+    expect(personInScope(preview, "waba-2").bsuid).toBe("BR.other");
+    expect(personInScope(preview, null).bsuid).toBeNull();
   });
 });

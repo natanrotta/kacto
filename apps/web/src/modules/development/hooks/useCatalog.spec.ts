@@ -23,8 +23,6 @@ describe("component catalog", () => {
         "/src/app/layout/CornerStack.tsx",
         "/src/app/layout/NavCount.tsx",
         "/src/app/layout/ShellFrame.tsx",
-        "/src/app/layout/UnreadDot.tsx",
-        "/src/app/layout/LanguageFlag.tsx",
         "/src/modules/bulk-operations/components/BulkProgress.tsx",
         "/src/modules/pipeline/components/EntityCardSkeleton.tsx",
         "/src/modules/contacts/components/AvatarGalleryModal.tsx",
@@ -98,8 +96,6 @@ describe("component catalog", () => {
         "!/src/app/layout/CornerStack.tsx",
         "!/src/app/layout/NavCount.tsx",
         "!/src/app/layout/ShellFrame.tsx",
-        "!/src/app/layout/UnreadDot.tsx",
-        "!/src/app/layout/LanguageFlag.tsx",
         "!/src/modules/bulk-operations/components/BulkProgress.tsx",
         "!/src/modules/pipeline/components/EntityCardSkeleton.tsx",
         "!/src/modules/contacts/components/AvatarGalleryModal.tsx",
@@ -117,7 +113,11 @@ describe("component catalog", () => {
       )) {
         if (shared.has(name)) violations.push(`${path} duplicates ${name}`);
       }
-      if (/<Spinner\b|<NativeSelectRoot\b|window\.confirm\(/.test(code)) {
+      if (
+        /<Spinner\b|<(?:select|chakra\.select|NativeSelect(?:Root)?)\b|window\.confirm\(/.test(
+          code,
+        )
+      ) {
         violations.push(
           `${path} bypasses LoadingIndicator, SelectField or ConfirmDialog`,
         );
@@ -129,7 +129,7 @@ describe("component catalog", () => {
 
   it("counts product imports and excludes tests and the gallery", async () => {
     const { default: usage, contracts } =
-      await import("virtual:pingo-guide-usage");
+      await import("virtual:kacto-guide-usage");
     expect(contracts.DataTable.props).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "virtualize", initial: "true" }),

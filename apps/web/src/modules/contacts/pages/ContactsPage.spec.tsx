@@ -244,6 +244,30 @@ describe("ContactsPage", () => {
     expect(byCy("contacts-tags-filter")).toHaveTextContent("2");
   });
 
+  it("keeps the previous rows busy until the new filter resolves", async () => {
+    render();
+    const list = await table();
+    let finish!: (result: ContactPage) => void;
+    contacts.list.mockReturnValueOnce(
+      new Promise<ContactPage>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    await userEvent.click(byCy("contacts-email-filter"));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Sem e-mail" }),
+    );
+    await waitFor(() =>
+      expect(list.closest('[aria-busy="true"]')).not.toBeNull(),
+    );
+    expect(list).toHaveTextContent(ANA.name);
+    expect(byCy("table-skeleton")).toBeNull();
+    finish(page([BRUNO]));
+    await waitFor(() => expect(list).not.toHaveTextContent(ANA.name));
+    expect(list).toHaveTextContent(BRUNO.name);
+    expect(list.closest('[aria-busy="true"]')).toBeNull();
+  });
+
   it("filters by e-mail through the URL", async () => {
     render();
     await table();
@@ -327,7 +351,7 @@ describe("ContactsPage", () => {
       expect(toaster.create).toHaveBeenCalledWith(
         expect.objectContaining({
           type: "success",
-          title: "Aplicar etiqueta · Contatos — Concluído (20)",
+          title: "Aplicar etiqueta · Contatos — 100% · Concluído (20)",
         }),
       ),
     );

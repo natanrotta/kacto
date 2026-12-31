@@ -1,7 +1,7 @@
 import type {
   OfficialDeviceDTO,
   OfficialDeviceStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BaseDevice, type BaseDeviceProps, type Device } from "./device.entity";
 import type { InstagramDevice } from "./instagram-device.entity";
 

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ChatPreviewDTO } from "@pingo/shared-types";
+import type { ChatPreviewDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { StartChatDTO } from "@modules/conversations/application/dto/conversation.dto";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";

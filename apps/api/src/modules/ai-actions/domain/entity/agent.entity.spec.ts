@@ -1,4 +1,4 @@
-import { AI_ACTION_KINDS, DEFAULT_AGENT_POLICY } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, DEFAULT_AGENT_POLICY } from "@kacto/shared-types";
 import { makeAgent } from "@modules/ai-actions/test/agent.factory";
 
 describe("Agent", () => {

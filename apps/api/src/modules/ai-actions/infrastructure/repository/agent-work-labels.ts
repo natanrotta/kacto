@@ -3,7 +3,7 @@ import {
   isFeatureActive,
   PLATFORM_FEATURES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { WorkSubject } from "@modules/ai-actions/domain/value-object/agent-dispatch";
 
@@ -31,7 +31,7 @@ export async function labelsOfWorks(
   });
   const [deals, contacts, chats, actions, devices] = await Promise.all([
     prisma.deal.findMany({
-      where: mine("deal", "PIPELINE"),
+      where: { ...mine("deal", "PIPELINE"), deleted_at: null },
       select: { id: true, contact },
     }),
     prisma.contact.findMany({
@@ -51,7 +51,11 @@ export async function labelsOfWorks(
       select: { id: true, title: true },
     }),
     prisma.device.findMany({
-      where: { ...mine("device", "INBOX"), type: { in: channelsFor(modules) } },
+      where: {
+        ...mine("device", "INBOX"),
+        deleted_at: null,
+        type: { in: channelsFor(modules) },
+      },
       select: { id: true, name: true },
     }),
   ]);

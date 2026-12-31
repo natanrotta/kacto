@@ -34,9 +34,10 @@ test("changes the MCP catalog in the token configuration without changing the lo
     name: "Perfil de ferramentas",
   });
   const config = panel.getByTestId("connect-mcp-config");
-  await expect(profile).toHaveValue("full");
+  await expect(profile).toHaveText("Completo");
   await expect(config).not.toContainText("?profile=");
-  await profile.selectOption("analytics");
+  await profile.click();
+  await panel.getByRole("option", { name: "Análises · leitura" }).click();
   await expect(config).toContainText("?profile=analytics");
   await panel.getByRole("radio", { name: "Entrar com a conta" }).click();
   await expect(panel).not.toContainText("?profile=");

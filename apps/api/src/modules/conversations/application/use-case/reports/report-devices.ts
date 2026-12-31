@@ -1,6 +1,6 @@
 import { createdPage } from "@shared/util/created-page";
 import { cursorScope } from "@shared/util/page-cursor";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";
 import { NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";

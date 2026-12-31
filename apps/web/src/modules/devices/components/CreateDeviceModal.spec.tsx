@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useLocation } from "react-router-dom";
@@ -41,7 +41,7 @@ const { CreateDeviceModal } = await import("./CreateDeviceModal");
 
 const SETUP = {
   enabled: true,
-  callbackUrl: "https://api.pingo.test/webhook",
+  callbackUrl: "https://api.kacto.test/webhook",
   verifyToken: "verify-me",
   fields: ["messages", "account_update"],
   login: null,
@@ -145,7 +145,7 @@ beforeEach(() => {
   devices.getInstagramSetup.mockResolvedValue({
     ...SETUP,
     login: LOGIN,
-    callbackUrl: "https://api.pingo.test/instagram/webhook",
+    callbackUrl: "https://api.kacto.test/instagram/webhook",
     fields: ["messages", "comments", "mentions"],
   });
 });

@@ -1,3 +1,4 @@
+import { assertBulkSize } from "@shared/util/bulk";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
@@ -5,7 +6,7 @@ import {
   type BulkOperationDTO,
   type ImportContactRowDTO,
   type ImportContactsResultDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { contactNotFound } from "@modules/contacts/application/service/contact-errors";
 import type { BulkContactsDTO } from "@modules/contacts/application/dto/contact.dto";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
@@ -18,9 +19,9 @@ import type {
   ImportDealsDTO,
 } from "@modules/pipeline/application/dto/deal.dto";
 
-export type Owner = { accountId: string } & (
+export type Owner = { accountId: string; requestKey?: string } & (
   | { userId: string }
-  | { agentId: string; aiActionId?: string }
+  | { agentId: string; aiActionId?: string; readerFeatures?: readonly string[] }
   | { tokenId: string }
 );
 export type Command =
@@ -100,13 +101,15 @@ export class BulkOperations {
     @inject(DI_TOKENS.ContactsRepository)
     private readonly contacts: IContactsRepository,
   ) {}
-  submit(owner: Owner, command: Command) {
+  async submit(owner: Owner, command: Command) {
+    assertBulkSize(describe(command).total);
     return this.store.submit(owner, command);
   }
   get(owner: Owner, id: string) {
     return this.store.get(owner, id);
   }
-  importContacts(owner: Owner, rows: ImportContactRowDTO[]) {
+  async importContacts(owner: Owner, rows: ImportContactRowDTO[]) {
+    assertBulkSize(rows.length);
     return this.submit(owner, {
       type: "importContacts",
       plan: planQueuedContacts(rows),
@@ -134,7 +137,7 @@ export class BulkOperations {
                   : undefined,
                 tagMatch: input.filter.tagMatch,
               },
-              MAX_CONTACTS_PER_BATCH,
+              MAX_CONTACTS_PER_BATCH + 1,
             )
           ).map((c) => c.id);
     if (!ids.length) throw contactNotFound();

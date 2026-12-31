@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   ApiTokenRecipientRule,
   MarkChatReadResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import { chatKeyOf } from "@modules/conversations/application/service/chat-target";

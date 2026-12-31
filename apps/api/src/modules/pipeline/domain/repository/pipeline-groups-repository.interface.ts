@@ -2,7 +2,7 @@ import type {
   PipelineGroupDTO,
   PipelineSummaryDTO,
   TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { PipelineGroup } from "../entity/pipeline-group.entity";
 
 export interface NavigationRow {

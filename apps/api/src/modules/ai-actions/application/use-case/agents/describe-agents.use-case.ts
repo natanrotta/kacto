@@ -8,7 +8,7 @@ import {
   type AiActionGroup,
   type AiActionKind,
   type AiActionMode,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";

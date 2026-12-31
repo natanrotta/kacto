@@ -11,7 +11,7 @@ import type {
   EmailCampaignMetricsDTO,
   EmailCampaignStatus,
   EmailFormat,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";
 import { rateOf } from "@modules/email-marketing/domain/value-object/email-campaign-metrics";

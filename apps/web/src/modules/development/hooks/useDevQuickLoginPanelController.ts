@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { DevUserListItemDTO } from "@pingo/shared-types";
+import type { DevUserListItemDTO } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 import { useDevQuickLoginQuery } from "@/modules/development/application/queries/useDevQuickLogin";

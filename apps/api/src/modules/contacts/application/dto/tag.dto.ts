@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TAG_COLORS } from "@pingo/shared-types";
+import { TAG_COLORS } from "@kacto/shared-types";
 
 export const MAX_TAG_LABEL = 40;
 

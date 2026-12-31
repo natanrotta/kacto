@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 import {
   PipelineWebhook,

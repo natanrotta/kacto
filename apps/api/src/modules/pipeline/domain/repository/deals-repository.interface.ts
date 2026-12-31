@@ -1,5 +1,5 @@
-import type { FieldFilterDTO } from "@pingo/shared-types";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { FieldFilterDTO, CardAnswerDTO } from "@kacto/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import type {
   AssigneeDTO,
   AssigneeFilter,
@@ -7,7 +7,7 @@ import type {
   DealSort,
   DealStatus,
   TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AssigneeTarget,
   ChangeOrigin,
@@ -91,6 +91,7 @@ export interface DealTagsChange {
 
 /** A deal as the board shows it: with its contact and both sets of tags. */
 export interface DealCard {
+  cardValues?: Record<string, CardAnswerDTO>;
   id: string;
   pipelineId: string;
   stageId: string;
@@ -113,6 +114,7 @@ export interface DealCard {
 }
 
 export interface DealColumnQuery {
+  cardFields?: string[];
   pipelineId: string;
   /** Absent: every stage of the pipeline, in one list. */
   stageId?: string;
@@ -175,7 +177,16 @@ export interface DealChange {
   after: Deal;
 }
 
+export interface TimelineScope {
+  accountId: string;
+  userId: string;
+  channels: string[];
+  dealId: string;
+  chatId: string;
+  linked?: boolean;
+}
 export interface IDealsRepository {
+  timeline(input: TimelineScope): Promise<boolean | null>;
   findById(accountId: string, id: string): Promise<Deal | null>;
   findCard(accountId: string, id: string): Promise<DealCard | null>;
   /** The contact's deals in every pipeline of the account, the newest

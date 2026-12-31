@@ -2,7 +2,7 @@ import type {
   PipelineStageDTO,
   PipelineStageKind,
   TagColor,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { pipelineStageFixed } from "../value-object/pipeline-errors";
 
 export interface PipelineStageProps {

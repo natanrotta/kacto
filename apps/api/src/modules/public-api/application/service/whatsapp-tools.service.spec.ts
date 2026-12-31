@@ -7,7 +7,7 @@ import { noHandoffs } from "@modules/ai-actions/test/no-handoffs";
 import { Readable } from "node:stream";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import { makeAgent } from "@modules/ai-actions/test/agent.factory";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import {
   MarkChannelChatReadUseCase,
@@ -543,14 +543,20 @@ describe("WHATSAPP_TOOLS", () => {
     expect(text).toContain('"capabilities":{"send":["text"');
   });
 
-  it("a chat's id never becomes a phone in an unofficial device", async () => {
-    await call("messages_send", {
-      to: MESSAGE,
-      text: "oi",
-      idempotencyKey: "12345678",
-    });
+  it("sends in an unofficial device by a chat's id, which never becomes a phone", async () => {
+    const send = () =>
+      call("messages_send", {
+        to: MESSAGE,
+        text: "oi",
+        idempotencyKey: "12345678",
+      });
+    await expect(send()).rejects.toThrow("Chat not found");
+    expect(execute).not.toHaveBeenCalled();
+
+    conversations.addChat({ id: MESSAGE, deviceId: D1, jid: "ana@lid" });
+    await send();
     expect(execute).toHaveBeenCalledWith(
-      expect.objectContaining({ recipient: { chatJid: MESSAGE } }),
+      expect.objectContaining({ recipient: { chatJid: "ana@lid" } }),
     );
   });
 
@@ -683,13 +689,13 @@ describe("WHATSAPP_TOOLS", () => {
         {
           type: "buttons",
           text: "Confirma?",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttons: [{ id: "yes", title: "Sim" }],
         },
         {
           type: "buttons",
           text: "Confirma?",
-          footer: "Pingo",
+          footer: "Kacto CRM",
           buttons: [{ id: "yes", title: "Sim" }],
         },
       ],

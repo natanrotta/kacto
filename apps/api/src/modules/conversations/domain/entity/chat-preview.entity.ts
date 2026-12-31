@@ -4,7 +4,7 @@ import type {
   ChatPreviewDTO,
   LastMessageDTO,
   StoredContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { type Chat, type ChatAssignee, toAssigneeDTO } from "./chat.entity";
 
 export interface LastMessageProps extends Omit<LastMessageDTO, "sentAt"> {
@@ -42,6 +42,7 @@ function cut({
 /** What the tabs of the inbox read, kept by whoever stores a message
  *  (`core/database/chat-activity.ts`, and the connector). */
 export interface InboxState {
+  serviceClosed?: boolean;
   waitingSince: Date | null;
   hasPostMessages: boolean;
 }
@@ -58,6 +59,8 @@ export class ChatPreview {
     private readonly inbox: InboxState = NO_STATE,
     /** The contact's illustration, shown without a photo. */
     private readonly avatarRef: AvatarRef | null = null,
+    private readonly latestDeal?: ChatPreviewDTO["latestDeal"],
+    private readonly sector?: ChatPreviewDTO["sector"],
   ) {}
 
   get id(): string {
@@ -81,11 +84,16 @@ export class ChatPreview {
     const last = this.lastMessage;
     return {
       ...this.chat.toJSON(),
+      ...(this.inbox.serviceClosed !== undefined && {
+        serviceClosed: this.inbox.serviceClosed,
+      }),
       deviceId: this.chat.deviceId,
       avatarUrl: this.avatarKey
         ? chatAvatarUrl(this.chat.id, this.avatarKey)
         : null,
       avatarRef: this.avatarRef,
+      ...(this.sector && { sector: this.sector }),
+      ...(this.latestDeal !== undefined && { latestDeal: this.latestDeal }),
       waitingSince: this.inbox.waitingSince?.toISOString() ?? null,
       hasPostMessages: this.inbox.hasPostMessages,
       assignee: toAssigneeDTO(this.chat.assignee),

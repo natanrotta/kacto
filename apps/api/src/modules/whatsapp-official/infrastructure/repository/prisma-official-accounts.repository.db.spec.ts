@@ -24,6 +24,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialAccountsRepository", () => {
       name: randomUUID(),
       webhookSecret: "secret",
       wabaId,
+      businessId: null,
       token: "token-1",
       tokenExpiresAt: null,
       phone: {

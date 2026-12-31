@@ -1,10 +1,12 @@
+import type { PageQuery } from "@shared/util/created-page";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import type {
+  AccountScheduleFilters,
   ApiSuccessResponse,
   ScheduledMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   CancelScheduledMessageUseCase,
@@ -34,6 +36,19 @@ export class ScheduledMessageController {
       ok: true,
       data,
     } satisfies ApiSuccessResponse<ScheduledMessageDTO>);
+  }
+
+  async listAccount(req: Request, res: Response) {
+    const data = await container
+      .resolve(ListScheduledMessagesUseCase)
+      .account(
+        req.auth.accountId,
+        req.auth.deviceIds,
+        languageOf(req),
+        (req.method === "POST" ? req.body : req.query) as PageQuery &
+          AccountScheduleFilters,
+      );
+    return res.json({ ok: true, data });
   }
 
   async list(req: Request, res: Response): Promise<Response> {

@@ -157,8 +157,6 @@ app.use(
   ["/api/official", /^\/api\/devices\/[^/]+\/messages$/],
   express.json({ limit: "64kb" }),
 );
-// The dashboard sends a 96px square PNG with the account branding.
-app.put("/api/account/branding", express.json({ limit: "64kb" }));
 // An agent's instructions: 8,000 characters, of up to three bytes each.
 app.use("/api/ai/agents", express.json({ limit: "64kb" }));
 // A campaign's audience may list up to 1000 contact ids (EMAIL_CAMPAIGN_LIMITS).

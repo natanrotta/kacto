@@ -26,6 +26,7 @@ export {
   type EnterOptions,
   type Frame,
 } from "./presets/composite";
+export { refreshFeedback } from "./presets/refresh";
 export { useReducedMotion } from "./hooks/useReducedMotion";
 export {
   originOf,
@@ -37,9 +38,17 @@ export {
   useEnterOnChange,
   useEnterOnMount,
   usePopIn,
+  usePageEntry,
   useSlidingIndicator,
   type IndicatorAxis,
 } from "./hooks/effects";
 
 export { usePresence } from "./hooks/usePresence";
 export { Presence, type PresenceProps } from "./components/Presence";
+
+export {
+  LoadingScope,
+  useFallbackPhase,
+  useLoadingPhase,
+  type LoadingPhase,
+} from "./hooks/useLoadingPhase";

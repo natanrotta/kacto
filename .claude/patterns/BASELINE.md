@@ -32,9 +32,9 @@ Before creating ANYTHING new, walk this 5-question gate:
 
 1. **Does a shared component / hook / utility already cover this?**
    - Backend: `.claude/patterns/backend.md` § Reuse-First Tables (providers, services, shared utilities).
-   - Frontend: `.claude/patterns/frontend.md` § Reuse-First Catalog (`PageHeader`, `DataTable`, `SectionCard`, `EmptyState`, `AppModal`, `useFormState`, `FormField`, ...) **and** the Chakra v3 snippets in `src/components/ui/*`.
+   - Frontend: `.claude/patterns/frontend.md` § Reuse-First Catalog (`PageHeader`, `DataTable`, `SectionCard`, `EmptyState`, `AppModal`, `useFormState`, `FormField`, ...) **and** the Chakra v3 snippets in `src/design-system/primitives/*`.
 2. **Can the existing thing be extended (one extra prop, one extra method) instead of cloned?** Extension wins.
-3. **If extension is impossible, is the new thing reusable?** Place it in `shared/` (FE) or, on the backend, with `backend-modules.md` §2.4: `modules/<owner>/application/service/` (needs DI or I/O), `modules/<owner>/util/` (pure, business name) or `shared/util/` (pure, no domain) — never inside a feature module if any other module could need it.
+3. **If extension is impossible, is the new thing reusable?** Place it in `design-system/` (controls), `entities/` (domain views) or `shared/` (generic hooks and utilities) or, on the backend, with `backend-modules.md` §2.4: `modules/<owner>/application/service/` (needs DI or I/O), `modules/<owner>/util/` (pure, business name) or `shared/util/` (pure, no domain) — never inside a feature module if any other module could need it.
 4. **Did you grep for the same string / behavior in the codebase?** If 2+ files implement the same logic, consolidate before adding the third.
 5. **Are you mirroring an existing pattern in style?** Naming, file layout, error-handling shape, response shape — copy the canonical reference module (`devices` — `apps/api/src/modules/devices` on the backend, `apps/web/src/modules/devices` on the frontend) before improvising.
 
@@ -63,17 +63,17 @@ A new file that fails questions 1–3 is a code smell. Stop and reconsider.
 
 | ID | Rule | Anchor |
 |----|------|--------|
-| R10 | Semantic tokens only (`bg.*`, `text.*`, `border.*`, `status.*`), defined in `packages/theme` (`@pingo/theme`). **No hardcoded hex/rgba outside the theme** — a new visual need is a new token. Chakra **v3**: `colorPalette` (not `colorScheme`); compound components come from the snippets in `src/components/ui/*`. `app/theme/tokenContract.spec.ts` fails on a token without `_dark`, a warm hue, or an unknown token name. | `F-C2` |
+| R10 | Semantic tokens only (`bg.*`, `text.*`, `border.*`, `status.*`), defined in `packages/theme` (`@kacto/theme`). **No hardcoded hex/rgba outside the theme** — a new visual need is a new token. Chakra **v3**: `colorPalette` (not `colorScheme`); compound components come from the snippets in `src/design-system/primitives/*`. `app/theme/tokenContract.spec.ts` fails on a token without `_dark`, a warm hue, or an unknown token name. | `F-C2` |
 | R11 | **No yellow / orange / amber.** Purple for warnings, red for errors, green for success, all through `status.*`. | `F-C3` (hard project rule) |
 | R12 | Components never call `httpClient` directly. Always: hook → repository → httpClient. | `F-C1`, `F-C7` |
 | R13 | New repository → registered in `core/di/repositories.ts`. New query key → added to `core/query/queryKeys.ts` (factory: `all` / `list` / `search` / `detail` / `linked*`). The dev-only `modules/development` keeps its own of both, because the shared ones ship. | `F-H1`, `F-H2` |
 | R14 | Every mutation has `onError`. `invalidateQueries` is selective — never `queryKeys.X.all` unless every sub-key is genuinely affected. | `F-C5`, `F-C6` |
 | R15 | Routes via `ROUTE_PATHS` constants. UI strings via i18n in all 3 locales (pt-BR, en, es). | `F-C8`, `F-C9`, `F-H15` |
-| R16 | Forms use `FormField` / `SelectField` / `TextAreaField` / `NumberField` / `PasswordField` (RHF + Zod for validated forms; `useFormState` for simple modals). Never raw `<Input>` in feature code — the one exception is an RHF `register()` input, which pairs `<Field>` + `<Input>` directly. | `F-H5`, `F-H6` |
-| R17 | Loading = skeleton (never bare `<Spinner />` for primary content). Empty = `<EmptyState>` with CTA. | `F-H8`, `F-H9` |
-| R18 | Use the right shared hook from the decision tree (`useFormState`, `useUnsavedChangesGuard`, `useConfirm`, `useNotify`, ...). Every `useQuery`/`useMutation` lives in a module hook, never inline in a page. | `F-H3`, `F-H4`, `F-H29` |
-| R32 | **Frontend structure** (`frontend-modules.md`). Every module has the same skeleton and a barrel (`presentation/` alone when it owns no data); modules meet only through `index.ts`; `presentation` reaches data through its hooks and `core/di`, never `infrastructure`; `shared` and `core` import no module outside the named exceptions (§3.1). | `F-H24`–`F-H27` |
-| R33 | **One component per purpose.** Before creating UI, check the Reuse-First Catalog and the styleguide page (`/dev/styleguide`, dev only): a near-duplicate becomes a variant of the existing `shared/components` piece. Logic lives in hooks, styles in tokens. | `F-H33` |
+| R16 | Use the catalog fields and their label, error and focus contracts. Use RHF and Zod for validated forms and `useFormState` for simple modals. Explain and test specialized inputs the shared field cannot host. Follow `frontend.md` § Forms. | `F-H5`, `F-H6` |
+| R17 | Use a content-shaped skeleton for initial loading. Use `EmptyState` for first use and `SearchEmptyState` for a recoverable empty filter. Add a CTA when useful and avoid duplicating a header action. | `F-H8`, `F-H9` |
+| R18 | Reuse hooks. Controllers live in `hooks/`, queries in `application/queries/` and writes in `application/mutations/`. Views consume controllers. | `F-H29` |
+| R32 | Follow `frontend-modules.md` and `apps/web/src/modules/README.md`. Module folders sit directly under the feature. Public imports go through the module root or lazy routes. | `F-H24`–`F-H27` |
+| R33 | **One component per purpose.** Apply `AGENTS.md` § Interface do painel before design, implementation and review. Search the Styleguide, reuse the matching control or add a compatible variant, test consumers and maintain one canonical example per shared control. | `F-H33` |
 | R19 | List items / mapped components are `memo()`. Handlers passed to memoized children are `useCallback`. | `F-H10`, `F-H11` |
 
 ### Cross-cutting
@@ -83,7 +83,7 @@ A new file that fails questions 1–3 is a code smell. Stop and reconsider.
 | R20 | Backend response field renames update the frontend entity in the same PR. New backend `ErrorCode` ships with translations in all 3 locales AND a frontend toast. | `X-C1`, `X-C2`, `X-H1`, `X-H5` |
 | R21 | New env var → registered in the Zod schema (`apps/api/src/core/config/schema/`, parsed by `env.ts`) and in both env templates. An applied migration, the baseline included, is **never** edited or regenerated: every schema change is a new migration (the baseline was replaced once, with every database emptied: `backend-modules.md` §9), and it considers rollback for non-empty production tables. | `X-H4`, `X-C3` |
 | R22 | **No secrets in commits.** API keys, tokens, DB URLs with creds → environment only. | `X-C4` |
-| R23 | LLM calls always via an `ILlmProvider` port (never a vendor SDK/`fetch` in a use case). Embeddings via an embedding service. Retrieval filtered by `account_id` (+ the conversation's entity). Usage/cost logged via an AI-usage repository. (Pingo has no AI infra yet — the first AI task builds this foundation; see `/ai-backend`.) | `B-C13` |
+| R23 | LLM calls always via an `ILlmProvider` port (never a vendor SDK/`fetch` in a use case). Embeddings via an embedding service. Retrieval filtered by `account_id` (+ the conversation's entity). Usage/cost logged via an AI-usage repository. (Kacto has no AI infra yet — the first AI task builds this foundation; see `/ai-backend`.) | `B-C13` |
 
 ### Tests (mandatory in this project)
 

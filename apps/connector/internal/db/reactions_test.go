@@ -258,6 +258,7 @@ func TestReactionsFollowTheChatToItsLID(t *testing.T) {
 	ours := reaction("R5", "7711@s.whatsapp.net", "7711", "C", OwnReactor, "🙏", start)
 	ours.FromMe, ours.SenderJID, ours.SenderName = true, "", ""
 	save(ours)
+	confirmContactMerge(t, d, deviceID, "7711@s.whatsapp.net", other)
 	if err := d.SaveMessage(t.Context(), deviceID, inbound("M", other, "7711")); err != nil {
 		t.Fatal(err)
 	}

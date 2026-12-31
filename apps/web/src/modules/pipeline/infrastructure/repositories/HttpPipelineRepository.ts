@@ -1,6 +1,12 @@
+import type { SalesMonthsDTO } from "@kacto/shared-types";
+import type { DealTimelineDTO } from "@kacto/shared-types";
+import type {
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
 import { collection } from "@/core/http/collection";
 import { pageHeaders, cursorPage } from "@/core/http/page";
-import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { PipelineRepository } from "@/modules/pipeline/domain/repositories/PipelineRepository";
 import type {
@@ -17,7 +23,7 @@ import type {
   SetPipelineWebhookActiveRequestDTO,
   SetPipelineWebhookAssigneeRequestDTO,
   TestPipelineWebhookRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CreateDealInput,
   UpdateDealInput,
@@ -67,7 +73,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     signal: AbortSignal,
     query: { cursor?: string; search?: string },
   ): Promise<
-    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+    import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
   >;
   async listGroups(
     signal?: AbortSignal,
@@ -76,7 +82,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     if (query) {
       const data = await httpClient.get<
         never,
-        | import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+        | import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
         | PipelineGroupWithPipelines[]
       >("/pipeline/groups", { params: query, headers: pageHeaders, signal });
       return Array.isArray(data)
@@ -146,8 +152,16 @@ export class HttpPipelineRepository implements PipelineRepository {
     );
   }
 
-  deletePipeline(id: string): Promise<void> {
-    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`);
+  retirement(id: string, signal?: AbortSignal) {
+    return httpClient.get<never, PipelineRetirementDTO>(
+      `/pipeline/pipelines/${id}/retirement`,
+      { signal },
+    );
+  }
+  deletePipeline(id: string, approval: RetirePipelineDTO): Promise<void> {
+    return httpClient.delete<never, void>(`/pipeline/pipelines/${id}`, {
+      params: approval,
+    });
   }
 
   getBoard(
@@ -183,6 +197,29 @@ export class HttpPipelineRepository implements PipelineRepository {
     );
   }
 
+  dealTimeline(id: string, chatId: string, signal?: AbortSignal) {
+    return httpClient.get<never, DealTimelineDTO>(
+      `/pipeline/deals/${id}/timeline/${chatId}`,
+      { signal },
+    );
+  }
+  setDealTimeline(id: string, chatId: string, data: DealTimelineDTO) {
+    return httpClient.put<DealTimelineDTO, DealTimelineDTO>(
+      `/pipeline/deals/${id}/timeline/${chatId}`,
+      data,
+    );
+  }
+  salesMonths(signal?: AbortSignal) {
+    return httpClient.get<never, SalesMonthsDTO>("/pipeline/sales/months", {
+      signal,
+    });
+  }
+  startSalesClosing(zone: string) {
+    return httpClient.post<{ zone: string }, SalesMonthsDTO>(
+      "/pipeline/sales/months",
+      { zone },
+    );
+  }
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard> {
     return httpClient.get<never, DealCard>(`/pipeline/deals/${id}`, { signal });
   }
@@ -342,7 +379,7 @@ export class HttpPipelineRepository implements PipelineRepository {
     const answer = await httpClient.get<
       never,
       | PipelineWebhookAssigneesDTO
-      | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+      | import("@kacto/shared-types").CursorPage<AssigneeDTO>
     >("/pipeline/webhooks/assignees", {
       signal,
       params: cursor ? { cursor } : {},

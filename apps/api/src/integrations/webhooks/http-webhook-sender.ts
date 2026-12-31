@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { Agent } from "undici";
-import { isAllowedWebhookPort } from "@pingo/shared-types";
+import { isAllowedWebhookPort } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   IWebhookSender,

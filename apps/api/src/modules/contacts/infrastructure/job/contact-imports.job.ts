@@ -18,13 +18,14 @@ export const IMPORT_CONCURRENCY = 2;
 
 /** Turns of an import that may fail in a row before it ends FAILED: an error
  *  that comes back every time would otherwise hold the account's one slot. */
-export const IMPORT_MAX_FAILURES = 5;
+export const IMPORT_MAX_FAILURES = 4;
+const RECONCILE = "contact-import-reconcile";
 
 /**
  * The imports of contacts: `contact-import` reads a turn of an import's lines
  * and asks for the next turn while lines are left. A turn that fails asks for
- * it again a minute later (from where it stopped), up to
- * `IMPORT_MAX_FAILURES` in a row, then the import ends FAILED. When the
+ * it again with increasing delays (from where it stopped), up to
+ * `IMPORT_MAX_FAILURES` per operation, then the import ends FAILED. When the
  * process starts, the imports left PROCESSING are asked for once (a job
  * already waiting stays as it is). The files uploaded and never started are
  * dropped by the daily tasks (`core/service/background/daily.ts`).
@@ -58,9 +59,9 @@ export async function startContactImportJobs(
               );
               return false;
             });
-          if (more) await queue.run(accountId, importId);
+          if (more) await queue.run(accountId, importId, undefined, failures);
         },
-        async (runAt) => {
+        async () => {
           if (failures + 1 >= IMPORT_MAX_FAILURES) {
             await imports.finish(accountId, importId, {
               status: "FAILED",
@@ -68,7 +69,9 @@ export async function startContactImportJobs(
             });
             return;
           }
-          await queue.run(accountId, importId, runAt, failures + 1);
+          const runAt = new Date(Date.now() + [5000, 15000, 60000][failures]!);
+          if (await imports.retry(accountId, importId, failures, runAt))
+            await queue.run(accountId, importId, runAt, failures + 1);
         },
         (error) =>
           logger.error(
@@ -82,10 +85,21 @@ export async function startContactImportJobs(
           ),
       ),
   );
-  await recoverPages<{ accountId: string; id: string }>(
-    RECOVERY_BATCH,
-    (after) => imports.processingInternal(after?.id),
-    ({ accountId, id }) => queue.run(accountId, id),
-    1,
-  );
+  const recover = async () => {
+    await recoverPages<{
+      accountId: string;
+      id: string;
+      failures?: number;
+      retryAt?: Date;
+    }>(
+      RECOVERY_BATCH,
+      (after) => imports.processingInternal(after?.id),
+      ({ accountId, id, failures, retryAt }) =>
+        queue.run(accountId, id, retryAt, failures),
+      1,
+    );
+  };
+  await workers.work(RECONCILE, { concurrency: 1 }, recover);
+  await workers.schedule(RECONCILE, "* * * * *");
+  await recover();
 }

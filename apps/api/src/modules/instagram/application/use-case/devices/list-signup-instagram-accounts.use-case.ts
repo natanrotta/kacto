@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { SignupInstagramAccountsDTO } from "@pingo/shared-types";
+import type { SignupInstagramAccountsDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListSignupInstagramAccountsDTO } from "@modules/instagram/application/dto/instagram.dto";
 import { InstagramApiService } from "@modules/instagram/application/service/instagram-api.service";

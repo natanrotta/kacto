@@ -71,7 +71,7 @@ describe("StyleguideGallery", () => {
     ).toBeInTheDocument();
   });
 
-  it("draws the agents' pieces: avatars, the assignee menu, the banner and the menu's pending dot", () => {
+  it("draws the agents' pieces: avatars, the assignee menu, the banner and the menu's pending counts", () => {
     renderWithProviders(<StyleguideGallery />);
     const agents = within(section("agents"));
 
@@ -94,7 +94,7 @@ describe("StyleguideGallery", () => {
     expect(agents.getByText("SDR Bot cuida deste negócio")).toBeInTheDocument();
     expect(agents.getByRole("button", { name: "Assumir agora" })).toBeEnabled();
     expect(
-      section("agents").querySelectorAll('[data-cy="nav-unread-dot"]'),
+      section("agents").querySelectorAll('[data-cy="nav-count"]'),
     ).toHaveLength(2);
   });
 
@@ -155,20 +155,36 @@ describe("StyleguidePage", () => {
       initialEntries: ["/dev/styleguide/acoes/controls"],
     });
     await user.click(screen.getByRole("button", { name: "Seletor de idioma" }));
-    const option = screen.getByRole("button", { name: "English" });
-    await user.click(option);
-    expect(option).toHaveAttribute("aria-pressed", "true");
+    const trigger = screen.getByRole("button", { name: "Idioma · Português" });
+    await user.click(trigger);
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: /English/ }),
+    );
+    expect(trigger).toHaveAccessibleName("Idioma · English");
     expect(updateProfile).not.toHaveBeenCalled();
     const label = screen.getByLabelText("languages[1].label");
     await user.clear(label);
     await user.type(label, "Inglês");
-    expect(option).toHaveAccessibleName("Inglês");
-    expect(screen.getByRole("button", { name: /^Português/ })).toBeVisible();
+    expect(trigger).toHaveAccessibleName("Idioma · Inglês");
+    await user.click(trigger);
+    expect(
+      await screen.findByRole("menuitemradio", { name: /Inglês/ }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("menuitemradio", { name: /Português/ }),
+    ).not.toBeChecked();
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Reiniciar exemplo" }));
-    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
+    await user.click(
+      screen.getByRole("button", { name: "Idioma · Português" }),
     );
+    expect(
+      await screen.findByRole("menuitemradio", { name: /English/ }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("menuitemradio", { name: /Português/ }),
+    ).toBeChecked();
+    expect(updateProfile).not.toHaveBeenCalled();
   });
 
   it("resets edits on a new sample and keeps the comparison examples independent", async () => {

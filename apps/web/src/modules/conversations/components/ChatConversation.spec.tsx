@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { motionRuntime } from "@/design-system/motion";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
@@ -57,6 +58,8 @@ const page = (
   nextBefore: null,
   nextAfter: null,
   windowClosesAt,
+  windowSource: null,
+  humanReplyUntil: null,
   serverTime: new Date().toISOString(),
 });
 
@@ -232,6 +235,60 @@ describe("ChatConversation", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("counts the read delay from the reveal, excluding the skeleton", async () => {
+    vi.useFakeTimers({
+      toFake: [
+        "setTimeout",
+        "clearTimeout",
+        "performance",
+        "Date",
+        "requestAnimationFrame",
+        "cancelAnimationFrame",
+      ],
+    });
+    motionRuntime.enabled = true;
+    try {
+      conversations.listMessages.mockImplementationOnce(
+        () =>
+          new Promise((resolve) =>
+            setTimeout(
+              () =>
+                resolve(
+                  page([makeMessage({ id: "m1", content: { text: "Olá" } })]),
+                ),
+              200,
+            ),
+          ),
+      );
+      const { unmount } = renderConversation(
+        <ChatConversation
+          device={makeWhatsAppDevice({ id: "d1" })}
+          chat={makeChat({ id: "c1", deviceId: "d1", unreadCount: 3 })}
+          {...props}
+        />,
+      );
+      const advance = async (ms: number) =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(ms);
+        });
+      await advance(150);
+      await advance(100);
+      expect(screen.queryByText("Olá")).toBeNull();
+      await advance(180);
+      // Let the virtual list measure its first rows.
+      await advance(50);
+      expect(screen.getByText("Olá")).toBeInTheDocument();
+      await advance(749);
+      expect(conversations.markRead).not.toHaveBeenCalled();
+      await advance(2);
+      expect(conversations.markRead).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      motionRuntime.enabled = false;
+      vi.useRealTimers();
+    }
+  });
+
   it("marks what is unread as read while it is on screen", async () => {
     renderConversation(
       <ChatConversation
@@ -277,7 +334,9 @@ describe("ChatConversation", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Ver contato e conversa" }),
     );
-    const details = await screen.findByRole("dialog");
+    const details = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
     expect(within(details).getByText("Vendas")).toBeInTheDocument();
     expect(within(details).getByText("Abrir dispositivo")).toBeInTheDocument();
   });
@@ -312,20 +371,30 @@ describe("ChatConversation", () => {
         {...props}
       />,
     );
+    expect(repositories.contacts.get).not.toHaveBeenCalled();
+    const header = within(screen.getByRole("banner"));
+    expect(
+      header.getByRole("link", { name: "Abrir cadastro do contato" }),
+    ).toHaveAttribute("href", "/contacts?contact=ct1");
+    await userEvent.click(header.getByRole("button", { name: /Vendas/ }));
+    const panel = await screen.findByRole("complementary", {
+      name: "Contato do chat",
+    });
+    expect(await within(panel).findByText("ana@exemplo.com")).toBeVisible();
+    expect(within(panel).queryByRole("button", { name: "E-mails" })).toBeNull();
     await userEvent.click(
-      within(screen.getByRole("banner")).getByRole("button", {
-        name: "Ver contato e conversa",
-      }),
+      await screen.findByRole("button", { name: "Editar contato" }),
     );
     expect(await screen.findByLabelText(/^Nome/)).toHaveValue("Ana Souza");
     expect(repositories.contacts.get).toHaveBeenCalledWith(
       "ct1",
       expect.anything(),
     );
-    const dialog = screen.getByRole("dialog", { name: "Contato do chat" });
-    await waitFor(() =>
-      expect(dialog.contains(document.activeElement)).toBe(true),
-    );
+    const dialog = screen.getByRole("complementary", {
+      name: "Contato do chat",
+    });
+    await userEvent.type(field(), "ainda posso escrever");
+    expect(field()).toHaveValue("ainda posso escrever");
     await userEvent.click(
       within(dialog).getByRole("tab", { name: "Conversa" }),
     );
@@ -439,6 +508,61 @@ describe("ChatConversation", () => {
         />,
       );
     const inWindow = () => new Date(Date.now() + 12 * 3600_000).toISOString();
+
+    it.each([
+      ["standard", 12, "Janela de 24 h", true],
+      ["ad", 72, "Janela do anúncio", true],
+      ["standard", -1, "Janela fechada", false],
+    ] as const)(
+      "shows the window of the Direct (%s, %s h left), and only writes inside it",
+      async (windowSource, hours, caption, isOpen) => {
+        conversations.listMessages.mockResolvedValue({
+          ...page(
+            [makeMessage({ content: { text: "No Direct" } })],
+            new Date(Date.now() + hours * 3600_000).toISOString(),
+          ),
+          windowSource,
+        });
+        renderInstagram();
+        await screen.findByText("No Direct");
+        const field = screen.getByPlaceholderText("Enviar mensagem no Direct");
+        if (isOpen) expect(field).toBeEnabled();
+        else expect(field).toBeDisabled();
+        expect(screen.getByText(caption)).toBeInTheDocument();
+        await userEvent.click(
+          screen.getByRole("button", { name: "Ver contato e conversa" }),
+        );
+        const details = await screen.findByRole("complementary", {
+          name: "Contato do chat",
+        });
+        expect(
+          within(details).getByText("Abrir dispositivo"),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it("lets a person answer for some days once the 24 h are over", async () => {
+      const until = new Date(Date.now() + 72 * 3600_000);
+      conversations.listMessages.mockResolvedValue({
+        ...page(
+          [makeMessage({ content: { text: "No Direct" } })],
+          new Date(Date.now() - 3600_000).toISOString(),
+        ),
+        windowSource: "standard",
+        humanReplyUntil: until.toISOString(),
+      });
+      renderInstagram();
+      await screen.findByText("No Direct");
+      expect(
+        screen.getByPlaceholderText("Enviar mensagem no Direct"),
+      ).toBeEnabled();
+      const [month, day] = [until.getMonth() + 1, until.getDate()].map((part) =>
+        String(part).padStart(2, "0"),
+      );
+      expect(
+        screen.getByText(`Resposta humana até ${day}/${month}`),
+      ).toBeInTheDocument();
+    });
 
     it("says who answered whom above the bubble", async () => {
       conversations.listMessages.mockResolvedValue(
@@ -758,7 +882,7 @@ describe("ChatConversation", () => {
         name: "Apagar esta mensagem?",
       });
       expect(
-        within(dialog).getByText(/Ela some só para a sua equipe no Pingo/),
+        within(dialog).getByText(/Ela some só para a sua equipe no Kacto CRM/),
       ).toBeInTheDocument();
       expect(conversations.deleteMessage).not.toHaveBeenCalled();
 
@@ -799,12 +923,10 @@ describe("ChatConversation", () => {
       await userEvent.click(
         screen.getByRole("button", { name: "Ver contato e conversa" }),
       );
-      const details = await screen.findByRole("dialog");
-      // It hides the rest of the page a moment after it shows: an ask opened
-      // before that would be hidden with it.
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: "Voltar" })).toBeNull(),
-      );
+      const details = await screen.findByRole("complementary", {
+        name: "Contato do chat",
+      });
+      expect(screen.getByRole("banner")).toBeVisible();
       await userEvent.click(
         within(details).getByRole("button", { name: "Apagar conversa" }),
       );

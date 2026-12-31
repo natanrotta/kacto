@@ -1,5 +1,7 @@
 import { useLayoutEffect, type DependencyList, type RefObject } from "react";
 import { gsap } from "gsap";
+import { motionRuntime } from "../presets/tokens";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 
 /**
  * The one file that imports GSAP. Everything else takes `gsap` from
@@ -38,9 +40,10 @@ export function useGsapScope(
   setup: (scope: Element) => void | (() => void),
   deps: DependencyList,
 ) {
+  const reduced = useReducedMotion();
   useLayoutEffect(() => {
     const element = scope.current;
-    if (!element) return;
+    if (!element || reduced || !motionRuntime.enabled) return;
     let cleanup: void | (() => void);
     const ctx = gsap.context(() => {
       cleanup = setup(element);
@@ -50,5 +53,5 @@ export function useGsapScope(
       ctx.revert();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [reduced, ...deps]);
 }

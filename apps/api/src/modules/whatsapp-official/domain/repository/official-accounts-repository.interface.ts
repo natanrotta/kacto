@@ -1,4 +1,4 @@
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import type {
   MetaHealth,
   MetaPhoneNumber,
@@ -9,6 +9,7 @@ export interface RegisterOfficialDeviceData {
   name: string;
   webhookSecret: string;
   wabaId: string;
+  businessId: string | null;
   token: string;
   tokenExpiresAt: Date | null;
   phone: MetaPhoneNumber;
@@ -19,6 +20,8 @@ export interface OfficialCredentials {
   deviceId: string;
   officialAccountId: string;
   wabaId: string;
+  /** The business portfolio of the WABA; null while Meta did not say. */
+  businessId: string | null;
   phoneNumberId: string;
   status: OfficialDeviceStatus;
   /** Null when it was sealed with another key. */
@@ -105,6 +108,12 @@ export interface IOfficialAccountsRepository {
   listExpiredTokenDevicesInternal(now: Date, limit: number): Promise<string[]>;
   /** Meta called about this number: the webhook works. */
   markWebhookReceivedInternal(deviceId: string, now: Date): Promise<void>;
+  /** The people of the WABA are of this business from now on: the same id in
+   *  two of its WABAs is one person (`set_official_business`, SQL). */
+  setBusinessInternal(
+    officialAccountId: string,
+    businessId: string,
+  ): Promise<void>;
   saveHealthInternal(
     deviceId: string,
     health: MetaHealth,

@@ -1,6 +1,6 @@
 import { NumberInput as ChakraNumberInput } from "@chakra-ui/react";
 import * as React from "react";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 
 export interface NumberInputProps extends ChakraNumberInput.RootProps {}
 
@@ -22,7 +22,7 @@ export const NumberInputRoot = React.forwardRef<
   );
 });
 
-// Same story as `NativeSelectField`: NumberInput is a slot recipe, so the
+// NumberInput is a slot recipe, so the
 // `input` recipe does not reach its field. `rest` stays last so call sites can
 // still override.
 export const NumberInputField = React.forwardRef<

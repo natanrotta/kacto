@@ -11,7 +11,7 @@ import { sqlStateOf } from "@core/database/prisma/prisma-error-mapper";
 import { inTransaction } from "@core/database/transaction";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { noTestDatabase } from "@test/database";
-import type { DealStatus, FieldFilterDTO } from "@pingo/shared-types";
+import type { DealStatus, FieldFilterDTO } from "@kacto/shared-types";
 import type { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   DealColumnQuery,
@@ -261,6 +261,174 @@ describe.skipIf(noTestDatabase)("pipeline repositories (Postgres)", () => {
     fields.conditions.at(-1)!.value = "2026-05-31";
     expect(await ids()).toEqual([]);
     expect(await matches()).toEqual([]);
+  });
+
+  it("summarizes rich text and resolves options using the linked version", async () => {
+    const { id: deal_id } = await newDeal(base);
+    const account_id = accountId;
+    const option = { id: "opt", label: "Original", isArchived: false };
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id,
+        name: "Plano",
+        fields: {
+          create: [
+            {
+              label: "Tipo",
+              type: "OPTION",
+              position: 0,
+              options: [{ ...option, label: "Renamed" }],
+            },
+            { label: "Descrição", type: "RICH_TEXT", position: 1 },
+          ],
+        },
+      },
+      include: { fields: { orderBy: { position: "asc" } } },
+    });
+    const template_id = template.id;
+    const choice = template.fields[0]!.id,
+      text = template.fields[1]!.id;
+    await prisma.custom_field_template_version.create({
+      data: {
+        account_id,
+        template_id,
+        number: 1,
+        name: template.name,
+        fields: [
+          { id: choice, label: "Plano", options: [option] },
+          { id: text, label: "Descrição" },
+        ],
+      },
+    });
+    await prisma.deal_custom_template.create({
+      data: { account_id, template_id, deal_id, version: 1 },
+    });
+    await prisma.deal_custom_value.createMany({
+      data: [
+        { account_id, deal_id, field_id: choice, value: option.id },
+        {
+          account_id,
+          deal_id,
+          field_id: text,
+          value: "<p>" + "a".repeat(300) + "</p>",
+        },
+      ],
+    });
+    const page = await column(base, {
+      cardFields: ["deal:" + choice, "deal:" + text],
+    });
+    expect(page.cards[0]?.cardValues).toEqual({
+      ["deal:" + choice]: {
+        label: "Plano",
+        type: "OPTION",
+        value: option.id,
+        options: [option],
+      },
+      ["deal:" + text]: {
+        label: "Descrição",
+        type: "TEXT",
+        value: "a".repeat(240),
+        options: [],
+      },
+    });
+  });
+
+  it("reads only visible answers selected for this account and pipeline", async () => {
+    const { id: deal_id } = await newDeal(base);
+    const account_id = accountId;
+    const template = await prisma.custom_field_template.create({
+      data: {
+        account_id,
+        name: "Dados",
+        fields: { create: { label: "Nota", type: "NUMBER", position: 0 } },
+      },
+      include: { fields: true },
+    });
+    const field_id = template.fields[0]!.id;
+    const link = { account_id, template_id: template.id, version: 1 };
+    await prisma.custom_field_template_version.create({
+      data: {
+        account_id,
+        template_id: template.id,
+        name: template.name,
+        number: 1,
+        fields: [{ id: field_id }],
+      },
+    });
+    await prisma.deal_custom_template.create({ data: { ...link, deal_id } });
+    await prisma.contact_custom_template.create({
+      data: { ...link, contact_id: contactId },
+    });
+    await prisma.deal_custom_value.create({
+      data: { account_id, deal_id, field_id, value: 0 },
+    });
+    await prisma.contact_custom_value.create({
+      data: { account_id, contact_id: contactId, field_id, value: 9 },
+    });
+    const d = "deal:" + field_id,
+      c = "contact:" + field_id;
+    const read = async () => {
+      const { cardFields } = await stages.stagePresence(
+        accountId,
+        pipelineId,
+        base.id,
+      );
+      return (
+        await column(base, {
+          cardFields: cardFields.filter((k) => k.includes(":")),
+        })
+      ).cards[0]?.cardValues;
+    };
+    expect(await read()).toBeUndefined();
+    const foreign = await prisma.custom_field_template.create({
+      data: {
+        account_id: otherAccountId,
+        name: "Private",
+        fields: { create: { label: "Total", type: "NUMBER", position: 0 } },
+      },
+      include: { fields: true },
+    });
+    await expect(
+      pipelines.update(accountId, pipelineId, {
+        cardFields: ["deal:" + foreign.fields[0]!.id],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.CUSTOM_FIELD_NOT_FOUND });
+    await pipelines.update(accountId, pipelineId, {
+      cardFields: [d, c],
+      canEditContactFields: true,
+    });
+    const answer = (value: number) => ({
+      value,
+      type: "NUMBER",
+      label: "Nota",
+      options: [],
+    });
+    expect(await read()).toEqual({ [d]: answer(0), [c]: answer(9) });
+    await pipelines.update(accountId, pipelineId, {
+      cardFields: [],
+      canEditContactFields: false,
+    });
+    expect(await read()).toEqual({ [c]: answer(9) });
+    await pipelines.update(accountId, pipelineId, { cardFields: [d] });
+    await prisma.deal_custom_template.updateMany({
+      where: { account_id, deal_id },
+      data: { hidden_field_ids: [field_id] },
+    });
+    expect(await read()).toEqual({ [c]: answer(9) });
+    await prisma.contact_custom_template.updateMany({
+      where: { account_id, contact_id: contactId },
+      data: { deleted_at: new Date() },
+    });
+    expect(await read()).toBeUndefined();
+    await prisma.deal_custom_template.updateMany({
+      where: { account_id, deal_id },
+      data: { hidden_field_ids: [] },
+    });
+    await prisma.custom_field_template.updateMany({
+      where: { account_id, id: template.id },
+      data: { archived_at: new Date() },
+    });
+    expect(await read()).toBeUndefined();
   });
 
   it("applies every deal field filter to the same deal without duplicating contacts", async () => {

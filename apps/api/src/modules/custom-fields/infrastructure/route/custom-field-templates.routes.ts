@@ -1,4 +1,3 @@
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
 import { requireFeature } from "@core/http/middlewares/account-access";
 import { z } from "zod";
 import { selectionIds } from "@shared/util/bulk";
@@ -10,9 +9,10 @@ import {
 } from "@core/http/middlewares";
 import {
   CreateCustomFieldTemplateDTOSchema,
+  ListCustomFieldTemplatesQuerySchema,
   UpdateCustomFieldTemplateDTOSchema,
 } from "@modules/custom-fields/application/dto/custom-field.dto";
-import { PickerPageQuerySchema, UuidParamSchema } from "@shared/dto/common.dto";
+import { UuidParamSchema } from "@shared/dto/common.dto";
 import { CustomFieldTemplatesController } from "../controller/custom-field-templates.controller";
 
 const customFieldTemplateRoutes = Router();
@@ -37,19 +37,7 @@ for (const kind of ["contact", "deal"] as const) {
 customFieldTemplateRoutes.get(
   "/",
   validateRequest({
-    query: PickerPageQuerySchema.extend({
-      state: z.enum(["active", "archived"]).optional(),
-      include: z
-        .string()
-        .max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD * 37)
-        .transform((value) => value.split(","))
-        .pipe(
-          z.array(z.string().uuid()).max(2 * MAX_CUSTOM_TEMPLATES_PER_RECORD),
-        )
-        .optional(),
-    }).refine((q) => !q.include || (q.state === "active" && !q.search), {
-      path: ["include"],
-    }),
+    query: ListCustomFieldTemplatesQuerySchema,
   }),
   asyncHandler(controller.list.bind(controller)),
 );

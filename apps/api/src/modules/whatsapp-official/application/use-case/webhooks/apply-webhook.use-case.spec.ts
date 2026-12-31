@@ -88,6 +88,30 @@ describe("ApplyWebhookUseCase", () => {
 
   const target = { accountId: "account-1", deviceId: "device-1" };
 
+  it("keeps what the person asked about marketing", async () => {
+    const { execute, inbox } = setup(
+      items({
+        field: "user_preferences",
+        value: {
+          metadata: { phone_number_id: "200" },
+          user_preferences: [
+            {
+              user_id: "BR.1",
+              category: "marketing_messages",
+              value: "stop",
+              timestamp: 1735732800,
+            },
+          ],
+        },
+      }),
+    );
+    await execute();
+    expect(inbox.savePreference).toHaveBeenCalledExactlyOnceWith(
+      target,
+      expect.objectContaining({ stopped: true, changedAt: NOW }),
+    );
+  });
+
   it("applies each thing to the device of its number", async () => {
     const { execute, inbox, accounts } = setup(
       items(
@@ -365,7 +389,7 @@ describe("ApplyWebhookUseCase", () => {
     });
   });
 
-  describe("what Pingo does not know yet", () => {
+  describe("what Kacto CRM does not know yet", () => {
     /** What `IEventInbox` would run later. */
     const again = (retries: ReturnType<typeof setup>["retries"]) =>
       retries.schedule.mock.calls.map(
@@ -431,7 +455,7 @@ describe("ApplyWebhookUseCase", () => {
       expect(retries.schedule).toHaveBeenCalledOnce();
     });
 
-    it("a status of a message Pingo never sent waits once, however often Meta delivers it", async () => {
+    it("a status of a message Kacto CRM never sent waits once, however often Meta delivers it", async () => {
       const { execute, inbox, retries } = setup(
         items(
           change({ statuses: [status("wamid.1"), status("wamid.2")] }),

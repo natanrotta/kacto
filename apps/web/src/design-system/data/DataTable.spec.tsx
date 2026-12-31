@@ -19,6 +19,19 @@ const ROWS: Row[] = [
 ];
 
 describe("DataTable", () => {
+  it("renders each cell once on a non-virtualized mount", () => {
+    const render = vi.fn((row: Row) => row.name);
+    renderWithProviders(
+      <DataTable
+        ariaLabel="Devices"
+        columns={[{ key: "name", header: "Name", render }]}
+        rows={ROWS}
+        getRowId={(row) => row.id}
+      />,
+    );
+    expect(render).toHaveBeenCalledTimes(ROWS.length);
+  });
+
   it("is a named table with a header and one row per item", () => {
     renderWithProviders(
       <DataTable
@@ -77,6 +90,32 @@ describe("DataTable", () => {
     expect(first).not.toHaveTextContent("Selecionado");
     expect(second).not.toHaveAttribute("aria-selected");
     expect(second).toHaveAttribute("data-selected", "true");
+  });
+
+  it("shows every action without hovering and keeps it separate from navigation", async () => {
+    const onRowClick = vi.fn();
+    const action = vi.fn();
+    renderWithProviders(
+      <DataTable
+        ariaLabel="Dispositivos"
+        columns={COLUMNS}
+        rows={ROWS}
+        getRowId={(row) => row.id}
+        onRowClick={onRowClick}
+        renderRowActions={(row) => (
+          <button onClick={action}>Ações de {row.name}</button>
+        )}
+      />,
+    );
+    for (const row of ROWS) {
+      const button = screen.getByRole("button", {
+        name: "Ações de " + row.name,
+      });
+      expect(button).toBeVisible();
+      await userEvent.click(button);
+    }
+    expect(action).toHaveBeenCalledTimes(2);
+    expect(onRowClick).not.toHaveBeenCalled();
   });
 
   it("shows the empty state instead of rows", () => {

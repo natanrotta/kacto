@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { chakra, Icon } from "@chakra-ui/react";
-import type { StoredInteractive } from "@pingo/shared-types";
+import type { StoredInteractive } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import {
   FiChevronDown,

@@ -1,18 +1,18 @@
 /**
  * Vocabulary of the official sends (Meta's Cloud API). The wire contract is
- * declared once in `@pingo/shared-types`.
+ * declared once in `@kacto/shared-types`.
  */
 import type {
   MessageErrorDTO,
   OfficialMediaUploadDTO,
   SendOfficialMessageRequestDTO,
   SendOfficialMessageResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   OfficialMediaType,
   OfficialMessageContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type SendOfficialInput = SendOfficialMessageRequestDTO;
 /** `202`: accepted, and already in the chat with this id. */

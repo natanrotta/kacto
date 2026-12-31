@@ -1,20 +1,11 @@
 ---
 paths:
   - "apps/web/**"
+  - "packages/theme/**"
 ---
 
-# Frontend (`apps/web`)
+# Dashboard
 
-- Where a file lives and what it may import: `.claude/patterns/frontend-modules.md`. How code is written:
-  `.claude/patterns/frontend.md`. Playwright specs (`apps/web/e2e`): `.claude/patterns/e2e.md`. Non-negotiables:
-  `.claude/patterns/BASELINE.md`.
-- `src/` has `app/`, `components/ui/` (vendored Chakra v3 snippets), `core/`, `modules/<module>/`
-  (`domain`, `infrastructure`, `presentation`) and `shared/`. A module is read only through its `index.ts`; queries
-  and mutations live in its `presentation/hooks`, never in a component.
-- Reuse before creating: the styleguide page (`/dev/styleguide`, dev only) renders the shared components in every
-  state; a new or changed one is added there and its visual baseline is updated.
-- Chakra v3 only (`colorPalette`, `open`, `loading`), and compound components come from `@/components/ui`. Colors
-  from the semantic tokens of `packages/theme` (light and dark together), routes from `ROUTE_PATHS`, icons from
-  `@/shared/components/icons`, loading through a skeleton.
-- Every user-facing string goes through i18n, in the 3 locales.
-- `modules/development` never ships: reach it only through a lazy `import()` behind a build-time flag.
+- Apply the repository `AGENTS.md` § Interface do painel before planning, coding or reviewing. Look up the example and inspect the shared component and a real consumer. Explain any gap and verify existing variants.
+- Follow `.claude/patterns/BASELINE.md`, `frontend-modules.md` and `frontend.md` in the same directory, plus `e2e.md` for browser tests.
+- The current source maps are `apps/web/src/modules/README.md` and `apps/web/src/design-system/README.md`. Verify boundaries with `yarn workspace @kacto/web architecture` and the Styleguide tests listed in `AGENTS.md`.

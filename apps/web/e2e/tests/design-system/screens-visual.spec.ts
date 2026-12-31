@@ -38,9 +38,11 @@ for (const scheme of SCHEMES) {
     });
 
     test("the sign-in screen matches its baseline", async ({ page }) => {
+      const hour = scheme === "dark" ? 22 : 9;
+      await page.clock.setFixedTime(new Date(Date.UTC(2026, 5, 1, hour)));
       await page.goto("/sign-in");
       await expect(
-        page.getByRole("heading", { name: /acesse sua conta/i }),
+        page.getByRole("heading", { name: /bem-vindo de volta/i }),
       ).toBeVisible();
       await waitForSettledUi(page);
 
@@ -195,18 +197,18 @@ for (const scheme of SCHEMES) {
         await drawer.getByLabel("Até", { exact: true }).fill("2026-03-01");
         await expect(apply).toBeDisabled();
         await drawer.getByLabel("Até", { exact: true }).fill("2026-03-07");
-        await drawer
-          .getByRole("combobox", { name: "Responsável" })
-          .selectOption("ana");
+        await drawer.getByRole("combobox", { name: "Responsável" }).click();
+        await drawer.getByRole("option", { name: "Ana" }).click();
         await drawer
           .getByRole("combobox", { name: "Etapa", exact: true })
-          .selectOption("follow");
-        await drawer
-          .getByRole("combobox", { name: "Tempo na etapa" })
-          .selectOption("7");
+          .click();
+        await drawer.getByRole("option", { name: "Em negociação" }).click();
+        await drawer.getByRole("combobox", { name: "Tempo na etapa" }).click();
+        await drawer.getByRole("option", { name: "7 dias ou mais" }).click();
         await drawer
           .getByRole("combobox", { name: "Agente", exact: true })
-          .selectOption("ana");
+          .click();
+        await drawer.getByRole("option", { name: "Ana" }).click();
         const filtered = page.waitForRequest(
           (request) =>
             request.url().includes("/account/home?") &&

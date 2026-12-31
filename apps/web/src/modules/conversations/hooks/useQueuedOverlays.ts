@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MessageStatus } from "@pingo/shared-types";
+import type { MessageStatus } from "@kacto/shared-types";
 import { useSentMessages } from "@/modules/messaging";
 
 /** An action shown at once over a message, until the conversation says it. */

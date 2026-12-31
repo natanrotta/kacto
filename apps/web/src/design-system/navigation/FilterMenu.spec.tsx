@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
 import { FiCircleDot } from "@/design-system/foundations/icons";
+import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { FilterMenu } from "./FilterMenu";
 
 const OPTIONS = [
@@ -39,6 +40,29 @@ describe("FilterMenu", () => {
       screen.getByRole("menuitemradio", { name: "Conectados" }),
     );
     expect(onChange).toHaveBeenCalledWith("on");
+  });
+
+  it("shows the required choice alongside the standard search box", async () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <PanelToolbar searchValue="Ana" onSearchChange={vi.fn()}>
+        <FilterMenu
+          label="Status"
+          icon={FiCircleDot}
+          value="on"
+          options={OPTIONS.slice(1)}
+          onChange={onChange}
+        />
+      </PanelToolbar>,
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("Ana");
+    const trigger = screen.getByRole("button", { name: "Status: Conectados" });
+    expect(trigger).toHaveTextContent("Conectados");
+    await userEvent.click(trigger);
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Desconectados" }),
+    );
+    expect(onChange).toHaveBeenCalledWith("off");
   });
 
   it("shows the choice in force", () => {

@@ -10,7 +10,11 @@ import type {
   AccountEventType,
   AssignedPayloadDTO,
 } from "./account-events.js";
-import type { WebhookAssigneeDTO, WebhookDeliveryDTO } from "./webhooks.js";
+import type {
+  WebhookAssigneeDTO,
+  WebhookDeliveryDTO,
+  WebhookPersonDTO,
+} from "./webhooks.js";
 
 export const MAX_ACCOUNT_WEBHOOKS = 5;
 
@@ -108,7 +112,7 @@ export interface AccountEventSubjectDTO {
   batchId: string | null;
 }
 
-/** The payload as it leaves Pingo: a title an agent wrote stays inside, and a
+/** The payload as it leaves Kacto: a title an agent wrote stays inside, and a
  *  member is an id. */
 export type AccountEventMessagePayload<Type extends AccountEventType> =
   AccountEventPayloads[Type] extends AssignedPayloadDTO
@@ -129,9 +133,12 @@ export type AccountEventMessage<
     /** Its position in the account, always growing. */
     seq: number;
     timestamp: string;
-    /** Who did it; `null` is Pingo or the contact. */
+    /** Who did it; `null` is Kacto or the contact. */
     actor: WebhookAssigneeDTO;
     source: AccountEventSource;
+    /** Only in an event of a chat (one whose `data` says the `channel`): who it
+     *  is with. */
+    person?: WebhookPersonDTO;
     data: AccountEventSubjectDTO & AccountEventMessagePayload<T>;
     /** Only in a test. */
     test?: true;
@@ -204,6 +211,15 @@ const EMAIL = {
   campaignName: "Novidades de dezembro",
 } as const;
 const SENT = { ...RECEIVED, by: "user" } as const;
+
+const PERSON = {
+  contactId: ID.contact,
+  phone: "5511999999999",
+  username: null,
+  lid: "100000000000001",
+  bsuid: null,
+  igsid: null,
+} as const;
 
 const SAMPLES: {
   [Type in AccountEventType]: AccountEventMessagePayload<Type>;
@@ -338,6 +354,7 @@ export function sampleAccountEvent(
     isAbout(type, "action") || isAbout(type, "handoff") || isScheduled
       ? ID.action
       : null;
+  const chatId = isChat || aiActionId ? ID.chat : null;
   return {
     eventId: ID.event,
     type,
@@ -349,6 +366,11 @@ export function sampleAccountEvent(
         ? { type: "agent", id: ID.agent, key: "sdr", name: "SDR" }
         : USER,
     source: byNobody ? "system" : byAgent ? "mcp" : "dashboard",
+    // The chat of `chat.updated` is a group.
+    ...(chatId &&
+      "channel" in SAMPLES[type] && {
+        person: type === "chat.updated" ? null : PERSON,
+      }),
     data: {
       // A group has no contact.
       contactId:
@@ -357,7 +379,7 @@ export function sampleAccountEvent(
           : ID.contact,
       dealId: isDeal ? ID.deal : null,
       pipelineId: isDeal ? ID.pipeline : null,
-      chatId: isChat || aiActionId ? ID.chat : null,
+      chatId,
       campaignId: isEmail || isCampaign ? ID.campaign : null,
       assignee:
         type === "deal.assigned" ||

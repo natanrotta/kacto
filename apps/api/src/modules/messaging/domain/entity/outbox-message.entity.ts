@@ -1,7 +1,7 @@
 import type {
   MessageSource,
   MessageStatusResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { type MessageStatus } from "../value-object/message-status";
 import { type MessageType } from "../value-object/message-type";
 import type { OutgoingContent } from "../value-object/outgoing-content";

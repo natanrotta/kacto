@@ -5,7 +5,7 @@ import {
   DEFAULT_AGENT_POLICY,
   MAX_AGENTS_PER_ACCOUNT,
   type MarketplacePartDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { CreateAgentUseCase } from "@modules/ai-actions/application/use-case/agents";
 import { agentBatches } from "@modules/ai-actions/application/service/agent-catalog";

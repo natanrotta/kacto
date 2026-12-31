@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { AssigneeDTO } from "@pingo/shared-types";
+import type { AssigneeDTO } from "@kacto/shared-types";
 import type { ILeadAssigneesRepository } from "@modules/pipeline/domain/repository/lead-assignees-repository.interface";
 
 /** Everybody can get leads, until a spec says otherwise. */

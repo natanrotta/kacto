@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MarketplacePartDTO } from "@pingo/shared-types";
+import type { MarketplacePartDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import { lostReasonPart } from "@modules/marketplace/domain/value-object/marketplace-model";

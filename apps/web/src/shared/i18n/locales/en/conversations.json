@@ -1,4 +1,47 @@
 {
+  "historyLine": {
+    "assignee": "Assignee",
+    "sector": "Sector",
+    "stage": "Stage",
+    "origin": "Source",
+    "status": "Deal status",
+    "nobody": "Unassigned",
+    "service": "Service"
+  },
+  "sector": {
+    "limit": "Limit of {{count}} people reached",
+    "allPeople": "Everyone",
+    "label": "Department",
+    "none": "No department",
+    "all": "All",
+    "unavailable": "Department unavailable",
+    "current": "Conversation department, {{name}}",
+    "search": "Search departments",
+    "noMatch": "No matching departments",
+    "empty": "No departments yet",
+    "emptyDescription": "Create a department to organize your team’s conversations.",
+    "listLabel": "Inbox departments",
+    "name": "Name",
+    "members": "People",
+    "noMembers": "No people assigned",
+    "delete": "Delete department",
+    "confirm": "Deleting {{title}} will leave its conversations without a department. Messages will be kept.",
+    "edit": "Edit department",
+    "create": "New department",
+    "duplicate": "A department with this name already exists.",
+    "emoji": "Emoji",
+    "color": "Color",
+    "membersHint": "Select team members to add them to this department.",
+    "description": "Organize conversations and add team members to this department.",
+    "preview": "Preview",
+    "previewEmpty": "Department name",
+    "placeholder": "E.g. Sales",
+    "more": "More emojis",
+    "select": "Select people",
+    "find": "Search by name or email",
+    "noUsers": "No people found",
+    "removeMember": "Remove {{name}}"
+  },
   "title": "Inbox",
   "searchPlaceholder": "Search",
   "searchLabel": "Search conversations",
@@ -15,7 +58,7 @@
     "reply": "Last message",
     "waiting": "Needs reply",
     "sent": "I sent last",
-    "window": "24-hour window",
+    "window": "Reply window",
     "inside": "Inside window",
     "outside": "Outside window",
     "ownerType": {
@@ -37,7 +80,8 @@
     "allChannels": "All channels",
     "device": "Device",
     "clear": "Clear filters",
-    "period": "Period"
+    "period": "Period",
+    "service": "Service"
   },
   "period": {
     "anyDate": "Any date",
@@ -130,11 +174,19 @@
   },
   "channelOf": "{{channel}} · {{device}}",
   "window": {
-    "caption": "24 h window",
+    "caption": {
+      "standard": "24 h window",
+      "ad": "Ad window",
+      "human": "Human reply until {{date}}"
+    },
     "endsIn": "Window ends in",
     "closedCaption": "Window closed",
     "closed": "Closed",
-    "hint": "24 h window to answer with free text"
+    "hint": {
+      "standard": "24 h window to answer with free text",
+      "ad": "Someone who came from an ad can be answered for 7 days",
+      "human": "The 24 h are over. Only a person of the team can answer until {{date}}, not an agent"
+    }
   },
   "timeline": {
     "loadingOlder": "Loading earlier messages",
@@ -150,7 +202,7 @@
     "rateLimited": "too many sends right now. Try again in a moment",
     "windowClosed": {
       "template": "the 24-hour window closed. Choose a template to resume",
-      "direct": "the 24-hour window closed. Reply on the comment or wait for the person to write"
+      "direct": "the reply window closed. It opens again when the person writes in Direct"
     },
     "discard": "Discard"
   },
@@ -163,6 +215,30 @@
     "them": "{{name}} replied"
   },
   "seen": "Seen · {{time}} ago",
+  "voice": {
+    "record": "Record audio",
+    "pause": "Pause recording",
+    "resume": "Resume recording",
+    "send": "Send audio",
+    "discard": "Discard recording",
+    "requesting": "Waiting for microphone access…",
+    "encoding": "Preparing audio…",
+    "retry": "Try again",
+    "uploadFailed": "Audio upload failed.",
+    "unsupported": "Use a browser that supports recording and a secure connection.",
+    "permissionTitle": "Allow microphone access",
+    "permissionHint": "To record, allow access here or update your permissions and try again.",
+    "denied": "If no prompt appears, open the site permissions next to the address and allow microphone access.",
+    "blocked": "Access is blocked. In the site permissions next to the address, set Microphone to Allow.",
+    "mac": "On Mac, enable your browser or app in System Settings → Privacy & Security → Microphone.",
+    "system": "Check that your system allows the browser to use your microphone.",
+    "external": "If the in-app browser does not show these options, open the conversation in Chrome or Safari.",
+    "unavailable": "Cannot access the microphone. Check that it is connected and available.",
+    "interrupted": "Recording interrupted. Check the microphone and record again.",
+    "failed": "Could not prepare the audio. Please record again.",
+    "limit": "10-minute limit",
+    "ogg": "Choose an OGG audio file with mono Opus."
+  },
   "composer": {
     "label": "Message",
     "placeholder": {
@@ -180,13 +256,14 @@
     "sendTemplate": "Send template",
     "blocked": "This number cannot send now. See why, and what to do, on the device page.",
     "queued": "This number is offline. The message waits in the queue and goes out when it is back, unless it expires first.",
-    "schedule": "Schedule message"
+    "schedule": "Schedule message",
+    "attachmentTitle": "Attach file"
   },
   "closed": {
     "template": "The 24 h window has closed. Send a template to pick up again.",
     "never": "This person has not written to this number yet. Send a template to start.",
     "chooseTemplate": "Choose template",
-    "instagram": "The 24 h window has closed. It opens again when the person writes in Direct.",
+    "instagram": "The reply window has closed. It opens again when the person writes or reacts in Direct.",
     "instagramNever": "This person has not written in the Direct yet. The conversation takes messages once they write.",
     "publicOnly": "This conversation only has comments and mentions. Reply from each one's menu; once the person writes in the Direct, the conversation takes messages."
   },
@@ -195,8 +272,8 @@
     "channel": "Channel",
     "channelGroup": "{{channel}} · group",
     "device": "Device",
-    "window": "24 h window",
-    "windowLeft": "{{hours}}h {{minutes}}m left",
+    "window": "Reply window",
+    "windowLeft": "{{time}} left",
     "notApplicable": "Does not apply",
     "waiting": "Waiting",
     "waitingFor": "For {{time}}",
@@ -206,7 +283,9 @@
     "copy": "Copy contact",
     "copied": "Contact copied",
     "tab": "Conversation",
-    "open": "View contact and conversation"
+    "open": "View contact and conversation",
+    "openContact": "Open contact record",
+    "close": "Close conversation details"
   },
   "actions": {
     "copied": "Text copied",
@@ -215,7 +294,7 @@
     "delete": {
       "title": "Delete this message?",
       "everyone": "It disappears for you and for {{name}}.",
-      "me": "It disappears only for your team in {{brandName}}, along with its file. The other person still sees it.",
+      "me": "It disappears only for your team in Kacto CRM, along with its file. The other person still sees it.",
       "confirm": "Delete"
     },
     "errors": {
@@ -227,7 +306,7 @@
       "recipientNotKnown": "You can only act on chats of people who already wrote to this device.",
       "notDeletable": "Only a message of yours from the last 60 hours can be deleted for everyone.",
       "notReactable": "This message takes no reaction.",
-      "windowClosed": "The 24-hour window has closed.",
+      "windowClosed": "The reply window has closed.",
       "notSupported": "This channel cannot do that.",
       "notFound": "The message no longer exists.",
       "notResendable": "This message cannot be sent again.",
@@ -244,12 +323,16 @@
     "submit": "Open chat",
     "invalidPhone": "Type the number with its area code, or with + and the country code.",
     "noDevice": "Connect a WhatsApp device (QR code or official) to start a chat.",
-    "officialHint": "On official WhatsApp, outside the 24 h window the first message must be a template."
+    "officialHint": "On official WhatsApp, outside the 24 h window the first message must be a template.",
+    "contact": "Contact",
+    "search": "Name, email or phone",
+    "useNumber": "Use this number",
+    "noContacts": "No contacts with a phone number found"
   },
   "deleteChat": {
     "action": "Delete chat",
     "title": "Delete this chat?",
-    "description": "Deleting is final, and in {{brandName}} only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
+    "description": "Deleting is final, and in Kacto CRM only; the person is not told. Their new messages are discarded, and only a conversation you start brings them back, as a new chat.",
     "confirm": "Delete chat",
     "done": "Chat deleted"
   },
@@ -266,22 +349,24 @@
     "sentBy": "Sent by {{name}}"
   },
   "scheduled": {
+    "search": "Search contact, message or device",
+    "range": "Send date",
+    "noMatch": "No matching schedules",
     "when": "{{day}} at {{time}}",
+    "pausedAt": "Paused · previously set for {{when}}",
     "failedAt": "Not sent · was due {{when}}",
     "summary": {
       "waiting_one": "{{count}} scheduled message",
       "waiting_other": "{{count}} scheduled messages",
+      "paused": "{{count}} paused",
       "failed_one": "{{count}} not sent",
       "failed_other": "{{count}} not sent"
     },
     "listLabel": "Scheduled messages",
-    "edit": "Edit scheduled message",
-    "reschedule": "Reschedule message",
-    "cancel": "Cancel schedule",
+    "reschedule": "Reschedule",
     "cancelsOnReply": "Canceled if the person answers first",
     "cancelTitle": "Cancel the schedule?",
     "cancelDescription": "The message will not be sent. This cannot be undone.",
-    "cancelConfirm": "Cancel schedule",
     "modal": {
       "title": "Schedule message",
       "editTitle": "Edit scheduled message",
@@ -303,6 +388,57 @@
       "time_invalid": "Enter the date and time.",
       "time_too_soon": "Schedule at least 5 minutes from now.",
       "time_too_far": "Schedule at most 90 days from today."
-    }
+    },
+    "delivery": "Delivery",
+    "empty": "No scheduled messages",
+    "emptyDescription": "Open a conversation and click the clock to choose a date and time to send a message."
+  },
+  "tools": {
+    "title": "Inbox settings",
+    "soon": "Scheduled send",
+    "openSchedule": "View schedule",
+    "more": "More options",
+    "editContact": "Edit contact",
+    "details": "Details",
+    "pipeline": "Pipeline",
+    "dealDetails": "Deal details"
+  },
+  "quick": {
+    "create": "New quick text",
+    "edit": "Edit quick text",
+    "delete": "Delete quick text",
+    "confirm": "Delete “{{title}}” for the entire account?",
+    "title": "Title",
+    "shortcut": "Shortcut",
+    "body": "Message",
+    "invalid": "Use letters, numbers, hyphens or underscores.",
+    "duplicate": "This shortcut is already in use.",
+    "search": "Title, shortcut or message",
+    "empty": "No quick texts yet",
+    "noMatch": "No matching texts.",
+    "list": "Quick texts",
+    "loading": "Searching…",
+    "error": "Could not load quick texts.",
+    "long": "This text exceeds the message limit.",
+    "listLabel": "Quick replies",
+    "emptyDescription": "Create a shortcut to insert a reply by typing / in a conversation."
+  },
+  "notes": {
+    "title": "Internal note",
+    "private": "Only visible to the team",
+    "new": "Add note",
+    "placeholder": "Write an internal note",
+    "save": "Save note",
+    "hint": "Enter to save",
+    "back": "Back to message",
+    "edit": "Edit note",
+    "remove": "Delete note",
+    "confirm": "Delete this note from the conversation for the whole team?"
+  },
+  "service": {
+    "open": "Open",
+    "closed": "Closed",
+    "close": "Close service",
+    "reopen": "Reopen service"
   }
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { OperationChoice, OperationOption } from "@pingo/shared-types";
+import type { OperationChoice, OperationOption } from "@kacto/shared-types";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { SearchSelect } from "@/design-system/forms/SearchSelect";
 import { useOperationChoices } from "../application/queries/useOperation";

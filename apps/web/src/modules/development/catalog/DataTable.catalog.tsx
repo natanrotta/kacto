@@ -10,6 +10,8 @@ import {
   Text,
   useDisclosure,
 } from "@chakra-ui/react";
+import { SelectionBar } from "@/design-system/actions/SelectionBar";
+import { FiRotateCcw } from "@/design-system/foundations/icons";
 import { ActionMenu } from "@/design-system/actions/ActionMenu";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 import { AppDrawer } from "@/design-system/overlays/AppDrawer";
@@ -285,6 +287,7 @@ const TableExample = editable(
 );
 
 const Rows = editable(TableSkeleton, {
+  phase: ["pending", "skeleton"],
   rows: { min: 1, max: 12 },
   columns: { min: 1, max: 6 },
   hasAvatar: true,
@@ -316,12 +319,63 @@ function DrawerExample() {
   );
 }
 
+function SelectionExample({
+  count,
+  label,
+  isBusy,
+}: {
+  count: number;
+  label: string;
+  isBusy: boolean;
+}) {
+  const [active, setActive] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setActive(!active)}>
+        {active ? "Fechar exemplo" : "Selecionar itens"}
+      </Button>
+      {active && (
+        <SelectionBar
+          count={count}
+          label={label}
+          isBusy={isBusy}
+          onClear={() => setActive(false)}
+        >
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={isBusy}
+            aria-label="Restaurar"
+            onClick={() => setActive(false)}
+          >
+            <FiRotateCcw />
+            <span data-caption="">Restaurar</span>
+          </Button>
+        </SelectionBar>
+      )}
+    </>
+  );
+}
+
+const Selection = editable(
+  SelectionExample,
+  {
+    count: { min: 1, max: 100 },
+    label: "text",
+    isBusy: true,
+  },
+  { scenario: true },
+);
+
 export default {
   preview: "block",
   example: sample("DataTable · props", () => (
     <TableExample rows={DEVICES.length} />
   )),
   variants: [
+    sample("Ações da seleção", () => (
+      <Selection count={2} label="Ações da seleção" isBusy={false} />
+    )),
     sample("Painel", () => (
       <Surface title="Contatos" description="Importação concluída">
         12 contatos
@@ -339,10 +393,16 @@ export default {
   id: "table",
   title: "Tabelas e painéis",
   group: "dados",
-  components: ["DataTable", "Panel", "TableSkeleton", "AppDrawer"],
+  components: [
+    "DataTable",
+    "Panel",
+    "TableSkeleton",
+    "AppDrawer",
+    "SelectionBar",
+  ],
   description:
     "Linhas selecionáveis e agrupadas, ações, paginação e gaveta de detalhes.",
-  rule: "Defina uma chave estável por linha e mantenha a tabela visível se só a próxima página falhar.",
+  rule: "Use uma chave estável por linha e preserve os resultados enquanto filtra. Agrupe ações da seleção na SelectionBar e dê nomes acessíveis aos botões, inclusive quando só o ícone estiver visível. Mantenha o menu de ações sempre visível e preserve a tabela se só a próxima página falhar.",
   avoid:
     "Em listas que não exigem comparação, use uma lista semântica simples. Em telas pequenas, priorize as colunas essenciais.",
   order: 109,

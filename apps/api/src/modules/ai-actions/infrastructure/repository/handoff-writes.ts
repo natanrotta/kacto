@@ -1,4 +1,4 @@
-import type { AiActionVia, AiActionKindOrHandoff } from "@pingo/shared-types";
+import type { AiActionVia, AiActionKindOrHandoff } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import {
   appendAccountEvents,
@@ -54,7 +54,7 @@ export async function assumeBatch(
   ];
   const deals = dealIds.length
     ? await tx.deal.findMany({
-        where: { account_id: accountId, id: { in: dealIds } },
+        where: { deleted_at: null, account_id: accountId, id: { in: dealIds } },
         take: dealIds.length,
         select: {
           id: true,

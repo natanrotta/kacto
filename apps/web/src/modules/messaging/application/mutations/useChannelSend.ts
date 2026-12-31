@@ -1,5 +1,5 @@
 import { useMutation, useQueries, type Query } from "@tanstack/react-query";
-import type { OfficialRecipient } from "@pingo/shared-types";
+import type { OfficialRecipient } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import {

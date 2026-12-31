@@ -17,6 +17,19 @@ describe("UpdateProfileUseCase", () => {
     sut = new UpdateProfileUseCase(userRepository, profileBuilder);
   });
 
+  it.each([true, false])(
+    "saves personal notification mute = %s",
+    async (notificationsMuted) => {
+      userRepository.findById.mockResolvedValue(makeUser());
+      userRepository.update.mockResolvedValue(makeUser({ notificationsMuted }));
+      const result = await sut.execute("one", { notificationsMuted });
+      expect(userRepository.update).toHaveBeenCalledWith("one", {
+        notificationsMuted,
+      });
+      expect(result.notificationsMuted).toBe(notificationsMuted);
+    },
+  );
+
   it("updates name/email/language and returns the refreshed profile", async () => {
     const user = makeUser({ id: "user-1", name: "Old Name" });
     const updatedUser = makeUser({

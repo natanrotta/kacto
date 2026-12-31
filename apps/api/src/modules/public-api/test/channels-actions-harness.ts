@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { vi } from "vitest";
-import type { AiActionKind, AiActionMode } from "@pingo/shared-types";
+import type { AiActionKind, AiActionMode } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import { RunAgentActionUseCase } from "@modules/ai-actions/application/use-case/actions";

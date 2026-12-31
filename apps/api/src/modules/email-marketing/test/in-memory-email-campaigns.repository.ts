@@ -11,8 +11,8 @@ import type {
   EmailCampaignPauseReason,
   EmailCampaignStatus,
   EmailRecipientStatus,
-} from "@pingo/shared-types";
-import { EMAIL_RECIPIENT_EVENT_TYPES } from "@pingo/shared-types";
+} from "@kacto/shared-types";
+import { EMAIL_RECIPIENT_EVENT_TYPES } from "@kacto/shared-types";
 import { emptyCampaignTally } from "@modules/email-marketing/domain/value-object/email-campaign-metrics";
 import {
   EmailCampaign,
@@ -446,6 +446,14 @@ export class InMemoryEmailCampaignsRepository
     ).length;
   }
 
+  async trash(accountId: string, id: string) {
+    const row = this.of(accountId, id);
+    return (
+      !!row &&
+      ["CANCELED", "COMPLETED"].includes(row.status) &&
+      this.campaigns.delete(id)
+    );
+  }
   async cancel(
     accountId: string,
     id: string,

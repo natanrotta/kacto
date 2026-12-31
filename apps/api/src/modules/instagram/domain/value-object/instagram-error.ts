@@ -1,4 +1,4 @@
-import { type MetaErrorReason, metaErrorRule } from "@pingo/shared-types";
+import { type MetaErrorReason, metaErrorRule } from "@kacto/shared-types";
 import { AppError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 

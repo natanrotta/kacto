@@ -182,6 +182,9 @@ export interface ChannelCapabilities {
   /** Hours after the person's last message during which anything but a
    *  template can be sent. `null`: no window. */
   serviceWindowHours: number | null;
+  /** What may still be sent once that window closes: Meta's `template`, or
+   *  `nothing` until the person does something. `null`: no window. */
+  outsideWindow: "template" | "nothing" | null;
   /** Sends Meta's approved templates. */
   templates: boolean;
   /** Has group chats. */
@@ -190,7 +193,7 @@ export interface ChannelCapabilities {
   comments: boolean;
   /** Writing first to somebody is limited per day. */
   firstContactLimit: boolean;
-  /** How a tool names a chat: WhatsApp's `jid`, or Pingo's `id`. */
+  /** How a tool names a chat: WhatsApp's `jid`, or Kacto's `id`. */
   chatKey: "jid" | "id";
 }
 
@@ -215,6 +218,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: true,
     markRead: true,
     serviceWindowHours: null,
+    outsideWindow: null,
     templates: false,
     groups: true,
     comments: false,
@@ -244,6 +248,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: false,
     markRead: true,
     serviceWindowHours: 24,
+    outsideWindow: "template",
     templates: true,
     groups: false,
     comments: false,
@@ -273,6 +278,7 @@ export const CHANNEL_CAPABILITIES: Readonly<
     deleteForEveryone: false,
     markRead: true,
     serviceWindowHours: 24,
+    outsideWindow: "nothing",
     templates: false,
     groups: false,
     comments: true,
@@ -339,6 +345,23 @@ export interface MediaRule {
 }
 
 const MB = 1024 * 1024;
+
+/** First Ogg page with one Opus identification packet, mapping family 0.
+ * WhatsApp voice messages require mono Opus. A Vorbis file also starts with OggS. */
+export function isVoiceOgg(head: Uint8Array): boolean {
+  return (
+    head.length >= 47 &&
+    String.fromCharCode(...head.subarray(0, 4)) === "OggS" &&
+    head[4] === 0 &&
+    head[5] === 2 &&
+    head[26] === 1 &&
+    head[27] === 19 &&
+    String.fromCharCode(...head.subarray(28, 36)) === "OpusHead" &&
+    head[36] === 1 &&
+    head[37] === 1 &&
+    head[46] === 0
+  );
+}
 
 /** What the connector holds in memory for one send (`MaxMediaBytes`). */
 const QR_MAX_BYTES = 32 * MB;

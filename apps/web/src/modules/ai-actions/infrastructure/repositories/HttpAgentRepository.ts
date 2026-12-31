@@ -1,7 +1,7 @@
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { collection } from "@/core/http/collection";
 import { pageHeaders } from "@/core/http/page";
-import type { OperationInput } from "@pingo/shared-types";
+import type { OperationInput } from "@kacto/shared-types";
 import { httpClient } from "@/core/http/httpClient";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
 import type {

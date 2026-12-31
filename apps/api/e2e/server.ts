@@ -6,18 +6,12 @@ import { join } from "node:path";
 import { container, DI_TOKENS } from "@core/container";
 import type { IMailProvider } from "@shared/provider";
 
+import { assertE2EDatabase } from "../prisma/e2e-guard";
+
 const inbox = process.env["E2E_MAIL_DIR"];
-const database = new URL(process.env["DATABASE_URL"] ?? "");
-if (
-  !inbox ||
-  process.env["NODE_ENV"] !== "local" ||
-  process.env["API_PORT"] !== "3334" ||
-  !["localhost", "127.0.0.1", "[::1]"].includes(database.hostname) ||
-  database.port !== "5433" ||
-  database.pathname !== "/pingo_e2e"
-) {
-  throw new Error("The test mailbox requires the isolated E2E API");
-}
+assertE2EDatabase(process.env);
+if (!inbox || !process.env["API_PORT"])
+  throw new Error("Missing E2E mailbox or port");
 const mailDir = inbox;
 container.registerInstance<IMailProvider>(DI_TOKENS.MailProvider, {
   async send({ to, text }) {

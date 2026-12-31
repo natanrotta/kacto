@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { AgentRefDTO } from "@pingo/shared-types";
+import type { AgentRefDTO } from "@kacto/shared-types";
 
 import { useContactQuery, type TagWithCount } from "@/modules/contacts";
 import type {

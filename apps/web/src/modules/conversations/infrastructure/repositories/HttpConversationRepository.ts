@@ -8,7 +8,7 @@ import {
   type InboxQueryDTO,
   type SetAssigneeRequestDTO,
   type StartChatDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { apiUrl } from "@/core/http/apiUrl";
 import { httpClient } from "@/core/http/httpClient";
@@ -40,7 +40,9 @@ const MAX_CHAT_IDS = 100;
 const queryOf = ({
   tab,
   assignee,
+  sectorId,
   reply,
+  service,
   window,
   deviceIds,
   channel,
@@ -49,8 +51,10 @@ const queryOf = ({
   to,
 }: InboxFilter): InboxQueryDTO => ({
   tab,
+  ...(sectorId ? { sectorId } : {}),
   ...(assignee ? { assignee } : {}),
   ...(reply ? { reply } : {}),
+  ...(service ? { service } : {}),
   ...(window ? { window } : {}),
   ...(deviceIds.length > 0 ? { deviceIds: [...deviceIds] } : {}),
   ...(channel ? { types: [channel] } : {}),
@@ -71,6 +75,21 @@ const META_PREFIX = {
 
 // The reads are POSTs, so no number or searched text ends up in a URL.
 export class HttpConversationRepository implements ConversationRepository {
+  saveNote(chatId: string, body: string, id?: string) {
+    return id
+      ? httpClient.put<never, ChatMessage, { body: string }>(
+          `/chats/${chatId}/notes/${id}`,
+          { body },
+        )
+      : httpClient.post<never, ChatMessage, { body: string }>(
+          `/chats/${chatId}/notes`,
+          { body },
+        );
+  }
+  async removeNote(chatId: string, id: string) {
+    await httpClient.delete(`/chats/${chatId}/notes/${id}`);
+  }
+
   async listInboxAssignees(
     signal?: AbortSignal,
     params?: { kind?: "user" | "agent"; id?: string; cursor?: string },
@@ -78,7 +97,7 @@ export class HttpConversationRepository implements ConversationRepository {
     const data = await httpClient.get<
       never,
       | InboxAssigneesDTO
-      | (import("@pingo/shared-types").CursorPage<
+      | (import("@kacto/shared-types").CursorPage<
           InboxAssigneesDTO["assignees"][number]
         > & { userId: string })
     >("/chats/assignees", { signal, params, headers: pageHeaders });
@@ -140,6 +159,9 @@ export class HttpConversationRepository implements ConversationRepository {
     return withAvatar(chat);
   }
 
+  async setService(chatId: string, closed: boolean) {
+    await httpClient.put(`/chats/${chatId}/service`, { closed });
+  }
   async deleteChat(chatId: string): Promise<void> {
     await httpClient.delete(`/chats/${chatId}`);
   }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { OAuthGrantDTO } from "@pingo/shared-types";
+import type { OAuthGrantDTO } from "@kacto/shared-types";
 import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({

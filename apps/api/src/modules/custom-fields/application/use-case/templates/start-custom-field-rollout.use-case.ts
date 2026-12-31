@@ -1,5 +1,6 @@
+import { assertTemplateAccess } from "../../service/template-access";
 import { inject, injectable } from "tsyringe";
-import type { CustomFieldTemplateDetailDTO } from "@pingo/shared-types";
+import type { CustomFieldTemplateDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { CustomFieldRollouts } from "@modules/custom-fields/application/service/custom-field-rollouts";
 import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
@@ -22,10 +23,13 @@ export class StartCustomFieldRolloutUseCase {
   async execute(
     accountId: string,
     id: string,
+    userId?: string,
+    features?: readonly string[],
   ): Promise<CustomFieldTemplateDetailDTO> {
-    if (!(await this.templates.startRollout(accountId, id)))
+    await assertTemplateAccess(this.templates, accountId, id, features);
+    if (!(await this.templates.startRollout(accountId, id, userId)))
       throw customTemplateNotFound();
     await this.rollouts.ask(accountId, id);
-    return this.getTemplate.execute(accountId, id);
+    return this.getTemplate.execute(accountId, id, features);
   }
 }

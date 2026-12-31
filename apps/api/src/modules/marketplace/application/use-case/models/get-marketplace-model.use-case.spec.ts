@@ -1,7 +1,7 @@
 import {
   AI_ACTION_KIND_KEYS,
   MAX_AGENTS_PER_ACCOUNT,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { modelContents } from "@modules/marketplace/test/model-contents.factory";
 import { InMemoryMarketplaceApplicationsRepository } from "@modules/marketplace/test/in-memory-marketplace-applications.repository";
 import { seatOf } from "@modules/marketplace/test/seat";

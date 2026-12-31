@@ -3,7 +3,7 @@ import type {
   DeviceWebhooks,
   WaitingSettings,
   WhatsAppDeviceDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type DeviceProfileState,
   NO_PROFILE,

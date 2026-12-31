@@ -8,6 +8,8 @@ export const MIME_ALIASES: Readonly<Record<string, string>> = {
   "audio/x-m4a": "audio/mp4",
   "audio/x-aac": "audio/aac",
   "audio/vnd.dlna.adts": "audio/aac",
+  "application/ogg": "audio/ogg",
+  "audio/x-wav": "audio/wav",
   "audio/opus": "audio/ogg",
   "image/jpg": "image/jpeg",
 };
@@ -49,6 +51,7 @@ export function mimeTypeOf({
   name,
 }: Pick<File, "type" | "name">): string {
   const base = type.split(";")[0].trim().toLowerCase();
+  if (base === "video/mp4" && /\.m4a$/i.test(name)) return "audio/mp4";
   if (base && base !== "application/octet-stream") {
     return has(MIME_ALIASES, base) ? MIME_ALIASES[base] : base;
   }

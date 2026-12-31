@@ -1,4 +1,4 @@
-import type { AssigneeFilter } from "@pingo/shared-types";
+import type { AssigneeFilter } from "@kacto/shared-types";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
 import { ForbiddenError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";

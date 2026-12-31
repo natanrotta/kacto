@@ -10,7 +10,7 @@ import type {
   SignInResponseDTO,
   SignUpResponseDTO,
   VerifyEmailPinResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   SignUpUseCase,
   SignOutUseCase,
@@ -31,6 +31,8 @@ import {
   setAccessTokenCookie,
   setCsrfCookie,
   clearAuthCookies,
+  remembersSession,
+  readAuthCookie,
   REFRESH_TOKEN_COOKIE,
   CSRF_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE,
@@ -42,10 +44,9 @@ import {
  * `/auth/refresh` from logging the user out.
  */
 function carriesSessionCookie(req: Request): boolean {
-  const cookies = req.cookies ?? {};
-  return [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, CSRF_TOKEN_COOKIE].some(
-    (name) => Boolean(cookies[name]),
-  );
+  return (
+    [ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, CSRF_TOKEN_COOKIE] as const
+  ).some((name) => Boolean(readAuthCookie(req, name)));
 }
 
 export class AuthController {
@@ -68,8 +69,9 @@ export class AuthController {
       .resolve(LoginChallengeUseCase)
       .verify(req.body.challengeId, req.body.code);
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = req.body.remember !== false;
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(200).json({
       ok: true,
@@ -184,8 +186,9 @@ export class AuthController {
     const result = await useCase.execute(req.body);
 
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = req.body.remember !== false;
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(result.kind === "sign-up" ? 201 : 200).json({
       ok: true,
@@ -203,10 +206,10 @@ export class AuthController {
 
     // Read refresh token from httpOnly cookie (fallback to body for API clients).
     const refreshToken =
-      req.cookies?.[REFRESH_TOKEN_COOKIE] || req.body.refreshToken;
+      readAuthCookie(req, REFRESH_TOKEN_COOKIE) || req.body.refreshToken;
 
     // A session that can't be renewed is over: drop its cookies with the error
-    // so a dead `pingo_at` doesn't linger in the browser.
+    // so a dead `kacto_at` doesn't linger in the browser.
     const hasSessionCookie = carriesSessionCookie(req);
     if (!refreshToken) {
       if (hasSessionCookie) clearAuthCookies(res);
@@ -228,8 +231,9 @@ export class AuthController {
     }
 
     const csrfToken = randomUUID();
-    setAuthCookies(res, result.refreshToken, csrfToken);
-    setAccessTokenCookie(res, result.token);
+    const remember = remembersSession(req);
+    setAuthCookies(res, result.refreshToken, csrfToken, remember);
+    setAccessTokenCookie(res, result.token, remember);
 
     return res.status(200).json({
       ok: true,

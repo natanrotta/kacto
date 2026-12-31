@@ -5,7 +5,7 @@ import type {
   StoredContent,
   StoredMedia,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a bubble needs of a message. The rest of `ChatMessageDTO` (ids, the
  *  file's row) belongs to whoever lists the messages. */
@@ -149,6 +149,11 @@ function kindOfType(
   const context = content.instagram?.context;
 
   switch (type) {
+    case "event":
+    case "deal_event":
+      return "unsupported";
+    case "note":
+      return "text";
     case "image":
     case "video":
       if (content.media?.gif) return "gif";

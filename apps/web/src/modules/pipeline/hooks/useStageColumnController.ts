@@ -1,10 +1,12 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { CardLayoutContext } from "../context/cardLayout";
 import { useReducedMotion } from "@/design-system/motion/hooks/useReducedMotion";
 import {
   useStageWindow,
   useStageAnchor,
 } from "@/modules/pipeline/hooks/useStageWindow";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useDroppable } from "@dnd-kit/core";
 
@@ -67,38 +69,36 @@ export function useStageColumnController({
       landing?.stageId === stage.id ||
       !!(draggingId && previous.current.includes(draggingId)),
   );
+  const layout = useContext(CardLayoutContext);
   const column = useDealColumnInfiniteQuery(
     pipelineId,
     stage.id,
     filter,
     sort,
     ready,
+    layout.some((key) => key.includes(":")),
   );
+  const phase = useLoadingPhase(ready && column.isPending);
+  // Only mounted cards participate in selection, scroll restoration and drops.
+  const visible = ready && phase === "ready";
   const deals = useMemo(
     () =>
-      ready ? (column.data?.pages.flatMap((page) => page.deals) ?? []) : [],
-    [column.data, ready],
+      visible ? (column.data?.pages.flatMap((page) => page.deals) ?? []) : [],
+    [column.data, visible],
   );
   const items = useMemo(() => deals.map((deal) => deal.id), [deals]);
   // Old pages can remain on screen briefly during a filter change.
   const select = column.isPlaceholderData ? undefined : onSelect;
 
   useLayoutEffect(() => {
-    if (!ready || column.isPending || column.isPlaceholderData) return;
+    if (!visible || column.isPlaceholderData) return;
     const loaded = new Set(items);
     const gone = previous.current.filter(
       (id) => !loaded.has(id) && selectedIds?.has(id),
     );
     previous.current = items;
     if (gone.length) onCardsRemoved?.(gone);
-  }, [
-    items,
-    onCardsRemoved,
-    selectedIds,
-    ready,
-    column.isPending,
-    column.isPlaceholderData,
-  ]);
+  }, [items, onCardsRemoved, selectedIds, visible, column.isPlaceholderData]);
   const picked = selectedIds?.size
     ? items.filter((id) => selectedIds.has(id)).length
     : 0;
@@ -152,7 +152,7 @@ export function useStageColumnController({
   }, [dropSlot, draggingId, deals, list, virtual, reduced]);
   const { setNodeRef, isOver } = useDroppable({
     id: `stage:${stage.id}`,
-    disabled: !ready || column.isPending || column.isPlaceholderData,
+    disabled: !visible || column.isPlaceholderData,
     data: { type: "stage", stageId: stage.id, items } satisfies DragData,
   });
   return {
@@ -168,6 +168,7 @@ export function useStageColumnController({
     setList,
     dragHeight,
     ready,
+    phase,
     column,
     deals,
     items,

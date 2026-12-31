@@ -76,7 +76,7 @@ const devDepsNoImmutableCache = () => ({
 // guarantee into a gate instead of a convention.
 const DEV_ONLY_MODULE_DIR = "/src/modules/development/";
 const devOnlyModulesExcluded = () => ({
-  name: "pingo:dev-only-modules-excluded",
+  name: "kacto:dev-only-modules-excluded",
   apply: "build" as const,
   generateBundle(
     this: { error: (message: string) => never },
@@ -87,7 +87,7 @@ const devOnlyModulesExcluded = () => ({
       const leaked = Object.keys(output.modules ?? {}).find((id) =>
         id.includes(DEV_ONLY_MODULE_DIR) ||
         id.includes(".catalog.tsx") ||
-        id.includes("virtual:pingo-guide-usage"),
+        id.includes("virtual:kacto-guide-usage"),
       );
       if (leaked) {
         this.error(`Dev-only module ${leaked} leaked into ${output.fileName}`);
@@ -97,6 +97,8 @@ const devOnlyModulesExcluded = () => ({
 });
 
 export default defineConfig(({ command }) => ({
+  // The voice encoder is imported only by a lazy worker, outside the initial dependency scan.
+  optimizeDeps: { include: ["@audio/encode-opus"] },
   plugins: [
     react(),
     guideUsage(),
@@ -111,13 +113,13 @@ export default defineConfig(({ command }) => ({
   // run (Playwright uses `reuseExistingServer: false`) swaps
   // node_modules/.vite/deps under the live :4000 server, stranding open tabs on
   // chunk files that no longer exist. Same-name isolation keeps both healthy.
-  ...(isE2eInstance ? { cacheDir: "node_modules/.vite-e2e" } : {}),
+  ...(isE2eInstance ? { cacheDir: process.env.E2E_RUN_DIR ? process.env.E2E_RUN_DIR + "/vite" : "node_modules/.vite-e2e" } : {}),
   server: {
     port: vitePort,
     strictPort: true,
     // Only auto-open the browser in dev, never for the E2E instance.
     open: !isE2eInstance,
-    host: enableHttps ? true : undefined,
+    host: isE2eInstance ? "127.0.0.1" : enableHttps ? true : undefined,
     headers: {
       "Permissions-Policy": "microphone=*, camera=*",
     },
@@ -141,7 +143,7 @@ export default defineConfig(({ command }) => ({
     alias: aliases,
     dedupe,
   },
-  // `@pingo/shared-types` is aliased to its TypeScript source (see aliases.ts),
+  // `@kacto/shared-types` is aliased to its TypeScript source (see aliases.ts),
   // so it is compiled like app code: no CJS interop and no dep pre-bundle that
   // goes stale when the package changes.
   build: {

@@ -1,7 +1,7 @@
 import type {
   CustomFieldValue,
   CustomFieldValuesDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { RecordField } from "../repository/record-custom-fields-repository.interface";
 import {
   customFieldNotFound,

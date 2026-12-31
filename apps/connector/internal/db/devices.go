@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"pingo/connector/internal/policy"
+	"kacto/connector/internal/policy"
 )
 
 // ErrNotFound means the row does not exist (any more).

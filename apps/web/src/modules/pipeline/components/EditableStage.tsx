@@ -9,7 +9,7 @@ import {
 import { Box, chakra, Flex, IconButton, Stack, Text } from "@chakra-ui/react";
 import { gsap } from "@/design-system/motion/runtime/gsapRuntime";
 import { useTranslation } from "react-i18next";
-import { MAX_STAGE_NAME_LENGTH } from "@pingo/shared-types";
+import { MAX_STAGE_NAME_LENGTH } from "@kacto/shared-types";
 import {
   PopoverContent,
   PopoverRoot,

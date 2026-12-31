@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { useMemo } from "react";
 
 import { Box, Flex, Text } from "@chakra-ui/react";
@@ -62,6 +63,7 @@ export function PendingActionsTab(props: PendingActionsTabProps) {
     isFiltered,
     groups,
   } = usePendingActionsTabController(props);
+  const phase = useLoadingPhase(query.isPending, "primary");
 
   const columns = useMemo<DataTableColumn<AiAction>[]>(
     () => [
@@ -154,9 +156,9 @@ export function PendingActionsTab(props: PendingActionsTabProps) {
           />
         }
       />
-      <Panel>
-        {query.isPending ? (
-          <TableSkeleton rows={4} columns={4} />
+      <Panel {...refreshFeedback(query.isPlaceholderData)}>
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={4} />
         ) : query.isError && !query.data ? (
           <Box p="4">
             <RetryNotice

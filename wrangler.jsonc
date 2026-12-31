@@ -2,7 +2,7 @@
 // Published manually from the approved local release by yarn deploy.
 {
   // The same as the project name in the Cloudflare dashboard.
-  "name": "pingo",
+  "name": "kacto",
   "compatibility_date": "2026-11-30",
   // Only the custom domain, set in the dashboard: the login does not work elsewhere.
   "workers_dev": false,

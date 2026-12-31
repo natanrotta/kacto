@@ -29,7 +29,7 @@ const FOCUS_RING = {
  * without sound: it plays by itself, except when the reader asked for less
  * motion, when it waits behind a still and a "play GIF" button.
  *
- * Without the file it says why: Pingo is still getting it, it did not load
+ * Without the file it says why: Kacto CRM is still getting it, it did not load
  * (try again), or the channel no longer has it.
  */
 export function BubbleMedia(props: BubbleMediaProps) {

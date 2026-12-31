@@ -1,10 +1,19 @@
-import type { ErrorCode } from "@pingo/shared-types";
+import { env } from "@core/config";
+import { startBulkRecovery, publishReady } from "./bulk-recovery";
+import { startBullSignals, type BulkSignal } from "./bulk-signals";
 import { container } from "tsyringe";
+import { allowed } from "@core/database/bulk-permission";
 import {
-  canReadFeatureOptions,
-  effectiveFeatures,
-  isFeatureActive,
-} from "@pingo/shared-types";
+  needsTagPreparation,
+  selectionVersion,
+  targets,
+  TAG_TURN_SIZE,
+} from "../repository/bulk-intent";
+import {
+  activeRoute,
+  admit,
+  type Executor,
+} from "@core/database/bulk-capacity";
 import { DI_TOKENS } from "@core/container/tokens";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { withBulkItem } from "@core/database/transaction";
@@ -26,77 +35,12 @@ import { BulkDealsUseCase } from "@modules/pipeline/application/use-case/deals/b
 import { ImportDealsUseCase } from "@modules/pipeline/application/use-case/deals";
 import { AppError } from "@shared/error";
 import type { ILoggerProvider } from "@shared/provider";
-import {
-  BULK_QUEUE,
-  bulkQueueOrder,
-  wake,
-} from "../repository/prisma-bulk-store";
+import { BULK_QUEUE, wake } from "../repository/prisma-bulk-store";
 import type { Command } from "../../application/bulk-operations";
 
 const DELAYS = [5000, 15000, 60000];
 const TURN_SIZE = 40;
 const SWEEP = "crm-bulk-sweep";
-
-async function allowed(row: bulk_operation) {
-  const { account_id, user_id, agent_id, token_id } = row;
-  const feature = row.kind === "deal" ? "PIPELINE" : "CONTACTS";
-  const tags = row.action === "tag" || row.action === "untag";
-  if (user_id) {
-    const m = await prisma.account_membership.findFirst({
-      where: {
-        user_id,
-        account_id,
-        deleted_at: null,
-        user: { deleted_at: null, status: "ACTIVE" },
-        account: { deleted_at: null },
-      },
-      select: {
-        role: true,
-        features: { select: { key: true } },
-        account: { select: { features: { select: { key: true } } } },
-      },
-    });
-    if (!m) return false;
-    const access = {
-      account: m.account.features.map((f) => f.key),
-      membership: m.features.map((f) => f.key),
-      role: m.role,
-    };
-    const keys = effectiveFeatures(access);
-    return (
-      keys.includes(feature) &&
-      (!tags || keys.includes("TAGS") || canReadFeatureOptions(access, "TAGS"))
-    );
-  }
-  const account = await prisma.account.findFirst({
-    where: { id: account_id, deleted_at: null },
-    select: { features: { select: { key: true } } },
-  });
-  const keys = account?.features.map((f) => f.key) ?? [];
-  if (
-    !isFeatureActive(keys, feature) ||
-    (tags && !keys.includes("TAGS")) ||
-    (row.kind === "contact" &&
-      row.action === "import" &&
-      !isFeatureActive(keys, "CONTACT_IMPORTS"))
-  )
-    return false;
-  if (agent_id)
-    return (
-      isFeatureActive(keys, "MCP") &&
-      keys.includes("AI_ACTIONS") &&
-      !!(await prisma.agent.count({
-        where: { account_id, id: agent_id, active: true, deleted_at: null },
-      }))
-    );
-  return (
-    !!token_id &&
-    isFeatureActive(keys, "PUBLIC_API") &&
-    !!(await prisma.api_token.count({
-      where: { account_id, id: token_id, revoked_at: null },
-    }))
-  );
-}
 
 class Rejected extends Error {
   constructor(readonly code: string) {
@@ -122,7 +66,7 @@ function target(command: Command, index: number) {
 /** Who the events of a record say did it. The records go one by one, so the
  *  operation's id is what tells them as one mass operation. */
 function originOf(row: bulk_operation): ChangeOrigin {
-  const batch = row.total > 1 ? { batchId: row.id } : {};
+  const batch = { batchId: row.id };
   if (row.agent_id)
     return {
       ...agentOrigin(row.agent_id),
@@ -153,8 +97,8 @@ async function applyRecord(
     case "contacts": {
       const { affected } = await container
         .resolve(BulkContactsUseCase)
-        .execute({ ...command.input, accountId, contactIds: [id], origin });
-      if (!affected && command.input.action !== "removeTag")
+        .execute({ ...command.input, accountId, origin });
+      if (command.input.action === "delete" && affected !== row.total)
         throw new Rejected("CONTACT_NOT_FOUND");
       return;
     }
@@ -192,9 +136,9 @@ async function applyRecord(
         origin,
         pipelineId: command.pipelineId,
         stageId: command.stageId,
-        contactIds: [id],
+        contactIds: [...command.ids].reverse(),
       });
-      if (!result.created) throw new Rejected("CONTACT_NOT_FOUND");
+      if (result.created !== row.total) throw new Rejected("CONTACT_NOT_FOUND");
       return;
     }
     case "importContacts": {
@@ -216,12 +160,7 @@ async function applyRecord(
       const fields = [...new Set([...group.dropped, ...(kept ?? [])])].sort();
       if (fields.length)
         command.report.kept.push({ index: group.indexes[0]!, fields });
-      await tx.bulk_operation.update({
-        where: { id: row.id },
-        data: {
-          payload: contactPayload(command, row.processed + 1 === row.total),
-        },
-      });
+
       return;
     }
   }
@@ -238,24 +177,6 @@ function contactPayload(
     : command) as unknown as Prisma.InputJsonValue;
 }
 
-function checkpoint(row: bulk_operation) {
-  return {
-    id: row.id,
-    account_id: row.account_id,
-    processed: row.processed,
-    attempts: row.attempts,
-    finished_at: null,
-  };
-}
-function advance(row: bulk_operation, count = 1) {
-  const done = row.processed + count === row.total;
-  return {
-    processed: row.processed + count,
-    attempts: 0,
-    retry_at: null,
-    ...(done ? { finished_at: new Date(), payload: {} } : {}),
-  };
-}
 export function retryDelay(error: unknown, attempts: number) {
   if (
     error instanceof Rejected ||
@@ -266,138 +187,264 @@ export function retryDelay(error: unknown, attempts: number) {
     return undefined;
   return DELAYS[attempts];
 }
-async function refuse(
+
+// The checkpoint is operational metadata only. No CRM writes, events or
+// tag creation occur until the final transaction wins against cancellation.
+function checkpoint(row: bulk_operation) {
+  return {
+    id: row.id,
+    account_id: row.account_id,
+    prepared: row.prepared,
+    attempts: row.attempts,
+    finished_at: null,
+  };
+}
+async function prepare(
+  tx: Prisma.TransactionClient,
   row: bulk_operation,
-  id: string,
-  code: string,
-  count = 1,
+  command: Command,
+  end: number,
 ) {
-  // Bound the diagnostic sample even if every id was refused.
-  const failures = row.failures as Prisma.JsonArray;
-  const command = row.payload as unknown as Command;
+  const ids = targets(command).slice(row.prepared, end);
+  if (!ids.length) return;
+  const where = {
+    account_id: row.account_id,
+    id: { in: ids },
+    deleted_at: null,
+  };
+  const deals =
+    command.type === "deals" ||
+    (command.type === "template" && command.kind === "deal");
+  const count = deals
+    ? await tx.deal.count({ where })
+    : await tx.contact.count({ where });
+  if (count !== ids.length)
+    throw new Rejected(deals ? "DEAL_NOT_FOUND" : "CONTACT_NOT_FOUND");
+}
+async function finish(
+  tx: Prisma.TransactionClient,
+  row: bulk_operation,
+  command: Command,
+  onItem: (id: string) => void,
+) {
+  const accountId = row.account_id;
+  if (
+    row.selection_version !==
+    (await selectionVersion(
+      tx,
+      accountId,
+      command,
+      true,
+      row.selection_version,
+    ))
+  )
+    throw new Rejected("SELECTION_CHANGED");
   if (command.type === "importContacts") {
-    for (let i = row.processed; i < row.processed + count; i++) {
-      const indexes = command.plan.groups[i]?.indexes ?? [
-        command.plan.rejected[i - command.plan.groups.length]!.index,
-      ];
-      for (const index of indexes)
-        command.report.rejected.push({ index, code: code as ErrorCode });
+    const invalid = command.plan.rejected[0];
+    if (invalid) {
+      onItem(String(invalid.index));
+      throw new Rejected(invalid.code);
     }
+    const tags = await container
+      .resolve(ImportContactsUseCase)
+      .tagIdsByLabel(accountId, command.plan.labels);
+    command.tags = [...tags];
+    command.report.ignoredTags = command.plan.labels
+      .filter((label) => !tags.has(label.toLowerCase()))
+      .slice(0, 100);
   }
-  const result = await prisma.bulk_operation.updateMany({
+  const setBased =
+    command.type === "contacts" || command.type === "importDeals";
+  for (let i = 0; i < (setBased ? 1 : row.total); i++) {
+    const id = target(command, i);
+    onItem(id);
+    await applyRecord({ ...row, processed: i }, command, id, tx);
+  }
+  const now = new Date();
+  await tx.bulk_operation.update({
     where: checkpoint(row),
     data: {
-      ...advance(row, count),
-      ...(command.type === "importContacts"
-        ? {
-            payload: contactPayload(
-              command,
-              row.processed + count === row.total,
-            ),
-          }
-        : {}),
-      failed: { increment: count },
-      ...(failures.length < 100
-        ? { failures: [...failures, { id, code, count }] }
-        : {}),
+      prepared: row.total,
+      processed: row.total,
+      finished_at: now,
+      last_turn_at: now,
+      retry_at: null,
+      payload:
+        command.type === "importContacts" ? contactPayload(command, true) : {},
+      journal: { create: { attempt: row.attempts + 1, outcome: "committed" } },
     },
   });
-  return result.count === 1;
+}
+async function recordFailure(
+  row: bulk_operation,
+  id: string,
+  error: unknown,
+  executor?: Executor,
+) {
+  const delay = retryDelay(error, row.attempts);
+  const terminal = delay === undefined;
+  const code =
+    error instanceof Rejected || error instanceof AppError
+      ? error.code
+      : "INTERNAL_ERROR";
+  const dead =
+    terminal &&
+    !(error instanceof Rejected) &&
+    (!(error instanceof AppError) ||
+      error.statusCode >= 500 ||
+      error.statusCode === 429);
+  const next = terminal ? null : new Date(Date.now() + delay);
+  const command = row.payload as unknown as Command;
+  const report =
+    command.type === "importContacts"
+      ? {
+          created: 0,
+          updated: 0,
+          kept: [],
+          ignoredTags: [],
+          rejected: command.plan.rejected,
+        }
+      : undefined;
+  return prisma.$transaction(async (tx) => {
+    // Rollback released both fences. A paused or replaced worker no longer
+    // owns the right to consume an attempt or terminate this operation.
+    const route = await activeRoute(tx, row.account_id, true);
+    if (
+      !route ||
+      (executor
+        ? route.driver !== executor.driver ||
+          route.generation !== executor.generation
+        : route.driver !== "pg-boss" || route.generation < 0)
+    )
+      return;
+    const updated = await tx.bulk_operation.updateMany({
+      where: checkpoint(row),
+      data: {
+        retry_at: next,
+        last_turn_at: new Date(),
+        ...(terminal
+          ? {
+              processed: row.total,
+              failed: row.total,
+              finished_at: new Date(),
+              dead_at: dead ? new Date() : null,
+              failures: [{ id, code, count: row.total }],
+              payload: report
+                ? ({ report } as unknown as Prisma.InputJsonValue)
+                : {},
+            }
+          : { attempts: { increment: 1 } }),
+      },
+    });
+    if (!updated.count) return;
+    await tx.bulk_attempt.create({
+      data: {
+        account_id: row.account_id,
+        operation_id: row.id,
+        attempt: row.attempts + 1,
+        outcome: dead ? "dead" : terminal ? "rejected" : "retry",
+        reason: code,
+      },
+    });
+    return { next, dead, code };
+  });
 }
 
 export async function processTurn(
   accountId: string,
   logger: Pick<ILoggerProvider, "error">,
+  executor?: Executor & { preparationOnly?: boolean },
 ) {
-  const row = await prisma.bulk_operation.findFirst({
-    where: { account_id: accountId, finished_at: null },
-    orderBy: bulkQueueOrder,
-  });
-  if (!row) return;
-  if (row.retry_at && row.retry_at.getTime() > Date.now())
-    return wake(accountId, row.retry_at);
-  const command = row.payload as unknown as Command;
-  if (!(await allowed(row))) {
-    await refuse(
-      row,
-      target(command, row.processed),
-      "FORBIDDEN",
-      row.total - row.processed,
-    );
-    return wake(accountId);
-  }
-  const end = Math.min(row.processed + TURN_SIZE, row.total);
-  const deadline = Date.now() + 15000;
-  while (row.processed < end && Date.now() < deadline) {
-    const id = target(command, row.processed);
-    try {
-      // Freeze the import's tag allocation once, with the original creation cap.
-      if (command.type === "importContacts" && !command.tags) {
-        command.tags = await withBulkItem(async (tx) => {
-          const tags = [
-            ...(await container
-              .resolve(ImportContactsUseCase)
-              .tagIdsByLabel(accountId, command.plan.labels)),
-          ];
-          const assigned = new Map(tags);
-          command.report.ignoredTags = command.plan.labels
-            .filter((label) => !assigned.has(label.toLowerCase()))
-            .slice(0, 100);
-          await tx.bulk_operation.update({
-            where: checkpoint(row),
-            data: {
-              payload: { ...command, tags } as unknown as Prisma.InputJsonValue,
-            },
-          });
-          return tags;
+  let attempt: { row: bulk_operation; id: string } | undefined;
+  let outcome: "busy" | "empty" | "defer" | "advance" | "done" | Date;
+  try {
+    outcome = await withBulkItem(async (tx) => {
+      if (!(await admit(tx, accountId, executor))) return "busy" as const;
+      // Recheck the head after acquiring capacity. Lock the row instead of
+      // writing it twice. Never skip a locked head and overtake cancellation.
+      const [row] = await tx.$queryRaw<bulk_operation[]>`
+        SELECT * FROM bulk_operation WHERE account_id=${accountId}
+        AND finished_at IS NULL ORDER BY created_at, ordinal NULLS FIRST, id
+        LIMIT 1 FOR UPDATE`;
+      if (!row) return "empty" as const;
+      if (row.retry_at && row.retry_at.getTime() > Date.now())
+        return row.retry_at;
+      const command = row.payload as unknown as Command;
+      const largeTag = needsTagPreparation(command);
+      // A deduplicated wake can outlive the operation that requested it.
+      // Under the head lock, a fast turn may only prepare the first page.
+      // Defer everything else to a normal wake, including a changed head.
+      if (
+        executor?.preparationOnly &&
+        (!largeTag ||
+          row.prepared !== 0 ||
+          row.attempts !== 0 ||
+          row.total <= TAG_TURN_SIZE)
+      )
+        return "defer" as const;
+      const stride = largeTag ? TAG_TURN_SIZE : TURN_SIZE;
+      const end = Math.min(row.prepared + stride, row.total);
+      const current = { row, id: target(command, row.prepared) };
+      attempt = current;
+      if (!(await allowed(tx, row))) throw new Rejected("FORBIDDEN");
+      await prepare(tx, row, command, end);
+      if (end < row.total) {
+        await tx.bulk_operation.update({
+          where: checkpoint(row),
+          data: { prepared: end, retry_at: null, last_turn_at: new Date() },
+        });
+      } else {
+        await finish(tx, row, command, (value) => {
+          current.id = value;
         });
       }
-      const advanced = await withBulkItem(async (tx) => {
-        // Lock and compare the cursor before doing any work. An expired job
-        // delivered twice must not create another deal or event.
-        const lock = await tx.bulk_operation.updateMany({
-          where: checkpoint(row),
-          data: advance(row),
-        });
-        if (!lock.count) return false;
-        await applyRecord(row, command, id, tx);
-        return true;
-      });
-      if (!advanced) break;
-    } catch (error) {
-      const delay = retryDelay(error, row.attempts);
-      if (delay !== undefined) {
-        const retry_at = new Date(Date.now() + delay);
-        await prisma.bulk_operation.updateMany({
-          where: checkpoint(row),
-          data: { attempts: { increment: 1 }, retry_at },
-        });
-        return wake(accountId, retry_at);
-      }
-      const code =
-        error instanceof Rejected || error instanceof AppError
-          ? error.code
-          : "INTERNAL_ERROR";
-      if (row.attempts)
-        logger.error({ operationId: row.id, code }, "bulk retries exhausted");
-      if (!(await refuse(row, id, code))) break;
-      row.failed++;
-      (row.failures as Prisma.JsonArray).push({ id, code, count: 1 });
-    }
-    row.processed++;
-    row.attempts = 0;
+      return end < row.total ? ("advance" as const) : ("done" as const);
+    });
+  } catch (error) {
+    if (!attempt) throw error;
+    const { row, id } = attempt;
+    // A commit with an uncertain response has already closed the protocol.
+    const failure = await recordFailure(row, id, error, executor);
+    if (!failure) return;
+    const { next, dead, code } = failure;
+    if (dead)
+      logger.error({ operationId: row.id, code }, "bulk retries exhausted");
+    return wake(accountId, next ?? undefined);
   }
-  await wake(accountId);
+  if (outcome === "empty") return;
+  if (outcome === "busy") {
+    if (executor)
+      await wake(
+        accountId,
+        new Date(Date.now() + 750 + Math.floor(Math.random() * 500)),
+        executor,
+      );
+    return;
+  }
+  if (outcome === "done") {
+    // Concurrent submissions wake their own account. Only re-arm an existing
+    // successor, never a completed operation.
+    const pending = await prisma.bulk_operation.findFirst({
+      where: { account_id: accountId, finished_at: null },
+      select: { id: true },
+    });
+    if (!pending) return;
+  }
+  return wake(accountId, outcome instanceof Date ? outcome : undefined);
 }
 
 export async function startBulkJobs(
   workers: JobWorkers,
   logger: Pick<ILoggerProvider, "error">,
 ) {
-  await workers.work<{ accountId: string }>(
+  // The fallback transport polls PostgreSQL. A single reservation per
+  // replica prevents a burst of losing transactions from refilling that
+  // same queue. The database still grants lanes across all replicas.
+  await workers.work<BulkSignal>(
     BULK_QUEUE,
-    { concurrency: 2 },
-    ({ accountId }) => processTurn(accountId, logger),
+    { concurrency: 1 },
+    ({ accountId, generation }) =>
+      processTurn(accountId, logger, { driver: "pg-boss", generation }),
   );
   await workers.work(SWEEP, { concurrency: 1 }, async () => {
     let after: string | undefined;
@@ -412,13 +459,9 @@ export async function startBulkJobs(
         orderBy: { account_id: "asc" },
         take: size,
       });
-      for (let index = 0; index < accounts.length; index += 10) {
-        await Promise.all(
-          accounts
-            .slice(index, index + 10)
-            .map(({ account_id }) => wake(account_id)),
-        );
-      }
+      const failed = await publishReady(accounts);
+      if (failed)
+        logger.error({ queue: SWEEP, failed }, "Bulk signals deferred");
       if (accounts.length < size) break;
       after = accounts.at(-1)!.account_id;
     }
@@ -428,4 +471,16 @@ export async function startBulkJobs(
     });
   });
   await workers.schedule(SWEEP, "* * * * *");
+  const closeSignals = env.BULK_REDIS_URL
+    ? startBullSignals(
+        env.BULK_REDIS_URL,
+        (id, executor) => processTurn(id, logger, executor),
+        logger,
+      )
+    : undefined;
+  const closeRecovery = startBulkRecovery(logger);
+  return async () => {
+    await closeRecovery();
+    await closeSignals?.();
+  };
 }

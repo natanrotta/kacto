@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { metaErrorRule } from "@pingo/shared-types";
+import { metaErrorRule } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { InstagramAccess } from "@modules/instagram/domain/provider/instagram-graph-api.interface";
 import type {
@@ -31,6 +31,11 @@ export class InstagramApiService {
     @inject(DI_TOKENS.LoggerProvider)
     private readonly logger: ILoggerProvider,
   ) {}
+
+  /** Meta granted the app its Human Agent feature. */
+  get hasHumanAgent(): boolean {
+    return this.config.INSTAGRAM_HUMAN_AGENT_ENABLED;
+  }
 
   assertEnabled(): void {
     if (this.config.INSTAGRAM_ENABLED) return;

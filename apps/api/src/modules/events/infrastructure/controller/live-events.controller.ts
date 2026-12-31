@@ -2,7 +2,7 @@ import { canStream } from "@core/http/middlewares/channel-access";
 import type { SessionStore } from "@modules/auth/domain/repository/session-store";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
-import { LIVE_HEARTBEAT_MS, type LiveReadyDTO } from "@pingo/shared-types";
+import { LIVE_HEARTBEAT_MS, type LiveReadyDTO } from "@kacto/shared-types";
 import { OpenLiveStreamUseCase } from "@modules/events/application/use-case/live";
 
 /** Before a proxy or a load balancer takes the stream for dead, and before the

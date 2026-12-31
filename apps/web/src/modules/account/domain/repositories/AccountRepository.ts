@@ -1,5 +1,5 @@
-import type { CursorPage } from "@pingo/shared-types";
-import type { AccountBrandingDTO, McpReferenceDTO } from "@pingo/shared-types";
+import type { CursorPage } from "@kacto/shared-types";
+import type { McpReferenceDTO } from "@kacto/shared-types";
 import type {
   ApiToken,
   CreateApiTokenInput,
@@ -14,14 +14,6 @@ import type {
 } from "@/modules/account/domain/entities/OAuth";
 
 export interface AccountRepository {
-  getBranding(
-    account: string,
-    signal?: AbortSignal,
-  ): Promise<AccountBrandingDTO>;
-  saveBranding(
-    account: string,
-    input: AccountBrandingDTO,
-  ): Promise<AccountBrandingDTO>;
   /** The account's active tokens. */
   listApiTokens(
     signal?: AbortSignal,

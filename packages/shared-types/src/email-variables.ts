@@ -113,7 +113,7 @@ export const emailVariablesOf = (
   return EMAIL_VARIABLES.filter((variable) => uses.has(variable));
 };
 
-/** What of a text is not a variable Pingo knows: the names, and the `{{`
+/** What of a text is not a variable Kacto knows: the names, and the `{{`
  *  that do not read as one. At most five. */
 export function emailVariableProblems(text: string): string[] {
   if (!text.includes("{{")) return [];
@@ -129,13 +129,10 @@ export function emailVariableProblems(text: string): string[] {
 }
 
 /** What the template's subject and body cannot be saved with, or null. */
-export function emailTemplateRefusal(
-  template: {
-    [Field in keyof EmailVariableTemplate]?:
-      | EmailVariableTemplate[Field]
-      | undefined;
-  },
-): EmailTemplateVariableRefusedDetails | null {
+export function emailTemplateRefusal(template: {
+  [Field in keyof EmailVariableTemplate]?:
+    EmailVariableTemplate[Field] | undefined;
+}): EmailTemplateVariableRefusedDetails | null {
   for (const field of ["subject", "html", "text"] as const) {
     const variables = emailVariableProblems(template[field] ?? "");
     if (variables.length > 0) return { field, reason: "unknown", variables };
@@ -153,7 +150,7 @@ export function emailTemplateRefusal(
 }
 
 /** `write` puts the contact's value where the variable is, and `writeFallback`
- *  the template's own text; one Pingo does not know (a template older than the
+ *  the template's own text; one Kacto does not know (a template older than the
  *  variables) stays as it is. */
 const fill = (
   text: string,

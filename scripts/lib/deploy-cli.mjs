@@ -17,7 +17,7 @@ import { stdin, stdout } from "node:process";
 // infrastructure.
 //   API_URL   e.g. https://api.your-domain.tld   (the deployed API base)
 //   WEB_URL   e.g. https://app.your-domain.tld   (web frontend, for monitor)
-//   SITE_URL  e.g. https://your-domain.tld        (marketing site, for monitor)
+//   SITE_URL  e.g. https://your-domain.tld        (optional Pages site and monitor)
 //   APP_HOST  the server, over SSH
 //   DATA_HOST only when the database lives on another host (default: APP_HOST)
 //   SSH_USER  defaults to "root"
@@ -336,8 +336,7 @@ export async function prodVersion(timeoutMs = 6000) {
 }
 
 /**
- * A deploy never touches the WhatsApp connections by itself: the connector is
- * replaced only on an explicit choice, and the default keeps the running one.
+ * Interactive deployments default to keeping the current connector.
  */
 export async function askConnector() {
   return (

@@ -13,9 +13,9 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/outbox"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/outbox"
+	"kacto/connector/internal/wa"
 )
 
 func (s *Session) onMessage(client *whatsmeow.Client, e *events.Message) bool {
@@ -45,8 +45,13 @@ func (s *Session) onMessage(client *whatsmeow.Client, e *events.Message) bool {
 		s.log.Error("could not identify the chat; the message will be redelivered", "error", err)
 		return false
 	}
+	member, err := memberOf(ctx, client, chat, e.Info)
+	if err != nil {
+		s.log.Error("could not identify the member of a group; the message will be redelivered", "error", err)
+		return false
+	}
 	if isChange {
-		return s.saveChange(ctx, chat, change, e.Info)
+		return s.saveChange(ctx, chat, member, change, e.Info)
 	}
 	if !e.Info.IsFromMe && !chat.IsGroup {
 		chat.Name = e.Info.PushName
@@ -54,25 +59,16 @@ func (s *Session) onMessage(client *whatsmeow.Client, e *events.Message) bool {
 	if content.Reaction != nil {
 		// Not a message of the chat: a row that names the message it reacts to. In a group the
 		// member may come by phone or by LID: one canonical JID, as for a chat.
-		var member string
-		if chat.IsGroup && !e.Info.IsFromMe {
-			who, err := wa.CanonicalChat(ctx, client.Store.LIDs, e.Info.Sender, e.Info.SenderAlt)
-			if err != nil {
-				s.log.Error("could not identify who reacted; the reaction will be redelivered", "error", err)
-				return false
-			}
-			member = who.JID
-		}
 		return s.saveReaction(ctx, outbox.ReactionOf(
 			chat, e.Info.ID, *content.Reaction, e.Info.IsFromMe,
-			e.Info.Sender.ToNonAD().String(), member, e.Info.PushName, e.Info.Timestamp))
+			e.Info.Sender.ToNonAD().String(), member.JID, e.Info.PushName, e.Info.Timestamp))
 	}
 	raw, err := proto.Marshal(e.Message)
 	if err != nil {
 		s.log.Error("could not encode a message", "error", err)
 		return true // a redelivery would fail the same way
 	}
-	message, err := rowOf(chat, e.Info, e.Message, kind, content, raw)
+	message, err := rowOf(chat, member, e.Info, e.Message, kind, content, raw)
 	if err != nil {
 		s.log.Error("could not encode a message; it will be redelivered", "error", err)
 		return false
@@ -93,15 +89,27 @@ func (s *Session) onMessage(client *whatsmeow.Client, e *events.Message) bool {
 	return true
 }
 
+// memberOf is who of a group wrote a message: WhatsApp gives the phone or the
+// LID, and a member is one person by both. Empty outside a group, and for ours.
+func memberOf(
+	ctx context.Context, client *whatsmeow.Client, chat db.Chat, info types.MessageInfo,
+) (db.Chat, error) {
+	if !chat.IsGroup || info.IsFromMe {
+		return db.Chat{}, nil
+	}
+	return wa.CanonicalChat(ctx, client.Store.LIDs, info.Sender, info.SenderAlt)
+}
+
 // rowOf is the row of a message, live or from the history: the same parsing
 // for both.
 func rowOf(
-	chat db.Chat, info types.MessageInfo, message *waE2E.Message, kind string, content wa.Content, raw []byte,
+	chat, member db.Chat, info types.MessageInfo, message *waE2E.Message, kind string, content wa.Content, raw []byte,
 ) (*db.Message, error) {
 	return outbox.Fill(db.Message{
 		Chat: chat, WaID: info.ID,
 		// Quotes and read receipts need the address as it arrived.
 		SenderJID:  info.Sender.ToNonAD().String(),
+		Member:     member,
 		SenderName: info.PushName, FromMe: info.IsFromMe,
 		Type: kind, IsForwarded: wa.IsForwarded(message), SentAt: info.Timestamp,
 	}, content, raw)
@@ -109,13 +117,17 @@ func rowOf(
 
 // saveChange applies an edit or a delete for everyone. It follows the rules of a
 // received message: saved first, acknowledged after.
-func (s *Session) saveChange(ctx context.Context, chat db.Chat, change wa.Change, info types.MessageInfo) bool {
+func (s *Session) saveChange(ctx context.Context, chat, member db.Chat, change wa.Change, info types.MessageInfo) bool {
 	target, ok := changeTarget(chat, change, info)
 	if !ok {
 		return true
 	}
 	if change.At.IsZero() {
 		change.At = info.Timestamp
+	}
+	// The message may have come by the member's other address.
+	if len(target.Authors) > 0 && member.JID != "" {
+		target.Authors = append(target.Authors, member.JID)
 	}
 	target.Kind, target.Text, target.At = change.Kind, change.Text, change.At
 	err := s.deps.db.ApplyChange(ctx, s.id, target)
@@ -336,7 +348,7 @@ func (s *Session) onHistory(client *whatsmeow.Client, e *events.HistorySync) boo
 		if !known.LastMessageAt.IsZero() {
 			chats = append(chats, known)
 		}
-		rows := historyRows(client, jid, chat, messages)
+		rows := historyRows(ctx, client, jid, chat, messages)
 		if err := s.deps.db.SaveHistory(ctx, s.id, chat, rows); err != nil {
 			if db.IsPermanent(err) {
 				s.log.Error("the history of a chat cannot be stored and was skipped", "error", err)
@@ -364,6 +376,8 @@ func (s *Session) onHistory(client *whatsmeow.Client, e *events.HistorySync) boo
 			s.log.Warn("could not save the progress of the history", "error", err)
 		}
 	}
+	// The history brings pairs of people whose chats came without a phone.
+	go s.linkPhones()
 	return true
 }
 
@@ -382,7 +396,7 @@ func isPairingSync(syncType waHistorySync.HistorySync_HistorySyncType) bool {
 // not a message of its own (a reaction, an edit, a delete, a notice) is left
 // out: the history keeps the result, not the change.
 func historyRows(
-	client *whatsmeow.Client, jid types.JID, chat db.Chat, messages []*waWeb.WebMessageInfo,
+	ctx context.Context, client *whatsmeow.Client, jid types.JID, chat db.Chat, messages []*waWeb.WebMessageInfo,
 ) []db.Message {
 	rows := make([]db.Message, 0, len(messages))
 	for _, item := range messages {
@@ -401,7 +415,9 @@ func historyRows(
 		if err != nil {
 			continue
 		}
-		row, err := rowOf(chat, parsed.Info, parsed.Message, kind, content, raw)
+		// Without it, the message is still worth keeping.
+		member, _ := memberOf(ctx, client, chat, parsed.Info)
+		row, err := rowOf(chat, member, parsed.Info, parsed.Message, kind, content, raw)
 		if err != nil {
 			continue
 		}

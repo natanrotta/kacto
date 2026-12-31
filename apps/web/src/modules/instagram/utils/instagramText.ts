@@ -1,7 +1,7 @@
 import {
   INSTAGRAM_COMMENT_MAX,
   INSTAGRAM_TEXT_MAX_BYTES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const encoder = new TextEncoder();
 

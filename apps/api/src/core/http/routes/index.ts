@@ -1,3 +1,4 @@
+import { trashRoutes } from "@modules/account/infrastructure/route/trash.routes";
 import { bulkRoutes } from "@modules/bulk/infrastructure/route/bulk.routes";
 import { actionPermissions } from "./action-permissions";
 import { channelPermissions } from "./channel-permissions";
@@ -10,14 +11,14 @@ import {
   requireTagAccess,
 } from "../middlewares/account-access";
 import { Router } from "express";
-import { MARKETPLACE_ACCESS } from "@pingo/shared-types";
+import { MARKETPLACE_ACCESS } from "@kacto/shared-types";
 import { env } from "@core/config";
 import { authRoutes } from "@modules/auth/infrastructure/route/auth.routes";
+import { siteLeadRoutes } from "@modules/site-lead/infrastructure/route/site-lead.routes";
 import { devRoutes } from "@modules/auth/infrastructure/route/dev.routes";
 import { developerRoutes } from "@modules/public-api/infrastructure/route/developer.routes";
 import {
   accountRoutes,
-  brandingRoutes,
   homeRoutes,
 } from "@modules/account/infrastructure/route/account.routes";
 import { knowledgeRoutes } from "@modules/ai/infrastructure/route/knowledge.routes";
@@ -70,6 +71,7 @@ router.get("/health", async (_req, res) => {
 });
 
 router.use("/auth", authRoutes);
+router.use("/public/site-leads", siteLeadRoutes);
 router.use("/team", teamRoutes);
 router.use("/platform/modules", platformRoutes);
 
@@ -95,7 +97,15 @@ router.use(
   requireFeature("SCHEDULED_MESSAGES"),
 );
 router.use(
-  ["/chats", "/media", "/devices/:id/chats", "/devices/:id/messages"],
+  [
+    "/sectors",
+    "/quick-texts",
+    "/scheduled-messages",
+    "/chats",
+    "/media",
+    "/devices/:id/chats",
+    "/devices/:id/messages",
+  ],
   requireFeature("INBOX"),
 );
 router.use(
@@ -109,9 +119,8 @@ router.use(
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
 // Home returns only the modules enabled for the active seat.
+router.use("/trash", trashRoutes);
 router.use("/account/home", homeRoutes);
-// Every active seat sees its account's brand, independently of API access.
-router.use("/account/branding", brandingRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(
   "/account-webhooks",

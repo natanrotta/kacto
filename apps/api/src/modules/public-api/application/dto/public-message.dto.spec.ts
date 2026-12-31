@@ -57,7 +57,7 @@ describe("SendPublicMessageDTOSchema", () => {
     {
       type: "buttons",
       text: "Confirma?",
-      footer: "Pingo",
+      footer: "Kacto CRM",
       buttons: [{ id: "yes", title: "Sim" }],
     },
     {

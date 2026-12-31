@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ContactPageDTO } from "@pingo/shared-types";
+import type { ContactPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListContactsDTO } from "@modules/contacts/application/dto/contact.dto";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";

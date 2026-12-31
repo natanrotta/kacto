@@ -7,7 +7,7 @@ import {
   OFFICIAL_DEVICE_STATUSES,
   STORED_MESSAGE_TYPES,
   type DeviceEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { z } from "zod";
 import type { DeviceEvent } from "../repository/device-events-repository.interface";
 
@@ -17,7 +17,9 @@ const stored = {
   messageId: id,
   chatId: id,
   chatJid: text.nullable(),
-  messageType: z.enum(STORED_MESSAGE_TYPES),
+  messageType: z
+    .enum(STORED_MESSAGE_TYPES)
+    .exclude(["note", "event", "deal_event"]),
 };
 const outboxId = id.optional();
 const reason = text.optional();
@@ -36,7 +38,9 @@ const contracts = {
   "message.received": z.object(stored),
   "message.sent": z.object({
     ...stored,
-    origin: z.enum(["phone", "pingo"]),
+    origin: z
+      .enum(["phone", "kacto", "pingo"])
+      .transform((value) => (value === "pingo" ? "kacto" : value)),
     outboxId,
   }),
   "message.status": z.object({

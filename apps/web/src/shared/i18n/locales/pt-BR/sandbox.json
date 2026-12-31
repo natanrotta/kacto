@@ -103,7 +103,7 @@
       "long": "Texto longo"
     },
     "texts": {
-      "greeting": "Olá! Esta é uma mensagem de teste do {{brandName}}. 🐧",
+      "greeting": "Olá! Esta é uma mensagem de teste do Kacto CRM. 🌵",
       "question": "Oi, tudo bem? Pode me confirmar se esta mensagem chegou?",
       "formatted": "*Negrito*, _itálico_ e ~riscado~.\n\n- Primeiro item\n- Segundo item",
       "long": "Esta é uma mensagem de teste mais longa, para ver como o texto aparece no celular.\n\nEla tem mais de um parágrafo, acentuação (ação, café, você) e emojis 🎉✅.\n\nSe você leu até aqui, o envio de textos longos está funcionando."
@@ -150,6 +150,7 @@
       "CHAT_NOT_FOUND": "Conversa não encontrada",
       "MEDIA_NOT_FOUND": "O arquivo expirou",
       "MEDIA_TOO_LARGE": "Arquivo grande demais",
+      "MARKETING_STOPPED": "Pessoa parou o marketing",
       "TEMPLATE_NOT_SENDABLE": "Modelo indisponível",
       "TEMPLATE_VARIABLES_INVALID": "Variáveis do modelo",
       "VALIDATION_ERROR": "Conteúdo inválido",

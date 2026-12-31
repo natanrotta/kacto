@@ -1,4 +1,4 @@
-import { PHONE_SILENT_DAYS, TOKEN_EXPIRING_DAYS } from "@pingo/shared-types";
+import { PHONE_SILENT_DAYS, TOKEN_EXPIRING_DAYS } from "@kacto/shared-types";
 import type {
   Device,
   MetaDevice,

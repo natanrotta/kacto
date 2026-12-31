@@ -1,6 +1,8 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { SectionSidebar } from "@/design-system/navigation/SectionSidebar";
 
-import { Box, Flex, Grid, Skeleton, Tabs, Text } from "@chakra-ui/react";
+import { CatalogSkeleton } from "../components/CatalogSkeleton";
+import { Box, Flex, Tabs, Text } from "@chakra-ui/react";
 
 import { CatalogFilters } from "@/modules/marketplace/components/CatalogFilters";
 import { CatalogGrid } from "@/modules/marketplace/components/CatalogGrid";
@@ -9,7 +11,7 @@ import { MarketplaceHeader } from "@/modules/marketplace/components/MarketplaceH
 import { ModelModal } from "@/modules/marketplace/components/ModelModal";
 import { NO_FILTERS } from "@/modules/marketplace/utils/filterModels";
 import { MODEL_PARAM } from "@/modules/marketplace/utils/modelPath";
-import { KIND_ICONS } from "@/modules/marketplace/utils/kindIcons";
+import { MODEL_MARKS } from "@/modules/marketplace/components/ModelIcon";
 import {
   FiDownload,
   FiGrid,
@@ -50,6 +52,7 @@ export function MarketplacePage() {
     title,
     showBanner,
   } = useMarketplacePageController();
+  const phase = useLoadingPhase(query.isPending, "primary");
 
   return (
     <Flex
@@ -65,34 +68,24 @@ export function MarketplacePage() {
     >
       <MarketplaceHeader
         installed={installed}
-        count={query.data ? library.length : undefined}
+        count={phase === "ready" && query.data ? library.length : undefined}
         search={typed}
         onSearch={(search) => filterBy({ search })}
         onSwitch={switchView}
       >
-        {query.isError ? (
-          <RetryNotice
-            title={t("loadError.title")}
-            description={t("loadError.description")}
-            retryLabel={t("loadError.retry")}
-            onRetry={() => void query.refetch()}
-          />
-        ) : query.isPending ? (
-          <Grid
-            overflow="hidden"
-            templateColumns={{ base: "1fr", md: "repeat(3, 1fr)" }}
-            gap="5"
-            aria-hidden
-            data-cy="marketplace-skeleton"
-          >
-            {showBanner && (
-              <Skeleton gridColumn="1/-1" h="230px" borderRadius="2xl" />
-            )}
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} h="210px" borderRadius="xl" />
-            ))}
-          </Grid>
-        ) : noInstalls ? (
+        {phase === "ready" && query.isError && (
+          <Box mb="3">
+            <RetryNotice
+              title={t("loadError.title")}
+              description={t("loadError.description")}
+              retryLabel={t("loadError.retry")}
+              onRetry={() => void query.refetch()}
+            />
+          </Box>
+        )}
+        {phase !== "ready" ? (
+          <CatalogSkeleton phase={phase} showBanner={showBanner} />
+        ) : !query.data ? null : noInstalls ? (
           <Box overflowY="auto">
             <EmptyState
               icon={FiDownload}
@@ -126,7 +119,7 @@ export function MarketplacePage() {
                   items={modules.map(({ value, label, count }) => ({
                     value,
                     label,
-                    icon: value === "all" ? FiGrid : KIND_ICONS[value],
+                    icon: value === "all" ? FiGrid : MODEL_MARKS[value],
                     hint: t("page.modelCount", { count }),
                   }))}
                 />

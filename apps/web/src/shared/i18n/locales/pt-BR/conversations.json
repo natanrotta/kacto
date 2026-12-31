@@ -1,4 +1,47 @@
 {
+  "historyLine": {
+    "assignee": "Responsável",
+    "sector": "Setor",
+    "stage": "Etapa",
+    "origin": "Origem",
+    "status": "Status do negócio",
+    "nobody": "Sem responsável",
+    "service": "Atendimento"
+  },
+  "sector": {
+    "limit": "Limite de {{count}} pessoas atingido",
+    "allPeople": "Todas as pessoas",
+    "label": "Setor",
+    "none": "Sem setor",
+    "all": "Todos",
+    "unavailable": "Setor indisponível",
+    "current": "Setor da conversa, {{name}}",
+    "search": "Buscar setor",
+    "noMatch": "Nenhum setor encontrado",
+    "empty": "Nenhum setor ainda",
+    "emptyDescription": "Crie um setor para organizar as conversas da equipe.",
+    "listLabel": "Setores do atendimento",
+    "name": "Nome",
+    "members": "Pessoas",
+    "noMembers": "Sem pessoas vinculadas",
+    "delete": "Excluir setor",
+    "confirm": "Ao excluir {{title}}, as conversas ficarão sem setor. As mensagens serão mantidas.",
+    "edit": "Editar setor",
+    "create": "Novo setor",
+    "duplicate": "Já existe um setor com esse nome.",
+    "emoji": "Emoji",
+    "color": "Cor",
+    "membersHint": "Selecione pessoas da equipe para vinculá-las a este setor.",
+    "description": "Organize as conversas e vincule pessoas da equipe ao setor.",
+    "preview": "Prévia",
+    "previewEmpty": "Nome do setor",
+    "placeholder": "Ex.: Comercial",
+    "more": "Mais emojis",
+    "select": "Selecionar pessoas",
+    "find": "Buscar por nome ou e-mail",
+    "noUsers": "Nenhuma pessoa encontrada",
+    "removeMember": "Remover {{name}}"
+  },
   "title": "Conversas",
   "searchPlaceholder": "Buscar",
   "searchLabel": "Buscar conversa",
@@ -15,7 +58,7 @@
     "reply": "Última mensagem",
     "waiting": "A responder",
     "sent": "Enviei por último",
-    "window": "Janela de 24 horas",
+    "window": "Janela de resposta",
     "inside": "Dentro da janela",
     "outside": "Fora da janela",
     "ownerType": {
@@ -37,7 +80,8 @@
     "allChannels": "Todos os canais",
     "device": "Dispositivo",
     "clear": "Limpar filtros",
-    "period": "Período"
+    "period": "Período",
+    "service": "Atendimento"
   },
   "period": {
     "anyDate": "Qualquer data",
@@ -130,11 +174,19 @@
   },
   "channelOf": "{{channel}} · {{device}}",
   "window": {
-    "caption": "Janela de 24 h",
+    "caption": {
+      "standard": "Janela de 24 h",
+      "ad": "Janela do anúncio",
+      "human": "Resposta humana até {{date}}"
+    },
     "endsIn": "Janela termina em",
     "closedCaption": "Janela fechada",
     "closed": "Fechada",
-    "hint": "Janela de 24 h para responder com texto livre"
+    "hint": {
+      "standard": "Janela de 24 h para responder com texto livre",
+      "ad": "Quem chega por um anúncio pode ser respondido por 7 dias",
+      "human": "As 24 h passaram. Até {{date}} só uma pessoa da equipe pode responder, não um agente"
+    }
   },
   "timeline": {
     "loadingOlder": "Carregando mensagens anteriores",
@@ -150,7 +202,7 @@
     "rateLimited": "muitos envios agora. Tente de novo em instantes",
     "windowClosed": {
       "template": "a janela de 24 h fechou. Escolha um modelo para retomar",
-      "direct": "a janela de 24 h fechou. Responda pelo comentário ou espere a pessoa escrever"
+      "direct": "a janela de resposta fechou. Ela abre de novo quando a pessoa escrever no Direct"
     },
     "discard": "Descartar"
   },
@@ -163,6 +215,30 @@
     "them": "{{name}} respondeu"
   },
   "seen": "Visto · há {{time}}",
+  "voice": {
+    "record": "Gravar áudio",
+    "pause": "Pausar gravação",
+    "resume": "Retomar gravação",
+    "send": "Enviar áudio",
+    "discard": "Descartar gravação",
+    "requesting": "Aguardando acesso ao microfone…",
+    "encoding": "Preparando áudio…",
+    "retry": "Tentar novamente",
+    "uploadFailed": "Falha ao carregar o áudio.",
+    "unsupported": "Use um navegador compatível com gravação e uma conexão segura.",
+    "permissionTitle": "Permitir acesso ao microfone",
+    "permissionHint": "Para gravar, permita o acesso aqui ou ajuste as permissões e tente novamente.",
+    "denied": "Se o pedido não aparecer, abra as permissões do site ao lado do endereço e permita o uso do microfone.",
+    "blocked": "O acesso está bloqueado. Nas permissões do site, ao lado do endereço, altere Microfone para Permitir.",
+    "mac": "No Mac, libere o navegador ou aplicativo em Ajustes do Sistema → Privacidade e Segurança → Microfone.",
+    "system": "Confira se o sistema permite que o navegador use o microfone.",
+    "external": "Se o navegador integrado não mostrar essas opções, abra a conversa no Chrome ou Safari.",
+    "unavailable": "Não foi possível acessar o microfone. Confira se ele está conectado e disponível.",
+    "interrupted": "Gravação interrompida. Verifique o microfone e grave novamente.",
+    "failed": "Não foi possível preparar o áudio. Grave novamente.",
+    "limit": "Limite de 10 minutos",
+    "ogg": "Escolha um áudio OGG com Opus mono."
+  },
   "composer": {
     "label": "Mensagem",
     "placeholder": {
@@ -180,13 +256,14 @@
     "sendTemplate": "Enviar modelo",
     "blocked": "Este número não pode enviar agora. Veja o motivo e o que fazer na página do dispositivo.",
     "queued": "O número está sem conexão. A mensagem espera na fila e sai quando ele voltar, se o prazo não acabar antes.",
-    "schedule": "Agendar mensagem"
+    "schedule": "Agendar mensagem",
+    "attachmentTitle": "Anexar arquivo"
   },
   "closed": {
     "template": "A janela de 24 h fechou. Envie um modelo para retomar.",
     "never": "Esta pessoa ainda não escreveu para este número. Envie um modelo para começar.",
     "chooseTemplate": "Escolher modelo",
-    "instagram": "A janela de 24 h fechou. Ela abre de novo quando a pessoa escrever no Direct.",
+    "instagram": "A janela de resposta fechou. Ela abre de novo quando a pessoa escrever ou reagir no Direct.",
     "instagramNever": "Esta pessoa ainda não escreveu no Direct. A conversa passa a aceitar mensagens quando ela escrever.",
     "publicOnly": "Esta conversa só tem comentários e menções. Responda pelo menu de cada um; quando a pessoa escrever no Direct, a conversa passa a aceitar mensagens."
   },
@@ -195,8 +272,8 @@
     "channel": "Canal",
     "channelGroup": "{{channel}} · grupo",
     "device": "Dispositivo",
-    "window": "Janela de 24 h",
-    "windowLeft": "{{hours}}h {{minutes}}m restantes",
+    "window": "Janela de resposta",
+    "windowLeft": "{{time}} restantes",
     "notApplicable": "Não se aplica",
     "waiting": "Aguardando",
     "waitingFor": "Há {{time}}",
@@ -206,7 +283,9 @@
     "copy": "Copiar contato",
     "copied": "Contato copiado",
     "tab": "Conversa",
-    "open": "Ver contato e conversa"
+    "open": "Ver contato e conversa",
+    "openContact": "Abrir cadastro do contato",
+    "close": "Fechar detalhes da conversa"
   },
   "actions": {
     "copied": "Texto copiado",
@@ -215,7 +294,7 @@
     "delete": {
       "title": "Apagar esta mensagem?",
       "everyone": "Ela some para você e para {{name}}.",
-      "me": "Ela some só para a sua equipe no {{brandName}}, com o arquivo. A pessoa continua vendo.",
+      "me": "Ela some só para a sua equipe no Kacto CRM, com o arquivo. A pessoa continua vendo.",
       "confirm": "Apagar"
     },
     "errors": {
@@ -227,7 +306,7 @@
       "recipientNotKnown": "Só dá para agir nas conversas de quem já escreveu para este dispositivo.",
       "notDeletable": "Só dá para apagar para todos uma mensagem sua das últimas 60 horas.",
       "notReactable": "Esta mensagem não aceita reação.",
-      "windowClosed": "A janela de 24 h fechou.",
+      "windowClosed": "A janela de resposta fechou.",
       "notSupported": "Este canal não faz isso.",
       "notFound": "A mensagem não existe mais.",
       "notResendable": "Esta mensagem não pode ser enviada de novo.",
@@ -244,12 +323,16 @@
     "submit": "Abrir conversa",
     "invalidPhone": "Digite o número com DDD, ou com + e o código do país.",
     "noDevice": "Conecte um dispositivo do WhatsApp (QR code ou oficial) para iniciar uma conversa.",
-    "officialHint": "No WhatsApp oficial, fora da janela de 24 h a primeira mensagem precisa ser um modelo."
+    "officialHint": "No WhatsApp oficial, fora da janela de 24 h a primeira mensagem precisa ser um modelo.",
+    "contact": "Contato",
+    "search": "Nome, e-mail ou telefone",
+    "useNumber": "Usar este número",
+    "noContacts": "Nenhum contato com telefone encontrado"
   },
   "deleteChat": {
     "action": "Apagar conversa",
     "title": "Apagar esta conversa?",
-    "description": "Apagar é definitivo e vale só no {{brandName}}; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
+    "description": "Apagar é definitivo e vale só no Kacto CRM; a pessoa não é avisada. As novas mensagens dela são descartadas, e só uma conversa que você iniciar a traz de novo, como uma conversa nova.",
     "confirm": "Apagar conversa",
     "done": "Conversa apagada"
   },
@@ -266,22 +349,24 @@
     "sentBy": "Enviada por {{name}}"
   },
   "scheduled": {
+    "search": "Buscar contato, mensagem ou dispositivo",
+    "range": "Data de envio",
+    "noMatch": "Nenhum agendamento encontrado",
     "when": "{{day}} às {{time}}",
+    "pausedAt": "Em pausa · horário anterior {{when}}",
     "failedAt": "Não enviada · era para {{when}}",
     "summary": {
       "waiting_one": "{{count}} mensagem agendada",
       "waiting_other": "{{count}} mensagens agendadas",
+      "paused": "{{count}} em pausa",
       "failed_one": "{{count}} não enviada",
       "failed_other": "{{count}} não enviadas"
     },
     "listLabel": "Mensagens agendadas",
-    "edit": "Editar mensagem agendada",
-    "reschedule": "Reagendar mensagem",
-    "cancel": "Cancelar agendamento",
+    "reschedule": "Reagendar",
     "cancelsOnReply": "Cancela se a pessoa responder antes",
     "cancelTitle": "Cancelar o agendamento?",
     "cancelDescription": "A mensagem não será enviada. Não dá para desfazer.",
-    "cancelConfirm": "Cancelar agendamento",
     "modal": {
       "title": "Agendar mensagem",
       "editTitle": "Editar mensagem agendada",
@@ -303,6 +388,57 @@
       "time_invalid": "Informe a data e a hora.",
       "time_too_soon": "Agende para daqui a pelo menos 5 minutos.",
       "time_too_far": "Agende para no máximo 90 dias a partir de hoje."
-    }
+    },
+    "delivery": "Envio",
+    "empty": "Nenhuma mensagem agendada",
+    "emptyDescription": "Abra uma conversa e clique no relógio para escolher a data e a hora do envio."
+  },
+  "tools": {
+    "title": "Configurações do atendimento",
+    "soon": "Envio agendado",
+    "openSchedule": "Ver agendamento",
+    "more": "Mais opções",
+    "editContact": "Editar contato",
+    "details": "Detalhes",
+    "pipeline": "Pipeline",
+    "dealDetails": "Dados do negócio"
+  },
+  "quick": {
+    "create": "Novo texto rápido",
+    "edit": "Editar texto rápido",
+    "delete": "Excluir texto rápido",
+    "confirm": "Excluir “{{title}}” para toda a conta?",
+    "title": "Título",
+    "shortcut": "Atalho",
+    "body": "Mensagem",
+    "invalid": "Use letras, números, hífen ou sublinhado.",
+    "duplicate": "Este atalho já está em uso.",
+    "search": "Título, atalho ou mensagem",
+    "empty": "Nenhum texto rápido ainda",
+    "noMatch": "Nenhum texto encontrado.",
+    "list": "Textos rápidos",
+    "loading": "Buscando textos…",
+    "error": "Não foi possível carregar os textos.",
+    "long": "O texto excede o limite da mensagem.",
+    "listLabel": "Textos rápidos",
+    "emptyDescription": "Crie um atalho e digite / na conversa para inserir a resposta."
+  },
+  "notes": {
+    "title": "Nota interna",
+    "private": "Visível apenas para a equipe",
+    "new": "Adicionar nota",
+    "placeholder": "Escreva uma nota interna",
+    "save": "Salvar nota",
+    "hint": "Enter para salvar",
+    "back": "Voltar à mensagem",
+    "edit": "Editar nota",
+    "remove": "Excluir nota",
+    "confirm": "Excluir esta nota da conversa para toda a equipe?"
+  },
+  "service": {
+    "open": "Aberto",
+    "closed": "Fechado",
+    "close": "Fechar atendimento",
+    "reopen": "Reabrir atendimento"
   }
 }

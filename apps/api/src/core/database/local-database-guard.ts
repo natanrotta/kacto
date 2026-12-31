@@ -1,10 +1,7 @@
 // Only the databases this repo starts. An exact port keeps out an SSH tunnel
 // such as localhost:5432 → staging.
 const LOCAL_DATABASES = new Set([
-  ...["localhost", "127.0.0.1", "[::1]"].flatMap((host) => [
-    `${host}:5442`, // docker-compose.local.yml
-    `${host}:5433`, // docker-compose.e2e.yml
-  ]),
+  ...["localhost", "127.0.0.1", "[::1]"].map((host) => `${host}:5442`),
   "db:5432", // the service name inside docker-compose.local.yml
 ]);
 

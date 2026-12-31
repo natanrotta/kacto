@@ -3,6 +3,7 @@ import {
   isSupportedCountry,
   parsePhoneNumberFromString,
 } from "libphonenumber-js";
+import { dialablePhone } from "@shared/util/phone-forms";
 
 /** A phone in E.164, the only form one is stored and compared in. */
 export interface Phone {
@@ -27,10 +28,15 @@ export const parsePhone = (
 ): Phone | null => {
   const region = country.trim().toUpperCase();
   if (!isSupportedCountry(region)) return null;
-  const parsed = parsePhoneNumberFromString(
+  const typed = parsePhoneNumberFromString(
     number.trim(),
     region as CountryCode,
   );
+  // The form that is dialed (a Brazilian mobile with its 9): one phone is
+  // stored, and so compared, in one form.
+  const parsed =
+    typed &&
+    parsePhoneNumberFromString(`+${dialablePhone(typed.number.slice(1))}`);
   if (!parsed?.isValid()) return null;
   return {
     e164: parsed.number,

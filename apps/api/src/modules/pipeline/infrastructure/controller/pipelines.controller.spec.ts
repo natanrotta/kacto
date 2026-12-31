@@ -55,6 +55,7 @@ describe("PipelinesController", () => {
     await controller.update(req, res);
     expect(mockExecute).toHaveBeenCalledWith({
       name: "Novo",
+      canEditContactFields: false,
       accountId: "acc-1",
       id: "p1",
     });
@@ -63,8 +64,15 @@ describe("PipelinesController", () => {
 
   it("delete → 204", async () => {
     const { req, res, status, send } = mockReqRes();
+    const approval = { revision: "a".repeat(64) };
+    req.query = approval;
     await controller.delete(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1", "p1", userOrigin("u-1"));
+    expect(mockExecute).toHaveBeenCalledWith(
+      "acc-1",
+      "p1",
+      userOrigin("u-1"),
+      approval,
+    );
     expect(status).toHaveBeenCalledWith(204);
     expect(send).toHaveBeenCalled();
   });

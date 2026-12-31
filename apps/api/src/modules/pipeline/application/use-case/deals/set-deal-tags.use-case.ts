@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { DealCardDTO } from "@pingo/shared-types";
+import type { DealCardDTO } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import { assertAccountTags } from "@modules/contacts/application/service/contact-input";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";

@@ -204,7 +204,7 @@ describe("GraphMetaCloudApi", () => {
           type: "list",
           header: { type: "text", text: "Agenda" },
           body: { text: "Qual serviço?" },
-          footer: { text: "Pingo" },
+          footer: { text: "Kacto CRM" },
           action: {
             button: "Ver serviços",
             sections: [
@@ -237,7 +237,7 @@ describe("GraphMetaCloudApi", () => {
             type: "list",
             header: { type: "text", text: "Agenda" },
             body: { text: "Qual serviço?" },
-            footer: { text: "Pingo" },
+            footer: { text: "Kacto CRM" },
             action: {
               button: "Ver serviços",
               sections: [
@@ -617,6 +617,15 @@ describe("GraphMetaCloudApi", () => {
       );
       expect(meta.received).toHaveLength(10);
     });
+  });
+
+  it("getOwnerBusiness reads who owns the account, when Meta says it", async () => {
+    meta.answer(200, { id: "100", owner_business_info: { id: "900" } });
+    expect(await sut.getOwnerBusiness(TOKEN, "100")).toBe("900");
+    expect(meta.received[0]!.path).toBe("/v27.0/100");
+    expect(meta.received[0]!.query.get("fields")).toBe("owner_business_info");
+    meta.answer(200, { id: "100" });
+    expect(await sut.getOwnerBusiness(TOKEN, "100")).toBeNull();
   });
 
   describe("getHealth", () => {

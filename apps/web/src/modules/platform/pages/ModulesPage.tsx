@@ -3,7 +3,7 @@ import { FormField } from "@/design-system/forms/FormField";
 import { FieldError } from "@/design-system/forms/FieldError";
 
 import { Button, Stack, Flex, Text, Heading } from "@chakra-ui/react";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 
 import { useModulesPageController } from "@/modules/platform/hooks/useModulesPageController";
 

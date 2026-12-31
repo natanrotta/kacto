@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 import {
   activeAccount,
@@ -49,7 +49,7 @@ describe("requireFeature", () => {
     return next.mock.calls[0]![0] instanceof ForbiddenError;
   };
 
-  it("lets only active admins manage account branding, even without PUBLIC_API", () => {
+  it("lets only active admins manage the team, even without PUBLIC_API", () => {
     expect(refused(requireAccountAdmin)).toBe(true);
     expect(
       refused(requireAccountAdmin, { role: "USER", features: ["PUBLIC_API"] }),

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { EmailRecipientPageDTO } from "@pingo/shared-types";
+import type { EmailRecipientPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListEmailRecipientsQuery } from "@modules/email-marketing/application/dto/email-campaign.dto";
 import { emailCampaignNotFound } from "../../service/email-errors";

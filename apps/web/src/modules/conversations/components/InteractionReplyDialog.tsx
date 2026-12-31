@@ -3,7 +3,7 @@ import { Box, chakra, Stack, Text } from "@chakra-ui/react";
 import {
   INSTAGRAM_COMMENT_MAX,
   INSTAGRAM_TEXT_MAX_BYTES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { AppModal } from "@/design-system/overlays/AppModal";

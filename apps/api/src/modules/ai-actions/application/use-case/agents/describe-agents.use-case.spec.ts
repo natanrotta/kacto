@@ -1,4 +1,4 @@
-import { AI_ACTION_KINDS } from "@pingo/shared-types";
+import { AI_ACTION_KINDS } from "@kacto/shared-types";
 import { InMemoryAgentsRepository } from "@modules/ai-actions/test/in-memory-agents.repository";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { DescribeAgentsUseCase } from "./describe-agents.use-case";

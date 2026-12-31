@@ -5,14 +5,14 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import {
   httpClient,
   setAuthExpiredHandler,
   setRequestAccount,
 } from "./httpClient";
 
-const CSRF_COOKIE = "pingo_csrf";
+const CSRF_COOKIE = "kacto_csrf";
 
 function setCsrfCookie(value: string | null) {
   document.cookie = value
@@ -189,13 +189,13 @@ describe("httpClient silent refresh", () => {
   });
 
   it("keeps session data on a transient refresh failure", async () => {
-    sessionStorage.setItem("@pingo-web:test", "pending");
+    sessionStorage.setItem("@kacto-web:test", "pending");
     refreshSpy.mockRejectedValueOnce(new AxiosError("timeout"));
     await expect(httpClient.get("/devices")).rejects.toMatchObject({
       statusCode: 0,
     });
-    expect(sessionStorage.getItem("@pingo-web:test")).toBe("pending");
-    sessionStorage.removeItem("@pingo-web:test");
+    expect(sessionStorage.getItem("@kacto-web:test")).toBe("pending");
+    sessionStorage.removeItem("@kacto-web:test");
   });
 
   it("omits the header when there is no CSRF cookie", async () => {

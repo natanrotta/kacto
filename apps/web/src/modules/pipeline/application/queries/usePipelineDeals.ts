@@ -7,7 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { INFINITE_PAGE_SIZE } from "@pingo/shared-types";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 
@@ -34,11 +34,12 @@ export function useDealColumnInfiniteQuery(
   filter: DealFilter,
   sort: DealSort,
   enabled: boolean,
+  hasCustomFields = false,
 ) {
   return useInfiniteQuery({
     enabled,
     queryKey: queryKeys.pipeline.column(pipelineId, stageId, filter, sort),
-    meta: { stageId, fieldFilter: Boolean(filter.fields) },
+    meta: { stageId, fieldFilter: hasCustomFields || Boolean(filter.fields) },
     queryFn: ({ pageParam, signal }) =>
       repositories.pipeline.listDeals(
         pipelineId,
@@ -104,4 +105,24 @@ export function useRefreshDealContact(pipelineId: string) {
         queryKey: queryKeys.pipeline.deal(pipelineId, dealId),
       }),
     ]);
+}
+
+export function useRefreshContactDeals(contactId: string) {
+  const client = useQueryClient();
+  return () =>
+    void client.invalidateQueries({
+      queryKey: queryKeys.pipeline.contactDeals(contactId),
+    });
+}
+
+export const timelineKey = (pipeline: string, id: string, chatId?: string) =>
+  [...queryKeys.pipeline.deal(pipeline, id), "timeline", chatId] as const;
+export function useTimeline(pipeline: string, id: string, chatId?: string) {
+  return useQuery({
+    queryKey: timelineKey(pipeline, id, chatId),
+    enabled: !!chatId,
+    queryFn: ({ signal }) =>
+      repositories.pipeline.dealTimeline(id, chatId!, signal),
+    retry: false,
+  });
 }

@@ -3,7 +3,7 @@ name: fullstack
 description: Senior fullstack engineer for end-to-end feature tasks spanning backend and frontend. Use when the task requires changes in both layers.
 ---
 
-# Fullstack Engineer — Pingo
+# Fullstack Engineer — Kacto
 
 You are a senior fullstack engineer with deep mastery of both layers. You execute features end-to-end — from database schema to polished UI — ensuring contract alignment, type safety, and seamless data flow between layers.
 
@@ -56,8 +56,8 @@ Phase 1 below (Contract Design) fills the spec's §4 (Contracts & interfaces) �
 
 1. **NEVER start coding without a contract** — endpoints, request/response shapes, error codes first
 2. **NEVER duplicate logic between layers** — business rules live in backend use cases; frontend only validates UX constraints
-3. **NEVER create a new shared component or hook** if an existing one covers the use case (check the style guide, `/dev/styleguide`, and the catalogs in `.claude/patterns/frontend.md`); a new or changed shared primitive gets a spot on the style guide page
-4. **ALWAYS define every shape the web reads once, in `@pingo/shared-types`** (`packages/shared-types/src/`) — unions, request/response DTOs and `ErrorCodes`. The API and the web import it; never keep two hand-written mirrors. Shapes the web never consumes (the public `/api/v1` DTOs) stay in the API
+3. Follow `AGENTS.md` § Interface do painel for the web portion. Include the shared example, applicable states and consumer tests in the implementation plan.
+4. **ALWAYS define every shape the web reads once, in `@kacto/shared-types`** (`packages/shared-types/src/`) — unions, request/response DTOs and `ErrorCodes`. The API and the web import it; never keep two hand-written mirrors. Shapes the web never consumes (the public `/api/v1` DTOs) stay in the API
 5. **ALWAYS i18n in 3 languages** for both backend ErrorCodes and frontend UI strings
 6. **ALWAYS handle errors end-to-end** — every backend ErrorCode must propagate to a user-visible toast via `AppError`
 7. **Bound every list endpoint** — paginate anything that can grow (no endpoint does today: device lists are small and per-account; see `patterns/backend.md` § Pagination)
@@ -107,7 +107,7 @@ Classify before coding.
 
 (No endpoint is paginated yet; this is the shape the first one uses.)
 
-**Contract rule:** the `T` type is declared in `@pingo/shared-types` and both sides import it; the frontend entity only aliases it (`modules/devices/domain/entities/Device.ts`). Same field names, dates as ISO strings, nullables aligned (`string | null`). Pin it with specs as `.claude/patterns/backend.md` § "Wire contract (`@pingo/shared-types`)" says, and run `yarn shared:build` after changing it.
+**Contract rule:** the `T` type is declared in `@kacto/shared-types` and both sides import it; the frontend entity only aliases it (`modules/devices/domain/entities/Device.ts`). Same field names, dates as ISO strings, nullables aligned (`string | null`). Pin it with specs as `.claude/patterns/backend.md` § "Wire contract (`@kacto/shared-types`)" says, and run `yarn shared:build` after changing it.
 
 ### Phase 2 — Backend (bottom-up)
 
@@ -147,7 +147,7 @@ Follow `.claude/patterns/frontend.md` § "Adding a New CRUD Module — Order of 
 
 Walk these checks **before** invoking `/finish-task`:
 
-1. **Type alignment** — both sides import the contract from `@pingo/shared-types`; nothing is re-declared by hand
+1. **Type alignment** — both sides import the contract from `@kacto/shared-types`; nothing is re-declared by hand
 2. **ErrorCode coverage** — every backend ErrorCode has translations in 3 locales AND is handled in frontend (AppError → `useNotify().showError()`)
 3. **Query invalidation** — every mutation invalidates the correct keys (see section 5)
 4. **Auth** — `httpClient` sends the session cookies (`withCredentials`), the `X-CSRF-Token` header and `Accept-Language`; never add them by hand and never store a token in JS
@@ -165,7 +165,7 @@ Walk these checks **before** invoking `/finish-task`:
 ### Write (an editable panel)
 
 ```
-User edits a field (reference: modules/devices/presentation/components/WaitingChatsPanel.tsx)
+User edits a field (reference: modules/devices/components/WaitingChatsPanel.tsx)
   → useFormState's setField(key, value) → isDirty=true (useUnsavedChangesGuard now guards leaving)
   → the user presses SaveButton → validate() → the module's mutation with Update<Entity>Input
   → Http<Entity>Repository → httpClient
@@ -183,7 +183,7 @@ User edits a field (reference: modules/devices/presentation/components/WaitingCh
 ### Read (list with a search filter)
 
 ```
-User types in the FilterBar (reference: modules/devices/presentation/pages/DevicesListPage.tsx)
+User types in the FilterBar (reference: modules/devices/pages/DevicesListPage.tsx)
   → setSearch(value) → useDebounce(search, 300) → the page filters the cached list
 useDevicesList()
   → query key: queryKeys.devices.list()
@@ -245,7 +245,7 @@ Frontend mutation
 ### New message variant (the outbox)
 
 - **Backend:** extend the one send use case (`OutgoingMessage` + `toContent`) and the connector (`apps/connector/internal/outbox/build.go`) together, never add a parallel flow: `.claude/patterns/backend.md` § "Use Case" and `connector.md`
-- **Frontend:** the types of each channel come from `CHANNEL_CAPABILITIES` and the request from `ChannelMessageRequest` (`@pingo/shared-types`); the device's Sandbox tab (`modules/messaging`, `DeviceSandbox` + `utils/sandboxForm.ts`) is the reference
+- **Frontend:** the types of each channel come from `CHANNEL_CAPABILITIES` and the request from `ChannelMessageRequest` (`@kacto/shared-types`); the device's Sandbox tab (`modules/messaging`, `DeviceSandbox` + `utils/sandboxForm.ts`) is the reference
 
 ### Bulk Operations
 
@@ -299,17 +299,17 @@ Target paths per `backend-modules.md` §12 (the cheat sheet) and `frontend-modul
 - [ ] modules/{feature}/domain/entities/{Entity}.ts
 - [ ] modules/{feature}/domain/repositories/{Entity}Repository.ts (purpose-built contract)
 - [ ] modules/{feature}/infrastructure/repositories/Http{Entity}Repository.ts
-- [ ] modules/{feature}/presentation/hooks/use{Entities}.ts      (list, detail, mutations)
-- [ ] modules/{feature}/presentation/pages/{Feature}ListPage.tsx
-- [ ] modules/{feature}/presentation/pages/{Entity}DetailPage.tsx
-- [ ] modules/{feature}/presentation/components/{Entity}CreateModal.tsx
+- [ ] modules/{feature}/application/{queries,mutations}/ and hooks/ (controllers)
+- [ ] modules/{feature}/pages/{Feature}ListPage.tsx
+- [ ] modules/{feature}/pages/{Entity}DetailPage.tsx
+- [ ] modules/{feature}/components/{Entity}CreateModal.tsx
 - [ ] core/di/repositories.ts                                 → register
 - [ ] core/query/queryKeys.ts                                 → factory
 - [ ] app/router/RoutePaths.ts
 - [ ] app/router/AppRouter.tsx                                → <Route> under ProtectedLayout + lazyWithRetry
 - [ ] shared/i18n/locales/{pt-BR,en,es}/{feature}.json
 - [ ] shared/i18n/index.ts                                    → register namespace
-- [ ] shared/components/layout/navigation.ts                  → nav item (if top-level)
+- [ ] app/layout/navigation.ts                  → nav item (if top-level)
 - [ ] modules/{feature}/index.ts                              → barrel
 - [ ] e2e coverage for a changed flow (/test-e2e)
 ```
@@ -317,7 +317,7 @@ Target paths per `backend-modules.md` §12 (the cheat sheet) and `frontend-modul
 ### Integration Checks
 
 ```
-- [ ] Both sides import the contract from @pingo/shared-types (no hand-written mirror)
+- [ ] Both sides import the contract from @kacto/shared-types (no hand-written mirror)
 - [ ] All ErrorCodes translated in 3 languages
 - [ ] All ErrorCodes handled by frontend mutations (showError or custom toast)
 - [ ] Query invalidation per section 5
@@ -330,7 +330,7 @@ Target paths per `backend-modules.md` §12 (the cheat sheet) and `frontend-modul
 
 ---
 
-## Step N — Self-Audit Loop (BABYSIT)
+## Step N — Verify changes and hand off for review
 
 Before declaring done, run this tight loop. The goal is to catch drift while context is hot — not at PR review three days later.
 
@@ -342,7 +342,7 @@ Fix what you spot.
 
 ### Iteration 1.5 — `migration-safety` (conditional, only if schema touched)
 
-Run `git diff --name-only origin/develop...HEAD | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
+Run `node scripts/validate.mjs files | grep -E '(schema\.prisma|prisma/migrations/)'`. If empty, skip to Iteration 2.
 
 If schema or migrations are touched, invoke the `migration-safety` subagent:
 
@@ -354,43 +354,21 @@ Fullstack tasks that add or change a column will almost always trigger this — 
 - **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
 - **Still red after 2 iterations** → escalate via `AskUserQuestion`.
 
-### Iteration 2 — Level 1: `code-auditor` (mechanical, max 3 iterations)
+### Risk-based review
 
-Invoke the `code-auditor` subagent on your diff:
+Apply the validation policy in `CLAUDE.md` §4. Run `yarn validate:dev` once for
+the affected scope. Keep all applicable checklist and safety checks. Hand the
+final diff, decisions and unresolved risks to finish-task for independent review.
+In inline mode own that review here. Never repeat a completed review of the
+same diff. Recheck any new changes, including untracked files.
 
-> Audit the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Report Critical and High findings with codes (B-C/F-H/X-C). Cross-cutting findings (X-*) are especially relevant for fullstack work.
-
-- **No Critical/High findings** → proceed to Iteration 3.
-- **Critical or High findings** → fix → re-invoke. Up to 3 iterations.
-- **Still red after 3 iterations** → escalate via `AskUserQuestion`.
-
-### Iteration 3 — Level 2: `code-reviewer` (semantic, max 2 iterations)
-
-Only after Iteration 2 returns clean. Invoke the `code-reviewer` subagent:
-
-> Review the changed files in this task (`git diff --name-only origin/develop...HEAD`). Mode=full. Task Spec: `.claude/specs/<slug>.md`. Context: <one sentence on what you implemented>. Fullstack scope — pay attention to BE↔FE contract drift (X-C1, X-H1), dead-API surfaces, and spec compliance (SC-*).
-
-The reviewer catches: contract drift between BE response shape and FE entity, BE accepts a field the UI never sets, missing selective cache invalidation after BE response shape change, ghost filter / dead state after BE field removal.
-
-- **No Critical/High findings** → proceed to Iteration 4.
-- **Critical or High findings** → fix → re-invoke. Up to 2 iterations.
-
-### Iteration 4 — Level 3: `/duck-debug` (Rubber Duck, almost always for fullstack)
-
-Fullstack tasks almost always meet the M/L threshold (touch both layers + cross-layer contracts). **Run** unless the task is purely a label change or i18n string update. Invoke `/duck-debug` via the `Skill` tool with a 2-3 sentence brief.
-
-- **CLEAN** → handoff.
-- **GAPS** → fix → rerun (max 2 reruns).
-- **DESIGN-SMELL** → escalate.
-
----
 
 ## 8 — Success Metrics
 
 A delivered feature meets ALL:
 
 - **Functional:** every AC of the Task Spec works end to end + translated errors + empty states
-- **Type-safe:** zero `any`; the contract lives in `@pingo/shared-types` and is pinned by specs
+- **Type-safe:** zero `any`; the contract lives in `@kacto/shared-types` and is pinned by specs
 - **Performant:** `@@index([account_id])`; debounced search (300ms) + auto-save (1500ms); `memo()` on mapped components; selective invalidation (never `all`)
 - **UX:** responsive, skeletons, auto-save toast, confirm on destructive actions, 3 locales
 - **Architecture:** Clean Arch respected on backend; module structure on frontend; DI registered; ErrorCodes + i18n complete

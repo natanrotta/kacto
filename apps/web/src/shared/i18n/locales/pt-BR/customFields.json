@@ -96,12 +96,8 @@
     "count_other": "{{count}} campos",
     "select": "Selecione…",
     "noOptions": "Nenhuma opção disponível",
-    "navigate": "Navegar",
-    "choose": "Selecionar",
     "textPlaceholder": "Digite aqui…",
-    "numberPlaceholder": "Digite um número…",
-    "datePlaceholder": "dd/mm/aaaa",
-    "calendar": "Abrir calendário"
+    "numberPlaceholder": "Digite um número…"
   },
   "bulk": {
     "unlink": "Desvincular modelo",
@@ -168,6 +164,9 @@
       "description": "Crie um modelo para reunir os campos que você quer usar em contatos e negócios."
     },
     "noResults": "Nenhum resultado para essa busca.",
+    "noFilteredTemplates": "Nenhum modelo encontrado",
+    "filterHint": "Escolha outro tipo de campo ou ajuste a busca.",
+    "clearFilters": "Limpar filtros",
     "manual": "Vínculo manual",
     "archive": "Arquivar",
     "restore": "Reativar",
@@ -312,6 +311,10 @@
     "done": "Todos os registros estão na versão atual"
   },
   "scope": {
+    "fill": "Preencher campos vazios com os valores padrão",
+    "preview": "{{label}} · {{value}} · {{empty}} vazios · {{preserved}} preenchidos",
+    "filledNotice": "Ao salvar, somente os campos vazios receberão os valores exibidos. As respostas existentes serão preservadas.",
+    "limit": "Você pode atualizar até {{count}} registros por operação.",
     "title": "Onde aplicar as mudanças?",
     "description": "Este modelo está em {{usage}}.",
     "changes": "O que muda",

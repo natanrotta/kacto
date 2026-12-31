@@ -1,3 +1,4 @@
+import { bulkKey } from "@shared/util/bulk";
 import { cursorList } from "@core/http/helpers/cursor-list";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import {
@@ -24,7 +25,7 @@ export class PublicContactsController {
     checkImportTags(contacts, req.apiAuth?.features);
     const data = await container
       .resolve(BulkOperations)
-      .importContacts({ accountId, tokenId }, contacts);
+      .importContacts({ accountId, tokenId, ...bulkKey(req) }, contacts);
     return res.status(202).json({ ok: true, data });
   }
 
@@ -53,7 +54,7 @@ export class PublicContactsController {
     const data = await container
       .resolve(BulkOperations)
       .submit(
-        { accountId, tokenId },
+        { accountId, tokenId, ...bulkKey(req) },
         { type: "contacts", input: req.body as TagContactsDTO },
       );
     return res.status(202).json({ ok: true, data });

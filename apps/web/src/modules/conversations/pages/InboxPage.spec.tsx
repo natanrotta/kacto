@@ -4,7 +4,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { Route, Routes, useLocation } from "react-router-dom";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
@@ -22,7 +22,9 @@ const listCommit = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/conversations/components/ChatListView", async (load) => {
   const { Profiler } = await import("react");
   const { ChatListView } =
-    await load<typeof import("@/modules/conversations/components/ChatListView")>();
+    await load<
+      typeof import("@/modules/conversations/components/ChatListView")
+    >();
   return {
     ChatListView: (props: React.ComponentProps<typeof ChatListView>) => (
       <Profiler id="chat-list" onRender={listCommit}>
@@ -41,6 +43,7 @@ const repositories = vi.hoisted(() => ({
     startChat: vi.fn(),
   },
   devices: { list: vi.fn() },
+  scheduledMessages: { listAccount: vi.fn(), list: vi.fn(), cancel: vi.fn() },
   agents: { list: vi.fn() },
   messaging: { send: vi.fn(), getSent: vi.fn() },
 }));
@@ -102,6 +105,7 @@ const thread = () => screen.findByRole("log");
 
 beforeEach(() => {
   vi.resetAllMocks();
+  repositories.scheduledMessages.list.mockResolvedValue([]);
   repositories.agents.list.mockResolvedValue([]);
   conversations.listInboxAssignees.mockResolvedValue({
     userId: "7d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e",
@@ -142,6 +146,38 @@ beforeEach(() => {
 });
 
 describe("InboxPage", () => {
+  it("lists the account schedule and returns to the selected chat", async () => {
+    const scheduled = repositories.scheduledMessages;
+    scheduled.listAccount.mockResolvedValue({
+      items: [
+        {
+          id: "sched",
+          chatId: "chat-sales",
+          chatName: "Ana",
+          deviceName: "Vendas",
+          channel: "WHATSAPP",
+          scheduledAt: "2027-01-01T15:00:00Z",
+          status: "SCHEDULED",
+          body: "Próximo contato",
+          author: { type: "user", id: "u", name: "Maria" },
+        },
+      ],
+      meta: { nextCursor: null },
+    });
+    renderInbox();
+    await row("Vendas");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Configurações do atendimento" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Mensagens agendadas/ }),
+    );
+    expect(await screen.findByText("Próximo contato")).toBeVisible();
+    await userEvent.click(screen.getByRole("row", { name: /Ana/ }));
+    expect(await thread()).toBeVisible();
+    expect(screen.queryByText("Próximo contato")).toBeNull();
+  });
+
   it("starts with every chat of every device, each with its channel and device", async () => {
     renderInbox();
     expect(
@@ -189,6 +225,38 @@ describe("InboxPage", () => {
     await row("Vendas");
     expect(lastFilter().deviceIds).toEqual([]);
     expect(lastLocation).toBe("");
+  });
+
+  it("retries only the failed owner page and stops at a repeated cursor", async () => {
+    const first = {
+      userId: "me",
+      assignees: [{ type: "agent", name: "Lia", id: "a1", color: 1 }],
+      nextCursor: "more",
+    };
+    const load = conversations.listInboxAssignees;
+    load
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        ...first,
+        assignees: [{ type: "agent", name: "Nina", id: "a2", color: 2 }],
+      });
+    renderInbox();
+    await row("Vendas");
+    const click = async (name: RegExp) =>
+      userEvent.click(await screen.findByRole("button", { name }));
+    await click(/^Filtros/);
+    await click(/^Responsável/);
+    await click(/^Carregar mais$/);
+    await click(/^Tentar novamente$/);
+    expect(await screen.findByRole("button", { name: "Nina" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Lia" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
+    expect(load.mock.calls.map(([, params]) => params.cursor)).toEqual([
+      undefined,
+      "more",
+      "more",
+    ]);
   });
 
   it("filters chats and individual choices by owner type, separately from unassigned chats", async () => {

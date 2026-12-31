@@ -1,45 +1,4 @@
 {
-  "branding": {
-    "preview": "Prévia da marca",
-    "identity": "Identidade visual",
-    "identityHint": "O nome aparece nos textos e na aba do navegador. A logo também vira o ícone da aba.",
-    "name": "Nome de exibição",
-    "upload": "Escolher logo",
-    "replace": "Trocar logo",
-    "remove": "Remover logo",
-    "logoHint": "PNG, JPG ou WebP de até 2 MB. Prefira uma imagem quadrada.",
-    "invalid": "Não foi possível usar a imagem. Confira o formato e o tamanho do arquivo.",
-    "theme": "Tema da conta",
-    "themeHint": "A cor destaca botões, links e seleções. Cada pessoa mantém sua preferência por modo claro ou escuro.",
-    "reset": "Restaurar padrão",
-    "saved": "Marca da conta salva.",
-    "saveError": "Não foi possível salvar a marca.",
-    "loadError": "Não foi possível carregar a marca.",
-    "retryHint": "Confira sua conexão e tente novamente.",
-    "themes": {
-      "default": "Padrão",
-      "navy": "Marinho",
-      "ocean": "Oceano",
-      "cyan": "Ciano",
-      "petrol": "Petróleo",
-      "teal": "Turquesa",
-      "jade": "Jade",
-      "forest": "Floresta",
-      "moss": "Musgo",
-      "indigo": "Índigo",
-      "violet": "Violeta",
-      "lavender": "Lavanda",
-      "orchid": "Orquídea",
-      "plum": "Ameixa",
-      "berry": "Framboesa",
-      "rose": "Rosa",
-      "ruby": "Rubi",
-      "cherry": "Cereja",
-      "wine": "Vinho",
-      "slate": "Grafite",
-      "onyx": "Ônix"
-    }
-  },
   "page": {
     "title": "Configurações",
     "description": "{{name}} · Seu perfil e os recursos da conta.",
@@ -49,17 +8,12 @@
       "profile": {
         "label": "Perfil",
         "hint": "Nome, avatar e senha",
-        "description": "Como você aparece no painel, nas conversas e nos avisos do {{brandName}}."
+        "description": "Como você aparece no painel, nas conversas e nos avisos do Kacto CRM."
       },
       "preferences": {
         "label": "Preferências",
         "hint": "Tema, texto e idioma",
-        "description": "Aparência e idioma do {{brandName}} neste navegador."
-      },
-      "account": {
-        "label": "Conta",
-        "hint": "Nome, logo e cores",
-        "description": "Personalize o painel para todas as pessoas desta conta."
+        "description": "Aparência e idioma do Kacto CRM neste navegador."
       },
       "devices": {
         "label": "Dispositivos",
@@ -84,7 +38,7 @@
       "api": {
         "label": "API e MCP",
         "hint": "Tokens e integrações",
-        "description": "Tokens de acesso e como conectar seu sistema ao {{brandName}}."
+        "description": "Tokens de acesso e como conectar seu sistema ao Kacto CRM."
       },
       "team": {
         "label": "Equipe",
@@ -100,6 +54,26 @@
         "label": "Webhooks",
         "hint": "Eventos para o seu sistema",
         "description": "Escolha quais eventos enviar a cada URL e acompanhe as entregas."
+      },
+      "sectors": {
+        "label": "Setores",
+        "hint": "Equipe e conversas",
+        "description": "Organize as conversas por setor e escolha quem faz parte de cada um."
+      },
+      "quick-texts": {
+        "label": "Textos rápidos",
+        "hint": "Atalhos de resposta",
+        "description": "Digite / na conversa para inserir uma resposta salva da conta."
+      },
+      "scheduled-messages": {
+        "label": "Mensagens agendadas",
+        "hint": "Envios programados",
+        "description": "Veja, edite ou cancele mensagens pendentes e confira as falhas de envio."
+      },
+      "trash": {
+        "label": "Lixeira",
+        "hint": "Recuperar itens excluídos",
+        "description": "Os itens ficam disponíveis por 30 dias após a exclusão. O prazo se mantém ao restaurar apenas parte dos itens."
       }
     }
   },
@@ -151,15 +125,9 @@
     "actions": "Ações",
     "noFiles": "Nenhum arquivo encontrado",
     "emptyHint": "Envie o primeiro documento para consultar seu conteúdo no Sandbox.",
-    "drop": "Arraste o arquivo aqui",
-    "selectFile": "selecione um arquivo",
-    "or": "ou",
-    "changeFile": "Trocar arquivo",
-    "formatsTitle": "Formatos aceitos",
     "send": "Enviar",
     "replaceFile": "Substituir arquivo",
     "replaceHint": "O novo arquivo substituirá “{{name}}” e os trechos atuais.",
-    "oneFile": "Selecione um arquivo por vez.",
     "emptyFile": "Este arquivo está vazio. Escolha outro.",
     "tooLarge": "O arquivo excede o limite de 10 MB.",
     "invalidFormat": "Formato incompatível. Escolha um dos formatos aceitos."
@@ -191,7 +159,7 @@
     },
     "textSize": {
       "title": "Tamanho do texto",
-      "description": "Ajusta o texto em todo o {{brandName}}. Vale só neste navegador.",
+      "description": "Ajusta o texto em todo o Kacto CRM. Vale só neste navegador.",
       "sm": "Pequeno",
       "smDescription": "Mais conteúdo na tela",
       "md": "Médio",
@@ -201,7 +169,7 @@
     },
     "language": {
       "title": "Idioma",
-      "description": "Idioma da interface e dos e-mails do {{brandName}}.",
+      "description": "Idioma da interface e dos e-mails do Kacto CRM.",
       "label": "Idioma"
     }
   },
@@ -211,7 +179,7 @@
     "changePassword": "Alterar senha",
     "linkSent": "Link enviado para {{email}}",
     "linkError": "Não foi possível enviar o link. Tente de novo em instantes.",
-    "googleOnly": "Você entra com o Google, então sua conta não tem senha no {{brandName}}. Para mudar o acesso, use a sua conta Google."
+    "googleOnly": "Você entra com o Google, então sua conta não tem senha no Kacto CRM. Para mudar o acesso, use a sua conta Google."
   },
   "approvals": {
     "cancel": "Cancelar",
@@ -291,7 +259,7 @@
       },
       "yesLabel": "Resposta para aprovar",
       "noLabel": "Resposta para recusar",
-      "wordsHelper": "O {{brandName}} aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
+      "wordsHelper": "O Kacto CRM aceita maiúscula, minúscula e sem acento. Qualquer outra resposta não decide nada.",
       "discard": "Descartar alterações?",
       "discardAction": "Descartar"
     },
@@ -304,7 +272,7 @@
         "handoff": "Repasse",
         "failure": "Falha"
       },
-      "sender": "{{brandName}} · Avisos",
+      "sender": "Kacto CRM · Avisos",
       "simulate": "Simular resposta",
       "approve": "Aprovar",
       "decline": "Recusar",
@@ -342,7 +310,7 @@
     "description": "Cada token conecta como um agente. O que o agente pode fazer é a aprovação dele.",
     "empty": {
       "title": "Nenhum token ainda",
-      "description": "Crie um token para conectar seu sistema ao {{brandName}}."
+      "description": "Crie um token para conectar seu sistema ao Kacto CRM."
     },
     "error": {
       "title": "Não foi possível carregar os tokens",
@@ -408,7 +376,7 @@
     "authLogin": "Entrar com a conta",
     "authToken": "Token",
     "loginUrl": "No seu agente, adicione um servidor MCP com esta URL:",
-    "loginSignIn": "Quando ele abrir o {{brandName}}, entre na conta e escolha o agente que vai agir.",
+    "loginSignIn": "Quando ele abrir o Kacto CRM, entre na conta e escolha o agente que vai agir.",
     "loginDone": "Pronto: ele trabalha nesta conta como o agente escolhido. A conexão aparece em Aplicativos conectados, onde você revoga quando quiser.",
     "label": "Como conectar",
     "mcp": "MCP",
@@ -446,10 +414,10 @@
   },
   "oauthConsent": {
     "title": "{{name}} quer se conectar",
-    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no {{brandName}} como o agente escolhido, dentro do que a aprovação dele permite.",
+    "subtitle": "Ao autorizar, este aplicativo passa a ler e agir no Kacto CRM como o agente escolhido, dentro do que a aprovação dele permite.",
     "unverified": "Não verificado",
     "returnsTo": "Depois de responder, você volta para",
-    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o {{brandName}} não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
+    "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o Kacto CRM não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
     "agent": {
       "label": "Conectar como",
       "hint": "A conexão é de um agente só. Você pode revogá-la em API e MCP.",
@@ -547,7 +515,7 @@
       "other": "Outras"
     },
     "events": "Eventos · {{count}}",
-    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o {{brandName}} tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
+    "eventsIntro": "O corpo que os webhooks da conta entregam e que a ferramenta events_list devolve. Cada POST é assinado com o segredo do webhook, no padrão Standard Webhooks (webhook-signature) e em X-Signature; responda 2xx para confirmar. Sem isso o Kacto CRM tenta de novo, com o mesmo eventId. Nunca há texto de mensagem, telefone, e-mail ou valor de campo personalizado.",
     "batchHint": "Uma importação ou ação em massa chega uma vez só, com quantos eventos teve de cada tipo. Leia cada um com events_list e o batchId. O seq é o do último evento da operação, por isso ela pode chegar depois de um evento com seq maior.",
     "eventBody": "Corpo entregue",
     "mass": "Em massa"
@@ -622,5 +590,59 @@
     "save": "Salvar alterações",
     "rollback": "Carregar seleção anterior",
     "rollbackHelp": "Revise e salve para restaurar os módulos. Permissões removidas de membros e convites precisam ser concedidas novamente."
+  },
+  "trash": {
+    "entities": "Tipo de item",
+    "contact": "Contatos",
+    "chat": "Conversas",
+    "deal": "Negócios",
+    "pipeline": "Origens",
+    "pipeline_group": "Grupos",
+    "scheduled_message": "Mensagens agendadas",
+    "member": "Membros",
+    "openTeam": "Abrir equipe",
+    "newInvite": "O acesso foi revogado. Para voltar à equipe, a pessoa precisa aceitar um novo convite.",
+    "local_message": "Mensagens locais não enviadas",
+    "chat_note": "Notas do chat",
+    "account_webhook": "Webhooks da conta",
+    "pipeline_stage": "Etapas",
+    "quick_text": "Textos rápidos",
+    "sector": "Setores",
+    "campaign": "Campanhas",
+    "knowledge": "Base de conhecimento",
+    "device": "Dispositivos",
+    "tag": "Etiquetas",
+    "template": "Modelos de campos",
+    "field": "Campos personalizados",
+    "email_template": "Modelos de e-mail",
+    "agent": "Agentes",
+    "empty": "Nenhum item desse tipo na lixeira",
+    "expires": "Disponível até {{date}}",
+    "restore": "Restaurar",
+    "confirm": "Restaurar {{name}}",
+    "restored": "Restauração concluída",
+    "error": "Não foi possível abrir a lixeira",
+    "refresh": "Confira o acesso e atualize a lista antes de tentar novamente.",
+    "retry": "Atualizar",
+    "duplicate": "Há um registro ativo com a mesma identificação.",
+    "destination": "Restaure primeiro o vínculo necessário.",
+    "preview": "Confira a seleção. Os itens desmarcados continuam na lixeira. Nenhum envio será retomado.",
+    "rename": "Novo nome",
+    "item": "Item",
+    "deletedAt": "Excluído em",
+    "expiresAt": "Disponível até",
+    "select": "Selecionar {{name}}",
+    "selectAll": "Selecionar todos os itens disponíveis para restauração nesta lista",
+    "search": "Buscar na lixeira",
+    "noMatch": "Nenhum item encontrado",
+    "selection": "Ações da seleção na lixeira",
+    "restoreCount": "Restaurar ({{count}})",
+    "previewOne": "O item voltará a ficar disponível na conta. Nenhum envio será retomado.",
+    "confirmMany_one": "Restaurar {{count}} item?",
+    "confirmMany_other": "Restaurar {{count}} itens?",
+    "previewMany": "Só os itens selecionados serão restaurados. Os registros vinculados continuarão na lixeira. Nenhum envio será retomado.",
+    "progress": "Processando {{completed}} de {{count}}",
+    "partial": "Restauração confirmada para {{done}} de {{total}} itens. Confira a lista antes de tentar novamente.",
+    "emptyHint": "Escolha outro tipo de item para ver mais resultados."
   }
 }

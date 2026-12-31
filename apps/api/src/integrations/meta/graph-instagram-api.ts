@@ -251,6 +251,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
     to: string,
     message: InstagramSendable,
     replyToMid: string | null,
+    byHuman = false,
   ): Promise<string> {
     const sent = await this.call(sentSchema, access.token, {
       method: "POST",
@@ -259,6 +260,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
         recipient: { id: to },
         message: toMetaMessage(message),
         ...(replyToMid === null ? {} : { reply_to: { mid: replyToMid } }),
+        ...(byHuman && { messaging_type: "MESSAGE_TAG", tag: "HUMAN_AGENT" }),
       },
     });
     return sent.message_id;
@@ -742,7 +744,7 @@ export class GraphInstagramApi implements IInstagramGraphApi {
   }
 
   /** The URL comes in a webhook. Anything but Meta's own hosts is refused, so a
-   *  forged message can never make Pingo fetch something else. */
+   *  forged message can never make Kacto CRM fetch something else. */
   private assertMediaUrl(value: string): void {
     let parsed: URL;
     try {

@@ -18,10 +18,15 @@ function useScheduledChange<TInput, TResult>(
     mutationFn,
     onError: (error) => handleError(error),
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.conversations.scheduled(chatId),
-        exact: true,
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.conversations.accountScheduled(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.conversations.scheduled(chatId),
+          exact: true,
+        }),
+      ]),
   });
 }
 

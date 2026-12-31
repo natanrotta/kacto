@@ -12,4 +12,9 @@ describe("isAllowedRecipient", () => {
     expect(isAllowedRecipient(allowed, ["x@lid", null])).toBe(false);
     expect(isAllowedRecipient(allowed, [])).toBe(false);
   });
+
+  it("matches a phone the channel gave in another form", () => {
+    expect(isAllowedRecipient(["5548991023381"], ["554891023381"])).toBe(true);
+    expect(isAllowedRecipient(["554891023381"], ["5548991023381"])).toBe(true);
+  });
 });

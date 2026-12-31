@@ -1,5 +1,5 @@
 import type { AgentWindow } from "@modules/ai-actions/domain/repository/agents-repository.interface";
-import { MAX_AGENTS_PER_ACCOUNT } from "@pingo/shared-types";
+import { MAX_AGENTS_PER_ACCOUNT } from "@kacto/shared-types";
 import { assertAgentCapacity } from "@modules/ai-actions/domain/value-object/agent-capacity";
 import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";

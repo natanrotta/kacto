@@ -1,7 +1,7 @@
 import type {
   OAuthClientKind,
   OAuthClientSummaryDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CLIENT_METADATA_TTL_MS } from "@modules/oauth/constant/oauth";
 import { matchesRedirectUri, redirectHost } from "../value-object/redirect-uri";
 

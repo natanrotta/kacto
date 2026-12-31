@@ -22,7 +22,7 @@ import {
  * Only `opacity` and `transform` animate, so it runs on the compositor.
  * `prefers-reduced-motion` collapses every one of them (`motionGlobalCss`).
  *
- * A loop (`pingo-ping`, `pingo-typing`) has no end to rest on, so its user
+ * A loop (`kacto-ping`, `kacto-typing`) has no end to rest on, so its user
  * states its still look under `_motionReduce` with `animation: "none"`: the
  * live dot keeps a soft steady ring (`StatusBadge`), a typing dot sits at full
  * opacity (its own opacity is 1; the keyframe dims it only while it runs).
@@ -52,109 +52,98 @@ export const easings = defineTokens.easings({
 });
 
 export const keyframes = defineKeyframes({
-  "pingo-pop-in": {
+  "kacto-pop-in": {
     from: { opacity: 0, transform: "scale(0.96)" },
     to: { opacity: 1, transform: "scale(1)" },
   },
-  "pingo-pop-out": {
+  "kacto-pop-out": {
     from: { opacity: 1, transform: "scale(1)" },
     to: { opacity: 0, transform: "scale(0.97)" },
   },
-  "pingo-dialog-in": {
+  "kacto-dialog-in": {
     from: { opacity: 0, transform: "translateY(10px) scale(0.97)" },
     to: { opacity: 1, transform: "translateY(0) scale(1)" },
   },
-  "pingo-dialog-out": {
+  "kacto-dialog-out": {
     from: { opacity: 1, transform: "translateY(0) scale(1)" },
     to: { opacity: 0, transform: "translateY(6px) scale(0.98)" },
   },
-  "pingo-drawer-in": {
+  "kacto-drawer-in": {
     from: { transform: "translateX(100%)" },
     to: { transform: "translateX(0)" },
   },
-  "pingo-drawer-out": {
+  "kacto-drawer-out": {
     from: { transform: "translateX(0)" },
     to: { transform: "translateX(100%)" },
   },
-  "pingo-fade-in": {
+  "kacto-progress": {
+    from: { transform: "translateX(-100%)" },
+    to: { transform: "translateX(280%)" },
+  },
+  "kacto-fade-in": {
     from: { opacity: 0 },
     to: { opacity: 1 },
   },
-  "pingo-fade-out": {
+  "kacto-fade-out": {
     from: { opacity: 1 },
     to: { opacity: 0 },
   },
-  "pingo-tab-in": {
+  "kacto-tab-in": {
     from: { opacity: 0, transform: "scaleX(0.3)" },
     to: { opacity: 1, transform: "scaleX(1)" },
   },
-  "pingo-rise-in": {
+  "kacto-rise-in": {
     from: { opacity: 0, transform: "translateY(10px)" },
     to: { opacity: 1, transform: "translateY(0)" },
   },
-  "pingo-reaction-pop": {
+  "kacto-reaction-pop": {
     from: { transform: "scale(0.3)" },
     to: { transform: "scale(1)" },
   },
-  "pingo-ping": {
+  "kacto-ping": {
     "0%": { transform: "scale(1)", opacity: 0.55 },
     "80%, 100%": { transform: "scale(2.8)", opacity: 0 },
   },
-  // The dot of a nav item breathes while something waits there (`nbPulse`).
-  "pingo-nav-pulse": {
-    "0%, 100%": { transform: "scale(1)" },
-    "50%": { transform: "scale(0.78)" },
-  },
-  // The glyph of a page tile floats a hair (`hxFloat`).
-  "pingo-tile-float": {
-    "0%, 100%": { transform: "translateY(0)" },
-    "50%": { transform: "translateY(-2px)" },
-  },
-  // A streak of light crosses a page tile now and then (`hxShine`).
-  "pingo-tile-shine": {
-    "0%, 60%": { transform: "translateX(-140%) skewX(-18deg)" },
-    "85%, 100%": { transform: "translateX(320%) skewX(-18deg)" },
-  },
   // A tooltip beside the rail slides in from the item (`tipIn`).
-  "pingo-tip-in": {
+  "kacto-tip-in": {
     from: { opacity: 0, transform: "translateX(-4px)" },
     to: { opacity: 1, transform: "translateX(0)" },
   },
   // The empty state (`.es`): its parts rise in one after the other, the halo
   // breathes, a ring spins, another pulses out, the tile floats and a streak
   // of light crosses it.
-  "pingo-es-in": {
+  "kacto-es-in": {
     from: { opacity: 0, transform: "translateY(8px)" },
     to: { opacity: 1, transform: "translateY(0)" },
   },
-  "pingo-spin": {
+  "kacto-spin": {
     to: { transform: "rotate(360deg)" },
   },
-  "pingo-es-pulse": {
+  "kacto-es-pulse": {
     "0%": { transform: "scale(0.7)", opacity: 0.9 },
     "100%": { transform: "scale(1.08)", opacity: 0 },
   },
-  "pingo-es-float": {
+  "kacto-es-float": {
     "0%, 100%": { transform: "translateY(0)" },
     "50%": { transform: "translateY(-5px)" },
   },
-  "pingo-es-breath": {
+  "kacto-es-breath": {
     "0%, 100%": { opacity: 0.55, transform: "scale(0.9)" },
     "50%": { opacity: 1, transform: "scale(1.05)" },
   },
-  "pingo-es-shine": {
+  "kacto-es-shine": {
     "0%, 55%": { transform: "translateX(-120%)" },
     "85%, 100%": { transform: "translateX(120%)" },
   },
   // A checkbox that gets checked swells a little (`chkPop`) while its tick
   // draws itself (`chkDraw`).
-  "pingo-check-pop": {
+  "kacto-check-pop": {
     "45%": { transform: "scale(1.16)" },
   },
-  "pingo-check-draw": {
+  "kacto-check-draw": {
     from: { strokeDashoffset: 26 },
   },
-  "pingo-typing": {
+  "kacto-typing": {
     "0%, 80%, 100%": { opacity: 0.3 },
     "40%": { opacity: 1 },
   },
@@ -164,30 +153,30 @@ const EASE_STANDARD = EASE.standard;
 const EASE_EXIT = EASE.exit;
 
 export const animationStyles = defineAnimationStyles({
-  "pingo-pop-in": {
+  "kacto-pop-in": {
     value: {
-      animationName: "pingo-pop-in",
+      animationName: "kacto-pop-in",
       animationDuration: "180ms",
       animationTimingFunction: EASE_STANDARD,
     },
   },
-  "pingo-pop-out": {
+  "kacto-pop-out": {
     value: {
-      animationName: "pingo-pop-out",
+      animationName: "kacto-pop-out",
       animationDuration: "120ms",
       animationTimingFunction: EASE_EXIT,
     },
   },
-  "pingo-tab-in": {
+  "kacto-tab-in": {
     value: {
-      animationName: "pingo-tab-in",
+      animationName: "kacto-tab-in",
       animationDuration: "280ms",
       animationTimingFunction: EASE_STANDARD,
     },
   },
-  "pingo-rise-in": {
+  "kacto-rise-in": {
     value: {
-      animationName: "pingo-rise-in",
+      animationName: "kacto-rise-in",
       animationDuration: "350ms",
       animationTimingFunction: EASE_STANDARD,
     },
@@ -196,19 +185,19 @@ export const animationStyles = defineAnimationStyles({
 
 /** Slot styles for a floating layer's content (`_open` / `_closed`). */
 export const popMotion = {
-  _open: { animationStyle: "pingo-pop-in", animationDuration: "180ms" },
-  _closed: { animationStyle: "pingo-pop-out", animationDuration: "120ms" },
+  _open: { animationStyle: "kacto-pop-in", animationDuration: "180ms" },
+  _closed: { animationStyle: "kacto-pop-out", animationDuration: "120ms" },
 } as const;
 
 /** Slot styles for a dialog's content, applied through its motion preset. */
 export const dialogMotion = {
   _open: {
-    animationName: "pingo-dialog-in",
+    animationName: "kacto-dialog-in",
     animationDuration: "260ms",
     animationTimingFunction: EASE_STANDARD,
   },
   _closed: {
-    animationName: "pingo-dialog-out",
+    animationName: "kacto-dialog-out",
     animationDuration: "160ms",
     animationTimingFunction: EASE_EXIT,
   },
@@ -217,12 +206,12 @@ export const dialogMotion = {
 /** Slot styles for a drawer that enters from the end edge. */
 export const drawerMotion = {
   _open: {
-    animationName: "pingo-drawer-in",
+    animationName: "kacto-drawer-in",
     animationDuration: "320ms",
     animationTimingFunction: EASE_STANDARD,
   },
   _closed: {
-    animationName: "pingo-drawer-out",
+    animationName: "kacto-drawer-out",
     animationDuration: "200ms",
     animationTimingFunction: EASE_EXIT,
   },
@@ -231,12 +220,12 @@ export const drawerMotion = {
 /** Slot styles for a scrim. */
 export const scrimMotion = {
   _open: {
-    animationName: "pingo-fade-in",
+    animationName: "kacto-fade-in",
     animationDuration: "200ms",
     animationTimingFunction: "ease",
   },
   _closed: {
-    animationName: "pingo-fade-out",
+    animationName: "kacto-fade-out",
     animationDuration: "160ms",
     animationTimingFunction: "ease",
   },

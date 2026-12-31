@@ -9,7 +9,7 @@ import { InstagramApiError } from "@modules/instagram/domain/value-object/instag
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
 /**
- * The "Visto" of what Pingo read, sent in the background after the read. Instagram takes it only
+ * The "Visto" of what Kacto CRM read, sent in the background after the read. Instagram takes it only
  * inside the 24 h window, and only for a person who wrote a direct message.
  * A refusal is final, and only a courtesy: it is logged, not tried again. No
  * answer at all raises, and the caller logs it.

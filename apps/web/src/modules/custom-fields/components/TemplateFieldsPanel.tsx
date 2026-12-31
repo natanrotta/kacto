@@ -5,10 +5,10 @@ import { Box, Button, chakra, Flex, SimpleGrid, Text } from "@chakra-ui/react";
 import {
   CUSTOM_FIELD_TYPES,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TemplateFieldRow } from "@/modules/custom-fields/components/TemplateFieldRow";
 
-import { FiFilter, FiPlus } from "@/design-system/foundations/icons";
+import { FiPlus } from "@/design-system/foundations/icons";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -16,10 +16,9 @@ import {
 } from "@dnd-kit/sortable";
 import { FIELD_TYPE_ICONS } from "@/modules/custom-fields/utils/fieldTypes";
 import { ToneTile } from "@/design-system/layout/ToneTile";
-import { FilterMenu } from "@/design-system/navigation/FilterMenu";
+import { FieldTypeFilter } from "./FieldTypeFilter";
 import { Panel } from "@/design-system/layout/Panel";
 import { useTemplateFieldsPanelController } from "@/modules/custom-fields/hooks/useTemplateFieldsPanelController";
-import type { TypeFilter } from "@/modules/custom-fields/hooks/useTemplateFieldsPanelController";
 import type { TemplateFieldsPanelProps } from "@/modules/custom-fields/hooks/useTemplateFieldsPanelController";
 
 /** The fields of a template, in the order the records show them. */
@@ -53,20 +52,10 @@ export function TemplateFieldsPanel(props: TemplateFieldsPanelProps) {
       actions={
         <>
           {types.length > 1 ? (
-            <FilterMenu<TypeFilter>
-              label={t("editor.filter")}
-              icon={FiFilter}
+            <FieldTypeFilter
+              types={types}
               value={filter}
-              allValue="ALL"
-              options={[
-                { value: "ALL", label: t("editor.all") },
-                ...types.map((type) => ({
-                  value: type,
-                  label: t(`types.${type}`),
-                })),
-              ]}
               onChange={setChosen}
-              dataCy="custom-field-filter"
             />
           ) : null}
           <Button

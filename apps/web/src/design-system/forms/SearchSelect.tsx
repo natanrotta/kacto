@@ -2,9 +2,10 @@ import { useOptionWindow } from "./useOptionWindow";
 import { moveOptionFocus } from "@/design-system/forms/optionFocus";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
-import { Fragment } from "react";
+import { FilterBar } from "@/design-system/navigation/FilterBar";
+import { Fragment, useRef } from "react";
 import { Box, chakra, Flex, Icon, Stack, Text } from "@chakra-ui/react";
-import { FIELD_HEIGHT, fieldBase } from "@pingo/theme";
+import { FIELD_HEIGHT, fieldBase } from "@kacto/theme";
 
 import {
   PopoverContent,
@@ -15,7 +16,6 @@ import {
   FiCheck,
   FiChevronDown,
   FiPlus,
-  FiSearch,
 } from "@/design-system/foundations/icons";
 import { useSearchSelect } from "@/design-system/forms/useSearchSelect";
 import type { SearchSelectProps } from "@/design-system/forms/useSearchSelect";
@@ -66,13 +66,16 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
     create,
     onNamingKey,
   } = useSearchSelect(props);
+  const searchRef = useRef<HTMLInputElement>(null);
   const windowed = useOptionWindow(items, search, 38, groupBy);
 
   return (
     <Stack gap="1.5" minW={0}>
       <Text
         id={labelId}
-        textStyle="label"
+        fontSize="xs"
+        fontWeight="medium"
+        lineHeight="1.4"
         truncate={groupBy ? true : undefined}
         color="text.secondary"
       >
@@ -89,11 +92,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
           sameWidth: true,
           strategy: "fixed",
         }}
-        initialFocusEl={() =>
-          document.querySelector<HTMLInputElement>(
-            `[data-search-of="${labelId}"]`,
-          )
-        }
+        initialFocusEl={() => searchRef.current}
         lazyMount
         unmountOnExit
       >
@@ -135,14 +134,11 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
           </chakra.button>
         </PopoverTrigger>
         <PopoverContent
+          _motionReduce={{ animationName: "none" }}
           portalled={false}
-          onKeyDown={
-            groupBy
-              ? (event) => {
-                  if (!event.defaultPrevented) moveOptionFocus(event);
-                }
-              : undefined
-          }
+          onKeyDown={(event) => {
+            if (!event.defaultPrevented) moveOptionFocus(event);
+          }}
           minW={listHeader ? "min(280px, var(--available-width))" : undefined}
           w="var(--reference-width)"
           p="0"
@@ -150,36 +146,16 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
           borderRadius="xl"
         >
           {listHeader}
-          <Flex
-            as="label"
-            align="center"
-            gap="2.5"
-            px="3.5"
-            h="12"
-            borderBottomWidth="1px"
-            borderColor="border.subtle"
-            cursor="text"
-          >
-            <Icon boxSize="4" color="text.muted" aria-hidden>
-              <FiSearch />
-            </Icon>
-            <chakra.input
-              data-search-input=""
-              data-search-of={labelId}
-              aria-label={searchPlaceholder}
-              placeholder={searchPlaceholder}
-              value={search}
-              onChange={(event) => onSearchChange(event.target.value)}
-              flex="1"
-              minW={0}
-              bg="transparent"
-              fontSize="sm"
-              color="text.primary"
-              outline="none"
-              _placeholder={{ color: "text.muted" }}
-              autoComplete="off"
+          <Box p="2" borderBottomWidth="1px" borderColor="border.subtle">
+            <FilterBar
+              size="sm"
+              inputRef={searchRef}
+              searchPlaceholder={searchPlaceholder}
+              maxLength={props.maxLength}
+              searchValue={search}
+              onSearchChange={onSearchChange}
             />
-          </Flex>
+          </Box>
           <Stack
             {...windowed.list}
             role="listbox"
@@ -233,6 +209,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                       {...windowed.position(index)}
                       flexShrink={0}
                       aria-selected={selected}
+                      disabled={isCreating}
                       display="flex"
                       alignItems="center"
                       gap="3"
@@ -295,6 +272,7 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                     autoFocus
                     aria-label={createLabel}
                     placeholder={t("searchSelect.namePlaceholder")}
+                    maxLength={props.maxLength}
                     value={naming}
                     onChange={(event) => setNaming(event.target.value)}
                     onKeyDown={onNamingKey}
@@ -315,7 +293,11 @@ export function SearchSelect<T>(props: SearchSelectProps<T>) {
                     h="7"
                     borderRadius="md"
                     _hover={{ bg: "bg.muted" }}
-                    disabled={!naming.trim() || isCreating}
+                    disabled={
+                      !naming.trim() ||
+                      props.hasLabel?.(naming.trim()) ||
+                      isCreating
+                    }
                     _disabled={{ opacity: 0.5 }}
                     onClick={() => void create(naming)}
                   >

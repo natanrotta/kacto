@@ -1,10 +1,11 @@
+import { useSectors } from "../application/queries/useSectors";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { INBOX_TABS } from "@pingo/shared-types";
+import { INBOX_TABS } from "@kacto/shared-types";
 
 import { useDevicesListQuery } from "@/modules/devices";
 
@@ -41,6 +42,21 @@ export function useInboxPageController() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const owners = useInboxAssigneesQuery(filtersOpen, filter.assignee);
   const ownerName = owners.name;
+  const selected = filter.sectorId;
+  const sector = useSectors(
+    "",
+    !!selected && selected !== "none",
+    false,
+    selected,
+  );
+  const sectorName = !selected
+    ? null
+    : selected === "none"
+      ? t("sector.none")
+      : (sector.items[0]?.name ??
+        (sector.query.isLoading
+          ? t("common:searchSelect.loading")
+          : t("sector.unavailable")));
 
   const hasDevices = devices.length > 0;
   const inbox = useInboxChatsInfiniteQuery(filter, hasDevices);
@@ -73,7 +89,15 @@ export function useInboxPageController() {
   }, []);
   const now = clock + inbox.clockOffset;
 
-  const handleOpen = useCallback((chat: Chat) => openChat(chat.id), [openChat]);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const showChat = useCallback(
+    (id: string) => {
+      setToolsOpen(false);
+      openChat(id);
+    },
+    [openChat],
+  );
+  const handleOpen = useCallback((chat: Chat) => showChat(chat.id), [showChat]);
   const [isNewChatOpen, setNewChatOpen] = useState(false);
 
   // The list a filter brings starts at its top, with the keyboard on nothing:
@@ -97,7 +121,9 @@ export function useInboxPageController() {
   const { period, days } = filters;
   const activeCount = [
     filter.assignee,
+    filter.sectorId,
     filter.reply,
+    filter.service,
     filter.window,
     filter.channel,
     period,
@@ -129,6 +155,7 @@ export function useInboxPageController() {
     setFiltersOpen,
     owners,
     ownerName,
+    sectorName,
     hasDevices,
     inbox,
     prefetch,
@@ -137,6 +164,9 @@ export function useInboxPageController() {
     openDevice,
     openChatNow,
     now,
+    toolsOpen,
+    setToolsOpen,
+    showChat,
     handleOpen,
     isNewChatOpen,
     setNewChatOpen,

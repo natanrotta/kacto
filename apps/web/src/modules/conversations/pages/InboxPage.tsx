@@ -1,10 +1,21 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
+import {
+  refreshFeedback,
+  useLoadingPhase,
+  useEnterOnChange,
+  MOTION,
+} from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { Activity, useRef } from "react";
 import { Box, Flex, Heading, Icon, IconButton, Text } from "@chakra-ui/react";
 
 import {
+  FiSettings,
   FiCalendar,
   FiInbox,
   FiMessageCircle,
   FiPlus,
+  FiLayers,
   FiUserRound,
 } from "@/design-system/foundations/icons";
 import { StatusDot } from "@/design-system/data/StatusBadge";
@@ -22,6 +33,7 @@ import {
 } from "@/shared/constants/layout";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
+import { InboxTools } from "@/modules/conversations/components/InboxTools";
 import { ChatConversation } from "@/modules/conversations/components/ChatConversation";
 import { ChatSendsProvider } from "@/modules/conversations/context/ChatSendsProvider";
 import { ChatListView } from "@/modules/conversations/components/ChatListView";
@@ -53,6 +65,7 @@ export function InboxPage() {
     setFiltersOpen,
     owners,
     ownerName,
+    sectorName,
     hasDevices,
     inbox,
     prefetch,
@@ -61,6 +74,9 @@ export function InboxPage() {
     openDevice,
     openChatNow,
     now,
+    toolsOpen,
+    setToolsOpen,
+    showChat,
     handleOpen,
     isNewChatOpen,
     setNewChatOpen,
@@ -70,10 +86,26 @@ export function InboxPage() {
     activeCount,
     periodLabel,
   } = useInboxPageController();
+  const phase = useLoadingPhase(
+    devicesQuery.isLoading || (hasDevices && inbox.isLoading),
+    "primary",
+  );
+
+  const conversation = useRef<HTMLDivElement>(null);
+  useEnterOnChange(conversation, openChatNow?.id, {
+    opacity: 0.55,
+    y: 0,
+    x: 5,
+    durationMs: MOTION.base,
+  });
 
   const renderList = () => {
-    if (devicesQuery.isLoading || (hasDevices && inbox.isLoading)) {
-      return <ChatListSkeleton />;
+    if (phase !== "ready") {
+      return (
+        <DelayedSkeleton phase={phase}>
+          <ChatListSkeleton rows={5} />
+        </DelayedSkeleton>
+      );
     }
     if (!hasDevices) {
       return devicesQuery.isError ? (
@@ -135,7 +167,7 @@ export function InboxPage() {
         key={listKey}
         chats={inbox.chats}
         deviceNames={deviceNames}
-        selectedId={openChatNow?.id ?? null}
+        selectedId={toolsOpen ? null : (openChatNow?.id ?? null)}
         now={now}
         // The old list on screen while a new one loads asks for no page: one
         // would be the new list's, and would restart its first load.
@@ -175,7 +207,10 @@ export function InboxPage() {
           as="section"
           aria-labelledby={TITLE_ID}
           direction="column"
-          display={{ base: openChatNow ? "none" : "flex", lg: "flex" }}
+          display={{
+            base: toolsOpen || openChatNow ? "none" : "flex",
+            lg: "flex",
+          }}
           w={{ base: "full", lg: "340px" }}
           flexShrink={0}
           minH={0}
@@ -189,7 +224,7 @@ export function InboxPage() {
               moves nothing. */}
           <Flex
             align="center"
-            gap="2.5"
+            gap="1.5"
             minH={{ base: "60px", md: "64px" }}
             px={PAGE_GUTTER_X}
             pt={{ base: 2.5, md: 3 }}
@@ -200,24 +235,32 @@ export function InboxPage() {
               as="h1"
               id={TITLE_ID}
               flex="1"
+              minW={0}
+              truncate
               textStyle="title"
               color="text.primary"
             >
               {t("title")}
             </Heading>
-            <IconButton
-              variant="outline"
-              size="sm"
-              aria-label={t("newChat.open")}
-              title={t("newChat.open")}
-              onClick={() => setNewChatOpen(true)}
-              disabled={!hasDevices}
-              data-cy="inbox-new-chat"
+            <Tooltip
+              content={t("newChat.open")}
+              positioning={{ placement: "bottom" }}
+              openDelay={350}
             >
-              <Icon boxSize={4}>
-                <FiPlus />
-              </Icon>
-            </IconButton>
+              <IconButton
+                variant="outline"
+                size="sm"
+                aria-label={t("newChat.open")}
+
+                onClick={() => setNewChatOpen(true)}
+                disabled={!hasDevices}
+                data-cy="inbox-new-chat"
+              >
+                <Icon boxSize={4}>
+                  <FiPlus />
+                </Icon>
+              </IconButton>
+            </Tooltip>
             <InboxFilterMenu
               open={filtersOpen}
               onOpenChange={setFiltersOpen}
@@ -225,8 +268,26 @@ export function InboxPage() {
               activeCount={activeCount}
               periodLabel={periodLabel}
               owners={owners}
+              sectorName={sectorName}
               devices={devices}
             />
+            <Tooltip
+              content={t("tools.title")}
+              positioning={{ placement: "bottom" }}
+              openDelay={350}
+            >
+              <IconButton
+                size="sm"
+                variant={toolsOpen ? "subtle" : "outline"}
+                aria-label={t("tools.title")}
+
+                aria-pressed={toolsOpen}
+                data-cy="inbox-tools"
+                onClick={() => setToolsOpen(!toolsOpen)}
+              >
+                <FiSettings />
+              </IconButton>
+            </Tooltip>
           </Flex>
           <Box px={PAGE_GUTTER_X} pb="1.5">
             <FilterBar
@@ -266,6 +327,18 @@ export function InboxPage() {
               flexShrink={0}
               data-cy="inbox-tags"
             >
+              {filter.service && (
+                <Tag
+                  icon={
+                    <StatusDot
+                      tone={filter.service === "open" ? "success" : "info"}
+                    />
+                  }
+                  onRemove={() => filters.setService()}
+                >
+                  {t("filters.service")} · {t("service." + filter.service)}
+                </Tag>
+              )}
               {filter.reply && (
                 <Tag
                   icon={
@@ -292,6 +365,11 @@ export function InboxPage() {
                       ? "filters.inside"
                       : "filters.outside",
                   )}
+                </Tag>
+              )}
+              {sectorName && (
+                <Tag icon={<FiLayers />} onRemove={() => filters.setSector()}>
+                  {sectorName}
                 </Tag>
               )}
               {ownerName && (
@@ -333,38 +411,46 @@ export function InboxPage() {
             direction="column"
             flex="1"
             minH={0}
-            opacity={inbox.isPlaceholderData ? 0.6 : 1}
-            transition="opacity 150ms ease"
+            {...refreshFeedback(inbox.isPlaceholderData)}
           >
             {renderList()}
           </Flex>
         </Flex>
 
         <Box
-          display={{ base: openChatNow ? "block" : "none", lg: "block" }}
+          ref={conversation}
+          display={{
+            base: toolsOpen || openChatNow ? "block" : "none",
+            lg: "block",
+          }}
           flex="1"
           minW={0}
         >
-          {openChatNow && openDevice ? (
-            <ChatConversation
-              key={openChatNow.id}
-              device={openDevice}
-              chat={openChatNow}
-              chatUpdatedAt={
-                listedChat ? inbox.updatedAt : linkedChat.dataUpdatedAt
-              }
-              now={now}
-              onBack={closeChat}
-            />
-          ) : (
-            <Flex h="full" align="center" justify="center" bg="chat.bg">
-              <EmptyState
-                icon={FiInbox}
-                title={t("nothingOpen.title")}
-                description={t("nothingOpen.description")}
+          {toolsOpen ? (
+            <InboxTools onClose={() => setToolsOpen(false)} onOpen={showChat} />
+          ) : null}
+          <Activity mode={toolsOpen ? "hidden" : "visible"}>
+            {openChatNow && openDevice ? (
+              <ChatConversation
+                key={openChatNow.id}
+                device={openDevice}
+                chat={openChatNow}
+                chatUpdatedAt={
+                  listedChat ? inbox.updatedAt : linkedChat.dataUpdatedAt
+                }
+                now={now}
+                onBack={closeChat}
               />
-            </Flex>
-          )}
+            ) : (
+              <Flex h="full" align="center" justify="center" bg="chat.bg">
+                <EmptyState
+                  icon={FiInbox}
+                  title={t("nothingOpen.title")}
+                  description={t("nothingOpen.description")}
+                />
+              </Flex>
+            )}
+          </Activity>
         </Box>
       </Flex>
     </ChatSendsProvider>

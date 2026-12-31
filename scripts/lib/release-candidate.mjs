@@ -9,14 +9,14 @@ export const git = (...args) =>
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
-export const releases = () => join(homedir(), ".pingo", "releases");
+export const releases = () => join(homedir(), ".kacto", "releases");
 export function cleanAt(sha) {
   if (git("rev-parse", "HEAD") !== sha || git("status", "--porcelain"))
     throw new Error("O checkout mudou ou contém alterações locais.");
 }
 
 export async function locked(task) {
-  const lock = resolve(git("rev-parse", "--git-common-dir"), "pingo-release.lock");
+  const lock = resolve(git("rev-parse", "--git-common-dir"), "kacto-release.lock");
   mkdirSync(lock);
   try {
     return await task();
@@ -95,13 +95,25 @@ export async function withCandidate({ target, check, hotfix = false, expected },
     if (common === source)
       throw new Error((hotfix ? "A branch" : "develop") + " não contém alterações novas.");
   }
-  const dir = mkdtempSync(join(tmpdir(), "pingo-candidate-"));
+  const dir = mkdtempSync(join(tmpdir(), "kacto-candidate-"));
   const tree = join(dir, "source");
   git("worktree", "add", "--detach", tree, hotfix ? source : base);
   try {
     process.chdir(tree);
-    if (!check && !hotfix)
-      git("-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "-m", "Release " + target, source);
+    if (!check && !hotfix) {
+      // A retry by the same operator must produce the identical real merge.
+      const stamp =
+        Math.max(...[base, source].map((id) => Number(git("show", "-s", "--format=%ct", id)))) +
+        " +0000";
+      execFileSync(
+        "git",
+        ["-c", "core.hooksPath=/dev/null", "merge", "--no-ff", "-m", "Release " + target, source],
+        {
+          env: { ...process.env, GIT_AUTHOR_DATE: stamp, GIT_COMMITTER_DATE: stamp },
+          stdio: "pipe",
+        }
+      );
+    }
     const sha = git("rev-parse", "HEAD");
     const reports = join(releases(), "reports", target + "-" + sha.slice(0, 9) + "-" + Date.now());
     mkdirSync(reports, { recursive: true, mode: 0o700 });
@@ -121,7 +133,7 @@ export function mergeMainIntoDevelop(target, approved) {
   const main = git("rev-parse", "origin/main");
   if (main !== approved) throw new Error("main mudou desde o hotfix.");
   if (git("merge-base", main, "origin/develop") === main) return [];
-  const dir = mkdtempSync(join(tmpdir(), "pingo-develop-"));
+  const dir = mkdtempSync(join(tmpdir(), "kacto-develop-"));
   const tree = join(dir, "source");
   // The checks of the hooks need installed dependencies, which this worktree does not have.
   const inTree = (...args) => git("-C", tree, "-c", "core.hooksPath=/dev/null", ...args);
@@ -146,7 +158,7 @@ export function mergeMainIntoDevelop(target, approved) {
 
 // An atomic mkdir on the target host coordinates operators using separate clones.
 export async function withDeploymentLock(remote, task) {
-  const key = ".pingo-deploy.lock";
+  const key = ".kacto-deploy.lock";
   const owner = randomUUID();
   remote("mkdir " + key + " && mkdir " + key + "/" + owner);
   try {

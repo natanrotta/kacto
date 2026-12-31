@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { HomeStageDTO, PlatformFeature } from "@pingo/shared-types";
+import type { HomeStageDTO, PlatformFeature } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import { queryKeys } from "@/core/query/queryKeys";

@@ -1,4 +1,4 @@
-import { PLATFORM_FEATURES, type PlatformFeature } from "@pingo/shared-types";
+import { PLATFORM_FEATURES, type PlatformFeature } from "@kacto/shared-types";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import type { IAccountEventRelayRepository } from "@modules/webhooks/domain/repository/account-event-relay-repository.interface";
@@ -99,6 +99,27 @@ const setup = (events: AccountEventRecord[], lastSeq = 0) => {
 describe("RelayAccountEventsUseCase", () => {
   beforeEach(() => void vi.useFakeTimers({ now: NOW }));
   afterEach(() => vi.useRealTimers());
+
+  it("delivers who the chat is with", async () => {
+    const person = {
+      contactId: "c1",
+      phone: "5511",
+      username: null,
+      lid: "99",
+      bsuid: null,
+      igsid: null,
+    };
+    const { sut, relays, webhooks } = setup([
+      event("chat.started", { chatId: "c" }, { person }),
+    ]);
+    webhooks.listListening.mockResolvedValue([
+      makeAccountWebhook({ eventTypes: ["chat.started"] }),
+    ]);
+    await sut.execute(ACCOUNT);
+    expect(relays.fanOut.mock.calls[0]![0].deliveries).toMatchObject([
+      { event: { type: "chat.started", person } },
+    ]);
+  });
 
   it("numbers the events and gives each webhook the ones it chose", async () => {
     const won = event("deal.won", { pipelineId: "p1" });

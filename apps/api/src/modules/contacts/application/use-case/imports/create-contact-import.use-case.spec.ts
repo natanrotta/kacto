@@ -1,4 +1,4 @@
-import { CONTACT_IMPORT_MAX_ROWS } from "@pingo/shared-types";
+import { CONTACT_IMPORT_MAX_ROWS } from "@kacto/shared-types";
 import { InMemoryContactImportsRepository } from "@modules/contacts/test/in-memory-contact-imports.repository";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { CreateContactImportUseCase } from "./create-contact-import.use-case";
@@ -17,6 +17,7 @@ describe("CreateContactImportUseCase", () => {
   it("keeps the file waiting and returns what maps its columns", async () => {
     const lines = Array.from({ length: 7 }, (_, i) => `P${i};p${i}@x.com`);
     const result = await sut.execute({
+      userId: "user",
       accountId: "a",
       fileName: "lista.csv",
       file: csv(`Nome;E-mail;Cidade\n${lines.join("\n")}`),
@@ -37,13 +38,23 @@ describe("CreateContactImportUseCase", () => {
 
   it("drops an earlier import uploaded and never started", async () => {
     const old = imports.seed({ status: "PENDING" });
-    await sut.execute({ accountId: "a", fileName: "x.csv", file: csv("e\n1") });
+    await sut.execute({
+      userId: "user",
+      accountId: "a",
+      fileName: "x.csv",
+      file: csv("e\n1"),
+    });
     expect(await imports.findById("a", old.id)).toBeNull();
   });
 
   it("refuses a file with no lines", async () => {
     await expect(
-      sut.execute({ accountId: "a", fileName: "x.csv", file: csv("Nome\n") }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        fileName: "x.csv",
+        file: csv("Nome\n"),
+      }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_EMPTY });
   });
 
@@ -51,6 +62,7 @@ describe("CreateContactImportUseCase", () => {
     const body = "x\n".repeat(CONTACT_IMPORT_MAX_ROWS + 1);
     await expect(
       sut.execute({
+        userId: "user",
         accountId: "a",
         fileName: "x.csv",
         file: csv(`e\n${body}`),
@@ -61,14 +73,24 @@ describe("CreateContactImportUseCase", () => {
   it("refuses while another import of the account runs", async () => {
     imports.seed({ status: "PROCESSING" });
     await expect(
-      sut.execute({ accountId: "a", fileName: "x.csv", file: csv("e\n1") }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        fileName: "x.csv",
+        file: csv("e\n1"),
+      }),
     ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_IMPORT_RUNNING });
   });
 
   it("is not stopped by another account's import", async () => {
     imports.seed({ status: "PROCESSING", accountId: "b" });
     await expect(
-      sut.execute({ accountId: "a", fileName: "x.csv", file: csv("e\n1") }),
+      sut.execute({
+        userId: "user",
+        accountId: "a",
+        fileName: "x.csv",
+        file: csv("e\n1"),
+      }),
     ).resolves.toBeDefined();
   });
 });

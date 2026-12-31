@@ -18,6 +18,13 @@ const WRITES: Record<string, Record<string, number>> = {
   // Assignment and transfer write their events in the relay transaction.
   "api/src/core/database/reserve-operation.ts": { "chat assignee": 1, deal: 1 },
   "api/src/core/database/release-work.ts": { "chat assignee": 1, deal: 1 },
+  // Final deletion of an already merged source never republishes the merge.
+  "api/src/modules/account/infrastructure/repository/trash-purge.ts": {
+    contact: 1,
+  },
+  // The contact.merged fact and choice receipt cover the selected values.
+  "api/src/modules/contacts/infrastructure/repository/prisma-contact-merge.repository.ts":
+    { contact: 1, contact_custom_value: 1 },
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":
     { contact: 4, contact_tag: 4 },
   "api/src/modules/conversations/infrastructure/repository/chat-assignment.ts":
@@ -28,11 +35,14 @@ const WRITES: Record<string, Record<string, number>> = {
   // A new version of a template, on all its records at once: no event.
   "api/src/modules/custom-fields/infrastructure/repository/prisma-custom-field-templates.repository.ts":
     {
-      contact_custom_template: 2,
+      contact_custom_template: 1,
       contact_custom_value: 1,
-      deal_custom_template: 2,
+      deal_custom_template: 1,
       deal_custom_value: 1,
     },
+  "api/src/modules/pipeline/infrastructure/repository/pipeline-retirement.ts": {
+    deal: 1,
+  },
   // The caller logs in the unit `IDealHistory.atomic`.
   "api/src/modules/pipeline/infrastructure/repository/deal-writes.ts": {
     deal: 7,
@@ -44,6 +54,9 @@ const WRITES: Record<string, Record<string, number>> = {
   "api/src/modules/pipeline/infrastructure/repository/deal-positions.ts": {
     deal: 3,
   },
+  // Clear the internal reopening target when its stage is retired. No status change.
+  "api/src/modules/pipeline/infrastructure/repository/prisma-pipeline-stages.repository.ts":
+    { deal: 1 },
   "api/src/modules/pipeline/infrastructure/repository/transfer-stage-deals.ts":
     { deal: 1 },
   // Asks for the photo again: no event.
@@ -58,6 +71,14 @@ const MIGRATIONS = [
   "20270130000000_custom_fields",
   "20270131000000_custom_field_versions",
   "20270202000001_account_event",
+  "20270217000001_phone_forms",
+  "20270218000002_identity_scopes",
+  // Dependents follow the parent's deletion generation. A verified return
+  // emits contact.reactivated in the same PostgreSQL transaction.
+  "20270222000001_crm_deletion_scope",
+  "20270222000002_pipeline_retention",
+  "20270222000004_inbound_return",
+  "20270222000028_restore_and_retention_fences",
 ];
 
 const TABLES =

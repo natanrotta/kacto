@@ -1,7 +1,7 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { readEventOperations } from "./event-operations";
 import { currentClaim } from "./delivery-claim";
 import {
@@ -12,7 +12,7 @@ import {
 } from "@core/database/account-features";
 import { ConflictError } from "@shared/error";
 import { injectable } from "tsyringe";
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { deleteInBatches } from "@core/database/delete-in-batches";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -225,7 +225,7 @@ export class PrismaWebhookDeliveriesRepository implements IWebhookDeliveriesRepo
     try {
       const rows = await prisma.$queryRaw<{ device_id: string }[]>`
         SELECT device_id FROM device_event_stream
-        WHERE relayed_seq < last_seq
+        WHERE relayed_seq < last_seq AND EXISTS (SELECT 1 FROM device d WHERE d.id=device_event_stream.device_id AND d.deleted_at IS NULL)
         AND device_id > ${after ?? ""} ORDER BY device_id
         LIMIT ${limit}`;
       return rows.map((row) => row.device_id);
@@ -237,6 +237,12 @@ export class PrismaWebhookDeliveriesRepository implements IWebhookDeliveriesRepo
   async fanOut(batch: FanOut): Promise<boolean> {
     try {
       return await prisma.$transaction(async (tx) => {
+        // Retirement takes the parent before closing its event cursor.
+        const [live] = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT id FROM device
+          WHERE id=${batch.deviceId} AND deleted_at IS NULL FOR SHARE`;
+        if (!live) return false;
         const { count } = await tx.device_event_stream.updateMany({
           where: { device_id: batch.deviceId, relayed_seq: batch.fromSeq },
           data: { relayed_seq: batch.toSeq, relayed_at: new Date() },

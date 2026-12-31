@@ -2,7 +2,7 @@ import {
   PAGE_MEDIA_TYPE,
   type CursorPage,
   type NumberedPage,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 export const pageHeaders = { Accept: PAGE_MEDIA_TYPE };
 
 // Servers and dashboard bundles roll out independently. Domain caches keep

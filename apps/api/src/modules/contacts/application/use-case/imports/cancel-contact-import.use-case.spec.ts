@@ -28,7 +28,7 @@ describe("CancelContactImportUseCase", () => {
   it("stops one that started while it was being dropped", async () => {
     const { id } = imports.seed({ status: "PENDING" });
     vi.spyOn(imports, "remove").mockImplementationOnce(async () => {
-      await imports.start("a", id, { Email: "email" });
+      await imports.start("a", id, { Email: "email" }, "user");
       return false;
     });
     await expect(sut.execute("a", id)).resolves.toMatchObject({

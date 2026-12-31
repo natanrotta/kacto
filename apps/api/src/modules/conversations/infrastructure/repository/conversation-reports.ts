@@ -28,7 +28,7 @@ const countsInReports = Prisma.sql`
 const reportDevices = (
   accountId: string,
   { deviceId, types }: ReportScope,
-): Prisma.Sql => Prisma.sql`(SELECT id FROM device WHERE account_id = ${accountId} AND NOT is_notifier
+): Prisma.Sql => Prisma.sql`(SELECT id FROM device WHERE account_id = ${accountId} AND deleted_at IS NULL AND NOT is_notifier
   ${deviceId ? Prisma.sql`AND id=${deviceId}` : Prisma.empty}
   ${types ? Prisma.sql`AND type::text = ANY(${[...types]}::text[])` : Prisma.empty})`;
 

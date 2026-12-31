@@ -256,12 +256,12 @@ export const checkboxSlotRecipe = defineSlotRecipe({
       transitionProperty: "background-color, border-color, box-shadow",
       transitionDuration: "150ms",
       _checked: {
-        animation: "pingo-check-pop 320ms var(--chakra-easings-bounce)",
+        animation: "kacto-check-pop 320ms var(--chakra-easings-bounce)",
         // Whatever draws the tick (Chakra's indicator or a custom glyph).
         "& svg :is(path, polyline)": {
           strokeDasharray: "26",
           animation:
-            "pingo-check-draw 320ms var(--chakra-easings-out) 40ms backwards",
+            "kacto-check-draw 320ms var(--chakra-easings-out) 40ms backwards",
         },
       },
     },

@@ -1,10 +1,10 @@
-# @pingo/web
+# @kacto/web
 
-Pingo is the React and Vite client for messaging, customer records, sales pipelines, automation and account administration.
+Kacto CRM is the React and Vite client for messaging, customer records, sales pipelines, automation and account administration.
 
-**Design system:** `@pingo/theme` (`packages/theme`) — tokens, semantic tokens, text styles and recipes. The app only composes it.
+**Design system:** `@kacto/theme` (`packages/theme`) — tokens, semantic tokens, text styles and recipes. The app only composes it.
 
-**Type:** Inter for everything and Geist Mono for IDs, tokens and code, self-hosted by `@pingo/theme/fonts`.
+**Type:** Inter for everything and Geist Mono for IDs, tokens and code, self-hosted by `@kacto/theme/fonts`.
 
 **Stack:** React 19 · Vite 5 · TypeScript (strict) · Chakra UI v3 (+ `next-themes`) · TanStack Query 5 · axios · react-hook-form + Zod · react-i18next (pt-BR / en / es) · lucide-react · Bugsnag · Vitest (unit) · Playwright (e2e).
 
@@ -23,9 +23,9 @@ The app combines lazy module entries with guards and shared layouts. The route r
 ## Data flow & auth
 
 - `httpClient` (axios, `withCredentials`) calls `/api/*`; the Vite dev server proxies it to the API on `:4444`. Pages never call it: **page → module hook (TanStack Query) → `core/di` repository → `httpClient`**.
-- The session JWT rides the httpOnly `pingo_at` cookie and is never read by JS. The client echoes the `pingo_csrf` cookie as `X-CSRF-Token`, unwraps `{ ok, data }`, and refreshes silently on `AUTH_TOKEN_EXPIRED | INVALID | REVOKED | AUTH_NO_TOKEN` only.
+- The session JWT rides the httpOnly `kacto_at` cookie and is never read by JS. The client echoes the `kacto_csrf` cookie as `X-CSRF-Token`, unwraps `{ ok, data }`, and refreshes silently on `AUTH_TOKEN_EXPIRED | INVALID | REVOKED | AUTH_NO_TOKEN` only.
 - During sign-up the API issues a scoped `email:verify` token; it lives in `sessionStorage` and is sent only to `/auth/email-verification/*`.
-- Every session end (sign-out or expiry) clears the query cache and every `@pingo-web:*` storage key except the device preferences (language, device list layout).
+- Every session end (sign-out or expiry) clears the query cache and every `@kacto-web:*` storage key except the device preferences (language, device list layout).
 - One authenticated event stream per session delivers updates. The menu shares summary queries with Home. QR pairing and nonterminal sends can poll while active. Stop observers on close. Connection recovery reconciles affected data.
 - Each infinite list asks for 20 items. The numbered Knowledge view has a separate contract. Follow the [feature examples](src/modules/README.md) and [performance checks](scripts/foundation/README.md).
 
@@ -57,7 +57,7 @@ Inside `apps/web`:
 yarn dev           # vite dev (:4000)
 yarn build         # tsc + vite build
 yarn test          # Vitest unit tests
-yarn test:e2e      # Playwright — boots its own stack (Postgres :5433, Redis :6380, API :3334, web :3001)
+yarn test:e2e      # Playwright — boots its own stack (ephemeral Postgres, Redis, API and web ports)
 yarn test:e2e --update-snapshots   # accept an intended visual change (gallery + screen baselines)
 ```
 

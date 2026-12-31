@@ -1,3 +1,4 @@
+import type { CustomFieldType } from "@kacto/shared-types";
 import type {
   CustomFieldTemplate,
   CustomFieldTemplateUsage,
@@ -25,12 +26,14 @@ export interface CustomFieldTemplateData {
 }
 
 export interface TemplateSave {
+  features?: readonly string[];
   data: CustomFieldTemplateData;
   plan: FieldsPlan;
   /** Makes a version of it, which every new link has from now on. */
   isNewVersion: boolean;
   /** Its last version goes to the records that have an earlier one too. */
   isRollout: boolean;
+  approval?: { userId?: string; fillDefaults?: boolean; revision?: string };
 }
 
 /** What another module needs to know of a template to fit in one more. */
@@ -42,12 +45,16 @@ export interface CustomFieldTemplateSummary {
   isArchived: boolean;
 }
 
-export interface CustomTemplateWindow {
-  take: number;
-  after?: { label: string; id: string } | undefined;
+export interface CustomTemplateFilters {
+  fieldType?: CustomFieldType | undefined;
   state?: "active" | "archived" | undefined;
   include?: string[] | undefined;
   search?: string | undefined;
+}
+
+export interface CustomTemplateWindow extends CustomTemplateFilters {
+  take: number;
+  after?: { label: string; id: string } | undefined;
 }
 
 /** A name is one live template's per account, whatever its case (409
@@ -74,7 +81,11 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<CustomFieldTemplateSummary[]>;
   /** The live ones of the ids given. */
   findByIds(accountId: string, ids: string[]): Promise<CustomFieldTemplate[]>;
-  usage(accountId: string, id: string): Promise<CustomFieldTemplateUsage>;
+  usage(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<CustomFieldTemplateUsage>;
   create(
     accountId: string,
     data: CustomFieldTemplateData,
@@ -91,7 +102,11 @@ export interface ICustomFieldTemplatesRepository {
   ): Promise<CustomFieldTemplate | null>;
   /** Gone from everywhere at once; what it holds stays stored until
    *  `erasureTurn` takes it. False when there is no such one. */
-  delete(accountId: string, id: string): Promise<boolean>;
+  delete(
+    accountId: string,
+    id: string,
+    features?: readonly string[],
+  ): Promise<boolean>;
   /** Erases at most `limit` answers and links of each kind of record of a
    *  deleted template, then the template itself when none is left. */
   erasureTurn(
@@ -110,10 +125,15 @@ export interface ICustomFieldTemplatesRepository {
     accountId: string,
     id: string,
     isArchived: boolean,
+    features?: readonly string[],
   ): Promise<boolean>;
   /** Its last version is to go to every record that has an earlier one. False
    *  when there is no such one. */
-  startRollout(accountId: string, id: string): Promise<boolean>;
+  startRollout(
+    accountId: string,
+    id: string,
+    userId?: string,
+  ): Promise<boolean>;
   /** Takes the version being rolled out to at most `limit` records of each
    *  kind, and ends the rollout when none is left. The answers are not
    *  touched. */

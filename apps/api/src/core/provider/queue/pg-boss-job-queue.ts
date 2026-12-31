@@ -99,7 +99,7 @@ export class PgBossJobQueue implements IJobQueue, IJobStatus {
     const traceId = correlationId();
     const id = await boss.send(
       queue,
-      traceId ? { ...data, __pingoTrace: traceId } : data,
+      traceId ? { ...data, __kactoTrace: traceId } : data,
       {
         ...connection,
         ...(group && { group }),
@@ -157,14 +157,15 @@ export class PgBossJobQueue implements IJobQueue, IJobStatus {
         options,
         async ([job]) => {
           if (!job) return;
-          const { __pingoTrace, ...payload } = job.data as T & {
+          const { __kactoTrace, __pingoTrace, ...payload } = job.data as T & {
+            __kactoTrace?: string;
             __pingoTrace?: string;
           };
           active++;
           try {
             await observeJob(
               queue,
-              { ...job, traceId: __pingoTrace },
+              { ...job, traceId: __kactoTrace ?? __pingoTrace },
               this.logger,
               () => handler(payload as T),
               {

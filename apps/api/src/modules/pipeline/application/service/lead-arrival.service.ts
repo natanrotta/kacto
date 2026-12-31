@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AccountEventPayloads } from "@pingo/shared-types";
+import type { AccountEventPayloads } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   AssigneeTarget,

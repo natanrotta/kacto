@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import type { FieldFilterDTO, PlatformFeature } from "@pingo/shared-types";
+import type { FieldFilterDTO, PlatformFeature } from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 export const activeAccount: RequestHandler = (req, _res, next) => {
   const expected = req.get("X-Account-Id");

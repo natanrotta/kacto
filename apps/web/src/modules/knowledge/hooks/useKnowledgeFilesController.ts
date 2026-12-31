@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBreakpointValue } from "@chakra-ui/react";
 
 import { useTranslation } from "react-i18next";
-import type { KnowledgeFile } from "@pingo/shared-types";
+import type { KnowledgeFile } from "@kacto/shared-types";
 
 import { useConfirm } from "@/shared/hooks/useConfirm";
 
@@ -64,6 +64,10 @@ export function useKnowledgeFilesController({ account }: { account: string }) {
   const selected = files.data?.items.find(
     (file) => file.id === confirm.pendingId,
   );
+  const { isOpen, cancel } = confirm;
+  useEffect(() => {
+    if (isOpen && !selected) cancel();
+  }, [isOpen, selected, cancel]);
   return {
     t,
     files,

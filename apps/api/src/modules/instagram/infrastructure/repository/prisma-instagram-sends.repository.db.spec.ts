@@ -207,7 +207,15 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
           content: { text: "olá" },
           media: null,
           replyToMessageId: first.message.id,
+          isAutomated: true, // the API wrote it
         });
+        await prisma.message.update({
+          where: { id: message.id },
+          data: { source: "dashboard" },
+        });
+        expect(
+          await sut.findSent(target.accountId, target.deviceId, message.id),
+        ).toMatchObject({ isAutomated: false });
         expect(
           await sut.findSent(other.accountId, target.deviceId, message.id),
         ).toBeNull();
@@ -251,14 +259,14 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
     expect(row.delivered_at).not.toBeNull();
     expect(await eventTypes(target.deviceId)).toEqual([
       "message.received",
-      "message.sent:pingo",
+      "message.sent:kacto",
     ]);
     expect(await payloadsOf("message.sent")).toEqual([
       expect.objectContaining({
         messageId: message.id,
         chatId,
         messageType: "text",
-        origin: "pingo",
+        origin: "kacto",
         outboxId: message.id,
       }),
     ]);
@@ -366,6 +374,34 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
     });
   });
 
+  it("Meta closes the 7 days of an ad early too, unless the person wrote after the send", async () => {
+    const { id } = await chat();
+    const day = 24 * 60 * 60 * 1000;
+    const wrote = new Date(Date.now() - 3 * day);
+    const closesAt = new Date(wrote.getTime() + 7 * day);
+    await prisma.chat.update({
+      where: { id },
+      data: {
+        window_source: "AD",
+        window_opened_at: wrote,
+        close_window_at: closesAt,
+      },
+    });
+    const refuse = async (idempotencyKey: string, now: Date) => {
+      const { message } = await begin({ idempotencyKey });
+      await sut.fail(
+        { id: message.id, deviceId: target.deviceId },
+        { code: 10, reason: "reply_window_closed", details: null },
+        now,
+      );
+      return (await chat()).close_window_at;
+    };
+    const before = new Date(wrote.getTime() - 1000);
+    expect(await refuse("ad-1", before)).toEqual(closesAt);
+    const now = new Date();
+    expect(await refuse("ad-2", now)).toEqual(now);
+  });
+
   it("a send of another device is neither completed nor failed", async () => {
     const other = await seedInstagram();
     try {
@@ -466,7 +502,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramSendsRepository", () => {
         wa_message_id: null,
       });
       expect(await eventTypes(target.deviceId)).not.toContain(
-        "message.sent:pingo",
+        "message.sent:kacto",
       );
 
       const back = await beginReaction(false, "react-2");

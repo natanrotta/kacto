@@ -145,7 +145,7 @@ export class MillionSendEmailProvider implements IEmailCampaignProvider {
       this.listDomains(apiKey),
     ]);
     if (usage.dailyLimit === null) {
-      // A monthly or self-hosted plan: Pingo keeps its own default cap.
+      // A monthly or self-hosted plan: Kacto CRM keeps its own default cap.
       this.logger.info(
         { path: "usage", outcome: "no_daily_cap" },
         "MillionSend",

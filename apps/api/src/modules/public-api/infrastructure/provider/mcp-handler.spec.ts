@@ -4,7 +4,7 @@ import { DI_TOKENS } from "@core/container/tokens";
 import { mockAgentWorksRepository } from "@modules/ai-actions/test/mock-agent-works.repository";
 import { availableCapacity } from "@test/work-capacity";
 import { READS } from "@modules/public-api/application/service/tool-hints";
-import { AI_ACTION_KINDS } from "@pingo/shared-types";
+import { AI_ACTION_KINDS } from "@kacto/shared-types";
 import { z } from "zod";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import { AGENT_ACTIONS } from "@modules/public-api/infrastructure/provider/agent-actions";
@@ -208,7 +208,7 @@ describe("createWhatsAppMcpHandler", () => {
   ): Promise<Record<string, unknown[] | undefined>> => {
     const version = modern ? "2026-07-28" : "2025-11-25";
     const response = await handler.fetch(
-      new Request("http://pingo.internal/api/mcp", {
+      new Request("http://kacto.internal/api/mcp", {
         method: "POST",
         headers: {
           accept: "application/json, text/event-stream",
@@ -476,7 +476,7 @@ describe("createWhatsAppMcpHandler", () => {
 
   it("tells an agent what a pending approval is, by the tools' new names", async () => {
     const response = await handler.fetch(
-      new Request("http://pingo.internal/api/mcp", {
+      new Request("http://kacto.internal/api/mcp", {
         method: "POST",
         headers: {
           accept: "application/json, text/event-stream",

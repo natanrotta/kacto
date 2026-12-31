@@ -6,7 +6,7 @@ import {
   MAX_CUSTOM_FIELD_NUMBER,
   MAX_CUSTOM_FIELD_RICH_TEXT_LENGTH,
   MAX_CUSTOM_FIELD_TEXT_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What a value is checked against. */
 export interface FieldShape {

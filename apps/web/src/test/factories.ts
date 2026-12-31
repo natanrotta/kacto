@@ -3,7 +3,7 @@ import {
   DEFAULT_AGENT_POLICY,
   type CustomFieldDTO,
   type CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   MarketplaceAgentDTO,
   MarketplaceModelDTO,
@@ -27,7 +27,7 @@ import type {
   OfficialDeviceDTO,
   WhatsAppDeviceDTO,
   ContactImportDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** What the API answers, for the specs. */
 
@@ -124,6 +124,7 @@ export const makeChat = (
   lastInboundAt: null,
   unreadCount: 0,
   windowClosesAt: null,
+  windowSource: null,
   avatarUrl: null,
   avatarRef: null,
   lastMessage: null,
@@ -141,6 +142,8 @@ export const makeMessage = (
   chatJid: "ana@lid",
   waMessageId: "WA",
   senderName: "Ana",
+  senderJid: null,
+  senderPhone: null,
   fromMe: false,
   status: null,
   type: "text",

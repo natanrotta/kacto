@@ -8,6 +8,7 @@ import { useArchiveCustomFieldTemplateMutation } from "@/modules/custom-fields/a
 import type { CustomFieldTemplate } from "@/modules/custom-fields/domain/entities/CustomField";
 import { templatePath } from "@/modules/custom-fields/utils/templatePath";
 
+import type { TypeFilter } from "../utils/fieldTypes";
 import { searchTemplates } from "@/modules/custom-fields/utils/templateSearch";
 
 import { useNotify } from "@/shared/hooks/useNotify";
@@ -15,9 +16,11 @@ import { useNotify } from "@/shared/hooks/useNotify";
 export function useTemplatesPanelController() {
   const { t } = useTranslation("customFields");
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<TypeFilter>("ALL");
+  const fieldType = filter === "ALL" ? undefined : filter;
   const term = useDebounce(search.trim(), 250);
-  const active = useTemplatePages("active", term);
-  const archived = useTemplatePages("archived", term);
+  const active = useTemplatePages("active", term, fieldType);
+  const archived = useTemplatePages("archived", term, fieldType);
   const next = active.hasNextPage ? active : archived;
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<CustomFieldTemplate | null>(null);
@@ -42,13 +45,32 @@ export function useTemplatesPanelController() {
       ].map((t) => [t.id, t]),
     ).values(),
   ];
-  const visible = searchTemplates(templates, search);
+  // Also filter placeholder pages while the request is in flight and legacy array responses.
+  const visible = searchTemplates(
+    fieldType
+      ? templates.filter((template) =>
+          template.fields.some((field) => field.type === fieldType),
+        )
+      : templates,
+    search,
+  );
 
   return {
     t,
     active,
     archived,
-    term,
+    filtering: Boolean(search || term || fieldType),
+    waitingForMatches:
+      !visible.length &&
+      (term !== search.trim() ||
+        active.isPlaceholderData ||
+        archived.isPlaceholderData),
+    filter,
+    setFilter,
+    clearFilters: () => {
+      setSearch("");
+      setFilter("ALL");
+    },
     next,
     deleting,
     setDeleting,

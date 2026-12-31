@@ -20,9 +20,9 @@ A migração `20270215000009_deal_live_stages` informa as etapas antes e depois 
 Na raiz do repositório, com as dependências, Docker e Chromium do Playwright disponíveis, execute um comando por vez. O ambiente de testes usa serviços locais isolados.
 
 ```sh
-yarn workspace @pingo/web test inboxCache messageCache useInbox usePipelineLive InboxPage
-E2E_RETRIES=0 yarn workspace @pingo/web test:e2e --reporter=list pipeline conversations
-E2E_PRODUCTION=1 E2E_RETRIES=0 yarn workspace @pingo/web test:e2e --reporter=list pipeline conversations -g 'moving one of|keeps the DOM bounded' --repeat-each=3
+yarn workspace @kacto/web test inboxCache messageCache useInbox usePipelineLive InboxPage
+E2E_RETRIES=0 yarn workspace @kacto/web test:e2e --reporter=list pipeline conversations
+E2E_PRODUCTION=1 E2E_RETRIES=0 yarn workspace @kacto/web test:e2e --reporter=list pipeline conversations -g 'moving one of|keeps the DOM bounded' --repeat-each=3
 ```
 
 O último comando gera uma build de produção e imprime amostras JSON com os prefixos `pipeline-volume` e `inbox-volume`. Compare no mesmo dispositivo e tamanho de janela. O teste com dois operadores usa sessões independentes e eventos reais da API local. Os ensaios de volume usam respostas sintéticas para isolar o navegador.

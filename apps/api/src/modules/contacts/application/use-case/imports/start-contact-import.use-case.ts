@@ -1,11 +1,10 @@
 import { inject, injectable } from "tsyringe";
 import {
   CONTACT_IMPORT_IDENTIFIER_FIELDS,
-  ErrorCodes,
   type ContactImportDTO,
   type ContactImportField,
   type ContactImportMappingDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   contactImportInvalidMapping,
@@ -19,6 +18,7 @@ import type { ILoggerProvider } from "@shared/provider/logger-provider.interface
 
 export interface StartContactImportInput {
   accountId: string;
+  userId: string;
   id: string;
   mapping: ContactImportMappingDTO;
 }
@@ -43,17 +43,18 @@ export class StartContactImportUseCase {
 
   async execute({
     accountId,
+    userId,
     id,
     mapping,
   }: StartContactImportInput): Promise<ContactImportDTO> {
-    const found = await this.imports.findById(accountId, id);
+    const found = await this.imports.findById(accountId, id, userId);
     if (!found) throw contactImportNotFound();
     if (!found.isPending) throw contactImportNotPending();
     const file = await openImport(this.imports, accountId, id);
     if (!file) throw contactImportNotPending();
     this.check(mapping, file.headers);
 
-    const started = await this.imports.start(accountId, id, mapping);
+    const started = await this.imports.start(accountId, id, mapping, userId);
     if (!started) throw contactImportNotPending();
     try {
       await this.queue.run(accountId, id);
@@ -64,13 +65,8 @@ export class StartContactImportUseCase {
           importId: id,
           error: error instanceof Error ? error.name : "unknown",
         },
-        "the import was not asked for",
+        "import signal failed, pending reconciliation",
       );
-      await this.imports.finish(accountId, id, {
-        status: "FAILED",
-        errorCode: ErrorCodes.INTERNAL_ERROR,
-      });
-      throw error;
     }
     return started.toJSON();
   }

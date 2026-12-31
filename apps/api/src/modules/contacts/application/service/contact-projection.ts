@@ -1,4 +1,4 @@
-import { channelsFor, type ContactDTO } from "@pingo/shared-types";
+import { channelsFor, type ContactDTO } from "@kacto/shared-types";
 import {
   visibleTags,
   type ContactReader,

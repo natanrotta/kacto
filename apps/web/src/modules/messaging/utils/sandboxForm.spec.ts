@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { UploadedMedia } from "@/modules/messaging/domain/entities/Message";
 import {
   buildMessage,
@@ -161,7 +161,7 @@ describe("the validation of each type", () => {
         ...link,
         text: "Veja",
         buttonText: "Abrir",
-        url: "http://pingo.test",
+        url: "http://kacto.test",
       }),
     ).toEqual({ url: "urlInvalid" });
   });
@@ -242,7 +242,7 @@ describe("the send", () => {
     const list = {
       ...withType(formOf("WHATSAPP_OFFICIAL"), "list"),
       text: "Menu",
-      footer: "Pingo",
+      footer: "Kacto CRM",
       buttonText: "Ver",
       sectionTitle: "Planos",
       options: "Básico",
@@ -251,7 +251,7 @@ describe("the send", () => {
       type: "list",
       text: "Menu",
       header: undefined,
-      footer: "Pingo",
+      footer: "Kacto CRM",
       buttonText: "Ver",
       sections: [
         { title: "Planos", rows: [{ id: "opcao_1", title: "Básico" }] },
@@ -266,7 +266,7 @@ describe("the send", () => {
           ...withType(formOf("WHATSAPP"), "location"),
           latitude: "-27,59",
           longitude: "-48.54",
-          placeName: "Pingo",
+          placeName: "Kacto CRM",
         },
         null,
         1,
@@ -277,7 +277,7 @@ describe("the send", () => {
       location: {
         latitude: -27.59,
         longitude: -48.54,
-        name: "Pingo",
+        name: "Kacto CRM",
         address: undefined,
       },
     });

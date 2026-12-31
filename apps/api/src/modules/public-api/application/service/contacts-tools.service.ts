@@ -17,7 +17,7 @@ import {
   type PlatformFeature,
   PLATFORM_FEATURES,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { PublicListContactsDTOSchema } from "@modules/contacts/application/dto/contact.dto";
 import {
   GetContactUseCase,
@@ -176,7 +176,7 @@ export function createContactsTools(deps: {
       hints: READS,
       output: contactChatsPageOutput,
       description:
-        "All visible chats linked to a contact, newest activity first, empty chats last. Use jid for WhatsApp QR or id for official WhatsApp and Instagram, together with deviceId. Follow nextCursor until null.",
+        "All visible chats linked to a contact, newest activity first, empty chats last. Use id, together with deviceId. Follow nextCursor until null.",
       properties: contactPageFields,
       required: ["contactId"],
       args: contactPageArgs,

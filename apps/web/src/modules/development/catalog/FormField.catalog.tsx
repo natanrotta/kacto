@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AccountEventType } from "@pingo/shared-types";
+import type { AccountEventType } from "@kacto/shared-types";
 import { SimpleGrid, Stack } from "@chakra-ui/react";
 import { CheckboxField } from "@/design-system/forms/CheckboxField";
 import { Switch } from "@/design-system/primitives/switch";
@@ -8,7 +8,7 @@ import { FormField } from "@/design-system/forms/FormField";
 import { PasswordField } from "@/design-system/forms/PasswordField";
 import { PasswordStrengthIndicator } from "@/modules/auth";
 import { ScopeField } from "@/entities/events/ScopeField";
-import { SelectField } from "@/design-system/forms/SelectField";
+import { SelectControl, SelectField } from "@/design-system/forms/SelectField";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";
 import { NumberField } from "@/design-system/forms/NumberField";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
@@ -282,9 +282,35 @@ function SelectExample() {
   const [kind, setKind] = useState("text");
   return (
     <Select
+      searchable
       label="Tipo de mensagem"
       value={kind}
       onChange={setKind}
+      options={[
+        { value: "text", label: "Texto" },
+        { value: "image", label: "Imagem" },
+      ]}
+    />
+  );
+}
+
+const MultipleSelect = editable(SelectControl, {
+  label: "text",
+  placeholder: "text",
+  clearable: true,
+  isDisabled: false,
+  options: { items: { label: "text" } },
+});
+function MultipleSelectExample() {
+  const [selected, setSelected] = useState(["text"]);
+  return (
+    <MultipleSelect
+      label="Tipos de mensagem"
+      selected={selected}
+      onChange={setSelected}
+      multiple
+      clearable
+      placeholder="Escolha os tipos"
       options={[
         { value: "text", label: "Texto" },
         { value: "image", label: "Imagem" },
@@ -301,7 +327,7 @@ export default {
     sample("Número", () => <QuantityExample />),
     sample("Senha e indicador de força", () => <PasswordExample />),
     sample("Seleção", () => <SelectExample />),
-
+    sample("Seleção múltipla", () => <MultipleSelectExample />),
     sample("Switch · interruptor", () => <SwitchExample />),
     sample("Rótulo longo · pt-BR", () => <InputExample language="pt-BR" />),
     sample("Rótulo longo · en", () => <InputExample language="en" />),
@@ -322,6 +348,8 @@ export default {
     "PasswordField",
     "PasswordStrengthIndicator",
     "SelectField",
+    "SelectControl",
+    "OptionSearch",
     "NumberField",
     "TextAreaField",
     "CheckboxField",

@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   DEFAULT_EMAIL_DAILY_LIMIT,
   type EmailConnectionDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEmailSendQueue } from "@modules/email-marketing/domain/provider/email-send-queue.interface";
 import type { SaveEmailConnectionDTO } from "@modules/email-marketing/application/dto/email-connection.dto";
@@ -27,7 +27,7 @@ export interface SaveEmailConnectionInput extends SaveEmailConnectionDTO {
  * `EMAIL_PROVIDER_DOMAIN_NOT_VERIFIED`; then nothing is saved. The plan's
  * daily quota is stored: a new connection sends that many a day, a replaced
  * key keeps the user's limit (lowered to the quota when above). Once saved,
- * Pingo's webhook is registered with the key (the previous one deleted
+ * Kacto CRM's webhook is registered with the key (the previous one deleted
  * after): a
  * failure there leaves the connection saved, and the screen says why.
  */

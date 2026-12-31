@@ -1,11 +1,21 @@
-import { useCallback } from "react";
-import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { Tooltip } from "@/design-system/primitives/tooltip";
+import { ChatHistoryLine } from "./ChatHistoryLine";
+import { ChatNote } from "./ChatNote";
+import { useFeature } from "@/core/access/FeatureContext";
+import { useCallback, useState } from "react";
+import { Box, Flex, Skeleton, Stack, IconButton } from "@chakra-ui/react";
 
-import { FiInbox } from "@/design-system/foundations/icons";
+import {
+  FiInbox,
+  FiChevronLeft,
+  FiChevronRight,
+} from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 
 import { ChatAgentBanner } from "@/modules/conversations/components/ChatAgentBanner";
+import { ChatDeals, ChatDealMenu } from "@/modules/pipeline";
 import { ChatContact } from "@/modules/contacts";
 import { ChatDetailsPanel } from "@/modules/conversations/components/ChatDetailsPanel";
 import { ChatGone } from "@/modules/conversations/components/ChatGone";
@@ -57,12 +67,11 @@ export function ChatConversation(props: ChatConversationProps) {
     t,
     tc,
     thread,
+    phase,
     retry,
     discard,
-    isDetailsOpen,
-    setIsDetailsOpen,
-    detailsOpening,
-    setDetailsOpening,
+    detailsTab,
+    setDetailsTab,
     chatDelete,
     confirmChatDelete,
     sentCount,
@@ -93,6 +102,7 @@ export function ChatConversation(props: ChatConversationProps) {
     handleOpenQuote,
     handleReached,
     entries,
+    onNoteSaved,
     seen,
     seenLabel,
     peerName,
@@ -101,6 +111,22 @@ export function ChatConversation(props: ChatConversationProps) {
 
   const renderEntry = useCallback(
     (entry: TimelineEntry) => {
+      if (entry.message.type === "event" || entry.message.type === "deal_event")
+        return (
+          <ChatHistoryLine
+            message={entry.message}
+            startsDay={entry.startsDay}
+            today={today}
+          />
+        );
+      if (entry.message.type === "note")
+        return (
+          <ChatNote
+            note={entry.message}
+            startsDay={entry.startsDay}
+            today={today}
+          />
+        );
       const id = interactionIdOf(entry.message);
       const interaction = id ? interactions.byId.get(id) : undefined;
       return (
@@ -150,10 +176,22 @@ export function ChatConversation(props: ChatConversationProps) {
     ],
   );
 
+  const isDetailsOpen = detailsTab !== null;
+  const [dealId, setDealId] = useState<string | null>(null);
+  const showDeals = useFeature("PIPELINE");
+  const seeContacts = useFeature("CONTACTS");
+  const [floating, setFloating] = useState<HTMLDivElement | null>(null);
   if (thread.isGone) return <ChatGone onClose={onBack} />;
 
   const renderMessages = () => {
-    if (thread.isLoading) return <TimelineSkeleton />;
+    if (phase !== "ready")
+      return (
+        <Box flex="1" bg="chat.bg">
+          <DelayedSkeleton phase={phase}>
+            <TimelineSkeleton />
+          </DelayedSkeleton>
+        </Box>
+      );
     if (thread.isError && entries.length === 0) {
       return (
         <Flex flex="1" bg="chat.bg" align="center" justify="center">
@@ -205,15 +243,141 @@ export function ChatConversation(props: ChatConversationProps) {
         device={device}
         messagingWindow={shownWindow}
         isDetailsOpen={isDetailsOpen}
-        onToggleDetails={() => {
-          if (!isDetailsOpen) setDetailsOpening((count) => count + 1);
-          setIsDetailsOpen((open) => !open);
-        }}
+        dealMenu={
+          showDeals && seeContacts && chat.contactId ? (
+            <ChatDealMenu
+              contactId={chat.contactId}
+              preview={chat.latestDeal}
+              name={chatTitle(chat, t)}
+              selectedId={dealId}
+              onSelect={setDealId}
+              onOpenDetails={() => setDetailsTab("deals")}
+            />
+          ) : null
+        }
+        onToggleDetails={() => setDetailsTab(isDetailsOpen ? null : "contact")}
         onBack={onBack}
       />
-      <Box display="flex" flexDirection="column" flex="1" minH={0}>
-        {renderMessages()}
-      </Box>
+      <Flex
+        flex="1"
+        minH={0}
+        minW={0}
+        overflow="hidden"
+        bg="chat.bg"
+        position="relative"
+        css={{ containerType: "inline-size" }}
+      >
+        <Flex
+          direction="column"
+          flex="1"
+          minW={0}
+          position="relative"
+          overflow="hidden"
+        >
+          {renderMessages()}
+          <Box
+            ref={setFloating}
+            position="absolute"
+            top="3"
+            left="0"
+            right="0"
+            pointerEvents="none"
+            display="flex"
+            justifyContent="center"
+          />
+        </Flex>
+        <Box
+          position="relative"
+          flexShrink={0}
+          w={isDetailsOpen ? "min(380px, 100%)" : "0px"}
+          css={
+            isDetailsOpen
+              ? { "@container (max-width: 660px)": { width: "100%" } }
+              : {}
+          }
+          transition="width 240ms cubic-bezier(.22,1,.36,1)"
+          _motionReduce={{ transition: "none" }}
+        >
+          <Tooltip
+            content={t(isDetailsOpen ? "details.close" : "details.open")}
+            positioning={{ placement: "left" }}
+            openDelay={350}
+          >
+            <IconButton
+              data-cy="chat-details-toggle"
+              position="absolute"
+              top="3"
+              insetInlineEnd="100%"
+              zIndex={2}
+              variant="outline"
+              bg="bg.panel"
+              size="sm"
+              minW="6"
+              w="6"
+              h="10"
+              borderEndRadius="0"
+              shadow="sm"
+              aria-expanded={isDetailsOpen}
+              aria-label={
+                isDetailsOpen ? tc("actions.close") : t("details.open")
+              }
+
+              onClick={() => setDetailsTab(isDetailsOpen ? null : "contact")}
+              css={
+                isDetailsOpen
+                  ? {
+                      "@container (max-width: 660px)": {
+                        insetInlineEnd: "auto",
+                        insetInlineStart: 0,
+                        top: "4px",
+                        borderRadius: "0 8px 8px 0",
+                      },
+                    }
+                  : {}
+              }
+            >
+              {isDetailsOpen ? <FiChevronRight /> : <FiChevronLeft />}
+            </IconButton>
+          </Tooltip>
+          <Box overflow="hidden" h="full">
+            <Box
+              w="min(380px, 100cqw)"
+              h="full"
+              ms="auto"
+              css={{ "@container (max-width: 660px)": { width: "100cqw" } }}
+            >
+              <ChatContact
+                tabControl={{
+                  value: detailsTab ?? "contact",
+                  onChange: setDetailsTab,
+                }}
+                renderDeals={(details) => (
+                  <ChatDeals
+                    chatId={chat.id}
+                    {...details}
+                    now={now}
+                    selectedId={dealId}
+                    onSelect={setDealId}
+                  />
+                )}
+                contactId={seeContacts ? chat.contactId : null}
+                isOpen={isDetailsOpen}
+                onClose={() => setDetailsTab(null)}
+                conversationLabel={t("details.tab")}
+                conversation={
+                  <ChatDetailsPanel
+                    chat={chat}
+                    device={device}
+                    messagingWindow={shownWindow}
+                    now={now}
+                    onDeleteChat={() => chatDelete.requestConfirm(chat.id)}
+                  />
+                }
+              />
+            </Box>
+          </Box>
+        </Box>
+      </Flex>
       <ChatAgentBanner chat={chat} />
       <ConversationComposer
         chat={chat}
@@ -222,6 +386,8 @@ export function ChatConversation(props: ChatConversationProps) {
         quote={quote}
         onQuoteClear={clearQuote}
         focusRequest={focusRequest}
+        floating={floating}
+        onNoteSaved={onNoteSaved}
         onSend={handleSend}
       />
       <InteractionReplyDialog
@@ -247,22 +413,6 @@ export function ChatConversation(props: ChatConversationProps) {
           setFocusRequest((count) => count + 1);
           return null;
         }}
-      />
-      <ChatContact
-        key={detailsOpening}
-        contactId={chat.contactId}
-        isOpen={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
-        conversationLabel={t("details.tab")}
-        conversation={
-          <ChatDetailsPanel
-            chat={chat}
-            device={device}
-            messagingWindow={shownWindow}
-            now={now}
-            onDeleteChat={() => chatDelete.requestConfirm(chat.id)}
-          />
-        }
       />
       <ConfirmDialog
         isOpen={chatDelete.isOpen}

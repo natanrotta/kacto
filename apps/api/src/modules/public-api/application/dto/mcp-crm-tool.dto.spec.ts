@@ -51,7 +51,7 @@ describe("mcp-crm-tool.dto", () => {
     expect(ok(ContactsDeleteArgsSchema)({ contactIds: [] })).toBe(false);
     expect(
       ok(ContactsDeleteArgsSchema)({
-        contactIds: Array.from({ length: 501 }, () => A),
+        contactIds: Array.from({ length: 1001 }, () => A),
       }),
     ).toBe(false);
   });

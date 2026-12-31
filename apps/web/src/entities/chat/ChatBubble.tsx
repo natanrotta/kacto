@@ -1,7 +1,7 @@
 import { CARD_KINDS, badgeOf, actionsOf } from "./bubblePresentation";
 import type { ReactNode } from "react";
 import { chakra, Icon } from "@chakra-ui/react";
-import type { DeviceType, MediaStatus } from "@pingo/shared-types";
+import type { DeviceType, MediaStatus } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { FiHeart } from "@/design-system/foundations/icons";
 import { formatTime } from "@/shared/utils/date/date";

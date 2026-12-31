@@ -7,7 +7,7 @@ import type {
   TemplateCatalog,
   TemplateSync,
 } from "@/modules/templates/domain/entities/Template";
-import type { SyncAccountTemplatesRequestDTO } from "@pingo/shared-types";
+import type { SyncAccountTemplatesRequestDTO } from "@kacto/shared-types";
 
 export class HttpTemplateRepository implements TemplateRepository {
   async list(
@@ -18,7 +18,7 @@ export class HttpTemplateRepository implements TemplateRepository {
     const data = await httpClient.get<
       never,
       | TemplateCatalog
-      | (import("@pingo/shared-types").CursorPage<
+      | (import("@kacto/shared-types").CursorPage<
           TemplateCatalog["templates"][number]
         > & { sync: TemplateCatalog["sync"] })
     >(`/official/devices/${deviceId}/templates`, {
@@ -43,7 +43,7 @@ export class HttpTemplateRepository implements TemplateRepository {
     const data = await httpClient.get<
       never,
       | AccountTemplateCatalog
-      | (import("@pingo/shared-types").CursorPage<
+      | (import("@kacto/shared-types").CursorPage<
           AccountTemplateCatalog["templates"][number]
         > & {
           sync: TemplateSync | null;

@@ -9,7 +9,10 @@ import { AppError } from "@/core/errors/AppError";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 
-import type { CustomFieldTemplateDetail } from "@/modules/custom-fields/domain/entities/CustomField";
+import type {
+  CustomFieldTemplateDetail,
+  CustomFieldType,
+} from "@/modules/custom-fields/domain/entities/CustomField";
 
 /** Active templates and any archived ones already mapped in this webhook. `isFresh` reads them again when the
  *  user comes back to the tab. */
@@ -27,14 +30,25 @@ export function useCustomFieldTemplatesQuery({
   });
 }
 
-export function useTemplatePages(state: "active" | "archived", term: string) {
+export function useTemplatePages(
+  state: "active" | "archived",
+  term: string,
+  fieldType?: CustomFieldType,
+) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.customFields.templates(), "pages", state, term],
+    queryKey: [
+      ...queryKeys.customFields.templates(),
+      "pages",
+      state,
+      term,
+      fieldType,
+    ],
     initialPageParam: null as string | null,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal, pageParam }) => {
       const result = await repositories.customFields.templatePage(signal, {
         state,
+        ...(fieldType && { fieldType }),
         ...(pageParam && { cursor: pageParam }),
         ...(term && { search: term }),
       });

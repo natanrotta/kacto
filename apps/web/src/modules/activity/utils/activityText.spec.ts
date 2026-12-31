@@ -6,7 +6,7 @@ import {
   type AccountEventPayloads,
   type AccountEventType,
   type HistoryEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import i18n from "@/shared/i18n";
 import en from "@/shared/i18n/locales/en";
 import es from "@/shared/i18n/locales/es";
@@ -197,13 +197,13 @@ describe("activity text", () => {
     ).toBe("Campo CPF retirado do modelo Dados pessoais");
   });
 
-  it("names the author: the user, the agent, the contact that wrote first, the API, or Pingo", () => {
+  it("names the author: the user, the agent, the contact that wrote first, the API, or Kacto CRM", () => {
     const actor = (rest: Partial<Omit<AccountEventDTO, "type" | "payload">>) =>
       activityActor(event("deal.won", {}, rest), t);
     expect(actor({ actor: USER })).toBe("Natan");
     expect(actor({ actor: SDR })).toBe("SDR Bot");
-    expect(actor({})).toBe("Pingo");
-    expect(actor({ source: "import" })).toBe("Pingo");
+    expect(actor({})).toBe("Kacto CRM");
+    expect(actor({ source: "import" })).toBe("Kacto CRM");
     expect(actor({ source: "api" })).toBe("API");
     const started = event("chat.started", {
       by: "contact",

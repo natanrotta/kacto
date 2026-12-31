@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
@@ -7,7 +8,7 @@ import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { Box, Button, Icon, Skeleton, Stack } from "@chakra-ui/react";
 
 import { Link as RouterLink } from "react-router-dom";
-import { MAX_ACCOUNT_WEBHOOKS } from "@pingo/shared-types";
+import { MAX_ACCOUNT_WEBHOOKS } from "@kacto/shared-types";
 
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
@@ -53,6 +54,10 @@ export function AccountWebhooksPanel(props: { account?: string }) {
     term,
     results,
   } = useAccountWebhooksPanelController(props);
+  const phase = useLoadingPhase(
+    view !== "monitor" && query.isPending,
+    "webhooks",
+  );
 
   const switcher = (
     <SegmentedControl
@@ -119,8 +124,8 @@ export function AccountWebhooksPanel(props: { account?: string }) {
                 {t("panel.full", { max: MAX_ACCOUNT_WEBHOOKS })}
               </Box>
             )}
-            {query.isPending ? (
-              <DelayedSkeleton>
+            {phase !== "ready" ? (
+              <DelayedSkeleton phase={phase}>
                 <Stack
                   gap="3"
                   p="4"

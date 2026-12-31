@@ -1,4 +1,7 @@
+import { startSalesClosing } from "@modules/pipeline/infrastructure/job/monthly-closing.job";
 import { startTemplateImportJobs } from "@modules/whatsapp-official/infrastructure/job/template-import.job";
+import { startChatHistoryJobs } from "@modules/conversations/infrastructure/job/chat-history.job";
+import { startTrashJobs } from "@modules/account/infrastructure/job/trash.job";
 import { startMailJobs } from "./mail-jobs";
 import { startInboxJobs } from "./event-inbox-jobs";
 import { startBulkJobs } from "@modules/bulk/infrastructure/worker/bulk-worker";
@@ -44,6 +47,7 @@ export function startBackgroundJobs(
   const queue = container.resolve(PgBossJobQueue);
 
   const stopListening: Array<() => void> = [];
+  let stopBulk: (() => Promise<void>) | undefined;
   const started = (async () => {
     // Recover the last due UTC slot on startup and after worker downtime.
     await queue.work("maintenance-daily", { concurrency: 1 }, async () => {
@@ -61,8 +65,11 @@ export function startBackgroundJobs(
     await startScheduledMessageJobs(queue, logger);
     await startDeviceProfileJobs(queue, logger);
     await startReplyJobs(queue);
-    await startBulkJobs(queue, logger);
+    await startChatHistoryJobs(queue);
+    stopBulk = await startBulkJobs(queue, logger);
     await startContactImportJobs(queue, logger);
+    await startTrashJobs(queue);
+    await startSalesClosing(queue);
     await startCustomFieldRolloutJobs(queue, logger);
     await startCustomFieldErasureJobs(queue, logger);
     await startKnowledgeJobs(queue);
@@ -91,6 +98,7 @@ export function startBackgroundJobs(
     await started.catch(() => undefined);
     for (const stop of stopListening) stop();
 
+    await stopBulk?.();
     await queue.stop();
   };
 }

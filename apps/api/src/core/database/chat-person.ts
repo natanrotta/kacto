@@ -1,5 +1,5 @@
 import { chatIdentity } from "@modules/messaging/domain/value-object/chat-identity";
-import type { AvatarRef } from "@pingo/shared-types";
+import type { AvatarRef } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 
 type Db = Prisma.TransactionClient;
@@ -25,7 +25,16 @@ export const CHAT_PERSON = {
       avatar_ref: true,
       identities: {
         where: {
-          identifier_type: { in: ["PHONE", "IG_USERNAME", "IGSID", "BSUID"] },
+          identifier_type: {
+            in: [
+              "PHONE",
+              "LID",
+              "IG_USERNAME",
+              "WA_USERNAME",
+              "IGSID",
+              "BSUID",
+            ],
+          },
         },
         select: {
           channel: true,
@@ -39,8 +48,17 @@ export const CHAT_PERSON = {
       },
     },
   },
-  // The scope of a BSUID: Meta gives one per business.
-  device: { select: { official: { select: { official_account_id: true } } } },
+  // The scope of a BSUID and of an IGSID (`device_identity_scope`, SQL).
+  device: {
+    select: {
+      official: {
+        select: {
+          official_account: { select: { business_id: true, waba_id: true } },
+        },
+      },
+      instagram: { select: { instagram_id: true } },
+    },
+  },
 } as const satisfies Prisma.chatSelect;
 
 export type ChatPersonRow = Prisma.chatGetPayload<{
@@ -53,11 +71,13 @@ export interface ChatPerson {
   name: string | null;
   /** Digits: the newest phone the chat's channel gave for the person. */
   phone: string | null;
-  /** Instagram: the newest username. */
+  /** Instagram or official: the newest @, without it. */
   username: string | null;
+  /** WhatsApp by QR code: the digits of the newest LID. */
+  lid: string | null;
   /** Instagram: the person for this device. */
   igsid: string | null;
-  /** Official: the person for this device's official account. */
+  /** Official: the person for the business of this device. */
   bsuid: string | null;
   /** Of the person's contact, or of the group. */
   avatarKey: string | null;
@@ -66,13 +86,27 @@ export interface ChatPerson {
   avatarRef: AvatarRef | null;
 }
 
+/** SQL: `device_identity_scope`. */
+function scopeOf({ official, instagram }: ChatPersonRow["device"]) {
+  const waba = official?.official_account;
+  return waba?.business_id ?? waba?.waba_id ?? instagram?.instagram_id ?? null;
+}
+
 export function personOf(row: ChatPersonRow): ChatPerson {
+  return personInScope(row, scopeOf(row.device));
+}
+
+export function personInScope(
+  row: Omit<ChatPersonRow, "device">,
+  scope: string | null,
+): ChatPerson {
   if (row.is_group) {
     return {
       contactId: null,
       name: row.name,
       phone: null,
       username: null,
+      lid: null,
       igsid: null,
       bsuid: null,
       avatarKey: row.avatar_key,
@@ -85,12 +119,7 @@ export function personOf(row: ChatPersonRow): ChatPerson {
     contactId: contact?.id ?? null,
     // A contact of a channel that gave nothing to call it by has no name.
     name: contact?.name || null,
-    ...chatIdentity(
-      row.type,
-      row.device_id,
-      row.device.official?.official_account_id ?? null,
-      contact?.identities ?? [],
-    ),
+    ...chatIdentity(row.type, scope, contact?.identities ?? []),
     avatarKey: contact?.avatar_key ?? null,
     avatarCheckedAt: contact?.avatar_checked_at ?? null,
     // The CHECK keeps it in the range.

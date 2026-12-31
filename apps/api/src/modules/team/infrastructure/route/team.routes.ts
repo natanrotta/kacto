@@ -36,6 +36,11 @@ const teamPage = z
     search: PickerPageQuerySchema.shape.search,
   })
   .strict();
+teamRoutes.post(
+  "/list",
+  validateRequest({ body: teamPage }),
+  asyncHandler(controller.list),
+);
 teamRoutes.get(
   "/",
   validateRequest({ query: teamPage }),

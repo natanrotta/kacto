@@ -1,4 +1,4 @@
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import type { LiveStream } from "@modules/events/domain/provider/live-events-listener.interface";
 import { mockLoggerProvider } from "@test/mocks";
 import {

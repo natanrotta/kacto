@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { refreshFeedback } from "@/design-system/motion";
 import { memo } from "react";
 import { useReducedMotion } from "@/design-system/motion/hooks/useReducedMotion";
 import { COLUMN_WIDTH } from "@/modules/pipeline/hooks/useStageWindow";
@@ -57,6 +59,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
     setList,
     dragHeight,
     ready,
+    phase,
     column,
     deals,
     items,
@@ -192,6 +195,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
       </Flex>
       <Stack
         ref={setList}
+        {...refreshFeedback(column.isPlaceholderData)}
         position="relative"
         gap="2"
         overflowY="auto"
@@ -203,11 +207,13 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
         data-stage-list={stage.id}
       >
         <SortableContext items={items} strategy={keepInPlace}>
-          {!ready ? null : column.isPending ? (
-            <>
-              <Skeleton h="20" borderRadius="10px" />
-              <Skeleton h="20" borderRadius="10px" />
-            </>
+          {!ready ? null : phase !== "ready" ? (
+            <DelayedSkeleton phase={phase}>
+              <Stack gap="2">
+                <Skeleton h="20" borderRadius="10px" />
+                <Skeleton h="20" borderRadius="10px" />
+              </Stack>
+            </DelayedSkeleton>
           ) : column.isError && deals.length === 0 ? (
             <Stack gap="2" align="center" py="6" px="2" role="alert">
               <Text fontSize="xs" color="text.muted" textAlign="center">
@@ -255,7 +261,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
             </>
           )}
         </SortableContext>
-        {ready && column.hasNextPage ? (
+        {ready && phase === "ready" && column.hasNextPage ? (
           <LoadMoreFooter
             failed={column.isFetchNextPageError}
             retryAt={retryDeadline(column)}
@@ -263,7 +269,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
             onLoadMore={() => void column.fetchNextPage()}
           />
         ) : null}
-        {onAdd && !column.isPending ? (
+        {onAdd && ready && phase === "ready" ? (
           <Button
             size="sm"
             variant="ghost"

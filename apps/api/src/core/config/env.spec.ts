@@ -7,7 +7,7 @@ const VALID_ENV = {
   JWT_SECRET: "0123456789abcdef0123456789abcdef",
   MESSAGE_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
   // Defaults to localhost locally; outside local/test it must be public https.
-  API_PUBLIC_URL: "https://api.pingo.example",
+  API_PUBLIC_URL: "https://api.kacto.example",
 };
 
 describe("envSchema", () => {
@@ -27,7 +27,7 @@ describe("envSchema", () => {
     expect(
       envSchema.safeParse({
         ...simulator,
-        DATABASE_URL: "postgresql://example.org/pingo",
+        DATABASE_URL: "postgresql://example.org/kacto",
       }).success,
     ).toBe(false);
     expect(
@@ -205,7 +205,7 @@ describe("envSchema", () => {
 
   it.each([
     ["unset (the localhost default)", undefined],
-    ["http", "http://api.pingo.example"],
+    ["http", "http://api.kacto.example"],
     ["localhost over https", "https://localhost:4444"],
     ["the template value", "https://api.<your-domain>"],
   ])(
@@ -239,7 +239,7 @@ describe("envSchema", () => {
 describe("Cloudflare R2 configuration", () => {
   const storage = {
     R2_ACCOUNT_ID: "a".repeat(32),
-    R2_BUCKET: "pingo-local",
+    R2_BUCKET: "kacto-local",
     R2_ACCESS_KEY_ID: "key",
     R2_SECRET_ACCESS_KEY: "secret",
   };

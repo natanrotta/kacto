@@ -1,4 +1,4 @@
-import { USER_AVATAR_REFS, type UserAvatarRef } from "@pingo/shared-types";
+import { USER_AVATAR_REFS, type UserAvatarRef } from "@kacto/shared-types";
 import { UserAvatar } from "@/design-system/media/UserAvatar";
 import { AvatarPicker, type AvatarGalleryProps } from "@/design-system/forms/AvatarPicker";
 

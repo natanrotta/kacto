@@ -249,6 +249,17 @@ describe("GraphInstagramApi", () => {
     });
   });
 
+  it("tags what a person answers after the 24 h window", async () => {
+    facebook.answer(200, { recipient_id: "998877", message_id: "mid-1" });
+    await sut.send(ACCESS, "998877", { kind: "text", text: "oi" }, null, true);
+    expect(facebook.received[0]!.body).toEqual({
+      recipient: { id: "998877" },
+      message: { text: "oi" },
+      messaging_type: "MESSAGE_TAG",
+      tag: "HUMAN_AGENT",
+    });
+  });
+
   it("sends a text, quoting what it answers", async () => {
     facebook.answer(200, { recipient_id: "998877", message_id: "mid-1" });
     expect(

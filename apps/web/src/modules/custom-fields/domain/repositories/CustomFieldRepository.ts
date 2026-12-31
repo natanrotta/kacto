@@ -1,13 +1,21 @@
-import type { BulkOperationDTO, CursorPage } from "@pingo/shared-types";
+import type { BulkOperationDTO, CursorPage } from "@kacto/shared-types";
 import type {
   CreateTemplateInput,
   CustomFieldTemplate,
+  CustomFieldType,
   CustomFieldTemplateDetail,
   CustomFieldValues,
   RecordCustomFields,
   RecordKind,
   UpdateTemplateInput,
 } from "@/modules/custom-fields/domain/entities/CustomField";
+
+export interface TemplatePageQuery {
+  state: "active" | "archived";
+  search?: string;
+  fieldType?: CustomFieldType;
+  cursor?: string;
+}
 
 export interface CustomFieldRepository {
   bulkTemplate(
@@ -24,7 +32,7 @@ export interface CustomFieldRepository {
   ): Promise<CustomFieldTemplate[]>;
   templatePage(
     signal: AbortSignal,
-    query: { state: "active" | "archived"; search?: string; cursor?: string },
+    query: TemplatePageQuery,
   ): Promise<CursorPage<CustomFieldTemplate> | CustomFieldTemplate[]>;
   /** One, with how much it is used. */
   getTemplate(

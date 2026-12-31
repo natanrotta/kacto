@@ -1,4 +1,4 @@
-import { AGENT_COLOR_COUNT } from "@pingo/shared-types";
+import { AGENT_COLOR_COUNT } from "@kacto/shared-types";
 
 /**
  * The token of an agent's colour (`agent.0` to `agent.8`), by the index the

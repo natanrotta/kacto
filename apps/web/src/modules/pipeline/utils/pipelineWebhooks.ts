@@ -2,7 +2,7 @@ import {
   MAX_CUSTOM_TEMPLATES_PER_RECORD,
   PIPELINE_WEBHOOK_FIELDS,
   PIPELINE_WEBHOOK_LIMITS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { CustomFieldTemplate } from "@/modules/custom-fields";
 import type {
   PipelineStage,

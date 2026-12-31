@@ -1,8 +1,9 @@
+import { mockAppConfig } from "@test/mocks";
 import { CONTEXT_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { ListAiActionsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { agentHandoff } from "@modules/ai-actions/test/actions-harness";
 import { GetContactHistoryUseCase } from "@modules/contacts/application/use-case/contacts";
-import { PLATFORM_FEATURES } from "@pingo/shared-types";
+import { PLATFORM_FEATURES } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ListMessagesUseCase } from "@modules/conversations/application/use-case/conversations";
 import { InMemoryScheduledMessagesRepository } from "@modules/conversations/test/in-memory-scheduled-messages.repository";
@@ -91,7 +92,7 @@ describe("context_get", () => {
       .set(DI_TOKENS.ConversationsRepository, world.conversations)
       .set(
         ListMessagesUseCase,
-        new ListMessagesUseCase(devices, world.conversations),
+        new ListMessagesUseCase(devices, world.conversations, mockAppConfig()),
       )
       .set(
         GetContactHistoryUseCase,

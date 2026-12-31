@@ -1,3 +1,4 @@
+import { chooseOption, openSelect } from "@/test/chooseOption";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -15,6 +16,8 @@ import { renderWithProviders } from "@/test/render";
 
 const repositories = vi.hoisted(() => ({
   pipeline: {
+    listContactDeals: vi.fn(),
+    getPipeline: vi.fn(),
     bulkDeals: vi.fn(),
     getBoard: vi.fn(),
     listDeals: vi.fn(),
@@ -36,6 +39,7 @@ const repositories = vi.hoisted(() => ({
 }));
 vi.mock("@/core/di/repositories", () => ({ repositories }));
 
+const { ChatDeals } = await import("./ChatDeals");
 const { DealsBoard } = await import("./DealsBoard");
 const { pipeline, tags, contacts, agents, aiActions } = repositories;
 
@@ -411,9 +415,9 @@ describe("DealsBoard", () => {
     const save = within(dialog).getByRole("button", { name: "Salvar" });
     expect(save).toBeDisabled();
 
-    await userEvent.selectOptions(
+    await chooseOption(
       within(dialog).getByRole("combobox", { name: "Status" }),
-      "WON",
+      "Ganho",
     );
     expect(
       within(dialog).getByRole("combobox", { name: "Etapa" }),
@@ -499,10 +503,10 @@ describe("DealsBoard", () => {
       const dialog = await openModal();
       const stage = within(dialog).getByRole("combobox", { name: "Etapa" });
       expect(stage).toBeEnabled();
-      await userEvent.selectOptions(stage, "s1");
+      await chooseOption(stage, "Proposta");
       expect(
         within(dialog).getByRole("combobox", { name: "Status" }),
-      ).toHaveValue("OPEN");
+      ).toHaveTextContent("Em aberto");
 
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Salvar" }),
@@ -518,9 +522,9 @@ describe("DealsBoard", () => {
     it("opens it again where it came from when only the status changes", async () => {
       render();
       const dialog = await openModal();
-      await userEvent.selectOptions(
+      await chooseOption(
         within(dialog).getByRole("combobox", { name: "Status" }),
-        "OPEN",
+        "Em aberto",
       );
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Salvar" }),
@@ -586,10 +590,11 @@ describe("DealsBoard", () => {
     render();
     const dialog = await openModal();
     const select = within(dialog).getByRole("combobox", { name: "Etapa" });
+    const list = await openSelect(select);
     expect(
-      within(select).queryByRole("option", { name: "Concluído" }),
+      list.queryByRole("option", { name: "Concluído" }),
     ).not.toBeInTheDocument();
-    await userEvent.selectOptions(select, "s1");
+    await userEvent.click(list.getByRole("option", { name: "Proposta" }));
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Salvar" }),
     );
@@ -913,7 +918,7 @@ describe("DealsBoard", () => {
       expect(lines[2]).toHaveTextContent(
         "Negócio criado em Inbound, na etapa Base",
       );
-      expect(lines[2]).toHaveTextContent("Pingo ·");
+      expect(lines[2]).toHaveTextContent("Kacto CRM ·");
       expect(lines[2]?.querySelector("time")).toHaveAttribute("datetime", AT);
       // Only the line that came from an agent's action opens it.
       expect(
@@ -1091,3 +1096,45 @@ vi.mock("@/modules/auth", async (original) => ({
     user: { active: { role: "ADMIN", features: ["PIPELINE", "AI_ACTIONS"] } },
   }),
 }));
+
+describe("ChatDeals", () => {
+  it("selects the newest deal and moves only the one chosen next", async () => {
+    const older = { ...ana, id: "older", createdAt: "2021-01-01T12:00:00Z" };
+    pipeline.listContactDeals.mockResolvedValue({
+      deals: [
+        { ...ana, pipelineName: "Recente", stageName: "Base" },
+        { ...older, pipelineName: "Anterior", stageName: "Base" },
+      ],
+      nextCursor: null,
+    });
+    agents.list.mockResolvedValue([]);
+    pipeline.getDeal.mockImplementation(async (id: string) =>
+      id === ana.id ? ana : older,
+    );
+    pipeline.getPipeline.mockResolvedValue(detail);
+    pipeline.moveDeal.mockResolvedValue({ ...older, stageId: "s1" });
+    renderWithProviders(
+      <ChatDeals
+        contact={makeContact({ id: ana.contact.id })}
+        tags={[QUENTE]}
+        areTagsLoaded
+        now={Date.now()}
+      />,
+    );
+    const selector = await screen.findByRole("combobox", { name: "Negócios" });
+    expect(selector).toHaveTextContent("Recente");
+    await screen.findByRole("combobox", { name: "Etapa" });
+    expect(pipeline.getDeal).toHaveBeenCalledWith(ana.id, expect.anything());
+    await chooseOption(selector, /Anterior/);
+    await chooseOption(
+      await screen.findByRole("combobox", { name: "Etapa" }),
+      "Proposta",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() =>
+      expect(pipeline.moveDeal).toHaveBeenCalledWith("older", {
+        stageId: "s1",
+      }),
+    );
+  });
+});

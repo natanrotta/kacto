@@ -11,6 +11,7 @@ import { renderWithProviders } from "@/test/render";
 import type { MessagingWindow } from "@/modules/conversations/hooks/useMessagingWindow";
 
 const repositories = vi.hoisted(() => ({
+  quickTexts: { list: vi.fn() },
   instagram: { reply: vi.fn() },
   messaging: { uploadMedia: vi.fn() },
   scheduledMessages: { list: vi.fn(), create: vi.fn() },
@@ -24,19 +25,23 @@ const OPEN: MessagingWindow = {
   band: "open",
   minutesLeft: 600,
   fraction: 0.4,
+  source: "standard",
+  closesAt: null,
 };
 const CLOSED: MessagingWindow = {
   state: "closed",
   band: "closed",
   minutesLeft: 0,
   fraction: 0,
+  source: "standard",
+  closesAt: null,
 };
 
 type Props = Parameters<typeof ConversationComposer>[0];
 
 const renderComposer = (overrides: Partial<Props> = {}) => {
   const onSend = vi.fn();
-  renderWithProviders(
+  const { unmount } = renderWithProviders(
     <ConversationComposer
       chat={makeChat()}
       device={makeWhatsAppDevice()}
@@ -45,7 +50,7 @@ const renderComposer = (overrides: Partial<Props> = {}) => {
       {...overrides}
     />,
   );
-  return { onSend };
+  return { onSend, unmount };
 };
 
 const field = () => screen.getByRole("textbox", { name: "Mensagem" });
@@ -55,7 +60,104 @@ beforeEach(() => {
   repositories.scheduledMessages.list.mockResolvedValue([]);
 });
 
+it("writes but does not schedule once only a person may answer", () => {
+  renderComposer({ messagingWindow: { ...OPEN, source: "human" } });
+  expect(field()).toBeEnabled();
+  expect(
+    screen.queryByRole("button", { name: "Agendar mensagem" }),
+  ).not.toBeInTheDocument();
+});
+
 describe("ConversationComposer", () => {
+  it("only offers recording for an empty sendable message, never a note", async () => {
+    renderComposer();
+    const mic = () => screen.queryByRole("button", { name: "Gravar áudio" });
+    expect(mic()).toBeEnabled();
+    await userEvent.type(field(), "texto");
+    expect(mic()).toBeNull();
+    await userEvent.clear(field());
+    expect(mic()).toBeEnabled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Adicionar nota" }),
+    );
+    expect(mic()).toBeNull();
+  });
+
+  it("does not offer recording when the official window is closed", () => {
+    renderComposer({ device: makeOfficialDevice(), messagingWindow: CLOSED });
+    expect(screen.queryByRole("button", { name: "Gravar áudio" })).toBeNull();
+  });
+
+  it("sends an attached MP3 as an audio message only after confirmation", async () => {
+    const { onSend, unmount } = renderComposer();
+    repositories.messaging.uploadMedia.mockResolvedValue({
+      id: "a1",
+      kind: "audio",
+      mimeType: "audio/mpeg",
+      fileName: "clip.mp3",
+      sizeBytes: 3,
+    });
+    const create = URL.createObjectURL;
+    const revoke = URL.revokeObjectURL;
+    URL.createObjectURL = () => "blob:clip";
+    URL.revokeObjectURL = () => undefined;
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Anexar" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText(/OGG .*Opus/)).toBeInTheDocument();
+      await userEvent.upload(
+        dialog.querySelector<HTMLInputElement>("input[type=file]")!,
+        new File(["ID3"], "clip.mp3", { type: "audio/mpeg" }),
+      );
+      expect(repositories.messaging.uploadMedia).not.toHaveBeenCalled();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Anexar" }),
+      );
+      const send = await screen.findByRole("button", { name: "Enviar" });
+      await waitFor(() => expect(send).toBeEnabled());
+      expect(onSend).not.toHaveBeenCalled();
+      await userEvent.click(send);
+      expect(onSend).toHaveBeenCalledWith(
+        { kind: "channel", message: { type: "audio", media: { id: "a1" } } },
+        expect.objectContaining({ type: "audio" }),
+        "blob:clip",
+      );
+    } finally {
+      unmount();
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+    }
+  });
+
+  it("uses arrows and Tab for a quick text, preserving the rest of the draft", async () => {
+    repositories.quickTexts.list.mockResolvedValue({
+      items: [
+        { id: "a", title: "Oi", shortcut: "oi", body: "Olá" },
+        { id: "b", title: "Fim", shortcut: "fim", body: "Até logo!" },
+      ],
+      meta: { nextCursor: null },
+    });
+    const { onSend } = renderComposer();
+    await userEvent.type(field(), "Ok /");
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    await userEvent.keyboard("{ArrowDown}{Tab}");
+    expect(field()).toHaveValue("Ok Até logo! ");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("dismisses a lone slash and leaves links alone", async () => {
+    repositories.quickTexts.list.mockResolvedValue({
+      items: [],
+      meta: { nextCursor: null },
+    });
+    renderComposer();
+    await userEvent.type(field(), "https://example.com/a");
+    expect(repositories.quickTexts.list).not.toHaveBeenCalled();
+    await userEvent.keyboard(" /{Escape}");
+    expect(field()).toHaveValue("https://example.com/a ");
+  });
+
   it("sends on Enter, and Shift+Enter only breaks the line", async () => {
     const { onSend } = renderComposer();
     await userEvent.type(field(), "oi{Shift>}{Enter}{/Shift}tudo bem");
@@ -210,7 +312,10 @@ describe("ConversationComposer", () => {
 
   it("writes an Instagram chat in the Direct while its window is open, with no way to answer a comment here", async () => {
     const { onSend } = renderComposer({
-      chat: makeChat({ type: "INSTAGRAM" }),
+      chat: makeChat({
+        type: "INSTAGRAM",
+        lastInboundAt: "2026-01-01T12:00:00Z",
+      }),
       device: makeInstagramDevice(),
     });
     expect(field()).toHaveAttribute("placeholder", "Enviar mensagem no Direct");
@@ -220,7 +325,7 @@ describe("ConversationComposer", () => {
     expect(repositories.instagram.reply).not.toHaveBeenCalled();
   });
 
-  it("closes an Instagram chat once its window closed", () => {
+  it("takes nothing in a Direct whose window closed, and offers no model", () => {
     renderComposer({
       chat: makeChat({
         type: "INSTAGRAM",
@@ -229,7 +334,12 @@ describe("ConversationComposer", () => {
       device: makeInstagramDevice(),
       messagingWindow: CLOSED,
     });
-    expect(screen.getByText(/A janela de 24 h fechou/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Ela abre de novo quando a pessoa escrever ou reagir no Direct",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Escolher modelo" }),
+    ).not.toBeInTheDocument();
     expect(field()).toBeDisabled();
   });
 

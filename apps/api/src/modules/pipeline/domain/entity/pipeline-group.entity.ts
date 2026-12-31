@@ -1,4 +1,4 @@
-import type { PipelineGroupDTO, TagColor } from "@pingo/shared-types";
+import type { PipelineGroupDTO, TagColor } from "@kacto/shared-types";
 import { pipelineGroupDefault } from "../value-object/pipeline-errors";
 
 export interface PipelineGroupProps {

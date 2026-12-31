@@ -412,6 +412,25 @@ describe("SendOfficialMessageUseCase", () => {
       expect(meta.send).toHaveBeenCalledOnce();
     });
 
+    it("refuses a marketing template to who asked to stop since", async () => {
+      const { resend, addChat, outbox, templates, meta } = setup();
+      addChat(inHours(2));
+      outbox.findSent.mockResolvedValue(
+        failed({ contentType: "template", templateId: "t-1" }),
+      );
+      templates.find.mockResolvedValue(makeTemplate({ category: "MARKETING" }));
+      outbox.hasStoppedMarketing.mockResolvedValue(true);
+      await expect(resend()).rejects.toMatchObject({
+        statusCode: 409,
+        code: ErrorCodes.MARKETING_STOPPED,
+      });
+      // The template is gone: it may have been one.
+      templates.find.mockResolvedValue(null);
+      await expect(resend()).rejects.toMatchObject({ statusCode: 409 });
+      expect(outbox.begin).not.toHaveBeenCalled();
+      expect(meta.send).not.toHaveBeenCalled();
+    });
+
     it.each([
       ["is not of this device", null],
       ["did not fail", failed({ status: "SERVER_ACK" })],
@@ -679,6 +698,23 @@ describe("SendOfficialMessageUseCase", () => {
         hasMedia: true,
       });
     });
+
+    it.each(["audio/ogg", "audio/mpeg"])(
+      "sends %s as audio and marks only Opus as voice",
+      async (mimeType) => {
+        const { execute, addChat, enqueued } = setup();
+        addChat(inHours(2));
+        const url = "https://r2.test/audio";
+        await execute({
+          message: { type: "audio", media: { url } },
+          mediaUploadId: "upload-1",
+          mediaFile: { ...STORED_FILE, mimeType },
+        });
+        const voice = mimeType === "audio/ogg" ? { voice: true } : {};
+        expect(enqueued().outgoing.audio).toEqual({ link: url, ...voice });
+        expect(enqueued().content.media).toEqual(voice);
+      },
+    );
 
     it("an upload is the same request whatever link it was given", async () => {
       const { execute, addChat } = setup();
@@ -1071,6 +1107,31 @@ describe("SendOfficialMessageUseCase", () => {
       });
     });
 
+    it("of marketing does not go to who asked to stop", async () => {
+      const { execute, addChat, templates, outbox } = setup();
+      addChat(null);
+      templates.find.mockResolvedValue(makeTemplate({ category: "MARKETING" }));
+      outbox.hasStoppedMarketing.mockResolvedValue(true);
+      const refused = {
+        statusCode: 409,
+        code: ErrorCodes.MARKETING_STOPPED,
+      };
+      await expect(
+        execute({ to: { chatId: "chat-1" }, message }),
+      ).rejects.toMatchObject(refused);
+      expect(outbox.hasStoppedMarketing).toHaveBeenCalledWith(
+        "account-1",
+        "device-1",
+        { chatId: "chat-1" },
+      );
+      expect(outbox.begin).not.toHaveBeenCalled();
+
+      // Any other category is not marketing.
+      templates.find.mockResolvedValue(makeTemplate({ category: "UTILITY" }));
+      await execute({ to: { chatId: "chat-1" }, message });
+      expect(outbox.begin).toHaveBeenCalledOnce();
+    });
+
     it.each([
       ["that is not of this WABA", null, 404, ErrorCodes.TEMPLATE_NOT_FOUND],
       [
@@ -1080,7 +1141,7 @@ describe("SendOfficialMessageUseCase", () => {
         ErrorCodes.TEMPLATE_NOT_SENDABLE,
       ],
       [
-        "that Pingo does not know how to send",
+        "that Kacto CRM does not know how to send",
         makeTemplate({ components: [{ type: "CAROUSEL" }] }),
         409,
         ErrorCodes.TEMPLATE_NOT_SENDABLE,

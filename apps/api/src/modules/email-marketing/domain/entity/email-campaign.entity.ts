@@ -6,7 +6,7 @@ import {
   type EmailBodyDTO,
   type EmailCampaignStatus,
   type EmailFormat,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   campaignMetrics,
   type EmailCampaignTally,

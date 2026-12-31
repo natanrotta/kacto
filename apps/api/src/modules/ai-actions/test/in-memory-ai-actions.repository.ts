@@ -8,7 +8,7 @@ import {
   AI_ACTION_PENDING_STATUSES,
   type AiActionEventType,
   type AiActionStatus,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   actionExpiry,
   AiAction,
@@ -398,7 +398,7 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
     target: HandoffTarget,
     ids: string[],
     userId: string,
-    via: import("@pingo/shared-types").AiActionVia,
+    via: import("@kacto/shared-types").AiActionVia,
   ) {
     let count = 0;
     for (const row of this.of(accountId)) {

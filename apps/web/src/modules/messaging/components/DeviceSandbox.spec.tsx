@@ -1,3 +1,4 @@
+import { chooseOption, openSelect } from "@/test/chooseOption";
 import {
   afterAll,
   beforeAll,
@@ -9,7 +10,7 @@ import {
 } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import {
   makeChat,
@@ -22,6 +23,7 @@ import { renderWithProviders } from "@/test/render";
 import type {
   MessageStatus,
   SentMessage,
+  UploadedMedia,
 } from "@/modules/messaging/domain/entities/Message";
 
 const { messaging, official, conversations, devices, templates } = vi.hoisted(
@@ -49,7 +51,7 @@ const { DeviceSandbox } = await import("./DeviceSandbox");
 const { MAX_PREVIEW_ITEMS } =
   await import("@/modules/messaging/hooks/useSandbox");
 
-const GREETING = "Olá! Esta é uma mensagem de teste do Pingo. 🐧";
+const GREETING = "Olá! Esta é uma mensagem de teste do Kacto CRM. 🌵";
 
 const sentAs = (status: MessageStatus, messageId = "m1"): SentMessage => ({
   messageId,
@@ -74,15 +76,13 @@ function deferred<T>() {
 /** The kinds of message are a select: one option each. */
 const typeSelect = () =>
   screen.getByRole("combobox", { name: "Tipo de envio" });
-const typeNames = () =>
-  within(typeSelect())
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-const chooseType = (label: string) =>
-  userEvent.selectOptions(
-    typeSelect(),
-    within(typeSelect()).getByRole("option", { name: label }),
-  );
+const typeNames = async () => {
+  const list = await openSelect(typeSelect());
+  const names = list.getAllByRole("option").map((option) => option.textContent);
+  await userEvent.keyboard("{Escape}");
+  return names;
+};
+const chooseType = (label: string) => chooseOption(typeSelect(), label);
 const sendButton = () => screen.getByRole("button", { name: "Enviar teste" });
 const typePhone = (value = "48999999999") =>
   userEvent.type(screen.getByLabelText("Destino"), value);
@@ -113,11 +113,11 @@ beforeEach(() => {
 });
 
 describe("the kinds of message", () => {
-  it("are what each channel sends", () => {
+  it("are what each channel sends", async () => {
     const { unmount } = renderWithProviders(
       <DeviceSandbox device={makeWhatsAppDevice()} />,
     );
-    expect(typeNames()).toEqual([
+    expect(await typeNames()).toEqual([
       "Texto",
       "Imagem",
       "Áudio",
@@ -131,7 +131,7 @@ describe("the kinds of message", () => {
     unmount();
 
     renderWithProviders(<DeviceSandbox device={makeInstagramDevice()} />);
-    expect(typeNames()).toEqual([
+    expect(await typeNames()).toEqual([
       "Texto",
       "Imagem",
       "Áudio",
@@ -146,11 +146,11 @@ describe("the kinds of message", () => {
 
   it("change the form to the chosen kind", async () => {
     renderWithProviders(<DeviceSandbox device={makeOfficialDevice()} />);
-    expect(typeNames()).toContain("Modelo");
+    expect(await typeNames()).toContain("Modelo");
 
     await chooseType("Lista");
 
-    expect(typeSelect()).toHaveDisplayValue("Lista");
+    expect(typeSelect()).toHaveTextContent("Lista");
     expect(screen.getByLabelText("Texto do botão")).toBeInTheDocument();
     expect(screen.getByLabelText("Título da seção")).toBeInTheDocument();
   });
@@ -175,7 +175,7 @@ describe("the kinds of message", () => {
 
     it("opens on it, filled in with what was typed there", async () => {
       renderLinked();
-      expect(typeSelect()).toHaveDisplayValue("Modelo");
+      expect(typeSelect()).toHaveTextContent("Modelo");
       expect(
         await screen.findByRole("textbox", { name: "Texto: 1" }),
       ).toHaveValue("Bia");
@@ -198,7 +198,7 @@ describe("the kinds of message", () => {
       renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />, {
         initialEntries: [LINK],
       });
-      expect(typeSelect()).toHaveDisplayValue("Texto");
+      expect(typeSelect()).toHaveTextContent("Texto");
       expect(templates.list).not.toHaveBeenCalled();
     });
   });
@@ -571,9 +571,8 @@ describe("a refusal", () => {
     );
     renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Grupo" }));
-    const group = await screen.findByLabelText("Grupo de destino");
-    await screen.findByRole("option", { name: "Equipe" });
-    await userEvent.selectOptions(group, "120363000000000001@g.us");
+    const group = await screen.findByRole("combobox", { name: "Grupo de destino" });
+    await chooseOption(group, "Equipe");
     await userEvent.click(sendButton());
 
     expect(await screen.findByText("Número sem WhatsApp")).toBeInTheDocument();
@@ -650,14 +649,8 @@ describe("a file", () => {
   });
 
   it("is uploaded once and named by the send", async () => {
-    messaging.uploadMedia.mockResolvedValue({
-      id: "u1",
-      kind: "sticker",
-      mimeType: "image/webp",
-      sizeBytes: 1,
-      fileName: "oi.webp",
-      usableUntil: "2026-12-03T10:00:00.000Z",
-    });
+    const upload = deferred<UploadedMedia>();
+    messaging.uploadMedia.mockReturnValue(upload.promise);
     messaging.send.mockResolvedValue({
       messageId: "m1",
       status: "PENDING",
@@ -678,6 +671,20 @@ describe("a file", () => {
       "image/webp",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+    // The name is shown as soon as the file is selected. Its media ID
+    // becomes available only after the progress bar disappears.
+    expect(await screen.findByRole("progressbar")).toBeInTheDocument();
+    upload.resolve({
+      id: "u1",
+      kind: "sticker",
+      mimeType: "image/webp",
+      sizeBytes: 1,
+      fileName: "oi.webp",
+      usableUntil: "2026-12-03T10:00:00.000Z",
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
     await userEvent.click(sendButton());
 
     await waitFor(() =>
@@ -690,6 +697,7 @@ describe("a file", () => {
         expect.any(String),
       ),
     );
+    expect(messaging.uploadMedia).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -706,9 +714,8 @@ describe("the recipient", () => {
     });
     renderWithProviders(<DeviceSandbox device={makeWhatsAppDevice()} />);
     await userEvent.click(screen.getByRole("radio", { name: "Grupo" }));
-    const group = await screen.findByLabelText("Grupo de destino");
-    await screen.findByRole("option", { name: "Equipe" });
-    await userEvent.selectOptions(group, "120363000000000001@g.us");
+    const group = await screen.findByRole("combobox", { name: "Grupo de destino" });
+    await chooseOption(group, "Equipe");
     await userEvent.click(sendButton());
 
     await waitFor(() =>
@@ -742,9 +749,8 @@ describe("the recipient", () => {
       recipient: null,
     });
     renderWithProviders(<DeviceSandbox device={makeInstagramDevice()} />);
-    const chat = screen.getByLabelText("Conversa");
-    await screen.findByRole("option", { name: "Ana · @ana.souza" });
-    await userEvent.selectOptions(chat, "c1");
+    const chat = screen.getByRole("combobox", { name: "Conversa" });
+    await chooseOption(chat, "Ana · @ana.souza");
     await chooseType("Coração");
     await userEvent.click(sendButton());
 

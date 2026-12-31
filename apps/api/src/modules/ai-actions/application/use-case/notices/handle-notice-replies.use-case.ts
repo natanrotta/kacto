@@ -1,3 +1,4 @@
+import { isSamePhone } from "@shared/util/phone-forms";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";
@@ -32,7 +33,7 @@ type Target = { action: AiAction } | { text: string };
  * verified, and only when it is the account's word for yes or for no: the
  * notifier answers nobody else, and nothing else. Which request it decides: the one
  * whose code it names, else the one whose notice it quotes, else the only one
- * that waits; with several waiting and none named, Pingo asks which. The
+ * that waits; with several waiting and none named, Kacto CRM asks which. The
  * decision is `DecideAiActionUseCase`'s, as in the dashboard, by WhatsApp.
  *
  * The position in the log moves before the answers are handled: after a crash
@@ -104,7 +105,7 @@ export class HandleNoticeRepliesUseCase {
   ): Promise<void> {
     const { accountId, phone, userId, phoneVerifiedAt } = settings;
     if (!phone || !userId || !phoneVerifiedAt) return;
-    if (message.phone !== phone || message.at < phoneVerifiedAt) {
+    if (!isSamePhone(message.phone, phone) || message.at < phoneVerifiedAt) {
       this.logger.info(
         { accountId, messageId: message.messageId },
         "notice reply ignored: not from the verified number",

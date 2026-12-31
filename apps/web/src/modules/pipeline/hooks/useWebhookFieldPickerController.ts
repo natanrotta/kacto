@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { PIPELINE_WEBHOOK_FIELDS } from "@pingo/shared-types";
+import { PIPELINE_WEBHOOK_FIELDS } from "@kacto/shared-types";
 import type { CustomFieldTemplate, RecordKind } from "@/modules/custom-fields";
 import {
   matchesSearch,

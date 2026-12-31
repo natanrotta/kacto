@@ -1,4 +1,4 @@
-import type { DealCardDTO } from "@pingo/shared-types";
+import type { DealCardDTO } from "@kacto/shared-types";
 import type { DealCard } from "@modules/pipeline/domain/repository/deals-repository.interface";
 
 export const dealCardDTO = (card: DealCard): DealCardDTO => ({
@@ -11,6 +11,7 @@ export const dealCardDTO = (card: DealCard): DealCardDTO => ({
   closedAt: card.closedAt?.toISOString() ?? null,
   valueCents: card.valueCents,
   contact: card.contact,
+  ...(card.cardValues && { cardValues: card.cardValues }),
   contactTags: card.contactTags,
   dealTags: card.dealTags,
   assignee: card.assignee,

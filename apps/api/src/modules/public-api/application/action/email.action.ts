@@ -14,7 +14,7 @@ import {
   type EmailCampaignDetailDTO,
   type EmailCampaignStatus,
   TAG_MATCHES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { ListTagsUseCase } from "@modules/contacts/application/use-case/tags";
 import type { EmailAudience } from "@modules/email-marketing/application/dto/email-campaign.dto";

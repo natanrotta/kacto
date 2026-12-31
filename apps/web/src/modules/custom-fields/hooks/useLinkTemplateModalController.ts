@@ -1,7 +1,7 @@
 import { startTransition, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
+import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@kacto/shared-types";
 import { useCustomFieldTemplatesQuery } from "@/modules/custom-fields/application/queries/useCustomFieldTemplates";
 import type { RecordKind } from "@/modules/custom-fields/domain/entities/CustomField";
 import { searchTemplates } from "@/modules/custom-fields/utils/templateSearch";

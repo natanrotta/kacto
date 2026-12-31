@@ -1,5 +1,5 @@
 import { injectable } from "tsyringe";
-import type { DeviceType, MediaStatus } from "@pingo/shared-types";
+import type { DeviceType, MediaStatus } from "@kacto/shared-types";
 import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -226,11 +226,12 @@ export class PrismaMessageMediaRepository implements IMessageMediaRepository {
       // A crash or a failed delete leaves a timed lease for the next sweep.
       return prisma.$transaction(async (tx) => {
         await tx.$executeRaw`DELETE FROM media_deletion d WHERE next_at<=now()
- AND EXISTS (SELECT 1 FROM message m WHERE m.media_key=d.key)`;
+ AND (EXISTS (SELECT 1 FROM message m WHERE m.media_key=d.key) OR EXISTS(SELECT FROM chat WHERE avatar_key=d.key) OR EXISTS(SELECT FROM contact WHERE avatar_key=d.key) OR EXISTS(SELECT FROM device WHERE avatar_key=d.key))`;
         const leased = await tx.$queryRaw<{ key: string }[]>`
  WITH due AS (
  SELECT key FROM media_deletion d WHERE next_at<=now()
  AND NOT EXISTS (SELECT 1 FROM message m WHERE m.media_key=d.key)
+ AND NOT EXISTS(SELECT FROM chat WHERE avatar_key=d.key) AND NOT EXISTS(SELECT FROM contact WHERE avatar_key=d.key) AND NOT EXISTS(SELECT FROM device WHERE avatar_key=d.key)
  ORDER BY next_at,key LIMIT ${limit} FOR UPDATE SKIP LOCKED)
  UPDATE media_deletion d SET attempts=attempts+1,next_at=now()+interval '30 minutes'
  FROM due WHERE due.key=d.key RETURNING d.key`;

@@ -1,4 +1,4 @@
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import type { LabelPosition } from "@shared/util/label-cursor";
 import type { Tag, TagWithCount } from "../entity/tag.entity";
 

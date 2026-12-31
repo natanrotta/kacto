@@ -16,9 +16,8 @@ vi.mock("@/core/di/repositories", () => ({
   repositories: { contactImports },
 }));
 
-const { ContactImportWidget, CONTACT_IMPORT_HIDE_MS } = await import(
-  "./ContactImportWidget"
-);
+const { ContactImportWidget, CONTACT_IMPORT_HIDE_MS } =
+  await import("./ContactImportWidget");
 
 const render = () => {
   const live = fakeLiveEvents();
@@ -30,9 +29,7 @@ const render = () => {
   return live;
 };
 const widget = async () =>
-  within(
-    await screen.findByRole("region", { name: "Importação de contatos" }),
-  );
+  within(await screen.findByRole("region", { name: "Importação de contatos" }));
 
 describe("ContactImportWidget", () => {
   beforeEach(() => {
@@ -66,7 +63,7 @@ describe("ContactImportWidget", () => {
     const live = render();
     const card = await widget();
     expect(card.getByText("Importando contatos")).toBeInTheDocument();
-    expect(card.getByText("4/10")).toBeInTheDocument();
+    expect(card.getByText("4/10 · 40% do preparo")).toBeInTheDocument();
 
     await live.emit({
       type: "contact_import.progress",
@@ -76,10 +73,12 @@ describe("ContactImportWidget", () => {
         status: "PROCESSING",
         totalRows: 10,
         processedRows: 8,
-        counters: { created: 5, updated: 1, skipped: 1, failed: 1 },
+        counters: { created: 0, updated: 0, skipped: 0, failed: 0 },
       },
     });
-    await waitFor(() => expect(card.getByText("8/10")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(card.getByText("8/10 · 80% do preparo")).toBeInTheDocument(),
+    );
 
     await live.emit({
       type: "contact_import.progress",
@@ -101,7 +100,10 @@ describe("ContactImportWidget", () => {
       .mockResolvedValueOnce(makeContactImport())
       .mockResolvedValue(null);
     contactImports.get.mockResolvedValue(
-      makeContactImport({ status: "FAILED", errorCode: "CONTACT_IMPORT_EMPTY" }),
+      makeContactImport({
+        status: "FAILED",
+        errorCode: "CONTACT_IMPORT_EMPTY",
+      }),
     );
     const live = render();
     await widget();
@@ -154,7 +156,10 @@ describe("ContactImportWidget", () => {
   it("a failure told by the live stream is read whole, for its reason", async () => {
     contactImports.active.mockResolvedValue(makeContactImport());
     contactImports.get.mockResolvedValue(
-      makeContactImport({ status: "FAILED", errorCode: "CONTACT_IMPORT_EMPTY" }),
+      makeContactImport({
+        status: "FAILED",
+        errorCode: "CONTACT_IMPORT_EMPTY",
+      }),
     );
     const live = render();
     const card = await widget();

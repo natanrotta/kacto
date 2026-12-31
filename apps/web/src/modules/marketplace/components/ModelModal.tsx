@@ -19,6 +19,7 @@ import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 
 import { InstallationConfetti } from "@/modules/marketplace/components/InstallationConfetti";
 import { ModelIcon } from "@/modules/marketplace/components/ModelIcon";
+import { PipelineGroupField } from "./PipelineGroupField";
 import { ModelParts } from "@/modules/marketplace/components/ModelParts";
 import { ModelPreview } from "@/modules/marketplace/components/ModelPreview";
 import { useModelModalController } from "@/modules/marketplace/hooks/useModelModalController";
@@ -63,8 +64,7 @@ export function ModelModal(props: ModelModalProps) {
     parts,
     own,
     needsGroup,
-    groups,
-    groupLabel,
+    groupField,
     isReady,
     submit,
     seeActions,
@@ -115,7 +115,7 @@ export function ModelModal(props: ModelModalProps) {
     <AppModal
       isOpen
       onClose={onClose}
-      isLocked={apply.isPending || uninstall.isPending}
+      isLocked={apply.isPending || uninstall.isPending || groupField.isCreating}
       title={model?.name ?? t("modal.title")}
       titleIcon={model ? <ModelIcon kind={model.kind} /> : undefined}
       description={
@@ -184,13 +184,18 @@ export function ModelModal(props: ModelModalProps) {
               ? {
                   choices,
                   group:
-                    needsGroup && groups.isSuccess ? groupLabel : undefined,
+                    needsGroup && groupField.query.isSuccess
+                      ? groupField.label
+                      : undefined,
                 }
               : undefined
           }
         />
       ) : (
         <ModelParts
+          groupField={
+            needsGroup ? <PipelineGroupField {...groupField} /> : null
+          }
           model={model}
           parts={parts}
           own={own}

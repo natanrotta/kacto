@@ -8,7 +8,7 @@ import {
   DEAL_STATUSES,
   FILTER_FIELD_TYPES,
   type FieldConditionDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useCustomFieldTemplatesQuery } from "@/modules/custom-fields/application/queries/useCustomFieldTemplates";
 import type {
   CustomField,

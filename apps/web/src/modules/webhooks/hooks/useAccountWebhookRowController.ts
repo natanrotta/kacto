@@ -26,7 +26,7 @@ export function useAccountWebhookRowController({
   const { paused, pipelineIds, eventTypes, failed } = webhook;
   const address = webhook.url.replace(/^https:\/\//, "");
 
-  const host = new URL(webhook.url).host;
+  const host = webhook.url ? new URL(webhook.url).host : t("row.configure");
 
   const setPaused = (isPaused: boolean) =>
     update.mutate(
@@ -78,7 +78,7 @@ export function useAccountWebhookRowController({
     pipelineIds,
     eventTypes,
     failed,
-    address,
+    address: address || host,
     host,
     setPaused,
     handleTest,

@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   MarkChatReadResponseDTO,
   SentMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AvatarTarget,
   ChannelMedia,
@@ -162,6 +162,7 @@ export class InstagramChannel implements IChannel {
       deviceId: input.deviceId,
       idempotencyKey: input.idempotencyKey,
       source: input.source,
+      ...(input.manualReply && { manualReply: true }),
       allowedRecipients: input.allowedRecipients,
       allowMediaUrls: input.allowMediaUrls,
       lastMessageId: input.lastMessageId,
@@ -215,9 +216,9 @@ export class InstagramChannel implements IChannel {
   }
 
   /** The photo of who wrote in the Direct; Meta's URL expires, so the avatar
-   *  queue keeps a copy. */
+   *  queue keeps a copy. Meta says the name and the username along. */
   async fetchAvatar(target: AvatarTarget): Promise<ChannelMedia | null> {
-    const photo = await this.fetchPhoto.execute(target.deviceId, target.igsid);
+    const photo = await this.fetchPhoto.execute(target);
     return photo && { ...photo, fileName: null };
   }
 

@@ -1,6 +1,6 @@
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { DealCardDTO } from "@pingo/shared-types";
+import type { DealCardDTO } from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { UpdateDealStatusDTO } from "@modules/pipeline/application/dto/deal.dto";
 import type { IDealHistory } from "@modules/pipeline/domain/provider/deal-history.interface";

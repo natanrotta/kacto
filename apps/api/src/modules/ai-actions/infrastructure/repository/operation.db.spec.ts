@@ -9,7 +9,7 @@ import {
   type OperationDecision,
   type OperationConfig,
   type OperationView,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { recordRouting } from "@core/database/reserve-operation";
 import { gatherAgentWork } from "@core/database/gather-agent-work";

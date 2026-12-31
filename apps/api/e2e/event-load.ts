@@ -1,4 +1,4 @@
-// Synthetic local exercise only. Use a fresh, migrated pingo_load database.
+// Synthetic local exercise only. Use a fresh, migrated kacto_load database.
 import "reflect-metadata";
 import { startTraffic } from "./traffic";
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ async function run() {
   const url = new URL(env.DATABASE_URL);
   assert.equal(env.NODE_ENV, "local");
   assert.equal(url.hostname, "127.0.0.1");
-  assert.equal(url.pathname, "/pingo_load");
+  assert.equal(url.pathname, "/kacto_load");
   assert.equal(url.search, "?schema=public");
   assert.equal(await prisma.account.count(), 0);
   const soak = process.argv.includes("--soak");

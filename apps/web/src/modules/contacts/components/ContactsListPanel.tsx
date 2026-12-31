@@ -1,3 +1,4 @@
+import { refreshFeedback, useLoadingPhase } from "@/design-system/motion";
 import { ActiveFieldFilters, FieldFilterButton } from "@/modules/custom-fields";
 import { retryDeadline } from "@/core/errors/AppError";
 import { Box, Flex } from "@chakra-ui/react";
@@ -56,7 +57,12 @@ export function ContactsListPanel({
   | "loadMore"
   | "emailOptions"
 >) {
+  const phase = useLoadingPhase(
+    !listQuery.data && !listQuery.isError,
+    "primary",
+  );
   const renderBody = () => {
+    if (phase !== "ready") return <TableSkeleton phase={phase} columns={6} />;
     if (listQuery.isError && !listQuery.data) {
       return (
         <EmptyState
@@ -69,7 +75,6 @@ export function ContactsListPanel({
         />
       );
     }
-    if (!listQuery.data) return <TableSkeleton rows={8} columns={6} />;
     if (contacts.length === 0 && !filters.isFiltered) {
       return (
         <EmptyState
@@ -88,8 +93,7 @@ export function ContactsListPanel({
         flexDirection="column"
         flex="1"
         minH={0}
-        opacity={listQuery.isPlaceholderData ? 0.6 : 1}
-        transition="opacity 150ms ease"
+        {...refreshFeedback(listQuery.isPlaceholderData)}
       >
         <ContactsTable
           contacts={contacts}
@@ -104,14 +108,16 @@ export function ContactsListPanel({
           isLoadingMore={listQuery.isFetching || listQuery.isPlaceholderData}
           onLoadMore={loadMore}
           empty={
-            <EmptyState
-              icon={FiSearch}
-              title={t("noResults.title")}
-              description={t("noResults.description")}
-              actionLabel={t("noResults.clear")}
-              onAction={filters.clear}
-              size="sm"
-            />
+            contacts.length === 0 && (
+              <EmptyState
+                icon={FiSearch}
+                title={t("noResults.title")}
+                description={t("noResults.description")}
+                actionLabel={t("noResults.clear")}
+                onAction={filters.clear}
+                size="sm"
+              />
+            )
           }
         />
       </Box>
@@ -125,12 +131,14 @@ export function ContactsListPanel({
         title={
           <Flex as="span" align="center" gap="2">
             {t(filters.isFiltered ? "list.filtered" : "list.all")}
-            <CountBadge
-              count={total}
-              max={Number.MAX_SAFE_INTEGER}
-              variant="subtle"
-              ariaLabel={t("list.count", { count: total })}
-            />
+            {phase === "ready" && (
+              <CountBadge
+                count={total}
+                max={Number.MAX_SAFE_INTEGER}
+                variant="subtle"
+                ariaLabel={t("list.count", { count: total })}
+              />
+            )}
           </Flex>
         }
         actions={

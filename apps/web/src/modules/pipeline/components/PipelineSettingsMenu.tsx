@@ -1,4 +1,6 @@
-import { memo } from "react";
+import { CardFieldsModal } from "./CardFieldsModal";
+import type { Pipeline } from "../domain/entities/Pipeline";
+import { memo, useRef, useState } from "react";
 import { Flex, Icon, IconButton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,60 +12,85 @@ import {
 } from "@/design-system/primitives/menu";
 import {
   FiColumns,
+  FiLayoutTemplate,
   FiSettings,
   FiWebhook,
   type IconType,
 } from "@/design-system/foundations/icons";
 
 interface PipelineSettingsMenuProps {
+  pipeline?: Pipeline;
   onEditStages: () => void;
   onOpenWebhooks: () => void;
 }
 
-/** The gear at the end of the board's toolbar: what is set up for this
- *  origin, its stages and its inbound webhooks. */
+/** Settings shared by the users of this pipeline. */
 export const PipelineSettingsMenu = memo(function PipelineSettingsMenu({
+  pipeline,
   onEditStages,
   onOpenWebhooks,
 }: PipelineSettingsMenuProps) {
   const { t } = useTranslation("pipeline");
+  const [editing, setEditing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <MenuRoot positioning={{ placement: "bottom-end" }}>
-      <MenuTrigger asChild>
-        <IconButton
-          aria-label={t("settings.label")}
-          variant="outline"
-          size="sm"
-          h="9"
-          w="9"
-          borderRadius="lg"
-          bg="bg.surface"
-          data-cy="pipeline-settings"
-        >
-          <FiSettings />
-        </IconButton>
-      </MenuTrigger>
-      <MenuContent w="280px">
-        <MenuItemGroup title={t("settings.title")}>
-          <SettingsItem
-            value="stages"
-            icon={FiColumns}
-            title={t("settings.stages")}
-            hint={t("settings.stagesHint")}
-            onSelect={onEditStages}
-            dataCy="pipeline-settings-stages"
-          />
-          <SettingsItem
-            value="webhooks"
-            icon={FiWebhook}
-            title={t("settings.webhooks")}
-            hint={t("settings.webhooksHint")}
-            onSelect={onOpenWebhooks}
-            dataCy="pipeline-settings-webhooks"
-          />
-        </MenuItemGroup>
-      </MenuContent>
-    </MenuRoot>
+    <>
+      <MenuRoot positioning={{ placement: "bottom-end" }}>
+        <MenuTrigger asChild>
+          <IconButton
+            ref={trigger}
+            aria-label={t("settings.label")}
+            variant="outline"
+            size="sm"
+            h="9"
+            w="9"
+            borderRadius="lg"
+            bg="bg.surface"
+            data-cy="pipeline-settings"
+          >
+            <FiSettings />
+          </IconButton>
+        </MenuTrigger>
+        <MenuContent w="280px">
+          <MenuItemGroup title={t("settings.title")}>
+            <SettingsItem
+              value="stages"
+              icon={FiColumns}
+              title={t("settings.stages")}
+              hint={t("settings.stagesHint")}
+              onSelect={onEditStages}
+              dataCy="pipeline-settings-stages"
+            />
+            {pipeline && (
+              <SettingsItem
+                value="cards"
+                icon={FiLayoutTemplate}
+                title={t("settings.cards")}
+                hint={t("settings.cardsHint")}
+                onSelect={() => setEditing(true)}
+                dataCy="pipeline-settings-cards"
+              />
+            )}
+            <SettingsItem
+              value="webhooks"
+              icon={FiWebhook}
+              title={t("settings.webhooks")}
+              hint={t("settings.webhooksHint")}
+              onSelect={onOpenWebhooks}
+              dataCy="pipeline-settings-webhooks"
+            />
+          </MenuItemGroup>
+        </MenuContent>
+      </MenuRoot>
+      {editing && pipeline && (
+        <CardFieldsModal
+          key={pipeline.id}
+          pipeline={pipeline}
+          finalFocusEl={() => trigger.current}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </>
   );
 });
 

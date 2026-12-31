@@ -1,4 +1,4 @@
-import type { MarketplaceArea, TagColor } from "@pingo/shared-types";
+import type { MarketplaceArea, TagColor } from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { fieldTemplatesOf, tagsOf } from "@modules/marketplace/util/kit";
 

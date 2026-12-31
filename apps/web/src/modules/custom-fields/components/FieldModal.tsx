@@ -3,7 +3,7 @@ import { Box, Icon, Stack, Text } from "@chakra-ui/react";
 import {
   CUSTOM_FIELD_TYPES,
   MAX_CUSTOM_FIELD_LABEL_LENGTH,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CustomFieldInput } from "@/modules/custom-fields/components/CustomFieldInput";
 import { FieldOptionsEditor } from "@/modules/custom-fields/components/FieldOptionsEditor";
 import { SwitchRow } from "@/design-system/forms/SwitchRow";

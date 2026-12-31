@@ -2,7 +2,7 @@ import { useAuth } from "@/modules/auth";
 import { useRetryBlocked } from "@/shared/hooks/useRetryBlocked";
 import { retryDeadline } from "@/core/errors/AppError";
 import { useCallback, useMemo, useState } from "react";
-import { isAiActionRunning } from "@pingo/shared-types";
+import { isAiActionRunning } from "@kacto/shared-types";
 
 import { useTranslation } from "react-i18next";
 

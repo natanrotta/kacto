@@ -15,7 +15,16 @@
     "retrying": "Nova tentativa {{attempt}} de 3 em breve",
     "queued": "Na fila",
     "running": "Processando em segundo plano",
-    "waiting": "Mais {{total}} na fila"
+    "waiting": "Mais {{total}} na fila",
+    "title": "Operações em segundo plano",
+    "close": "Fechar operações",
+    "active": "{{count}} operações em andamento",
+    "operations": "{{count}} operações",
+    "saving": "Salvando alterações…",
+    "preparing": "{{percent}}% do preparo",
+    "cancelAction": "Cancelar {{title}}",
+    "cancelled": "Cancelada. Nenhuma alteração foi salva.",
+    "failed": "Falha ao salvar. Nenhuma alteração foi aplicada."
   },
   "title": "Contatos",
   "description": "As pessoas da conta, com e-mail, telefone e etiquetas.",
@@ -69,8 +78,6 @@
   },
   "bulk": {
     "label": "Ações nos contatos selecionados",
-    "selected_one": "{{count}} selecionado",
-    "selected_other": "{{count}} selecionados",
     "deals": "Ações nos negócios selecionados",
     "partial": "Falha em {{failed}} de {{total}} registros. Confira os itens selecionados.",
     "success_one": "{{count}} registro atualizado",
@@ -78,7 +85,6 @@
     "addTag": "Aplicar etiqueta",
     "removeTag": "Remover etiqueta",
     "delete": "Excluir",
-    "clear": "Limpar seleção",
     "done": {
       "addTag_one": "Etiqueta aplicada a {{count}} contato",
       "addTag_other": "Etiqueta aplicada a {{count}} contatos",
@@ -127,7 +133,8 @@
       "emails": "E-mails",
       "fields": "Campos personalizados",
       "fieldsMissing": "há campos obrigatórios em branco",
-      "history": "Histórico"
+      "history": "Histórico",
+      "identities": "Identificadores"
     }
   },
   "source": {
@@ -302,7 +309,7 @@
     },
     "cancelDialog": {
       "title": "Cancelar importação?",
-      "body": "Os contatos já processados continuam no sistema. As linhas restantes não serão importadas.",
+      "body": "Cancelar descarta o preparo. Se a gravação já terminou, a importação permanece concluída.",
       "confirm": "Sim, cancelar",
       "keep": "Continuar importando"
     },
@@ -342,11 +349,11 @@
       "summary_other": "Vamos importar <strong>{{rows}}</strong> linhas.",
       "dedupeTitle": "Como tratamos duplicados",
       "dedupeIntro": "Identificamos contatos duplicados automaticamente comparando:",
-      "dedupeBody": "Se algum desses dados bater com um contato já cadastrado, ele é atualizado em vez de criar um duplicado. Linhas sem nenhum desses dados não são importadas.",
+      "dedupeBody": "Comparamos e-mail e telefone para evitar duplicatas. Um dado inválido ou uma identidade em conflito interrompe a importação inteira.",
       "noIdentifierTitle": "Mapeie um identificador",
       "noIdentifierBody": "Para detectar duplicados, mapeie ao menos uma coluna de e-mail ou telefone antes de importar.",
       "rowLimitTitle": "Arquivo acima do limite",
-      "rowLimitBody": "Seu arquivo tem {{rows}} linhas. O limite é de {{limit}} contatos por importação. Reduza o arquivo e envie novamente.",
+      "rowLimitBody": "Você pode importar até {{limit}} registros por operação.",
       "showMapping": "Ver mapeamento",
       "hideMapping": "Esconder mapeamento",
       "ignoredColumnsTitle": "Não serão importadas"
@@ -387,7 +394,7 @@
       "completedTitle": "Import concluído",
       "failedTitle": "Import falhou",
       "cancelledTitle": "Importação cancelada",
-      "cancelledSummary": "Os registros já processados foram mantidos.",
+      "cancelledSummary": "Nenhum contato foi alterado.",
       "tryAgain": "Tentar novamente",
       "dismiss": "Fechar",
       "cancel": "Cancelar",
@@ -395,6 +402,8 @@
     }
   },
   "deals": {
+    "open": "Abrir negócio",
+    "switch": "Alternar negócio",
     "inStage_zero": "entrou hoje nesta etapa",
     "inStage_one": "há {{count}}d nesta etapa",
     "inStage_other": "há {{count}}d nesta etapa",
@@ -435,5 +444,47 @@
       "retry": "Tentar de novo"
     }
   },
-  "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui."
+  "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui.",
+  "identities": {
+    "marketingStopped": "Não recebe mensagens de marketing pelo WhatsApp oficial desde {{date}}, a pedido da pessoa.",
+    "description": "É por estes dados que cada canal reconhece esta pessoa. Eles chegam com as mensagens e não podem ser editados.",
+    "types": {
+      "phone": "Telefone",
+      "lid": "Código da pessoa no WhatsApp (LID)",
+      "bsuid": "Código da pessoa na API oficial (BSUID)",
+      "igsid": "Código da pessoa no Instagram (IGSID)",
+      "instagram_username": "Usuário do Instagram",
+      "whatsapp_username": "Usuário do WhatsApp"
+    },
+    "since": "desde {{date}}",
+    "merges": {
+      "title": "Cadastros unidos",
+      "merge": "Outro cadastro da mesma pessoa se uniu em {{date}}",
+      "handover": "A pessoa voltou a escrever em {{date}}, depois de ter o cadastro excluído",
+      "chats_one": "{{count}} conversa",
+      "chats_other": "{{count}} conversas"
+    },
+    "empty": {
+      "title": "Nenhum identificador ainda",
+      "description": "Quando esta pessoa conversar por um canal, os dados dela nesse canal aparecem aqui."
+    },
+    "error": {
+      "title": "Não foi possível carregar os identificadores",
+      "description": "Tente de novo em instantes.",
+      "retry": "Tentar de novo"
+    }
+  },
+  "merge": {
+    "action": "Mesclar",
+    "title": "Mesclar contatos",
+    "primary": "Ficha principal",
+    "secondary": "Ficha incorporada",
+    "notice": "A união é definitiva. A ficha principal mantém o nome e os dados preenchidos. Os dados de contato diferentes ficam como alternativos. Negócios preservados · {{deals}}. Conversas preservadas · {{chats}}.",
+    "switch": "Trocar ficha principal",
+    "value": "Em {{name}}, substituir {{old}} por {{next}}",
+    "prompt": "Para confirmar, digite {{word}}.",
+    "keyword": "MESCLAR",
+    "conflict": "Confira as permissões, os envios pendentes e as conversas ativas no mesmo dispositivo. Reabra a prévia antes de confirmar.",
+    "success": "Contatos mesclados"
+  }
 }

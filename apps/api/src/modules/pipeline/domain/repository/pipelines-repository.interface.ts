@@ -1,4 +1,8 @@
-import type { TagColor } from "@pingo/shared-types";
+import type {
+  TagColor,
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { Pipeline } from "../entity/pipeline.entity";
 import type { PipelineStage } from "../entity/pipeline-stage.entity";
@@ -7,6 +11,11 @@ export interface CreatePipelineData {
   groupId: string;
   name: string;
 }
+
+export type UpdatePipelineData = Partial<CreatePipelineData> & {
+  cardFields?: string[];
+  canEditContactFields?: boolean;
+};
 
 /** The stages between Base and Concluído, in order. */
 export type MiddleStages = { name: string; color: TagColor }[];
@@ -43,9 +52,15 @@ export interface IPipelinesRepository {
   update(
     accountId: string,
     id: string,
-    changes: Partial<CreatePipelineData>,
+    changes: UpdatePipelineData,
   ): Promise<Pipeline | null>;
   /** With its stages and deals, each deal with its event; false when it is
    *  not the account's. */
-  delete(accountId: string, id: string, origin: ChangeOrigin): Promise<boolean>;
+  retirement(accountId: string, id: string): Promise<PipelineRetirementDTO>;
+  delete(
+    accountId: string,
+    id: string,
+    origin: ChangeOrigin,
+    approval?: RetirePipelineDTO,
+  ): Promise<boolean>;
 }

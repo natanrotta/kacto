@@ -1,4 +1,4 @@
-import type { AssigneeDTO, DealNoteDTO } from "@pingo/shared-types";
+import type { AssigneeDTO, DealNoteDTO } from "@kacto/shared-types";
 
 export interface DealNoteProps {
   id: string;

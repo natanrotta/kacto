@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { ErrorCodes } from "@pingo/shared-types";
+import { ErrorCodes } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useFeature } from "@/core/access/FeatureContext";
@@ -22,7 +22,7 @@ import {
 } from "@/modules/marketplace/hooks/useModelChoices";
 import { emailShapeOf } from "@/modules/marketplace/utils/emailShape";
 import { partPath } from "@/modules/marketplace/utils/partPath";
-import { usePipelineGroupsQuery } from "@/modules/pipeline";
+import { usePipelineGroupFieldController } from "./usePipelineGroupFieldController";
 
 import { useNotify } from "@/shared/hooks/useNotify";
 
@@ -89,16 +89,15 @@ export function useModelModalController({
   const own = ownPartOf(model, parts);
   const needsGroup =
     (configuring || reviewing) && !applied && choices.hasPipeline;
-  const groups = usePipelineGroupsQuery(needsGroup);
-  const group = groups.data?.find(({ id, isDefault }) =>
-    choices.groupId ? id === choices.groupId : isDefault,
+  const groupField = usePipelineGroupFieldController(
+    needsGroup,
+    choices.groupId,
+    choices.setGroupId,
   );
-  const groupLabel = group
-    ? `${group.emoji} ${group.name}`
-    : choices.groupId
-      ? undefined
-      : t("pipeline.defaultGroup");
-  const isReady = choices.canApply && (!needsGroup || groups.isSuccess);
+  const isReady =
+    choices.canApply &&
+    !groupField.isCreating &&
+    (!needsGroup || (groupField.query.isSuccess && !!groupField.label));
 
   const submit = () => {
     if (!isReady || apply.isPending) return;
@@ -157,8 +156,7 @@ export function useModelModalController({
     parts,
     own,
     needsGroup,
-    groups,
-    groupLabel,
+    groupField,
     isReady,
     submit,
     seeActions,

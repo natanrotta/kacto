@@ -9,9 +9,12 @@ import {
   PAGE_SIZE,
   type CursorPage,
   type CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
+import type {
+  CustomTemplateFilters,
+  ICustomFieldTemplatesRepository,
+} from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";
 
 @injectable()
 export class ListCustomFieldTemplatesUseCase {
@@ -28,17 +31,22 @@ export class ListCustomFieldTemplatesUseCase {
       state,
       include,
       search,
-    }: PageQuery & {
-      state?: "active" | "archived" | undefined;
-      search?: string | undefined;
-      include?: string[] | undefined;
-    } = {},
+      fieldType,
+    }: PageQuery & CustomTemplateFilters = {},
   ): Promise<CursorPage<CustomFieldTemplateDTO>> {
     const position = scopedCursor(
-      cursorScope("custom-field-templates", accountId, state, search, include),
+      cursorScope(
+        "custom-field-templates",
+        accountId,
+        state,
+        search,
+        include,
+        ...(fieldType ? [fieldType] : []),
+      ),
     );
     const templates = await this.templates.list(accountId, {
       take: limit + 1,
+      fieldType,
       state,
       include,
       search,

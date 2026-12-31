@@ -1,7 +1,7 @@
 import type {
   EventOperations,
   EventOperationsFilter,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IWebhookDeliveriesRepository } from "@modules/webhooks/domain/repository/webhook-deliveries-repository.interface";

@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ChatMessageDTO, DeviceType } from "@pingo/shared-types";
+import type { ChatMessageDTO, DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type {
   SearchMessagesDTO,

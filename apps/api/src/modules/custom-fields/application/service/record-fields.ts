@@ -1,4 +1,4 @@
-import type { RecordCustomFieldsDTO } from "@pingo/shared-types";
+import type { RecordCustomFieldsDTO } from "@kacto/shared-types";
 import type {
   IRecordCustomFieldsRepository,
   RecordCustomFields,

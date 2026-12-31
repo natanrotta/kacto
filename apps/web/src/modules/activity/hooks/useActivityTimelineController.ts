@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { AccountHistoryDTO } from "@pingo/shared-types";
+import type { AccountHistoryDTO } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { useFeature } from "@/core/access/FeatureContext";
 import { retryDeadline } from "@/core/errors/AppError";
@@ -17,6 +17,7 @@ export interface ActivityTimelineProps {
     isPending: boolean;
     isError: boolean;
     isFetching: boolean;
+    isPlaceholderData?: boolean;
     error: unknown;
     errorUpdatedAt: number;
     refetch: () => Promise<unknown>;

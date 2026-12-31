@@ -1,4 +1,4 @@
-import type { MessageStatus } from "@pingo/shared-types";
+import type { MessageStatus } from "@kacto/shared-types";
 
 /** How far an answer got, in the words of the comments screen. */
 export type ReplyPhase = "sending" | "sent" | "uncertain" | "failed";

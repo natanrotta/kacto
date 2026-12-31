@@ -1,5 +1,7 @@
 import type { DependencyContainer } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
+import type { IContactMergeRepository } from "./domain/repository/contact-merge-repository.interface";
+import { PrismaContactMergeRepository } from "./infrastructure/repository/prisma-contact-merge.repository";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import type { IContactImportQueue } from "@modules/contacts/domain/provider/contact-import-queue.interface";
 import type { IContactImportsRepository } from "@modules/contacts/domain/repository/contact-imports-repository.interface";
@@ -11,6 +13,10 @@ import { PrismaTagsRepository } from "@modules/contacts/infrastructure/repositor
 
 /** DI wiring for the contacts of an account, their tags and their imports. */
 export function registerContactsModule(container: DependencyContainer): void {
+  container.registerSingleton<IContactMergeRepository>(
+    DI_TOKENS.ContactMergeRepository,
+    PrismaContactMergeRepository,
+  );
   container.registerSingleton<IContactsRepository>(
     DI_TOKENS.ContactsRepository,
     PrismaContactsRepository,

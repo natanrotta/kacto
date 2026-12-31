@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   PIPELINE_WEBHOOK_LIMITS,
   type PipelineWebhookDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
 import type { ICustomFieldTemplatesRepository } from "@modules/custom-fields/domain/repository/custom-field-templates-repository.interface";

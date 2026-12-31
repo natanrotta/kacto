@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/shared/utils/date/date";
-import { isAiActionRunning } from "@pingo/shared-types";
+import { isAiActionRunning } from "@kacto/shared-types";
 import type { AiActionDetail } from "@/modules/ai-actions/domain/entities/AiAction";
 import {
   isApprovalRequest,

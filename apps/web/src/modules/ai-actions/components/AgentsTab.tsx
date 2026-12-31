@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { useMemo } from "react";
 import { Box, Button, Flex, Icon, Text } from "@chakra-ui/react";
 
@@ -58,6 +59,7 @@ export function AgentsTab(props: AgentsTabProps) {
     agents,
     rows,
   } = useAgentsTabController(props);
+  const phase = useLoadingPhase(agentsQuery.isPending, "primary");
 
   const columns = useMemo<DataTableColumn<Agent>[]>(
     () => [
@@ -202,8 +204,8 @@ export function AgentsTab(props: AgentsTabProps) {
         }
       />
       <Panel>
-        {agentsQuery.isPending ? (
-          <TableSkeleton rows={3} columns={5} />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={5} />
         ) : agentsQuery.isError ? (
           <Flex p="4">
             <Notice tone="error" title={t("agents.error.title")}>

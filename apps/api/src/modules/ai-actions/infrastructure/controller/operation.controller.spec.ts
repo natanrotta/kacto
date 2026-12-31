@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
 import { ManageOperationUseCase } from "../../application/use-case/operations/manage-operation.use-case";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import { operationController } from "./operation.controller";
 it("uses the session identity and passes the validated command once", async () => {
   const execute = vi.fn().mockResolvedValue({ traces: [] });

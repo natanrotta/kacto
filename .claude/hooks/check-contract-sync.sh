@@ -56,12 +56,7 @@ if [[ ! -f "${ROUTES_INDEX}" ]]; then
   exit 0
 fi
 
-# Capture committed-vs-base, uncommitted AND untracked files so the gate works
-# mid-BABYSIT (before /finish-task commits) and post-commit.
-CHANGED_COMMITTED="$(git diff --name-only "${BASE_REF}"...HEAD 2>/dev/null || true)"
-CHANGED_WORKING="$(git diff --name-only "${BASE_REF}" 2>/dev/null || true)"
-CHANGED_UNTRACKED="$(git ls-files --others --exclude-standard 2>/dev/null || true)"
-CHANGED_FILES="$(printf '%s\n%s\n%s\n' "${CHANGED_COMMITTED}" "${CHANGED_WORKING}" "${CHANGED_UNTRACKED}" | sort -u | sed '/^$/d')"
+CHANGED_FILES="$(node scripts/validate.mjs files)" || exit 1
 if [[ -z "${CHANGED_FILES}" ]]; then
   echo "[contract-sync] no diff vs ${BASE_REF} — skipping" >&2
   exit 0

@@ -49,8 +49,9 @@ export interface MeResponseDTO {
   hasPassword: boolean;
   /** The illustration the user shows, picked in the profile. */
   avatarRef: UserAvatarRef;
-  /** The language of the interface and of the e-mails Pingo sends. */
+  /** The language of the interface and of the e-mails Kacto sends. */
   language: string;
+  notificationsMuted?: boolean;
   status: UserStatus;
   /** ISO-8601. */
   createdAt: string;
@@ -62,8 +63,8 @@ export interface MeResponseDTO {
  * Body of every endpoint that mints a full session (`sign-in`,
  * `email-verification/verify`). The session itself rides httpOnly cookies;
  * `token` is echoed for non-browser clients (the web ignores it) and
- * `csrfToken` is the value of the JS-readable `pingo_csrf` cookie. The refresh
- * token is never in the body — it lives only in the `pingo_rt` cookie.
+ * `csrfToken` is the value of the JS-readable `kacto_csrf` cookie. The refresh
+ * token is never in the body — it lives only in the `kacto_rt` cookie.
  */
 export interface SessionResponseDTO {
   user: MeResponseDTO;
@@ -133,6 +134,7 @@ export interface LoginChallengeDTO {
 }
 
 export interface VerifyLoginDTO {
+  remember?: boolean;
   challengeId: string;
   code: string;
 }

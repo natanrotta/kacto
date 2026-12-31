@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { type HomeFilters, type HomeOverviewDTO } from "@pingo/shared-types";
+import { type HomeFilters, type HomeOverviewDTO } from "@kacto/shared-types";
 
 import { pipelinePath } from "@/modules/pipeline";
 

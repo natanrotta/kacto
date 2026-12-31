@@ -1,7 +1,8 @@
-import type { ApiTokenRecipientRule, DeviceType } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, DeviceType } from "@kacto/shared-types";
 import type { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
+import { userPhoneOf } from "@modules/messaging/domain/value-object/wa-jid";
 import { ForbiddenError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
@@ -30,7 +31,7 @@ export async function knownChatOf(
   }
   const chat = await conversations.findChat(accountId, device.id, key);
   if (chat?.hasWritten) return chat;
-  const [, phone] = /^(\d+)@s\.whatsapp\.net$/.exec(key) ?? [];
+  const phone = userPhoneOf(key);
   if (!phone) return chat;
   const byPhone = await conversations.findChatByPhone(
     accountId,

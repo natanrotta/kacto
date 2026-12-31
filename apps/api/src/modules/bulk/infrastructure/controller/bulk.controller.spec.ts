@@ -43,3 +43,9 @@ it("passes authenticated input and adapts the seen response", async () => {
   expect(res.end).toHaveBeenCalledOnce();
   expect(res.json).not.toHaveBeenCalled();
 });
+
+it("returns the server's decision for a cancellation", async () => {
+  await controller.cancel(req, res);
+  expect(execute).toHaveBeenCalledExactlyOnceWith(auth, "id");
+  expect(res.json).toHaveBeenCalledWith({ ok: true, data: { value: true } });
+});

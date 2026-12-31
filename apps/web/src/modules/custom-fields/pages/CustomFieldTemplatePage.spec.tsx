@@ -452,6 +452,46 @@ describe("CustomFieldTemplatePage", () => {
     );
   });
 
+  it("previews default values and requires a separate opt-in", async () => {
+    const model = {
+      ...detail,
+      impact: {
+        revision: "a".repeat(64),
+        records: 3,
+        fields: { f3: { empty: 1, preserved: 2 } },
+      },
+      fields: detail.fields.map((f) =>
+        f.id === "f3" ? { ...f, defaultValue: "novo" } : f,
+      ),
+    };
+    customFields.getTemplate.mockResolvedValue(model);
+    customFields.updateTemplate.mockResolvedValue(model);
+    open("t1");
+    const name = await screen.findByLabelText(/^Nome do modelo/);
+    await userEvent.type(name, " 2");
+    await userEvent.click(button("Salvar"));
+    const modal = await dialog("Onde aplicar as mudanças?");
+    await userEvent.click(modal.getByRole("radio", { name: /Também em quem/ }));
+    const option = modal.getByRole("checkbox", {
+      name: /Preencher campos vazios/,
+    });
+    expect(option).not.toBeChecked();
+    expect(
+      modal.getByText(/RG · novo · 1 vazios · 2 preenchidos/),
+    ).toBeInTheDocument();
+    await userEvent.click(option);
+    await userEvent.click(modal.getByRole("button", { name: "Salvar" }));
+    await waitFor(() =>
+      expect(customFields.updateTemplate).toHaveBeenCalledWith(
+        "t1",
+        expect.objectContaining({
+          applyToLinked: true,
+          fillDefaults: true,
+          revision: model.impact.revision,
+        }),
+      ),
+    );
+  });
   it("asks where the changes go, and takes them to everyone in the background", async () => {
     customFields.updateTemplate.mockResolvedValue({
       ...detail,

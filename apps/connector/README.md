@@ -1,6 +1,6 @@
-# Pingo connector
+# Kacto CRM connector
 
-The service that keeps the WhatsApp numbers connected. It is the **only** part of Pingo that talks to
+The service that keeps the WhatsApp numbers connected. It is the **only** part of Kacto CRM that talks to
 WhatsApp: it owns the sockets, the session keys and the sending. The API asks for things and reads
 the results through Postgres, so restarting the API never drops a connection.
 
@@ -22,7 +22,7 @@ yarn connector:down  # stops it and lets it close its sessions
 It reads `apps/api/.env`, so it always agrees with the API. It needs the migrations applied
 (`yarn db:prepare`). Only **one** connector can use a database: a second one waits 40 seconds, says so
 and exits. Keep
-that in mind when you run Pingo from two checkouts, because they share the local database.
+that in mind when you run Kacto CRM from two checkouts, because they share the local database.
 
 ## Settings
 
@@ -69,7 +69,7 @@ internal/outbox    sends the queued messages: pace, media download, what each er
 internal/db        all the SQL, the events and the single-connector lock
 internal/wa        turns WhatsApp's types into ours
 internal/crypt     opens the content that was stored encrypted, only for `convert-content`
-internal/httpapi   the internal API, used only by Pingo's API
+internal/httpapi   the internal API, used only by Kacto CRM's API
 ```
 
 ## Tests
@@ -82,14 +82,14 @@ The session and database tests also need a Postgres. Use a **disposable** one, b
 it. From the repo root:
 
 ```bash
-docker run -d --rm --name pingo-connector-test -p 127.0.0.1:5499:5432 -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15
+docker run -d --rm --name kacto-connector-test -p 127.0.0.1:5499:5432 -e POSTGRES_PASSWORD=test pgvector/pgvector:pg15
 export CONNECTOR_TEST_DATABASE_URL='postgresql://postgres:test@127.0.0.1:5499/postgres?schema=public'
 
 # once it accepts connections (a few seconds)
-DATABASE_URL="$CONNECTOR_TEST_DATABASE_URL" yarn workspace @pingo/api prisma migrate deploy
+DATABASE_URL="$CONNECTOR_TEST_DATABASE_URL" yarn workspace @kacto/api prisma migrate deploy
 (cd apps/connector && go test -race -count=1 -p 1 ./...)
 
-docker stop pingo-connector-test   # deletes it
+docker stop kacto-connector-test   # deletes it
 ```
 
 No test connects to WhatsApp.

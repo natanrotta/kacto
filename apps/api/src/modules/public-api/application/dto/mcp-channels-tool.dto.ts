@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EMAIL_CAMPAIGN_LIMITS } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_LIMITS } from "@kacto/shared-types";
 import { UpdateDeviceWebhooksDTOSchema } from "@modules/devices/application/dto/device.dto";
 import {
   EmailAudienceSchema,

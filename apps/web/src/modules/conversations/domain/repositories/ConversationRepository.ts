@@ -1,4 +1,4 @@
-import type { InboxAssigneesDTO } from "@pingo/shared-types";
+import type { InboxAssigneesDTO } from "@kacto/shared-types";
 import type {
   Chat,
   ChatAssignee,
@@ -15,6 +15,8 @@ import type {
 } from "@/modules/conversations/domain/entities/Conversation";
 
 export interface ConversationRepository {
+  saveNote(chatId: string, body: string, id?: string): Promise<ChatMessage>;
+  removeNote(chatId: string, id: string): Promise<void>;
   listInboxAssignees(
     signal?: AbortSignal,
     params?: { kind?: "user" | "agent"; id?: string; cursor?: string },
@@ -35,8 +37,9 @@ export interface ConversationRepository {
   /** "Nova conversa": the chat of a number on a WhatsApp device (QR code or
    *  official), found or created, as the inbox lists it. */
   startChat(deviceId: string, phone: string): Promise<Chat>;
-  /** "Apagar conversa", in Pingo only: the chat leaves the inbox until a new
+  /** "Apagar conversa", in Kacto CRM only: the chat leaves the inbox until a new
    *  message brings it back. */
+  setService(chatId: string, closed: boolean): Promise<void>;
   deleteChat(chatId: string): Promise<void>;
   /** Hands the chat over; answers who it is with now (`null`: nobody). */
   setAssignee(

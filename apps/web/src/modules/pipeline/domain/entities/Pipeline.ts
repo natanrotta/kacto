@@ -1,6 +1,6 @@
 /**
  * The pipelines (origins) of the account, their groups and stages. The wire
- * contract is declared once in `@pingo/shared-types`.
+ * contract is declared once in `@kacto/shared-types`.
  */
 import type {
   AccountHistoryDTO,
@@ -38,7 +38,7 @@ import type {
   PipelineWebhookTestResultDTO,
   SavePipelineWebhookRequestDTO,
   SetPipelineWebhookAssigneeRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   PipelineWebhookField,
@@ -48,9 +48,11 @@ export type {
   PipelineStageKind,
   TagColor,
   TagDTO as DealTag,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type PipelineGroup = PipelineGroupDTO;
+export const DEFAULT_GROUP_COLOR: PipelineGroup["color"] = "blue";
+export const DEFAULT_GROUP_EMOJI = "🗂️";
 /** A group with its origins, as the selector shows it. */
 export type PipelineGroupWithPipelines = PipelineGroupWithPipelinesDTO;
 export type Pipeline = PipelineDTO;

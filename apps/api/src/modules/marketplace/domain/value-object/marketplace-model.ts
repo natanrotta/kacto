@@ -13,7 +13,7 @@ import {
   type MarketplacePartDTO,
   type MarketplacePipelineDTO,
   type MarketplaceTagDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A model of the catalog: the same for every account, and kept in code. A
  *  tag has one color in every model that has it. */

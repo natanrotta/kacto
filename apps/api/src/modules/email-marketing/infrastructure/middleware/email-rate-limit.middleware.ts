@@ -82,7 +82,7 @@ export const emailUnsubscribeOneClickRateLimit = limiter(
 export const EMAIL_WEBHOOK_MAX_PER_MINUTE = 3000;
 
 /** Per IP, across every connection id: MillionSend's few sending IPs carry
- *  the events of every Pingo account at once, so the ceiling is two
+ *  the events of every Kacto CRM account at once, so the ceiling is two
  *  endpoints' worth; a stranger spraying made-up connection ids is stopped
  *  here before any lookup. */
 export const EMAIL_WEBHOOK_MAX_PER_IP_PER_MINUTE =

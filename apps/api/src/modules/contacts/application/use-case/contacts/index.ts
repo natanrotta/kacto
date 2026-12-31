@@ -2,6 +2,7 @@ export { BulkContactsUseCase } from "./bulk-contacts.use-case";
 export { CreateContactUseCase } from "./create-contact.use-case";
 export { DeleteContactUseCase } from "./delete-contact.use-case";
 export { GetContactHistoryUseCase } from "./get-contact-history.use-case";
+export { GetContactIdentitiesUseCase } from "./get-contact-identities.use-case";
 export { GetContactUseCase } from "./get-contact.use-case";
 export { ImportContactsUseCase } from "./import-contacts.use-case";
 export { ListContactsUseCase } from "./list-contacts.use-case";

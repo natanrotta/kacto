@@ -3,7 +3,7 @@ import {
   MAX_CUSTOM_STAGES,
   MAX_STAGE_NAME_LENGTH,
   TAG_COLORS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const StageInputSchema = z
   .object({

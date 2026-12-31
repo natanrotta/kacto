@@ -1,10 +1,11 @@
+import { timelineKey } from "../queries/usePipelineDeals";
 import { useBulkMutation } from "@/shared/hooks/useBulkMutation";
 import {
   type InfiniteData,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type BulkDealActionDTO } from "@pingo/shared-types";
+import { type BulkDealActionDTO } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
 import { useErrorHandler } from "@/core/query/useErrorHandler";
@@ -322,4 +323,21 @@ export function useBulkDealsMutation(pipelineId: string) {
   return useBulkMutation((input: BulkDealActionDTO, ids) =>
     repositories.pipeline.bulkDeals(pipelineId, input, ids),
   );
+}
+
+export function useTimelineMutation(
+  pipeline: string,
+  id: string,
+  chatId?: string,
+) {
+  const cache = useQueryClient();
+  const { handleError } = useErrorHandler();
+  return useMutation({
+    mutationFn: (linked: boolean) =>
+      repositories.pipeline.setDealTimeline(id, chatId!, { linked }),
+    onSuccess: (data) => {
+      cache.setQueryData(timelineKey(pipeline, id, chatId), data);
+    },
+    onError: (error) => handleError(error),
+  });
 }

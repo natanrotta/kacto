@@ -71,7 +71,7 @@ describe("McpController", () => {
     const { body, status, setHeader } = await run();
 
     const [request, options] = handle.mock.calls[0]!;
-    expect(request.url).toBe("http://pingo.internal/api/mcp");
+    expect(request.url).toBe("http://kacto.internal/api/mcp");
     expect(request.headers.get("authorization")).toBeNull();
     expect(request.headers.get("mcp-protocol-version")).toBe("2026-07-28");
     expect(options).toEqual({
@@ -97,7 +97,7 @@ describe("McpController", () => {
     });
     await run({
       header: (key: string) =>
-        key === "x-pingo-mcp-profile" ? "queue" : undefined,
+        key === "x-kacto-mcp-profile" ? "queue" : undefined,
     } as Partial<Request>);
     expect(handle.mock.calls[1]![1]?.authInfo?.extra).toMatchObject({
       identity: { profile: "queue" },
@@ -119,7 +119,7 @@ describe("McpController", () => {
     expect(resolve).toHaveBeenCalledWith(ResolveAgentUseCase);
     expect(resolveAgent).toHaveBeenCalledWith(access, "sdr-bot");
     const [request, options] = handle.mock.calls[0]!;
-    expect(request.url).toBe("http://pingo.internal/api/mcp");
+    expect(request.url).toBe("http://kacto.internal/api/mcp");
     expect(options?.authInfo?.extra).toEqual({ identity: { access, agent } });
   });
 

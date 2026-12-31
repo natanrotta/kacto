@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MarkChatReadResponseDTO } from "@pingo/shared-types";
+import type { MarkChatReadResponseDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { announceReadReceipt } from "@modules/conversations/application/service/announce-read-receipt";
 import { SendChatReadReceiptUseCase } from "@modules/conversations/application/use-case/conversations/send-chat-read-receipt.use-case";
@@ -11,7 +11,7 @@ import { ForbiddenError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";
 
-/** Marks a chat as read in Pingo, whatever Instagram answers. The "Visto" of
+/** Marks a chat as read in Kacto CRM, whatever Instagram answers. The "Visto" of
  *  the person goes after, in the background (`announceReadReceipt`). */
 @injectable()
 export class MarkInstagramChatReadUseCase {

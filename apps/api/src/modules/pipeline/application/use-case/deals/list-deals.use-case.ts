@@ -1,7 +1,7 @@
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { DealPageDTO } from "@pingo/shared-types";
+import type { DealPageDTO } from "@kacto/shared-types";
 import type { ListDealsDTO } from "@modules/pipeline/application/dto/deal.dto";
 import { dealCardDTO } from "@modules/pipeline/application/service/deal-card";
 import type { IDealsRepository } from "@modules/pipeline/domain/repository/deals-repository.interface";
@@ -18,6 +18,7 @@ import {
 export interface ListDealsInput extends ListDealsDTO {
   accountId: string;
   allowLegacyCursor?: boolean;
+  canReadContacts?: boolean;
   pipelineId: string;
 }
 
@@ -38,6 +39,7 @@ export class ListDealsUseCase {
     sort,
     cursor,
     allowLegacyCursor,
+    canReadContacts,
     limit,
     ...filter
   }: ListDealsInput): Promise<DealPageDTO> {
@@ -58,6 +60,11 @@ export class ListDealsUseCase {
     const page = await this.deals.listColumn(accountId, {
       pipelineId,
       stageId,
+      cardFields: presence.cardFields?.filter(
+        (key) =>
+          key.startsWith("deal:") ||
+          (canReadContacts && key.startsWith("contact:")),
+      ),
       filter: { ...filter, search: filter.search || undefined },
       sort,
       after,

@@ -1,7 +1,7 @@
 import type {
   MarketplaceArea,
   MarketplaceEmailIntent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { MarketplaceModel } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { emailsOf } from "@modules/marketplace/util/kit";
 
@@ -187,6 +187,6 @@ const READY: ReadySeries[] = [
   },
 ];
 
-/** Several e-mails applied at once, numbered in the order they go out. Pingo
+/** Several e-mails applied at once, numbered in the order they go out. Kacto CRM
  *  does not send the sequence: the person makes a campaign for each. */
 export const EMAIL_SERIES: MarketplaceModel[] = READY.map(toModel);

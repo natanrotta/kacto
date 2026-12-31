@@ -8,7 +8,7 @@ import {
   type ContactEmailDTO,
   type EmailRecipientEventDTO,
   type EmailRecipientEventType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { retryDeadlock } from "@core/database/transaction";
@@ -130,7 +130,11 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
   ): Promise<EmailCampaign[]> {
     try {
       const rows = await prisma.email_campaign.findMany({
-        where: { account_id: accountId, status: filter.status },
+        where: {
+          deleted_at: null,
+          account_id: accountId,
+          status: filter.status,
+        },
         orderBy: [{ created_at: "desc" }, { id: "desc" }],
         take: limit,
         include,
@@ -151,6 +155,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
       const rows = await prisma.email_campaign.findMany({
         where: {
           account_id: accountId,
+          deleted_at: null,
           started_at: { gte: from, lt: to },
           ...(after && {
             OR: [
@@ -172,7 +177,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
   async exists(accountId: string, id: string) {
     try {
       return !!(await prisma.email_campaign.findFirst({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         select: { id: true },
       }));
     } catch (error) {
@@ -182,7 +187,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
   async findById(accountId: string, id: string): Promise<EmailCampaign | null> {
     try {
       const row = await prisma.email_campaign.findFirst({
-        where: { id, account_id: accountId },
+        where: { deleted_at: null, id, account_id: accountId },
         include,
       });
       return row
@@ -321,6 +326,19 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
     }
   }
 
+  async trash(account_id: string, id: string): Promise<boolean> {
+    const result = await prisma.email_campaign.updateMany({
+      where: {
+        id,
+        account_id,
+        deleted_at: null,
+        status: { in: ["CANCELED", "COMPLETED"] },
+        recipients: { none: { status: { in: ["SENDING", "QUEUED"] } } },
+      },
+      data: { deleted_at: new Date() },
+    });
+    return result.count === 1;
+  }
   async cancel(
     accountId: string,
     id: string,
@@ -373,6 +391,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
         where: {
           account_id: accountId,
           campaign_id: campaignId,
+          campaign: { deleted_at: null },
           status: query.status,
           ...(query.event ? { events: { some: { type: query.event } } } : {}),
           ...(query.after ? { id: { gt: query.after } } : {}),
@@ -450,6 +469,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
         where: {
           account_id: accountId,
           campaign_id: campaignId,
+          campaign: { deleted_at: null },
           status: "QUEUED",
           ...(after && { contact_id: { gt: after } }),
         },
@@ -485,7 +505,7 @@ export class PrismaEmailCampaignsRepository implements IEmailCampaignsRepository
             GROUP BY e.link ORDER BY max(e.occurred_at) DESC
             LIMIT ${MAX_LINKS}) AS links
         FROM email_campaign_recipient r
-        JOIN email_campaign c ON c.id = r.campaign_id
+        JOIN email_campaign c ON c.id = r.campaign_id AND c.account_id=r.account_id AND c.deleted_at IS NULL
         WHERE r.account_id = ${accountId} AND r.sent_at IS NOT NULL
           AND r.contact_id IN (SELECT id FROM person)
         ORDER BY r.sent_at DESC, r.id DESC

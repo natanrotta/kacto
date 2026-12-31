@@ -68,6 +68,19 @@ describe("isClientMediaUrl and uploadIdOf", () => {
 });
 
 describe("toPreview", () => {
+  it("keeps a verified Ogg upload as voice while queued", () => {
+    const file = { key: "upload", mimeType: "audio/ogg", sizeBytes: 256 };
+    expect(
+      toPreview({ type: "audio", media: "https://example.com/voice", file }),
+    ).toEqual({
+      type: "audio",
+      content: { media: { voice: true } },
+    });
+    expect(
+      toPreview({ type: "audio", media: "https://example.com/voice.ogg" })
+        .content.media,
+    ).toEqual({});
+  });
   it("shows a text as it is", () => {
     expect(
       toPreview({ type: "text", text: "oi", quotedMessageId: "q" }),

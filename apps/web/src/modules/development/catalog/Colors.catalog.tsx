@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CopyButton } from "@/design-system/actions/CopyButton";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { Box, Button, Flex, Text, SimpleGrid, Stack } from "@chakra-ui/react";
-import { colors, semanticTokens } from "@pingo/theme";
+import { colors, semanticTokens } from "@kacto/theme";
 import { StyleguideLabel } from "@/modules/development/catalog/StyleguideLabel";
 import type { CatalogEntry } from "@/modules/development/catalog/entry";
 

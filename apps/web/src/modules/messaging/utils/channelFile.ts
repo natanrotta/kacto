@@ -5,7 +5,7 @@ import {
   type DeviceType,
   type MediaKind,
   type MediaRule,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MIME_BY_EXTENSION,
   acceptOfTypes,
@@ -81,6 +81,8 @@ export const formatLimit = (bytes: number): string =>
 
 /** What a type is called by its extension: `JPG`, `MP3`, `DOCX`. */
 function formatOf(mimeType: string): string {
+  if (mimeType === "audio/ogg") return "OGG (Opus mono)";
+  if (mimeType === "audio/x-m4a") return "M4A";
   const extension = Object.keys(MIME_BY_EXTENSION).find(
     (candidate) => MIME_BY_EXTENSION[candidate] === mimeType,
   );

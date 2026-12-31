@@ -1,10 +1,24 @@
+import { useTagOptions } from "@/core/access/FeatureContext";
+import type { ContactModalProps } from "./useContactModalController";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useContactQuery } from "@/modules/contacts/application/queries/useContacts";
 import { useTagsQuery } from "@/modules/contacts/application/queries/useTags";
 
-export interface ChatContactProps {
+import type {
+  Contact,
+  TagWithCount,
+} from "@/modules/contacts/domain/entities/Contact";
+export interface ChatContactProps extends Pick<
+  ContactModalProps,
+  "tabControl"
+> {
+  renderDeals?: (props: {
+    contact: Contact;
+    tags: TagWithCount[];
+    areTagsLoaded: boolean;
+  }) => ReactNode;
   /** The contact the chat is with; `null` for a group, or a person not
    *  linked to one yet. */
   contactId: string | null;
@@ -24,7 +38,8 @@ export function useChatContactController({
 }: ChatContactProps) {
   const { t } = useTranslation("contacts");
   const contactQuery = useContactQuery(contactId, isOpen);
-  const tagsQuery = useTagsQuery(isOpen && contactId !== null);
+  const canReadTags = useTagOptions();
+  const tagsQuery = useTagsQuery(canReadTags && isOpen && contactId !== null);
   const contact = contactQuery.data;
   return {
     isOpen,

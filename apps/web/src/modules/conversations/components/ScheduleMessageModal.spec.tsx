@@ -72,14 +72,14 @@ describe("ScheduleMessageModal", () => {
     renderModal({ initialBody: "Segue o orçamento" });
     expect(screen.getByText("Agendar mensagem")).toBeInTheDocument();
     expect(body()).toHaveValue("Segue o orçamento");
-    expect(date()).toHaveValue("2026-12-12");
+    expect(date()).toHaveValue("12/12/2026");
     expect(time()).toHaveValue("11:00");
   });
 
   it("schedules the text for the date and time, in São Paulo's time, and tells the composer", async () => {
     scheduledMessages.create.mockResolvedValue(scheduled);
     const { onClose, onScheduled } = renderModal({ initialBody: "  oi  " });
-    type(date(), "2026-12-15");
+    type(date(), "15/12/2026");
     type(time(), "09:30");
     press("Agendar");
 
@@ -120,8 +120,8 @@ describe("ScheduleMessageModal", () => {
   });
 
   it.each([
-    ["2026-12-12", "09:03", "Agende para daqui a pelo menos 5 minutos."],
-    ["2027-06-01", "09:00", "Agende para no máximo 90 dias a partir de hoje."],
+    ["12/12/2026", "09:03", "Agende para daqui a pelo menos 5 minutos."],
+    ["01/06/2027", "09:00", "Agende para no máximo 90 dias a partir de hoje."],
     ["", "09:00", "Informe a data e a hora."],
   ])("refuses %s %s: %s", (day, hour, message) => {
     renderModal({ initialBody: "oi" });
@@ -150,7 +150,7 @@ describe("ScheduleMessageModal", () => {
     });
     expect(screen.getByText("Editar mensagem agendada")).toBeInTheDocument();
     expect(body()).toHaveValue("Bom dia!");
-    expect(date()).toHaveValue("2026-12-13");
+    expect(date()).toHaveValue("13/12/2026");
     expect(time()).toHaveValue("09:00");
 
     type(body(), "Boa tarde!");
@@ -187,7 +187,7 @@ describe("ScheduleMessageModal", () => {
         error: { code: "WINDOW_CLOSED", message: "A janela fechou" },
       },
     });
-    expect(date()).toHaveValue("2026-12-12");
+    expect(date()).toHaveValue("12/12/2026");
     expect(time()).toHaveValue("11:00");
   });
 });

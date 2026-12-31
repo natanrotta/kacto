@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { CUSTOM_FIELD_TYPES, type CustomFieldType } from "@pingo/shared-types";
+import { CUSTOM_FIELD_TYPES, type CustomFieldType } from "@kacto/shared-types";
 
 import type { TemplateEditorState } from "@/modules/custom-fields/hooks/useTemplateEditor";
 import type { FieldDraft } from "@/modules/custom-fields/utils/templateDraft";
@@ -14,7 +14,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 
-export type TypeFilter = CustomFieldType | "ALL";
+import type { TypeFilter } from "@/modules/custom-fields/utils/fieldTypes";
 
 export interface TemplateFieldsPanelProps {
   editor: TemplateEditorState;

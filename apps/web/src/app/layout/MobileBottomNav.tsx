@@ -1,10 +1,10 @@
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { useAuth } from "@/modules/auth";
 import { memo, useRef } from "react";
 import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AccountMenu } from "@/app/layout/AccountMenu";
-import { UnreadDot } from "@/app/layout/UnreadDot";
 import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
@@ -136,11 +136,15 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
         h={10}
         borderRadius="full"
       >
-        <Icon boxSize="19px" strokeWidth={1.7} position="relative">
-          <ItemIcon />
-        </Icon>
-        {count > 0 &&
-          (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
+        {count > 0 ? (
+          <NavCount icon={ItemIcon} count={count} />
+        ) : item.id === "marketplace" ? (
+          <MarketplaceTile compact />
+        ) : (
+          <Icon boxSize="19px" strokeWidth={1.7} position="relative">
+            <ItemIcon />
+          </Icon>
+        )}
       </Flex>
     </NavItemLink>
   );

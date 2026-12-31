@@ -1,7 +1,7 @@
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { Prisma } from "@generated/prisma/client";
 import type { Reservation } from "@core/database/reserve-operation";
-import { AI_ACTION_KINDS, type OperationDecision } from "@pingo/shared-types";
+import { AI_ACTION_KINDS, type OperationDecision } from "@kacto/shared-types";
 import { ForbiddenError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import type { OperationCheck } from "../../domain/provider/agent-work-gateway.interface";
@@ -155,7 +155,11 @@ export async function authorizedContext(
   if (boundDeal && dealId && boundDeal !== dealId) deny();
   if (boundDeal || dealId) {
     const deal = await db.deal.findFirst({
-      where: { id: boundDeal ?? dealId!, account_id: accountId },
+      where: {
+        deleted_at: null,
+        id: boundDeal ?? dealId!,
+        account_id: accountId,
+      },
       select: {
         assignee_agent_id: true,
         routing_version: true,
@@ -169,6 +173,7 @@ export async function authorizedContext(
         deny();
       const related = await db.deal.findMany({
         where: {
+          deleted_at: null,
           account_id: accountId,
           contact_id: deal.contact_id,
           status: "OPEN",

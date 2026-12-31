@@ -5,8 +5,13 @@ import {
   decodeCursor,
   encodeCursor,
 } from "@shared/util/page-cursor";
-import type { PageQuery } from "@shared/util/created-page";
-import { PAGE_SIZE, type ScheduledMessagesPage } from "@pingo/shared-types";
+import type {
+  AccountScheduleFilters,
+  AccountScheduledMessageDTO,
+  CursorPage,
+} from "@kacto/shared-types";
+import { createdPage, type PageQuery } from "@shared/util/created-page";
+import { PAGE_SIZE, type ScheduledMessagesPage } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { failureTextIn } from "@modules/conversations/application/service/scheduled-message-errors";
 import type { IScheduledMessagesRepository } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
@@ -22,6 +27,38 @@ export class ListScheduledMessagesUseCase {
     @inject(DI_TOKENS.ScheduledMessagesRepository)
     private readonly scheduled: IScheduledMessagesRepository,
   ) {}
+
+  async account(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    language: string,
+    query: PageQuery & AccountScheduleFilters,
+  ): Promise<CursorPage<AccountScheduledMessageDTO>> {
+    const { search, from, to } = query;
+    const resource =
+      from || to
+        ? cursorScope("account-scheduled", from, to)
+        : "account-scheduled";
+    const page = createdPage(resource, accountId, query);
+    const { before, take } = page.window;
+    const rows = await this.scheduled.listOpenByAccount(accountId, deviceIds, {
+      take,
+      ...(search && { search }),
+      ...(from && { from: new Date(`${from}T00:00:00-03:00`) }),
+      ...(to && { to: new Date(`${to}T23:59:59.999-03:00`) }),
+      ...(before && { after: before }),
+    });
+    const errorText = failureTextIn(language);
+    const items = rows.slice(0, page.limit).map(({ message, ...chat }) => ({
+      ...message.toJSON(errorText),
+      ...chat,
+    }));
+    return page.result(
+      items,
+      rows.length > page.limit,
+      (item) => item.scheduledAt,
+    );
+  }
 
   async execute(
     accountId: string,
@@ -41,7 +78,15 @@ export class ListScheduledMessagesUseCase {
       withSummary && !query.cursor && meta.nextCursor
         ? await this.scheduled.openSummary(accountId, chatId)
         : undefined;
+    const [nextWaiting] =
+      summary?.waiting && !rows.some((row) => row.status === "SCHEDULED")
+        ? await this.scheduled.listOpenByChat(accountId, chatId, {
+            take: 1,
+            waitingOnly: true,
+          })
+        : [];
     return {
+      ...(nextWaiting && { nextWaiting: nextWaiting.toJSON(errorText) }),
       items: rows.map((row) => row.toJSON(errorText)),
       meta,
       ...(summary && { summary }),

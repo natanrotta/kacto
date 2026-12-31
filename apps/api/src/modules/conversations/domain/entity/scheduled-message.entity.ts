@@ -1,4 +1,4 @@
-import type { AssigneeDTO, ScheduledMessageDTO } from "@pingo/shared-types";
+import type { AssigneeDTO, ScheduledMessageDTO } from "@kacto/shared-types";
 import {
   SCHEDULED_MESSAGE_LEASE_MS,
   type ScheduledMessageStatus,
@@ -84,7 +84,11 @@ export class ScheduledMessage {
 
   /** Still listed above the composer: it waits, or it failed. */
   get isOpen(): boolean {
-    return this.status === "SCHEDULED" || this.status === "FAILED";
+    return (
+      this.status === "SCHEDULED" ||
+      this.status === "FAILED" ||
+      this.status === "PAUSED"
+    );
   }
 
   /** Until when its send keeps it; `null` when nobody is sending it. */

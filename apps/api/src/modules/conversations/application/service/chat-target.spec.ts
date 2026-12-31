@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { InMemoryConversationsRepository } from "@modules/conversations/test/in-memory-conversations.repository";
 import { chatIdOf } from "@modules/conversations/test/chat.factory";
 import { ErrorCodes } from "@shared/error/error-codes";
@@ -18,12 +18,18 @@ describe("chatKeyOf", () => {
   beforeEach(() => {
     conversations = new InMemoryConversationsRepository();
     conversations.addChat({ deviceId: "device-1", jid: "ana@lid" });
+    conversations.addChat({ id: "c-9", deviceId: "device-1", jid: "bia@lid" });
   });
 
-  it("passes a tool's key through", async () => {
+  it.each([
+    ["WHATSAPP", "x@lid", "x@lid"],
+    ["WHATSAPP", "5511999990000", "5511999990000"],
+    ["WHATSAPP", "c-9", "bia@lid"],
+    ["INSTAGRAM", "c-1", "c-1"],
+  ] as const)("takes a tool's key of %s: %s", async (type, key, expected) => {
     await expect(
-      chatKeyOf(registry, conversations, device("WHATSAPP"), { key: "k" }),
-    ).resolves.toBe("k");
+      chatKeyOf(registry, conversations, device(type), { key }),
+    ).resolves.toBe(expected);
   });
 
   it("keeps only the digits of a phone", async () => {

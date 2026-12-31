@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type {
   OAuthConsentAgentDTO,
   OAuthConsentPreviewDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { renderWithProviders } from "@/test/render";
 
@@ -23,7 +23,7 @@ const PARAMS = {
   state: "st 1",
   code_challenge: "c".repeat(43),
   code_challenge_method: "S256",
-  resource: "https://api.pingo.test/api/mcp",
+  resource: "https://api.kacto.test/api/mcp",
 };
 const URL_OF = (extra: Record<string, string> = {}) =>
   `/oauth/consent?${new URLSearchParams({ ...PARAMS, ...extra })}`;

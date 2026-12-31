@@ -1,4 +1,4 @@
-// Package httpapi is the private API the Pingo API uses for what cannot wait in
+// Package httpapi is the private API the Kacto CRM API uses for what cannot wait in
 // a table: pairing, lookups and media. It is never exposed to the internet.
 package httpapi
 
@@ -19,9 +19,9 @@ import (
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/session"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/session"
+	"kacto/connector/internal/wa"
 )
 
 const (
@@ -282,7 +282,7 @@ func (s *Server) resolve(ctx context.Context, r request) (any, error) {
 // maxReceipts bounds one request: the API sends at most the newest 300.
 const maxReceipts = 500
 
-// receipt is a received message whose read receipt Pingo owes.
+// receipt is a received message whose read receipt Kacto CRM owes.
 type receipt struct {
 	ID     string `json:"id"`
 	Sender string `json:"sender"`

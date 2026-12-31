@@ -259,17 +259,19 @@ export function contractEvidence({ root, http, mcp, prompts }) {
     }
     route.consumers = serial([
       ...(route.possibleWebClients.length ? ["web"] : []),
-      ...([
-        "mcp",
-        "apiToken",
-        "oauthProtocol",
-        "pipelineWebhook",
-        "emailWebhook",
-        "metaWebhook",
-        "health",
-      ].includes(route.access)
-        ? [route.access]
-        : ["dashboard"]),
+      ...(route.access === "siteWaitlist"
+        ? ["site"]
+        : [
+              "mcp",
+              "apiToken",
+              "oauthProtocol",
+              "pipelineWebhook",
+              "emailWebhook",
+              "metaWebhook",
+              "health",
+            ].includes(route.access)
+          ? [route.access]
+          : ["dashboard"]),
     ]);
     route.policies = {
       access: route.access,

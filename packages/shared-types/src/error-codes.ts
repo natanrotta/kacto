@@ -89,7 +89,7 @@ export const ErrorCodes = {
   HISTORY_SYNC_NOT_FOUND: "HISTORY_SYNC_NOT_FOUND",
 
   // WhatsApp Official (Meta)
-  /** This Pingo has no Meta app configured. */
+  /** This Kacto has no Meta app configured. */
   OFFICIAL_DISABLED: "OFFICIAL_DISABLED",
   /** Meta does not accept the token, or it belongs to another app. */
   OFFICIAL_TOKEN_INVALID: "OFFICIAL_TOKEN_INVALID",
@@ -107,7 +107,7 @@ export const ErrorCodes = {
    *  configuration at Meta does not ask for them, or a later login replaced
    *  them. */
   SIGNUP_PERMISSIONS_MISSING: "SIGNUP_PERMISSIONS_MISSING",
-  /** This Pingo has no Instagram: `INSTAGRAM_ENABLED` is off. */
+  /** This Kacto has no Instagram: `INSTAGRAM_ENABLED` is off. */
   INSTAGRAM_DISABLED: "INSTAGRAM_DISABLED",
   /** Meta does not accept the token, or it does not reach this account. */
   INSTAGRAM_TOKEN_INVALID: "INSTAGRAM_TOKEN_INVALID",
@@ -140,8 +140,11 @@ export const ErrorCodes = {
   /** Outside of the 24 h window, only a template can be sent. */
   WINDOW_CLOSED: "WINDOW_CLOSED",
   TEMPLATE_NOT_FOUND: "TEMPLATE_NOT_FOUND",
-  /** It is not approved, or it has a part that Pingo cannot send. */
+  /** It is not approved, or it has a part that Kacto cannot send. */
   TEMPLATE_NOT_SENDABLE: "TEMPLATE_NOT_SENDABLE",
+  /** The person asked the business to stop its marketing messages: a template
+   *  of that category is not sent. */
+  MARKETING_STOPPED: "MARKETING_STOPPED",
   /** A variable or the file of the header is missing, or is one too many. */
   TEMPLATE_VARIABLES_INVALID: "TEMPLATE_VARIABLES_INVALID",
 
@@ -366,7 +369,7 @@ export const ErrorCodes = {
   /** 422: the template's HTML cannot be saved; `details.reason` says why
    *  (`EmailTemplateHtmlRefusal`). */
   EMAIL_TEMPLATE_HTML_REFUSED: "EMAIL_TEMPLATE_HTML_REFUSED",
-  /** Its subject or body has a variable Pingo does not know. */
+  /** Its subject or body has a variable Kacto does not know. */
   EMAIL_TEMPLATE_VARIABLE_REFUSED: "EMAIL_TEMPLATE_VARIABLE_REFUSED",
   /** 422: HTML for a raw text template, or the other way around. */
   EMAIL_TEMPLATE_FORMAT_FIXED: "EMAIL_TEMPLATE_FORMAT_FIXED",

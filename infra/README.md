@@ -4,9 +4,9 @@ Architecture, runbook and backlog: [`.claude/skills/devops/reference.md`](../.cl
 Deploy guide: [`DEPLOY.md`](../DEPLOY.md). One-time activation: [`RUNBOOK.md`](./RUNBOOK.md). Operations: [`Makefile`](../Makefile) (`make help`).
 
 > **Golden rule:** Postgres and Redis never publish a port. The API and the connector reach them
-> by name, on the private Docker network `pingo`. **A backup only "exists" after a tested restore-drill.**
+> by name, on the private Docker network `kacto`. **A backup only "exists" after a tested restore-drill.**
 
-Everything runs on **one server**. `make host-setup` copies this folder to `/opt/pingo/app/infra` (the paths below are
+Everything runs on **one server**. `make host-setup` copies this folder to `/opt/kacto/app/infra` (the paths below are
 relative to it); it is not a git checkout. Running it again recreates Caddy (seconds), and a database or Redis whose compose changed; it
 never updates Docker, which would drop the WhatsApp connections.
 
@@ -33,7 +33,7 @@ infra/
 
 ```bash
 yarn make-tag          # local archives, annotated tag and release/vX.Y
-yarn deploy            # ship a version (pick among the 3 most recent / latest) and verify
+yarn deploy            # back up Postgres, promote the latest approved version and verify
 yarn rollback          # restore a compatible local release
 yarn monitor-status    # Backend · Banco · App · Site on one screen
 
@@ -53,9 +53,9 @@ Quick check without tooling: `curl -s https://<api-host>/healthz` (→ `ok`) ·
 | What | Where | Port |
 |---|---|---|
 | API container | `127.0.0.1` | `3333` (`API_PORT`) — only Caddy reaches it |
-| Connector | network `pingo` | `4455`, **never published** |
-| Postgres / Redis (cache and rate limits) | network `pingo` | `db:5432` / `redis:6379`, **never published** |
-| node-exporter | network `pingo` | `node-exporter:9100`, **never published** |
+| Connector | network `kacto` | `4455`, **never published** |
+| Postgres / Redis (cache and rate limits) | network `kacto` | `db:5432` / `redis:6379`, **never published** |
+| node-exporter | network `kacto` | `node-exporter:9100`, **never published** |
 | Caddy | public | `80`/`443`, open only to Cloudflare (ufw) |
 | SSH | public | `22`, by key only |
 
@@ -65,7 +65,7 @@ The default **API** runs HTTP, MCP and background jobs together and migrates on 
 
 1. **Server:** `make host-setup` — packages, Docker, swap, firewall, SSH by key only, secrets, database, Redis and Caddy.
 2. **Cloudflare:** DNS, the origin certificate and Cloudflare Workers.
-3. **First version:** `yarn make-tag`, then `yarn deploy`.
+3. **First installation** uses `yarn make-tag --interactive`, then `yarn deploy --interactive`.
 4. **Backup on day one**, and then `yarn monitor-status`, all green.
 
 Step by step: [`RUNBOOK.md`](./RUNBOOK.md) › A and B.
@@ -81,17 +81,17 @@ The API trusts **one** proxy hop for the client IP (rate limits): Caddy rewrites
 `CF-Connecting-IP`. A client cannot fake it because `80`/`443` only accept Cloudflare's ranges (`setup-host.sh`; run it
 again to update them).
 
-## Backup — `/etc/pingo/backup.env` (server)
+## Backup — `/etc/kacto/backup.env` (server)
 
 ```sh
 AGE_RECIPIENT=age1xxxxxxxx           # PUBLIC age key (the PRIVATE one stays offsite)
 RCLONE_REMOTE=r2
-RCLONE_BUCKET=pingo-backups
+RCLONE_BUCKET=kacto-backups
 HC_PING_URL=https://hc-ping.com/<uuid>
 # optional: PG_CONTAINER, PG_USER, PG_DB, DAILY_RETENTION_COUNT (default 5), TMP_DIR
 ```
 
-`make backup-setup` installs systemd timers: `pingo-backup.timer` (03:30 and 15:30) and `pingo-backup-promote@{weekly,monthly}.timer` (Sunday 04:00 · day 1 05:00). Details: [`backup/README.md`](./backup/README.md). ⚠️ **Enable and drill this before storing real customer data.**
+`make backup-setup` installs systemd timers: `kacto-backup.timer` (03:30 and 15:30) and `kacto-backup-promote@{weekly,monthly}.timer` (Sunday 04:00 · day 1 05:00). Details: [`backup/README.md`](./backup/README.md). ⚠️ **Enable and drill this before storing real customer data.**
 
 ## Background work — what runs where
 
@@ -147,7 +147,7 @@ credentials from the web's domain).
   dashboard falls back to asking every 30 s.
 - **Watch `pg_notification_queue_usage()`** (the `NOTIFY` queue that feeds the streams): it stays near 0. When it
   climbs, a listening connection stopped reading; at 1, `NOTIFY` fails and so do the writes that send it.
-  `docker exec pingo-db psql -U <user> -d <db> -c "SELECT pg_notification_queue_usage()"`.
+  `docker exec kacto-db psql -U <user> -d <db> -c "SELECT pg_notification_queue_usage()"`.
 
 ## Monitoring
 
@@ -161,14 +161,14 @@ credentials from the web's domain).
 
 When R2 is unconfigured, device photos use `device_avatar` (one per device, up to 2 MiB for uploads or 5 MiB for provider photos) and are included in database backups.
 
-The API stores files in private Cloudflare R2 buckets. Use **pingo-local** for development and **pingo-prod** for production.
+The API stores files in private Cloudflare R2 buckets. Use **kacto-local** for development and **kacto-prod** for production.
 Keep the database backup bucket and its credentials separate. The static web Worker needs no binding or secrets.
 
 1. Create a Standard bucket for each environment. Leave public access disabled.
 2. Create a separate **Object Read & Write** token for each bucket. Select **Apply to specific buckets only** and
    select just that bucket. Use a user token for development and an account token for production.
 3. Set `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` together in `apps/api/.env` locally
-   or `/opt/pingo/app/infra/.env.prod` on the server. Use the access key pair shown when creating the token.
+   or `/opt/kacto/app/infra/.env.prod` on the server. Use the access key pair shown when creating the token.
    Leave all four empty to disable storage. Partial configuration prevents startup.
 4. Set the bucket CORS policy to the web origin of that environment (`http://localhost:4000` locally and the
    production `FRONTEND_URL` in production). Allow `GET` and `HEAD` with the `Range` header, expose `Content-Range`,
@@ -193,5 +193,5 @@ replacement or a deletion is best-effort. An outage can leave orphaned objects t
 ## Operator decisions / secrets
 
 - **Production branch**. The [local deploy CLI](../DEPLOY.md) advances `main` after verifying the API and Worker. Generate candidates from `develop` and urgent fixes from `hotfix/*` based on `origin/main`.
-- **Server secrets:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/`, `infra/data/.env`, `/etc/pingo/backup.env` and `/etc/caddy/certs/`. None of them is ever committed.
+- **Server secrets:** `infra/.env.prod`, `infra/.env.connector`, `infra/data/secrets/`, `infra/data/.env`, `/etc/kacto/backup.env` and `/etc/caddy/certs/`. None of them is ever committed.
 - **PITR (tier 2):** deferred — enable when the data justifies it.

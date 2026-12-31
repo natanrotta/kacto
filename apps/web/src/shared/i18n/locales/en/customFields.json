@@ -96,12 +96,8 @@
     "count_other": "{{count}} fields",
     "select": "Select…",
     "noOptions": "No options available",
-    "navigate": "Navigate",
-    "choose": "Select",
     "textPlaceholder": "Type here…",
-    "numberPlaceholder": "Enter a number…",
-    "datePlaceholder": "mm/dd/yyyy",
-    "calendar": "Open calendar"
+    "numberPlaceholder": "Enter a number…"
   },
   "bulk": {
     "unlink": "Unlink template",
@@ -168,6 +164,9 @@
       "description": "Create a template to group the fields you want to use in contacts and deals."
     },
     "noResults": "No results for this search.",
+    "noFilteredTemplates": "No templates found",
+    "filterHint": "Choose a different field type or change your search.",
+    "clearFilters": "Clear filters",
     "manual": "Manual linking",
     "archive": "Archive",
     "restore": "Restore",
@@ -312,6 +311,10 @@
     "done": "Every record is on the current version"
   },
   "scope": {
+    "fill": "Fill empty fields with default values",
+    "preview": "{{label}} · {{value}} · {{empty}} empty · {{preserved}} filled",
+    "filledNotice": "Saving fills only empty fields with the values shown. Existing answers are preserved.",
+    "limit": "You can update up to {{count}} records per operation.",
     "title": "Where should the changes apply?",
     "description": "This template is on {{usage}}.",
     "changes": "What changes",

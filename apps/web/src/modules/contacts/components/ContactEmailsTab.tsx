@@ -1,6 +1,8 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { Box, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { ContactEmailDTO } from "@pingo/shared-types";
+import type { ContactEmailDTO } from "@kacto/shared-types";
 
 import { FiMail } from "@/design-system/foundations/icons";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
@@ -19,13 +21,16 @@ const dayTime = (iso: string) =>
  *  did with each: when, how many times, and what it clicked. */
 export function ContactEmailsTab(props: { contactId: string }) {
   const { t, query } = useContactEmailsTabController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="2" data-cy="contact-emails-loading">
-        <Skeleton h="14" borderRadius="lg" />
-        <Skeleton h="14" borderRadius="lg" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="2" data-cy="contact-emails-loading">
+          <Skeleton h="14" borderRadius="lg" />
+          <Skeleton h="14" borderRadius="lg" />
+        </Stack>
+      </DelayedSkeleton>
     );
   }
   if (!query.data) {

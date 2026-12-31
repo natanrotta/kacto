@@ -18,7 +18,7 @@ export interface InstagramMediaDownload {
 }
 
 /** Fetches the file of a message from Meta's CDN, where it stays for a while.
- *  Pingo only has where it is. `preview`: only a picture, to show inside the
+ *  Kacto CRM only has where it is. `preview`: only a picture, to show inside the
  *  bubble of a share or a story mention. */
 @injectable()
 export class DownloadInstagramMediaUseCase {

@@ -6,7 +6,7 @@ import type {
   AssigneeFilter,
   DeviceType,
   InboxTab,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   AssigneeTarget,
   ChangeOrigin,
@@ -99,7 +99,9 @@ export interface ListChatsFilter {
   limit: number;
 }
 
+export type MessageAudience = "external" | "dashboard" | "crm";
 export interface ListMessagesFilter {
+  audience?: MessageAudience;
   /** Every chat of the device when absent. */
   chatId?: string | undefined;
   /** Only messages older than this position. */
@@ -113,6 +115,7 @@ export interface ListMessagesFilter {
 /** The dashboard's inbox: the chats with something in them, the most recent
  *  first (`last_message_at`, then `id`). */
 export interface InboxFilter {
+  includeDealPreview?: boolean;
   /** Every device of the account when absent. */
   deviceIds?: string[] | undefined;
   types?: DeviceType[] | undefined;
@@ -127,6 +130,8 @@ export interface InboxFilter {
    *  has it until its first message. */
   chatIds?: string[] | undefined;
   assignee?: InboxAssigneeFilter | undefined;
+  sectorId?: string | undefined;
+  service?: "open" | "closed" | undefined;
   reply?: InboxReply | undefined;
   window?: InboxWindow | undefined;
   /** Only chats after this one in the list. */
@@ -161,7 +166,7 @@ export type ChatClaim = "claimed" | "own" | "taken" | "chat_not_found";
 
 /**
  * The inbox of every type of device. The connector, `whatsapp-official` and
- * `instagram` write it: nothing here creates a message, and only Pingo's own
+ * `instagram` write it: nothing here creates a message, and only Kacto CRM's own
  * state of one (deleted for me, read by us) changes here. A message
  * comes with its reactions (its `reaction` rows), read for the whole page in one
  * query.
@@ -172,13 +177,16 @@ export type ChatClaim = "claimed" | "own" | "taken" | "chat_not_found";
  * Never pass a device id that came straight from a request.
  */
 export interface IConversationsRepository {
-  /** By WhatsApp's id, which only an unofficial chat has. Live chats only,
-   *  as `findChatById` and `findChatByPhone`: a deleted one is gone for good. */
+  /** By any key that ever named the chat: its id, its jid (only an unofficial
+   *  chat has one), the id or LID of a chat that joined it, or the jid of a
+   *  phone, for whoever has the phone now. Live chats only, as
+   *  `findChatByPhone`: a deleted one is gone for good. */
   findChat(
     accountId: string,
     deviceId: string,
-    jid: string,
+    key: string,
   ): Promise<Chat | null>;
+  /** The same, for a key that is an id. */
   findChatById(
     accountId: string,
     deviceId: string,
@@ -230,11 +238,17 @@ export interface IConversationsRepository {
    * "Apagar conversa": the chat leaves every list, search and count of the
    * account, for good: its messages stay, what the person sends afterwards
    * is dropped (`inbound_dropped`), and a conversation a user starts with them
-   * is a new chat. Its inbound messages are read (in Pingo only, no receipt)
+   * is a new chat. Its inbound messages are read (in Kacto CRM only, no receipt)
    * and nobody waits in it any more. A message newer than `now` that landed meanwhile wins:
    * the chat stays (true). False when the account has no such chat; one
    * already deleted stays as it was (true).
    */
+  setService(
+    accountId: string,
+    chatId: string,
+    userId: string,
+    closed: boolean,
+  ): Promise<boolean>;
   deleteChat(
     accountId: string,
     chatId: string,
@@ -246,6 +260,7 @@ export interface IConversationsRepository {
     accountId: string,
     deviceId: string,
     id: string,
+    audience?: MessageAudience,
   ): Promise<ChatMessage | null>;
   /** Only of live chats, as `findMessage`. */
   findMessages(
@@ -268,7 +283,7 @@ export interface IConversationsRepository {
   ): Promise<ChatMessage[]>;
   /**
    * "Delete for me" (D9): the message keeps its place in the chat without what
-   * it said, and its file goes (the daily task `deletedFiles` deletes it). Only in Pingo: the
+   * it said, and its file goes (the daily task `deletedFiles` deletes it). Only in Kacto CRM: the
    * other person still has it.
    */
   deleteForMe(
@@ -280,7 +295,7 @@ export interface IConversationsRepository {
   /**
    * Marks as read, at `now`, every inbound message of the chat that is not
    * read yet, in one transaction (the trigger recounts `unread_count`).
-   * Pingo's read state: no provider is asked. Returns how many.
+   * Kacto CRM's read state: no provider is asked. Returns how many.
    */
   markChatRead(
     accountId: string,

@@ -5,7 +5,8 @@ import {
   CSRF_TOKEN_COOKIE,
 } from "../../fixtures/constants";
 import { apiClient, createPipelineOperator } from "../../fixtures/api-client";
-import type { PipelineDetailDTO } from "@pingo/shared-types";
+import { retireTestPipeline } from "../../fixtures/pipeline";
+import type { PipelineDetailDTO } from "@kacto/shared-types";
 
 for (const size of [3, 10, 20]) {
   test(`moving one of ${size * 30} cards reads only the two affected columns`, async ({
@@ -262,6 +263,6 @@ test("two operators converge through the API and live stream after a drop", asyn
   } finally {
     await context.close();
     if (contactId) await apiClient.delete("/contacts/" + contactId);
-    await apiClient.delete(path);
+    await retireTestPipeline(path);
   }
 });

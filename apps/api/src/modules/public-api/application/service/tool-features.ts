@@ -5,7 +5,7 @@ import {
   normalizeSeatFeatures,
   type PlatformFeature,
   readableEventTypes,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { connectionSeat } from "./marketplace-seat";
 
 // These tools aggregate across channels. Until the projection accepts a
@@ -41,9 +41,12 @@ allow(
 );
 allow(
   ["PIPELINE"],
-  "deals_link_template deals_set_fields deals_assign deals_claim deals_create deals_delete deals_import deals_move deals_set_status deals_update pipeline_groups_create pipelines_create pipelines_save_stages deals_get deals_history deals_notes_list deals_list deals_lost_reasons deals_notes_add pipelines_list reports_pipeline reports_stage_time",
+  "deals_link_template deals_set_fields deals_assign deals_claim deals_create deals_delete deals_move deals_set_status deals_update pipeline_groups_create pipelines_create pipelines_save_stages deals_get deals_history deals_notes_list deals_list deals_lost_reasons deals_notes_add pipelines_list reports_pipeline reports_stage_time",
 );
-allow(["PIPELINE", "CONTACTS"], "reports_conversion contacts_deals");
+allow(
+  ["PIPELINE", "CONTACTS"],
+  "reports_conversion contacts_deals deals_import",
+);
 allow(["TEMPLATES"], "templates_sync templates_list");
 allow(
   ["INSTAGRAM_INTERACTIONS"],

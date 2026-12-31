@@ -19,8 +19,10 @@ export const DI_TOKENS = {
   EmbeddingService: "EmbeddingService",
 
   // ── Repositories ────────────────────────────────────────────────────────
+  SiteLeadRepository: "SiteLeadRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
+  TrashRepository: "TrashRepository",
   BulkDashboard: "BulkDashboard",
   BulkStore: "BulkStore",
   SessionStore: "SessionStore",
@@ -33,7 +35,6 @@ export const DI_TOKENS = {
 
   // Account (tenancy + public-API credential)
   HomeRepository: "HomeRepository",
-  BrandingRepository: "BrandingRepository",
   ApiTokenRepository: "ApiTokenRepository",
 
   // OAuth (the authorization server of the MCP connections)
@@ -60,6 +61,7 @@ export const DI_TOKENS = {
   NoticeChannel: "NoticeChannel",
 
   // Contacts
+  ContactMergeRepository: "ContactMergeRepository",
   ContactsRepository: "ContactsRepository",
   TagsRepository: "TagsRepository",
   CustomFieldTemplatesRepository: "CustomFieldTemplatesRepository",
@@ -79,6 +81,7 @@ export const DI_TOKENS = {
 
   // Pipeline
   PipelineGroupsRepository: "PipelineGroupsRepository",
+  SalesClosing: "SalesClosing",
   PipelinesRepository: "PipelinesRepository",
   PipelineStagesRepository: "PipelineStagesRepository",
   PipelineAnalytics: "PipelineAnalytics",
@@ -111,6 +114,9 @@ export const DI_TOKENS = {
   DeviceProfileSource: "DeviceProfileSource",
   ConversationsRepository: "ConversationsRepository",
   MessageMediaRepository: "MessageMediaRepository",
+  ChatNotesRepository: "ChatNotesRepository",
+  SectorsRepository: "SectorsRepository",
+  QuickTextsRepository: "QuickTextsRepository",
   ScheduledMessagesRepository: "ScheduledMessagesRepository",
   /** Asks the queue for the send of a scheduled message, at its time. */
   ScheduledMessageQueue: "ScheduledMessageQueue",

@@ -115,7 +115,6 @@ export function fixtures(name) {
         accounts: [active, restricted],
       },
       "/devices": DEVICES,
-      "/account/branding": { displayName: null, logo: null, theme: "default" },
       "/bulk-operations": [],
       "/history-syncs": [],
       "/chats/summary": { unreadChats: chats[0].unreadCount, serverTime: now },

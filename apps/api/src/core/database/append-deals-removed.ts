@@ -16,7 +16,7 @@ export async function appendDealsRemoved(
     "pipelineId" in of
       ? Prisma.sql`d.pipeline_id = ${of.pipelineId}`
       : Prisma.sql`d.contact_id = ANY(${of.contactIds}::text[])`;
-  const where = Prisma.sql`d.account_id = ${accountId} AND ${which}`;
+  const where = Prisma.sql`d.deleted_at IS NULL AND d.account_id = ${accountId} AND ${which}`;
   await tx.$executeRaw`
     SELECT 1 FROM deal d WHERE ${where} ORDER BY d.id FOR UPDATE`;
   await tx.$executeRaw`

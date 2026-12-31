@@ -1,0 +1,181 @@
+.leadLayout {
+  display: grid;
+  grid-template-columns: 0.96fr 1.04fr;
+  min-height: 570px;
+  background: #fff;
+  color: var(--forest);
+  font: 500 16px/1.5 var(--body);
+  letter-spacing: -0.018em;
+}
+.leadArtwork {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #e4f4f2;
+  padding: 38px clamp(24px, 3vw, 44px) 206px;
+}
+.leadArtwork .leadSky,
+.leadSun,
+.leadLand {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.leadSky {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.leadSun {
+  width: 24%;
+  bottom: 13%;
+  left: 22%;
+  animation: rise 0.95s cubic-bezier(0.17, 0.62, 0.26, 1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translate(-10%, 70%);
+    opacity: 0.4;
+  }
+}
+.leadLand {
+  max-width: none;
+  bottom: -1px;
+  min-width: 128%;
+  left: -22%;
+  height: 31%;
+  object-fit: cover;
+  object-position: 86% bottom;
+}
+.leadWordmark {
+  width: 86px;
+}
+.leadArtwork h2 {
+  margin: 31px 0 15px;
+  font: 550 clamp(32px, 3.1vw, 43px)/1.05 var(--display);
+  letter-spacing: -0.063em;
+  text-wrap: pretty;
+}
+.leadArtwork p {
+  line-height: 1.52;
+  font-size: 15px;
+  text-wrap: pretty;
+}
+.leadArtwork ul {
+  margin-top: 20px;
+  display: grid;
+  gap: 10px;
+}
+.leadArtwork li {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.leadArtwork li svg {
+  color: var(--fern);
+  flex: none;
+  stroke-width: 2.6;
+}
+.leadFields {
+  align-self: center;
+  padding: 50px clamp(26px, 3.4vw, 50px) 36px;
+}
+.leadFields .leadTitle {
+  font: 550 clamp(25px, 2.2vw, 32px)/1.1 var(--display);
+  letter-spacing: -0.05em;
+  margin-bottom: 10px;
+}
+.leadFields .leadInfo {
+  font-size: 15px;
+  line-height: 1.47;
+  color: var(--mute);
+  margin-bottom: 23px;
+}
+@media (max-width: 760px) {
+  .leadLayout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .leadArtwork {
+    padding: 23px 40px 96px 24px;
+  }
+  .leadWordmark {
+    width: 68px;
+  }
+  .leadArtwork h2 {
+    font-size: 26px;
+    margin: 18px 0 7px;
+  }
+  .leadArtwork p {
+    font-size: 14px;
+  }
+  .leadArtwork ul {
+    display: none;
+  }
+  .leadSun {
+    left: 21%;
+    width: 53px;
+    bottom: 12%;
+  }
+  .leadLand {
+    height: 118px;
+    width: 118%;
+    min-width: 0;
+    left: -13%;
+    object-fit: cover;
+    object-position: 88% 0;
+  }
+  .leadFields {
+    padding: 22px 24px;
+  }
+  .leadFields .leadTitle {
+    font-size: 24px;
+  }
+  .leadFields .leadInfo {
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+}
+.closing {
+  padding: 0 var(--inner) var(--space);
+}
+.closing .leadLayout {
+  overflow: hidden;
+  border-radius: 32px;
+  max-width: 1190px;
+  margin: auto;
+  box-shadow:
+    0 16px 64px -19px #12382929,
+    0 0 0 1px #102b1c14;
+}
+@media (min-width: 1000px) {
+  .closing .leadArtwork,
+  .closing .leadFields {
+    padding-inline: clamp(32px, 4.45vw, 78px);
+  }
+  .closing .leadLand {
+    width: 118%;
+    min-width: 118%;
+    left: -14%;
+    height: 34%;
+  }
+}
+@media (max-width: 760px) {
+  .closing {
+    padding-inline: 4vw;
+  }
+  .closing .leadLayout {
+    border-radius: 22px;
+  }
+  .leadArtwork h2,
+  .closing .leadArtwork h2 {
+    font-size: 26px;
+  }
+  .leadFields .leadTitle,
+  .closing .leadTitle {
+    font-size: 24px;
+  }
+}

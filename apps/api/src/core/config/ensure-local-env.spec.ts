@@ -20,7 +20,7 @@ describe("ensureLocalEnv", () => {
   let target: string;
 
   beforeEach(() => {
-    root = mkdtempSync(path.join(tmpdir(), "pingo-env-"));
+    root = mkdtempSync(path.join(tmpdir(), "kacto-env-"));
     target = path.join(root, ".env");
     // The real template, so a change that breaks the first start fails here.
     writeFileSync(path.join(root, ".env.example"), readFileSync(EXAMPLE));
@@ -83,7 +83,7 @@ describe("ensureLocalEnv", () => {
 
   it.each([
     { NODE_ENV: "production" },
-    { DATABASE_URL: "postgresql://u:p@10.8.0.2:5432/pingo" },
+    { DATABASE_URL: "postgresql://u:p@10.8.0.2:5432/kacto" },
   ])("creates nothing when the environment already sets %j", (env) => {
     expect(ensureLocalEnv(root, env)).toEqual([]);
     expect(existsSync(target)).toBe(false);

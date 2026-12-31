@@ -1,13 +1,21 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { retryDeadline } from "@/core/errors/AppError";
 import { memo } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Flex, Icon, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import type { ContactDealDTO, DealStatus } from "@pingo/shared-types";
+import type { ContactDealDTO, DealStatus } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
-import { TagDot } from "@/modules/contacts/components/tags/TagDot";
-
-import { FiBriefcase, FiChevronRight } from "@/design-system/foundations/icons";
+import { StatusBadge, type StatusTone } from "@/design-system/data/StatusBadge";
+import { tagTint, tagColorToken } from "../utils/tagColors";
+import { formatCents } from "@/shared/utils/currency/money";
+import {
+  FiLayers,
+  FiClock,
+  FiBriefcase,
+  FiChevronRight,
+} from "@/design-system/foundations/icons";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { useContactDealsTabController } from "@/modules/contacts/hooks/useContactDealsTabController";
@@ -15,11 +23,10 @@ import type { ContactDealsTabProps } from "@/modules/contacts/hooks/useContactDe
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The dot of a deal's status, in the palette of the tags. */
-const STATUS_DOT: Record<DealStatus, string> = {
-  OPEN: "blue",
-  WON: "green",
-  LOST: "red",
+const STATUS_TONE: Record<DealStatus, StatusTone> = {
+  OPEN: "info",
+  WON: "success",
+  LOST: "error",
 };
 
 /** The board of the deal's origin with the deal open (`DealsBoard` reads
@@ -41,16 +48,19 @@ function contactDealPath(
  */
 export function ContactDealsTab(props: ContactDealsTabProps) {
   const { now, t, query } = useContactDealsTabController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="2" data-cy="contact-deals-loading">
-        <Skeleton h="14" borderRadius="lg" />
-        <Skeleton h="14" borderRadius="lg" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="2" data-cy="contact-deals-loading">
+          <Skeleton h="14" borderRadius="lg" />
+          <Skeleton h="14" borderRadius="lg" />
+        </Stack>
+      </DelayedSkeleton>
     );
   }
-  if (query.isError && !query.data) {
+  if (!query.data) {
     return (
       <EmptyState
         size="sm"
@@ -74,7 +84,7 @@ export function ContactDealsTab(props: ContactDealsTabProps) {
     );
   }
   return (
-    <Stack as="ul" gap="1" listStyleType="none" data-cy="contact-deals">
+    <Stack as="ul" gap="2" listStyleType="none" data-cy="contact-deals">
       {deals.map((deal) => (
         <ContactDealRow key={deal.id} deal={deal} now={now} />
       ))}
@@ -108,7 +118,6 @@ const ContactDealRow = memo(function ContactDealRow({
   );
   const place = [deal.groupName, deal.pipelineName].filter(Boolean).join(" › ");
   const details = [
-    place,
     t("deals.inStage", { count: days }),
     deal.assignee?.name,
   ].filter(Boolean);
@@ -118,14 +127,20 @@ const ContactDealRow = memo(function ContactDealRow({
       <Flex
         asChild
         align="center"
-        gap="3"
+        gap={{ base: "2", sm: "3" }}
         px="3"
-        py="2.5"
+        py="3"
+        borderWidth="1px"
+        borderColor="border.subtle"
         borderRadius="lg"
         color="inherit"
         textDecoration="none"
         transition="background-color 150ms"
-        _hover={{ bg: "bg.hover", textDecoration: "none" }}
+        _hover={{
+          bg: "bg.hover",
+          borderColor: "border.brand",
+          textDecoration: "none",
+        }}
         _focusVisible={{
           outline: "2px solid",
           outlineColor: "border.brand",
@@ -134,20 +149,67 @@ const ContactDealRow = memo(function ContactDealRow({
         data-cy="contact-deal"
       >
         <RouterLink to={contactDealPath(deal)}>
-          <TagDot color={deal.stageColor} size="md" />
-          <Box flex="1" minW={0}>
-            <Text textStyle="body" fontWeight="semibold" truncate>
+          <Flex
+            flexShrink={0}
+            align="center"
+            justify="center"
+            boxSize={{ base: "8", sm: "10" }}
+            borderRadius="lg"
+            bg={tagTint(deal.stageColor)}
+            color={tagColorToken(deal.stageColor)}
+          >
+            <Icon boxSize="5" aria-hidden>
+              <FiLayers />
+            </Icon>
+          </Flex>
+          <Stack gap="0.5" flex="1" minW={0}>
+            <Text
+              textStyle="caption"
+              color="text.secondary"
+              lineClamp={{ base: 2, sm: 1 }}
+              overflowWrap="anywhere"
+              title={place}
+            >
+              {place}
+            </Text>
+            <Text
+              textStyle="body"
+              fontWeight="semibold"
+              truncate
+              title={deal.stageName}
+            >
               {deal.stageName}
             </Text>
-            <Text textStyle="caption" color="text.secondary" truncate>
-              {details.join(" · ")}
-            </Text>
-          </Box>
-          <Flex align="center" gap="1.5" flexShrink={0}>
-            <TagDot color={STATUS_DOT[deal.status]} />
-            <Text textStyle="body">{t(`deals.status.${deal.status}`)}</Text>
-          </Flex>
-          <Icon boxSize="4" color="text.muted" aria-hidden>
+            <Flex align="center" gap="1" color="text.muted" textStyle="caption">
+              <Icon boxSize="3" flexShrink={0} aria-hidden>
+                <FiClock />
+              </Icon>
+              <Text
+                lineClamp={{ base: 3, sm: 1 }}
+                overflowWrap="anywhere"
+                title={details.join(" · ")}
+              >
+                {details.join(" · ")}
+              </Text>
+            </Flex>
+          </Stack>
+          <Stack align="end" gap="1" maxW="40%">
+            <StatusBadge
+              status={STATUS_TONE[deal.status]}
+              label={t(`deals.status.${deal.status}`)}
+            />
+            {deal.valueCents !== null && (
+              <Text textStyle="numeric" fontSize="sm" fontWeight="medium">
+                {formatCents(deal.valueCents)}
+              </Text>
+            )}
+          </Stack>
+          <Icon
+            boxSize="4"
+            color="text.muted"
+            display={{ base: "none", sm: "block" }}
+            aria-hidden
+          >
             <FiChevronRight />
           </Icon>
         </RouterLink>

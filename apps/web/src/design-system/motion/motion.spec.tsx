@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { act } from "react";
 import {
   canAnimate,
+  LoadingScope,
+  useEnterOnMount,
   motionRuntime,
   playCascade,
   playEnter,
@@ -45,6 +47,35 @@ describe("motion runtime", () => {
     expect(playEnter(document.createElement("div"))).toEqual([]);
   });
 
+  it("paints cached content without replaying an entrance and animates a later section", () => {
+    enableMotion();
+      function Card() {
+        const node = useRef<HTMLDivElement>(null);
+        useEnterOnMount(node);
+        return <div ref={node} />;
+      }
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    try {
+      const scope = { entered: 0, regions: new Map() };
+      const { rerender } = render(
+        <LoadingScope.Provider value={scope}>
+          <Card />
+        </LoadingScope.Provider>,
+      );
+      expect(animate).not.toHaveBeenCalled();
+      now.mockReturnValue(MOTION.pendingDelay + 1);
+      rerender(
+        <LoadingScope.Provider value={scope}>
+          <Card />
+          <Card />
+        </LoadingScope.Provider>,
+      );
+      expect(animate).toHaveBeenCalledTimes(2);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("plays an enter as an opacity fade and an added transform", () => {
     enableMotion();
     const animations = playEnter(document.createElement("div"), { y: 6 });
@@ -74,6 +105,16 @@ describe("motion runtime", () => {
     playCascade(nodes);
     // two animations (fade + move) per item, for the capped number of items
     expect(animate).toHaveBeenCalledTimes((MOTION.maxStaggered + 2) * 2);
+    expect(animate).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      expect.objectContaining({
+        duration: MOTION.base,
+        delay: MOTION.maxStaggered * MOTION.stagger,
+      }),
+    );
+    expect(
+      MOTION.base + MOTION.maxStaggered * MOTION.stagger,
+    ).toBeLessThanOrEqual(350);
   });
 });
 
@@ -110,7 +151,9 @@ describe("useSlidingIndicator", () => {
     });
     act(() => stage.click());
     expect(getByTestId("indicator").style.width).toBe("844px");
-    expect(getByTestId("indicator").style.transform).toContain("translate3d(2px");
+    expect(getByTestId("indicator").style.transform).toContain(
+      "translate3d(2px",
+    );
   });
 
   it("places the indicator on the active item and moves without a tween when motion is off", () => {

@@ -1,8 +1,9 @@
+import { ConflictError } from "@shared/error";
 import { inject, injectable } from "tsyringe";
 import {
   sampleAccountEvent,
   type TestWebhookResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { TestAccountWebhookDTO } from "@modules/webhooks/application/dto/account-webhook.dto";
 import { accountWebhookSecretContext } from "@modules/webhooks/domain/entity/account-webhook.entity";
@@ -41,6 +42,8 @@ export class TestAccountWebhookUseCase {
   ): Promise<TestWebhookResponseDTO> {
     const webhook = await this.webhooks.findById(accountId, id);
     if (!webhook) throw accountWebhookNotFound();
+    if (!webhook.url)
+      throw new ConflictError("Configure a new URL before testing");
     const secret = this.cipher.open(
       accountWebhookSecretContext(id),
       webhook.sealedSecret,

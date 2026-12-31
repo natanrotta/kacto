@@ -1,4 +1,4 @@
-import { MESSAGE_STATUSES, type MessageStatus } from "@pingo/shared-types";
+import { MESSAGE_STATUSES, type MessageStatus } from "@kacto/shared-types";
 
 /** How far each state of a message we sent is. The two that are missing never
  *  change by themselves. */

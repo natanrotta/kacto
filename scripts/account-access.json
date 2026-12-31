@@ -76,6 +76,7 @@
     "POST /api/auth/sign-out",
     "PUT /api/auth/profile"
   ],
+  "siteWaitlist": ["POST /api/public/site-leads"],
   "unsubscribe": [
     "GET /api/email/unsubscribe/:token",
     "POST /api/email/unsubscribe/:token"

@@ -1,5 +1,5 @@
 import { prisma } from "@core/database/prisma/prisma-client";
-import { channelsFor, type OperationOption } from "@pingo/shared-types";
+import { channelsFor, type OperationOption } from "@kacto/shared-types";
 import { likeLiteral } from "@shared/util/search-terms";
 import type {
   OperationAccess,
@@ -72,7 +72,11 @@ export async function optionsFor(
         : [],
       device
         ? prisma.device.findMany({
-            where: { ...device.where, type: { in: channelsFor(features) } },
+            where: {
+              ...device.where,
+              deleted_at: null,
+              type: { in: channelsFor(features) },
+            },
             take: device.take,
             select: { ...pick, type: true },
             orderBy,
@@ -80,7 +84,7 @@ export async function optionsFor(
         : [],
       pipeline
         ? prisma.pipeline.findMany({
-            where: pipeline.where,
+            where: { ...pipeline.where, deleted_at: null },
             take: pipeline.take,
             select: pick,
             orderBy,
@@ -88,7 +92,11 @@ export async function optionsFor(
         : [],
       stage
         ? prisma.pipeline_stage.findMany({
-            where: stage.where,
+            where: {
+              ...stage.where,
+              deleted_at: null,
+              pipeline: { deleted_at: null },
+            },
             take: stage.take,
             select: { ...pick, pipeline_id: true },
             orderBy,
@@ -104,7 +112,7 @@ export async function optionsFor(
         : [],
       webhook
         ? prisma.pipeline_webhook.findMany({
-            where: webhook.where,
+            where: { ...webhook.where, pipeline: { deleted_at: null } },
             take: webhook.take,
             select: pick,
             orderBy,

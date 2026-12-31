@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Box, Flex, Icon, Stack } from "@chakra-ui/react";
+import { Box, Flex, Stack } from "@chakra-ui/react";
 import {
   AGENT_COLOR_COUNT,
   type AgentRefDTO,
   type AssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FiSparkles } from "@/design-system/foundations/icons";
-import { UnreadDot } from "@/app/layout/UnreadDot";
+import { NavCount } from "@/app/layout/NavCount";
 import { AgentAvatar } from "@/entities/assignees/AgentAvatar";
 import { AgentBanner } from "@/entities/assignees/AgentBanner";
 import { AssigneeAvatar } from "@/entities/assignees/AssigneeAvatar";
@@ -172,8 +172,7 @@ function Banners() {
   );
 }
 
-/** The shared dot on active and inactive navigation items. */
-function UnreadDots() {
+function PendingCounts() {
   return (
     <Stack gap={3}>
       <StyleguideLabel>Indicador de pendências no menu</StyleguideLabel>
@@ -189,10 +188,7 @@ function UnreadDots() {
             bg={state === "active" ? "bg.shell" : "bg.rail"}
             color={state === "active" ? "text.brand" : "text.rail"}
           >
-            <Icon boxSize="19px" strokeWidth={1.7}>
-              <FiSparkles />
-            </Icon>
-            <UnreadDot />
+            <NavCount icon={FiSparkles} count={state === "active" ? 3 : 120} />
           </Box>
         ))}
       </Flex>
@@ -207,7 +203,7 @@ function AgentsSection() {
         <Avatars />
         <AssigneeMenus />
         <Banners />
-        <UnreadDots />
+        <PendingCounts />
       </Stack>
     </>
   );
@@ -280,13 +276,7 @@ export default {
   id: "agents",
   title: "Agentes e responsável",
   group: "dados",
-  components: [
-    "AgentAvatar",
-    "AssigneeAvatar",
-    "AssigneeMenu",
-    "AgentBanner",
-    "UnreadDot",
-  ],
+  components: ["AgentAvatar", "AssigneeAvatar", "AssigneeMenu", "AgentBanner"],
   description: "Agentes, responsáveis e indicadores de pendências.",
   rule: "Distinga a pessoa conectada, um agente e a ausência de responsável.",
   avoid:

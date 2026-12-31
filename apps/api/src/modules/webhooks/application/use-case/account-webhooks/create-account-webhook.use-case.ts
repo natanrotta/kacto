@@ -3,7 +3,7 @@ import { inject, injectable } from "tsyringe";
 import {
   type AccountWebhookCreatedDTO,
   MAX_ACCOUNT_WEBHOOKS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import type { CreateAccountWebhookDTO } from "@modules/webhooks/application/dto/account-webhook.dto";

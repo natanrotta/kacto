@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Box, Flex } from "@chakra-ui/react";
 import {
   type Announcements,
   closestCorners,
@@ -19,7 +19,8 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { gsap } from "@/design-system/motion/runtime/gsapRuntime";
+import { MOTION, usePageEntry } from "@/design-system/motion";
+import { gsap, useGsapScope } from "@/design-system/motion/runtime/gsapRuntime";
 import { useTranslation } from "react-i18next";
 import type {
   DealCard,
@@ -101,6 +102,21 @@ export const PipelineBoard = memo(function PipelineBoard({
   const [landing, setLanding] = useState<Landing | null>(null);
   const [landingDeal, setLandingDeal] = useState<DealCard | null>(null);
   const fill = useFillHeight<HTMLDivElement>(BOARD_GAP_PX);
+  const entering = usePageEntry();
+  // Stagger the leading columns only. Leave the drop targets' geometry
+  // untouched, including during a drag that starts before the fade ends.
+  useGsapScope(fill.ref, (root) => {
+    if (entering()) return;
+    const columns = root.querySelectorAll(":scope > [data-cy='pipeline-stage']:nth-child(-n+4)");
+    if (!columns.length) return;
+    gsap.fromTo(columns, { opacity: 0.45 }, {
+      opacity: 1,
+      duration: MOTION.base / 1000,
+      stagger: (3 * MOTION.stagger) / 1000,
+      ease: "power2.out",
+      clearProps: "opacity",
+    });
+  }, []);
   /** The dragged card's place in its column when picked up. */
   const dragIndex = useRef(0);
   const [dragHeight, setDragHeight] = useState(0);
@@ -306,10 +322,9 @@ export const PipelineBoard = memo(function PipelineBoard({
 /** The card in the hand: lifted off the board as it is picked up. */
 function LiftedCard({ deal, now }: { deal: DealCard; now: number }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
-    if (!ref.current) return;
+  useGsapScope(ref, (card) => {
     gsap.fromTo(
-      ref.current,
+      card,
       { scale: 1, rotate: 0 },
       {
         scale: 1.03,
@@ -345,7 +360,7 @@ function LandingCopy({ deal, now, landing }: { deal: DealCard; now: number; land
       top={`${landing.from.top}px`}
       w={COLUMN_WIDTH}
       borderRadius="xl"
-      transform="scale(1.03) rotate(1.5deg)"
+      _motionSafe={{ transform: "scale(1.03) rotate(1.5deg)" }}
       boxShadow="lg"
       pointerEvents="none"
       zIndex="overlay"
@@ -353,20 +368,5 @@ function LandingCopy({ deal, now, landing }: { deal: DealCard; now: number; land
     >
       <DealCardView deal={deal} now={now} onOpen={noop} onClose={noop} onRemove={noop} />
     </Box>
-  );
-}
-
-/** The board while it loads: four columns of the same width. */
-export function PipelineBoardSkeleton() {
-  return (
-    <Flex gap="3" overflow="hidden" aria-hidden data-cy="pipeline-board-skeleton">
-      {[0, 1, 2, 3].map((column) => (
-        <Stack key={column} flex={`0 0 ${COLUMN_WIDTH}`} gap="2" p="2" borderRadius="12px" bg="bg.subtle">
-          <Skeleton h="6" w="50%" />
-          <Skeleton h="20" />
-          <Skeleton h="20" />
-        </Stack>
-      ))}
-    </Flex>
   );
 }

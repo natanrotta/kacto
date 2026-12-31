@@ -4,6 +4,25 @@ import { SignInPage } from "../pages/auth/SignInPage.page";
 import { ProfilePage } from "../pages/settings/ProfilePage.page";
 
 test.describe("auth", () => {
+  test("switching entry tabs keeps the same page and restores the draft", async ({
+    page,
+    context,
+  }) => {
+    await context.clearCookies();
+    const signIn = new SignInPage(page);
+    await signIn.goto();
+    await signIn.emailInput.fill("example@local.test");
+    const tabs = page.getByRole("navigation");
+    const original = await tabs.elementHandle();
+    await tabs.getByRole("link", { name: /criar conta|create account/i }).click();
+    await expect(page).toHaveURL("/register");
+    await expect(signIn.emailInput).toHaveValue("");
+    await tabs.getByRole("link", { name: /entrar|sign in/i }).click();
+    await expect(page).toHaveURL("/sign-in");
+    await expect(signIn.emailInput).toHaveValue("example@local.test");
+    expect(await original?.evaluate((nav) => nav.isConnected)).toBe(true);
+  });
+
   test("logs in through the UI with the e-mail code and opens the app", async ({
     page,
     context,
@@ -13,6 +32,7 @@ test.describe("auth", () => {
     await context.clearCookies();
     const signIn = new SignInPage(page);
     await signIn.goto();
+    await page.getByText(/manter conectado|keep me signed in/i).click();
     await signIn.signIn(user.email, user.password);
 
     // The local mail provider writes the code before the challenge appears.
@@ -22,6 +42,10 @@ test.describe("auth", () => {
     await signIn.submit();
 
     await expect(page).toHaveURL("/", { timeout: 15000 });
+    const cookies = await context.cookies();
+    for (const name of ["kacto_at", "kacto_rt", "kacto_csrf", "kacto_session_only"]) {
+      expect(cookies.find((cookie) => cookie.name === name)?.expires).toBe(-1);
+    }
     await expect(page.getByRole("heading", { level: 1, name: /visão geral|overview/i })).toBeVisible();
   });
 

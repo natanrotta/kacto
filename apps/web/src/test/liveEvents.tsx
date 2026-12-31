@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { act } from "@testing-library/react";
-import type { LiveEventDTO } from "@pingo/shared-types";
+import type { LiveEventDTO } from "@kacto/shared-types";
 import {
   LiveEventsContext,
   type LiveEvents,

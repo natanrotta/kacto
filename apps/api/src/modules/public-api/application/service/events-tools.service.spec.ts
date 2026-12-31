@@ -3,7 +3,7 @@ import {
   DEVICE_TYPES,
   HISTORY_EVENT_TYPES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { IAccountEventFeedRepository } from "@modules/activity/domain/repository/account-event-feed-repository.interface";
 import type { AccountEventRecord } from "@modules/activity/domain/value-object/event-message";
 import { EVENTS_TOOLS } from "@modules/public-api/infrastructure/provider/mcp-tool-groups";

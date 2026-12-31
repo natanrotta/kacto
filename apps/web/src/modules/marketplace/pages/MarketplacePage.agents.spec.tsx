@@ -6,7 +6,7 @@ import {
   MAX_AGENTS_PER_ACCOUNT,
   PLATFORM_FEATURES,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 import type {
   MarketplaceModelDetail,
@@ -290,9 +290,9 @@ describe("MarketplacePage: kits", () => {
 
   it("go whole to the group chosen, without what was left out", async () => {
     const dialog = await open({ model: kit, parts: kitParts });
-    await userEvent.selectOptions(
-      await dialog.findByRole("combobox", { name: "Grupo" }),
-      "g-2",
+    await userEvent.click(await dialog.findByRole("button", { name: "Grupo" }));
+    await userEvent.click(
+      await dialog.findByRole("option", { name: "🛒 Loja" }),
     );
     await userEvent.click(
       dialog.getByRole("button", { name: "Ver como Recepção trabalha" }),
@@ -325,7 +325,7 @@ describe("MarketplacePage: kits", () => {
       dialog.getByRole("button", { name: "Desmarcar tudo: Pipelines" }),
     );
     expect(dialog.getByRole("checkbox", { name: "Venda 2" })).not.toBeChecked();
-    expect(dialog.queryByRole("combobox", { name: "Grupo" })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "Grupo" })).toBeNull();
     await userEvent.click(
       dialog.getByRole("button", { name: "Marcar tudo: Pipelines" }),
     );
@@ -334,9 +334,9 @@ describe("MarketplacePage: kits", () => {
 
   it("does not submit a group after all the pipelines have been left out", async () => {
     const dialog = await open({ model: kit, parts: kitParts });
-    await userEvent.selectOptions(
-      await dialog.findByRole("combobox", { name: "Grupo" }),
-      "g-2",
+    await userEvent.click(await dialog.findByRole("button", { name: "Grupo" }));
+    await userEvent.click(
+      await dialog.findByRole("option", { name: "🛒 Loja" }),
     );
     await userEvent.click(
       dialog.getByRole("button", { name: "Desmarcar tudo: Pipelines" }),

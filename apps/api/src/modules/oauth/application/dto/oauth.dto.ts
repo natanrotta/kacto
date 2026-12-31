@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OAUTH_CONSENT_DECISIONS } from "@pingo/shared-types";
+import { OAUTH_CONSENT_DECISIONS } from "@kacto/shared-types";
 import { MAX_URI_LENGTH } from "@modules/oauth/constant/oauth";
 
 const param = z.string().max(MAX_URI_LENGTH);

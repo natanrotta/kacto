@@ -9,7 +9,7 @@ import type { IDevicesRepository } from "@modules/devices/domain/repository/devi
 import { GoneError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
-/** Fetches a message's file from WhatsApp. Pingo stores only its description, so
+/** Fetches a message's file from WhatsApp. Kacto CRM stores only its description, so
  *  the session must be connected. */
 @injectable()
 export class DownloadMediaUseCase {

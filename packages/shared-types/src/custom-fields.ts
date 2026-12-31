@@ -84,6 +84,8 @@ export interface CustomFieldTemplateDetailDTO extends Omit<
   "fields"
 > {
   fields: CustomFieldWithAnswersDTO[];
+  impact?: TemplateImpactDTO;
+
   /** Records it is linked to now. */
   contactCount: number;
   dealCount: number;
@@ -97,6 +99,11 @@ export interface CustomFieldTemplateDetailDTO extends Omit<
   rollout: CustomFieldRollout | null;
 }
 
+export interface TemplateImpactDTO {
+  revision: string;
+  records: number;
+  fields: Record<string, { empty: number; preserved: number }>;
+}
 export type CustomFieldRollout = "RUNNING" | "FAILED";
 
 export interface SaveCustomFieldDTO {
@@ -136,6 +143,8 @@ export interface UpdateCustomFieldTemplateRequestDTO extends CreateCustomFieldTe
   updatedAt: string;
   /** Default: false. */
   applyToLinked?: boolean;
+  fillDefaults?: boolean;
+  revision?: string;
 }
 
 export interface RecordCustomFieldDTO extends Omit<

@@ -1,7 +1,7 @@
 import { useContext, useMemo } from "react";
 
 import { useTranslation } from "react-i18next";
-import { AGENT_EVENT_TYPES, readableEventTypes } from "@pingo/shared-types";
+import { AGENT_EVENT_TYPES, readableEventTypes } from "@kacto/shared-types";
 import { FeatureContext } from "@/core/access/FeatureContext";
 
 import type {

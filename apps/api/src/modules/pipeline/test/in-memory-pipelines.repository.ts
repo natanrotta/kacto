@@ -10,6 +10,7 @@ import {
 } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
 import type {
   CreatePipelineData,
+  UpdatePipelineData,
   MiddleStages,
   IPipelinesRepository,
 } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
@@ -95,7 +96,7 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
   async update(
     accountId: string,
     id: string,
-    changes: Partial<CreatePipelineData>,
+    changes: UpdatePipelineData,
   ): Promise<Pipeline | null> {
     const row = this.rows.get(id);
     if (row?.accountId !== accountId) return null;
@@ -105,6 +106,7 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
       changes.groupId !== undefined && changes.groupId !== row.groupId;
     const saved: PipelineProps = {
       ...row,
+      ...(changes.cardFields && { cardFields: changes.cardFields }),
       ...(changes.name !== undefined ? { name: changes.name } : {}),
       ...(moves && changes.groupId
         ? {
@@ -118,6 +120,13 @@ export class InMemoryPipelinesRepository implements IPipelinesRepository {
     return new Pipeline(saved);
   }
 
+  async retirement(accountId: string, id: string) {
+    const rows = [...(this.deals?.rows.values() ?? [])].filter(
+      (r) => r.pipelineId === id && r.accountId === accountId,
+    );
+    const open = rows.filter((r) => r.status === "OPEN").length;
+    return { open, closed: rows.length - open, revision: JSON.stringify(rows) };
+  }
   async delete(accountId: string, id: string): Promise<boolean> {
     if (this.rows.get(id)?.accountId !== accountId) return false;
     for (const [key, stage] of this.stages.rows) {

@@ -1,4 +1,5 @@
 import type {
+  AccountScheduleWindow,
   ScheduleWindow,
   OpenSummary,
 } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
@@ -96,18 +97,48 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
       nextAt: waiting[0]?.scheduledAt.toISOString() ?? null,
     };
   }
+  async listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    window: AccountScheduleWindow,
+  ) {
+    return this.openRows(accountId, window)
+      .filter(
+        (row) =>
+          (!window.from || row.scheduledAt >= window.from) &&
+          (!window.to || row.scheduledAt <= window.to) &&
+          (!window.search ||
+            [row.body, "Test"].some((text) =>
+              text.toLowerCase().includes(window.search!.toLowerCase()),
+            )),
+      )
+      .filter((row) => !deviceIds || deviceIds.includes(row.deviceId))
+      .slice(0, window.take)
+      .map((row) => ({
+        message: new ScheduledMessage({ ...row }),
+        chatName: null,
+        deviceName: "Test",
+        channel: "WHATSAPP" as const,
+      }));
+  }
   async listOpenByChat(
     accountId: string,
     chatId: string,
-    { take, after, waitingOnly }: ScheduleWindow = { take: 21 },
+    window: ScheduleWindow = { take: 21 },
   ): Promise<ScheduledMessage[]> {
+    return this.openRows(accountId, window)
+      .filter((row) => row.chatId === chatId)
+      .slice(0, window.take)
+      .map((row) => new ScheduledMessage({ ...row }));
+  }
+  private openRows(accountId: string, { after, waitingOnly }: ScheduleWindow) {
     return this.rows
       .filter(
         (row) =>
           row.accountId === accountId &&
-          row.chatId === chatId &&
           (row.status === "SCHEDULED" ||
-            (!waitingOnly && row.status === "FAILED")) &&
+            (!waitingOnly &&
+              (row.status === "FAILED" || row.status === "PAUSED"))) &&
           (!after ||
             row.scheduledAt > after.at ||
             (row.scheduledAt.getTime() === after.at.getTime() &&
@@ -117,9 +148,7 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
         (a, b) =>
           a.scheduledAt.getTime() - b.scheduledAt.getTime() ||
           (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      )
-      .slice(0, take)
-      .map((row) => new ScheduledMessage({ ...row }));
+      );
   }
 
   async listWaitingByAgent(
@@ -153,7 +182,10 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
     if (this.waiting(accountId, row.chatId, id) >= maxPerChat) {
       return "limit_reached";
     }
-    const isOpen = row.status === "SCHEDULED" || row.status === "FAILED";
+    const isOpen =
+      row.status === "SCHEDULED" ||
+      row.status === "FAILED" ||
+      row.status === "PAUSED";
     if (!isOpen || this.isBeingSent(row, now)) return "not_editable";
     Object.assign(row, {
       ...(data.body !== undefined && { body: data.body }),
@@ -179,7 +211,10 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
       (candidate) => candidate.id === id && candidate.accountId === accountId,
     );
     if (!row) return false;
-    const isOpen = row.status === "SCHEDULED" || row.status === "FAILED";
+    const isOpen =
+      row.status === "SCHEDULED" ||
+      row.status === "FAILED" ||
+      row.status === "PAUSED";
     if (!isOpen || this.isBeingSent(row, now)) return false;
     if (row.status === "SCHEDULED") this.canceled.push({ id, origin });
     Object.assign(row, { status: "CANCELED", error: null, claimedAt: null });
@@ -210,13 +245,14 @@ export class InMemoryScheduledMessagesRepository implements IScheduledMessagesRe
 
   async settleInternal(
     id: string,
+    claimedAt: Date,
     outcome: ScheduledMessageOutcome,
   ): Promise<void> {
     const row = this.rows.find(
       (candidate) =>
         candidate.id === id &&
         candidate.status === "SCHEDULED" &&
-        candidate.claimedAt !== null,
+        candidate.claimedAt?.getTime() === claimedAt.getTime(),
     );
     if (!row) return;
     Object.assign(row, {

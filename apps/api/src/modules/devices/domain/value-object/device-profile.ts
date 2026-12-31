@@ -1,4 +1,4 @@
-/** The device's own profile as Pingo last read it from its provider. */
+/** The device's own profile as Kacto CRM last read it from its provider. */
 export interface DeviceProfileState {
   /** The photo in the storage. Null: none, or not fetched yet. */
   avatarKey: string | null;

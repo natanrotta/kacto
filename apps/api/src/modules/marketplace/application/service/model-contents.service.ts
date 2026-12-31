@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import type {
   ApplyMarketplaceModelRequestDTO,
   MarketplaceModelDetailDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AppliedPart } from "@modules/marketplace/domain/entity/marketplace-application.entity";
 import type { ModelContents } from "@modules/marketplace/domain/value-object/marketplace-model";
 import { AgentPartsService } from "./agent-parts.service";

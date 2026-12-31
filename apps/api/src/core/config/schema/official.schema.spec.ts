@@ -5,7 +5,7 @@ const BASE = {
   DATABASE_URL: "postgresql://localhost:5432/test",
   JWT_SECRET: "0123456789abcdef0123456789abcdef",
   MESSAGE_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
-  API_PUBLIC_URL: "https://api.pingo.example",
+  API_PUBLIC_URL: "https://api.kacto.example",
 };
 const OFFICIAL = {
   WHATSAPP_OFFICIAL_ENABLED: "true",
@@ -31,6 +31,7 @@ describe("officialSchema", () => {
     expect(officialSchema.parse({})).toEqual({
       WHATSAPP_OFFICIAL_ENABLED: false,
       INSTAGRAM_ENABLED: false,
+      INSTAGRAM_HUMAN_AGENT_ENABLED: false,
       META_GRAPH_API_VERSION: "v27.0",
       META_WHATSAPP_SIGNUP_GRANT: "code",
       META_GRAPH_BASE_URL: "https://graph.facebook.com",

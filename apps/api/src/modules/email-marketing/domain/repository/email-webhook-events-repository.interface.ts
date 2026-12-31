@@ -15,7 +15,7 @@ export interface EmailWebhookDelivery {
   change: EmailWebhookChange;
   /** Record a delivery whose e-mail no recipient has (a test send, or an
    *  e-mail of another app of the team); `false` leaves it unrecorded, for
-   *  MillionSend to deliver again (Pingo may not have saved the id yet). */
+   *  MillionSend to deliver again (Kacto CRM may not have saved the id yet). */
   recordUnknown: boolean;
 }
 

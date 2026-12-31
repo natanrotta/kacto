@@ -1,11 +1,11 @@
-import type { HistorySyncStatus } from "@pingo/shared-types";
+import type { HistorySyncStatus } from "@kacto/shared-types";
 
 /** An import of the WhatsApp Web history. Declared once in
- *  `@pingo/shared-types`. */
+ *  `@kacto/shared-types`. */
 export type {
   HistorySyncStatus,
   HistorySyncTrigger,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** One at a time per device. */
 export const ACTIVE_HISTORY_SYNC_STATUSES = [

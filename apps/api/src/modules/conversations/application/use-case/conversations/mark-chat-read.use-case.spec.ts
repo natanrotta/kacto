@@ -33,7 +33,7 @@ const inbound = (
 };
 
 describe("MarkChatReadUseCase", () => {
-  it("reads every unread message in Pingo first, with no cap, then receipts the receipt", async () => {
+  it("reads every unread message in Kacto CRM first, with no cap, then receipts the receipt", async () => {
     const { sut, conversations, receipts, device } = setup();
     inbound(conversations, device.id, 150);
 

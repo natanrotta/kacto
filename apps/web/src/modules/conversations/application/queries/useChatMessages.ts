@@ -7,7 +7,7 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ErrorCodes, type LiveEventDTO } from "@pingo/shared-types";
+import { ErrorCodes, type LiveEventDTO } from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import { repositories } from "@/core/di/repositories";
 import { queryKeys } from "@/core/query/queryKeys";
@@ -217,6 +217,9 @@ export function useChatMessagesInfiniteQuery(deviceId: string, chatId: string) {
     refetch: loadAgain,
     /** Official and Instagram: as new as the newest page. */
     windowClosesAt: head?.windowClosesAt ?? null,
+    windowSource: head?.windowSource ?? null,
+    /** Instagram: until when a person may answer past the window. */
+    humanReplyUntil: head?.humanReplyUntil ?? null,
     /** When the newest page was read, by the clock of the browser; 0 until
      *  then. A load of an older page does not change it. */
     updatedAt: head?.receivedAt ?? 0,

@@ -1,12 +1,14 @@
 import type {
+  AccountScheduleWindow,
   ScheduleWindow,
   OpenSummary,
 } from "@modules/conversations/domain/repository/scheduled-messages-repository.interface";
 import { checkOperation } from "@modules/ai-actions/infrastructure/repository/check-operation";
 import { ForbiddenError } from "@shared/error";
-import type { PlatformFeature } from "@pingo/shared-types";
+import type { PlatformFeature } from "@kacto/shared-types";
 import { activeDevice } from "@core/database/account-features";
 import { tellScheduledMessages } from "@core/database/scheduled-message-events";
+import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -27,12 +29,25 @@ import type {
 import { SCHEDULED_MESSAGE_LEASE_MS } from "@modules/conversations/domain/value-object/scheduled-message-status";
 import { ErrorCodes } from "@shared/error/error-codes";
 
-const withAuthor = {
-  created_by: { select: { id: true, name: true } },
-  agent: { select: { id: true, name: true, color: true } },
-} satisfies Prisma.scheduled_messageInclude;
+const withAuthor = (accountId: string) =>
+  ({
+    created_by: {
+      select: {
+        id: true,
+        name: true,
+        deleted_at: true,
+        memberships: {
+          select: { id: true },
+          where: { account_id: accountId, deleted_at: null },
+        },
+      },
+    },
+    agent: { select: { id: true, name: true, color: true } },
+  }) satisfies Prisma.scheduled_messageInclude;
 
-type Row = Prisma.scheduled_messageGetPayload<{ include: typeof withAuthor }>;
+type Row = Prisma.scheduled_messageGetPayload<{
+  include: ReturnType<typeof withAuthor>;
+}>;
 
 const toEntity = (row: Row): ScheduledMessage =>
   new ScheduledMessage({
@@ -43,7 +58,14 @@ const toEntity = (row: Row): ScheduledMessage =>
     // The database keeps exactly one of the two.
     author: row.agent
       ? { type: "agent", ...row.agent }
-      : { type: "user", ...row.created_by! },
+      : {
+          type: "user",
+          id: row.created_by!.id,
+          name:
+            row.created_by?.memberships.length && !row.created_by.deleted_at
+              ? row.created_by.name
+              : "—",
+        },
     cancelOnReply: row.cancel_on_reply,
     body: row.body,
     scheduledAt: row.scheduled_at,
@@ -87,6 +109,18 @@ const lockSchedule = (
 ): Promise<unknown> =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`scheduled-message:${chatId}`}, 0))`;
 
+const liveChat = async (
+  tx: Prisma.TransactionClient,
+  accountId: string,
+  chatId: string,
+) => {
+  const rows = await tx.$queryRaw<
+    unknown[]
+  >`SELECT c.id FROM chat c JOIN device d ON d.id=c.device_id AND d.account_id=c.account_id
+   WHERE c.id=${chatId} AND c.account_id=${accountId} AND c.deleted_at IS NULL AND d.deleted_at IS NULL FOR SHARE OF c,d`;
+  return rows.length > 0;
+};
+
 const countWaiting = (
   tx: Prisma.TransactionClient,
   accountId: string,
@@ -125,21 +159,6 @@ const seatHolds = async (
   return seats.length > 0;
 };
 
-/** What an agent does with one, nobody at the dashboard did: whoever has the
- *  chat open reads its list again. */
-const refreshDashboard = async (
-  tx: Prisma.TransactionClient,
-  row: {
-    account_id: string;
-    device_id: string;
-    chat_id: string;
-    created_by_agent_id: string | null;
-  },
-): Promise<void> => {
-  if (row.created_by_agent_id === null) return;
-  await tx.$queryRaw`SELECT live_event(${row.account_id}, 'chat.updated', ${row.device_id}, ${row.chat_id}, NULL)::text`;
-};
-
 @injectable()
 export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepository {
   create(
@@ -148,6 +167,8 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
   ): Promise<ScheduledMessage | null> {
     return run(() =>
       prisma.$transaction(async (tx) => {
+        const { accountId } = data;
+        if (!(await liveChat(tx, accountId, data.chatId))) return null;
         await lockSchedule(tx, data.chatId);
         const waiting = await countWaiting(tx, data.accountId, data.chatId);
         if (waiting >= maxPerChat) return null;
@@ -164,9 +185,8 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
             scheduled_at: data.scheduledAt,
             cancel_on_reply: data.cancelOnReply,
           },
-          include: withAuthor,
+          include: withAuthor(accountId),
         });
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -176,7 +196,7 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     return run(async () => {
       const row = await prisma.scheduled_message.findFirst({
         where: { id, account_id: accountId },
-        include: withAuthor,
+        include: withAuthor(accountId),
       });
       return row ? toEntity(row) : null;
     });
@@ -189,7 +209,7 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         where: {
           account_id: accountId,
           chat_id: chatId,
-          status: { in: ["SCHEDULED", "FAILED"] },
+          status: { in: ["SCHEDULED", "FAILED", "PAUSED"] },
         },
         _count: { _all: true },
         _min: { scheduled_at: true },
@@ -197,9 +217,75 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
       const waiting = counts.find((row) => row.status === "SCHEDULED");
       return {
         waiting: waiting?._count._all ?? 0,
+        ...(counts.some((r) => r.status === "PAUSED")
+          ? { paused: counts.find((r) => r.status === "PAUSED")!._count._all }
+          : {}),
         failed: counts.find((row) => row.status === "FAILED")?._count._all ?? 0,
         nextAt: waiting?._min.scheduled_at?.toISOString() ?? null,
       };
+    });
+  }
+  listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    { take, after, search, from, to }: AccountScheduleWindow,
+  ) {
+    return run(async () => {
+      const match = {
+        contains: search?.replace(/[\\%_]/g, "\\$&") ?? "",
+        mode: "insensitive" as const,
+      };
+      const rows = await prisma.scheduled_message.findMany({
+        where: {
+          account_id: accountId,
+          ...(search && {
+            AND: [
+              {
+                OR: [
+                  { body: match },
+                  { chat: { name: match } },
+                  { chat: { contact: { name: match } } },
+                  { chat: { device: { name: match } } },
+                ],
+              },
+            ],
+          }),
+          ...((from || to) && {
+            scheduled_at: {
+              ...(from && { gte: from }),
+              ...(to && { lte: to }),
+            },
+          }),
+          ...(deviceIds && { device_id: { in: [...deviceIds] } }),
+          status: { in: ["SCHEDULED", "FAILED", "PAUSED"] },
+          chat: { deleted_at: null },
+          ...(after && {
+            OR: [
+              { scheduled_at: { gt: after.at } },
+              { scheduled_at: after.at, id: { gt: after.id } },
+            ],
+          }),
+        },
+        include: {
+          ...withAuthor(accountId),
+          chat: {
+            select: {
+              name: true,
+              type: true,
+              contact: { select: { name: true } },
+              device: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
+        take,
+      });
+      return rows.map((row) => ({
+        message: toEntity(row),
+        chatName: row.chat.contact?.name ?? row.chat.name,
+        deviceName: row.chat.device.name,
+        channel: row.chat.type,
+      }));
     });
   }
   listOpenByChat(
@@ -212,7 +298,10 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         where: {
           account_id: accountId,
           chat_id: chatId,
-          status: waitingOnly ? "SCHEDULED" : { in: ["SCHEDULED", "FAILED"] },
+          chat: { deleted_at: null },
+          status: waitingOnly
+            ? "SCHEDULED"
+            : { in: ["SCHEDULED", "FAILED", "PAUSED"] },
           ...(after && {
             OR: [
               { scheduled_at: { gt: after.at } },
@@ -220,7 +309,7 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
             ],
           }),
         },
-        include: withAuthor,
+        include: withAuthor(accountId),
         orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
         take,
       });
@@ -241,7 +330,7 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           status: "SCHEDULED",
           chat: { deleted_at: null },
         },
-        include: withAuthor,
+        include: withAuthor(accountId),
         orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
         take: limit,
       });
@@ -261,7 +350,15 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         const current = await tx.scheduled_message.findFirst({
           where: { id, account_id: accountId },
         });
-        if (!current) return "not_found";
+        if (!current || !(await liveChat(tx, accountId, current.chat_id)))
+          return "not_found";
+        if (
+          current.status === "PAUSED" &&
+          (!data.scheduledAt ||
+            data.scheduledAt <= now ||
+            data.scheduledAt.getTime() === current.scheduled_at.getTime())
+        )
+          return "not_editable";
         await lockSchedule(tx, current.chat_id);
         // A failed one goes back to waiting: it counts for the cap again.
         const others = await countWaiting(tx, accountId, current.chat_id, id);
@@ -270,7 +367,13 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           where: {
             id,
             account_id: accountId,
-            status: { in: ["SCHEDULED", "FAILED"] },
+            status:
+              current.status === "PAUSED"
+                ? "PAUSED"
+                : { in: ["SCHEDULED", "FAILED"] },
+            chat_id: current.chat_id,
+            interrupted_at: null,
+            updated_at: current.updated_at,
             ...notBeingSent(now),
           },
           data: {
@@ -289,10 +392,9 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         if (count === 0) return "not_editable";
         const row = await tx.scheduled_message.findFirst({
           where: { id, account_id: accountId },
-          include: withAuthor,
+          include: withAuthor(accountId),
         });
         if (!row) return "not_found";
-        await refreshDashboard(tx, row);
         return toEntity(row);
       }),
     );
@@ -306,20 +408,35 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
   ): Promise<boolean> {
     return run(() =>
       prisma.$transaction(async (tx) => {
-        const cancelFrom = (status: "SCHEDULED" | "FAILED") =>
+        const [parent] = await tx.$queryRaw<
+          { id: string }[]
+        >`SELECT c.id FROM scheduled_message s JOIN chat c ON c.id=s.chat_id AND c.account_id=s.account_id
+          WHERE s.account_id=${accountId} AND s.id=${id} AND c.deleted_at IS NULL FOR SHARE OF c`;
+        if (!parent) return false;
+        const cancelFrom = (status: "SCHEDULED" | "FAILED" | "PAUSED") =>
           tx.scheduled_message.updateManyAndReturn({
             where: {
               id,
               account_id: accountId,
               status,
+              chat_id: parent.id,
+              interrupted_at: null,
               ...notBeingSent(now),
             },
-            data: { status: "CANCELED", error: null, claimed_at: null },
+            data: {
+              status: "CANCELED",
+              error: null,
+              claimed_at: null,
+              deleted_at: now,
+              deletion_id: randomUUID(),
+            },
           });
         const [waiting] = await cancelFrom("SCHEDULED");
-        const row = waiting ?? (await cancelFrom("FAILED"))[0];
+        const row =
+          waiting ??
+          (await cancelFrom("FAILED"))[0] ??
+          (await cancelFrom("PAUSED"))[0];
         if (!row) return false;
-        await refreshDashboard(tx, row);
         // That one failed was told when it did: taking it off is only tidying.
         if (waiting && origin) {
           await tellScheduledMessages(
@@ -349,10 +466,28 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         } as const;
         const found = await tx.scheduled_message.findFirst({ where: due });
         if (!found) return null;
+        const accountId = found.account_id;
+        if (found.interrupted_at) {
+          const cutoff =
+            found.claimed_at &&
+            new Date(found.claimed_at.getTime() + SCHEDULED_MESSAGE_LEASE_MS);
+          if (cutoff && cutoff > now) return { busyUntil: cutoff };
+          await this.settle(
+            tx,
+            id,
+            {
+              ...due,
+              interrupted_at: found.interrupted_at,
+              claimed_at: found.claimed_at,
+            },
+            { status: "CANCELED" },
+          );
+          return null;
+        }
         // Before the claim: who removes a member holds the seat and then
         // writes here.
         const refused = await this.refusalOf(tx, found);
-        const free = { ...due, ...notBeingSent(now) };
+        const free = { ...due, interrupted_at: null, ...notBeingSent(now) };
         if (refused) {
           const outcome = { status: "FAILED", error: refused } as const;
           if (await this.settle(tx, id, free, outcome)) return { refused };
@@ -364,14 +499,14 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
           if (count === 1) {
             const row = await tx.scheduled_message.findFirst({
               where: due,
-              include: withAuthor,
+              include: withAuthor(accountId),
             });
             return row ? { message: toEntity(row) } : null;
           }
         }
         const busy = await tx.scheduled_message.findFirst({
           where: due,
-          include: withAuthor,
+          include: withAuthor(accountId),
         });
         // Its lease ran out between the two statements: look again at once.
         return busy
@@ -435,15 +570,33 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
     return "MEMBERSHIP_REVOKED";
   }
 
-  settleInternal(id: string, outcome: ScheduledMessageOutcome): Promise<void> {
+  settleInternal(
+    id: string,
+    claimedAt: Date,
+    outcome: ScheduledMessageOutcome,
+    expectedChatId?: string,
+  ): Promise<void | "moved"> {
     return run(() =>
       prisma.$transaction(async (tx) => {
-        await this.settle(
+        const checkChat =
+          outcome.status === "CANCELED" && expectedChatId !== undefined;
+        const claim = { status: "SCHEDULED" as const, claimed_at: claimedAt };
+        const settled = await this.settle(
           tx,
           id,
-          { status: "SCHEDULED", claimed_at: { not: null } },
+          { ...claim, ...(checkChat && { chat_id: expectedChatId }) },
           outcome,
         );
+        // A LID reconciliation can move the row while the worker looks up
+        // the old chat. Only release this exact lease and recheck on claim.
+        if (!settled && checkChat) {
+          const released = await tx.scheduled_message.updateMany({
+            where: { id, ...claim, chat_id: { not: expectedChatId } },
+            data: { claimed_at: null },
+          });
+          if (released.count) return "moved" as const;
+        }
+        return undefined;
       }),
     );
   }
@@ -460,6 +613,7 @@ export class PrismaScheduledMessagesRepository implements IScheduledMessagesRepo
         status: outcome.status,
         message_id: outcome.status === "SENT" ? outcome.messageId : null,
         error: outcome.status === "FAILED" ? outcome.error : null,
+        interrupted_at: null,
         claimed_at: null,
       },
       select: { account_id: true },

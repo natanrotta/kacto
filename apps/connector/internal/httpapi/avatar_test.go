@@ -11,7 +11,7 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/session"
+	"kacto/connector/internal/session"
 )
 
 func TestPaceSpacesTheTurnsOfEachNumber(t *testing.T) {

@@ -1,7 +1,7 @@
 import { defineTokens } from "@chakra-ui/react";
 
 /**
- * Two faces carry the Pingo type system:
+ * Two faces carry the Kacto type system:
  *
  * - **Geist** (variable) carries every piece of
  *   interface text. `heading` is the same family: titles differ by size,
@@ -12,7 +12,7 @@ import { defineTokens } from "@chakra-ui/react";
  *   through `textStyle="mono"`, never `fontFamily` at a call site.
  *
  * The family names must match the `@font-face` declarations the apps load from
- * `@pingo/theme/fonts`.
+ * `@kacto/theme/fonts`.
  */
 const SANS_STACK = '"Geist Variable", "Geist", system-ui, sans-serif';
 const MONO_STACK =

@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import {
   PIPELINE_WEBHOOK_ID_PREFIX,
   PIPELINE_WEBHOOK_TOKEN_PREFIX,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 

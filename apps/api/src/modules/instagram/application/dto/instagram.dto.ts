@@ -4,7 +4,7 @@ import {
   INSTAGRAM_INTERACTION_KINDS,
   INSTAGRAM_INTERACTIVE_LIMITS as LIMITS,
   INSTAGRAM_TEXT_MAX_BYTES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { replyButtonsField } from "@modules/conversations/application/dto/channel-content.dto";
 
 /** Meta's ids are numbers, too long for a number. */

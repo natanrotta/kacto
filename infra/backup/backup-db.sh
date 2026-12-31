@@ -11,19 +11,19 @@
 #
 # Agenda: os systemd timers do install-backup.sh rodam este script 2x/dia
 # (03:30 e 15:30). Alternativa por cron (crontab -e no servidor):
-#   30 3,15 * * *  . /etc/pingo/backup.env && /opt/pingo/backup-db.sh >> /var/log/pingo-backup.log 2>&1
+#   30 3,15 * * *  . /etc/kacto/backup.env && /opt/kacto/backup-db.sh >> /var/log/kacto-backup.log 2>&1
 #
 # Pré-requisitos: docker, age, rclone (remote 'r2' configurado), curl.
 
 set -euo pipefail
 
-# ── Config (sobrescreva via /etc/pingo/backup.env) ──────────────────────────
-: "${PG_CONTAINER:=pingo-db}"
-: "${PG_USER:=pingo}"
-: "${PG_DB:=pingo}"
+# ── Config (sobrescreva via /etc/kacto/backup.env) ──────────────────────────
+: "${PG_CONTAINER:=kacto-db}"
+: "${PG_USER:=kacto}"
+: "${PG_DB:=kacto}"
 : "${AGE_RECIPIENT:?defina AGE_RECIPIENT (chave PÚBLICA age, ex: age1xxxx...)}"
 : "${RCLONE_REMOTE:=r2}"
-: "${RCLONE_BUCKET:=pingo-backups}"
+: "${RCLONE_BUCKET:=kacto-backups}"
 : "${HC_PING_URL:?defina HC_PING_URL (healthchecks.io, ex: https://hc-ping.com/<uuid>)}"
 : "${TMP_DIR:=/tmp}"
 # Retenção do tier daily/: mantém só os N dumps mais recentes (count-based).
@@ -31,22 +31,25 @@ set -euo pipefail
 # uma rede separada, promovida por backup-promote.sh — não contam neste limite.
 : "${DAILY_RETENTION_COUNT:=5}"
 # Sanidade: precisa ser inteiro >= 1 (senão a poda abaixo quebraria ou apagaria tudo).
-case "${DAILY_RETENTION_COUNT}" in ''|*[!0-9]*) echo "[backup-db] ERRO: DAILY_RETENTION_COUNT='${DAILY_RETENTION_COUNT}' não é inteiro." >&2; exit 2 ;; esac
+case "${DAILY_RETENTION_COUNT}" in ''|0*|*[!0-9]*|??????????*) echo "[backup-db] ERRO: DAILY_RETENTION_COUNT='${DAILY_RETENTION_COUNT}' não é inteiro." >&2; exit 2 ;; esac
 [ "${DAILY_RETENTION_COUNT}" -ge 1 ] || { echo "[backup-db] ERRO: DAILY_RETENTION_COUNT deve ser >= 1." >&2; exit 2; }
 
-# Padrão dos nossos dumps (pingo-YYYYMMDD-HHMM.dump.age). A poda só considera/
-# apaga arquivos que casam com isto — nunca mexe em objeto de nome inesperado.
-DUMP_RE='^pingo-[0-9]{8}-[0-9]{4}\.dump\.age$'
+source "$(dirname "$0")/retention.sh"
 
+umask 077
+TMP_DIR=$(mktemp -d "$TMP_DIR/kacto-backup.XXXXXXXX")
 STAMP="$(date -u +%Y%m%d-%H%M)"
-FILE="pingo-${STAMP}.dump"
+FILE="kacto-${STAMP}.dump"
 ENC="${FILE}.age"
 
 # Sinaliza início ao dead-man switch (mede duração; opcional).
 curl -fsS --retry 3 "${HC_PING_URL}/start" >/dev/null 2>&1 || true
 
 # Garante limpeza dos temporários mesmo em falha.
-cleanup() { rm -f "${TMP_DIR}/${FILE}" "${TMP_DIR}/${ENC}"; }
+cleanup() {
+  rm -f "${TMP_DIR}/${FILE}" "${TMP_DIR}/${ENC}"
+  rmdir "$TMP_DIR"
+}
 trap cleanup EXIT
 
 # 1) dump custom-format (-Fc, compactado) de dentro do container
@@ -59,29 +62,12 @@ rm -f "${TMP_DIR}/${FILE}"
 # 3) envia para o offsite (R2/B2)
 rclone copy "${TMP_DIR}/${ENC}" "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/"
 
-# 4) retenção count-based: mantém só os N dumps mais recentes em daily/, apaga
-#    os mais antigos. Os nomes (pingo-YYYYMMDD-HHMM.dump.age) ordenam
-#    cronologicamente, então `sort` põe o mais antigo primeiro. Removemos os
-#    (total - N) primeiros. Weekly/monthly (GFS) ficam intactos — outros prefixos.
-#    O grep restringe aos NOSSOS dumps (nunca apaga objeto de nome inesperado).
-mapfile -t ALL_DUMPS < <(rclone lsf "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/" --files-only 2>/dev/null | grep -E "${DUMP_RE}" | sort)
-TOTAL=${#ALL_DUMPS[@]}
-if [ "${TOTAL}" -gt "${DAILY_RETENTION_COUNT}" ]; then
-  REMOVE=$(( TOTAL - DAILY_RETENTION_COUNT ))
-  for old in "${ALL_DUMPS[@]:0:REMOVE}"; do
-    rclone deletefile "${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/${old}"
-    echo "[backup-db] retencao: apagado dump antigo ${old}"
-  done
-fi
+# 4) Check the new dump and prune all tiers twice a day, even between promotions.
+backup_retention prune daily "$ENC"
+KEPT=$BACKUP_COUNT
+backup_retention prune weekly
+backup_retention prune monthly
 
-# 5) ping de SUCESSO no dead-man switch (se não chegar, healthchecks.io alerta)
+# 5) Signal success only when the upload and retention checks succeeded.
 curl -fsS --retry 3 "${HC_PING_URL}" >/dev/null
-
-if [ "${TOTAL}" -eq 0 ]; then
-  # lsf não retornou nada (ex.: falha transitória de rede) — o upload acima já
-  # foi confirmado; só a contagem ficou indisponível. Não engana o operador.
-  echo "[backup-db] ok: ${ENC} enviado -> ${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/ (contagem indisponível — lsf falhou?)"
-else
-  KEPT=$(( TOTAL > DAILY_RETENTION_COUNT ? DAILY_RETENTION_COUNT : TOTAL ))
-  echo "[backup-db] ok: ${ENC} -> ${RCLONE_REMOTE}:${RCLONE_BUCKET}/daily/ (mantendo ${KEPT}/${DAILY_RETENTION_COUNT} dumps)"
-fi
+echo "[backup-db] ok: ${ENC} (mantendo ${KEPT}/${DAILY_RETENTION_COUNT} dumps diários)"

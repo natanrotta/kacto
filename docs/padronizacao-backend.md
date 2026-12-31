@@ -1,4 +1,4 @@
-# Padronização do backend do Pingo
+# Padronização do backend do Kacto
 
 Trabalho iniciado em `c15ef417` e integrado à base `develop` em `99434277`. A entrega é uma PR para `develop`. O checklist mantém a liberação em ambiente real separada da revisão do código. Esta lista acompanha entregas verificadas e pendências. As suítes locais usam PostgreSQL 15 com pgvector e Redis descartáveis. A restauração de produção foi ensaiada separadamente. As rodadas focadas se sobrepõem e seus totais não devem ser somados.
 
@@ -54,7 +54,7 @@ A regra de capacidade de agentes pertence ao domínio de `ai-actions`. A criaç�
 - [x] Respeitar a direção e a ordem no histórico de mensagens, inclusive em torno da âncora. Manter o limite antigo no cliente anterior. Os 13 testes do repositório HTTP do painel passaram.
 **Últimas migrações de listagens**
 
-- Administração usa cursor por criação e ID para tokens e autorizações OAuth. A revogação da âncora preserva a continuação. Clientes que pedem `Accept: application/vnd.pingo.page+json` recebem `items` e `meta`. A resposta HTTP anterior de tokens, autorizações, etiquetas e agendamentos é transmitida em lotes com controle de fluxo. Em caso de falha após o início do envio, o cliente precisa repetir a leitura.
+- Administração usa cursor por criação e ID para tokens e autorizações OAuth. A revogação da âncora preserva a continuação. Clientes que pedem `Accept: application/vnd.kacto.page+json` recebem `items` e `meta`. A resposta HTTP anterior de tokens, autorizações, etiquetas e agendamentos é transmitida em lotes com controle de fluxo. Em caso de falha após o início do envio, o cliente precisa repetir a leitura.
 - O Instagram carrega até 20 respostas por interação. Para obter todas, os clientes do painel e da API pública seguem `repliesNextCursor` pela rota de respostas. No MCP, passar esse cursor para `instagram_replies` e continuar por `meta.nextCursor`. O painel revalida as páginas abertas ao gravar ou receber uma resposta. A existência de uma resposta privada fora da página continua bloqueando outra resposta privada. A migração `20270215000026_instagram_reply_page` foi aplicada no PostgreSQL descartável.
 - O MCP mantém o array em `tags_list` e informa `meta.nextCursor`. O resumo limita as etiquetas exibidas e calcula o total separadamente quando há outra página. A confirmação de exclusão lê somente a etiqueta escolhida. A audiência consulta os nomes dos IDs selecionados.
 - Agendamentos incluem falhas antigas, mesmo depois das 20 primeiras. Quando a lista continua, a primeira página inclui totais por estado e o primeiro horário de envio. `scheduled_messages_list` aceita cursor por conversa. A linha do tempo das ações usa `eventsNextCursor` no painel e em `actions_get`. A rota de continuação lê apenas os eventos e os autores da página.

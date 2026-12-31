@@ -2,7 +2,7 @@ import {
   ACCOUNT_EVENT_TYPES,
   type AccountEventType,
   DEVICE_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AccountEventFact } from "@modules/activity/domain/entity/account-event.entity";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { InMemoryAccountEventsRepository } from "@modules/activity/test/in-memory-account-events.repository";

@@ -5,7 +5,7 @@ import {
   ErrorCodes,
   type EmailTemplateHtmlRefusal,
   type EmailTemplateVariableRefusedDetails,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { AppError } from "@/core/errors/AppError";
 import type {
   CreateEmailTemplateInput,

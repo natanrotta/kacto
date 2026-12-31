@@ -1,5 +1,7 @@
+import { userPhoneOf } from "@modules/messaging/domain/value-object/wa-jid";
+import { isSamePhone } from "@shared/util/phone-forms";
 import type { AssigneeWindow } from "@shared/util/assignee-page";
-import type { DeviceType, UserAvatarRef } from "@pingo/shared-types";
+import type { DeviceType, UserAvatarRef } from "@kacto/shared-types";
 import type { NewAccountEvent } from "@modules/activity/domain/entity/account-event.entity";
 import {
   agentOrigin,
@@ -38,6 +40,7 @@ import type {
   InboxPage,
   ListChatsFilter,
   ListMessagesFilter,
+  MessageAudience,
   SearchMessagesFilter,
   SetAssigneeResult,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
@@ -193,13 +196,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
   async findChat(
     accountId: string,
     deviceId: string,
-    jid: string,
+    key: string,
   ): Promise<Chat | null> {
-    return this.chat(
+    const found = this.chat(
       (chat) =>
         chat.accountId === accountId &&
         chat.deviceId === deviceId &&
-        chat.jid === jid,
+        (chat.jid === key || chat.id === key),
+    );
+    const phone = userPhoneOf(key);
+    return (
+      found ?? (phone ? this.findChatByPhone(accountId, deviceId, phone) : null)
     );
   }
 
@@ -208,7 +215,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     deviceId: string,
     id: string,
   ): Promise<Chat | null> {
-    return (await this.findChatsById(accountId, deviceId, [id]))[0] ?? null;
+    return this.findChat(accountId, deviceId, id);
   }
 
   async findChatsById(
@@ -234,7 +241,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     const matches = (chat: ChatRow) =>
       chat.accountId === accountId &&
       chat.deviceId === deviceId &&
-      chat.phone === phone &&
+      isSamePhone(chat.phone, phone) &&
       !chat.isGroup;
     // Like Prisma: the row where the person wrote comes first.
     return (
@@ -343,6 +350,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       chatIds,
       assignee,
       reply,
+      service,
       window,
       after,
       limit,
@@ -367,13 +375,13 @@ export class InMemoryConversationsRepository implements IConversationsRepository
           (!types || types.includes(chat.type)) &&
           (!chatIds || chatIds.includes(chat.id)) &&
           tabs[tab](chat) &&
+          (!service || !!chat.serviceClosed === (service === "closed")) &&
           (!reply ||
             (reply === "waiting"
               ? !!chat.waitingSince
               : !!chat.answeredAt && !chat.waitingSince)) &&
           (!window ||
             (chat.type !== "WHATSAPP" &&
-              (chat.type !== "INSTAGRAM" || !!chat.windowClosesAt) &&
               (window === "open") ===
                 (!!chat.windowClosesAt && chat.windowClosesAt > now))) &&
           isWith(chat.assignee ?? null, assignee) &&
@@ -422,6 +430,9 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         const chat = new Chat(chatPropsOf(row));
         const state = {
           waitingSince: row.waitingSince ?? null,
+          ...(row.serviceClosed !== undefined && {
+            serviceClosed: row.serviceClosed,
+          }),
           hasPostMessages: row.hasPostMessages ?? false,
         };
         const [last] = await this.listMessages(accountId, chat.deviceId, {
@@ -506,12 +517,26 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     return Boolean(this.chats.find((row) => row.id === chatId)?.deletedAt);
   }
 
+  private visible(type: string, audience: MessageAudience = "external") {
+    if (type === "deal_event") return audience === "crm";
+    return (type !== "note" && type !== "event") || audience !== "external";
+  }
+
   async findMessage(
     accountId: string,
     deviceId: string,
     id: string,
+    audience: MessageAudience = "external",
   ): Promise<ChatMessage | null> {
-    return (await this.findMessages(accountId, deviceId, [id]))[0] ?? null;
+    const row = this.messages.find(
+      (m) =>
+        m.accountId === accountId &&
+        m.deviceId === deviceId &&
+        m.id === id &&
+        this.visible(m.type, audience) &&
+        !this.chats.some((c) => c.id === m.chatId && c.deletedAt),
+    );
+    return row ? new ChatMessage(propsOf(row)) : null;
   }
 
   async deleteForMe(
@@ -563,6 +588,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
+          this.visible(message.type) &&
           ids.includes(message.id),
       )
       .map((row) => new ChatMessage(propsOf(row)));
@@ -571,13 +597,14 @@ export class InMemoryConversationsRepository implements IConversationsRepository
   async listMessages(
     accountId: string,
     deviceId: string,
-    { chatId, before, after, limit }: ListMessagesFilter,
+    { chatId, before, after, limit, audience }: ListMessagesFilter,
   ): Promise<ChatMessage[]> {
     const found = this.messages
       .filter(
         (message) =>
           message.accountId === accountId &&
           message.deviceId === deviceId &&
+          this.visible(message.type, audience) &&
           (chatId === undefined || message.chatId === chatId) &&
           (!before || isBefore(message, before)) &&
           (!after ||
@@ -605,6 +632,7 @@ export class InMemoryConversationsRepository implements IConversationsRepository
       .filter(
         (row) =>
           row.accountId === accountId &&
+          this.visible(row.type) &&
           row.deletedAt === null &&
           (!deviceIds || deviceIds.includes(row.deviceId)) &&
           (!chatId || row.chatId === chatId) &&
@@ -744,6 +772,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     });
   }
 
+  async setService(
+    accountId: string,
+    chatId: string,
+    _userId: string,
+    closed: boolean,
+  ) {
+    const chat = this.liveChat(accountId, chatId);
+    if (!chat) return false;
+    chat.serviceClosed = closed;
+    return true;
+  }
   async setAssignee(
     accountId: string,
     chatId: string,

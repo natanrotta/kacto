@@ -7,7 +7,7 @@ import {
   type InboxAssigneeFilter,
   type InboxWindow,
   type InboxReply,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import type {
   InboxFilter,
@@ -24,7 +24,9 @@ const DEVICE_PARAM = "device";
 const CHAT_PARAM = "chat";
 const TAB_PARAM = "tab";
 const REPLY_PARAM = "reply";
+const SERVICE_PARAM = "service";
 const WINDOW_PARAM = "window";
+const SECTOR_PARAM = "sector";
 const ASSIGNEE_PARAM = "assignee";
 const PERIOD_PARAM = "period";
 const FROM_PARAM = "from";
@@ -73,10 +75,24 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     tabParam === "waiting" ? "waiting" : params.get(REPLY_PARAM);
   const reply =
     replyParam === "waiting" || replyParam === "sent" ? replyParam : undefined;
+  const serviceParam = params.get(SERVICE_PARAM);
+  const service =
+    serviceParam === "open" || serviceParam === "closed"
+      ? serviceParam
+      : undefined;
   const windowParam = params.get(WINDOW_PARAM);
   const window =
     windowParam === "open" || windowParam === "closed"
       ? windowParam
+      : undefined;
+  const rawSector = params.get(SECTOR_PARAM);
+  const sectorId =
+    rawSector &&
+    (rawSector === "none" ||
+      /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+        rawSector,
+      ))
+      ? rawSector
       : undefined;
   const owner = params.get(ASSIGNEE_PARAM);
   const assignee = useMemo(() => parseAssignee(owner), [owner]);
@@ -149,6 +165,8 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
   const setAssignee = (value?: InboxAssigneeFilter) =>
     setChoice(ASSIGNEE_PARAM, assigneeKey(value));
   const setReply = (value?: InboxReply) => setChoice(REPLY_PARAM, value);
+  const setService = (value?: "open" | "closed") =>
+    setChoice(SERVICE_PARAM, value);
   const setWindow = (value?: InboxWindow) => setChoice(WINDOW_PARAM, value);
   /** A preset, `custom` (its days come with `setDays`), or `null`: any date. */
   const setPeriod = useCallback(
@@ -183,8 +201,10 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
       for (const key of [
         DEVICE_PARAM,
         ASSIGNEE_PARAM,
+        SECTOR_PARAM,
         REPLY_PARAM,
         WINDOW_PARAM,
+        SERVICE_PARAM,
         TAB_PARAM,
         PERIOD_PARAM,
         FROM_PARAM,
@@ -218,14 +238,27 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
       tab,
       channel,
       deviceIds,
+      ...(sectorId && { sectorId }),
       ...(assignee && { assignee }),
       ...(reply && { reply }),
       ...(window && { window }),
+      ...(service && { service }),
       search: debouncedSearch,
       from: range.from,
       to: range.to,
     }),
-    [tab, channel, deviceIds, debouncedSearch, range, assignee, reply, window],
+    [
+      tab,
+      channel,
+      deviceIds,
+      debouncedSearch,
+      range,
+      assignee,
+      sectorId,
+      reply,
+      service,
+      window,
+    ],
   );
 
   return {
@@ -234,8 +267,10 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     setSearch,
     setTab,
     setChannel,
+    setSector: (id?: string) => setChoice(SECTOR_PARAM, id),
     setAssignee,
     setReply,
+    setService,
     setWindow,
     toggleDevice,
     period,
@@ -247,9 +282,11 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     /** Anything narrower than every chat. */
     isFiltered:
       tab !== "all" ||
+      !!sectorId ||
       !!assignee ||
       !!reply ||
       !!window ||
+      !!service ||
       channel !== null ||
       deviceIds.length > 0 ||
       period !== null ||

@@ -1,4 +1,4 @@
-import { canUseMarketplaceKind } from "@pingo/shared-types";
+import { canUseMarketplaceKind } from "@kacto/shared-types";
 import { MARKETPLACE_MODELS } from "@modules/marketplace/constant/catalog";
 import type {
   MarketplaceModel,

@@ -110,4 +110,18 @@ describe("UpdateAccountWebhookUseCase", () => {
     await update({ pipelineIds: ["deleted", "p1"] });
     expect(webhooks.update).toHaveBeenCalledTimes(1);
   });
+  it("requires a new destination and a separate resume", async () => {
+    const { update, webhooks } = setup();
+    webhooks.findById.mockResolvedValue(
+      makeAccountWebhook({ url: "", sealedSecret: "" }),
+    );
+    await expect(update({ paused: false })).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    await expect(update({ url: URL, paused: false })).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    expect(webhooks.update).not.toHaveBeenCalled();
+    expect((await update({ url: URL })).secret).toMatch(/^whsec_/);
+  });
 });

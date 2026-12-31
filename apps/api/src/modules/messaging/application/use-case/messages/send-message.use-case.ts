@@ -3,7 +3,7 @@ import type {
   MessageRecipientDTO,
   MessageSource,
   SendMessageResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
 import { messageNotDeletable } from "@modules/conversations/domain/entity/chat-message.entity";
@@ -376,14 +376,20 @@ export class SendMessageUseCase {
       );
       // A group may not have spoken yet. A person's id, though, can only come
       // from a chat: an invented one would be an unchecked first contact.
-      if (!chat && !isGroupJid(jid)) {
+      if (chat ? !chat.jid : !isGroupJid(jid)) {
         throw new NotFoundError(
           "Chat not found",
           undefined,
           ErrorCodes.CHAT_NOT_FOUND,
         );
       }
-      return { jid, phone: chat?.phone ?? null, chat, typedPhone: null };
+      return {
+        // Where the person is now, whatever key named the chat.
+        jid: chat?.jid ?? jid,
+        phone: chat?.phone ?? null,
+        chat,
+        typedPhone: null,
+      };
     }
 
     const typed = toDigits(recipient.phone);

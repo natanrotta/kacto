@@ -6,11 +6,13 @@ import {
   type MediaStatus,
   type MessageStatus,
   type StoredContent,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { CHAT_PERSON, personOf } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import {
   NOT_A_CARRIER,
+  TIMELINE_MESSAGES,
+  INBOX_MESSAGES,
   notACarrier,
   shownType,
 } from "@core/database/reaction-carrier";
@@ -23,6 +25,7 @@ import {
 } from "@modules/conversations/domain/entity/chat-message.entity";
 import type {
   ListMessagesFilter,
+  MessageAudience,
   SearchMessagesFilter,
 } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { ReadReceiptTarget } from "@modules/conversations/domain/provider/channel.interface";
@@ -36,7 +39,7 @@ import {
   notOfNotifier,
 } from "./conversation-records";
 
-function toMessage(
+export function toMessage(
   row: MessageRow,
   reactions: Map<string, MessageReaction[]>,
   agents: Map<string, AgentRefDTO>,
@@ -48,7 +51,9 @@ function toMessage(
     chatJid: row.chat.jid,
     waMessageId: row.wa_message_id,
     senderName: row.sender_name,
-    fromMe: row.type === "OUTBOUND",
+    senderJid: row.member_jid,
+    senderPhone: row.member_phone,
+    fromMe: row.type !== "INBOUND",
     // The CHECK of the table refuses the one that is missing here.
     status: row.status as MessageStatus | null,
     type: shownType(row.content_type),
@@ -101,7 +106,7 @@ async function sendingAgents(
  * reaction is a `reaction` row that names the provider's id of its message,
  * and not our row: it can come before the message. What a message shows is
  * the newest row of each person (ours, the member of a group, or the person
- * of the chat), unless that one removed it; one that Pingo sends counts
+ * of the chat), unless that one removed it; one that Kacto CRM sends counts
  * once the channel took it. As `shownReaction`
  * (`core/database/save-message-reaction`) and the connector decide.
  */
@@ -114,12 +119,25 @@ async function toMessages(
   return rows.map((row) => toMessage(row, reactions, agents));
 }
 
+const visibility = (audience: MessageAudience = "external") => {
+  if (audience === "crm") return TIMELINE_MESSAGES;
+  if (audience === "dashboard") return INBOX_MESSAGES;
+  return NOT_A_CARRIER;
+};
+
 export async function findMessage(
   accountId: string,
   deviceId: string,
   id: string,
+  audience: MessageAudience = "external",
 ): Promise<ChatMessage | null> {
-  const [message] = await findMessages(accountId, deviceId, [id]);
+  const [message] = await findMessagesIn(
+    accountId,
+    deviceId,
+    [id],
+    true,
+    audience,
+  );
   return message ?? null;
 }
 
@@ -144,6 +162,7 @@ async function findMessagesIn(
   deviceId: string,
   ids: string[],
   liveOnly: boolean,
+  audience: MessageAudience = "external",
 ): Promise<ChatMessage[]> {
   if (ids.length === 0) return [];
   try {
@@ -154,7 +173,7 @@ async function findMessagesIn(
         account_id: accountId,
         device_id: deviceId,
         id: { in: ids },
-        ...NOT_A_CARRIER,
+        ...visibility(audience),
         ...(liveOnly ? { chat: { deleted_at: null } } : {}),
       },
     });
@@ -167,7 +186,7 @@ async function findMessagesIn(
 export async function listMessages(
   accountId: string,
   deviceId: string,
-  { chatId, before, after, limit }: ListMessagesFilter,
+  { chatId, before, after, limit, audience }: ListMessagesFilter,
 ): Promise<ChatMessage[]> {
   try {
     const rows = await prisma.message.findMany({
@@ -176,7 +195,7 @@ export async function listMessages(
       where: {
         account_id: accountId,
         device_id: deviceId,
-        ...NOT_A_CARRIER,
+        ...visibility(audience),
         ...(chatId === undefined ? {} : { chat_id: chatId }),
         ...(before
           ? {

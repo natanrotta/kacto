@@ -1,4 +1,4 @@
-import type { DeviceWebhooks } from "@pingo/shared-types";
+import type { DeviceWebhooks } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { WebhookEvent } from "@modules/webhooks/domain/entity/webhook-event";
 import { noTestDatabase, seedDevice, type SeededDevice } from "@test/database";
@@ -64,6 +64,28 @@ describe.skipIf(noTestDatabase)(
       });
     });
     afterEach(() => device.remove());
+
+    it("closes a retired device's cursor and rejects a previously selected delivery", async () => {
+      const device_id = device.deviceId;
+      await prisma.device.update({
+        where: { id: device_id },
+        data: { deleted_at: new Date() },
+      });
+      expect(await sut.findStream(device_id)).toMatchObject({
+        lastSeq: 10,
+        relayedSeq: 10,
+      });
+      // A receipt from a call already in flight arrives after retirement.
+      await prisma.device_event_stream.update({
+        where: { device_id },
+        data: { last_seq: 11 },
+      });
+      expect(await sut.pendingStreams(100)).not.toContain(device_id);
+      expect(await fanOut(10, 11, [delivery(11)])).toBe(false);
+      expect(
+        await prisma.webhook_delivery.count({ where: { device_id } }),
+      ).toBe(0);
+    });
 
     it("checks every device fact before committing the cursor", async () => {
       await expect(

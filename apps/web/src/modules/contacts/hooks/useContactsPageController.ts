@@ -1,5 +1,5 @@
 import { useFeature, useTagOptions } from "@/core/access/FeatureContext";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDisclosure } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -8,14 +8,17 @@ import type { Contact } from "@/modules/contacts/domain/entities/Contact";
 import { readContactFilter } from "@/modules/contacts/application/utils/contactFilters";
 import { useSelectedFilterIdsQuery } from "@/modules/contacts/application/queries/useCampaignOptions";
 import { useContactFilters } from "@/modules/contacts/hooks/useContactFilters";
-import { useContactsInfiniteQuery } from "@/modules/contacts/application/queries/useContacts";
+import {
+  useContactQuery,
+  useContactsInfiniteQuery,
+} from "@/modules/contacts/application/queries/useContacts";
 import {
   useBulkContactsMutation,
   useDeleteContactMutation,
   type BulkContactsVariables,
 } from "@/modules/contacts/application/mutations/useContactsMutations";
 import { useTagsQuery } from "@/modules/contacts/application/queries/useTags";
-import { CONTACT_EMAIL_FILTERS } from "@pingo/shared-types";
+import { CONTACT_EMAIL_FILTERS } from "@kacto/shared-types";
 
 import { useNotify } from "@/shared/hooks/useNotify";
 
@@ -29,7 +32,7 @@ type PendingDelete =
   { kind: "one"; contact: Contact } | { kind: "selected"; count: number };
 export function useContactsPageController() {
   const { t } = useTranslation("contacts");
-  const { showSuccess } = useNotify();
+  const { showSuccess, showError } = useNotify();
 
   const canManageTags = useFeature("TAGS");
   const canTag = useTagOptions();
@@ -118,6 +121,32 @@ export function useContactsPageController() {
     },
     [openContactModal],
   );
+  const target = params.get("contact");
+  const contactId =
+    target && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(target)
+      ? target
+      : null;
+  const linked = useContactQuery(contactId);
+  useEffect(() => {
+    if (!target || (contactId && linked.isPending)) return;
+    if (linked.data && linked.data.id === target) openContact(linked.data);
+    else showError(linked.error ?? t("error.title"));
+    const next = new URLSearchParams(params);
+    next.delete("contact");
+    setParams(next, { replace: true });
+  }, [
+    target,
+    contactId,
+    linked.data,
+    linked.isPending,
+    linked.error,
+    openContact,
+    params,
+    setParams,
+    showError,
+    t,
+  ]);
+
   const askDelete = useCallback(
     (contact: Contact) => setPendingDelete({ kind: "one", contact }),
     [],

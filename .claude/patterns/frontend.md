@@ -11,16 +11,16 @@ Every frontend skill (`/frontend`, `/fullstack`, `/ui-design`, `/code-review`, `
 - **Bundler:** Vite 5
 - **Framework:** React 19 (functional + hooks, no class components; the two error boundaries are the exception)
 - **Router:** React Router v6 (`<Routes>` tree, pages via `lazyWithRetry` + Suspense)
-- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@pingo/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, pingoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/components/ui/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NativeSelect, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
-- **Color mode:** `next-themes` (class strategy) behind `components/ui/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `pingo-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
+- **UI:** Chakra UI **v3** with a custom system + semantic tokens; no Chakra v2 API. The design system (palettes, semantic tokens, text styles, recipes, `fieldBase`) lives in the source-only package `packages/theme` (`@kacto/theme`); `app/theme/index.ts` only composes it — `createSystem(defaultConfig, kactoThemeConfig, config)`, where `config` holds the app's `globalCss` and `keyframes`. The **snippets** in `src/design-system/primitives/*` (the upstream `chakra snippet` shape) are the ONLY place a v3 compound component (Dialog, Menu, Popover, Field, Drawer, NumberInput, PinInput, Tooltip, Avatar, Toaster) is assembled — product code consumes the snippet, never `Dialog.Root` directly. Their look comes from the recipes and slot recipes of `packages/theme`, not from style props on the snippet.
+- **Color mode:** `next-themes` (class strategy) behind `design-system/primitives/color-mode`. `useColorMode()` / `useColorModeValue()` come from there, never from `@chakra-ui/react`. Storage key: `kacto-color-mode`; `defaultTheme="system"`. `useColorMode()` also gives the user's `preference` (`light`, `dark` or `system`) and `setPreference`: the Configurações screen and the account menu share that one state.
 - **Text size:** a browser preference (`sm` 90%, `md`, `lg` 110% of the root font size), kept under `STORAGE_KEYS.textSize` and applied by `shared/utils/textSize.ts`, in `main.tsx` before the first paint and when the user changes it. Every rem of the theme follows it; the shell is sized by the viewport, so the page still never scrolls.
 - **State (server):** TanStack Query v5
-- **State (global UI):** React Context only — the session in `modules/auth/presentation/context` — **no Redux, no Zustand**. If a feature needs its own navigation/UI state (never server data — that lives in TanStack Query), use a small feature-scoped Context under `presentation/context/` and document why.
+- **State (global UI):** React Context only — the session in `modules/auth/context` — **no Redux, no Zustand**. If a feature needs its own navigation/UI state (never server data — that lives in TanStack Query), use a small feature-scoped Context under `context/` and document why.
 - **Forms (validated):** react-hook-form + Zod (lazy schema builders for i18n)
 - **Forms (simple modals):** `useFormState` hook
-- **HTTP:** Axios with interceptors (session cookie ride-along, refresh, CSRF, language, envelope unwrap). The live stream (`GET /api/events/live`, Server-Sent Events) is the one other transport: `core/http/eventStream.ts` opens a native `EventSource` with the session cookie (`withCredentials`; a GET needs no CSRF header) and owns every retry, with backoff and jitter, because the browser does not retry after an HTTP error. A 401 is not refreshed there: a drop asks for the inbox summary through Axios, whose interceptor renews the session, and the next try gets in. `shared/contexts/LiveEventsProvider` keeps ONE stream per session (mounted in the protected layout, so signing out closes it) and hands its events to `useLiveEvents(listener)`. An event carries ids only; a `ready` after a drop (the first one included, when the first try failed), and `resync`, mean events may have been missed (`onResync`). A stream can die and still look open (a proxy, a sleeping laptop): the server sends a named `event: ping` every `LIVE_HEARTBEAT_MS` (25 s, `@pingo/shared-types`), and `eventStream` takes 2× that of silence (`staleAfterMs`) for a drop and opens another. `onDown` is heard once per outage, however many tries fail. While the stream stays down, the provider runs the one explicit poll of the dashboard: every `LIVE_FALLBACK_MS` (30 s) it calls `onResync`, so the summary and the first page of every list on screen are read again, and it stops at the first sign of life (any event, `ready` or `ping`). Separately, `usePageReturn` (`shared/hooks`) calls back when the window gets the focus or the tab becomes visible (coalesced to one call), for screens that must catch up on return.
-- **Animations:** the motion layer `shared/lib/motion` (WAAPI for entrances and sliding indicators, GSAP only through it) and theme keyframes and transitions for the rest. See "Animations" below.
-- **Icons:** lucide, only through the hand-maintained barrel `@/shared/components/icons`, which gives every icon a `1em` box so it scales with its text. Pass the glyph as a child: `<Icon><FiPlus /></Icon>`. An icon received as a lowercase prop is bound to a capitalized local first (`const ActionIcon = action.icon`): JSX reads `<icon />` as an HTML tag.
+- **HTTP:** Axios with interceptors (session cookie ride-along, refresh, CSRF, language, envelope unwrap). The live stream (`GET /api/events/live`, Server-Sent Events) is the one other transport: `core/http/eventStream.ts` opens a native `EventSource` with the session cookie (`withCredentials`; a GET needs no CSRF header) and owns every retry, with backoff and jitter, because the browser does not retry after an HTTP error. A 401 is not refreshed there: a drop asks for the inbox summary through Axios, whose interceptor renews the session, and the next try gets in. `shared/contexts/LiveEventsProvider` keeps ONE stream per session (mounted in the protected layout, so signing out closes it) and hands its events to `useLiveEvents(listener)`. An event carries ids only; a `ready` after a drop (the first one included, when the first try failed), and `resync`, mean events may have been missed (`onResync`). A stream can die and still look open (a proxy, a sleeping laptop): the server sends a named `event: ping` every `LIVE_HEARTBEAT_MS` (25 s, `@kacto/shared-types`), and `eventStream` takes 2× that of silence (`staleAfterMs`) for a drop and opens another. `onDown` is heard once per outage, however many tries fail. While the stream stays down, the provider runs the one explicit poll of the dashboard: every `LIVE_FALLBACK_MS` (30 s) it calls `onResync`, so the summary and the first page of every list on screen are read again, and it stops at the first sign of life (any event, `ready` or `ping`). Separately, `usePageReturn` (`shared/hooks`) calls back when the window gets the focus or the tab becomes visible (coalesced to one call), for screens that must catch up on return.
+- **Animations:** the motion layer `design-system/motion` (WAAPI for entrances and sliding indicators, GSAP only through it) and theme keyframes and transitions for the rest. See "Animations" below.
+- **Icons:** lucide, only through the hand-maintained barrel `@/design-system/foundations/icons`, which gives every icon a `1em` box so it scales with its text. Pass the glyph as a child: `<Icon><FiPlus /></Icon>`. An icon received as a lowercase prop is bound to a capitalized local first (`const ActionIcon = action.icon`): JSX reads `<icon />` as an HTML tag.
 - **Error reporting:** Bugsnag behind the vendor-neutral `shared/lib/error-reporter.ts` — see `patterns/bugsnag.md`
 - **i18n:** react-i18next (3 locales: pt-BR default, en, es). Only **pt-BR** (the fallback) is bundled in the entry chunk; en/es load on demand as one lazy chunk each (see `shared/i18n/index.ts` + `locales/{en,es}/index.ts`).
 - **Tests:** Vitest (co-located `*.spec.ts(x)` unit/component tests, `jsdom`; helpers in `src/test/`) + Playwright (e2e in `apps/web/e2e/`, see `e2e.md`)
@@ -30,24 +30,7 @@ Every frontend skill (`/frontend`, `/fullstack`, `/ui-design`, `/code-review`, `
 
 ## Layer Structure (`apps/web/src/`)
 
-The authority is `frontend-modules.md`. In one screen:
-
-```
-app/            App, providers/ (AppProviders), router/ (AppRouter, RoutePaths, lazyWithRetry, guards/),
-                theme/ (the Chakra system + tokenContract.spec.ts)
-components/ui/  Chakra v3 snippets: provider, color-mode, toaster, dialog, drawer, menu, popover, field,
-                native-select, number-input, pin-input, checkbox, tooltip, avatar, close-button
-core/           di/ (repository registry — the composition root), errors/ (AppError),
-                http/ (httpClient, apiUrl, eventStream), query/ (client, queryKeys, staleTimes, useErrorHandler)
-modules/<module>/
-                index.ts, domain/{entities,repositories}, infrastructure/repositories,
-                presentation/{pages,components,hooks,context,utils}
-shared/         components/{ui,forms,layout,skeletons,animations,icons}, contexts/ (LiveEvents), hooks/,
-                i18n/, lib/, utils/, constants/, types/
-test/           render helper and Vitest setup
-```
-
-**Dependency rule:** `presentation → core/di → infrastructure → domain`, and `domain` is seen by all. A component never imports `infrastructure`, `httpClient` or the registry: it goes through a hook in `presentation/hooks`. Another module is reached only through its `index.ts`. The exact rules and the named exceptions are in `frontend-modules.md` § 2–3.
+Use `frontend-modules.md` §§1–3 and `apps/web/src/modules/README.md` for the current tree. Views consume controllers, application hooks own queries and mutations, and adapters implement domain interfaces. Use the design system for generic controls and entities for reusable product views.
 
 ---
 
@@ -57,10 +40,10 @@ For "user opens device detail" (illustrative — mirrors `modules/devices`):
 
 1. `<Route path="/devices/:id" element={<DeviceDetailPage />} />` matches
 2. `<DeviceDetailPage />` mounts; `useParams()` reads `id`
-3. `useDeviceDetail(id)` is called — the module's canonical detail hook (`modules/devices/presentation/hooks/useDevices.ts`); it owns the `useQuery` for `queryKeys.devices.detail(id)` and the mutations that write it
+3. `useDeviceDetail(id)` is called — the module's canonical detail hook (`modules/devices/application/queries/useDevices.ts`); it owns the `useQuery` for `queryKeys.devices.detail(id)` and the mutations that write it
 4. TanStack Query checks cache for `queryKeys.devices.detail(id)`; if stale or missing → `queryFn` runs
 5. `queryFn` → `repositories.devices.getById(id, signal)` → `HttpDeviceRepository.getById` → `` httpClient.get(`/devices/${id}`, { signal }) ``
-6. Axios request interceptor: the session rides the httpOnly `pingo_at` cookie automatically (`withCredentials: true`) — JS never holds the JWT; the interceptor attaches `X-CSRF-Token` (from the `pingo_csrf` cookie) and `Accept-Language` (from localStorage). The only Bearer header still built by hand is the short-lived scoped `email:verify` token on `/auth/email-verification/*` routes.
+6. Axios request interceptor: the session rides the httpOnly `kacto_at` cookie automatically (`withCredentials: true`) — JS never holds the JWT; the interceptor attaches `X-CSRF-Token` (from the `kacto_csrf` cookie) and `Accept-Language` (from localStorage). The only Bearer header still built by hand is the short-lived scoped `email:verify` token on `/auth/email-verification/*` routes.
 7. API responds `{ ok: true, data: { id, name, ... } }`
 8. Axios response interceptor unwraps: returns `data` directly (or throws `AppError` on `{ ok: false }` / network error)
 9. TanStack Query caches under `queryKeys.devices.detail(id)`; the component re-renders with `data` populated
@@ -80,9 +63,9 @@ import type {
   DeviceResponseDTO,
   RegisterDeviceRequestDTO,
   UpdateDeviceWebhooksRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { DeviceStatus, DeviceWebhooks } from "@pingo/shared-types";
+export type { DeviceStatus, DeviceWebhooks } from "@kacto/shared-types";
 
 export type Device = DeviceResponseDTO;               // dates are ISO strings; convert only at render
 export type CreateDeviceInput = RegisterDeviceRequestDTO;
@@ -109,7 +92,7 @@ export interface DeviceRepository {
 }
 ```
 
-**Rules:** the interface states exactly what the domain needs — no generic CRUD base class. Pingo's domains are not uniform CRUD (`create` returns a one-time secret, `update` is webhook-only, pairing has `connect`/`getQr`), and a shared base would have to be widened until it said nothing. Name the methods after the domain action, not after the HTTP verb. A read takes an optional `signal`.
+**Rules:** the interface states exactly what the domain needs — no generic CRUD base class. Kacto's domains are not uniform CRUD (`create` returns a one-time secret, `update` is webhook-only, pairing has `connect`/`getQr`), and a shared base would have to be widened until it said nothing. Name the methods after the domain action, not after the HTTP verb. A read takes an optional `signal`.
 
 ### HTTP Repository (Infrastructure)
 
@@ -172,7 +155,7 @@ devices: {
 
 | Need | Hook | Source |
 |------|------|--------|
-| List / detail / mutations for a domain | the module's own hook (`modules/<m>/presentation/hooks/use<X>.ts`) | e.g. `useDevicesList`, `useDeviceDetail` |
+| List / detail / mutations for a domain | the module's own hook (`modules/<m>/application/{queries,mutations}`) | e.g. `useDevicesList`, `useDeviceDetail` |
 | An editable panel or a modal form: values, dirty, validation, an explicit `SaveButton` | `useFormState` (+ `useUnsavedChangesGuard(isDirty)`) | `shared/hooks/useFormState.ts` (e.g. `WaitingChatsPanel`) |
 | Validated form (login, register, complex) | `useForm` (RHF) + `zodResolver(buildXSchema())` | direct |
 | Toast | `useNotify` (`showSuccess`, `showError`, `showInfo`, `showWarning`) | `shared/hooks/useNotify.ts` |
@@ -185,9 +168,8 @@ devices: {
 There is deliberately **no** generic `useEntityList` / `useEntityDetail` / `useListPageController` layer (nor a `CrudRepository` or a `ListPageLayout`): one shipped with the template, no screen ever used it, and it was deleted. A shared CRUD controller only pays for itself once several modules genuinely share the same shape. Build the module hook directly on TanStack Query (see `useDevices.ts`); extract a shared hook the day a second module needs the same one.
 
 ```typescript
-// modules/devices/presentation/hooks/useDevices.ts (canonical): useDevicesList, useDeviceDetail, useCreateDevice,
-// usePrefetchDevice, useRefreshDevice, useDeleteDevice, useConnectDevice, useDisconnectDevice, useDeviceQr,
-// useDeviceGroups, useUpdateDeviceWebhooks
+// modules/devices/application/queries/useDevices.ts
+// Writes belong in application/mutations/useDevicesMutations.ts.
 export function useDeviceDetail(id: string) {
   return useQuery({
     queryKey: queryKeys.devices.detail(id),
@@ -256,12 +238,12 @@ export const EntityRow = memo(function EntityRow({ title, onAction }: EntityRowP
 - Every page is a `lazyWithRetry()` chunk (a stale chunk after a deploy reloads once instead of crashing)
 - Guards (`app/router/guards/`): `ProtectedRoute` (requires auth), `PublicOnlyRoute` (redirects authenticated)
 - All paths in `RoutePaths.ts` — never hardcode `"/devices/:id"` in a component; use `ROUTE_PATHS.deviceDetail.replace(":id", id)`
-- Two layout routes in `AppRouter.tsx`: `ProtectedLayout` (`ProtectedRoute` → `AppShell` → `RouteErrorBoundary` → `Suspense` → `PageTransition`) holds every authenticated page, so the shell stays mounted and only the page swaps; `PublicLayout` (`RouteErrorBoundary`) holds the auth pages. A new page is a `<Route>` under the right layout. `/verify-email` and `/reset-password` sit in `PublicLayout` without a guard: their user holds a scoped token or link, not a session. `/oauth/consent` (the consent of an OAuth connection to the MCP server, of `account`) sits there too, inside `ProtectedRoute` and with no shell: its user comes from another application and goes back to it. Sign-in returns to the page that asked for the session with its query string (`resolveSignInRedirect`, which only ever answers a path of this app), from `SignInPage` and from `PublicOnlyRoute`
+- Two layout routes in `AppRouter.tsx`: `ProtectedLayout` (`ProtectedRoute` → `AppShell` → `RouteErrorBoundary` → `PageTransition` → `Suspense`) holds every authenticated page, so the shell stays mounted and only the page swaps; `PublicLayout` (`RouteErrorBoundary`) holds the auth pages. A new page is a `<Route>` under the right layout. `/verify-email` and `/reset-password` sit in `PublicLayout` without a guard: their user holds a scoped token or link, not a session. `/oauth/consent` (the consent of an OAuth connection to the MCP server, of `account`) sits there too, inside `ProtectedRoute` and with no shell: its user comes from another application and goes back to it. Sign-in returns to the page that asked for the session with its query string (`resolveSignInRedirect`, which only ever answers a path of this app), from `SignInPage` and from `PublicOnlyRoute`
 - A dev-only page or component is a lazy `import()` behind a build-time flag (`frontend-modules.md` § 2.4)
 
 ### HTTP Client (`core/http/httpClient.ts`)
 
-- baseURL: `import.meta.env.VITE_API_URL || "/api"`, timeout 30s, `withCredentials: true` (httpOnly `pingo_at` session + refresh cookies)
+- baseURL: `import.meta.env.VITE_API_URL || "/api"`, timeout 30s, `withCredentials: true` (httpOnly `kacto_at` session + refresh cookies)
 - Request interceptor: the session cookie is sent automatically — no `Authorization` header for normal calls. Attaches CSRF header + `Accept-Language`; deletes `Content-Type` for `FormData` (browser sets boundary). The scoped `email:verify` Bearer is the sole exception (email-verification routes only).
 - Response interceptor:
   - Success: unwraps `{ ok: true, data }` → returns `data`
@@ -311,12 +293,12 @@ const form = useFormState<{ name: string }>(
 // form.formData · form.setField("name", value) · form.errors.name · form.validate() · form.reset()
 ```
 
-**Form primitives (`shared/components/forms/`):** Always reuse `FormField` (`required` for the red asterisk, `startElement` / `endElement` for a muted glyph or counter inside it), `SelectField`, `TextAreaField`, `NumberField`, `CheckboxField`, `PasswordField` (with `PasswordStrengthIndicator`) — **do not** wrap raw Chakra `<Input>` in feature code. Each one composes the `Field` snippet (`components/ui/field`), so label/error/invalid wiring is identical everywhere. The sanctioned exception is an input the controlled fields cannot host, which composes `<Field>` + `<Input>` directly with an `F-H6 exception` comment: an RHF `register()` input (it needs the ref-spread: `SignInPage`, `RegisterPage`) and an input that anchors a popover (`RecipientNumberField`). A password inside RHF uses `Controller` + `PasswordField`.
+**Form primitives (`design-system/forms/`)** — use `FormField`, `SelectField`, `SearchSelect`, `TextAreaField`, `NumberField`, `CheckboxField`, `PasswordField`, `DateFieldInput`, `HourFieldInput` or `ScheduleFields`. Use the shared field primitives for accessible labels, invalid state and errors. For a specialized input, explain the behavior the shared control cannot provide (F-H6) and cover it with tests, e.g. `RecipientNumberField` anchors a popover.
 
 ### Modals
 
 - Controlled by parent state via `useDisclosure()` from Chakra — **v3 returns `open`**: pass `isOpen={modal.open}`, or destructure `{ open: isOpen, onOpen, onClose }`
-- Wrap in `<AppModal isOpen onClose title primaryActionLabel onPrimaryAction isPrimaryLoading>` — gives the standard footer (cancel + primary); built on the `components/ui/dialog` snippet
+- Wrap in `<AppModal isOpen onClose title primaryActionLabel onPrimaryAction isPrimaryLoading>` — gives the standard footer (cancel + primary); built on the `design-system/primitives/dialog` snippet
 - `onCancelAction` + `cancelActionLabel` when cancelling means more than closing; `footerLeft` for a secondary action
 - **No** global modal store; **no** URL sync for modals (modals are ephemeral, not bookmarkable)
 - `isLocked` while a request whose answer cannot be had again runs (a device's one-time secret): nothing closes the modal
@@ -328,7 +310,7 @@ const form = useFormState<{ name: string }>(
 | Surface | Use |
 |---------|-----|
 | Detail page | `<DetailPageGuard isLoading error entity skeletonVariant="profile" notFoundMessage>{children}</DetailPageGuard>` |
-| List page | `<TableSkeleton />` (or the page's own skeleton) while loading, then the rows; `<EmptyState>` with its CTA when the list is empty, and a smaller one (`size="sm"`) when the filter matches nothing |
+| List page | Use a content-shaped skeleton, then rows. Show `EmptyState` for first use or `SearchEmptyState` for a filter without matches. Keep one relevant CTA. |
 | Section / card | `<SectionCardSkeleton />`, `<EntityCardSkeleton />` |
 | Session check / route chunk | handled by the shell: `ProtectedRoute` renders `<AppShellSkeleton />`, the route `Suspense` renders `<RouteContentSkeleton />` — pages never add their own |
 | Manual empty | `<EmptyState icon title description actionLabel onAction />` |
@@ -337,7 +319,7 @@ const form = useFormState<{ name: string }>(
 
 **Never** use a bare `<Spinner />` for primary content — always a skeleton matching the target layout. A `size="xs"`/`"sm"` spinner may mark one busy item inside content that is already there (an avatar upload, a queued message being polled). **Never** show a blank area when there's no data — always `<EmptyState>` with helpful CTA.
 
-**No flash on fast loads.** A placeholder that is usually replaced at once (a route chunk, the session check) is revealed by a CSS delay, with no timer or state: `animationName="fade-in" animationDuration="moderate" animationDelay="300ms" animationFillMode="backwards"` (see `RouteContentSkeleton`; the keyframes and the duration are Chakra defaults). A list that refetches keeps its cards and dims them (`isFetching` → `opacity`); it never goes back to the skeleton.
+**No flash on fast loads.** Use `useLoadingPhase(initialLoad, region)` in the owning view. Render the matching `TableSkeleton` or `DelayedSkeleton` with `phase={phase}` until ready. A Suspense fallback uses `useFallbackPhase(region)` with the same region to share its clock. Fast reads paint immediately. After 150 ms the skeleton appears and stays visible for at least 280 ms. Use `refreshFeedback(query.isPlaceholderData)` when retaining rows across filters within the same access scope. Keep the toolbar interactive and allow background updates to finish quietly.
 
 ### Mutations + Cache Invalidation
 
@@ -383,13 +365,13 @@ onError: (_err, deletedId, ctx) => {
 onSettled: () => queryClient.invalidateQueries({ queryKey: keys.list() }),
 ```
 
-`restoreItem` re-inserts the item at its old position relative to the items still listed (see `restoreDevice` in `modules/devices/presentation/hooks/useDevices.ts`). A `useConfirm` dialog closes before its mutation resolves, so two deletes can overlap.
+`restoreItem` re-inserts the item at its old position relative to the items still listed (see `restoreDevice` in `modules/devices/application/mutations/useDevicesMutations.ts`). A `useConfirm` dialog closes before its mutation resolves, so two deletes can overlap.
 
 Use this pattern only when the operation is fast and rollback is cheap; otherwise prefer `invalidate-then-refetch` for correctness.
 
-**An optimistic item whose id only comes with the answer** (`useChatSends` over `ChatSendsProvider`): a message written in the conversation shows at once, keyed by its idempotency key. The rows live in a context above the open conversation (`conversations/presentation/context`, mounted by `InboxPage`), so a send on its way or one that failed is still there, with its retry, when the user comes back to its chat; the row is the only place that says why it failed (no toast). Each chat sends one at a time. The API may store a message before it answers the send, so the chat's newest page is held while a request runs (`holdChatHead` / `releaseChatHead` in `chatHeadReads.ts`, plain functions of the query client, so a hold outlives the screen: a read that started before the hold is not written, and the release reads the newest page). A hold lasts 4 s at most, the next send waits for the release's read, and a request with no answer in 15 s is `unknown` and the queue goes on (a late answer still settles it). After the answer, the pending row becomes the stored message in the same render in which the chat has its id, and keeps its key (`keyOf`), so it is never missing, never twice, and never mounts again. Matching by text would break with two equal messages. A try with no answer (`hadNoAnswer`) is repeated with the same key; a refused one is offered again with the same key, never as "not sent" unless the answer proves it (`provesNotSent`); one refused because the 24 h window closed (`WINDOW_CLOSED`) offers no retry, only the hint of a model. A QR code send the API took and WhatsApp did not deliver is followed (`useSentMessages`) until it fails, and its retry is a new message with a new key. A send that Meta refused, or did not answer, was answered by the API: `422 META_REQUEST_FAILED` / `503 META_UNAVAILABLE` whose `details` name the message it stored as FAILED (`failedSendOf` in `official/presentation/utils/sendOutcome.ts`; never `hadNoAnswer`, never repeated with the same key). The pending row then becomes that stored message, which says why it failed. A stored FAILED message of ours offers "send again" (`useMessageResend`, `MessageRow` `onResend`): `POST …/messages/:messageId/resend` makes a **new** message under a new key and leaves the failed one as it is, so nothing is drawn optimistically; the chat's newest page is held while it is asked and read once it is answered.
+**An optimistic item whose id only comes with the answer** (`useChatSends` over `ChatSendsProvider`): a message written in the conversation shows at once, keyed by its idempotency key. The rows live in a context above the open conversation (`conversations/context`, mounted by `InboxPage`), so a send on its way or one that failed is still there, with its retry, when the user comes back to its chat; the row is the only place that says why it failed (no toast). Each chat sends one at a time. The API may store a message before it answers the send, so the chat's newest page is held while a request runs (`holdChatHead` / `releaseChatHead` in `chatHeadReads.ts`, plain functions of the query client, so a hold outlives the screen: a read that started before the hold is not written, and the release reads the newest page). A hold lasts 4 s at most, the next send waits for the release's read, and a request with no answer in 15 s is `unknown` and the queue goes on (a late answer still settles it). After the answer, the pending row becomes the stored message in the same render in which the chat has its id, and keeps its key (`keyOf`), so it is never missing, never twice, and never mounts again. Matching by text would break with two equal messages. A try with no answer (`hadNoAnswer`) is repeated with the same key; a refused one is offered again with the same key, never as "not sent" unless the answer proves it (`provesNotSent`); one refused because the 24 h window closed (`WINDOW_CLOSED`) offers no retry, only the hint of a model. A QR code send the API took and WhatsApp did not deliver is followed (`useSentMessages`) until it fails, and its retry is a new message with a new key. A send that Meta refused, or did not answer, was answered by the API: `422 META_REQUEST_FAILED` / `503 META_UNAVAILABLE` whose `details` name the message it stored as FAILED (`failedSendOf` in `official/utils/sendOutcome.ts`; never `hadNoAnswer`, never repeated with the same key). The pending row then becomes that stored message, which says why it failed. A stored FAILED message of ours offers "send again" (`useMessageResend`, `MessageRow` `onResend`): `POST …/messages/:messageId/resend` makes a **new** message under a new key and leaves the failed one as it is, so nothing is drawn optimistically; the chat's newest page is held while it is asked and read once it is answered.
 
-**Acting on a stored message** (`messageActionsOf`, `useMessageReactions`, `useMessageDelete` over `useQueuedOverlays`): only what the API takes for the message is offered (reactions, quote, copy, delete for me on any message (D9) and for everyone on ours by QR code within 60 h (D4), by channel: `messageActionsOf` in `conversations/presentation/utils/messageActions.ts`), so nothing offered is refused; a refusal still comes as a toast worded by its code (`actionErrorKey`). A reaction is an overlay above the conversation, never a patch of its cache: what was chosen takes the place of ours in the bubble (`withOurReaction`), so it is counted once whatever is read meanwhile, until the conversation (re-read on the live `message.reaction`) says the same, the API refuses it, the channel does not deliver it (`useSentMessages`), or two minutes pass. While an earlier choice for the same message is still unanswered or queued, the conversation is not taken as the truth, nor is the read that was there then: it would show that earlier one next (a reaction taken back before it went out would flash back); a read after it settles it. Each overlay carries the key of its intent, and only that intent settles it, so a refusal or a failure of an earlier intent never undoes a newer one (`useQueuedOverlays`). The overlay is drawn for `SETTLE_MS` (two minutes) at most, but what was queued is followed until it leaves the queue, for `FOLLOW_MS` (six hours; the queue's `OUTBOX_TTL_HOURS` is not told to the web) while the conversation is open: a failure that comes late is still said in a toast. A delete for me (`204`) holds the chat's newest page while it is asked (`holdChatHead`, as a send does), so a read of it already on its way never brings back what the message said; then it patches the cache with the deleted message, and the release reads the newest page again. Its live `message.updated` (the `message` trigger, on `deleted_at`) tells the other tabs. A delete for everyone (`202`, queued) marks the bubble as being deleted until the live `message.updated` shows it deleted, or the channel says it failed. Once the question is answered the focus goes back to the "Mais ações" button, else to the message's line (its bar is gone while it is deleted), else to the composer, never to the page. One idempotency key per intent: a try with no answer is repeated with it (`withOneRetry`), and so is the next ask for the same message; a refusal or an answer frees it.
+**Acting on a stored message** (`messageActionsOf`, `useMessageReactions`, `useMessageDelete` over `useQueuedOverlays`): only what the API takes for the message is offered (reactions, quote, copy, delete for me on any message (D9) and for everyone on ours by QR code within 60 h (D4), by channel: `messageActionsOf` in `conversations/utils/messageActions.ts`), so nothing offered is refused; a refusal still comes as a toast worded by its code (`actionErrorKey`). A reaction is an overlay above the conversation, never a patch of its cache: what was chosen takes the place of ours in the bubble (`withOurReaction`), so it is counted once whatever is read meanwhile, until the conversation (re-read on the live `message.reaction`) says the same, the API refuses it, the channel does not deliver it (`useSentMessages`), or two minutes pass. While an earlier choice for the same message is still unanswered or queued, the conversation is not taken as the truth, nor is the read that was there then: it would show that earlier one next (a reaction taken back before it went out would flash back); a read after it settles it. Each overlay carries the key of its intent, and only that intent settles it, so a refusal or a failure of an earlier intent never undoes a newer one (`useQueuedOverlays`). The overlay is drawn for `SETTLE_MS` (two minutes) at most, but what was queued is followed until it leaves the queue, for `FOLLOW_MS` (six hours; the queue's `OUTBOX_TTL_HOURS` is not told to the web) while the conversation is open: a failure that comes late is still said in a toast. A delete for me (`204`) holds the chat's newest page while it is asked (`holdChatHead`, as a send does), so a read of it already on its way never brings back what the message said; then it patches the cache with the deleted message, and the release reads the newest page again. Its live `message.updated` (the `message` trigger, on `deleted_at`) tells the other tabs. A delete for everyone (`202`, queued) marks the bubble as being deleted until the live `message.updated` shows it deleted, or the channel says it failed. Once the question is answered the focus goes back to the "Mais ações" button, else to the message's line (its bar is gone while it is deleted), else to the composer, never to the page. One idempotency key per intent: a try with no answer is repeated with it (`withOneRetry`), and so is the next ask for the same message; a refusal or an answer frees it.
 
 **A quote rides on the first send** (`ConversationComposer` `quote`): "Responder" puts a `ReplyChip` above the field and focuses it; Esc in the field or the chip's button drops it, and it belongs to the open chat (the conversation is mounted per chat, like the draft) until it is sent, dropped, or the message can no longer be quoted. The first message of the send carries `replyToMessageId`, and its pending row carries `quotedWaMessageId`, so it shows the quote before the API answers. On Instagram an answer to a comment quotes nothing.
 
@@ -432,7 +414,7 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 9. **`queryKey` factory com params na assinatura.** Quando uma query depende de filtros/paginação, os params DEVEM fazer parte da assinatura do factory em `queryKeys.ts` (ver `messaging.sentMessage(deviceId, messageId)`, `devices.qr(id)`). NUNCA estender o key inline via spread `[...queryKeys.X.Y(), params]` — quebra contrato. Anti-pattern `F-H21`.
 
-10. **Query/mutation definida SEMPRE em hook — nunca inline no componente.** Todo `useQuery`/`useInfiniteQuery`/`useMutation` vive em `modules/<m>/presentation/hooks/` (ou `shared/hooks/` quando genuinamente cross-módulo) — componentes, páginas e contexts CONSOMEM hooks. Coreografia de UI acoplada ao ciclo da mutation (overlay de processamento, redirect, parar um poll) entra por callbacks/opções do hook (`useMessageStatus` em `messaging/presentation/hooks/` é o precedente: o `refetchInterval` para em erro terminal dentro do hook, não na página). Por quê: definição inline esconde a superfície de server-state do módulo, deixa opções (staleTime/enabled/invalidations) divergirem por call site e não é testável isoladamente. Anti-pattern `F-H29`.
+10. **Query/mutation definida SEMPRE em hook — nunca inline no componente.** Todo `useQuery`/`useInfiniteQuery`/`useMutation` vive em `modules/<m>/application/{queries,mutations}/` — componentes, páginas e contexts CONSOMEM hooks. Coreografia de UI acoplada ao ciclo da mutation (overlay de processamento, redirect, parar um poll) entra por callbacks/opções do hook (`useMessageStatus` em `messaging/hooks/` é o precedente: o `refetchInterval` para em erro terminal dentro do hook, não na página). Por quê: definição inline esconde a superfície de server-state do módulo, deixa opções (staleTime/enabled/invalidations) divergirem por call site e não é testável isoladamente. Anti-pattern `F-H29`.
 
 11. **Um hook canônico por resource key.** Cada query key tem UM dono — o hook que define `queryFn`/`enabled`/`staleTime` (ex.: `useDevicesList` para `devices.list`, `useDeviceDetail(id)` para `devices.detail`, `useMessageStatus(id)` para `messaging.messageStatus`). Consumidores com necessidades diferentes derivam do dono (via `useMemo`/`select`) ou passam opções sancionadas (`{ enabled }`, tier override). Segunda definição do mesmo key com opções divergentes = drift silencioso de cache (o TanStack deduplica a request, mas cada observer aplica o próprio staleTime/refetch). Exceção documentada: um segundo observer com `refetchInterval` próprio sobre um key de polling compartilhado — comentar o porquê no hook. Anti-pattern `F-H30`.
 
@@ -448,12 +430,12 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 ### Auth
 
-- `AuthContext` (`modules/auth/presentation/context/`) provides `{ user, isAuthenticated, isLoading, isSubmitting, signIn, signUp, verifyEmailPin, signInWithGoogle, signOut, refreshUser, updateProfile, ... }` — the full contract is `authContextValue.ts`
-- `useAuth()` to read (from `@/modules/auth`). Sign-up creates **no** session: the user confirms the e-mail PIN at `/verify-email` with a scoped token kept in `sessionStorage`, and `verifyEmailPin` opens the session. The session JWT lives in the httpOnly `pingo_at` cookie — JS never sees or stores it (closes XSS→session theft). `AuthSession` carries only `{ user }`.
+- `AuthContext` (`modules/auth/context/`) provides `{ user, isAuthenticated, isLoading, isSubmitting, signIn, signUp, verifyEmailPin, signInWithGoogle, signOut, refreshUser, updateProfile, ... }` — the full contract is `authContextValue.ts`
+- `useAuth()` to read (from `@/modules/auth`). Sign-up creates **no** session: the user confirms the e-mail PIN at `/verify-email` with a scoped token kept in `sessionStorage`, and `verifyEmailPin` opens the session. The session JWT lives in the httpOnly `kacto_at` cookie — JS never sees or stores it (closes XSS→session theft). `AuthSession` carries only `{ user }`.
 - After login, `i18n.changeLanguage(user.language)` is called automatically
 - Token refresh handled transparently by `httpClient` interceptor (cookie-only)
 - **Dev quick login:** in `vite dev` the sign-in page shows a floating DEV button that lists the users of the local database and signs in with one click (`modules/development`). The API serves it only with `NODE_ENV=local` and `DEV_QUICK_LOGIN_ENABLED=true`; `VITE_DEV_QUICK_LOGIN=false` hides the button, and no production bundle has the code (`frontend-modules.md` § 2.4)
-- **Session-termination hygiene:** every sign-out path — explicit `signOut()` AND the token-expiry handler (`setAuthExpiredHandler`) — must both `queryClient.clear()` and wipe any browser-persisted, session-scoped data (localStorage/sessionStorage keys under the `@pingo-web:` prefix, except the device preferences in `DEVICE_PREFERENCE_KEYS` — language, the device list layout and the text size). The storage half is `clearSessionScopedStorage()` (`shared/utils/sessionStorageCleanup.ts`), called by `HttpAuthRepository.signOut` and by the interceptor's expiry path. A shared device must never leak one account's data to the next.
+- **Session-termination hygiene:** every sign-out path — explicit `signOut()` AND the token-expiry handler (`setAuthExpiredHandler`) — must both `queryClient.clear()` and wipe any browser-persisted, session-scoped data (localStorage/sessionStorage keys under the `@kacto-web:` prefix, except the device preferences in `DEVICE_PREFERENCE_KEYS` — language, the device list layout and the text size). The storage half is `clearSessionScopedStorage()` (`shared/utils/sessionStorageCleanup.ts`), called by `HttpAuthRepository.signOut` and by the interceptor's expiry path. A shared device must never leak one account's data to the next.
 - **Renaming a persisted storage key silently resets a user's preference** (tests always start from empty storage, so nothing fails). Read the old key as a `??` fallback (not `||`, so a stored `"false"` survives) and remove it on the next write
 
 ### i18n
@@ -471,7 +453,7 @@ Use this pattern only when the operation is fast and rollback is cheap; otherwis
 
 ## Styling System
 
-**Absolute rule:** Chakra UI inline props only. **Never** CSS modules, styled-components, or external `.css` files (the font files behind `@pingo/theme/fonts` are the only CSS imports).
+**Absolute rule:** Chakra UI inline props only. **Never** CSS modules, styled-components, or external `.css` files (the font files behind `@kacto/theme/fonts` are the only CSS imports).
 
 ### Semantic Tokens (mandatory — never hardcode hex)
 
@@ -480,13 +462,13 @@ The values live in `packages/theme/src/foundations/semantic-tokens.ts` — read 
 | Family | Tokens | Use |
 |--------|--------|-----|
 | Background | `bg.canvas` · `bg.surface` · `bg.elevated` · `bg.sunken` · `bg.muted` · `bg.hover` · `bg.active` · `bg.overlay` · `bg.scrim` · `bg.ink` | the page under the panel, cards, popovers, insets and header bands, hover/active fills, the modal backdrop, the lighter drawer scrim, the ink chip (tooltip, toast) |
-| Shell | `bg.backdrop` · `bg.backdrop-glow` · `bg.rail` · `bg.rail-hover` · `bg.shell` · `text.rail` · `text.rail-hover` · `border.rail` · `border.rail-strong` · `border.rail-active` | the dark backdrop behind the app (and its glow), the rail capsule and its items, the content panel (also the active tab and the page header), the rail's icons, the rings on the backdrop. The backdrop family is dark in both modes (`SAME_IN_BOTH_MODES`) |
+| Shell | `bg.backdrop` · `bg.rail` · `bg.rail-hover` · `bg.shell` · `text.rail` · `text.rail-hover` · `border.rail` · `border.rail-strong` · `border.rail-active` | the dark backdrop behind the app (and its glow), the rail capsule and its items, the content panel (also the active tab and the page header), the rail's icons, the rings on the backdrop. The backdrop family is dark in both modes (`SAME_IN_BOTH_MODES`) |
 | Primary fills | `bg.brand.{subtle,subtle-hover,emphasis,solid,solid-hover,solid-active}` | the primary action: ink in light mode, paper in dark |
 | Text | `text.primary` · `text.secondary` · `text.muted` · `text.placeholder` · `text.disabled` · `text.inverse` · `text.link` · `text.brand` · `text.onBrand` · `text.onInk` | `text.onBrand` flips with `bg.brand.solid`, so on a red fill use `white` |
 | Border | `border.subtle` · `border.default` · `border.strong` · `border.brand` · `border.focus` | `border.brand` (ink) marks what is selected; a live device uses `status.success.border` |
 | Status | `status.{success,warning,error,info,neutral}.{fg,bg,border}` · `status.{success,warning,error,info}.{solid,onInk}` · `status.error.solid-hover` | pills, notices; `solid` is a filled mark (and the danger button's fill, which keeps white text at AA); `onInk` is the tone on the ink chip, the same in both modes (the toast's icon) |
-| Conversation | `chat.{bg,in,in-border,out,out-border,text,meta,tick,wash,media,quote-me,quote-them,story-from,story-to,heart,overlay,on-overlay,on-tick}` · `chat.author.{1..4}` | only the message bubbles (`shared/components/chat`): the wall, the two bubbles, time and ticks, the read-tick blue, a tint over a bubble, the quote bars, the story ring, the heart, the veil over a picture, an author's name in a group |
-| Tag | `tag.{blue,sky,teal,green,purple,pink,red,gray}` | only a contact tag (the keys of `TAG_COLORS`): its dot, and the faint wash of `TagChip` where a tag is picked (`color-mix` over the token, `TAG_TINTS` in `contacts/presentation/utils/tagColors.ts`); the gray `Tag` chip of a list row stays gray |
+| Conversation | `chat.{bg,in,in-border,out,out-border,text,meta,tick,wash,media,quote-me,quote-them,story-from,story-to,heart,overlay,on-overlay,on-tick}` · `chat.author.{1..4}` | only the message bubbles (`entities/chat`): the wall, the two bubbles, time and ticks, the read-tick blue, a tint over a bubble, the quote bars, the story ring, the heart, the veil over a picture, an author's name in a group |
+| Tag | `tag.{blue,sky,teal,green,purple,pink,red,gray}` | only a contact tag (the keys of `TAG_COLORS`): its dot, and the faint wash of `TagChip` where a tag is picked (`color-mix` over the token, `TAG_TINTS` in `contacts/utils/tagColors.ts`); the gray `Tag` chip of a list row stays gray |
 
 Dark mode is automatic via the `_dark` half of each token's value — **never** write color-mode conditionals (`useColorMode().colorMode === "dark" ? ... : ...`) in components. Only the mode switchers (`ColorModeToggle`, the user menu, the theme cards of Configurações) read the mode, plus `GoogleSignInButton`, because Google's widget takes its theme as a string prop.
 
@@ -500,7 +482,7 @@ text: { link: { value: { _light: "{colors.neutral.900}", _dark: "{colors.neutral
 **Traps that type-check and still render wrong:**
 - A semantic token with `base` instead of `_light`. Chakra ships its own `bg.*`, `fg.*`, `border.*` and `shadows.xs…2xl` with `_light`; the merge keeps both keys and Chakra's `_light` wins in light mode, so ours is silently ignored there.
 - `bgGradient="linear(...)"` (the v2 string) renders nothing. v3 wants `bgGradient="to-br"` + `gradientFrom`/`gradientTo`; a radial wash has no shorthand, so write `backgroundImage="radial-gradient(...)"` (`F-C21`).
-- `{colors.x.y}` resolves inside any raw CSS value and follows the color mode, even in a portal: `backgroundImage="radial-gradient(circle, {colors.bg.backdrop-glow}, transparent)"`. To paint one semantic color as a layer over `bg`, use a one-color gradient: `linear-gradient({colors.t}, {colors.t})`.
+- `{colors.x.y}` resolves inside any raw CSS value and follows the color mode, even in a portal: `backgroundImage="radial-gradient(circle, {colors.bg.surface}, transparent)"`. To paint one semantic color as a layer over `bg`, use a one-color gradient: `linear-gradient({colors.t}, {colors.t})`.
 - Chakra's default `input`/`textarea` recipe has its own grey focus ring. A recipe that overrides only `base` loses to it: `fieldBase` is repeated inside `variants.variant.outline` with `focusVisibleRing: "none"`. Keep both. The same goes for the button `size` variants, declared only so the default stays `sm` (Chakra's is `md`).
 - Chakra v3's `_groupHover` / `_groupFocusWithin` match the `group` **class**, not `role="group"`.
 - `MenuItem` needs a unique `value`; without it, it can render and never fire `onClick`.
@@ -510,7 +492,7 @@ text: { link: { value: { _light: "{colors.neutral.900}", _dark: "{colors.neutral
 
 **The typography contract:** `app/theme/typographyContract.spec.ts` checks the two families (Geist for body and headings, Geist Mono only through `textStyle="mono"`), the loaded weights, that no call site sets `fontFamily`, and that no `fontSize` is a loose px/rem value (`16px` is the one exception).
 
-**Static assets:** a file used by the app goes in `apps/web/assets/` and is imported through `@assets/...` (Vite fingerprints it; `index.html` uses the relative `./assets/...`). `apps/web/public/` is only for a URL that must not change: the API puts `${FRONTEND_URL}/pingo-icon.svg` in its e-mails. Before you move or rename a public file, search `apps/api` too, or the e-mails ship a broken image.
+**Static assets:** a file used by the app goes in `apps/web/assets/` and is imported through `@assets/...` (Vite fingerprints it; `index.html` uses the relative `./assets/...`). `apps/web/public/` is only for a URL that must not change: the API puts `${FRONTEND_URL}/kacto-icon.svg` in its e-mails. Before you move or rename a public file, search `apps/api` too, or the e-mails ship a broken image.
 
 ### Color Palettes
 
@@ -531,7 +513,7 @@ Surfaces are separated by a 1px border (`border.subtle`) and almost no shadow; e
 - **Scale:** `xs` to `2xl` (Chakra's own recipes read these too).
 - **Surfaces:** `shadow.card` / `shadow.cardHover` (the `Panel`), `shadow.panel`, `shadow.lg`, `shadow.inner`, `shadow.control` (outline buttons and icon tiles), `shadow.solid` (the solid button's inner highlight), `shadow.segment` (the active chip of a segmented control).
 - **Floating:** `shadow.drawer` (the drawer's open edge), `shadow.toast` (the ink chip at the bottom).
-- **Pingo only:** `shadow.liveLow` / `shadow.liveHigh` (the two ends of the live-device glow).
+- **Kacto only:** `shadow.liveLow` / `shadow.liveHigh` (the two ends of the live-device glow).
 - **Focus:** `outline`, `input-focus`, `input-error`.
 
 Menus, popovers, dialogs, drawers, tooltips and selects get their surface, radius, elevation and motion from `packages/theme/src/foundations/slot-recipes.ts`: do not restyle them in a snippet or at a call site. An unknown shadow name renders nothing; `tokenContract.spec.ts` fails on it.
@@ -553,7 +535,7 @@ Always responsive object syntax:
 
 ### Typography
 
-Two families, self-hosted by `@pingo/theme/fonts`: **Geist** (variable, for everything) and **Geist Mono** (400, 500) for machine text: IDs, tokens, URLs, secrets, code. Mono is reached only through `textStyle="mono"` (or `code`/`kbd`, which the global CSS sets), so never set `fontFamily`. The body tracks at `-0.006em` with Geist's `ss01`/`cv11` features. Hierarchy comes from size, weight and color; there is no italic (a deleted message is upright too). Pick a `textStyle` first; otherwise use a step of the rem scale (`fontSize="2xs"` 11px to `"4xl"` 28px), never px.
+Two families, self-hosted by `@kacto/theme/fonts`: **Geist** (variable, for everything) and **Geist Mono** (400, 500) for machine text: IDs, tokens, URLs, secrets, code. Mono is reached only through `textStyle="mono"` (or `code`/`kbd`, which the global CSS sets), so never set `fontFamily`. The body tracks at `-0.006em` with Geist's `ss01`/`cv11` features. Hierarchy comes from size, weight and color; there is no italic (a deleted message is upright too). Pick a `textStyle` first; otherwise use a step of the rem scale (`fontSize="2xs"` 11px to `"4xl"` 28px), never px.
 
 | `textStyle` | Use |
 |---|---|
@@ -574,34 +556,36 @@ A form label takes its style from the app theme's `field` recipe, through the `F
 
 Field text is `16px` on phones (`fieldBase`): below that, iOS Safari zooms the page when a field gets focus. Do not shrink it.
 
-### Animations (`shared/lib/motion`)
+### Animations (`design-system/motion`)
 
 On hover a card raises its elevation (`shadow.card` → `shadow.cardHover`) and stays where it is. (`SectionCard` still has an `isInteractive` lift; no screen uses it, so do not start.)
 
 Three tools, each for its own job, all off under `prefers-reduced-motion` and under tests (`motionRuntime.enabled`):
 
 - **CSS** (theme recipes, `packages/theme/src/foundations/animations.ts`) for hover, press, focus and state changes, and for the few loops. Transitions name their properties (`transition="border-color 150ms ease"`), never `all`. Easings are tokens: `standard`, `exit`, `spring`, `glide`, `out`, `bounce`, `slide`.
-- **WAAPI** (`shared/lib/motion`: `playEnter`, `playCascade`, `playComposite`, `useEnterOnMount`, `useEnterOnChange`, `useCascade`, `usePopIn`, `useSlidingIndicator`) for entrances, cascades and indicators that slide. Only `transform` and `opacity`, composited (`composite: "add"`), and never hides content before animating it: with motion off it simply stays where it is. Durations come from `MOTION` (≤ 350ms for anything a person waits on), curves from `EASE`.
-- **GSAP**, only through `@/shared/lib/motion/gsapRuntime` (`gsap`, `useGsapScope`, which reverts every tween on unmount; ESLint refuses `gsap` anywhere else), for timelines, pointer-driven values and SVG (the pipeline board). Never an endless GSAP tween.
+- **WAAPI** (`design-system/motion`: `playEnter`, `playCascade`, `playComposite`, `useEnterOnMount`, `useEnterOnChange`, `useCascade`, `usePopIn`, `useSlidingIndicator`) for entrances, cascades and indicators that slide. Only `transform` and `opacity`, composited (`composite: "add"`), and never hides content before animating it: with motion off it simply stays where it is. Durations come from `MOTION` (≤ 350ms for anything a person waits on), curves from `EASE`.
+- **GSAP**, only through `@/design-system/motion/runtime/gsapRuntime` (`gsap`, `useGsapScope`, which reverts every tween on unmount; ESLint refuses `gsap` anywhere else), for timelines, pointer-driven values and SVG (the pipeline board). Never an endless GSAP tween.
 
 What already moves, so a screen rarely needs its own:
 
-- **Entering a page:** `PageTransition` swaps the page at once (keyed by pathname) and rises it 6px in 220ms; `PageHeader` pops its tile (spring) and cascades the title block and the actions. A tab change keeps the header and only its panel rises in (`PageTabs`). `SectionCard` and `AuthCard` rise in on mount.
-- **Indicators that slide:** the `PageTabs` underline (one blue bar), the `SegmentedControl` thumb and the bottom bar's pill use `useSlidingIndicator` (FLIP on the compositor, stretching while it travels; a resize re-places it without animating). The rail's tab slides by `transform` (CSS, `easings.glide`).
-- **Rail:** the active glyph is blue (`text.brand`), grows a hair under the pointer and sinks on a press (`easings.bounce`); the dot of an item breathes (`pingo-nav-pulse`).
-- **Micro:** the primary button's shine crosses on hover and it settles to 97% on press; a checkbox pops and draws its tick; the switch knob travels on a spring; a focused field turns its edge blue under a 4px blue halo; a tab shows a soft pill under the pointer; skeletons sweep a band of light.
-- **Floating layers, modals and drawers:** `pingo-pop-*`, `pingo-dialog-*`, `pingo-drawer-*` and `pingo-fade-*`, through the slot recipes.
+- **Entering a page:** `PageTransition` keys the destination and its loading scope by page. The shell, header and cached content stay fully opaque. Keep the icon, title and actions in PageHeader still. Animate newly arrived content locally. On a tab change only the panel moves (`PageTabs`). Respect reduced motion.
+- **Indicators that slide:** the `PageTabs` underline (one green bar), the `SegmentedControl` thumb and the bottom bar's pill use `useSlidingIndicator` (FLIP on the compositor, stretching while it travels; a resize re-places it without animating). The rail's tab slides by `transform` (CSS, `easings.glide`).
+- **Rail:** the rail uses a solid graphite fill and the active glyph is green (`text.brand`), grows a hair under the pointer and sinks on a press (`easings.bounce`).
+- **Micro:** the primary button's shine crosses on hover and it settles to 97% on press; a checkbox pops and draws its tick; the switch knob travels on a spring; a focused field turns its edge green under a 4px green halo; a tab shows a soft pill under the pointer; skeletons sweep a band of light.
+- **Floating layers, modals and drawers:** `kacto-pop-*`, `kacto-dialog-*`, `kacto-drawer-*` and `kacto-fade-*`, through the slot recipes.
 - **Empty state:** `EmptyState` draws a living picture (halo, rings, orbit, a floating tile with a streak of light) and rises its text in, one part after the other.
-- **Loops** are for a live or pending state (`livePulse`, `statusBlink`, the nav dot) and the two quiet decorations above (the page tile's streak and float, the empty state). Do not add another decorative loop. A loop has no end to rest on, so it states its still look under `_motionReduce` with `animation: "none"`.
+- **Loops** are for a live or pending state (`livePulse`, `statusBlink`) and the empty state illustration. Do not add another decorative loop. A loop has no end to rest on, so it states its still look under `_motionReduce` with `animation: "none"`.
 - **Reduced motion:** `motionGlobalCss` collapses every CSS animation and transition; the WAAPI helpers do nothing (`canAnimate()`); `useReducedMotion()` tells a component what CSS cannot stop by itself, like a GIF in an `<img>` (a GIF or a moving sticker waits behind a still and a "play" button).
-- Quick actions reveal: the card carries `className="group"`, and the actions `opacity={{ base: 1, md: 0 }} _groupHover={{ opacity: 1 }} _focusWithin={{ opacity: 1 }} transition="opacity 0.15s ease"` — always visible on touch, and reachable by keyboard
+- Keep three-dot menus visible in every list and card. For other quick actions only: the card carries `className="group"`, and the actions `opacity={{ base: 1, md: 0 }} _groupHover={{ opacity: 1 }} _focusWithin={{ opacity: 1 }} transition="opacity 0.15s ease"` — always visible on touch, and reachable by keyboard
 - Refetching list: `<Box opacity={isFetching ? 0.6 : 1} transition="opacity 150ms ease">`
 
 ---
 
 ## Reuse-First Catalog
 
-### Layout & Page-Level UI (`shared/components/ui/`)
+Use `AGENTS.md` § Interface do painel as the review checklist. The live examples, usage, props and states are under `/dev/styleguide`. Search by purpose before copying an existing screen. For a list, compose `Panel`, `PanelToolbar`, `DataTable` and `ActionMenu`. Place search and filters in the toolbar and use the floating `SelectionBar` for bulk actions. Keep destructive items separate. Use the existing header CTA, `EmptyState` on first use, `SearchEmptyState` for no matches and a retry for errors. Use `FilterBar` for search, `SearchSelect` for a searchable choice and the shared picker controls for dates, hours and file selection.
+
+### Layout & Page-Level UI (`design-system/`)
 
 | Component | Purpose |
 |-----------|---------|
@@ -618,17 +602,17 @@ What already moves, so a screen rarely needs its own:
 | `UserAvatarGalleryModal` | "Trocar avatar": the user's 45 avatars in a grid; one click picks and closes (`selectedRef`, `onSelect`). The contacts' gallery is `AvatarGalleryModal`. |
 | `AssigneeMenu` | Who a chat or a deal is with, and the radio menu that hands it over: "Você" (the user of the session), each agent passed in `agents`, or nobody. `compact` sits in a header, `field` fills its column like a select (`portalled={false}` in a modal). It only tells a choice other than the current one; the caller saves it and passes `isBusy` |
 | `AgentBanner` | The strip of a chat or a deal an agent holds: the agent's avatar, a title, an optional line under it and one action (`type="button"`, so it never submits a form around it). `bar` closes a column over what comes next (the inbox's `ChatAgentBanner`, above the composer); `card` sits among the fields of a form (the deal modal's `DealAgentBanner`). The module gives the texts and the action |
-| `EmojiPicker` | An icon button that opens a grid of common emojis (a `group`; arrows, Home and End move, Enter or a click picks): the composer inserts the choice at the cursor |
+| `EmojiPicker` | Use `full` in the chat composer for the lazy searchable emoji catalog and cursor insertion. The compact grid supports arrows, Home, End and Enter |
 | `CountBadge` | A count: `solid` (ink, unread) or `subtle` (gray, beside a tab); caps at `max` (`99+`); draws nothing at zero |
 | `SegmentedControl` | The segmented control (`.seg`) as a `radiogroup`: arrows, Home and End move the choice; icon-only options keep their label as the name. `variant="grid"` lays tiles three a row (`.tyg`); `variant="card"` draws option cards (`.ocard`) with a `description` or a `preview` and a radio dot (the theme and the text size in Configurações) |
 | `PageTabs` | The underlined tabs of a page (Chakra `Tabs`, automatic activation): a label (never an icon), gray count, a red alert dot; optional panel children |
 | `Panel` | The panel (`.panel`): surface, hairline, 14px radius, `shadow.card`, and an optional header band (icon, `sectionTitle`, description, actions) |
-| `DataTable` | The table with a fixed header (`role="table"`): grid columns, a selected row with an ink bar (said in words to a screen reader: `aria-selected` belongs to a `grid`, not a `table`), a row that opens on click/Enter/Space (`onRowHover` warms what it opens), actions revealed on hover and focus, `groups` (labelled `rowgroup`s with a count), an `empty` slot, a `footer` after the last row inside the scroll (the load-more sentinel of a long list), a `minWidth` below which it scrolls sideways |
+| `DataTable` | The table with a fixed header (`role="table"`): grid columns, a selected row with an ink bar (said in words to a screen reader: `aria-selected` belongs to a `grid`, not a `table`), a row that opens on click/Enter/Space (`onRowHover` warms what it opens), always-visible row actions (never hide the three-dot menu behind hover or focus), `groups` (labelled `rowgroup`s with a count), an `empty` slot, a `footer` after the last row inside the scroll (the load-more sentinel of a long list), a `minWidth` below which it scrolls sideways |
 | `AppDrawer` | The side panel on the right (Chakra `Drawer`): title, close, body, footer split by a hairline |
 | `CopyField` | A read-only value with a copy button (`.cf`, `md`; `.tcopy`, `sm`): the button turns into a check and a live region says it was copied; a refused clipboard is said in a short line under it |
 | `InfoRow` | Label/value row inside a section |
 | `Notice` | Tinted box for something the user must know where they are (`warning` / `error` / `info`, optional title) |
-| `EmptyState` | Plain empty state: icon, title, description, CTA |
+| `EmptyState` | First use with icon, title, description and optional action |
 | `Timeline` | Events down a line, grouped under a day label (Hoje / Ontem / the date): a marker per item (a dot by default), its content, "meta · time" and an optional `aside` action |
 | `LanguageFlag` | The small inline-SVG flag of a locale (pt-BR, en, es), beside a language choice |
 | `segmented.ts` | `segmentedTrack` and `segmentedItem(isActive)`: the look of every segmented control (`SegmentedControl`, `ColorModeToggle`, `LanguageSelector`) |
@@ -642,13 +626,13 @@ What already moves, so a screen rarely needs its own:
 | `DayRangeCalendar` | A range of days on a month (Chakra `DatePicker`, inline) to sit inside a filter menu: first click starts, second closes, nothing after today. Days are `YYYY-MM-DD`; `shared/utils/dayRange.ts` turns them into the instants an API filters by (the browser's own midnights) |
 | `DetailPageGuard` | Loading/error/not-found wrapper for detail pages |
 | `ColorModeToggle` | Dark/light segmented control (`shape="pill"` on the auth screens) |
-| `toaster` (`components/ui/toaster.tsx`) | The bottom notice: an ink chip whose tone is only its icon color (`status.*.onInk`); reached through `useNotify` |
+| `toaster` (`design-system/primitives/toaster.tsx`) | The bottom notice: an ink chip whose tone is only its icon color (`status.*.onInk`); reached through `useNotify` |
 | `LanguageSelector` | Locale switch (pt-BR / en / es) |
 | `GlobalErrorBoundary` / `RouteErrorBoundary` | Root and per-route render-error boundaries |
 
-Fields (`shared/components/forms/`) add `SecretField` (a token or a webhook secret behind dots in mono, with an eye; never autofilled) and `NumberField` (the numeric stepper, two stacked arrows) and `ScheduleFields` (a date and a time in São Paulo's time, with the helper or the error under them; `shared/utils/scheduleInput.ts` reads them, says what is wrong (`scheduleProblem`: 5 minutes to 90 days ahead) and formats an instant back; a campaign and a chat's scheduled message share both; `dataCy` prefixes the two fields); skeletons add `TableSkeleton` (the `DataTable` rhythm) and `ChatListSkeleton` (the inbox lines). The `menu` snippet has `MenuCheckboxItem` for a multiple choice inside a menu (the inbox's devices).
+Fields (`design-system/forms/`) add `SecretField` (a token or a webhook secret behind dots in mono, with an eye; never autofilled) and `NumberField` (the numeric stepper, two stacked arrows) and `ScheduleFields` (a date and a time in São Paulo's time, with the helper or the error under them; `shared/utils/date/scheduleInput.ts` reads them, says what is wrong (`scheduleProblem`: 5 minutes to 90 days ahead) and formats an instant back; a campaign and a chat's scheduled message share both; `dataCy` prefixes the two fields); skeletons add `TableSkeleton` (the `DataTable` rhythm) and `ChatListSkeleton` (the inbox lines). The `menu` snippet has `MenuCheckboxItem` for a multiple choice inside a menu (the inbox's devices).
 
-### Message bubbles (`shared/components/chat/`)
+### Message bubbles (`entities/chat/`)
 
 `ChatBubble` draws one `ChatMessageDTO` of any kind; `resolveBubbleKind` decides how (a GIF is a looping video or image, a voice note an audio, a person's choice an `interactive` with a `reply`, a story reply a text with a context, Instagram's heart a text that is only "❤️"). The caller passes the chat's device type as `channel` (`ChatDTO.type`): only on Instagram is that text a heart. A message that cannot be read (`content: null`) or of a type the build does not know is drawn as unsupported (or as its text, when it has one). Its parts (`BubbleBody`, `BubbleMeta`, `BubbleQuote`, `BubbleMedia`, `BubbleSticker`, `BubbleAudio`, `BubbleDocument`, `BubbleLocation`, `BubbleContacts`, `BubbleActions`, `BubbleReactions`, `BubbleFailure`, `BubbleMediaState`, `MediaViewer`, `InstagramContextCard`) and `ChatDaySeparator` are used through it. What only a module knows comes in as props: the file's URL (`mediaSrc`) and where the API has it (`mediaStatus`, `MessageMediaDTO.status`), the post picture (`previewSrc`), the quoted message (with `onOpen` when the conversation can go to it), the wording of an error (`errorText`) and the retry. `toolbar` puts a node beside the bubble (the row becomes a hover `group`, the node on the side away from the edge); `BubbleQuote` takes a `label` in place of the author's name.
 
@@ -660,31 +644,31 @@ A picture's box (photo, video, GIF) takes its shape from the `width`/`height` th
 
 **Styleguide** — The DEV sidebar link opens `/dev/styleguide` directly in the button editor. Each entry has a URL under `/dev/styleguide/<group>/<id>`. Press `/` to search by purpose, variant or exported name. Test the example, compare both themes, check usage and copy the example source. The Galeria link opens the visual regression gallery at `/dev/styleguide/galeria`. The usage tab counts direct imports from the app and feature modules. Composed parts can have no direct screen imports.
 
-- Keep one canonical entry per shared component. Place `*.catalog.tsx` next to the implementation and default-export a descriptor satisfying `CatalogEntry` from `shared/components/catalog/entry.ts`. Group closely related parts in one entry. `Preview` renders the stable comparison and gallery. For interactive entries, use `sample` to define `example`, `variants` and optional `states`. Wrap the real component with `editable` and bind controlled values to their setters. Only the Testar panel mounts the property editor. Only examples needing a module dependency belong in `modules/development/presentation/components/styleguide`.
+- Keep one canonical entry per shared component. Extend the existing descriptor or place a new `*.catalog.tsx` in `modules/development/catalog/`. Default-export a descriptor satisfying `CatalogEntry` from `./entry`. Include the use rule, what to avoid, a stable Preview and editable samples for variants and states. Preserve existing ids. The extra controls entry lives under `modules/development/components/styleguide/`.
 - `useCatalog` discovers entries automatically. Its spec checks component coverage, duplicates and sources. The production build rejects catalog code. Check the existing entry before adding a variant (F-H33), keep interactive controls accessible and update affected baselines in `e2e/tests/design-system/` after reviewing the differences.
 
 
 **Custom button variants:** the recipe's `danger`, `dangerOutline` and `quiet` (the bare icon tool, `.ib`) variants are not in Chakra's generated types, and every recipe variant paints explicit tokens regardless of `colorPalette` — on a `Button` it has no effect (`colorPalette="red"` renders black), so never use it to signal danger. A destructive primary action uses `variant={"danger" as "solid"}` (see `ConfirmDialog`, pinned by `AppModal.spec.tsx`); a destructive secondary action uses `variant={"dangerOutline" as "outline"}` (see `DeviceDetailPage`). The cast only bridges the missing typegen.
 
-### Mascot (`@pingo/theme/mascot`)
+### Mascot (`@kacto/theme/mascot`)
 
-`PingoMascot` draws the product's character everywhere: an animated SVG whose eyes follow the cursor, with states (`idle`, `thinking`, `speaking`, `happy`) and random quirks while idle. Below about 40px use `crop="face"`; use `animated={false}` where it repeats in a list. It stays still under `prefers-reduced-motion`. It is decorative (`aria-hidden`), so the text or link around it carries the name. Its orange beak, feet and eyes are part of the illustration, the one exception to the color rules: never reuse those colors in the interface. The favicon and the e-mail icon are generated from it by `pingoIcon.spec.tsx` (`yarn vitest run pingoIcon -u`).
+`KactoMascot` draws the product's character everywhere: an animated SVG whose eyes follow the cursor, with states (`idle`, `thinking`, `speaking`, `happy`) and random quirks while idle. Below about 40px use `crop="face"`; use `animated={false}` where it repeats in a list. It stays still under `prefers-reduced-motion`. It is decorative (`aria-hidden`), so the text or link around it carries the name. Its orange beak, feet and eyes are part of the illustration, the one exception to the color rules: never reuse those colors in the interface. The favicon and the e-mail icon are generated from it by `kactoIcon.spec.tsx` (`yarn vitest run kactoIcon -u`).
 
-### Skeletons (`shared/components/skeletons/`)
+### Skeletons (`design-system/feedback/`)
 
-`TableSkeleton`, `ChatListSkeleton`, `DetailPageSkeleton` (`profile` / `two-column` / `single`), `EntityCardSkeleton`, `FilterBarSkeleton`, `SectionCardSkeleton`. Shell-level: `AppShellSkeleton` (the `ProtectedRoute` state while the session resolves — the same `ShellFrame` and rail) and `RouteContentSkeleton` (the route `Suspense` fallback; it fades in after a CSS delay, so fast loads never flash it).
+`TableSkeleton`, `ChatListSkeleton`, `DetailPageSkeleton` (`profile` / `two-column` / `single`), `EntityCardSkeleton`, `FilterBarSkeleton`, `SectionCardSkeleton`. Shell-level: `AppShellSkeleton` (the `ProtectedRoute` state while the session resolves — the same `ShellFrame` and rail) and `RouteContentSkeleton` (the route `Suspense` fallback; it shares a clock with the first query in its region).
 
-### App shell (`shared/components/layout/`)
+### App shell (`app/layout/`)
 
-`AppShell` is exactly the screen (`100dvh`, `overflow: hidden`) on every width: `ShellFrame` paints the dark backdrop (`bg.backdrop` and a glow) and puts the rounded content panel (`bg.shell`) on it. The page never scrolls; `main` (`data-app-scroll`) is the only scroll root, so use it, not `window`, for scroll logic. `PageTransition` brings it back to the top once the old page has faded out. `main`, the shell's content and the transition are flex columns that grow, so a page that must fill the panel (the inbox) takes `flexGrow={1}` with `flexBasis="0px"` and a `minH`, never a `calc(100dvh - …)`. `ShellFrame` marks itself `data-app-shell` and `data-layout="wide" | "narrow"`, and `app/theme` reads that to place the toasts over the panel, above the bottom bar on a phone. `AppShellSkeleton` uses the same frame.
+`AppShell` is exactly the screen (`100dvh`, `overflow: hidden`) on every width: `ShellFrame` paints the dark backdrop (`bg.backdrop` and a glow) and puts the rounded content panel (`bg.shell`) on it. The page never scrolls; `main` (`data-app-scroll`) is the only scroll root, so use it, not `window`, for scroll logic. `PageTransition` brings it back to the top when the destination mounts. `main`, the shell's content and the transition are flex columns that grow, so a page that must fill the panel (the inbox) takes `flexGrow={1}` with `flexBasis="0px"` and a `minH`, never a `calc(100dvh - …)`. `ShellFrame` marks itself `data-app-shell` and `data-layout="wide" | "narrow"`, and `app/theme` reads that to place the toasts over the panel, above the bottom bar on a phone. `AppShellSkeleton` uses the same frame.
 
-From 900px (`WIDE_SHELL_QUERY`, `RAIL_WIDTH` in `shared/constants/layout.ts`) `AppRail` sits on the backdrop beside the panel: the logo, the items in a capsule, and `AccountMenu` at the bottom. The active item is a tab of the panel's color that slides to it (inverted corners, no motion under `prefers-reduced-motion`). Names show in a tooltip on hover and on keyboard focus, and stay in the accessibility tree. Below 900px the rail goes away and `MobileBottomNav` takes the same items under the panel, with `AccountMenu` at its end. Both navs carry `aria-current="page"` on the item of the route and move with the arrow keys (`useArrowKeyFocus`, with Home and End). `UnreadDot` marks Conversas while a chat is unread: the shell takes `hasUnread`, and `app/router` feeds it from `useInboxSummary` (the conversations module): `GET /chats/summary`, read again when the live stream says a message came or a chat changed, when it drops, when it comes back, every 30 s while it stays down (the provider's fallback, its only poll), and on window focus. `NavCount` is the count on an item of what waits for the user there: the shell takes `counts` (by item id), and `app/router` feeds Ações da IA from `useAiSummary` (the ai-actions module): `GET /ai/summary`, read again every 30 s, because no live event says a new request yet.
+From 900px (`WIDE_SHELL_QUERY`, `RAIL_WIDTH` in `shared/constants/layout.ts`) `AppRail` sits on the backdrop beside the panel: the logo, the items in a capsule, and `AccountMenu` at the bottom. The active item is a tab of the panel's color that slides to it (inverted corners, no motion under `prefers-reduced-motion`). Names show in a tooltip on hover and on keyboard focus, and stay in the accessibility tree. Below 900px the rail goes away and `MobileBottomNav` takes the same items under the panel, with `AccountMenu` at its end. Both navs carry `aria-current="page"` on the item of the route and move with the arrow keys (`useArrowKeyFocus`, with Home and End). `NavCount` shows unread chats and pending AI actions below their icons. `useMenuCounts` supplies the totals. Keep the full count in each link’s accessible name even when the visible badge reads 99+.
 
 `AccountMenu` is the avatar menu: who is signed in, Configurações, the theme, the language (a radio group, `useChangeLanguage`), Sair and the build version.
 
 `PageHeader` is the band at the top of every page: it bleeds to the panel's edges and sticks to the top of `main` while the page scrolls under it.
 
-Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavigationIndex`). The route animation is `shared/components/animations/PageTransition`.
+Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavigationIndex`). The route animation is `app/router/PageTransition`.
 
 ---
 
@@ -710,7 +694,7 @@ Navigation lives in one file, `navigation.ts` (`navigationItems` and `activeNavi
 
 ## Tests
 
-- **Unit / component (Vitest + jsdom):** co-located `*.spec.ts(x)` next to the source (`yarn workspace @pingo/web test`). Render through `renderWithProviders` (`src/test/render.tsx`), with the interface in pt-BR (`src/test/setup.ts`). Cover pure utils, hooks, and component logic; mock at the repository boundary. Stub `httpClient` itself only to test code below that boundary (`HttpAuthRepository.spec.ts`) or the dev module, which has no registry in `core/di`. A red `yarn test` blocks the PR.
+- **Unit / component (Vitest + jsdom):** co-located `*.spec.ts(x)` next to the source (`yarn workspace @kacto/web test`). Render through `renderWithProviders` (`src/test/render.tsx`), with the interface in pt-BR (`src/test/setup.ts`). Cover pure utils, hooks, and component logic; mock at the repository boundary. Stub `httpClient` itself only to test code below that boundary (`HttpAuthRepository.spec.ts`) or the dev module, which has no registry in `core/di`. A red `yarn test` blocks the PR.
 - No `__tests__/` folders — colocation is the convention.
 - **E2E (Playwright):** in `apps/web/e2e/`. `/finish-task` runs it only when `apps/web/**` changed; CI runs it on every PR. Everything about it is in `e2e.md`.
 
@@ -731,14 +715,14 @@ Vitest traps:
 3. **HTTP repository** — `modules/{feature}/infrastructure/repositories/Http{Entity}Repository.ts`
 4. **DI registration** — add to `core/di/repositories.ts`
 5. **Query keys** — add namespace to `core/query/queryKeys.ts`
-6. **Module hooks** — `modules/{feature}/presentation/hooks/use{Entities}.ts`: one `useQuery` per resource key plus its mutations. Every `useQuery`/`useMutation` lives here, never inline in a page (`F-H29`)
-7. **List page** — `presentation/pages/{Feature}ListPage.tsx` (`PageHeader` with `FilterBar`/`FilterMenu` + a `Panel` holding a `DataTable` + `TableSkeleton` + `EmptyState`)
-8. **Create modal** — `presentation/components/Create{Entity}Modal.tsx` (`AppModal` + `useFormState` or RHF)
-9. **Detail page** — `presentation/pages/{Feature}DetailPage.tsx` (`DetailPageGuard` + `SectionCard`/`Panel`; each editable panel owns a `useFormState` and a `SaveButton`)
+6. **Server state and controllers** — place reads in `application/queries/`, writes in `application/mutations/` and UI coordination in `hooks/` (F-H29).
+7. **List page** — `pages/{Feature}ListPage.tsx` (`PageHeader` with `FilterBar`/`FilterMenu` + a `Panel` holding a `DataTable` + `TableSkeleton` + `EmptyState`)
+8. **Create modal** — `components/Create{Entity}Modal.tsx` (`AppModal` + `useFormState` or RHF)
+9. **Detail page** — `pages/{Feature}DetailPage.tsx` (`DetailPageGuard` + `SectionCard`/`Panel`; each editable panel owns a `useFormState` and a `SaveButton`)
 10. **Route paths** — add to `app/router/RoutePaths.ts`
-11. **Router** — a `<Route>` under `ProtectedLayout` in `AppRouter.tsx`, with the page as a `lazyWithRetry()` chunk
+11. **Router** — a `<Route>` under `ProtectedLayout` in `AppRouter.tsx`, using the lazy entry from the module’s `routes.tsx`
 12. **i18n** — create `shared/i18n/locales/{pt-BR,en,es}/{feature}.json`; register the namespace in `shared/i18n/index.ts` and in `locales/{en,es}/index.ts`
-13. **Sidebar** — add the nav item to `shared/components/layout/navigation.ts` (the label key lives in `common`, `nav.*`)
+13. **Sidebar** — add the nav item to `app/layout/navigation.ts` (the label key lives in `common`, `nav.*`)
 14. **Barrel** — `modules/{feature}/index.ts` (MANDATORY): named exports of what another module or `app/` reads
 15. **E2E** — the module's flows per the coverage rubric in `e2e.md`
 

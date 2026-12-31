@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_APP_VERSION?: string;
   /** `false` hides the local quick login (the e2e server sets it). */
   readonly VITE_DEV_QUICK_LOGIN?: string;
+  readonly VITE_QUERY_DEVTOOLS?: string;
 }
 
 interface ImportMeta {
@@ -20,7 +21,7 @@ interface ImportMeta {
 /** Build-time version stamp injected by Vite's `define` (see vite.config.ts). */
 declare const __APP_VERSION__: string;
 
-declare module "virtual:pingo-guide-usage" {
+declare module "virtual:kacto-guide-usage" {
   export const contracts: Record<
     string,
     {

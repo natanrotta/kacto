@@ -1,8 +1,18 @@
+import { useAuth } from "@/modules/auth";
+import { permissionScope } from "@/core/query/sessionScope";
 import { useMenuCounts } from "@/app/layout/useMenuCounts";
-import { usePresence } from "@/design-system/motion";
+import { Box, Center } from "@chakra-ui/react";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { SectionCardSkeleton } from "@/design-system/feedback/SectionCardSkeleton";
 import { useFeature } from "@/core/access/FeatureContext";
-import { Suspense, type PropsWithChildren } from "react";
 import {
+  memo,
+  Suspense,
+  useDeferredValue,
+  type PropsWithChildren,
+} from "react";
+import {
+  type Location,
   matchPath,
   Navigate,
   Route,
@@ -17,7 +27,7 @@ import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary";
 import { PageTransition } from "@/app/router/PageTransition";
 import { AppShell } from "@/app/layout/AppShell";
 import { LiveEventsProvider } from "@/shared/contexts/LiveEventsProvider";
-import { RouteContentSkeleton } from "@/app/router/RouteContentSkeleton";
+import { RouteProgress } from "./RouteProgress";
 import { useIncomingMessageSound } from "@/modules/conversations";
 import { HistorySyncWidget, type Device } from "@/modules/devices";
 import { BulkProgress } from "@/modules/bulk-operations";
@@ -26,8 +36,7 @@ import { ContactImportWidget } from "@/modules/contacts";
 import { CornerStack } from "@/app/layout/CornerStack";
 
 import {
-  SignInPage,
-  RegisterPage,
+  AuthEntryPage,
   EmailVerificationPage,
   ForgotPasswordPage,
   ResetPasswordPage,
@@ -67,8 +76,18 @@ function PublicLayout() {
   const location = useLocation();
   return (
     <RouteErrorBoundary locationKey={location.key}>
-      <Suspense fallback={null}>
-        <PageTransition />
+      <Suspense
+        fallback={
+          <Center minH="100dvh">
+            <DelayedSkeleton>
+              <Box w="sm" maxW="90vw">
+                <SectionCardSkeleton lines={5} />
+              </Box>
+            </DelayedSkeleton>
+          </Center>
+        }
+      >
+        <PageTransition pageOf={pageOf} />
       </Suspense>
     </RouteErrorBoundary>
   );
@@ -102,6 +121,7 @@ function ShellWithInbox({ children }: PropsWithChildren) {
 // Settings keeps its shell while the template editor swaps a new draft's URL
 // for the saved template's.
 const pageOf = (pathname: string): string => {
+  if (pathname === ROUTE_PATHS.register) return ROUTE_PATHS.signIn;
   if (matchPath(ROUTE_PATHS.pipeline, pathname))
     return ROUTE_PATHS.pipelineBoard;
   if (pathname.startsWith(ROUTE_PATHS.styleguide + "/"))
@@ -118,18 +138,18 @@ const pageOf = (pathname: string): string => {
 // transition keyed by page. The live stream is
 // one per session: it opens with the session and closes when it ends.
 function ProtectedLayout() {
+  const { user } = useAuth();
   const location = useLocation();
   return (
     <ProtectedRoute>
       <LiveEventsProvider>
         <ShellWithInbox>
           <RouteErrorBoundary locationKey={location.key}>
-            {/* Only while the lazy chunk downloads: each page owns its loading
-              state once it mounts. The skeleton reveals itself after a short
-              delay, so fast chunk loads never flash it. */}
-            <Suspense fallback={<RouteContentSkeleton />}>
-              <PageTransition pageOf={pageOf} />
-            </Suspense>
+            <PageTransition
+              key={permissionScope(user)}
+              pageOf={pageOf}
+              inShell
+            />
           </RouteErrorBoundary>
         </ShellWithInbox>
       </LiveEventsProvider>
@@ -137,17 +157,27 @@ function ProtectedLayout() {
   );
 }
 
-const currentPage = () =>
-  document.querySelector<HTMLElement>('[data-cy="page-transition"]');
+// Let React prepare navigation concurrently. The shell has a fresh Suspense
+// boundary per page, while public forms can remain visible during an import.
 export function AppRouter() {
   const location = useLocation();
-  const displayed = usePresence(
-    location,
-    pageOf(location.pathname),
-    currentPage,
-  );
+  const deferred = useDeferredValue(location);
+  const pending = pageOf(deferred.pathname) !== pageOf(location.pathname);
   return (
-    <Routes location={displayed}>
+    <>
+      <RouteProgress pending={pending} />
+      <AppRoutes location={pending ? deferred : location} />
+    </>
+  );
+}
+
+const AppRoutes = memo(function AppRoutes({
+  location,
+}: {
+  location: Location;
+}) {
+  return (
+    <Routes location={location}>
       <Route element={<PublicLayout />}>
         {StyleguidePage && (
           <Route
@@ -159,30 +189,25 @@ export function AppRouter() {
             }
           />
         )}
-        <Route
-          path={ROUTE_PATHS.signIn}
-          element={
-            <PublicOnlyRoute>
-              <SignInPage
-                quickLogin={
-                  DevQuickLogin && (
-                    <Suspense fallback={null}>
-                      <DevQuickLogin />
-                    </Suspense>
-                  )
-                }
-              />
-            </PublicOnlyRoute>
-          }
-        />
-        <Route
-          path={ROUTE_PATHS.register}
-          element={
-            <PublicOnlyRoute>
-              <RegisterPage />
-            </PublicOnlyRoute>
-          }
-        />
+        {[ROUTE_PATHS.signIn, ROUTE_PATHS.register].map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={
+              <PublicOnlyRoute>
+                <AuthEntryPage
+                  quickLogin={
+                    DevQuickLogin && (
+                      <Suspense fallback={null}>
+                        <DevQuickLogin />
+                      </Suspense>
+                    )
+                  }
+                />
+              </PublicOnlyRoute>
+            }
+          />
+        ))}
         {/* E-mail confirmation step (between sign-up and the app). Standalone:
             the user holds a scoped verify-email token, not a full session, so
             neither PublicOnlyRoute nor ProtectedRoute applies. */}
@@ -257,4 +282,4 @@ export function AppRouter() {
       </Route>
     </Routes>
   );
-}
+});

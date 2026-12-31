@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import { ACCOUNT_WEBHOOK_MAX_DEAD_IN_A_ROW } from "@pingo/shared-types";
+import { ACCOUNT_WEBHOOK_MAX_DEAD_IN_A_ROW } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { AgentQueueNotifier } from "@modules/ai-actions/application/service/agent-queue-notifier";
 import type { IAgentQueueJobs } from "@modules/ai-actions/domain/provider/agent-queue-jobs.interface";

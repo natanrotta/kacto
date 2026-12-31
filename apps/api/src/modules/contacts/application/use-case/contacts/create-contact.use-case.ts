@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ContactDTO } from "@pingo/shared-types";
+import type { ContactDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type { CreateContactDTO } from "@modules/contacts/application/dto/contact.dto";

@@ -1,5 +1,4 @@
 import { Box, Flex } from "@chakra-ui/react";
-import { ACCOUNT_THEMES } from "@pingo/shared-types";
 import {
   editable,
   sample,
@@ -7,7 +6,6 @@ import {
 } from "@/modules/development/catalog/entry";
 import { PageHeader } from "@/design-system/layout/PageHeader";
 import { AppVersion } from "@/app/layout/AppVersion";
-import { BrandHeader } from "@/entities/branding/BrandHeader";
 import { BrandMark } from "@/design-system/media/BrandMark";
 import { NavCount } from "@/app/layout/NavCount";
 import { FiMessageCircle } from "@/design-system/foundations/icons";
@@ -16,12 +14,11 @@ function Identity() {
   return (
     <Box px="6" pt="6">
       <PageHeader
-        title="Pingo"
+        title="Kacto CRM"
         leading={<BrandMark decorative />}
         actions={<AppVersion />}
       />
       <Flex
-        position="relative"
         boxSize="10"
         align="center"
         justify="center"
@@ -29,17 +26,12 @@ function Identity() {
         borderRadius="lg"
         bg="bg.ink"
       >
-        <FiMessageCircle />
-        <NavCount count={4} />
+        <NavCount icon={FiMessageCircle} count={4} />
       </Flex>
     </Box>
   );
 }
 
-const MenuBrand = editable(BrandHeader, {
-  displayName: "text",
-  theme: ACCOUNT_THEMES,
-});
 const Header = editable(PageHeader, { title: "text", description: "text" });
 function HeadingExample({ brand = false }: { brand?: boolean }) {
   return (
@@ -60,17 +52,19 @@ export default {
   example: sample("PageHeader · props", () => <HeadingExample />),
   variants: [
     sample("Contador de navegação", () => (
-      <Box position="relative" boxSize="10" bg="bg.ink" borderRadius="lg">
-        <Counter count={4} />
-      </Box>
+      <Flex
+        align="center"
+        justify="center"
+        boxSize="10"
+        color="text.onInk"
+        bg="bg.ink"
+        borderRadius="lg"
+      >
+        <Counter icon={FiMessageCircle} count={4} />
+      </Flex>
     )),
 
     sample("Com marca", () => <HeadingExample brand />),
-    sample("Marca no menu da conta", () => (
-      <Box w="248px" borderTopRadius="xl" overflow="hidden">
-        <MenuBrand displayName="Estúdio Aurora" theme="jade" logo={null} />
-      </Box>
-    )),
   ],
   id: "shell",
   title: "Marca e estrutura",
@@ -81,7 +75,6 @@ export default {
   components: [
     "PageHeader",
     "AppVersion",
-    "BrandHeader",
     "BrandMark",
     "NavCount",
     "ShellFrame",
@@ -89,6 +82,6 @@ export default {
     "BulkProgress",
   ],
   description: "Cabeçalho, marca e versão do painel.",
-  rule: "ShellFrame organiza a navegação. Conversas usa NavCount e Ações da IA usa UnreadDot para pendências. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
+  rule: "ShellFrame organiza a navegação. Use NavCount abaixo do ícone de Conversas e de Ações da IA. Mantenha o total completo no nome acessível. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
   Preview: Identity,
 } satisfies CatalogEntry;

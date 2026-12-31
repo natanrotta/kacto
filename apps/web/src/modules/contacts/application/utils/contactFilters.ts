@@ -3,7 +3,7 @@ import {
   TAG_MATCHES,
   type ContactEmailFilter,
   type TagMatch,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   ContactCampaignFilter,
   ContactFilter,

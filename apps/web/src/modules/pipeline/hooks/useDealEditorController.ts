@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
-import type { AgentRefDTO } from "@pingo/shared-types";
+import type { AgentRefDTO } from "@kacto/shared-types";
 import {
   useContactForm,
   type Contact,
@@ -76,7 +76,7 @@ export function useDealEditorController({
   const setDealTags = useSetDealTagsMutation(pipelineId);
   const refreshContact = useRefreshDealContact(pipelineId);
   const contactForm = useContactForm({ contact, tags, areTagsLoaded });
-  const customFields = useRecordFieldsForm("deal", deal.id);
+  const customFields = useRecordFieldsForm("deal", deal.id, tab === "fields");
   const [form, setForm] = useState<DealDraft>(() => draftOf(deal));
   const updateStatus = useUpdateDealStatusMutation(pipelineId);
   const addNote = useAddDealNoteMutation(pipelineId, deal.id);

@@ -4,8 +4,14 @@ export interface ScheduleWindow {
   after?: PagePosition;
   waitingOnly?: boolean;
 }
+export interface AccountScheduleWindow extends ScheduleWindow {
+  search?: string;
+  from?: Date;
+  to?: Date;
+}
 export interface OpenSummary {
   waiting: number;
+  paused?: number;
   failed: number;
   nextAt: string | null;
 }
@@ -68,6 +74,18 @@ export interface IScheduledMessagesRepository {
   findById(accountId: string, id: string): Promise<ScheduledMessage | null>;
   /** The SCHEDULED and FAILED ones of a chat, the earliest first. */
   openSummary(accountId: string, chatId: string): Promise<OpenSummary>;
+  listOpenByAccount(
+    accountId: string,
+    deviceIds: readonly string[] | undefined,
+    window: AccountScheduleWindow,
+  ): Promise<
+    {
+      message: ScheduledMessage;
+      chatName: string | null;
+      channel: import("@kacto/shared-types").DeviceType;
+      deviceName: string;
+    }[]
+  >;
   listOpenByChat(
     accountId: string,
     chatId: string,
@@ -113,7 +131,12 @@ export interface IScheduledMessagesRepository {
   ): Promise<ScheduledMessageClaim>;
   /** What became of a claimed message, and its event. Nothing changes when it is no longer
    *  claimed. */
-  settleInternal(id: string, outcome: ScheduledMessageOutcome): Promise<void>;
+  settleInternal(
+    id: string,
+    claimedAt: Date,
+    outcome: ScheduledMessageOutcome,
+    expectedChatId?: string,
+  ): Promise<void | "moved">;
   /** A bounded page of waiting messages for catch-up at boot. */
   pendingInternal(
     limit: number,

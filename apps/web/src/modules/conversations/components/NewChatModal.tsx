@@ -1,5 +1,6 @@
 import { Stack, Text } from "@chakra-ui/react";
 
+import { SearchSelect } from "@/design-system/forms/SearchSelect";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { Notice } from "@/design-system/feedback/Notice";
@@ -27,8 +28,17 @@ export function NewChatModal(props: NewChatModalProps) {
     device,
     phone,
     setPhone,
+    canPickContact,
+    setPicking,
+    selected,
+    search,
+    setSearch,
+    contacts,
+    options,
+    pickContact,
+    searching,
     error,
-    setError,
+
     recents,
     removeRecipient,
     start,
@@ -62,6 +72,7 @@ export function NewChatModal(props: NewChatModalProps) {
         <form onSubmit={submit} noValidate data-cy="new-chat-form">
           <Stack gap="4">
             <SelectField
+              searchable
               label={t("newChat.device")}
               value={deviceId}
               onChange={setChosenId}
@@ -71,13 +82,48 @@ export function NewChatModal(props: NewChatModalProps) {
               }))}
               data-cy="new-chat-device"
             />
+            {canPickContact && (
+              <SearchSelect
+                label={t("newChat.contact")}
+                placeholder={t("newChat.search")}
+                searchPlaceholder={t("newChat.search")}
+                value={selected?.label ?? null}
+                onOpenChange={setPicking}
+                search={search}
+                onSearchChange={setSearch}
+                items={options}
+                getKey={(item) => item.id}
+                renderItem={(item) => (
+                  <Stack gap="0" minW={0}>
+                    <Text truncate>{item.label}</Text>
+                    <Text truncate color="text.muted" fontSize="xs">
+                      {item.phone}
+                    </Text>
+                  </Stack>
+                )}
+                isSelected={(item) => item.phone === selected?.phone}
+                onSelect={pickContact}
+                isLoading={searching}
+                emptyText={t("newChat.noContacts")}
+                hasMore={
+                  !searching && (contacts.hasNextPage || contacts.isError)
+                }
+                loadFailed={contacts.isError}
+                isLoadingMore={contacts.isFetchingNextPage}
+                onLoadMore={() =>
+                  void (contacts.isError && !contacts.data
+                    ? contacts.refetch()
+                    : contacts.fetchNextPage({ cancelRefetch: false }))
+                }
+                data-cy="new-chat-contact"
+              />
+            )}
             <Stack gap="1.5">
               <RecipientNumberField
                 label={t("newChat.phone")}
                 placeholder={t("newChat.phonePlaceholder")}
                 value={phone}
                 onChange={(value) => {
-                  setError(undefined);
                   setPhone(maskPhone(value));
                 }}
                 error={error}

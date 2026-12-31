@@ -14,8 +14,8 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/wa"
 )
 
 // Pace is the rhythm of a device. It runs here, and not when a message is
@@ -38,6 +38,7 @@ type Session interface {
 }
 
 type Store interface {
+	CanSend(ctx context.Context, deviceID string, item *db.OutboxItem) (bool, error)
 	ClaimNext(ctx context.Context, deviceID, newWaID string) (*db.OutboxItem, error)
 	CompleteSend(ctx context.Context, deviceID, outboxID string, m db.Message) error
 	CompleteReaction(ctx context.Context, deviceID, outboxID string, r db.Reaction) error
@@ -158,6 +159,15 @@ func (w *Worker) send(
 	}
 	if w.pace.Typing && out.Type == "text" {
 		w.showTyping(ctx, client, to, out.Text)
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, claimTimeout)
+	allowed, err := w.store.CanSend(checkCtx, w.deviceID, item)
+	cancel()
+	if err != nil {
+		return nil, &Failure{Outcome: Transient, Reason: "recipient_check_unavailable"}
+	}
+	if !allowed {
+		return nil, &Failure{Outcome: Permanent, Reason: "recipient_unavailable"}
 	}
 	response, err := client.SendMessage(ctx, to, message, whatsmeow.SendRequestExtra{ID: item.WaID})
 	if err != nil {

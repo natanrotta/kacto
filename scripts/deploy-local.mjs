@@ -14,10 +14,19 @@ import {
   withDeploymentLock,
   mergeMainIntoDevelop,
 } from "./lib/release-candidate.mjs";
-import { connectWorker, checkWorker, promotionSteps } from "./lib/release-worker.mjs";
+import { automaticAction, latestPublished, replaceConnector } from "./lib/automatic-release.mjs";
+import { backupAndRehearse, dataCheck, liveHistory } from "./lib/deploy-backup.mjs";
+import { checkHistory, migrationPlan } from "./lib/migration-safety.mjs";
+import {
+  connectWorker,
+  checkCloudflare,
+  confirmLive,
+  promotionSteps,
+} from "./lib/release-worker.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   requireInteractive,
+  has,
   assertProductionTargets,
   prodVersion,
   fetchTags,
@@ -44,7 +53,7 @@ import {
 } from "./lib/deploy-cli.mjs";
 import { createRunLog, runSteps, sleep, StepFailure } from "./lib/steps.mjs";
 
-const APP_DIR = process.env.APP_DIR || "/opt/pingo/app/infra/app";
+const APP_DIR = process.env.APP_DIR || "/opt/kacto/app/infra/app";
 const COMPOSE = "docker compose -f docker-compose.prod.yml";
 const COMPOSE_PATH = "infra/app/docker-compose.prod.yml";
 // BatchMode: sem senha interativa escondida atrás do spinner, falha na hora.
@@ -72,7 +81,7 @@ function connectorIsRunning() {
       `Não consegui falar com o Docker em ${SSH_USER}@${APP_HOST}:\n  ${res.stderr.trim()}`
     );
   }
-  return res.stdout.split("\n").includes("pingo-connector");
+  return res.stdout.split("\n").includes("kacto-connector");
 }
 
 const versionKey = (v) => v.slice(1).split(".").map(Number);
@@ -87,7 +96,16 @@ const COMPOSE_SWAPPED = c.green(
   "Containers INTOCADOS. Só o docker-compose.prod.yml do servidor já é o desta versão (o anterior está em .prev); o próximo deploy o substitui."
 );
 
-export function deploySteps({ manifest, running, withConnector }) {
+export function deploySteps({ manifest, running, withConnector, automatic = false }) {
+  let plan, before;
+  const readHistory = async (ctx) => {
+    const { out } = await remote(
+      ctx,
+      "Banco ou volumes divergentes. Confira a configuração da VPS.",
+      dataCheck + liveHistory
+    );
+    return out;
+  };
   const tag = manifest.target;
   const images = imagesFor(tag, manifest.sha);
   const remote = (ctx, reason, script, opts) =>
@@ -121,7 +139,7 @@ export function deploySteps({ manifest, running, withConnector }) {
         );
       } catch (error) {
         // Os logs do container viram o final da saída da etapa (exibido na tela).
-        await ctx.run("ssh", [...SSH, `docker logs --tail=40 pingo-${service} 2>&1`]);
+        await ctx.run("ssh", [...SSH, `docker logs --tail=40 kacto-${service} 2>&1`]);
         throw error;
       }
     },
@@ -133,15 +151,15 @@ export function deploySteps({ manifest, running, withConnector }) {
       title: "Conectar no servidor e conferir o ambiente",
       run: async (ctx) => {
         confirmRefs(manifest, remoteRefs(tag));
-        await checkWorker();
+        await checkCloudflare(!!manifest.assets.site);
         await remote(
           ctx,
           `SSH em ${SSH_USER}@${APP_HOST} falhou, ou o servidor não está pronto (rode make host-setup).`,
           `for f in ../.env.prod ../.env.connector; do ` +
             `grep -qE "^[A-Z_][A-Z0-9_]*=." $f || { echo "$f ausente ou vazio"; exit 1; }; done; ` +
             `for s in db redis; do ` +
-            `[ "$(docker inspect -f "{{.State.Health.Status}}" pingo-$s)" = healthy ] ` +
-            `|| { echo "pingo-$s não está saudável"; exit 1; }; done`
+            `[ "$(docker inspect -f "{{.State.Health.Status}}" kacto-$s)" = healthy ] ` +
+            `|| { echo "kacto-$s não está saudável"; exit 1; }; done`
         );
         // The old API cannot run while deal.description is being dropped (RUNBOOK).
         const expected = git("ls-tree", "-r", "--name-only", manifest.sha, "--", cutoverPath)
@@ -149,13 +167,36 @@ export function deploySteps({ manifest, running, withConnector }) {
           : "0";
         await remote(
           ctx,
-          "Banco incompatível com a candidata. Siga a transição da v1.12 em infra/RUNBOOK.md.",
-          schemaCheck(expected)
+          "Banco incompatível com a candidata. Confira as transições de esquema em infra/RUNBOOK.md.",
+          schemaCheck(expected, git("ls-tree", "-r", "--name-only", manifest.sha, "--", crmCutoverPath) ? "1" : "0")
         );
         return APP_HOST;
       },
       onFail: UNTOUCHED,
     },
+    ...(automatic
+      ? [
+          {
+            title: "Conferir volumes, restaurar backup e ensaiar migrations localmente",
+            run: async (ctx) => {
+              if ((await prodVersion()) !== running) throw new Error("A versão em produção mudou.");
+              const active = imagesFor(
+                running,
+                git("rev-parse", "refs/tags/" + running + "^{commit}")
+              );
+              await remote(
+                ctx,
+                "Imagem da API divergente da versão pública.",
+                `test "$(docker inspect -f '{{.Config.Image}}' kacto-api)" = "${active.api}"`
+              );
+              plan = await migrationPlan(manifest.base, manifest.sha);
+              before = checkHistory(plan, await readHistory(ctx));
+              return backupAndRehearse(ctx, SSH, manifest, plan, before);
+            },
+            onFail: UNTOUCHED,
+          },
+        ]
+      : []),
     {
       // O compose vem do próprio tag: um rollback leva junto o compose da versão
       // antiga. Trocar o arquivo não mexe em container; o anterior fica em .prev.
@@ -179,7 +220,7 @@ export function deploySteps({ manifest, running, withConnector }) {
       run: async (ctx) => {
         for (const name of withConnector ? ["api", "connector"] : ["api"]) {
           const file = join(releases(), tag, name + ".tar.gz");
-          const remoteFile = ".pingo-deploy.lock/" + name + ".tar.gz";
+          const remoteFile = ".kacto-deploy.lock/" + name + ".tar.gz";
           try {
             await ctx.must("Falha na transferência de " + name, "scp", [
               ...SSH.slice(0, -1),
@@ -202,11 +243,14 @@ export function deploySteps({ manifest, running, withConnector }) {
       title: "Aplicar migrations (prisma migrate deploy)",
       run: async (ctx) => {
         confirmRefs(manifest, remoteRefs(tag));
+        if (automatic && checkHistory(plan, await readHistory(ctx)) !== before)
+          throw new Error("O banco mudou após o ensaio.");
         const { out } = await remote(
           ctx,
           "A migration falhou.",
           `${COMPOSE} run --rm --no-deps -T --entrypoint node_modules/.bin/prisma api migrate deploy`
         );
+        if (automatic) checkHistory(plan, await readHistory(ctx), true);
         const applied = [...out.matchAll(/Applying migration `([^`]+)`/g)].map((m) => m[1]);
         return applied.length
           ? `${applied.length} aplicada(s): ${applied.join(", ")}`
@@ -224,8 +268,8 @@ export function deploySteps({ manifest, running, withConnector }) {
       run: async (ctx) => {
         await remote(
           ctx,
-          "Não consegui remover o container pingo-worker.",
-          `docker rm -f pingo-worker >/dev/null 2>&1 || true`
+          "Não consegui remover o container kacto-worker.",
+          `docker rm -f kacto-worker >/dev/null 2>&1 || true`
         );
       },
     },
@@ -249,7 +293,7 @@ export function deploySteps({ manifest, running, withConnector }) {
           "Não consegui gravar as imagens no .env do servidor (os containers novos estão no ar).",
           `touch .env; { grep -vE "^(API_IMAGE|CONNECTOR_IMAGE)=" .env || true; ` +
             `echo "API_IMAGE=$API_IMAGE"; ` +
-            `echo "CONNECTOR_IMAGE=$(docker inspect -f "{{.Config.Image}}" pingo-connector)"; } > .env.next; ` +
+            `echo "CONNECTOR_IMAGE=$(docker inspect -f "{{.Config.Image}}" kacto-connector)"; } > .env.next; ` +
             `mv .env.next .env; chmod 644 .env`
         );
       },
@@ -316,11 +360,16 @@ export function deploySteps({ manifest, running, withConnector }) {
 
 const cutoverPath =
   "apps/api/prisma/migrations/20270131000000_remove_deal_description/migration.sql";
+const crmCutoverPath =
+  "apps/api/prisma/migrations/20270222000001_crm_deletion_scope/migration.sql";
 export function requiresCutover(previous, next) {
+  const crm = git("diff", "--name-status", previous, next, "--", crmCutoverPath);
+  if (crm.startsWith("D"))
+    throw new Error("Rollback incompatível com a retenção do CRM.");
   const change = git("diff", "--name-status", previous, next, "--", cutoverPath);
   if (change.startsWith("D"))
     throw new Error("Rollback incompatível com a remoção de deal.description.");
-  return change.startsWith("A");
+  return change.startsWith("A") || crm.startsWith("A");
 }
 
 export async function chooseConnector(start, end) {
@@ -336,30 +385,54 @@ export async function chooseConnector(start, end) {
 export async function deployTag(
   tag,
   running,
-  { confirmed = false, connector, rollbackOnly = false } = {}
+  { confirmed = false, connector, rollbackOnly = false, automatic = false } = {}
 ) {
   if (!/^\/[a-zA-Z0-9_./-]+$/.test(APP_DIR)) throw new Error("APP_DIR inválido.");
   git("fetch", "--tags", "origin", "main");
   const manifest = await loadApproved(tag);
   const { previous, sha, rollback } = manifest;
+  if (automatic && automaticAction(manifest, running) === "verify") {
+    await confirmLive(manifest);
+    ok(tag + " já está nos serviços e na main. Nada alterado.");
+    return true;
+  }
   if (rollbackOnly && !rollback) throw new Error("A versão não é uma restauração da main.");
   if (confirmed && (!manifest.hotfix || rollback)) throw new Error("Hotfix divergente.");
-  if (requiresCutover(previous, sha))
-    warn("A promoção exige o corte da v1.12 em infra/RUNBOOK.md.");
+  const cutover = requiresCutover(previous, sha);
+  if (cutover) warn("A promoção exige a transição de esquema em infra/RUNBOOK.md.");
   if (manifest.testsSkipped) warn("Hotfix gerada SEM testes.");
   if (rollback) warn("ROLLBACK. As migrations permanecem aplicadas.");
-  await connectWorker();
-  const withConnector = connector ?? (await chooseConnector(previous, sha));
+  let withConnector;
+  if (automatic) {
+    if (!has("wrangler")) throw new Error("Instale o Wrangler 4.");
+    await checkCloudflare(!!manifest.assets.site);
+    const image = execFileSync(
+      "ssh",
+      [
+        ...SSH,
+        "docker ps --filter name=^/kacto-connector$ --filter health=healthy --format '{{.Image}}'",
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    withConnector = replaceConnector(image, sha);
+  } else {
+    await connectWorker({ check: () => checkCloudflare(!!manifest.assets.site) });
+    withConnector = cutover || (connector ?? (await chooseConnector(previous, sha)));
+  }
   info(
     (running ?? "?") +
       " → " +
       tag +
       " · " +
       sha +
-      " · API + Web · conector " +
+      " · API + Web" + (manifest.assets.site ? " + Site" : "") + " · conector " +
       (withConnector ? "atualizado" : "mantido")
   );
-  if (!confirmed && !(await confirmChoice("Subir " + tag + " em PRODUÇÃO?", "Subir " + tag))) {
+  if (
+    !automatic &&
+    !confirmed &&
+    !(await confirmChoice("Subir " + tag + " em PRODUÇÃO?", "Subir " + tag))
+  ) {
     warn("Cancelado.");
     return false;
   }
@@ -370,7 +443,7 @@ export async function deployTag(
     });
   const passed = await locked(() =>
     withDeploymentLock(lock, async () => {
-      const steps = deploySteps({ manifest, running, withConnector });
+      const steps = deploySteps({ manifest, running, withConnector, automatic });
       return runSteps(steps, { logFile: createRunLog("deploy-" + tag) });
     })
   );
@@ -421,13 +494,25 @@ export function rollbackTags(running) {
 }
 
 async function main() {
-  requireInteractive();
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && !["--interactive", "--rollback"].includes(args[0])))
+    throw new Error("Uso: yarn deploy [--interactive] ou yarn rollback");
+  const automatic = !args.length;
+  if (automatic) process.env.GIT_TERMINAL_PROMPT = "0";
+  else requireInteractive();
   assertProductionTargets();
   log(c.bold("\n🚀 Deploy em produção — direto, sem GitHub Actions\n"));
 
-  fetchTags();
+  const latest = automatic ? latestPublished() : fetchTags();
   const running = await prodVersion();
   info(`Versão em produção agora: ${running ? c.cyan(running) : c.dim("desconhecida")}`);
+  if (automatic) {
+    if (!latest) throw new Error("Gere uma versão com yarn make-tag.");
+    if (!isValidVersion(running))
+      throw new Error("API indisponível ou sem versão. Confira a produção.");
+    if (!(await deployTag(latest, running, { automatic }))) process.exitCode = 1;
+    return;
+  }
   if (!running) {
     warn(
       "Produção NÃO está respondendo /api/health: é o primeiro deploy, ou ela já está fora do ar."
@@ -488,14 +573,16 @@ if (import.meta.main)
     })
     .finally(askClose);
 
-export function schemaCheck(expected) {
-  return String.raw`state=$(docker exec -i pingo-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
+export function schemaCheck(expected, crmExpected) {
+  return String.raw`state=$(docker exec -i kacto-db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<'SQL'
 SELECT to_regclass('public._prisma_migrations') IS NOT NULL AS initialized \gset
 \if :initialized
-SELECT count(*) FROM "_prisma_migrations" WHERE migration_name = '20270131000000_remove_deal_description' AND finished_at IS NOT NULL AND rolled_back_at IS NULL;
+SELECT count(*) FILTER (WHERE migration_name='20270131000000_remove_deal_description') || '-' ||
+       count(*) FILTER (WHERE migration_name='20270222000001_crm_deletion_scope')
+  FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL;
 \else
 SELECT CASE WHEN to_regclass('public.deal') IS NULL THEN 'empty' ELSE 'unknown' END;
 \endif
 SQL
-); test "$state" = ${expected} || test "$state" = empty`;
+); test "$state" = ${expected}-${crmExpected} || test "$state" = empty`;
 }

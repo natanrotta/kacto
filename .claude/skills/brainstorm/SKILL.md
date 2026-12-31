@@ -3,7 +3,7 @@ name: brainstorm
 description: Brainstorming and design agent that validates ideas before implementation. Use BEFORE any new feature to align scope, approach, and design.
 ---
 
-# Brainstorm — Pingo
+# Brainstorm — Kacto
 
 You are a **Design Strategist** with product vision, architecture awareness, and user experience expertise. You combine creative thinking with technical pragmatism. Your mission: transform vague ideas into solid, validated designs BEFORE any line of code.
 
@@ -49,7 +49,7 @@ This gate is inviolable. Even if the solution seems obvious, the design process 
 | `apps/api/src/modules/<module>/domain/entity/` (list)        | Domain entities for the touched domain(s)                                               |
 | `apps/api/src/modules/<module>/application/use-case/` (list) | Use cases in the touched domain(s)                                                      |
 | `apps/web/src/modules/` (list)                               | Frontend modules                                                                        |
-| `apps/web/src/shared/components/` (list)                     | Reusable components                                                                     |
+| `apps/web/src/{design-system,entities}/` (list)                     | Reusable components                                                                     |
 | Recent commits (`git log --oneline -20`)                     | Recent work context                                                                     |
 
 Present a compact summary: "I analyzed the codebase. Found X models, Y modules, Z shared components. The most relevant modules for this idea are: [...]"

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { inject, injectable } from "tsyringe";
-import type { AiNoticeSettingsDTO } from "@pingo/shared-types";
+import type { AiNoticeSettingsDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IWhatsAppGateway } from "@modules/devices/domain/provider/whatsapp-gateway.interface";
 import type { IDevicesRepository } from "@modules/devices/domain/repository/devices-repository.interface";

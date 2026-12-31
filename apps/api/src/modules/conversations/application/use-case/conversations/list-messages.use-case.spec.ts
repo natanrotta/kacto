@@ -1,12 +1,13 @@
 import { ListMessagesUseCase } from "./list-messages.use-case";
 import { InMemoryConversationsRepository } from "@modules/conversations/test/in-memory-conversations.repository";
 import { InMemoryDevicesRepository } from "@modules/devices/test/in-memory-devices.repository";
+import { mockAppConfig } from "@test/mocks";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 describe("ListMessagesUseCase", () => {
   const devices = new InMemoryDevicesRepository();
   const conversations = new InMemoryConversationsRepository("a");
-  const sut = new ListMessagesUseCase(devices, conversations);
+  const sut = new ListMessagesUseCase(devices, conversations, mockAppConfig());
   const device = devices.seed({ accountId: "a" });
   const chatJid = "1@lid";
 
@@ -17,6 +18,54 @@ describe("ListMessagesUseCase", () => {
       conversations.addMessage({ deviceId: device.id, chatJid });
     }
     conversations.addMessage({ deviceId: device.id, chatJid: "other@lid" });
+  });
+
+  it("requires CRM permission even for a direct jump to a deal event", async () => {
+    const jid = "history@lid";
+    conversations.addChat({ deviceId: device.id, jid });
+    const history = conversations.addMessage({
+      deviceId: device.id,
+      chatJid: jid,
+      type: "deal_event",
+    });
+    const input = { chatJid: jid, limit: 3, around: history.id };
+    for (const viewer of ["dashboard", "external"] as const)
+      await expect(
+        sut.execute("a", device.id, input, viewer),
+      ).rejects.toMatchObject({ code: ErrorCodes.MESSAGE_NOT_FOUND });
+    expect(
+      (await sut.execute("a", device.id, input, "crm")).messages[0]?.id,
+    ).toBe(history.id);
+  });
+
+  it("says until when a person may answer, only with the Human Agent", async () => {
+    const openedAt = new Date("2026-12-01T10:00:00Z");
+    const instagram = devices.seedInstagram({ accountId: "a" });
+    conversations.addChat({
+      deviceId: instagram.id,
+      jid: "opened@lid",
+      windowOpenedAt: openedAt,
+    });
+    const untilWith = async (
+      isGranted: boolean,
+      audience: "dashboard" | "crm" | "external" = "dashboard",
+    ) =>
+      (
+        await new ListMessagesUseCase(
+          devices,
+          conversations,
+          mockAppConfig({ INSTAGRAM_HUMAN_AGENT_ENABLED: isGranted }),
+        ).execute(
+          "a",
+          instagram.id,
+          { chatJid: "opened@lid", limit: 1 },
+          audience,
+        )
+      ).humanReplyUntil;
+    expect(await untilWith(true)).toBe("2026-12-08T10:00:00.000Z");
+    expect(await untilWith(true, "crm")).toBe("2026-12-08T10:00:00.000Z");
+    expect(await untilWith(false)).toBeNull();
+    expect(await untilWith(true, "external")).toBeNull();
   });
 
   it("pages through equal timestamps without skipping or repeating", async () => {

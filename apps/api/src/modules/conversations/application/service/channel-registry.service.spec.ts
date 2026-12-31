@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type {
   ChannelSendInput,
   IChannel,
@@ -375,11 +375,13 @@ describe("ChannelRegistry", () => {
       chatKey: "jid",
       groups: true,
       serviceWindowHours: null,
+      outsideWindow: null,
     });
     expect(registry.capabilities("INSTAGRAM")).toMatchObject({
       chatKey: "id",
       comments: true,
       serviceWindowHours: 24,
+      outsideWindow: "nothing",
     });
   });
 });

@@ -113,17 +113,15 @@ func TestAStartByPhoneFreesTheDeletedLIDChat(t *testing.T) {
 	}
 }
 
-// A delete that commits between the drop check and the insert: the message
-// waits for it, then is refused by the database (message_live_chat), and
-// SaveMessage takes that as a drop. Nothing of it is kept.
-func TestADeleteThatWinsTheRaceDropsTheMessage(t *testing.T) {
+// A post-deletion message waits for the concurrent removal and starts
+// another chat. The retired chat must never receive the new message.
+func TestADeleteThatWinsTheRaceKeepsSeparateHistory(t *testing.T) {
 	d, deviceID := testDB(t)
 	ctx := t.Context()
 	if err := d.SaveMessage(ctx, deviceID, inbound("WA1", "c@lid", "5511")); err != nil {
 		t.Fatal(err)
 	}
 	chatID := one[string](t, d, `SELECT id FROM chat WHERE device_id = $1`, deviceID)
-	events := one[int](t, d, `SELECT count(*)::int FROM device_event WHERE device_id = $1`, deviceID)
 
 	deleting, err := d.pool.Begin(ctx)
 	if err != nil {
@@ -135,7 +133,11 @@ func TestADeleteThatWinsTheRaceDropsTheMessage(t *testing.T) {
 	}
 
 	done := make(chan error, 1)
-	go func() { done <- d.SaveMessage(ctx, deviceID, inbound("WA2", "c@lid", "5511")) }()
+	go func() {
+		m := inbound("WA2", "c@lid", "5511")
+		m.SentAt = time.Now().Add(time.Second)
+		done <- d.SaveMessage(ctx, deviceID, m)
+	}()
 	select {
 	case err := <-done:
 		t.Fatalf("the message did not wait for the delete in flight (err %v)", err)
@@ -145,12 +147,12 @@ func TestADeleteThatWinsTheRaceDropsTheMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := <-done; err != nil {
-		t.Fatalf("a refused message is a drop, not an error: %v", err)
+		t.Fatal(err)
 	}
-	if n := one[int](t, d, `SELECT count(*)::int FROM message WHERE device_id = $1`, deviceID); n != 1 {
-		t.Errorf("%d messages: the one for the deleted chat was stored", n)
+	if n := one[int](t, d, `SELECT count(*) FROM message WHERE chat_id=$1`, chatID); n != 1 {
+		t.Errorf("retired chat has %d messages", n)
 	}
-	if n := one[int](t, d, `SELECT count(*)::int FROM device_event WHERE device_id = $1`, deviceID); n != events {
-		t.Errorf("%d events for what was dropped", n-events)
+	if n := one[int](t, d, `SELECT count(*) FROM message m JOIN chat c ON c.id=m.chat_id WHERE m.device_id=$1 AND m.wa_message_id='WA2' AND c.deleted_at IS NULL AND c.id<>$2`, deviceID, chatID); n != 1 {
+		t.Fatal("new arrival was lost")
 	}
 }

@@ -3,12 +3,12 @@ import type {
   SharedLocation,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { SentFile } from "@modules/conversations/domain/provider/channel.interface";
 import type { MediaMessageType, MessageType } from "./message-type";
 
 interface Quotable {
-  /** Pingo's id of the message being answered. */
+  /** Kacto CRM's id of the message being answered. */
   quotedMessageId?: string | undefined;
 }
 
@@ -147,6 +147,8 @@ export const toPreview = (
             ...(message.fileName !== undefined && {
               fileName: message.fileName,
             }),
+            ...(message.type === "audio" &&
+              message.file?.mimeType === "audio/ogg" && { voice: true }),
             ...(message.type === "gif" && { gif: true }),
           },
         },

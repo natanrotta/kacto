@@ -1,4 +1,4 @@
-import type { MessageSource } from "@pingo/shared-types";
+import type { MessageSource } from "@kacto/shared-types";
 import type { CloseHandoffsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { userOrigin } from "@modules/activity/domain/value-object/actor";
 import type { ChannelSendResult } from "@modules/conversations/domain/provider/channel.interface";

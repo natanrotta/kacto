@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ResendAllDeliveriesDTO } from "@pingo/shared-types";
+import type { ResendAllDeliveriesDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IEventDeliveryQueue } from "@modules/webhooks/domain/provider/event-delivery-queue.interface";
 import type { IAccountWebhooksRepository } from "@modules/webhooks/domain/repository/account-webhooks-repository.interface";

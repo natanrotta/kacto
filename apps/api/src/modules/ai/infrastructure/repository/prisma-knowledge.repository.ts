@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { likeLiteral } from "@shared/util/search-terms";
 import { createHash } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -6,7 +6,7 @@ import type {
   KnowledgeFailure,
   KnowledgeFile,
   KnowledgeReference,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type { knowledge_file } from "@generated/prisma/client";
@@ -258,9 +258,7 @@ export class PrismaKnowledgeRepository implements IKnowledgeRepository {
           where: scope(key),
           data: {
             deleted_at: new Date(),
-            original: null,
-            name: "",
-            digest: "",
+            revision: { increment: 1 },
             chunks: 0,
           },
         });

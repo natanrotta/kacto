@@ -29,7 +29,6 @@ function ControlSection() {
           onSearchChange={() => {}}
           trailing={
             <InlineSelect
-              variant="menu"
               ariaLabel="Dispositivo"
               value={device}
               onChange={setDevice}
@@ -137,7 +136,6 @@ function LanguageExample() {
 const Format = editable(
   InlineSelect,
   {
-    variant: ["native", "menu"],
     value: ["text", "image"],
     options: { items: { label: "text" } },
   },
@@ -149,7 +147,6 @@ function FormatExample() {
   return (
     <Format
       ariaLabel="Formato"
-      variant="menu"
       value={value}
       onChange={setValue}
       options={[
@@ -167,7 +164,7 @@ export default {
     sample("Seletor de tema", () => <Mode shape="rounded" />),
     sample("Seleção em linha", () => <FormatExample />),
     sample("Botão salvar", () => <SaveAction />),
-    sample("Copiar", () => <Copy value="pingo" ariaLabel="Copiar nome" />),
+    sample("Copiar", () => <Copy value="kacto" ariaLabel="Copiar nome" />),
   ],
   states: [sample("Salvando", () => <SaveAction saving />)],
   id: "controls",

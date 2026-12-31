@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { SyncAccountTemplatesRequestDTO } from "@pingo/shared-types";
+import type { SyncAccountTemplatesRequestDTO } from "@kacto/shared-types";
 import {
   ListAccountTemplatesQuerySchema,
   SyncAccountTemplatesDTOSchema,

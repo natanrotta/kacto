@@ -1,4 +1,4 @@
-import type { CustomFieldValue } from "@pingo/shared-types";
+import type { CustomFieldValue } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import { ConflictError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
@@ -124,12 +124,13 @@ export function customFieldTables(tx: Tx, record: CustomFieldRecord) {
   const deal_id = id;
   return {
     exists: async () =>
-      (await tx.deal.count({ where: { id, account_id } })) > 0,
+      (await tx.deal.count({ where: { deleted_at: null, id, account_id } })) >
+      0,
     lock: async () =>
       (
         await tx.$queryRaw<unknown[]>`
           SELECT 1 FROM deal
-          WHERE id = ${id} AND account_id = ${account_id}
+          WHERE deleted_at IS NULL AND id = ${id} AND account_id = ${account_id}
           FOR NO KEY UPDATE`
       ).length > 0,
     links: (templateId?: string) =>
@@ -203,10 +204,15 @@ export async function writeCustomValues(
   const ids = values.map(({ fieldId }) => fieldId);
   const tables = customFieldTables(tx, record);
   const shown = new Map(
-    (await tables.links()).flatMap(({ linked_version, hidden_field_ids }) =>
-      (linked_version.fields as unknown as { id: string; label: string }[])
-        .filter(({ id }) => !hidden_field_ids.includes(id))
-        .map(({ id, label }) => [id, label] as const),
+    (await tables.links()).flatMap(
+      ({ linked_version, hidden_field_ids, template }) =>
+        (linked_version.fields as unknown as { id: string; label: string }[])
+          .filter(
+            ({ id }) =>
+              !hidden_field_ids.includes(id) &&
+              template.fields.some((f) => f.id === id),
+          )
+          .map(({ id, label }) => [id, label] as const),
     ),
   );
   if (ids.some((id) => !shown.has(id))) throw templateChanged();

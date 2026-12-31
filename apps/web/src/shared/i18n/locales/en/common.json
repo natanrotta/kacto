@@ -1,4 +1,9 @@
 {
+  "selection": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "clear": "Clear selection"
+  },
   "actions": {
     "save": "Save",
     "cancel": "Cancel",
@@ -13,7 +18,11 @@
     "reload": "Reload page",
     "actions": "Actions",
     "copy": "Copy",
-    "copyFailed": "Could not copy"
+    "copyFailed": "Could not copy",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "forItem": "Actions for {{name}}"
   },
   "nav": {
     "home": "Home",
@@ -70,6 +79,8 @@
     "retryIn": "Wait {{time}}."
   },
   "layout": {
+    "mute": "Mute notifications",
+    "unmute": "Unmute notifications",
     "mainNavigation": "Main navigation",
     "account": "Your account",
     "accountMenu": "Profile and settings",
@@ -80,8 +91,8 @@
     "hidePassword": "Hide password"
   },
   "platform": {
-    "name": "Pingo",
-    "tagline": "Bring WhatsApp, Instagram and sales together in one dashboard with your company’s name, logo and colors."
+    "name": "Kacto CRM",
+    "tagline": "Manage customer service, support, sales and launches on WhatsApp and Instagram."
   },
   "theme": {
     "switchToLight": "Switch to light theme",
@@ -245,7 +256,11 @@
   "schedule": {
     "date": "Date",
     "time": "Time",
-    "helper": "Brasília time. From 5 minutes to 90 days from now."
+    "helper": "Brasília time. From 5 minutes to 90 days from now.",
+    "navigate": "Navigate",
+    "choose": "Select",
+    "datePlaceholder": "mm/dd/yyyy",
+    "calendar": "Open calendar"
   },
   "timeline": {
     "today": "Today",
@@ -259,5 +274,13 @@
     "noResults": "No country found",
     "numberPlaceholder": "Number"
   },
-  "unsavedChanges": "You have unsaved changes. Leave anyway?"
+  "unsavedChanges": "You have unsaved changes. Leave anyway?",
+  "fileSelection": {
+    "drop": "Drag your file here",
+    "selectFile": "select a file",
+    "changeFile": "Change file",
+    "or": "or",
+    "oneFile": "Select one file at a time.",
+    "formatsTitle": "Supported formats"
+  }
 }

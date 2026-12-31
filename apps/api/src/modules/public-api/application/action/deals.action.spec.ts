@@ -2,7 +2,7 @@ import {
   AI_ACTION_KINDS,
   type DealCardDTO,
   type DealNoteDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type CrmWorld,
   crmWorld,
@@ -214,13 +214,22 @@ describe("DEALS_ACTIONS", () => {
     expect(world.ai.actions.rows).toHaveLength(0);
   });
 
+  it("never approves a smaller set when one requested contact disappeared", async () => {
+    await expect(
+      call("deals_import", {
+        pipelineId: world.pipelineId,
+        stageId: stage.id,
+        contactIds: [ana.id, NOBODY],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_NOT_FOUND });
+  });
   it("holds an import for the user, by ids or by a filter of the base", async () => {
     const bia = await world.seedContact("Bia");
     const pending = dataOf<Pending>(
       await call("deals_import", {
         pipelineId: world.pipelineId,
         stageId: stage.id,
-        contactIds: [ana.id, bia.id, NOBODY],
+        contactIds: [ana.id, bia.id],
       }),
     );
     expect(pending.status).toBe("pending_approval");

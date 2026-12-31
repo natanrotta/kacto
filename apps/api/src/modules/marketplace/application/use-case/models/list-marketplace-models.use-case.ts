@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { MarketplaceModelDTO } from "@pingo/shared-types";
+import type { MarketplaceModelDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { usableModels } from "@modules/marketplace/application/service/usable-model";
 import {

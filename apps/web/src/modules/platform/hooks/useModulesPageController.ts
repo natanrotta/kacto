@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { publishSessionChange } from "@/core/http/sessionBoundary";
 import { useRef, useState } from "react";
-import { type PlatformFeature } from "@pingo/shared-types";
+import { type PlatformFeature } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { useNotify } from "@/shared/hooks/useNotify";
 const { platform } = repositories;

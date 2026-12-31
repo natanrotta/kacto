@@ -8,7 +8,7 @@ import {
   normalizeSeatFeatures,
   isFeatureActive,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 export function publicFeatureGuard(mcp: boolean): RequestHandler {
   return async (req, _res, next) => {
     try {

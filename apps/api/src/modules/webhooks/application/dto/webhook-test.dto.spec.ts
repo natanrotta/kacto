@@ -2,7 +2,7 @@ import type { z } from "zod";
 import {
   DEVICE_WEBHOOK_HOOKS,
   type TestWebhookRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TestWebhookDTOSchema } from "./webhook-test.dto";
 
 describe("TestWebhookDTOSchema", () => {

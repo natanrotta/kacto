@@ -1,6 +1,9 @@
 import { memo, useMemo } from "react";
 import { Box, chakra } from "@chakra-ui/react";
-import { renderEmailBody, type EmailVariableContact } from "@pingo/shared-types";
+import {
+  renderEmailBody,
+  type EmailVariableContact,
+} from "@kacto/shared-types";
 import type { EmailBody } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 
 export type PreviewDevice = "desktop" | "mobile";
@@ -45,6 +48,7 @@ export const EmailPreview = memo(function EmailPreview({
       maxW="full"
       mx="auto"
       h={height}
+      {...(height === "100%" && { flex: "1", minH: "280px" })}
       bg={isText ? "bg.surface" : "white"}
       borderWidth="1px"
       borderColor="border.subtle"

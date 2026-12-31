@@ -1,4 +1,4 @@
-import { CHANNEL_CAPABILITIES, channelsFor } from "@pingo/shared-types";
+import { CHANNEL_CAPABILITIES, channelsFor } from "@kacto/shared-types";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import type { ListDevicesUseCase } from "@modules/devices/application/use-case/devices";
 import type { PageQuery } from "@shared/util/created-page";

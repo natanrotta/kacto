@@ -1,4 +1,4 @@
-import type { CursorPage, EmailTemplateSummaryDTO } from "@pingo/shared-types";
+import type { CursorPage, EmailTemplateSummaryDTO } from "@kacto/shared-types";
 import type {
   CreateEmailTemplateInput,
   EmailTemplate,

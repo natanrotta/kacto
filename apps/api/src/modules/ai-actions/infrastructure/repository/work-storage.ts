@@ -1,7 +1,7 @@
 import {
   type AgentWorkSubjectType,
   type PlatformFeature,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
 import { EventReader } from "@modules/activity/domain/value-object/event-reader";

@@ -146,11 +146,22 @@ export function useTemplateEditor(
   };
 
   const send = useCallback(
-    (applyToLinked: boolean, background = false) => {
+    (applyToLinked: boolean, background = false, fillDefaults = false) => {
       setAutomatic(background);
       const input = toTemplateInput(draft);
       mutate(
-        saved ? { ...input, updatedAt: saved.updatedAt, applyToLinked } : input,
+        saved
+          ? {
+              ...input,
+              updatedAt: saved.updatedAt,
+              applyToLinked,
+              ...(applyToLinked &&
+                asking?.impact && {
+                  revision: asking.impact.revision,
+                  fillDefaults,
+                }),
+            }
+          : input,
         {
           onError: () => {
             setFailedDraft(draft);
@@ -187,7 +198,7 @@ export function useTemplateEditor(
         },
       );
     },
-    [draft, mutate, onCreated, onSaved, saved, showSuccess, t],
+    [asking, draft, mutate, onCreated, onSaved, saved, showSuccess, t],
   );
 
   // Automatic saves update only the template. Updating existing records

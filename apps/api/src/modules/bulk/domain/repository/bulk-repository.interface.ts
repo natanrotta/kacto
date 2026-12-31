@@ -1,4 +1,4 @@
-import type { BulkOperationDTO } from "@pingo/shared-types";
+import type { BulkOperationDTO } from "@kacto/shared-types";
 export type BulkScope = {
   accountId: string;
   userId: string;
@@ -7,5 +7,6 @@ export type BulkScope = {
 };
 export interface IBulkDashboard {
   list(scope: BulkScope): Promise<BulkOperationDTO[]>;
+  cancel(scope: BulkScope, id: string): Promise<BulkOperationDTO>;
   markSeen(scope: BulkScope, id: string): Promise<void>;
 }

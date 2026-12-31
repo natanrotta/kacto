@@ -5,7 +5,7 @@ import type {
   MessageStatus,
   StoredContent,
   StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { StoredMessageError } from "@modules/conversations/domain/value-object/message-error";
 import type { OfficialOutgoing } from "../value-object/official-outgoing";
 import type { OfficialIdentity } from "./official-inbox-repository.interface";
@@ -72,6 +72,13 @@ export interface OfficialSend extends OfficialTarget {
  * said. The request that saved it sends it; nothing sends it again by itself.
  */
 export interface IOfficialSendsRepository {
+  /** Whether the person asked the business of this device to stop its
+   *  marketing messages, and did not ask for them again. */
+  hasStoppedMarketing(
+    accountId: string,
+    deviceId: string,
+    to: BeginOfficialSend["to"],
+  ): Promise<boolean>;
   // ── Tenant-scoped ───────────────────────────────────────────────────────
   findById(accountId: string, id: string): Promise<OfficialMessage | null>;
   /** A message this device sent, whoever asked for it. */

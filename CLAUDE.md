@@ -1,25 +1,25 @@
-# Pingo — how work happens in this repo
+# Kacto — how work happens in this repo
 
-Loaded into every Claude Code session. It applies to direct requests and to every specialist skill
+Read `AGENTS.md` at the start of every task. It is the shared contract for Codex and Claude, including review and resumed work. It applies to direct requests and to every specialist skill
 (`/backend`, `/frontend`, `/fullstack`, `/ai-backend`).
 
 ## 1. The code is the documentation
 
 - What the code does is read from the code; how the code must be written lives in `.claude/patterns/`
-  and is enforced by tests and hooks. READMEs, `DEPLOY.md` and `infra/` only explain how to run and
-  operate the project. `docs/web-rebuild/` is a finished roadmap, kept as history: never an authority.
-- If a pattern doc and the code disagree, the code is the fact and the pattern doc gets fixed in the
+  and is enforced by tests and hooks. The web module and design system READMEs describe the live boundaries. See `DEPLOY.md` and `infra/` for operations. `docs/web-rebuild/` is a finished roadmap, kept as history: never an authority.
+- If a pattern doc and the code disagree, check the executable contracts and the module READMEs, then fix stale guidance in the
   same change.
 - Task contracts (`.claude/specs/`) and roadmaps (`roadmaps/`) are **local and gitignored**: written
   when useful, never committed, never linked from code or a PR.
-- Backend unit tests are mandatory. Playwright runs when `apps/web/**` changes (also covered by the local release checks).
+- Backend specs remain mandatory. Use the validation policy below for every implementation.
 
 ## 2. Repo map
 
 ```
 apps/api        Express + Prisma. REST, MCP, webhooks. src/{main.ts, modules, core, shared, test}
 apps/connector  Go + whatsmeow. Owns the WhatsApp sessions and the sending. {cmd, internal}
-apps/web        React 19 + Chakra v3 dashboard. src/{app, components, core, modules, shared, test}
+apps/web        React 19 + Chakra v3 dashboard. src/{app, core, design-system, entities, modules, shared, test}
+apps/site       Public site with its own components, sections, theme and motion
 packages/       shared-types (BE↔FE contracts), theme (Chakra v3 design system)
 infra/ scripts/ Production deploy, version tags, backups
 ```
@@ -39,7 +39,7 @@ Authority per area:
 | How the WhatsApp connector works (Go) | `.claude/patterns/connector.md` |
 | Where a web file lives, what it may import | `.claude/patterns/frontend-modules.md` (wins on paths) |
 | How frontend code is written | `.claude/patterns/frontend.md` |
-| Which component to use (and its variants) | the Style guide (`/dev/styleguide`, dev only) |
+| Which component to use (and its variants) | `AGENTS.md` § Interface do painel and the Styleguide (`/dev/styleguide`, dev only) |
 | E2E tests (`E-*`) | `.claude/patterns/e2e.md` |
 | Security (`SEC-*`), error reporting (`BS-*`) | `.claude/patterns/security.md`, `.claude/patterns/bugsnag.md` |
 | Anti-pattern codes (`B-*`, `F-*`, `X-*`, `SC-*`) | `.claude/patterns/code-review-checklist.md` |
@@ -56,7 +56,7 @@ atual", "sem PR").
 |---|---|
 | A. A code task in the main checkout | `/start-task "<message verbatim>"`, then keep going in the same session: `/triage` → specialist → `/finish-task`. |
 | B. Already in a worktree (a `/start-task` one or one the app opened) | Use it; same lifecycle through `/finish-task`. Never a second worktree for the same task. |
-| C. **Inline mode** — the user opted out of the worktree | Edit the current branch; the spec and BABYSIT still run (`/triage` optional); no commit, push or PR unless asked. |
+| C. **Inline mode** — the user opted out of the worktree | Edit the current branch; the spec and risk-based review still apply (`/triage` optional); no commit, push or PR unless asked. |
 | D. Question, research, meta-work (CLAUDE.md, skills, hooks, settings) | Answer or edit directly; no specialist, no `/finish-task`. |
 | E. Trivial explicit fix (typo, one line) | Just do it on the current branch. |
 
@@ -76,14 +76,29 @@ clean, pushed worktree — never `--force` — and Claude sessions are never arc
 | Phase | Owner | Interrupts the user? |
 |---|---|---|
 | Start (worktree + branch from `origin/develop`) | `/start-task` | No — infer branch and prefix |
-| Triage → Task Spec (architect + engineer + product in parallel) | `/triage` (`/architect` for L or High-risk) | Once, batched (≤5 questions) |
-| Plan + implement against the spec's acceptance criteria | Specialist | No |
-| BABYSIT self-audit: `code-auditor` → fix → `code-reviewer` → fix (`/duck-debug` for M/L; `security-auditor` / `migration-safety` when relevant) | Specialist | Only after the last red iteration |
-| Gates, in order: coverage → spec compliance → contract sync → `/code-review` → `yarn type-check && yarn lint && yarn test` (+ e2e when `apps/web/**` changed; 3 auto-fix retries) → commit + push + PR to `develop` → remove the worktree | `/finish-task` | Only on a judgment call or 3 failed retries |
+| Triage and spec | One implementer by default. Request architecture, product or engineering input only for unresolved risks. | Batch real questions |
+| Implementation | Run `yarn validate:dev` after a coherent change. Keep acceptance criteria mapped to tests. | No |
+| Review | Use `yarn validate:plan`, one independent semantic review of the final diff and the required specialist for each sensitive surface. | Block on unresolved critical or high findings |
+| PR | Run `yarn validate:pr` once after the final edits. Report coverage, contracts and actual outcomes. Commit, push and open the PR to develop. | On unresolved failures |
 | Sweep leftover worktrees | `/cleanup-task` | Confirms before removing |
 
 Hard rules: only `/finish-task` runs `git commit`, `git push` and `gh pr create` in a worktree task; never
 weaken or skip a test to go green; never leave a task with modified files and no PR.
+
+### Validation policy
+
+This policy governs all specialists and takes precedence over older examples. Use
+`node scripts/validate.mjs files` for the complete diff including unstaged and
+untracked files. Refresh origin/develop before opening the PR. Treat the planner's
+risk as a floor. Missing information or a new sensitive consumer requires
+`yarn validate:pr --full`. Never mark skipped or partial checks as passed.
+
+Do the mechanical checklist inline. At high risk keep independent security and
+migration review where applicable, including destructive SQL, tenant boundaries,
+credentials and access changes. Use an extra adversarial discussion only for an
+unresolved design question. Keep one summary with file, line, risk and fix per
+finding. After edits recompute impact and revisit affected findings. Do not repeat
+the same review or paste whole logs into context. See `docs/validation.md`.
 
 ## 5. The `.claude/` folder
 
@@ -125,8 +140,7 @@ the rules both cite. A skill never restates a pattern — it links the section.
 Classify the task yourself and announce the choice in one sentence before handing off. An explicit
 `/backend`, `/frontend`, `/fullstack` or `/ai-backend` from the user wins.
 
-1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (Pingo has no AI
-   infrastructure yet; this skill also builds the foundation)
+1. AI / LLM / RAG / embeddings / prompts / assistant / tool-calling → `/ai-backend` (check the existing AI modules and policy first)
 2. Only `apps/api/**` or `apps/connector/**` (endpoint, Prisma, migration, worker, queue, webhook, WhatsApp gateway, outbox, DI,
    DTO) → `/backend`
 3. Only `apps/web/**` (component, page, hook, form, modal, i18n, route) → `/frontend`
@@ -142,7 +156,7 @@ Ask only when two specialists have genuinely equal signal ("melhorar a performan
 ## 8. Enforcement
 
 - **Pattern docs** (`.claude/patterns/`) are the authority; specialists activate the BASELINE rule IDs
-  in scope at task start and re-check them in the BABYSIT loop.
+  in scope at task start and verify them in the task review.
 - **Live hooks** (`.claude/settings.json` → `PostToolUse`): `.claude/hooks/post-edit-backend.sh`
   (`apps/api/src/**`), `.claude/hooks/post-edit-frontend.sh` (`apps/web/src/**`) and
   `.claude/hooks/post-edit-e2e.sh` (`apps/web/e2e/**`) grep the edited file for the common anti-patterns

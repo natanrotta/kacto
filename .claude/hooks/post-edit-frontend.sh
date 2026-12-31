@@ -28,8 +28,8 @@ esac
 # vendored Chakra v3 snippets (`color-mode.tsx` *defines* useColorMode) and
 # test code.
 case "$file" in
-  *apps/web/src/app/theme/*|*apps/web/src/components/ui/*) exit 0 ;;
-  *apps/web/src/test/*|*.spec.ts|*.spec.tsx) exit 0 ;;
+  *apps/web/src/app/theme/*|*apps/web/src/design-system/primitives/*) exit 0 ;;
+  *apps/web/src/test/*|*.spec.ts|*.spec.tsx|*.test.ts|*.test.tsx) exit 0 ;;
 esac
 
 [ -f "$file" ] || exit 0
@@ -70,45 +70,41 @@ case "$file" in
     ;;
 esac
 
-# F-H25: deep import into another module (only its index.ts is public).
-# The router (lazy pages), the provider tree and the composition root are the
-# readers of module internals (frontend-modules.md § How modules meet).
+# Keep the fast hints in sync with apps/web/scripts/architecture.mjs.
+# The full graph also resolves relative paths and lazy imports.
 case "$file" in
-  *apps/web/src/app/*|*apps/web/src/core/di/repositories.ts) ;;
-  *)
+  *apps/web/src/modules/*)
     own_module="$(printf '%s' "$file" | sed -n 's#.*apps/web/src/modules/\([^/]*\)/.*#\1#p')"
-    deep="$(grep -nE "from ['\"]@/modules/[a-z-]+/" "$file" | grep -vE "@/modules/${own_module:-__none__}/" | head -3)"
-    [ -n "$deep" ] && warn "F-H25: deep import into another module — import from its index.ts (@/modules/<name>). Lines: $deep"
+    deep="$(grep -nE "from ['\"]@/modules/[a-z0-9-]+/" "$file" | grep -vE "@/modules/${own_module:-__none__}/|@/modules/[a-z0-9-]+/(index|routes)(\\.tsx?)?['\"]" | head -3)"
+    [ -n "$deep" ] && warn "F-H25: import another module through its root or lazy routes. Lines: $deep"
     ;;
 esac
 
 case "$file" in
-  *apps/web/src/modules/*/presentation/*)
-    # F-H26: presentation importing infrastructure
+  *apps/web/src/modules/*/pages/*|*apps/web/src/modules/*/components/*|*apps/web/src/modules/*/hooks/*)
     if grep -nE "from ['\"][^'\"]*/infrastructure/" "$file" >/dev/null; then
-      lines="$(grep -nE "from ['\"][^'\"]*/infrastructure/" "$file" | head -3)"
-      warn "F-H26: presentation importing infrastructure — resolve the repository through core/di and consume it in a presentation/hooks hook. Lines: $lines"
+      warn "F-H26: use application queries or mutations instead of importing infrastructure."
     fi
     ;;
 esac
 
-# F-C1: a page or component that reads the HTTP client or the repository registry
 case "$file" in
-  *apps/web/src/modules/*/presentation/pages/*|*apps/web/src/modules/*/presentation/components/*|*apps/web/src/shared/components/*)
-    if grep -nE "from ['\"]@/core/(http/httpClient|di/repositories)['\"]" "$file" >/dev/null; then
-      warn "F-C1: httpClient or the repository registry read in a component — move the request into the module's presentation/hooks hook."
+  *apps/web/src/modules/*/pages/*|*apps/web/src/modules/*/components/*|*apps/web/src/design-system/*|*apps/web/src/entities/*)
+    if grep -nE "from ['\"](@/core/(http/httpClient|di/repositories)|@tanstack/react-query)['\"]" "$file" >/dev/null; then
+      warn "F-C1: move data access into application/queries or application/mutations and consume it through a controller."
     fi
     ;;
 esac
 
-# F-H29: a query or mutation defined outside a hook
 case "$file" in
-  */presentation/hooks/*|*apps/web/src/shared/hooks/*|*apps/web/src/core/*) ;;
-  *)
-    if grep -nE '(^|[^A-Za-z0-9_.])(useQuery|useMutation|useInfiniteQuery)[[:space:]]*[<(]' "$file" >/dev/null; then
-      lines="$(grep -nE '(^|[^A-Za-z0-9_.])(useQuery|useMutation|useInfiniteQuery)[[:space:]]*[<(]' "$file" | head -3)"
-      warn "F-H29: query/mutation defined outside a hook — move it to the module's presentation/hooks (or shared/hooks when it is cross-module). Lines: $lines"
-    fi
+  *apps/web/src/modules/*)
+    for family in queries mutations; do
+      case "$file" in */application/"$family"/*) continue ;; esac
+      calls='use(Query|InfiniteQuery|SuspenseQuery)'
+      [ "$family" = mutations ] && calls='useMutation'
+      lines="$(grep -nE "(^|[^A-Za-z0-9_.])$calls[[:space:]]*[<(]" "$file" | head -3)"
+      [ -n "$lines" ] && warn "F-H29: move the data hook to application/$family. Lines: $lines"
+    done
     ;;
 esac
 
@@ -127,7 +123,7 @@ fi
 # mark (inside a button, a row or an avatar), which is fine.
 if grep -nE '<Spinner([[:space:]/>]|$)' "$file" | grep -vE 'size="(xs|sm)"' >/dev/null; then
   lines="$(grep -nE '<Spinner([[:space:]/>]|$)' "$file" | grep -vE 'size="(xs|sm)"' | head -3)"
-  warn "F-H8: Spinner as a loading state — use a skeleton shaped like the content (shared/components/skeletons). Lines: $lines"
+  warn "F-H8: Spinner as a loading state — use a skeleton shaped like the content (design-system/feedback). Lines: $lines"
 fi
 
 # F-H16: useColorMode() conditional — the mode switchers (setColorMode /
@@ -143,14 +139,14 @@ case "$file" in
 esac
 
 # F-H6: raw Chakra Input/Textarea/Select in feature folders (allowed in
-# shared/components/forms/). A file that composes the `Field` snippet itself is
+# design-system/forms/). A file that composes the `Field` snippet itself is
 # the sanctioned exception (RHF `register()`, an input inside a popover anchor).
 case "$file" in
-  *apps/web/src/shared/components/forms/*) ;;
+  *apps/web/src/design-system/forms/*|*apps/web/src/modules/development/*) ;;
   *)
-    if grep -nE '<(Input|Textarea|Select)([[:space:]>]|$)' "$file" >/dev/null && ! grep -qE "from ['\"]@/components/ui/field['\"]" "$file"; then
+    if grep -nE '<(Input|Textarea|Select)([[:space:]>]|$)' "$file" >/dev/null && ! grep -qE "from ['\"]@/design-system/primitives/field['\"]" "$file"; then
       lines="$(grep -nE '<(Input|Textarea|Select)([[:space:]>]|$)' "$file" | head -3)"
-      warn "F-H6: raw Chakra <Input>/<Textarea>/<Select> outside shared/components/forms — use FormField / TextAreaField / SelectField (see patterns/frontend.md § Forms). Lines: $lines"
+      warn "F-H6: raw Chakra <Input>/<Textarea>/<Select> outside design-system/forms — consult /dev/styleguide and use FormField / TextAreaField / SelectField (see patterns/frontend.md § Forms). Lines: $lines"
     fi
     ;;
 esac
@@ -165,9 +161,9 @@ fi
 
 # F-C20: kitchen-sink hook detection — ONE hook with >2 useQuery calls.
 # Counted per hook declaration (a file may export several focused hooks).
-# Heuristic: only flag hooks under modules/*/presentation/hooks (not shared/).
+# Heuristic: only flag resource hooks under application/queries.
 case "$file" in
-  *apps/web/src/modules/*/presentation/hooks/*.ts|*apps/web/src/modules/*/presentation/hooks/*.tsx)
+  *apps/web/src/modules/*/application/queries/*.ts|*apps/web/src/modules/*/application/queries/*.tsx)
     worst="$(awk '
       /^(export )?(function|const) use[A-Za-z0-9]*/ { name = $0; sub(/^(export )?(function|const) /, "", name); sub(/[^A-Za-z0-9].*/, "", name); count[name] = 0; cur = name }
       /(^|[^A-Za-z0-9_])useQuery[[:space:]]*[<(]/ { if (cur != "") count[cur]++ }

@@ -6,10 +6,7 @@ import {
   FiXCircle,
 } from "@/design-system/foundations/icons";
 
-import {
-  rowsDoneOf,
-  type ContactImport,
-} from "@/modules/contacts/domain/entities/ContactImport";
+import { type ContactImport } from "@/modules/contacts/domain/entities/ContactImport";
 
 export interface ContactImportProgressStepProps {
   contactImport: ContactImport;
@@ -19,7 +16,7 @@ export function useContactImportProgressStepController({
 }: ContactImportProgressStepProps) {
   const { t, i18n } = useTranslation("contacts");
   const { status, counters, totalRows, errorCode } = contactImport;
-  const done = rowsDoneOf(counters);
+  const done = contactImport.processedRows;
   const isDone = status === "COMPLETED";
   const isFailed = status === "FAILED";
   const isCanceled = status === "CANCELED";

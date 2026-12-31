@@ -3,7 +3,7 @@ import { RequestHandler } from "express";
 import {
   CONTACT_IMPORT_MAX_BYTES,
   MAX_IMAGE_UPLOAD_BYTES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { BadRequestError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { isAllowedImageMimeType } from "@shared/constant/image-upload";

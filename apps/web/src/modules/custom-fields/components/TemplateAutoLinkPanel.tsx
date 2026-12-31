@@ -1,7 +1,7 @@
 import { Box, Flex, Icon, Stack, Text, Button } from "@chakra-ui/react";
 
 import { generatePath, Link } from "react-router-dom";
-import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@pingo/shared-types";
+import { MAX_CUSTOM_TEMPLATES_PER_RECORD } from "@kacto/shared-types";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 import { SwitchRow } from "@/design-system/forms/SwitchRow";

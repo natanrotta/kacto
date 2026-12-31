@@ -4,7 +4,7 @@ import type {
   CustomFieldRollout,
   CustomFieldTemplateDetailDTO,
   CustomFieldTemplateDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface CustomField extends CustomFieldDTO {
   /** Out of the last version; its answers stay where they were given. */
@@ -40,6 +40,7 @@ export interface CustomFieldTemplateProps {
 
 export interface CustomFieldTemplateUsage {
   /** By field id; a field nobody answered may be absent. */
+  impact?: import("@kacto/shared-types").TemplateImpactDTO;
   answers: ReadonlyMap<string, number>;
   contactCount: number;
   dealCount: number;
@@ -155,6 +156,7 @@ export class CustomFieldTemplate {
         ...field,
         answerCount: usage.answers.get(field.id) ?? 0,
       })),
+      ...(usage.impact && { impact: usage.impact }),
       contactCount: usage.contactCount,
       dealCount: usage.dealCount,
       outdatedCount: usage.outdatedCount,

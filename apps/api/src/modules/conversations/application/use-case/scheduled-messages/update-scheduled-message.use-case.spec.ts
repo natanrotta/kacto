@@ -34,6 +34,18 @@ describe("UpdateScheduledMessageUseCase", () => {
     expect(queue.asked).toEqual([{ id, scheduledAt: TOMORROW }]);
   });
 
+  it("requires an explicit different time to rearm a restored schedule", async () => {
+    const { id } = scheduled.add({ status: "PAUSED", scheduledAt: IN_AN_HOUR });
+    await expect(sut.execute(who(id), { body: "oi" }, NOW)).rejects.toThrow();
+    await expect(
+      sut.execute(who(id), { scheduledAt: IN_AN_HOUR }, NOW),
+    ).rejects.toThrow();
+    expect(queue.asked).toEqual([]);
+    await expect(
+      sut.execute(who(id), { scheduledAt: TOMORROW }, NOW),
+    ).resolves.toMatchObject({ status: "SCHEDULED" });
+    expect(queue.asked).toEqual([{ id, scheduledAt: TOMORROW }]);
+  });
   it("changes only the text, even minutes before its time", async () => {
     const { id } = scheduled.add({ scheduledAt: SOON });
     const dto = await sut.execute(who(id), { body: "Boa tarde!" }, NOW);

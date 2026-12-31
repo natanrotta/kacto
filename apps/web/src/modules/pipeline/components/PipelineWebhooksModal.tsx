@@ -1,6 +1,6 @@
 import { Button, Stack, Text } from "@chakra-ui/react";
 
-import { PIPELINE_WEBHOOK_LIMITS } from "@pingo/shared-types";
+import { PIPELINE_WEBHOOK_LIMITS } from "@kacto/shared-types";
 
 import {
   newWebhookDraft,

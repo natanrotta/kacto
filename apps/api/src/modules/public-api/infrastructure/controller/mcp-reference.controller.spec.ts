@@ -22,7 +22,7 @@ describe("McpReferenceController", () => {
         prompts: Record<string, unknown>[];
       };
     };
-    expect(data.instructions).toContain("Pingo");
+    expect(data.instructions).toContain("Kacto CRM");
     expect(data.tools.map(({ name }) => name)).toEqual(
       MCP_TOOLS.map(({ name }) => name),
     );

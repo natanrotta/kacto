@@ -1,7 +1,10 @@
 import { ListSelectedTagsUseCase } from "../../application/use-case/tags/list-selected-tags.use-case";
 import { cursorList } from "@core/http/helpers/cursor-list";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
-import { legacyPosition, cursorResponse } from "@core/http/page-response";
+import {
+  acceptsPage,
+  legacyPosition,
+  cursorResponse,
+} from "@core/http/page-response";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
 import {
@@ -34,7 +37,7 @@ export class TagsController {
       ...(req.query as unknown as PickerPageQuery),
       ...legacyPosition(req),
       reader: req.auth.active,
-      includeCount: req.headers?.accept !== PAGE_MEDIA_TYPE,
+      includeCount: !acceptsPage(req),
       accountId: req.auth.accountId,
     });
     return cursorResponse(req, res, data, "tags");

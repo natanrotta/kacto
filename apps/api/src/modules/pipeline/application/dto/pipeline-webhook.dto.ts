@@ -3,7 +3,7 @@ import {
   PIPELINE_WEBHOOK_FIELDS,
   PIPELINE_WEBHOOK_LIMITS,
   PIPELINE_WEBHOOK_MODES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 const tagIdsField = z
   .array(z.string().uuid())

@@ -2,7 +2,7 @@ import type { DeviceWindow } from "@modules/devices/domain/repository/devices-re
 import { RECOVERY_BATCH } from "@shared/util/recovery";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
-import { DEVICE_WEBHOOK_HOOKS, type DeviceType } from "@pingo/shared-types";
+import { DEVICE_WEBHOOK_HOOKS, type DeviceType } from "@kacto/shared-types";
 import {
   type BaseDeviceProps,
   Device,
@@ -39,8 +39,8 @@ type DeviceRow = Prisma.deviceGetPayload<{ include: typeof WITH_DETAILS }>;
 
 /** The notifier of Ações da IA is a row of `device` that no device read or
  *  write may see: every tenant-scoped query of this file carries this. */
-const NOT_NOTIFIER = { is_notifier: false } as const;
-const NOTIFIER_NAME = "pingo-notifier";
+const NOT_NOTIFIER = { is_notifier: false, deleted_at: null } as const;
+const NOTIFIER_NAME = "kacto-notifier";
 
 const notFound = (): NotFoundError =>
   new NotFoundError("Device not found", undefined, ErrorCodes.DEVICE_NOT_FOUND);
@@ -421,7 +421,7 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     try {
       return await prisma.$transaction(async (tx) => {
         if (operatorId)
-          await tx.$queryRaw`SELECT set_config('pingo.operator',${operatorId},true)`;
+          await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
         // The scope (R1) and the lock: whatever follows is about a device that
         // this account owns, and that nobody is deleting.
         const { count } = await tx.device.updateMany({
@@ -515,9 +515,8 @@ export class PrismaDevicesRepository implements IDevicesRepository {
 
   async delete(accountId: string, id: string): Promise<void> {
     try {
-      // Scoped delete (R1): deleteMany with the account filter, then assert a
-      // row was actually removed — a cross-account id deletes nothing → 404.
-      const result = await prisma.device.deleteMany({
+      const result = await prisma.device.updateMany({
+        data: { deleted_at: new Date(), signing_secret: randomUUID() },
         where: { id, account_id: accountId, ...NOT_NOTIFIER },
       });
       if (result.count === 0) throw notFound();
@@ -614,7 +613,10 @@ export class PrismaDevicesRepository implements IDevicesRepository {
     where: Prisma.deviceWhereInput,
   ): Promise<AnyDevice | null> {
     const row = await prisma.device
-      .findFirst({ where, include: WITH_DETAILS })
+      .findFirst({
+        where: { ...where, deleted_at: null },
+        include: WITH_DETAILS,
+      })
       .catch((error: unknown) => {
         throw mapPrismaError(error);
       });

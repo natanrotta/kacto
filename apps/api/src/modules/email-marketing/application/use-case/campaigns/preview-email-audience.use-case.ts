@@ -3,7 +3,7 @@ import {
   estimateSendDays,
   missingEmailVariables,
   type EmailAudiencePreviewDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { PreviewEmailAudienceDTO } from "@modules/email-marketing/application/dto/email-campaign.dto";
 import {

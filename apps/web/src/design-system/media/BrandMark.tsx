@@ -1,60 +1,51 @@
-import { Box, Image } from "@chakra-ui/react";
-import { keyframes } from "@emotion/react";
+import { Image, type ImageProps } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
+import { useColorModeValue } from "@/design-system/primitives/color-mode";
 
-const float = keyframes`
-  50% { transform: translateY(-4%); }
-`;
-const echo = keyframes`
-  0%, 40% { transform: scale(.72); opacity: 0; }
-  54% { opacity: .3; }
-  92%, 100% { transform: scale(1.35); opacity: 0; }
-`;
+interface BrandLogoProps {
+  variant?: "full" | "crm";
+  /** For a permanently dark background, such as the account menu. */
+  reversed?: boolean;
+  width?: ImageProps["width"];
+}
+
+/** Both views share the same lettering and cactus. The CRM view extends
+ *  the artboard to the right while preserving the baseline. */
+export function BrandLogo({
+  variant = "full",
+  reversed,
+  width = "150px",
+}: BrandLogoProps) {
+  const { t } = useTranslation("common");
+  const dark = useColorModeValue(false, true);
+  const logo = (reversed ?? dark) ? "/kacto-logo.svg" : "/kacto-logo-light.svg";
+  const crm = variant === "crm";
+  return (
+    <Image
+      src={logo + (crm ? "#crm" : "#motion")}
+      alt={t("platform.name")}
+      w={width}
+      aspectRatio={crm ? 1984 / 487 : 1574 / 487}
+    />
+  );
+}
 
 interface BrandMarkProps {
   decorative?: boolean;
-  logo?: string | null;
-  name?: string | null;
+  size?: number;
 }
 
-export function BrandMark({ decorative = false, logo, name }: BrandMarkProps) {
+export function BrandMark({ decorative = false, size = 36 }: BrandMarkProps) {
   const { t } = useTranslation("common");
 
-  const alt = decorative ? "" : (name ?? t("platform.name"));
-  if (logo)
-    return (
-      <Image
-        src={logo}
-        alt={alt}
-        boxSize="36px"
-        borderRadius="lg"
-        objectFit="contain"
-        flexShrink={0}
-      />
-    );
+  const alt = decorative ? "" : t("platform.name");
   return (
-    <Box
-      position="relative"
-      boxSize="36px"
+    <Image
+      src="/kacto-icon.svg#motion"
+      boxSize={`${size}px`}
+      alt={alt}
+      objectFit="contain"
       flexShrink={0}
-      _before={{
-        content: '""',
-        position: "absolute",
-        inset: "8%",
-        borderRadius: "full",
-        border: "1px solid",
-        borderColor: "bg.brand.solid",
-        opacity: 0,
-        _motionSafe: { animation: `${echo} 3.5s ease-out infinite` },
-      }}
-      css={{
-        "& img": {
-          position: "relative",
-          _motionSafe: { animation: `${float} 3.5s ease-in-out infinite` },
-        },
-      }}
-    >
-      <img src="/pingo-icon.svg" width={36} height={36} alt={alt} />
-    </Box>
+    />
   );
 }

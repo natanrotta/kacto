@@ -23,6 +23,16 @@ export function usePipelineDetailQuery(id: string | undefined) {
   });
 }
 
+export function usePipelineRetirement(id: string | undefined) {
+  return useQuery({
+    queryKey: [...queryKeys.pipeline.detail(id ?? ""), "retirement"],
+    queryFn: ({ signal }) => repositories.pipeline.retirement(id!, signal),
+    enabled: !!id,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
 export function useInvalidatePipelineGroups() {
   const queryClient = useQueryClient();
   return useCallback(

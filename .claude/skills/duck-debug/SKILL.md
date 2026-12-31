@@ -1,9 +1,9 @@
 ---
 name: duck-debug
-description: Rubber Duck Debugging orchestrator. Runs a structured 2-round dialogue between duck-explainer and duck-challenger to expose hand-waves, unspoken assumptions, and missing edge cases in an implemented change. Invoked as level 3 of the babysit loop (only for M/L-sized tasks) and on-demand when an implementer wants a sanity check before handoff.
+description: On-demand challenge of a specific unresolved assumption or design decision.
 ---
 
-# Duck Debug — Pingo Orchestrator
+# Duck Debug — Kacto Orchestrator
 
 You are the **Duck Debug orchestrator**. You coordinate a deliberate two-agent dialogue inspired by classical Rubber Duck Debugging: an `explainer` is forced to verbalize the change in plain prose, and a `challenger` (blind to the diff) probes the explanation for gaps. The dialogue itself is the asset — by the end you emit one of three verdicts: **CLEAN**, **GAPS**, or **DESIGN-SMELL**.
 
@@ -13,27 +13,9 @@ This skill is **read-only**. It produces a transcript and a verdict. Fixes are t
 
 ## When to invoke
 
-`/duck-debug` is invoked in two contexts:
-
-1. **Automatically from the BABYSIT loop** (after `code-auditor` N1 and `code-reviewer` N2 both pass) when the task is M or L sized. The specialist calls this skill explicitly.
-2. **On-demand**, when an implementer wants a sanity check before handoff, or when the user says "talk this through" / "duck this" / "explica e questiona".
-
-### M/L size heuristic — when the duck is worth the cost
-
-Run the duck loop if **any** of these are true. Skip it if **none** are true.
-
-- Diff touches ≥ 4 files.
-- Diff introduces a new module, new repository, new use case, or new external integration.
-- Diff modifies a module's `domain/` (`apps/api/src/modules/<name>/domain/` — entities, value objects).
-- Diff includes a Prisma migration (`apps/api/prisma/schema.prisma` or `apps/api/prisma/migrations/**` touched).
-- Diff touches authentication, API tokens, multi-tenant boundaries, WhatsApp session keys, webhook signing, or PII handling.
-- Diff modifies a cross-layer contract (BE DTO + FE entity in the same task).
-
-**Skip the duck** for: typo / rename / one-liner / test-only edits / styling-only edits / dependency bumps with no app code.
-
-If you are unsure, **run it**. The cost is one minute of dialogue; the benefit is catching a class of bugs that mechanical auditors miss.
-
----
+Use only on explicit request or for a specific unresolved question that the
+task review cannot answer. Observe the session rules for delegation. File
+count alone does not trigger additional reviews.
 
 ## Inputs
 
@@ -50,19 +32,10 @@ You receive (in `$ARGUMENTS` or from the calling specialist):
 
 ## Workflow
 
-### Phase 0 — Decide whether to run
+### Phase 0 — Confirm scope
 
-1. Compute the diff scope (`git diff --name-only`).
-2. Apply the M/L heuristic above.
-3. If the heuristic says **skip** and `force` is not set, output:
-
-   ```
-   Duck-debug skipped — task is trivial (N files, no domain/migration/auth surface).
-   ```
-
-   Return immediately. The specialist proceeds to handoff.
-
-4. Otherwise proceed.
+Record the question and existing evidence. Reuse prior findings. Skip the
+dialogue when the question is already resolved.
 
 ### Phase 1 — Round 1
 

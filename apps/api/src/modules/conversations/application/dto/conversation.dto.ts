@@ -1,11 +1,11 @@
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import { CursorLimitSchema } from "@shared/dto/common.dto";
 import { z } from "zod";
 import {
   DEVICE_TYPES,
   INBOX_ASSIGNEE_TYPES,
   INBOX_TABS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A person (`@lid`, `@s.whatsapp.net`) or a group (`@g.us`). */
 export const chatJidField = z
@@ -14,8 +14,8 @@ export const chatJidField = z
   .max(128)
   .regex(/^[^@\s]+@(lid|s\.whatsapp\.net|g\.us)$/);
 
-/** How an agent names a chat: its jid, or its id in an official device, where it
- *  has no jid. */
+/** How an agent names a chat: its id, which never changes, or its jid in an
+ *  unofficial device. */
 export const chatRefField = z.union([z.string().uuid(), chatJidField]);
 
 export const MAX_PAGE_SIZE = 100;
@@ -55,6 +55,7 @@ const inboxSchema = (limit: typeof limitField) =>
   z
     .object({
       tab: z.enum(INBOX_TABS).default("all"),
+      sectorId: z.union([z.literal("none"), z.string().uuid()]).optional(),
       assignee: z
         .union([
           z.enum(INBOX_ASSIGNEE_TYPES),
@@ -63,6 +64,7 @@ const inboxSchema = (limit: typeof limitField) =>
           z.object({ agentId: z.string().uuid() }).strict(),
         ])
         .optional(),
+      service: z.enum(["open", "closed"]).optional(),
       reply: z.enum(["waiting", "sent"]).optional(),
       window: z.enum(["open", "closed"]).optional(),
       deviceIds: devicesField,
@@ -151,7 +153,7 @@ export const ReactChatMessageDTOSchema = z
   })
   .strict();
 
-/** "me" only in Pingo; "everyone", where the channel can. */
+/** "me" only in Kacto CRM; "everyone", where the channel can. */
 export const DeleteChatMessageQuerySchema = z
   .object({ for: z.enum(["me", "everyone"]).default("me") })
   .strict();

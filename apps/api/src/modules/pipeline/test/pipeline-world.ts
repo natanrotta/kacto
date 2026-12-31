@@ -1,6 +1,6 @@
 import { InMemoryContactsRepository } from "@modules/contacts/test/in-memory-contacts.repository";
 import { InMemoryTagsRepository } from "@modules/contacts/test/in-memory-tags.repository";
-import type { CustomFieldValue } from "@pingo/shared-types";
+import type { CustomFieldValue } from "@kacto/shared-types";
 import type { RecordKind } from "@modules/custom-fields/domain/value-object/record-kind";
 import { InMemoryCustomFieldTemplatesRepository } from "@modules/custom-fields/test/in-memory-custom-field-templates.repository";
 import { InMemoryRecordCustomFieldsRepository } from "@modules/custom-fields/test/in-memory-record-custom-fields.repository";

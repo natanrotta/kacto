@@ -2,7 +2,7 @@ import type {
   AiActionBlock,
   AiActionBodyDTO,
   AiActionField,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { Translate } from "@modules/public-api/application/service/account-language.service";
 
 /** How many names a list shows before "and N more". */

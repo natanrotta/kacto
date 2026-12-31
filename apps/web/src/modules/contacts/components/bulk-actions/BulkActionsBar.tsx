@@ -1,13 +1,5 @@
 import { memo } from "react";
-import {
-  Button,
-  chakra,
-  Flex,
-  Icon,
-  IconButton,
-  Portal,
-  Text,
-} from "@chakra-ui/react";
+import { Button, chakra, Icon } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import {
   MenuContent,
@@ -18,7 +10,7 @@ import {
 import type { TagWithCount } from "@/modules/contacts/domain/entities/Contact";
 import { TagDot } from "@/modules/contacts/components/tags/TagDot";
 import { BulkTemplateModal } from "@/modules/custom-fields";
-import { RAIL_WIDTH } from "@/shared/constants/layout";
+import { SelectionBar } from "@/design-system/actions/SelectionBar";
 import {
   FiTag,
   FiPlus,
@@ -27,7 +19,6 @@ import {
   FiUnlink,
   FiChevronDown,
   FiTrash2,
-  FiX,
 } from "@/design-system/foundations/icons";
 import { useBulkActionsBarController } from "@/modules/contacts/hooks/useBulkActionsBarController";
 import type { BulkActionsBarProps } from "@/modules/contacts/hooks/useBulkActionsBarController";
@@ -49,7 +40,6 @@ export const BulkActionsBar = memo(function BulkActionsBar(
     onClear,
     t,
     fields,
-    wide,
     modal,
     setModal,
     prefix,
@@ -57,151 +47,77 @@ export const BulkActionsBar = memo(function BulkActionsBar(
 
   return (
     <>
-      <Portal>
-        <Flex
-          position="fixed"
-          insetInlineStart={wide ? RAIL_WIDTH : 0}
-          insetInlineEnd="0"
-          bottom={wide ? "6" : "calc(72px + env(safe-area-inset-bottom))"}
-          zIndex="sticky"
-          justify="center"
-          px="3"
-          pointerEvents="none"
-        >
-          <Flex
-            role="region"
-            aria-label={t(kind === "contact" ? "bulk.label" : "bulk.deals")}
-            data-cy={prefix + "-bulk-bar"}
-            animationStyle="pingo-rise-in"
-            animationDuration="200ms"
-            pointerEvents="auto"
-            align="center"
-            justify="center"
-            gap={{ base: "0.5", md: "1" }}
-            wrap="wrap"
-            p="2"
-            maxW="full"
-            css={{
-              "@media (max-width: 1100px)": {
-                "& button": {
-                  width: "36px",
-                  height: "36px",
-                  padding: 0,
-                  minWidth: "0",
-                },
-                "& [data-caption], & button > svg:last-child:not(:first-child)":
-                  { display: "none" },
-              },
-            }}
-            bg="bg.surface"
-            borderWidth="1px"
-            borderColor="border.default"
-            borderRadius="2xl"
-            boxShadow="xl"
-          >
-            <Flex
-              align="center"
-              px={{ base: "2", md: "2.5" }}
-              me="1"
-              minH="8"
-              bg="bg.brand.subtle"
-              color="text.brand"
-              borderRadius="lg"
-            >
-              <Text
-                fontSize="sm"
-                fontWeight="semibold"
-                aria-live="polite"
-                textStyle="numeric"
-              >
-                <chakra.span hideBelow="md">
-                  {t("bulk.selected", { count: ids.size })}
-                </chakra.span>
-                <chakra.span
-                  hideFrom="md"
-                  aria-label={t("bulk.selected", { count: ids.size })}
-                >
-                  {ids.size}
-                </chakra.span>
-              </Text>
-            </Flex>
-            <MenuRoot positioning={{ placement: "top-start" }}>
-              <MenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={fields("record.templates")}
-                  title={fields("record.templates")}
-                  disabled={isBusy}
-                  data-cy={prefix + "-bulk-templates"}
-                >
-                  <FiLink />
-                  <chakra.span data-caption="">
-                    {fields("record.templates")}
-                  </chakra.span>
-                  <Icon boxSize={3} color="text.muted">
-                    <FiChevronDown />
-                  </Icon>
-                </Button>
-              </MenuTrigger>
-              <MenuContent>
-                <MenuItem value="link" onClick={() => setModal("link")}>
-                  <FiLink />
-                  {fields("record.link")}
-                </MenuItem>
-                <MenuItem value="unlink" onClick={() => setModal("unlink")}>
-                  <FiUnlink />
-                  {fields("bulk.unlink")}
-                </MenuItem>
-              </MenuContent>
-            </MenuRoot>
-            {canTag ? (
-              <>
-                <TagActionMenu
-                  label={t("bulk.addTag")}
-                  tags={tags}
-                  disabled={isBusy}
-                  onPick={onAddTag}
-                  dataCy={prefix + "-bulk-add-tag"}
-                />
-                <TagActionMenu
-                  remove
-                  label={t("bulk.removeTag")}
-                  tags={tags}
-                  disabled={isBusy}
-                  onPick={onRemoveTag}
-                  dataCy={prefix + "-bulk-remove-tag"}
-                />
-              </>
-            ) : null}
-            {children}
+      <SelectionBar
+        label={t(kind === "contact" ? "bulk.label" : "bulk.deals")}
+        dataCy={prefix + "-bulk-bar"}
+        count={ids.size}
+        isBusy={isBusy}
+        onClear={onClear}
+      >
+        <MenuRoot positioning={{ placement: "top-start" }}>
+          <MenuTrigger asChild>
             <Button
               size="sm"
               variant="ghost"
-              color="status.error.fg"
-              _hover={{ bg: "status.error.bg" }}
-              aria-label={t("bulk.delete")}
-              title={t("bulk.delete")}
-              onClick={onDelete}
+              aria-label={fields("record.templates")}
+              title={fields("record.templates")}
               disabled={isBusy}
+              data-cy={prefix + "-bulk-templates"}
             >
-              <FiTrash2 />
-              <chakra.span data-caption="">{t("bulk.delete")}</chakra.span>
+              <FiLink />
+              <chakra.span data-caption="">
+                {fields("record.templates")}
+              </chakra.span>
+              <Icon boxSize={3} color="text.muted">
+                <FiChevronDown />
+              </Icon>
             </Button>
-            <IconButton
-              size="sm"
-              variant="ghost"
-              color="text.muted"
-              aria-label={t("bulk.clear")}
-              title={t("bulk.clear")}
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem value="link" onClick={() => setModal("link")}>
+              <FiLink />
+              {fields("record.link")}
+            </MenuItem>
+            <MenuItem value="unlink" onClick={() => setModal("unlink")}>
+              <FiUnlink />
+              {fields("bulk.unlink")}
+            </MenuItem>
+          </MenuContent>
+        </MenuRoot>
+        {canTag ? (
+          <>
+            <TagActionMenu
+              label={t("bulk.addTag")}
+              tags={tags}
               disabled={isBusy}
-              onClick={onClear}
-            >
-              <FiX />
-            </IconButton>
-          </Flex>
-        </Flex>
-      </Portal>
+              onPick={onAddTag}
+              dataCy={prefix + "-bulk-add-tag"}
+            />
+            <TagActionMenu
+              remove
+              label={t("bulk.removeTag")}
+              tags={tags}
+              disabled={isBusy}
+              onPick={onRemoveTag}
+              dataCy={prefix + "-bulk-remove-tag"}
+            />
+          </>
+        ) : null}
+        {children}
+        <Button
+          size="sm"
+          variant="ghost"
+          color="status.error.fg"
+          _hover={{ bg: "status.error.bg" }}
+          aria-label={t("bulk.delete")}
+          title={t("bulk.delete")}
+          onClick={onDelete}
+          disabled={isBusy}
+        >
+          <FiTrash2 />
+          <chakra.span data-caption="">{t("bulk.delete")}</chakra.span>
+        </Button>
+      </SelectionBar>
       {modal ? (
         <BulkTemplateModal
           action={modal}

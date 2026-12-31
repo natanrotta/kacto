@@ -1,4 +1,4 @@
-import type { LoginChallengeDTO } from "@pingo/shared-types";
+import type { LoginChallengeDTO } from "@kacto/shared-types";
 import { repositories } from "@/core/di/repositories";
 import { useRef, useState, useEffect } from "react";
 
@@ -18,6 +18,7 @@ import {
 } from "@/modules/auth/domain/schemas";
 
 export function useSignInController() {
+  const [remember, setRemember] = useState(true);
   const lock = useRef(false);
   const { t, i18n } = useTranslation("auth");
   const navigate = useNavigate();
@@ -25,14 +26,9 @@ export function useSignInController() {
   const { showError } = useNotify();
   const { signIn, signInWithGoogle, isSubmitting } = useAuth();
 
-  // Slide in from the left when arriving from register; fade up otherwise.
-  const fromRegister =
-    (location.state as { from?: string } | null)?.from === "register";
-
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors },
   } = useForm<SignInFormValues>({
     resolver: zodResolver(buildSignInSchema()),
@@ -46,6 +42,7 @@ export function useSignInController() {
       // get user.language seeded correctly. Existing accounts ignore it.
       const session = await signInWithGoogle({
         credential,
+        remember,
         language: i18n.language,
       });
       navigate(resolveSignInRedirect(location.state, session.user), {
@@ -111,6 +108,7 @@ export function useSignInController() {
       const session = await signIn({
         challengeId: challenge.challengeId,
         code,
+        remember,
       });
       navigate(resolveSignInRedirect(location.state, session.user), {
         replace: true,
@@ -127,13 +125,13 @@ export function useSignInController() {
   };
   return {
     t,
-    fromRegister,
+    remember,
+    setRemember,
     handleGoogleSuccess,
     showError,
     onSubmit,
     errors,
     register,
-    control,
     busy,
     isSubmitting,
     challenge,

@@ -24,6 +24,7 @@ export interface ContactModalExtraTab {
 }
 
 export interface ContactModalProps {
+  tabControl?: { value: string; onChange: (tab: string) => void };
   initialSearch?: string;
   onCreated?: (contact: Contact) => void;
   isOpen: boolean;
@@ -49,6 +50,7 @@ export function useContactModalController({
   areTagsLoaded,
   title,
   extraTabs = [],
+  tabControl,
 }: ContactModalProps) {
   const { t } = useTranslation("contacts");
   const { showSuccess } = useNotify();
@@ -67,11 +69,13 @@ export function useContactModalController({
   const savedFields = useRecordFieldsForm(
     "contact",
     contact?.id ?? null,
-    isOpen,
+    isOpen && (!tabControl || tabControl.value === "fields"),
   );
   const isSaving = form.isSaving || savedFields.isSaving;
   const [isConfirmingDelete, setConfirmingDelete] = useState(false);
-  const [tab, setTab] = useState("contact");
+  const [localTab, setLocalTab] = useState("contact");
+  const tab = tabControl?.value ?? localTab;
+  const setTab = tabControl?.onChange ?? setLocalTab;
   const [now] = useState(() => Date.now());
   const deleteContact = useDeleteContactMutation();
 

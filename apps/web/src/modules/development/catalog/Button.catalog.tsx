@@ -1,7 +1,7 @@
 import { FiPlus } from "@/design-system/foundations/icons";
 import { useState, useEffect } from "react";
 import { Button, Code, Flex, Stack } from "@chakra-ui/react";
-import { buttonRecipe } from "@pingo/theme";
+import { buttonRecipe } from "@kacto/theme";
 import {
   CatalogBindings,
   editable,

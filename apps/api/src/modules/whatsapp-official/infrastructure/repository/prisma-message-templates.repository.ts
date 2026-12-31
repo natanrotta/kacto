@@ -4,7 +4,7 @@ import type {
   TemplateWindow,
 } from "@modules/whatsapp-official/domain/repository/message-templates-repository.interface";
 import { injectable } from "tsyringe";
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";

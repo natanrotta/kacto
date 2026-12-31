@@ -1,4 +1,4 @@
-import { useAccountBrand } from "./useAccountBrand";
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { useAuth } from "@/modules/auth";
 import { memo } from "react";
 import { Box, chakra, Flex, Icon } from "@chakra-ui/react";
@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next";
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import { AccountMenu } from "@/app/layout/AccountMenu";
 import { BrandMark } from "@/design-system/media/BrandMark";
-import { UnreadDot } from "@/app/layout/UnreadDot";
 import { NavCount } from "@/app/layout/NavCount";
 import {
   activeNavigationIndex,
@@ -15,6 +14,7 @@ import {
   type NavigationCounts,
   type NavigationItem,
 } from "@/app/layout/navigation";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { RAIL_WIDTH } from "@/shared/constants/layout";
 import { useArrowKeyFocus } from "@/shared/hooks/useArrowKeyFocus";
 
@@ -35,7 +35,6 @@ interface AppRailProps {
  */
 export function AppRail({ counts }: AppRailProps) {
   const { t } = useTranslation("common");
-  const brand = useAccountBrand();
   const { pathname } = useLocation();
   const items = navigationFor(useAuth().user?.active);
   const shortcuts = ["styleguide", "marketplace"].flatMap((key) =>
@@ -56,20 +55,35 @@ export function AppRail({ counts }: AppRailProps) {
       <Box
         aria-hidden
         position="absolute"
-        top={0}
-        bottom={0}
+        insetBlock="0"
         left="12px"
         w="52px"
         borderRadius="2xl"
         bg="bg.rail"
-        bgImage="linear-gradient(180deg, {colors.bg.rail-tint}, transparent 55%)"
         borderWidth="1px"
         borderColor="border.rail"
         boxShadow="shadow.rail"
       />
-      <Box position="relative" mt={2}>
-        <BrandMark logo={brand.logo} name={brand.displayName} />
-      </Box>
+      <RailLink
+        to={ROUTE_PATHS.home}
+        aria-label={`${t("platform.name")} · ${t("nav.home")}`}
+        data-cy="brand-home"
+        position="relative"
+        mt={1}
+        display="grid"
+        placeItems="center"
+        boxSize="44px"
+        flexShrink={0}
+        borderRadius="14px"
+        _motionSafe={{
+          transition: "transform 180ms ease",
+          _hover: { transform: "translateY(-1px)" },
+          _active: { transform: "translateY(1px)" },
+        }}
+        _focusVisible={{ outline: "2px solid", outlineColor: "border.focus" }}
+      >
+        <BrandMark decorative />
+      </RailLink>
 
       <Flex
         as="nav"
@@ -81,7 +95,7 @@ export function AppRail({ counts }: AppRailProps) {
         flex="1"
         minH="0"
         gap={2}
-        mt="26px"
+        mt="22px"
         mb="3"
         css={{ "@media (max-height: 640px)": { mt: "2" } }}
         onKeyDown={handleKeyDown}
@@ -153,12 +167,7 @@ const RailItem = memo(function RailItem({
   const { t } = useTranslation("common");
   const ItemIcon = item.icon;
   const label = t(item.labelKey);
-  const gradient =
-    item.id === "marketplace"
-      ? "linear-gradient(145deg, {colors.agent.0}, {colors.agent.6} 55%, {colors.agent.1})"
-      : item.id === "styleguide"
-        ? "linear-gradient(145deg, {colors.agent.4}, {colors.agent.5} 55%, {colors.agent.0})"
-        : undefined;
+  const isShortcut = item.id === "marketplace" || item.id === "styleguide";
 
   return (
     // Around the link, so the name also shows on keyboard focus.
@@ -187,6 +196,8 @@ const RailItem = memo(function RailItem({
         boxSize="44px"
         flexShrink={0}
         borderRadius="lg"
+        outline={isActive && isShortcut ? "2px solid" : undefined}
+        outlineColor="border.rail-active"
         color={isActive ? "text.brand" : "text.rail"}
         transition="color 0.25s ease, background-color 0.2s ease, transform 0.25s var(--chakra-easings-bounce)"
         // The glyph grows a little under the pointer and the item sinks on a
@@ -212,7 +223,11 @@ const RailItem = memo(function RailItem({
           outlineOffset: isActive && item.id === "settings" ? "-4px" : "2px",
         }}
       >
-        {gradient ? (
+        {count > 0 ? (
+          <NavCount icon={ItemIcon} count={count} />
+        ) : item.id === "marketplace" ? (
+          <MarketplaceTile />
+        ) : item.id === "styleguide" ? (
           <Flex
             aria-hidden
             align="center"
@@ -221,13 +236,10 @@ const RailItem = memo(function RailItem({
             borderRadius="12px"
             color="text.onBrand"
             fontSize="2xl"
-            bgImage={`radial-gradient(100% 85% at 25% 0%, {colors.bg.brand.sheen}, transparent), ${gradient}`}
-            boxShadow="shadow.tile"
-            outline={isActive ? "2px solid" : undefined}
-            outlineColor="border.rail-active"
-            outlineOffset="2px"
-            transition="transform 200ms ease"
+            bgImage="radial-gradient(100% 85% at 25% 0%, {colors.bg.shine/20}, transparent), linear-gradient(145deg, {colors.neutral.600}, {colors.neutral.700} 55%, {colors.neutral.800})"
+            boxShadow="inset 0 1px 0 {colors.border.rail-strong}, 0 0 0 1px {colors.neutral.600}"
             _motionSafe={{
+              transition: "transform 200ms ease",
               _hover: { transform: "translateY(-2px) scale(1.05)" },
             }}
           >
@@ -238,8 +250,6 @@ const RailItem = memo(function RailItem({
             <ItemIcon />
           </Icon>
         )}
-        {count > 0 &&
-          (item.id === "inbox" ? <NavCount count={count} /> : <UnreadDot />)}
       </RailLink>
     </Tooltip>
   );
@@ -272,7 +282,7 @@ function ActiveTab({
       css={isSettings ? { "--page-surface": "{colors.bg.shell}" } : undefined}
       bg="var(--page-surface)"
       pointerEvents="none"
-      transition="transform 0.55s var(--chakra-easings-glide), opacity 0.25s ease"
+      transition="transform var(--chakra-durations-base) var(--chakra-easings-slide), opacity var(--chakra-durations-fast) ease"
       _motionReduce={{ transition: "none" }}
       _before={{
         content: '""',

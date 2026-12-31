@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType, WebhookPersonDTO } from "@kacto/shared-types";
 
 type Channel = "WHATSAPP_WEB" | "WHATSAPP_CLOUD" | "INSTAGRAM";
 
@@ -9,6 +9,15 @@ export const CHAT_CHANNEL: Record<DeviceType, Channel> = {
   INSTAGRAM: "INSTAGRAM",
 };
 
+const TYPE_OF_CHANNEL: Record<Channel, DeviceType> = {
+  WHATSAPP_WEB: "WHATSAPP",
+  WHATSAPP_CLOUD: "WHATSAPP_OFFICIAL",
+  INSTAGRAM: "INSTAGRAM",
+};
+
+export const deviceTypeOf = (channel: Channel): DeviceType =>
+  TYPE_OF_CHANNEL[channel];
+
 interface Identity {
   channel: string;
   identifier_type: string;
@@ -16,12 +25,11 @@ interface Identity {
   external_id: string;
 }
 
-/** Caller orders newest first. A sender id must match the receiving
- * device (Instagram) or its business account (WhatsApp Cloud). */
+/** Caller orders newest first. A sender id must be of the device's `scope`: its
+ * Instagram account, or the business of its official account. */
 export function chatIdentity(
   type: DeviceType,
-  deviceId: string,
-  officialAccount: string | null,
+  deviceScope: string | null,
   identities: readonly Identity[],
 ) {
   const channel = CHAT_CHANNEL[type];
@@ -34,8 +42,29 @@ export function chatIdentity(
     )?.external_id ?? null;
   return {
     phone: latest("PHONE"),
-    username: latest("IG_USERNAME"),
-    igsid: latest("IGSID", deviceId),
-    bsuid: officialAccount === null ? null : latest("BSUID", officialAccount),
+    lid: latest("LID"),
+    username: latest("IG_USERNAME") ?? latest("WA_USERNAME"),
+    igsid: deviceScope === null ? null : latest("IGSID", deviceScope),
+    bsuid: deviceScope === null ? null : latest("BSUID", deviceScope),
   };
 }
+
+/** Who a chat is with, as an event that leaves Kacto CRM says it. */
+export const webhookPerson = (
+  person:
+    | (Omit<NonNullable<WebhookPersonDTO>, "contactId"> & {
+        contactId: string | null;
+      })
+    | null
+    | undefined,
+): WebhookPersonDTO =>
+  person?.contactId
+    ? {
+        contactId: person.contactId,
+        phone: person.phone,
+        username: person.username,
+        lid: person.lid,
+        bsuid: person.bsuid,
+        igsid: person.igsid,
+      }
+    : null;

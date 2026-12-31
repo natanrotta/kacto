@@ -1,4 +1,4 @@
-import type { AssigneeDTO, DeviceType } from "@pingo/shared-types";
+import type { AssigneeDTO, DeviceType } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import {
   type AssigneeTarget,
@@ -54,7 +54,12 @@ export async function releaseDeals(
   for (;;) {
     const released = await tx.deal.updateManyAndReturn({
       limit: RELEASE_BATCH,
-      where: { ...where, account_id: { in: ids }, ...columnOf(holder) },
+      where: {
+        ...where,
+        account_id: { in: ids },
+        ...columnOf(holder),
+        deleted_at: null,
+      },
       data: { assignee_user_id: null, assignee_agent_id: null },
       select: {
         id: true,

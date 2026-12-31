@@ -17,7 +17,10 @@ const marketplace = vi.hoisted(() => ({
   apply: vi.fn(),
   uninstall: vi.fn(),
 }));
-const pipeline = vi.hoisted(() => ({ listGroups: vi.fn() }));
+const pipeline = vi.hoisted(() => ({
+  listGroups: vi.fn(),
+  createGroup: vi.fn(),
+}));
 const active = vi.hoisted(() => ({ role: "ADMIN", features: ["CONTACTS"] }));
 vi.mock("@/core/di/repositories", () => ({
   repositories: { marketplace, pipeline },
@@ -285,6 +288,20 @@ describe("MarketplacePage", () => {
     expect(screen.queryByText("Tentar novamente")).toBeNull();
   });
 
+  it("keeps the last catalog available when a refresh fails", async () => {
+    const { queryClient } = renderWithProviders(<MarketplacePage />, TAGS);
+    const model = await screen.findByText("Temperatura");
+    marketplace.list.mockRejectedValueOnce(new Error("offline"));
+    await queryClient.refetchQueries({ type: "active" });
+    const retry = await screen.findByRole("button", {
+      name: "Tentar novamente",
+    });
+    expect(model).toBeVisible();
+    await userEvent.click(retry);
+    await waitFor(() => expect(retry).not.toBeInTheDocument());
+    expect(screen.getByText("Temperatura")).toBeVisible();
+  });
+
   it("offers to try again when the catalog fails", async () => {
     marketplace.list.mockRejectedValueOnce(new Error("offline"));
     renderWithProviders(<MarketplacePage />, TAGS);
@@ -370,9 +387,11 @@ describe("MarketplacePage", () => {
       const name = dialog.getByRole("textbox", { name: "Nome da pipeline" });
       await userEvent.clear(name);
       await userEvent.type(name, "Equipe SP");
-      await userEvent.selectOptions(
-        await dialog.findByRole("combobox", { name: "Grupo" }),
-        "g-2",
+      await userEvent.click(
+        await dialog.findByRole("button", { name: "Grupo" }),
+      );
+      await userEvent.click(
+        await dialog.findByRole("option", { name: "💼 Vendas" }),
       );
       await userEvent.click(
         dialog.getByRole("checkbox", { name: "Sem retorno" }),
@@ -388,12 +407,80 @@ describe("MarketplacePage", () => {
       await userEvent.click(
         dialog.getByRole("button", { name: "Voltar aos ajustes" }),
       );
-      expect(dialog.getByRole("combobox", { name: "Grupo" })).toHaveValue(
-        "g-2",
+      expect(dialog.getByRole("button", { name: "Grupo" })).toHaveTextContent(
+        "💼 Vendas",
       );
       expect(
         dialog.getByRole("checkbox", { name: "Sem retorno" }),
       ).not.toBeChecked();
+      expect(marketplace.apply).not.toHaveBeenCalled();
+    });
+
+    it("creates a group from the search, previews it and applies to its id", async () => {
+      const dialog = await openSale();
+      const trigger = await dialog.findByRole("button", { name: "Grupo" });
+      expect(trigger).toHaveTextContent("Geral");
+      await userEvent.click(trigger);
+      const search = await dialog.findByRole("textbox", {
+        name: "Buscar grupo",
+      });
+      await userEvent.type(search, "vendas");
+      expect(dialog.getAllByRole("option")).toHaveLength(1);
+      expect(
+        dialog.queryByRole("button", { name: /Criar “vendas”/ }),
+      ).toBeNull();
+      await userEvent.clear(search);
+      await userEvent.type(search, "Sucesso");
+      const created = {
+        id: "g-new",
+        name: "Sucesso",
+        emoji: "🗂️",
+        isDefault: false,
+      };
+      pipeline.createGroup.mockResolvedValue(created);
+      pipeline.listGroups.mockResolvedValue([created]);
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Criar “Sucesso”" }),
+      );
+      await waitFor(() => expect(trigger).toHaveTextContent("🗂️ Sucesso"));
+      expect(pipeline.createGroup).toHaveBeenCalledWith({
+        name: "Sucesso",
+        color: "blue",
+        emoji: "🗂️",
+      });
+      expect(marketplace.apply).not.toHaveBeenCalled();
+      await userEvent.click(dialog.getByRole("button", { name: "Ver prévia" }));
+      expect(dialog.getByText(/🗂️ Sucesso/)).toBeVisible();
+      await userEvent.click(
+        dialog.getByRole("button", { name: "Voltar aos ajustes" }),
+      );
+      await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+      await waitFor(() =>
+        expect(marketplace.apply.mock.calls[0]?.[1]).toMatchObject({
+          groupId: "g-new",
+        }),
+      );
+    });
+
+    it("keeps the draft after a failed creation and never applies on Enter in the popover", async () => {
+      pipeline.listGroups.mockResolvedValue([]);
+      pipeline.createGroup.mockRejectedValueOnce(
+        new AppError("taken", "PIPELINE_GROUP_NAME_TAKEN", 409),
+      );
+      const dialog = await openSale();
+      const trigger = await dialog.findByRole("button", { name: "Grupo" });
+      expect(trigger).toHaveTextContent("Grupo padrão");
+      await userEvent.click(trigger);
+      await userEvent.click(
+        await dialog.findByRole("button", { name: "Criar grupo" }),
+      );
+      const name = dialog.getByRole("textbox", { name: "Criar grupo" });
+      await userEvent.type(name, "Equipe{Enter}");
+      await waitFor(() =>
+        expect(pipeline.createGroup).toHaveBeenCalledTimes(1),
+      );
+      expect(name).toHaveValue("Equipe");
+      expect(trigger).toHaveTextContent("Grupo padrão");
       expect(marketplace.apply).not.toHaveBeenCalled();
     });
 
@@ -406,7 +493,7 @@ describe("MarketplacePage", () => {
       await userEvent.click(
         dialog.getByRole("button", { name: "Tentar novamente" }),
       );
-      await dialog.findByRole("combobox", { name: "Grupo" });
+      await dialog.findByRole("button", { name: "Grupo" });
       expect(apply).toBeEnabled();
       expect(marketplace.apply).not.toHaveBeenCalled();
     });
@@ -465,9 +552,11 @@ describe("MarketplacePage", () => {
       );
       const dialog = await openSale();
       const button = dialog.getByRole("button", { name: "Aplicar" });
-      await userEvent.selectOptions(
-        await dialog.findByRole("combobox", { name: "Grupo" }),
-        "g-2",
+      await userEvent.click(
+        await dialog.findByRole("button", { name: "Grupo" }),
+      );
+      await userEvent.click(
+        await dialog.findByRole("option", { name: "💼 Vendas" }),
       );
       await userEvent.click(button);
       await waitFor(() => expect(button).toBeEnabled());
@@ -480,9 +569,11 @@ describe("MarketplacePage", () => {
 
     it("goes to the group chosen", async () => {
       const dialog = await openSale();
-      await userEvent.selectOptions(
-        await dialog.findByRole("combobox", { name: "Grupo" }),
-        "g-2",
+      await userEvent.click(
+        await dialog.findByRole("button", { name: "Grupo" }),
+      );
+      await userEvent.click(
+        await dialog.findByRole("option", { name: "💼 Vendas" }),
       );
       await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
       await waitFor(() =>

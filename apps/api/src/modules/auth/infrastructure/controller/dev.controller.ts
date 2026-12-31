@@ -5,7 +5,7 @@ import type {
   ApiSuccessResponse,
   DevImpersonateResponseDTO,
   DevUserListItemDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   DevImpersonateUseCase,
   ListDevUsersUseCase,

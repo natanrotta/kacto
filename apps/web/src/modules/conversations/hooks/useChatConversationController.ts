@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { isInternalMessage } from "../utils/timeline";
 import { useQuoteNavigation } from "@/modules/conversations/hooks/useQuoteNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -6,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { usePageVisible } from "@/shared/hooks/usePageVisible";
+import { CHANNEL_CAPABILITIES } from "@kacto/shared-types";
 import type { Device } from "@/modules/devices";
 import type { InstagramInteraction, ReplyKind } from "@/modules/instagram";
 import type { PreviewContent } from "@/modules/messaging";
@@ -79,16 +82,14 @@ export function useChatConversationController({
   const thread = useChatMessagesInfiniteQuery(device.id, chat.id);
   const sends = useChatSends(chat, thread.messages);
   const { send, retry, discard, keyOf, pending } = sends;
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  // A new modal for each opening: the contact's form starts from it.
-  const [detailsOpening, setDetailsOpening] = useState(0);
+  const [detailsTab, setDetailsTab] = useState<string | null>(null);
   const deleteChat = useDeleteChatMutation();
   const chatDelete = useConfirm();
   // Out of the list at once, and the conversation closes: a failure says why
   // and puts it back (`useDeleteChat`).
   const confirmChatDelete = () =>
     chatDelete.confirm((chatId) => {
-      setIsDetailsOpen(false);
+      setDetailsTab(null);
       deleteChat
         .mutateAsync(chatId)
         .then(() => showSuccess(t("deleteChat.done")))
@@ -102,24 +103,35 @@ export function useChatConversationController({
   // when they could not be read, nor while the user reads older ones.
   const isPageVisible = usePageVisible();
   const [isAtBottom, setIsAtBottom] = useState(true);
+  const phase = useLoadingPhase(thread.isLoading);
   const isShown =
-    thread.messages.length > 0 && !thread.isError && !thread.isGone;
+    phase === "ready" &&
+    thread.messages.length > 0 &&
+    !thread.isError &&
+    !thread.isGone;
   useAutoMarkRead(chat, isPageVisible && isShown && isAtBottom);
 
   // Not the later of the two: Meta can also say that the window is closed.
   const isThreadNewer =
     thread.updatedAt > 0 && thread.updatedAt >= chatUpdatedAt;
-  const messagingWindow = useMessagingWindow(
-    isThreadNewer ? thread.windowClosesAt : chat.windowClosesAt,
+  const newest = isThreadNewer ? thread : chat;
+  const replyWindow = useMessagingWindow(
+    newest.windowClosesAt,
     thread.clockOffset,
+    newest.windowSource,
   );
-  // A QR code number has no window; an Instagram chat only of comments and
-  // mentions has none either (the Direct never opened).
-  const shownWindow =
-    device.type === "WHATSAPP" ||
-    (device.type === "INSTAGRAM" && messagingWindow.state === "never")
-      ? null
-      : messagingWindow;
+  // Past that window, a person may still have some days (Human Agent).
+  const humanWindow = useMessagingWindow(
+    thread.humanReplyUntil,
+    thread.clockOffset,
+    "human",
+  );
+  const messagingWindow =
+    replyWindow.state !== "open" && humanWindow.state === "open"
+      ? humanWindow
+      : replyWindow;
+  const hasWindow = CHANNEL_CAPABILITIES[device.type].outsideWindow !== null;
+  const shownWindow = hasWindow ? messagingWindow : null;
 
   const interactions = useChatInteractions(chat, thread.messages);
   // The answer to a comment or a mention, asked from its message's menu.
@@ -134,14 +146,16 @@ export function useChatConversationController({
   // What each message allows now (D4, D9 and each channel's rules).
   const canWrite = writeStateOf(device) !== "blocked";
   const isWindowOpen = messagingWindow.state === "open";
+  const canReact = messagingWindow.source !== "human";
   const actionContext = useMemo<ActionContext>(
     () => ({
       channel: device.type,
       canWrite,
       isWindowOpen,
+      canReact,
       clockOffset: thread.clockOffset,
     }),
-    [device.type, canWrite, isWindowOpen, thread.clockOffset],
+    [device.type, canWrite, isWindowOpen, canReact, thread.clockOffset],
   );
   const reactions = useMessageReactionsMutation(device.id, thread.messages);
   const deletes = useMessageDeleteMutation(chat, thread.messages);
@@ -254,7 +268,10 @@ export function useChatConversationController({
     if (device.type !== "INSTAGRAM") return null;
     const last = [...entries]
       .reverse()
-      .find(({ message, send }) => message.fromMe && send === null);
+      .find(
+        ({ message, send }) =>
+          !isInternalMessage(message) && message.fromMe && send === null,
+      );
     const readAt = last?.message.status === "READ" ? last.message.readAt : null;
     return last && readAt ? { key: last.key, readAt } : null;
   }, [device.type, entries]);
@@ -282,12 +299,11 @@ export function useChatConversationController({
     t,
     tc,
     thread,
+    phase,
     retry,
     discard,
-    isDetailsOpen,
-    setIsDetailsOpen,
-    detailsOpening,
-    setDetailsOpening,
+    detailsTab,
+    setDetailsTab,
     chatDelete,
     confirmChatDelete,
     sentCount,
@@ -318,6 +334,7 @@ export function useChatConversationController({
     handleOpenQuote,
     handleReached,
     entries,
+    onNoteSaved: () => setSentCount((count) => count + 1),
     seen,
     seenLabel,
     peerName,

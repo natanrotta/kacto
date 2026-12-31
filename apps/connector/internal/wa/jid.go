@@ -6,11 +6,18 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 
-	"pingo/connector/internal/db"
+	"kacto/connector/internal/db"
 )
 
+// accountPhones is a LIDStore that knows which phones the account was told: the
+// map of whatsmeow is shared by every account.
+type accountPhones interface {
+	PhoneOfLID(ctx context.Context, lid types.JID) (types.JID, error)
+}
+
 // CanonicalChat gives a conversation one identity. WhatsApp addresses the same
-// person by phone or by LID, depending on the message: the LID wins when known.
+// person by phone or by LID, depending on the message: the LID wins when known. The phone of a LID comes only from what the account was
+// told.
 func CanonicalChat(ctx context.Context, lids store.LIDStore, jid, alt types.JID) (db.Chat, error) {
 	jid, alt = jid.ToNonAD(), alt.ToNonAD()
 	if jid.Server == types.GroupServer {
@@ -29,8 +36,8 @@ func CanonicalChat(ctx context.Context, lids store.LIDStore, jid, alt types.JID)
 	var err error
 	if lid.IsEmpty() && !phone.IsEmpty() {
 		lid, err = lids.GetLIDForPN(ctx, phone)
-	} else if phone.IsEmpty() && !lid.IsEmpty() {
-		phone, err = lids.GetPNForLID(ctx, lid)
+	} else if known, ok := lids.(accountPhones); ok && phone.IsEmpty() && !lid.IsEmpty() {
+		phone, err = known.PhoneOfLID(ctx, lid)
 	}
 	if err != nil {
 		return db.Chat{}, err

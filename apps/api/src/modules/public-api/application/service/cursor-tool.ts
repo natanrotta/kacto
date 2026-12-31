@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CursorLimitSchema } from "@shared/dto/common.dto";
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 export const cursorTool = {
   properties: {
     cursor: { type: "string", maxLength: 1000 },

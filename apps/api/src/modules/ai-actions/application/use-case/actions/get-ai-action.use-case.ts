@@ -2,7 +2,7 @@ import { actionEvents } from "./ai-action-detail";
 import { actionEventDTO } from "@modules/ai-actions/domain/entity/ai-action.entity";
 import type { PageQuery } from "@shared/util/created-page";
 import { inject, injectable } from "tsyringe";
-import type { AiActionDetailDTO, PlatformFeature } from "@pingo/shared-types";
+import type { AiActionDetailDTO, PlatformFeature } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { NoticeMessageBuilder } from "@modules/ai-actions/application/service/notice-message.builder";
 import type { INoticeChannel } from "@modules/ai-actions/domain/provider/notice-channel.interface";

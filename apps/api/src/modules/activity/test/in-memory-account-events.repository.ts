@@ -2,7 +2,7 @@ import type {
   AccountEventPayloads,
   AssigneeDTO,
   DeviceType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   AccountEvent,
   type AccountEventProps,

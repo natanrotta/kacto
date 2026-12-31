@@ -1,7 +1,8 @@
+import { channels } from "@core/database/channel-pressure";
 import { requireChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
-import type { StoredMessageType } from "@pingo/shared-types";
+import type { StoredMessageType } from "@kacto/shared-types";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { recordChatActivity } from "@core/database/chat-activity";
 import { isDeletedChatRefusal } from "@core/database/chat-contact";
@@ -109,6 +110,8 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
                 sizeBytes: row.media_size ?? 0,
               },
         replyToMessageId: row.reply_to_message_id,
+        isAutomated:
+          row.sent_by_agent_id !== null || row.source !== "dashboard",
       };
     } catch (error) {
       throw mapPrismaError(error);
@@ -124,6 +127,7 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
     const id = randomUUID();
     const isReaction = data.contentType === REACTION_CARRIER_TYPE;
     let to: string | null = null;
+    const stop = channels.time("begin");
     try {
       to = await prisma.$transaction(async (tx) => {
         await requireChannel(tx, accountId, "INSTAGRAM");
@@ -205,6 +209,8 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
         );
       }
       if (!isKeyInUse(error)) throw mapPrismaError(error);
+    } finally {
+      stop();
     }
     const message = await this.findByIdempotencyKey(deviceId, idempotencyKey);
     if (!message) {
@@ -221,6 +227,7 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
     { id, deviceId, outgoing }: InstagramSend,
     mid: string | null,
   ): Promise<void> {
+    const stop = channels.time("complete");
     try {
       await prisma.$transaction(async (tx) => {
         const chatId = await lockChatOf(tx, deviceId, id);
@@ -273,12 +280,14 @@ export class PrismaInstagramSendsRepository implements IInstagramSendsRepository
           chatId,
           chatJid: null,
           messageType: shownType(message.content_type),
-          origin: "pingo",
+          origin: "kacto",
           outboxId: id,
         });
       });
     } catch (error) {
       throw mapPrismaError(error);
+    } finally {
+      stop();
     }
   }
 

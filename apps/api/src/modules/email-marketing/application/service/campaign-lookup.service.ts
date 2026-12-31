@@ -1,4 +1,4 @@
-import type { EmailCampaignStatus } from "@pingo/shared-types";
+import type { EmailCampaignStatus } from "@kacto/shared-types";
 import type { EmailCampaign } from "@modules/email-marketing/domain/entity/email-campaign.entity";
 import type { EmailTemplate } from "@modules/email-marketing/domain/entity/email-template.entity";
 import type { IEmailCampaignsRepository } from "@modules/email-marketing/domain/repository/email-campaigns-repository.interface";

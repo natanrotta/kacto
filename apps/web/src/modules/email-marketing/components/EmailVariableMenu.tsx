@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Button } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { EMAIL_VARIABLES } from "@pingo/shared-types";
+import { EMAIL_VARIABLES } from "@kacto/shared-types";
 import {
   MenuContent,
   MenuItem,

@@ -1,5 +1,6 @@
+import { phoneForms } from "@shared/util/phone-forms";
 import { injectable } from "tsyringe";
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import { appendAccountEvents } from "@core/database/append-account-event";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import {
@@ -62,7 +63,7 @@ interface ChannelRules {
  * stored up to `chat.announced_at`, and one stored up to `chat.dismissed_at`
  * is left out. `reserved` is of the whole chat.
  *
- * Every message of ours is a row of `message`. One that Pingo sent is there
+ * Every message of ours is a row of `message`. One that Kacto CRM sent is there
  * from the moment it is accepted (`sent.at`, by when it was stored): it
  * answers unless it failed, or expired before it left, even if nothing has
  * failed it yet. An `UNCERTAIN` one may have arrived, so it answers. One that
@@ -73,7 +74,7 @@ interface ChannelRules {
  * MATERIALIZED and OFFSET 0 are not decoration: without them, Postgres can find
  * a chat's answers again for every message, which takes minutes with a busy
  * group. `from_at` keeps each read short: an older message
- * only matters if it arrived more than a day late, after a Pingo answer, and
+ * only matters if it arrived more than a day late, after a Kacto CRM answer, and
  * then it counts as answered.
  */
 const waitingMessages =
@@ -239,12 +240,13 @@ export class PrismaRepliesRepository implements IRepliesRepository {
   ): Promise<WaitingChatsPage> {
     const {
       now,
-      allowedRecipients,
+      allowedRecipients: allowed,
       agentId,
       limit,
       messagesPerChat,
       reserveUntil,
     } = filter;
+    const allowedRecipients = allowed.flatMap(phoneForms);
     const answerable = agentId
       ? Prisma.sql`AND c.assignee_user_id IS NULL
           AND (c.assignee_agent_id IS NULL OR c.assignee_agent_id = ${agentId})`

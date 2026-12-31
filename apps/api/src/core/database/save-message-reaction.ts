@@ -47,7 +47,7 @@ export interface ReactionWrite extends ReactionOf {
 /**
  * The emoji that a message shows from one side of a chat of one person (an
  * official or Instagram chat has no group): the one of the newest `reaction`
- * row of that side, empty when there is none or it was removed. One that Pingo
+ * row of that side, empty when there is none or it was removed. One that Kacto CRM
  * sends counts once the channel took it. The read of a conversation
  * (`PrismaConversationsRepository`) and the connector (`shownReaction`, in
  * apps/connector/internal/db) decide the same way: change them together.

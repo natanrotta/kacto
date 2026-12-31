@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { AiNoticeType } from "@pingo/shared-types";
+import type { AiNoticeType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IJobQueue } from "@shared/provider/job-queue.interface";
 import type { ILoggerProvider } from "@shared/provider/logger-provider.interface";

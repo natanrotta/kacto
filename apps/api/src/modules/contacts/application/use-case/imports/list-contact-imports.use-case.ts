@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { ContactImportPageDTO } from "@pingo/shared-types";
+import type { ContactImportPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListContactImportsDTO } from "@modules/contacts/application/dto/contact-import.dto";
 import type { IContactImportsRepository } from "@modules/contacts/domain/repository/contact-imports-repository.interface";
@@ -7,6 +7,7 @@ import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 
 export interface ListContactImportsInput extends ListContactImportsDTO {
   accountId: string;
+  owner?: string;
 }
 
 /** The history: the imports that started, the most recent first, a page at
@@ -20,10 +21,12 @@ export class ListContactImportsUseCase {
 
   async execute({
     accountId,
+    owner,
     cursor,
     limit,
   }: ListContactImportsInput): Promise<ContactImportPageDTO> {
     const page = await this.imports.page(accountId, {
+      owner,
       after: cursor ? decodeCursor(cursor) : undefined,
       limit,
     });

@@ -1,15 +1,18 @@
+import { channels } from "@core/database/channel-pressure";
 import { likeLiteral } from "@shared/util/search-terms";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { recordChatActivity } from "@core/database/chat-activity";
 import {
+  existingInbound,
+  routeDirectInbound,
   isDeletedChatRefusal,
   isInboundDropped,
   personChat,
   logRefusedDrop,
 } from "@core/database/chat-contact";
 import { injectable } from "tsyringe";
-import type { StoredContent } from "@pingo/shared-types";
+import type { StoredContent } from "@kacto/shared-types";
 import { appendDeviceEvent } from "@core/database/append-device-event";
 import { findChatPerson } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -38,12 +41,12 @@ import {
   adoptUsernameChat,
   lockChat,
   lockPersonChat,
+  lacksUsername,
+  openWindow,
   resolvePersonChat,
 } from "./instagram-chat.transaction";
 
 type Tx = Prisma.TransactionClient;
-
-const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** The rows of one message of Meta's: `mid`, and `mid#1`… for its other files. */
 const rowsOf = (mid: string) => Prisma.sql`
@@ -61,19 +64,54 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
     target: InstagramTarget,
     message: InstagramMessage,
   ): Promise<SavedInstagramMessage> {
+    const stop = channels.time("receive");
     try {
       return await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, target.deviceId, "INSTAGRAM")))
           return { outcome: "dropped" };
-        // For a deleted chat or contact (an echo too): nothing of it is kept.
-        const isDropped = await isInboundDropped(
-          tx,
-          target.deviceId,
-          { igsid: message.peer },
-          message.mid,
-        );
+        let fresh = false;
+        if (!message.isDeleted && !message.isEcho && message.parts.length) {
+          const stored = await existingInbound(
+            tx,
+            target.accountId,
+            target.deviceId,
+            message.mid,
+            message.parts[0]!.mid,
+          );
+          if (stored) {
+            const chatId = await lockPersonChat(
+              tx,
+              target.deviceId,
+              message.peer,
+            );
+            if (chatId !== stored.chat_id) return { outcome: "dropped" };
+            return {
+              outcome: "done",
+              chatId,
+              needsProfile: await lacksUsername(tx, chatId),
+            };
+          }
+          const route = await routeDirectInbound(
+            tx,
+            target.deviceId,
+            message.mid,
+            { igsid: message.peer },
+            message.occurredAt,
+            message,
+          );
+          if (route === "held") return { outcome: "dropped" };
+          fresh = route === "fresh";
+        }
+        const isDropped =
+          !fresh &&
+          (await isInboundDropped(
+            tx,
+            target.deviceId,
+            { igsid: message.peer },
+            message.mid,
+          ));
         if (isDropped) return { outcome: "dropped" };
-        const chat = await resolvePersonChat(tx, target, message.peer, true);
+        const chat = await resolvePersonChat(tx, target, message.peer, !fresh);
         const outcome = message.isDeleted
           ? await this.delete(tx, target.deviceId, chat.id, message)
           : message.isEcho
@@ -87,6 +125,8 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         return { outcome: "dropped" };
       }
       throw mapPrismaError(error);
+    } finally {
+      stop();
     }
   }
 
@@ -160,12 +200,15 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         const chatId = await lockPersonChat(tx, deviceId, reaction.peer);
         // No chat yet, or one deleted while the lock waited: dropped then.
         if (!chatId) return (await isDropped()) ? "done" : "unknown";
-        // As before it stopped being a message: the chat moves up, but the
-        // window stays as it is, and it is no preview.
+        // As before it stopped being a message: the chat moves up, and it is
+        // no preview.
         await tx.$executeRaw`
           UPDATE chat SET
             last_message_at = GREATEST(last_message_at, ${reaction.occurredAt}::timestamp)
           WHERE id = ${chatId}`;
+        // Meta counts a reaction as the person's action; taking it back is not.
+        if (reaction.emoji !== "")
+          await openWindow(tx, chatId, "STANDARD", reaction.occurredAt);
         const person = await findChatPerson(tx, chatId);
         // A reaction to a message of several files is to its first one, `mid`.
         await saveMessageReaction(tx, {
@@ -190,6 +233,25 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         logRefusedDrop(deviceId, reaction.mid);
         return "done";
       }
+      throw mapPrismaError(error);
+    }
+  }
+
+  async saveReferral(
+    { accountId, deviceId }: InstagramTarget,
+    { peer, occurredAt }: { peer: string; occurredAt: Date },
+  ): Promise<void> {
+    try {
+      await inTransaction(async (tx) => {
+        if (!(await lockInboundChannel(tx, deviceId, "INSTAGRAM"))) return;
+        const chatId = await lockPersonChat(tx, deviceId, peer);
+        if (!chatId) return;
+        // No message tells the open dashboard about it.
+        if (await openWindow(tx, chatId, "STANDARD", occurredAt))
+          await tx.$executeRaw`
+            SELECT live_event(${accountId}, 'chat.updated', ${deviceId}, ${chatId}, NULL)`;
+      });
+    } catch (error) {
       throw mapPrismaError(error);
     }
   }
@@ -236,7 +298,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
           RETURNING id, content_type, source, occurred_at)
           SELECT id, content_type, source::text AS source FROM moved
           ORDER BY occurred_at, id`;
-        // As on the other channels, only of what Pingo sent. An answer to a
+        // As on the other channels, only of what Kacto CRM sent. An answer to a
         // comment is not of the conversation.
         for (const { id, content_type, source } of moved) {
           if (source === "phone" || content_type === "comment") continue;
@@ -377,15 +439,19 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   ): Promise<InboxOutcome> {
     const saved = await this.insertParts(tx, target, chatId, message, null);
     if (saved.length === 0) return "done"; // Meta sent it again
-    // Meta's time, so a late delivery never gives more than 24 h. GREATEST
-    // ignores the nulls, and makes the order of the messages irrelevant.
-    const closesAt = new Date(message.occurredAt.getTime() + WINDOW_MS);
+    // GREATEST ignores the nulls, and makes the order of the messages
+    // irrelevant.
     await tx.$executeRaw`
       UPDATE chat SET
         last_message_at = GREATEST(last_message_at, ${message.occurredAt}::timestamp),
-        last_inbound_at = GREATEST(last_inbound_at, ${message.occurredAt}::timestamp),
-        close_window_at = GREATEST(close_window_at, ${closesAt}::timestamp)
+        last_inbound_at = GREATEST(last_inbound_at, ${message.occurredAt}::timestamp)
       WHERE id = ${chatId}`;
+    await openWindow(
+      tx,
+      chatId,
+      message.isFromAd ? "AD" : "STANDARD",
+      message.occurredAt,
+    );
     for (const part of saved) {
       await appendDeviceEvent(tx, target.deviceId, "message.received", {
         messageId: part.id,
@@ -399,7 +465,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
 
   /**
    * What the account sent. Meta's send answers with an id of its own, and the
-   * echo of that message comes with another: so one that Pingo sent is found
+   * echo of that message comes with another: so one that Kacto CRM sent is found
    * by the echo's id (already claimed, or Meta sent it again) or, failing
    * that, it is the oldest send of the chat that no echo claimed yet and that
    * says the same, sent around that time. That row takes the echo's id, which
@@ -445,7 +511,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
           chatId,
           chatJid: null,
           messageType: ours.type,
-          origin: "pingo",
+          origin: "kacto",
           outboxId: ours.id,
         });
       }
@@ -471,11 +537,11 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   }
 
   /**
-   * The send of Pingo's that an echo is, locked: the oldest of the chat that
+   * The send of Kacto CRM's that an echo is, locked: the oldest of the chat that
    * still has the id of Meta's send, or none because Meta did not answer yet,
    * with the same content, sent up to `ECHO_WINDOW_MS` from the echo. The
    * oldest first, so two equal texts sent in a row get one echo each. An echo
-   * of several files is no send of Pingo's, which sends one at a time.
+   * of several files is no send of Kacto CRM's, which sends one at a time.
    */
   private async claimSend(
     tx: Tx,
@@ -574,7 +640,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
   }
 }
 
-/** An echo is the message that Pingo sent when it says the same. */
+/** An echo is the message that Kacto CRM sent when it says the same. */
 function sameContent(stored: string, echoed: StoredContent): boolean {
   const ours = parseJson<StoredContent>(stored);
   if (!ours) return false;

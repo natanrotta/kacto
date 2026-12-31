@@ -3,7 +3,7 @@ import { readPosition, scopedPage } from "@shared/util/scoped-page";
 import type { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
-import type { AccountHistoryDTO } from "@pingo/shared-types";
+import type { AccountHistoryDTO } from "@kacto/shared-types";
 import type { IAccountEventsRepository } from "@modules/activity/domain/repository/account-events-repository.interface";
 import { historyLimit } from "@modules/activity/domain/value-object/history-limit";
 import type { IDealNotesRepository } from "@modules/pipeline/domain/repository/deal-notes-repository.interface";

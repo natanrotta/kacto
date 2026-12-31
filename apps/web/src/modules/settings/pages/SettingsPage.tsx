@@ -1,5 +1,20 @@
-import { Suspense, type ReactNode } from "react";
-import { Box, Flex, Skeleton } from "@chakra-ui/react";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { Panel } from "@/design-system/layout/Panel";
+import type { SettingsSectionKey } from "@/shared/constants/settings";
+import { DetailPageSkeleton } from "@/design-system/feedback/DetailPageSkeleton";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
+import {
+  useFallbackPhase,
+  useEnterOnChange,
+  MOTION,
+} from "@/design-system/motion";
+import { Suspense, useRef, type ReactNode } from "react";
+import {
+  SectorsPanel,
+  QuickTextsPanel,
+  AccountScheduledPanel,
+} from "@/modules/conversations/routes";
+import { Box, Flex } from "@chakra-ui/react";
 
 import { FiSettings } from "@/design-system/foundations/icons";
 import { PageHeader } from "@/design-system/layout/PageHeader";
@@ -13,7 +28,6 @@ import { ApiPage } from "@/modules/account/routes";
 
 import { CustomFieldTemplatePage } from "@/modules/custom-fields/routes";
 import { TemplatesPanel } from "@/modules/custom-fields";
-import { AccountPanel } from "@/modules/settings/components/AccountPanel";
 import { ApprovalsPanel } from "@/modules/settings/components/ApprovalsPanel";
 import { PreferencesPanel } from "@/modules/settings/components/PreferencesPanel";
 import { ProfilePanel } from "@/modules/settings/components/ProfilePanel";
@@ -24,6 +38,29 @@ import { AccountWebhooksPanel } from "@/modules/webhooks";
 
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { useSettingsPageController } from "@/modules/settings/hooks/useSettingsPageController";
+
+import { lazyWithRetry } from "@/app/router/lazyWithRetry";
+const TrashPanel = lazyWithRetry(() =>
+  import("../components/TrashPanel").then((m) => ({ default: m.TrashPanel })),
+);
+function LoadingPanel({ section }: { section: SettingsSectionKey }) {
+  const phase = useFallbackPhase(section);
+  if (section === "custom-fields") {
+    return (
+      <DelayedSkeleton phase={phase}>
+        <DetailPageSkeleton variant="two-column" />
+      </DelayedSkeleton>
+    );
+  }
+  return (
+    <>
+      <SettingsHeader section={section} />
+      <Panel>
+        <TableSkeleton phase={phase} />
+      </Panel>
+    </>
+  );
+}
 
 /**
  * The section is in the URL (`?tab=`), so a link can open one of them; an
@@ -45,9 +82,22 @@ export function SettingsPage(props: {
     handleSection,
   } = useSettingsPageController(props);
 
+  const panel = useRef<HTMLDivElement>(null);
+  useEnterOnChange(panel, section, {
+    y: 4,
+    opacity: 0.6,
+    durationMs: MOTION.base,
+  });
+
   // The shell renders a page only with a session.
   if (!user) return null;
-  const modulePanel = section === "devices" || section === "templates";
+  const loadingPanel = <LoadingPanel section={section} />;
+  const modulePanel =
+    section === "sectors" ||
+    section === "quick-texts" ||
+    section === "scheduled-messages" ||
+    section === "devices" ||
+    section === "templates";
   return (
     <>
       <PageHeader
@@ -72,6 +122,7 @@ export function SettingsPage(props: {
           onChange={handleSection}
         />
         <Box
+          ref={panel}
           as="section"
           aria-labelledby="settings-section-title"
           flex="1"
@@ -83,27 +134,36 @@ export function SettingsPage(props: {
             <SettingsHeader section={section} />
           )}
           {templateId ? (
-            <Suspense fallback={<Skeleton h="360px" />}>
+            <Suspense fallback={loadingPanel}>
               <CustomFieldTemplatePage />
             </Suspense>
           ) : modulePanel ? (
-            <Suspense
-              key={section + user.active?.id}
-              fallback={
-                <>
-                  <SettingsHeader section={section} />
-                  <Skeleton h="360px" />
-                </>
-              }
-            >
-              {section === "devices" ? devices : templates}
+            <Suspense key={section + user.active?.id} fallback={loadingPanel}>
+              {section === "sectors" ? (
+                <SectorsPanel />
+              ) : section === "quick-texts" ? (
+                <QuickTextsPanel />
+              ) : section === "scheduled-messages" ? (
+                <AccountScheduledPanel />
+              ) : section === "devices" ? (
+                devices
+              ) : (
+                templates
+              )}
+            </Suspense>
+          ) : section === "trash" && user.active && canManage ? (
+            <Suspense fallback={loadingPanel}>
+              <TrashPanel
+                openTeam={() => handleSection("team")}
+                key={user.active.id + user.id + user.active.features.join()}
+                scope={user.active.id + user.id + user.active.features.join()}
+                features={user.active.features}
+              />
             </Suspense>
           ) : section === "api" ? (
-            <Suspense fallback={<Skeleton h="360px" />}>
+            <Suspense fallback={loadingPanel}>
               <ApiPage key={user.active?.id} />
             </Suspense>
-          ) : section === "account" && user.active ? (
-            <AccountPanel key={user.active.id} account={user.active.id} />
           ) : section === "knowledge" && user.active ? (
             <KnowledgePanel
               key={user.active.id}

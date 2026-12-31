@@ -3,8 +3,8 @@ import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { bounded } from "@core/database/bounded-read";
 import { isWith } from "./conversation-reports";
-import { type UserAvatarRef } from "@pingo/shared-types";
-import { personOf } from "@core/database/chat-person";
+import { type ChatPreviewDTO, type UserAvatarRef } from "@kacto/shared-types";
+import { personInScope } from "@core/database/chat-person";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma } from "@generated/prisma/client";
@@ -19,8 +19,8 @@ import type {
 import { containsPattern, searchFold } from "@shared/util/search-terms";
 import {
   PREVIEW,
+  chatWithPerson,
   notOfNotifier,
-  toChat,
   toLastMessage,
 } from "./conversation-records";
 
@@ -76,7 +76,7 @@ export function chatSearch(accountId: string, search: string): Prisma.Sql {
       UNION ALL
       SELECT i.contact_id FROM messaging_identity i
       WHERE i.account_id = ${accountId}
-        AND i.identifier_type IN ('PHONE', 'IG_USERNAME')
+        AND i.identifier_type IN ('PHONE', 'IG_USERNAME', 'WA_USERNAME')
         AND (i.external_id LIKE ${words}
           ${number ? Prisma.sql`OR i.external_id LIKE ${number}` : Prisma.empty})))`;
 }
@@ -91,7 +91,7 @@ export async function listInboxAssignees(
       account_id: accountId,
       deleted_at: null,
       last_message_at: { not: null },
-      device: { is_notifier: false },
+      device: { is_notifier: false, deleted_at: null },
       ...(deviceIds ? { device_id: { in: deviceIds } } : {}),
     };
     const first = assigneeRows(win, "user", true);
@@ -133,6 +133,7 @@ export async function listInboxAssignees(
 export async function listInbox(
   accountId: string,
   {
+    includeDealPreview,
     deviceIds,
     types,
     tab,
@@ -141,7 +142,9 @@ export async function listInbox(
     to,
     chatIds,
     assignee,
+    sectorId,
     reply,
+    service,
     window,
     after,
     limit,
@@ -157,21 +160,38 @@ export async function listInbox(
         : reply === "sent"
           ? Prisma.sql`AND c.answered_at IS NOT NULL AND c.waiting_since IS NULL`
           : Prisma.empty;
-    // QR chats and Instagram posts without a Direct have no window.
-    // An official number with no inbound message yet requires a template.
+    // A chat of a channel without a window is in neither. A person who never
+    // wrote is outside of it: what may be sent is the same.
     const now = new Date();
     const windowFilter =
       window === "open"
-        ? Prisma.sql`AND c.type IN ('WHATSAPP_OFFICIAL', 'INSTAGRAM') AND c.close_window_at > ${now}`
+        ? Prisma.sql`AND c.close_window_at > ${now}`
         : window === "closed"
-          ? Prisma.sql`AND (c.type = 'WHATSAPP_OFFICIAL' OR (c.type = 'INSTAGRAM' AND c.close_window_at IS NOT NULL))
+          ? Prisma.sql`AND c.type IN ('WHATSAPP_OFFICIAL', 'INSTAGRAM')
               AND (c.close_window_at IS NULL OR c.close_window_at <= ${now})`
           : Prisma.empty;
     const matches = term ? chatSearch(accountId, term) : Prisma.empty;
+    // Project only the newest label for the visible rows. No contact/deal
+    // detail request until the user opens the drawer or the switcher.
+    const preview = includeDealPreview
+      ? Prisma.sql`,
+      (SELECT json_build_object('id', d.id, 'pipelineName', p.name, 'stageName', s.name)
+       FROM deal d
+       JOIN pipeline p ON p.id=d.pipeline_id AND p.account_id=d.account_id
+       JOIN pipeline_stage s ON s.id=d.stage_id AND s.account_id=d.account_id
+       WHERE d.deleted_at IS NULL AND d.contact_id=c.contact_id AND d.account_id=c.account_id
+       ORDER BY d.created_at DESC, d.id DESC LIMIT 1) AS deal`
+      : Prisma.empty;
     // One more row tells whether there is another page.
     const rows = await bounded(
-      (tx) => tx.$queryRaw<{ id: string; last_message_at: Date | null }[]>`
-        SELECT c.id, c.last_message_at FROM chat c
+      (tx) => tx.$queryRaw<
+        {
+          id: string;
+          last_message_at: Date | null;
+          deal?: ChatPreviewDTO["latestDeal"];
+        }[]
+      >`
+        SELECT c.id, c.last_message_at ${preview} FROM chat c
         WHERE c.account_id = ${accountId}
           ${
             // A chat with no message ("Nova conversa") is in no list until its
@@ -187,8 +207,10 @@ export async function listInbox(
           ${chatIds ? Prisma.sql`AND c.id = ANY(${chatIds}::text[])` : Prisma.empty}
           ${TAB_FILTER[tab]}
           ${replyFilter}
+          ${service ? Prisma.sql`AND c.service_closed=${service === "closed"}` : Prisma.empty}
           ${windowFilter}
           ${isWith(assignee)}
+          ${sectorId === "none" ? Prisma.sql`AND c.sector_id IS NULL` : sectorId ? Prisma.sql`AND c.sector_id = ${sectorId}` : Prisma.empty}
           ${from ? Prisma.sql`AND c.last_message_at >= ${from}` : Prisma.empty}
           ${to ? Prisma.sql`AND c.last_message_at <= ${to}` : Prisma.empty}
           ${matches}
@@ -206,6 +228,9 @@ export async function listInbox(
       chats: await findChatPreviews(
         accountId,
         page.map(({ id }) => id),
+        includeDealPreview
+          ? new Map(page.map((row) => [row.id, row.deal]))
+          : undefined,
       ),
       next:
         rows.length > limit && last?.last_message_at
@@ -220,6 +245,7 @@ export async function listInbox(
 export async function findChatPreviews(
   accountId: string,
   chatIds: string[],
+  deals?: ReadonlyMap<string, ChatPreviewDTO["latestDeal"]>,
 ): Promise<ChatPreview[]> {
   if (chatIds.length === 0) return [];
   try {
@@ -229,20 +255,40 @@ export async function findChatPreviews(
         account_id: accountId,
         id: { in: chatIds },
         deleted_at: null,
-        device: { is_notifier: false },
+        device: { is_notifier: false, deleted_at: null },
       },
     });
+    // Only Meta identities have a scope. Fetch one scalar per distinct
+    // device instead of loading every channel relation for every page.
+    const ids = [
+      ...new Set(
+        rows
+          .filter((row) => row.type !== "WHATSAPP" && !row.is_group)
+          .map((row) => row.device_id),
+      ),
+    ];
+    const scopes = ids.length
+      ? await prisma.$queryRaw<{ id: string; scope: string | null }[]>`
+          SELECT id, device_identity_scope(id) AS scope
+          FROM device
+          WHERE account_id = ${accountId} AND deleted_at IS NULL AND NOT is_notifier
+            AND id = ANY(${ids}::text[])`
+      : [];
+    const byDevice = new Map(scopes.map(({ id, scope }) => [id, scope]));
     return inOrderOf(chatIds, rows).map((row) => {
-      const person = personOf(row);
+      const person = personInScope(row, byDevice.get(row.device_id) ?? null);
       return new ChatPreview(
-        toChat(row),
+        chatWithPerson(row, person),
         toLastMessage(row),
         person.avatarKey,
         {
           waitingSince: row.waiting_since,
+          serviceClosed: row.service_closed,
           hasPostMessages: row.has_post_messages,
         },
         person.avatarRef,
+        deals?.get(row.id),
+        row.sector,
       );
     });
   } catch (error) {

@@ -1,4 +1,4 @@
-# Eventos do Pingo · diagnóstico e proposta de arquitetura
+# Eventos do Kacto · diagnóstico e proposta de arquitetura
 
 Base de referência em `develop`, commit `fa06a4ed7aacc75cd5cd72216747a0ef90b965c0`. A revisão começou em `d250f26b`. O avanço alterou apenas a web, reavaliada na versão nova. Esta é uma análise de código e de ensaios locais. Nenhuma alteração de execução, migração ou configuração foi aplicada ao produto. Não foram consultados dados de produção.
 

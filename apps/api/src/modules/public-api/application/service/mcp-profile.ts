@@ -1,4 +1,4 @@
-import type { McpProfile } from "@pingo/shared-types";
+import type { McpProfile } from "@kacto/shared-types";
 
 const common = [
   "account_overview",

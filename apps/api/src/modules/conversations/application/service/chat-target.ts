@@ -1,6 +1,7 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
+import { isConversationJid } from "@modules/messaging/domain/value-object/wa-jid";
 import { BadRequestError, NotFoundError } from "@shared/error";
 import { ErrorCodes } from "@shared/error/error-codes";
 
@@ -13,7 +14,7 @@ export type ChatTarget =
   | { key: string };
 
 /**
- * The chat as its channel names it (WhatsApp's `jid`, or Pingo's `id`), or a
+ * The chat as its channel names it (WhatsApp's `jid`, or Kacto CRM's `id`), or a
  * phone, digits only. A chat's id is looked up, in the device, when the
  * channel names chats by jid.
  */
@@ -23,9 +24,15 @@ export async function chatKeyOf(
   device: { accountId: string; id: string; type: DeviceType },
   to: ChatTarget,
 ): Promise<string> {
-  if ("key" in to) return to.key;
   if ("phone" in to) return to.phone.replace(/\D/g, "");
   const byJid = channels.capabilities(device.type).chatKey === "jid";
+  if ("key" in to) {
+    // A tool may name any chat by its id.
+    if (!byJid || /^\d+$/.test(to.key) || isConversationJid(to.key)) {
+      return to.key;
+    }
+    to = { chatId: to.key };
+  }
   if ("chatJid" in to) {
     if (byJid) return to.chatJid;
     throw new BadRequestError(

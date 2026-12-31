@@ -1,9 +1,17 @@
+import { tagNotFound } from "@modules/contacts/application/service/contact-errors";
+import { correlationId } from "@core/operation-context";
 import { checkImportMatch } from "../../domain/value-object/import-match";
 import { bounded } from "@core/database/bounded-read";
 import { inOrderOf } from "@shared/util/in-order-of";
 import { fieldFilterSql } from "@core/database/field-filter";
 import { injectable } from "tsyringe";
-import type { AvatarRef, DeviceType } from "@pingo/shared-types";
+import {
+  type AvatarRef,
+  type ContactIdentitiesDTO,
+  type ContactIdentityType,
+  DEVICE_TYPES,
+  type DeviceType,
+} from "@kacto/shared-types";
 import {
   appendAccountEvents,
   type AssigneeColumns,
@@ -14,7 +22,10 @@ import { replaceCustomFields } from "@core/database/custom-field-tables";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { bulkClient, inTransaction } from "@core/database/transaction";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { Prisma } from "@generated/prisma/client";
+import {
+  type messaging_identifier_type,
+  Prisma,
+} from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import {
   contactEmailTaken,
@@ -36,12 +47,16 @@ import {
   type Phone,
   phoneFromE164,
 } from "@modules/contacts/domain/value-object/phone";
+import {
+  CHAT_CHANNEL,
+  deviceTypeOf,
+} from "@modules/messaging/domain/value-object/chat-identity";
 import type { AppError } from "@shared/error";
 import { containsPattern } from "@shared/util/search-terms";
 
 const include = {
   phone: true,
-  tags: { include: { tag: true } },
+  tags: { where: { tag: { deleted_at: null } }, include: { tag: true } },
   // The latest username Instagram gave for the person, if any.
   identities: {
     where: { channel: "INSTAGRAM", identifier_type: "IG_USERNAME" },
@@ -50,6 +65,15 @@ const include = {
     take: 1,
   },
 } satisfies Prisma.contactInclude;
+
+const IDENTITY_TYPE: Record<messaging_identifier_type, ContactIdentityType> = {
+  PHONE: "phone",
+  LID: "lid",
+  BSUID: "bsuid",
+  IGSID: "igsid",
+  IG_USERNAME: "instagram_username",
+  WA_USERNAME: "whatsapp_username",
+};
 
 type ContactRow = Prisma.contactGetPayload<{ include: typeof include }>;
 
@@ -119,10 +143,10 @@ export class PrismaContactsRepository implements IContactsRepository {
     const tags = !tagIds
       ? Prisma.empty
       : tagMatch === "all"
-        ? Prisma.sql`AND (SELECT count(*) FROM contact_tag ct
+        ? Prisma.sql`AND (SELECT count(*) FROM contact_tag ct JOIN tag active ON active.id=ct.tag_id AND active.account_id=ct.account_id AND active.deleted_at IS NULL
             WHERE ct.contact_id = c.id AND ct.tag_id = ANY(${tagIds}::text[]))
             = ${tagIds.length}`
-        : Prisma.sql`AND EXISTS (SELECT 1 FROM contact_tag ct
+        : Prisma.sql`AND EXISTS (SELECT 1 FROM contact_tag ct JOIN tag active ON active.id=ct.tag_id AND active.account_id=ct.account_id AND active.deleted_at IS NULL
             WHERE ct.contact_id = c.id AND ct.tag_id = ANY(${tagIds}::text[]))`;
     // The recipients of `email-marketing`'s campaigns, read here as a table:
     // importing that module would close a cycle (it reads the contacts). A
@@ -148,7 +172,15 @@ export class PrismaContactsRepository implements IContactsRepository {
       ids?.length
         ? Prisma.sql`AND c.id IN ${tookPart(ids, ids.length, did)}`
         : Prisma.empty;
-    const campaigns = Prisma.sql`${everyOne(participated)}
+    const references = [
+      ...new Set([
+        ...(participated ?? []),
+        ...(opened ?? []),
+        ...(clicked ?? []),
+        ...(notParticipated ?? []),
+      ]),
+    ];
+    const campaigns = Prisma.sql`${references.length ? Prisma.sql`AND (SELECT count(*) FROM email_campaign WHERE account_id=${accountId} AND deleted_at IS NULL AND id=ANY(${references}::text[]))=${references.length}` : Prisma.empty} ${everyOne(participated)}
       ${everyOne(opened, Prisma.sql`AND r.opened_at IS NOT NULL`)}
       ${everyOne(clicked, Prisma.sql`AND r.clicked_at IS NOT NULL`)}
       ${
@@ -275,6 +307,79 @@ export class PrismaContactsRepository implements IContactsRepository {
         include,
       });
       return row ? this.toEntity(row) : null;
+    } catch (error) {
+      throw mapPrismaError(error);
+    }
+  }
+
+  async findIdentities(
+    accountId: string,
+    id: string,
+    deviceTypes: readonly DeviceType[],
+    limit: number,
+  ): Promise<ContactIdentitiesDTO> {
+    const channels = deviceTypes.map((type) => CHAT_CHANNEL[type]);
+    try {
+      const people = await prisma.$queryRaw<{ id: string }[]>`
+        WITH RECURSIVE person AS (
+          SELECT id FROM contact
+          WHERE id = ${id} AND account_id = ${accountId} AND deleted_at IS NULL
+          UNION
+          SELECT c.id FROM contact c
+          JOIN person ON c.merged_into_id = person.id
+          WHERE c.account_id = ${accountId})
+        SELECT id FROM person`;
+      const [identities, merges, [marketing]] = await Promise.all([
+        prisma.messaging_identity.findMany({
+          where: {
+            account_id: accountId,
+            contact_id: { in: people.map((person) => person.id) },
+            channel: { in: channels },
+          },
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
+          take: limit,
+        }),
+        prisma.contact_merge.findMany({
+          where: {
+            account_id: accountId,
+            into_contact_id: { in: people.map((person) => person.id) },
+            // One that no channel found may bring chats of any of them.
+            ...(DEVICE_TYPES.every((type) => deviceTypes.includes(type))
+              ? {}
+              : { channel: { in: channels } }),
+          },
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
+          take: limit,
+        }),
+        channels.includes("WHATSAPP_CLOUD")
+          ? prisma.$queryRaw<{ stopped_at: Date | null }[]>`
+              SELECT max(marketing_stopped_at(c.account_id, s.scope, c.id,
+                NULL)) AS stopped_at
+              FROM contact c
+              JOIN (SELECT DISTINCT scope FROM whatsapp_marketing_preference
+                    WHERE account_id = ${accountId}) s ON true
+              WHERE c.id = ${id} AND c.account_id = ${accountId}
+                AND c.deleted_at IS NULL`
+          : [],
+      ]);
+      return {
+        marketingStoppedAt: marketing?.stopped_at?.toISOString() ?? null,
+        identities: identities.map((row) => ({
+          id: row.id,
+          channel: deviceTypeOf(row.channel),
+          type: IDENTITY_TYPE[row.identifier_type],
+          value: row.external_id,
+          since: row.created_at.toISOString(),
+        })),
+        merges: merges.map((row) => ({
+          id: row.id,
+          kind: row.kind === "MERGE" ? "merge" : "handover",
+          channel: row.channel && deviceTypeOf(row.channel),
+          fromContactId: row.from_contact_id,
+          at: row.created_at.toISOString(),
+          chats: row.chat_ids.length + row.merged_chat_ids.length,
+        })),
+      };
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -503,6 +608,7 @@ export class PrismaContactsRepository implements IContactsRepository {
             where: {
               account_id: accountId,
               contact_id: id,
+              tag: { deleted_at: null },
               tag_id: { notIn: changes.tagIds },
             },
           });
@@ -534,9 +640,8 @@ export class PrismaContactsRepository implements IContactsRepository {
     return (await this.bulkDelete(accountId, [id], origin)) > 0;
   }
 
-  /** Final: the contacts, their chats on every device and their deals (the
-   *  trigger `contact_deals`) are deleted, and what the people send afterwards
-   *  is dropped (`inbound_dropped`). */
+  /** The contact, active chats and active deals share a deletion generation.
+   * A prior independent deletion keeps its original deadline. */
   async bulkDelete(
     accountId: string,
     ids: string[],
@@ -575,7 +680,9 @@ export class PrismaContactsRepository implements IContactsRepository {
             is_notifier: boolean;
           })[]
         >`
-          UPDATE chat SET deleted_at = now(), updated_at = now()
+          UPDATE chat SET deleted_at = now(), updated_at = now(),
+            deletion_id = (SELECT p.deletion_id FROM contact p
+              WHERE p.account_id = chat.account_id AND p.id = chat.contact_id)
           WHERE account_id = ${accountId}
             AND contact_id = ANY(${contactIds}::text[])
             AND deleted_at IS NULL
@@ -629,49 +736,33 @@ export class PrismaContactsRepository implements IContactsRepository {
   ): Promise<number> {
     try {
       return await inTransaction(async (tx) => {
-        const tag = await tx.tag.findFirst({
-          where: { id: tagId, account_id: accountId },
-          select: { id: true, label: true },
-        });
-        if (!tag) return 0;
-        /** Only the contacts it changed: the others keep their history. */
-        const log = (changed: { contact_id: string }[]) =>
-          appendAccountEvents(
-            tx,
-            changed.map(({ contact_id }) => ({
-              accountId,
-              contactId: contact_id,
-              origin,
-              type: action === "addTag" ? "contact.tagged" : "contact.untagged",
-              payload: { tags: [tag] },
-            })),
-          );
-        if (action === "removeTag") {
-          const untagged = await tx.$queryRaw<{ contact_id: string }[]>`
-            DELETE FROM contact_tag t USING contact c
-            WHERE t.account_id = ${accountId} AND t.tag_id = ${tagId}
-              AND t.contact_id = ANY(${ids}::text[])
-              AND c.id = t.contact_id AND c.deleted_at IS NULL
-            RETURNING t.contact_id`;
-          await log(untagged);
-          return untagged.length;
-        }
-        const live = await tx.contact.findMany({
-          where: { id: { in: ids }, account_id: accountId, deleted_at: null },
-          select: { id: true },
-        });
-        await log(
-          await tx.contact_tag.createManyAndReturn({
-            data: live.map(({ id }) => ({
-              account_id: accountId,
-              contact_id: id,
-              tag_id: tagId,
-            })),
-            skipDuplicates: true,
-            select: { contact_id: true },
-          }),
-        );
-        return live.length;
+        // PostgreSQL returns only counts. The history uses the exact RETURNING
+        // rows, avoiding a large round-trip and per-row JSON work on the API loop.
+        const { actor, source, aiActionId, batchId } = origin;
+        const remove = action === "removeTag";
+        const change = remove
+          ? Prisma.sql`
+          DELETE FROM contact_tag t USING live,chosen
+          WHERE t.account_id=${accountId} AND t.tag_id=chosen.id AND t.contact_id=live.id
+          RETURNING t.contact_id`
+          : Prisma.sql`
+          INSERT INTO contact_tag(account_id,contact_id,tag_id)
+          SELECT ${accountId},live.id,chosen.id FROM live CROSS JOIN chosen
+          ON CONFLICT(contact_id,tag_id) DO NOTHING RETURNING contact_id`;
+        const [result] = await tx.$queryRaw<
+          { matched: number; found: boolean }[]
+        >(Prisma.sql`
+        WITH chosen AS MATERIALIZED (SELECT id,label FROM tag WHERE account_id=${accountId} AND id=${tagId} AND deleted_at IS NULL FOR SHARE),
+        live AS MATERIALIZED (SELECT id FROM contact WHERE account_id=${accountId} AND id=ANY(${ids}::text[]) AND deleted_at IS NULL ORDER BY id FOR SHARE),
+        changed AS (${change}),
+        logged AS (INSERT INTO account_event(id,account_id,type,contact_id,actor_user_id,actor_agent_id,source,ai_action_id,batch_id,correlation_id,payload,occurred_at)
+          SELECT gen_random_uuid()::text,${accountId},${remove ? "contact.untagged" : "contact.tagged"},contact_id,
+             ${actor?.type === "user" ? actor.userId : null},${actor?.type === "agent" ? actor.agentId : null},${source},${aiActionId ?? null},${batchId ?? null},${correlationId() ?? null},
+             jsonb_build_object('tags',jsonb_build_array(to_jsonb(chosen))),timezone('UTC',statement_timestamp())
+          FROM changed CROSS JOIN chosen)
+        SELECT EXISTS(SELECT 1 FROM chosen) AS found, count(*)::int matched FROM ${remove ? Prisma.sql`changed` : Prisma.sql`live CROSS JOIN chosen`}`);
+        if (!result?.found) throw tagNotFound();
+        return result.matched;
       });
     } catch (error) {
       throw mapPrismaError(error);

@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import { AuthContext } from "@/modules/auth/context/authContextValue";
 
 /**

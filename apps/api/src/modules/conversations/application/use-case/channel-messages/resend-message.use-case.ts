@@ -1,6 +1,6 @@
 import { CloseHandoffsUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { inject, injectable } from "tsyringe";
-import type { ApiTokenRecipientRule, MessageSource } from "@pingo/shared-types";
+import type { ApiTokenRecipientRule, MessageSource } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import { ChannelRegistry } from "@modules/conversations/application/service/channel-registry.service";
 import { assertKnownChat } from "@modules/conversations/application/service/known-recipient";
@@ -21,6 +21,7 @@ export interface ResendMessageInput {
    *  its failure again. */
   idempotencyKey: string;
   source: MessageSource;
+  manualReply?: boolean;
   /** A token limited to some people sends again only in their chats. */
   allowedRecipients?: string[] | undefined;
   /** `known`: only where the person already wrote (a token's rule; the
@@ -81,6 +82,7 @@ export class ResendMessageUseCase {
       messageId,
       idempotencyKey: input.idempotencyKey,
       source: input.source,
+      ...(input.manualReply && { manualReply: true }),
       allowedRecipients: input.allowedRecipients ?? [],
       ...(input.userId !== undefined && { userId: input.userId }),
       ...(input.sentByAgentId !== undefined && {

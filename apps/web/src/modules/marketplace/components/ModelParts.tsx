@@ -1,5 +1,5 @@
 import { Flex, Stack, Text } from "@chakra-ui/react";
-import { EMAIL_TEMPLATE_LIMITS } from "@pingo/shared-types";
+import { EMAIL_TEMPLATE_LIMITS } from "@kacto/shared-types";
 
 import { FormField } from "@/design-system/forms/FormField";
 import { FiCheckCircle } from "@/design-system/foundations/icons";
@@ -17,7 +17,6 @@ import { FieldRoomNotice } from "@/modules/marketplace/components/FieldRoomNotic
 import { PartList } from "@/modules/marketplace/components/PartList";
 import { PartState } from "@/modules/marketplace/components/PartState";
 import { PipelineFields } from "@/modules/marketplace/components/PipelineFields";
-import { PipelineGroupField } from "@/modules/marketplace/components/PipelineGroupField";
 import { StageStrip } from "@/modules/marketplace/components/StageStrip";
 import { useModelPartsController } from "@/modules/marketplace/hooks/useModelPartsController";
 import type { ModelPartsProps } from "@/modules/marketplace/hooks/useModelPartsController";
@@ -44,7 +43,6 @@ export function ModelParts(props: ModelPartsProps) {
     inside,
     sensitive,
     agents,
-    hasGroup,
     nameField,
   } = useModelPartsController(props);
 
@@ -100,8 +98,7 @@ export function ModelParts(props: ModelPartsProps) {
             <PipelineFields
               {...nameField}
               nameError={hasTakenName ? t("pipeline.nameTaken") : undefined}
-              groupId={choices.groupId}
-              onGroupChange={choices.setGroupId}
+              groupField={props.groupField}
             />
           )}
           <StageStrip stages={own.stages} />
@@ -161,12 +158,7 @@ export function ModelParts(props: ModelPartsProps) {
           <AgentPairs pairs={own.pairs} />
         </Stack>
       ) : null}
-      {hasGroup ? (
-        <PipelineGroupField
-          value={choices.groupId}
-          onChange={choices.setGroupId}
-        />
-      ) : null}
+      {own?.type !== "pipeline" && props.groupField}
       {!isApplied && agentRoom !== undefined && choices.isOverAgentRoom ? (
         <AgentRoomNotice room={agentRoom} isKit={own?.type !== "agent"} />
       ) : null}

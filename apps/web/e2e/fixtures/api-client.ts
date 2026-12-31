@@ -1,7 +1,7 @@
 /**
  * Minimal authenticated REST client for E2E tests.
  *
- * Pingo scope: single-user auth only. This client signs in the seeded
+ * Kacto CRM scope: single-user auth only. This client signs in the seeded
  * demo user against the surviving API (`/auth/sign-in`, `/auth/me`) and caches
  * the session so `global.setup.ts` can seed the browser context with both
  * halves of the CSRF double-submit guard.
@@ -18,7 +18,7 @@
  *      sets the httpOnly access cookie). Single-user: no account selection step.
  *   3. Cache `{ token, csrfToken }` for the remaining Playwright workers.
  *   4. Every unsafe call sends both halves of the CSRF double-submit cookie
- *      guard (Cookie: pingo_csrf=<x> + X-CSRF-Token: <x>).
+ *      guard (Cookie: kacto_csrf=<x> + X-CSRF-Token: <x>).
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";

@@ -1,11 +1,15 @@
-import type { BulkOperationDTO, BulkDealActionDTO } from "@pingo/shared-types";
+import type {
+  PipelineRetirementDTO,
+  RetirePipelineDTO,
+} from "@kacto/shared-types";
+import type { BulkOperationDTO, BulkDealActionDTO } from "@kacto/shared-types";
 import type {
   AssigneeDTO,
   ContactDealPageDTO,
   ListLostReasonsQueryDTO,
   LostReasonDTO,
   LostReasonPageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type {
   CreateDealInput,
   UpdateDealInput,
@@ -50,7 +54,7 @@ export interface PipelineRepository {
     signal: AbortSignal,
     query: { cursor?: string; search?: string },
   ): Promise<
-    import("@pingo/shared-types").CursorPage<PipelineGroupWithPipelines>
+    import("@kacto/shared-types").CursorPage<PipelineGroupWithPipelines>
   >;
   createGroup(input: CreatePipelineGroupInput): Promise<PipelineGroup>;
   updateGroup(
@@ -69,7 +73,8 @@ export interface PipelineRepository {
     input: SavePipelineStagesInput,
   ): Promise<PipelineDetail>;
   /** For good, with its stages and deals. */
-  deletePipeline(id: string): Promise<void>;
+  retirement(id: string, signal?: AbortSignal): Promise<PipelineRetirementDTO>;
+  deletePipeline(id: string, approval: RetirePipelineDTO): Promise<void>;
   /** How many deals match the filter, per stage and per status. */
   getBoard(
     pipelineId: string,
@@ -84,6 +89,22 @@ export interface PipelineRepository {
   ): Promise<DealPage>;
   /** At the top of the stage; won or lost, at the top of Concluído. */
   createDeal(pipelineId: string, input: CreateDealInput): Promise<DealCard>;
+  dealTimeline(
+    id: string,
+    chatId: string,
+    signal?: AbortSignal,
+  ): Promise<import("@kacto/shared-types").DealTimelineDTO>;
+  setDealTimeline(
+    id: string,
+    chatId: string,
+    data: import("@kacto/shared-types").DealTimelineDTO,
+  ): Promise<import("@kacto/shared-types").DealTimelineDTO>;
+  salesMonths(
+    signal?: AbortSignal,
+  ): Promise<import("@kacto/shared-types").SalesMonthsDTO>;
+  startSalesClosing(
+    zone: string,
+  ): Promise<import("@kacto/shared-types").SalesMonthsDTO>;
   getDeal(id: string, signal?: AbortSignal): Promise<DealCard>;
   updateDealStatus(id: string, input: UpdateDealStatusInput): Promise<DealCard>;
   /** Dropped in a stage between the cards seen there; the server places it. */
@@ -147,7 +168,7 @@ export interface PipelineRepository {
     signal?: AbortSignal,
     cursor?: string | null,
   ): Promise<
-    AssigneeDTO[] | import("@pingo/shared-types").CursorPage<AssigneeDTO>
+    AssigneeDTO[] | import("@kacto/shared-types").CursorPage<AssigneeDTO>
   >;
   deleteWebhook(id: string): Promise<void>;
   /** What this JSON would make, without making anything. */

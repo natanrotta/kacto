@@ -5,7 +5,7 @@ import type {
   DeviceStatus,
   DeviceWebhookHook,
   WebhookAssigneeDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IConversationsRepository } from "@modules/conversations/domain/repository/conversations-repository.interface";
 import type { Chat } from "@modules/conversations/domain/entity/chat.entity";
@@ -131,6 +131,7 @@ export class RelayEventsUseCase {
           deviceId,
           seq: event.seq,
           timestamp: event.createdAt.toISOString(),
+          ...personOf(content, context),
           ...content,
         } as WebhookEvent,
         notBefore: this.notBefore(content.type),
@@ -367,6 +368,19 @@ const assigneeOf = (chat: Chat | undefined): WebhookAssigneeDTO => {
     ? { type: "user", id }
     : { type: "agent", id, key: assignee.key, name: assignee.name };
 };
+
+/** Who the chat of the event is with, when it names one. */
+const personOf = (
+  { data }: Content,
+  { chats }: Context,
+): Pick<WebhookEvent, "person"> =>
+  "chatId" in data
+    ? {
+        person:
+          (data.chatId === null ? null : chats.get(data.chatId)?.person) ??
+          null,
+      }
+    : {};
 
 /** A reaction goes where the messages of its side go. */
 const hookOf = (content: Content): DeviceWebhookHook =>

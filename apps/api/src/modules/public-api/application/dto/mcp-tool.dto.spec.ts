@@ -24,7 +24,7 @@ const key = { idempotencyKey: "12345678" };
 const id = "3f1c2f0e-0000-4000-8000-000000000001";
 
 describe("MCP tool arguments", () => {
-  it("looks up one message by Pingo id", () => {
+  it("looks up one message by Kacto CRM id", () => {
     expect(MessageByIdArgsSchema.parse({ messageId: id })).toEqual({
       messageId: id,
     });

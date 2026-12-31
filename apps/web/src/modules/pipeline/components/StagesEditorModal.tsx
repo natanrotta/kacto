@@ -1,6 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 
-import { MAX_STAGES_PER_PIPELINE } from "@pingo/shared-types";
+import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 
 import {
   isDraftValid,

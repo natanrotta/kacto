@@ -1,4 +1,4 @@
-import { type PlatformFeature } from "@pingo/shared-types";
+import { type PlatformFeature } from "@kacto/shared-types";
 import { bounded } from "@core/database/bounded-read";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { Prisma } from "@generated/prisma/client";

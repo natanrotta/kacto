@@ -12,7 +12,7 @@ import type {
   RecordCustomFieldsDTO,
   SaveCustomFieldDTO,
   UpdateCustomFieldTemplateRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type { CustomFieldType, CustomFieldValue };
 export type CustomFieldOption = CustomFieldOptionDTO;

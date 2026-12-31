@@ -1,6 +1,6 @@
 /**
  * Inbox vocabulary. The wire contract is declared once in
- * `@pingo/shared-types`. Every name and text here was written by somebody else:
+ * `@kacto/shared-types`. Every name and text here was written by somebody else:
  * render it as text only.
  */
 import type {
@@ -17,9 +17,9 @@ import type {
   MessageDeletedScope,
   SentMessageResponseDTO,
   SetAssigneeRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
-export type { InboxTab } from "@pingo/shared-types";
+export type { InboxTab } from "@kacto/shared-types";
 
 /** Known everywhere by its `id`. The `jid` only goes to unofficial sends. */
 export type Chat = ChatPreviewDTO;
@@ -38,7 +38,7 @@ export type InboxSummary = InboxSummaryDTO;
 /** A page of the inbox, most recent first. */
 export type InboxPage = InboxPageDTO;
 
-/** "me" only in Pingo (every channel); "everyone" where the channel takes a
+/** "me" only in Kacto CRM (every channel); "everyone" where the channel takes a
  *  message back. */
 export type DeleteScope = MessageDeletedScope;
 /** A reaction or a delete for everyone, queued like a send: `202`, NOT
@@ -48,7 +48,7 @@ export type QueuedAction = SentMessageResponseDTO;
 /** What the inbox shows: the same for every page of it. */
 export interface InboxFilter extends Pick<
   InboxQueryDTO,
-  "assignee" | "reply" | "window"
+  "assignee" | "reply" | "service" | "window" | "sectorId"
 > {
   tab: InboxTab;
   /** Every device when empty. */

@@ -40,6 +40,12 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         include: { messages: { orderBy: { occurred_at: "asc" } } },
       }),
     );
+  const confirmMerge = async () => {
+    const rows = await chats();
+    const strong = rows.find((c) => c.bsuid === "BR.1")!;
+    const other = rows.find((c) => c.id !== strong.id)!;
+    await prisma.$executeRaw`SELECT merge_contacts(${other.contact_id},${strong.contact_id},${strong.id})`;
+  };
   const events = async (type: string) =>
     prisma.device_event.findMany({
       where: { device_id: device.deviceId, type },
@@ -98,6 +104,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
     to: null,
     error: null,
     pricing: null,
+    freeEntryUntil: null,
     ...overrides,
   });
   const apply = (update: StatusUpdate) =>
@@ -109,6 +116,67 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
     device = await seedOfficial();
   });
   afterEach(() => device.remove());
+
+  describe("marketing messages", () => {
+    const ask = (
+      from: ReturnType<typeof identity>,
+      stopped: boolean,
+      time = "12:00",
+    ) => sut.savePreference(device, { from, stopped, changedAt: at(time) });
+    const hasStopped = (to: { chatId: string } | { phone: string }) =>
+      sends.hasStoppedMarketing(device.accountId, device.deviceId, to);
+    const chatOf = async (from: ReturnType<typeof identity>) => {
+      await sut.saveInbound(device, inbound(from));
+      const bsuid = from.bsuid;
+      return (await chats()).find((chat) => chat.bsuid === bsuid)!.id;
+    };
+
+    it("stop for who asked, by either id, until they ask for them again", async () => {
+      const chatId = await chatOf(identity("BR.1", "5548991023381"));
+      const stranger = await chatOf(identity("BR.2", "5548991020000"));
+      expect(await hasStopped({ chatId })).toBe(false);
+      await ask(identity("BR.1"), true);
+      await ask(identity("BR.1"), true); // Meta says it twice
+      expect(await hasStopped({ chatId })).toBe(true);
+      expect(await hasStopped({ chatId: stranger })).toBe(false);
+      await ask(identity("BR.1"), false, "13:00");
+      expect(await hasStopped({ chatId })).toBe(false);
+      await ask(identity("BR.1"), true, "12:30"); // it came late
+      expect(await hasStopped({ chatId })).toBe(false);
+      expect(
+        await sends.hasStoppedMarketing("another", device.deviceId, { chatId }),
+      ).toBe(false);
+    });
+
+    it("stop for a phone with no chat yet, in either of its forms", async () => {
+      await ask(identity("BR.1", "554891023381"), true);
+      expect(await hasStopped({ phone: "5548991023381" })).toBe(true);
+      expect(await hasStopped({ phone: "5548991020000" })).toBe(false);
+    });
+
+    it("stay stopped once the BSUID changes, or Meta says the business", async () => {
+      const chatId = await chatOf(identity("BR.1", "5548991023381"));
+      await ask(identity("BR.1"), true);
+      await sut.changeIdentity(device.deviceId, {
+        previousBsuid: "BR.1",
+        current: identity("BR.7"),
+      });
+      expect(await hasStopped({ chatId })).toBe(true);
+      await prisma.$executeRaw`
+        SELECT set_official_business(${device.officialAccountId}, 'business')`;
+      expect(await hasStopped({ chatId })).toBe(true);
+      // Nor by a phone with no chat in the device that sends.
+      expect(await hasStopped({ phone: "5548991023381" })).toBe(true);
+      await ask(identity("BR.7"), false, "13:00");
+      expect(await hasStopped({ chatId })).toBe(false);
+    });
+
+    it("do not stop for the new owner of the phone", async () => {
+      await ask(identity("BR.1", "5548991023381"), true);
+      const chatId = await chatOf(identity("BR.9", "5548991023381"));
+      expect(await hasStopped({ chatId })).toBe(false);
+    });
+  });
 
   describe("the 24 h window", () => {
     it("rechecks WHATSAPP_OFFICIAL for a previously resolved target and resumes after restoration", async () => {
@@ -154,6 +222,8 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         sut.saveInbound(device, message),
       ]);
       await sut.saveInbound(device, { ...message, occurredAt: at("20:00") });
+      // Re-delivery under another sender must not even open a second chat.
+      await sut.saveInbound(device, { ...message, from: identity("BR.2") });
       const [chat, ...others] = await chats();
       expect(others).toEqual([]);
       expect(chat!.messages).toHaveLength(1);
@@ -410,6 +480,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         }),
       );
       expect(await chats()).toHaveLength(2);
+      await confirmMerge();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511")));
       const [chat, ...others] = await chats();
       expect(others).toEqual([]);
@@ -431,6 +502,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         device,
         reaction("🔥", "09:30", { from: identity("BR.1") }),
       );
+      await confirmMerge();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511")));
       expect(await chats()).toHaveLength(1);
       expect((await reactions()).map(emojiOf)).toEqual(["👍", "🔥"]);
@@ -490,6 +562,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
       expect(await chats()).toHaveLength(2);
 
+      await confirmMerge();
       await sut.saveInbound(
         device,
         inbound(identity("BR.1", "5511"), { occurredAt: at("08:00") }),
@@ -532,7 +605,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       expect(next.to).toEqual({ phone: "5511", bsuid: "BR.1" });
     });
 
-    it("is one contact, whose BSUID is of the official account", async () => {
+    it("is one contact, whose BSUID is of the WABA", async () => {
       await sut.saveInbound(device, inbound(identity(null, "5511")));
       await sut.saveInbound(
         device,
@@ -552,7 +625,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         ]),
       ).toEqual([
         ["PHONE", "", "5511"],
-        ["BSUID", device.officialAccountId, "BR.1"],
+        ["BSUID", device.wabaId, "BR.1"],
       ]);
     });
 
@@ -627,6 +700,60 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         include: { phone: true },
       });
       expect(contact.phone?.e164).toBe("+5511999990000");
+    });
+
+    describe("told only by the old number", () => {
+      const change = (bsuid: string | null = null) =>
+        sut.changeIdentity(device.deviceId, {
+          previousPhone: "5511",
+          current: { bsuid, phone: "5522" },
+        });
+
+      it.each([
+        ["BR.1", null],
+        ["BR.1", "BR.1"],
+        ["BR.1", "BR.2"],
+        [null, null],
+        [null, "BR.2"],
+      ])("keeps the chat (%s, then %s)", async (before, after) => {
+        await sut.saveInbound(device, inbound(identity(before, "5511")));
+        const { id } = (await chats())[0]!;
+        expect(await change(after)).toBe(true);
+        // Meta repeats it.
+        expect(await change(after)).toBe(true);
+        await sut.saveInbound(
+          device,
+          inbound(identity(after ?? before, "5522")),
+        );
+        expect(await chats()).toMatchObject([
+          { id, bsuid: after ?? before, phone: "5522" },
+        ]);
+      });
+
+      it.each([
+        [null, null],
+        ["BR.1", null],
+        ["BR.1", "BR.2"],
+      ])(
+        "whoever gets the old number later is somebody else (%s, then %s)",
+        async (before, after) => {
+          await sut.saveInbound(device, inbound(identity(before, "5511")));
+          await change(after);
+          await sut.saveInbound(device, inbound(identity(null, "5511")));
+          expect((await chats()).map(({ phone }) => phone).sort()).toEqual([
+            "5511",
+            "5522",
+          ]);
+        },
+      );
+
+      it("changes nothing when the new number is somebody's, or nobody had the old", async () => {
+        await sut.saveInbound(device, inbound(identity(null, "5522")));
+        expect(await change()).toBe(true);
+        await sut.saveInbound(device, inbound(identity(null, "5511")));
+        expect(await change()).toBe(true);
+        expect(await chats()).toHaveLength(2);
+      });
     });
 
     it("merges when the new id wrote before the notice of the change", async () => {
@@ -788,10 +915,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
     });
 
-    // Deleting blocks only while nobody holds the person: the user imported
-    // them again with the same phone, and what they send goes to that
-    // contact, which takes the deleted one's identities.
-    it("hears a deleted person again once a live contact holds the phone", async () => {
+    it("preserves a disputed return once, without handing the old identities to an imported phone", async () => {
       const contacts = new PrismaContactsRepository();
       await sut.saveInbound(device, inbound(identity("BR.1", "5511988887777")));
       const [old] = await chats();
@@ -813,29 +937,102 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         origin: SYSTEM_ORIGIN,
       });
 
-      await sut.saveInbound(device, inbound(identity("BR.1", "5511988887777")));
-
-      const live = (await chats()).filter(({ deleted_at }) => !deleted_at);
-      expect(live).toHaveLength(1);
-      expect(live[0]).toMatchObject({ contact_id: imported.id });
-      expect(live[0]!.messages).toHaveLength(1);
-      expect(await prisma.message.count({ where: { chat_id: old!.id } })).toBe(
-        1,
-      );
+      const returned = inbound(identity("BR.1", "5511988887777"), {
+        occurredAt: new Date(Date.now() + 1000),
+      });
+      await Promise.all([
+        sut.saveInbound(device, returned),
+        sut.saveInbound(device, returned),
+      ]);
+      expect((await chats()).filter((c) => !c.deleted_at)).toHaveLength(0);
       expect(
-        await prisma.contact_merge.count({
+        await prisma.inbound_review.count({
           where: {
-            kind: "HANDOVER",
-            from_contact_id: old!.contact_id!,
-            into_contact_id: imported.id,
+            account_id: device.accountId,
+            device_id: device.deviceId,
+            external_id: returned.waMessageId,
+            reason: "identity_conflict",
           },
         }),
       ).toBe(1);
       expect(
-        await prisma.messaging_identity.count({
-          where: { contact_id: old!.contact_id! },
+        await prisma.contact_merge.count({
+          where: {
+            from_contact_id: old!.contact_id!,
+            into_contact_id: imported.id,
+          },
         }),
       ).toBe(0);
+      expect(
+        await prisma.messaging_identity.count({
+          where: { contact_id: old!.contact_id!, identifier_type: "BSUID" },
+        }),
+      ).toBe(1);
+      expect(await prisma.message.count({ where: { chat_id: old!.id } })).toBe(
+        1,
+      );
+    });
+
+    it("reactivates just the matching generation once on a verified direct return", async () => {
+      const contacts = new PrismaContactsRepository();
+      const sender = identity("BR.1", "5511988887777");
+      const original = inbound(sender);
+      await sut.saveInbound(device, original);
+      const [old] = await chats();
+      const id = old!.contact_id!;
+      await contacts.bulkDelete(device.accountId, [id], SYSTEM_ORIGIN);
+      await sut.saveInbound(device, original);
+      expect((await chats())[0]!.deleted_at).not.toBeNull();
+      const returned = inbound(sender, {
+        occurredAt: new Date(Date.now() + 1000),
+      });
+      await Promise.all([
+        sut.saveInbound(device, returned),
+        sut.saveInbound(device, returned),
+      ]);
+      const [chat, ...others] = await chats();
+      expect(others).toEqual([]);
+      expect(chat).toMatchObject({
+        id: old!.id,
+        contact_id: id,
+        deleted_at: null,
+      });
+      expect(chat!.messages).toHaveLength(2);
+      expect(await prisma.contact.findUnique({ where: { id } })).toMatchObject({
+        deleted_at: null,
+        deletion_id: null,
+      });
+      expect(
+        await prisma.account_event.count({
+          where: {
+            account_id: device.accountId,
+            contact_id: id,
+            type: "contact.reactivated",
+          },
+        }),
+      ).toBe(1);
+    });
+
+    it("keeps the history separate after independent chat removal", async () => {
+      const sender = identity("BR.1", "5511988887777");
+      await sut.saveInbound(device, inbound(sender));
+      const [old] = await chats();
+      await prisma.chat.update({
+        where: { id: old!.id },
+        data: { deleted_at: new Date() },
+      });
+      await sut.saveInbound(
+        device,
+        inbound(sender, { occurredAt: new Date(Date.now() + 1000) }),
+      );
+      const rows = await chats();
+      expect(rows).toHaveLength(2);
+      expect(rows[0]!.deleted_at).not.toBeNull();
+      expect(rows[1]!).toMatchObject({
+        contact_id: old!.contact_id,
+        deleted_at: null,
+      });
+      expect(rows.map((c) => c.messages.length)).toEqual([1, 1]);
     });
 
     // A delete that commits between the drop check and the insert: the
@@ -965,7 +1162,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       expect(found[0]).toMatchObject({ bsuid: "BR.1", phone: "551188887777" });
     });
 
-    it("merges and messages at the same time neither fail nor lose", async () => {
+    it("preserves each delivery once when simultaneous messages identify one or two people", async () => {
       await Promise.all([
         queued({ phone: "5511" }),
         ...Array.from({ length: 5 }, () =>
@@ -979,9 +1176,30 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         ),
       ]);
       const found = await chats();
-      expect(found).toHaveLength(1);
-      expect(found[0]!.messages).toHaveLength(16);
-      expect(found[0]!.unread_count).toBe(15);
+      const held = await prisma.inbound_review.findMany({
+        where: { device_id: device.deviceId },
+      });
+      const messages = found.flatMap((c) => c.messages);
+      expect(messages.length + held.length).toBe(16);
+      expect(
+        new Set([
+          ...messages.map((m) => m.wa_message_id),
+          ...held.map((m) => m.external_id),
+        ]).size,
+      ).toBe(16);
+      expect(found.reduce((n, c) => n + c.unread_count, 0) + held.length).toBe(
+        15,
+      );
+      expect([1, 2]).toContain(found.length);
+      if (found.length === 2) {
+        expect(held).toHaveLength(5);
+        expect(held.every((m) => m.reason === "identity_conflict")).toBe(true);
+        expect(
+          await prisma.contact_merge.count({
+            where: { account_id: device.accountId },
+          }),
+        ).toBe(0);
+      } else expect(held).toHaveLength(0);
     });
   });
 
@@ -1020,7 +1238,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
           device.accountId,
           "WHATSAPP_CLOUD",
           "BSUID",
-          device.officialAccountId,
+          device.wabaId,
           person.bsuid,
         ].join(":");
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(
@@ -1153,6 +1371,25 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       ]);
     });
 
+    it("keep the latest end of the free entry point, even of an old status", async () => {
+      const { chatId, waMessageId } = await sent();
+      const free = (to: StatusUpdate["status"], day: string) =>
+        apply(
+          status(waMessageId, to, {
+            freeEntryUntil: new Date(`2026-01-${day}T00:00:00Z`),
+          }),
+        );
+      await free("READ", "05");
+      await free("SERVER_ACK", "08");
+      await free("DELIVERY_ACK", "06");
+      expect(
+        await prisma.chat.findUniqueOrThrow({ where: { id: chatId } }),
+      ).toMatchObject({
+        free_entry_until: new Date("2026-01-08T00:00:00Z"),
+        close_window_at: null, // it is about the cost, and opens nothing
+      });
+    });
+
     it("only move forward, whatever the order", async () => {
       const { id, waMessageId } = await sent();
       // Meta skips `delivered` when the chat is open.
@@ -1162,7 +1399,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
       );
       await apply(
         status(waMessageId, "SERVER_ACK", {
-          pricing: { category: "service", type: "regular" },
+          pricing: { category: "service", type: "regular", model: "PMP" },
         }),
       );
       await apply(status(waMessageId, "FAILED"));
@@ -1174,6 +1411,7 @@ describe.skipIf(noTestDatabase)("PrismaOfficialInboxRepository", () => {
         error_code: null,
         pricing_category: "service",
         pricing_type: "regular",
+        pricing_model: "PMP",
       });
       expect(
         (await events("message.status")).map(({ payload }) => payload),

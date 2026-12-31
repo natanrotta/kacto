@@ -1,3 +1,4 @@
+import { dealNotFound } from "@modules/pipeline/domain/value-object/pipeline-errors";
 import { injectable } from "tsyringe";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
@@ -35,8 +36,12 @@ export class PrismaDealNotesRepository implements IDealNotesRepository {
     { dealId, author, text }: NewDealNote,
   ): Promise<DealNote> {
     try {
-      const row = await writeDeal((tx) =>
-        tx.deal_note.create({
+      const row = await writeDeal(async (tx) => {
+        const [active] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT id FROM deal WHERE account_id=${accountId} AND id=${dealId}
+            AND deleted_at IS NULL FOR SHARE`;
+        if (!active) return null;
+        return tx.deal_note.create({
           data: {
             account_id: accountId,
             deal_id: dealId,
@@ -45,8 +50,9 @@ export class PrismaDealNotesRepository implements IDealNotesRepository {
             text,
           },
           include: WITH_AUTHOR,
-        }),
-      );
+        });
+      });
+      if (!row) throw dealNotFound();
       return toEntity(row);
     } catch (error) {
       throw mapPrismaError(error);
@@ -93,7 +99,7 @@ export class PrismaDealNotesRepository implements IDealNotesRepository {
   ): Promise<DealNote[]> {
     try {
       const rows = await prisma.deal_note.findMany({
-        where,
+        where: { ...where, deal: { deleted_at: null } },
         orderBy: [{ created_at: "desc" }, { id: "asc" }],
         take,
         include: WITH_AUTHOR,

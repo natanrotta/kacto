@@ -10,9 +10,9 @@ import type {
   ChallengeSubject,
 } from "../../domain/repository/login-challenge";
 const labels = {
-  "pt-BR": "Seu código de acesso ao Pingo",
-  en: "Your Pingo login code",
-  es: "Tu código de acceso a Pingo",
+  "pt-BR": "Seu código de acesso ao Kacto CRM",
+  en: "Your Kacto CRM login code",
+  es: "Tu código de acceso a Kacto CRM",
 };
 @injectable()
 export class LoginCode {

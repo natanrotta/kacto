@@ -1,6 +1,6 @@
 import { TooManyRequestsError } from "@shared/error";
 import { metrics } from "@opentelemetry/api";
-const meter = metrics.getMeter("pingo.context");
+const meter = metrics.getMeter("kacto.context");
 const gauge = meter.createUpDownCounter("context.active");
 const latency = meter.createHistogram("context.wait_ms");
 const counts = meter.createCounter("context.requests");

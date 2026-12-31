@@ -37,7 +37,7 @@ export async function markInvalidOnRefusal<T>(
 
 /** The account's connection and its key: 409 when there is none, and a 503
  *  `EMAIL_CONNECTION_KEY_UNREADABLE` when the key does not open here. That is
- *  Pingo's own fault (the cipher's key changed), so the connection is left
+ *  Kacto CRM's own fault (the cipher's key changed), so the connection is left
  *  as it is: only MillionSend refusing the key (a 401) makes it INVALID. */
 export async function openConnection(
   connections: IEmailConnectionsRepository,

@@ -2,7 +2,7 @@ import type {
   DeviceType,
   HomeFilters,
   HomeOverviewDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export interface HomePeriod {
   now: Date;

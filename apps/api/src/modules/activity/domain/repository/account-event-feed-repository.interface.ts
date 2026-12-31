@@ -1,4 +1,4 @@
-import type { AccountEventType, DeviceType } from "@pingo/shared-types";
+import type { AccountEventType, DeviceType } from "@kacto/shared-types";
 import type { AccountEventRecord } from "../value-object/event-message";
 
 export interface EventFeedFilter {
@@ -13,7 +13,7 @@ export interface EventFeedFilter {
   limit: number;
 }
 
-/** The account's log as it leaves Pingo, in the order of its positions. */
+/** The account's log as it leaves Kacto CRM, in the order of its positions. */
 export interface IAccountEventFeedRepository {
   /** The oldest first, whichever end it was read from. A contact is also the
    *  ones merged into it. */

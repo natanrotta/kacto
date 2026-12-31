@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MAX_AI_ACTION_DECISION_REASON } from "@pingo/shared-types";
+import { MAX_AI_ACTION_DECISION_REASON } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 import { AppModal } from "@/design-system/overlays/AppModal";

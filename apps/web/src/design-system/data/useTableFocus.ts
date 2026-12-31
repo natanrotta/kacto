@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { VirtuosoHandle } from "react-virtuoso";
 
 /** A page can cross the virtualization threshold while a row has focus. */
 export function useTableFocus(
-  viewport: HTMLDivElement | null,
+  root: RefObject<HTMLDivElement | null>,
   windowed: boolean,
   indexOf: (id: string) => number,
 ) {
@@ -11,6 +11,7 @@ export function useTableFocus(
   const strategy = useRef(windowed);
   const scroller = useRef<VirtuosoHandle>(null);
   useLayoutEffect(() => {
+    const viewport = root.current;
     if (!viewport || strategy.current === windowed) return;
     strategy.current = windowed;
     const id = focused.current;
@@ -36,6 +37,6 @@ export function useTableFocus(
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [viewport, windowed, indexOf]);
+  }, [root, windowed, indexOf]);
   return { scroller, focused };
 }

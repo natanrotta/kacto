@@ -19,20 +19,20 @@
 # healthy; non-zero if the container crashes/exits or never gets healthy within
 # start_period. No `restart:` on purpose: a bad boot EXITS (fail fast).
 
-name: pingo-smoke
+name: kacto-smoke
 
 services:
   postgres-smoke:
     image: pgvector/pgvector:pg15
     environment:
-      POSTGRES_DB: pingo_smoke
+      POSTGRES_DB: kacto_smoke
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: smoke
     # In-RAM DB: boots fast and vanishes on stop.
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d pingo_smoke"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kacto_smoke"]
       interval: 2s
       timeout: 2s
       retries: 30
@@ -62,7 +62,7 @@ services:
       NODE_ENV: production
       # Outside local/test the API refuses to boot without a public https URL.
       API_PUBLIC_URL: https://api.smoke.example
-      DATABASE_URL: postgresql://postgres:smoke@postgres-smoke:5432/pingo_smoke?schema=public
+      DATABASE_URL: postgresql://postgres:smoke@postgres-smoke:5432/kacto_smoke?schema=public
       REDIS_HOST: redis-smoke
       REDIS_PORT: "6379"
       JWT_SECRET: smoke-only-jwt-secret-not-a-real-secret-32c
@@ -88,12 +88,12 @@ services:
 
   connector:
     profiles: ["connector"]
-    image: ${CONNECTOR_IMAGE:-pingo-connector:not-set}
+    image: ${CONNECTOR_IMAGE:-kacto-connector:not-set}
     depends_on:
       api:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://postgres:smoke@postgres-smoke:5432/pingo_smoke?schema=public
+      DATABASE_URL: postgresql://postgres:smoke@postgres-smoke:5432/kacto_smoke?schema=public
       CONNECTOR_TOKEN: *connector-token
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4455/healthz"]

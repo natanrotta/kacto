@@ -473,7 +473,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       const reply = await sut.findReplyByKey(target.deviceId, "r-1");
       expect(await start(reply!.id, "k-2", "PUBLIC")).toBeNull();
       expect(await start("no-such-id", "k-3", "PUBLIC")).toBeNull();
-      // Deleted in Pingo: it lost what it says, and cannot be answered.
+      // Deleted in Kacto CRM: it lost what it says, and cannot be answered.
       await prisma.message.update({
         where: { id: interaction.id },
         data: { deleted_at: NOW, deleted_scope: "ME" },
@@ -684,7 +684,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
     });
 
     // Deleting is final (the user's decision, Etapa 4b).
-    it("drops what the person of a deleted chat sends: messages, reactions, edits, comments", async () => {
+    it("keeps late messages, reactions, edits and comments out of a deleted chat", async () => {
       const { chatId } = await saveKept(target, instagramMessage());
       await inbox.saveProfile(target.deviceId, chatId, {
         name: "Ana",
@@ -696,7 +696,13 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       });
 
       expect(
-        await inbox.saveMessage(target, instagramMessage({ mid: "m-2" })),
+        await inbox.saveMessage(
+          target,
+          instagramMessage({
+            mid: "m-2",
+            occurredAt: new Date(Date.now() - 60000),
+          }),
+        ),
       ).toEqual({ outcome: "dropped" });
       expect(
         await inbox.saveReaction(target, {
@@ -910,7 +916,7 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
         reply_to_message_id: answered.id,
         idempotency_key: null,
       });
-      // Not in the list of what came, nor among what Pingo answered.
+      // Not in the list of what came, nor among what Kacto CRM answered.
       expect(
         (await sut.list([target.deviceId], { limit: 10 })).map(({ id }) => id),
       ).toEqual([answered.id]);
@@ -1056,14 +1062,14 @@ describe.skipIf(noTestDatabase)("PrismaInstagramInteractionsRepository", () => {
       });
       // A message left, in the person's chat: the event says so.
       // The echo, which came first, told of a message typed on the app; the
-      // answer then tells that it was Pingo's.
+      // answer then tells that it was Kacto CRM's.
       const sent = await prisma.device_event.findMany({
         where: { device_id: target.deviceId, type: "message.sent" },
         orderBy: { seq: "asc" },
       });
       expect(sent.map(({ payload }) => payload)).toMatchObject([
         { origin: "phone" },
-        { messageId: replyId, chatId: chats[0]!.id, origin: "pingo" },
+        { messageId: replyId, chatId: chats[0]!.id, origin: "kacto" },
       ]);
     });
 

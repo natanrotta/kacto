@@ -1,4 +1,4 @@
-import type { CustomFieldType } from "@pingo/shared-types";
+import type { CustomFieldType } from "@kacto/shared-types";
 import {
   FiAlignLeft,
   FiCalendar,
@@ -11,6 +11,8 @@ import {
   FiType,
   type IconType,
 } from "@/design-system/foundations/icons";
+
+export type TypeFilter = CustomFieldType | "ALL";
 
 /** The glyph of each type. */
 export const FIELD_TYPE_ICONS: Readonly<Record<CustomFieldType, IconType>> = {

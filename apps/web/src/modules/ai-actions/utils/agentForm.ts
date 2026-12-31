@@ -6,7 +6,7 @@ import {
   DEFAULT_AGENT_POLICY,
   MAX_AGENT_INSTRUCTIONS,
   type AiActionKindDefinition,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { toWebhookUrl, validateWebhookUrl } from "@/shared/utils/validation/webhookUrl";
 import type { Scope } from "@/entities/events/ScopeField";
 import type { ValidationSchema } from "@/shared/hooks/useFormState";

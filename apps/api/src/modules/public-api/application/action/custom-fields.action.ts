@@ -1,3 +1,4 @@
+import { assertTargets } from "@modules/custom-fields/application/service/template-access";
 import { BulkOperations } from "@modules/bulk/application/bulk-operations";
 import { ADDS, SETS } from "@modules/public-api/application/service/tool-hints";
 import { randomUUID } from "node:crypto";
@@ -8,7 +9,7 @@ import {
   MAX_BULK_RECORDS,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
   MAX_CUSTOM_FIELD_OPTIONS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { contactNotFound } from "@modules/contacts/application/service/contact-errors";
 import type { IContactsRepository } from "@modules/contacts/domain/repository/contacts-repository.interface";
@@ -128,7 +129,8 @@ export function createFieldActions(deps: {
     },
     required: ["name", "fields"],
     args: createArgs,
-    plan: async (input, { t }) => {
+    plan: async (input, { t, modules }) => {
+      assertTargets(modules, input);
       planFields([], input.fields);
       return {
         kind: "create_field_template",
@@ -151,8 +153,10 @@ export function createFieldActions(deps: {
         ),
       };
     },
-    execute: (input, { accountId }) =>
-      deps.createCustomFieldTemplate().execute({ ...input, accountId }),
+    execute: (input, { accountId, modules }) =>
+      deps
+        .createCustomFieldTemplate()
+        .execute({ ...input, accountId, features: modules }),
   });
 
   const linkFieldTemplate = (kind: "contact" | "deal") =>
@@ -182,10 +186,13 @@ export function createFieldActions(deps: {
           updatedAt: z.string().datetime().optional(),
         })
         .strict(),
-      plan: async ({ templateId, ids, updatedAt }, { accountId, t }) => {
+      plan: async (
+        { templateId, ids, updatedAt },
+        { accountId, modules, t },
+      ) => {
         const template = await deps
           .getCustomFieldTemplate()
-          .execute(accountId, templateId);
+          .execute(accountId, templateId, modules);
         if (template.isArchived) throw customTemplateArchived();
         if (updatedAt && template.updatedAt !== updatedAt)
           throw customTemplateChanged();

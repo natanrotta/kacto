@@ -24,7 +24,7 @@ import {
 
 import { TEMPLATES_DEVICE_PARAM } from "@/modules/templates/utils/templatesPath";
 
-export function useTemplatesPageController() {
+export function useTemplatesPageController(embedded = false) {
   const { t, i18n } = useTranslation("templates");
   const { t: tc } = useTranslation("common");
   const { t: tOfficial } = useTranslation("official");
@@ -40,7 +40,8 @@ export function useTemplatesPageController() {
       ),
     [devicesQuery.data],
   );
-  const requested = params.get(TEMPLATES_DEVICE_PARAM);
+  const [localDevice, setLocalDevice] = useState<string | null>(null);
+  const requested = embedded ? localDevice : params.get(TEMPLATES_DEVICE_PARAM);
   // A link to a device that is gone, or is not official, shows them all.
   const device = devices.find(({ id }) => id === requested) ?? null;
   const deviceId = device?.id ?? null;
@@ -94,16 +95,18 @@ export function useTemplatesPageController() {
 
   const setDevice = useCallback(
     (id: string) =>
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          if (id === ALL) next.delete(TEMPLATES_DEVICE_PARAM);
-          else next.set(TEMPLATES_DEVICE_PARAM, id);
-          return next;
-        },
-        { replace: true },
-      ),
-    [setParams],
+      embedded
+        ? setLocalDevice(id === ALL ? null : id)
+        : setParams(
+            (current) => {
+              const next = new URLSearchParams(current);
+              if (id === ALL) next.delete(TEMPLATES_DEVICE_PARAM);
+              else next.set(TEMPLATES_DEVICE_PARAM, id);
+              return next;
+            },
+            { replace: true },
+          ),
+    [embedded, setParams],
   );
   const clearFilters = useCallback(() => {
     setSearch("");

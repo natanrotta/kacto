@@ -5,7 +5,7 @@ import {
 } from "@modules/public-api/infrastructure/provider/mcp-runtime";
 import { FindWorkCallUseCase } from "@modules/ai-actions/application/use-case/actions";
 import { givenWork } from "@modules/ai-actions/test/mock-agent-works.repository";
-import { CHANNEL_CAPABILITIES, type DeviceType } from "@pingo/shared-types";
+import { CHANNEL_CAPABILITIES, type DeviceType } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ApiAccess } from "@modules/account/domain/entity/api-token.entity";
 import {

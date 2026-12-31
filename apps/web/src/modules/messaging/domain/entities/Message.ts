@@ -1,6 +1,6 @@
 /**
  * Messaging vocabulary for the web module. The wire contract is declared once
- * in `@pingo/shared-types`; these aliases only give it the module's names.
+ * in `@kacto/shared-types`; these aliases only give it the module's names.
  */
 import type {
   ChannelSendType,
@@ -9,14 +9,14 @@ import type {
   SendDeviceMessageRequestDTO,
   SentMessageDTO,
   SentMessageResponseDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   ChannelMessageRequest,
   ChannelRecipient,
   MessageStatus,
   MessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 /** A send of any channel: `POST /devices/:id/messages`. */
 export type SendDeviceMessageInput = SendDeviceMessageRequestDTO;

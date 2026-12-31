@@ -17,13 +17,16 @@ const BUTTON_TRANSITION = [
   `transform 200ms ${SPRING}`,
 ].join(", ");
 
-// The keyboard focus of every control: a 2px blue outline, 2px away.
+// The keyboard focus of every control: a 2px accent outline, 2px away.
 const focusRing = {
   outlineWidth: "2px",
   outlineStyle: "solid",
   outlineColor: "border.brand",
   outlineOffset: "2px",
 } as const;
+
+export const brandGradient =
+  "linear-gradient(180deg, {colors.bg.brand.sheen}, transparent 45%, rgba(0, 0, 0, 0.08))";
 
 export const buttonRecipe = defineRecipe({
   base: {
@@ -43,16 +46,12 @@ export const buttonRecipe = defineRecipe({
   },
   variants: {
     variant: {
-      // Primary (`.btn-dark`, electric blue): a vertical blue gradient, a light
-      // top edge, a blue rim and glow. Under the pointer it brightens and a
-      // streak of light crosses it once.
       solid: {
         position: "relative",
         overflow: "hidden",
         isolation: "isolate",
         bg: "bg.brand.solid",
-        bgImage:
-          "linear-gradient(180deg, {colors.bg.brand.from} 0%, {colors.bg.brand.solid} 55%, {colors.bg.brand.to} 100%)",
+        bgImage: brandGradient,
         color: "text.onBrand",
         borderWidth: "1px",
         borderColor: "transparent",
@@ -64,12 +63,11 @@ export const buttonRecipe = defineRecipe({
           zIndex: "-1",
           pointerEvents: "none",
           bgImage:
-            "linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%)",
+            "linear-gradient(110deg, transparent 30%, {colors.bg.brand.sheen} 50%, transparent 70%)",
           transform: "translateX(-120%)",
         },
         _hover: {
           bg: "bg.brand.solid-hover",
-          filter: "brightness(1.05)",
           _after: {
             transform: "translateX(120%)",
             transition: "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -254,7 +252,7 @@ export const fieldBase = {
   transitionDuration: "150ms, 200ms, 150ms",
   transitionTimingFunction: EASE,
   _hover: { borderColor: "border.strong" },
-  // Focus turns the edge blue and opens a soft 4px blue halo (`--focus`).
+  // Focus turns the edge green and opens a soft 4px halo (`--focus`).
   _focusVisible: {
     borderColor: "border.focus",
     bg: "bg.surface",
@@ -293,7 +291,14 @@ const fieldOutlineVariant = { ...fieldBase, focusVisibleRing: "none" } as const;
 export const FIELD_HEIGHT = { base: "40px", md: "32px" } as const;
 
 export const inputRecipe = defineRecipe({
-  base: { ...fieldBase, h: FIELD_HEIGHT, minH: FIELD_HEIGHT, maxH: FIELD_HEIGHT, flexShrink: 0, px: "2.5" },
+  base: {
+    ...fieldBase,
+    h: FIELD_HEIGHT,
+    minH: FIELD_HEIGHT,
+    maxH: FIELD_HEIGHT,
+    flexShrink: 0,
+    px: "2.5",
+  },
   variants: { variant: { outline: fieldOutlineVariant } },
   defaultVariants: { variant: "outline" },
 });

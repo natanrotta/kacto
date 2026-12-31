@@ -32,7 +32,7 @@ vi.mock("@/shared/hooks/useNotify", () => ({
 
 const { WebhookUrlsPanel } = await import("./WebhookUrlsPanel");
 
-const URL = "https://hooks.example.com/pingo";
+const URL = "https://hooks.example.com/kacto";
 const { webhooks: NO_WEBHOOKS } = makeWhatsAppDevice();
 const whatsapp = (webhooks: Partial<Device["webhooks"]> = {}) =>
   makeWhatsAppDevice({ webhooks: { ...NO_WEBHOOKS, ...webhooks } });
@@ -114,7 +114,7 @@ describe("WebhookUrlsPanel", () => {
 
   it("a saved URL shows without its scheme, with a menu instead of Adicionar URL", async () => {
     render(whatsapp({ onSend: URL }));
-    expect(row("onSend").getByText("hooks.example.com/pingo")).toHaveAttribute(
+    expect(row("onSend").getByText("hooks.example.com/kacto")).toHaveAttribute(
       "title",
       URL,
     );

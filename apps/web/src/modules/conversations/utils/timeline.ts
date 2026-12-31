@@ -26,6 +26,11 @@ export interface TimelineEntry extends TimelineRow {
   quoted?: TimelineRow | null;
 }
 
+export const isInternalMessage = (message: ChatMessage) =>
+  message.type === "note" ||
+  message.type === "event" ||
+  message.type === "deal_event";
+
 const author = (message: ChatMessage): string | null =>
   message.fromMe ? null : message.senderName;
 
@@ -50,6 +55,8 @@ export function buildTimeline(
       dayKey(previous.sentAt) !== dayKey(message.sentAt);
     const isFirst =
       startsDay ||
+      isInternalMessage(previous) ||
+      isInternalMessage(message) ||
       previous.fromMe !== message.fromMe ||
       (isGroup && author(previous) !== author(message));
     const quotedId = message.content?.quotedWaMessageId;

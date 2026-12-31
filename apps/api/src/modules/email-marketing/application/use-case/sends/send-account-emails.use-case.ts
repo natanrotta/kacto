@@ -4,7 +4,7 @@ import {
   renderEmailBody,
   renderEmailSubject,
   type EmailCampaignPauseReason,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   sendFailureOf,
@@ -55,7 +55,7 @@ export type NextTurn = Date | null;
  * One turn of an account's sends, the work of the `email-send` job: the
  * account's campaigns go out, under its lease (two processes never send for
  * one account), in what the daily quota leaves: the limit of the connection
- * less the larger of Pingo's own count of the UTC day and MillionSend's
+ * less the larger of Kacto CRM's own count of the UTC day and MillionSend's
  * (which counts test sends and other apps). The recipients go in turns, one
  * of each campaign, so campaigns sent together share the day. Each one is
  * marked SENDING before it is sent with its own id as the idempotency key: a
@@ -122,12 +122,12 @@ export class SendAccountEmailsUseCase {
       return this.pause(accountId, "key_unreadable");
     }
 
-    const pingoSent = await this.sends.countSentSinceInternal(
+    const kactoSent = await this.sends.countSentSinceInternal(
       accountId,
       utcDayStart(new Date()),
     );
-    // Pingo's own count already spends the day: MillionSend is not asked.
-    if (pingoSent >= connection.dailyLimit) return nextUtcDay(new Date());
+    // Kacto CRM's own count already spends the day: MillionSend is not asked.
+    if (kactoSent >= connection.dailyLimit) return nextUtcDay(new Date());
     let providerSent: number;
     try {
       providerSent = (await this.provider.usage(apiKey)).sentToday;
@@ -139,7 +139,7 @@ export class SendAccountEmailsUseCase {
     }
     const size = Math.min(
       SENDS_PER_TURN,
-      connection.dailyLimit - Math.max(pingoSent, providerSent),
+      connection.dailyLimit - Math.max(kactoSent, providerSent),
     );
     if (size <= 0) return nextUtcDay(new Date());
 
@@ -199,7 +199,7 @@ export class SendAccountEmailsUseCase {
         // The template's copy with the contact's data, as it is now, and the
         // person's unsubscribe footer.
         ...renderEmailBody(campaign.copy, contact, unsubscribeUrl),
-        tags: { pingo_campaign: campaign.id, pingo_recipient: recipient.id },
+        tags: { kacto_campaign: campaign.id, kacto_recipient: recipient.id },
         idempotencyKey: recipient.id,
         unsubscribeUrl,
       });

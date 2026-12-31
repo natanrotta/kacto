@@ -21,9 +21,9 @@ import (
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 
-	"pingo/connector/internal/db"
-	"pingo/connector/internal/policy"
-	"pingo/connector/internal/wa"
+	"kacto/connector/internal/db"
+	"kacto/connector/internal/policy"
+	"kacto/connector/internal/wa"
 )
 
 // Errors the HTTP API maps to a status.
@@ -52,6 +52,10 @@ const (
 
 	phoneTouchEvery = time.Hour
 	phoneAlertEvery = 24 * time.Hour
+	// linkPhonesEvery is how often people known only by their LID are looked up
+	// in the pairs WhatsApp already told.
+	linkPhonesEvery = 30 * time.Minute
+	linkPhonesMax   = 500
 )
 
 var errInvalidJID = errors.New("invalid stored JID")
@@ -109,6 +113,7 @@ type Session struct {
 	phoneSeen   atomic.Int64
 	phoneStored atomic.Int64
 	groupNames  sync.Map
+	linking     atomic.Bool
 
 	// Owned by the supervisor goroutine alone.
 	governor      *policy.Governor
@@ -124,6 +129,7 @@ type Session struct {
 	reason        string
 	unsaved       *db.StatusChange
 	phoneAlertAt  time.Time
+	phonesLinked  time.Time
 	stormReported bool
 }
 
@@ -619,10 +625,32 @@ func (s *Session) tick(now time.Time) {
 		s.stormReported = false
 		s.governor.Stable()
 	}
+	if now.Sub(s.phonesLinked) >= linkPhonesEvery {
+		s.phonesLinked = now
+		go s.linkPhones()
+	}
 	if silence := now.Sub(time.Unix(0, s.lastEvent.Load())); silence > s.deps.cfg.SilenceLimit {
 		s.log.Warn("the socket is open but silent; recycling it", "silence", silence)
 		s.close()
 		s.reconnect(policy.Decision{Status: policy.Connecting, Reason: "silent"})
+	}
+}
+
+// linkPhones gives a phone to the people known only by their LID. It is never
+// needed at once: what fails is tried again at the next turn.
+func (s *Session) linkPhones() {
+	if !s.linking.CompareAndSwap(false, true) {
+		return
+	}
+	defer s.linking.Store(false)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	linked, err := s.deps.db.LinkKnownPhones(ctx, s.id, linkPhonesMax)
+	if err != nil {
+		s.log.Warn("could not link every phone WhatsApp told", "error", err)
+	}
+	if linked > 0 {
+		s.log.Info("linked the phones of people known by their LID", "count", linked)
 	}
 }
 
@@ -786,6 +814,9 @@ func (s *Session) loadClient(ctx context.Context) (*whatsmeow.Client, error) {
 		}
 	}
 
+	if keys.LIDs != nil { // a device not paired yet has no stores
+		keys.LIDs = &accountLIDs{LIDStore: keys.LIDs, db: s.deps.db, deviceID: s.id, log: s.log}
+	}
 	client := whatsmeow.NewClient(keys, whatsmeowLogger(s.log))
 	// This supervisor does both: whatsmeow retries a post-pairing 515 only once,
 	// has no jitter, and resets its backoff on every login, even a flapping one.

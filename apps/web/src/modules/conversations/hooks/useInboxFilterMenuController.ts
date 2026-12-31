@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { type DeviceType } from "@pingo/shared-types";
+import { type DeviceType } from "@kacto/shared-types";
 
 import { type useInboxFilters } from "@/modules/conversations/hooks/useInboxFilters";
 import type { useInboxAssigneesQuery } from "@/modules/conversations/application/queries/useInboxAssignees";
 
-export type Section = "assignee" | "period" | "channel" | "device";
+export type Section = "sector" | "assignee" | "period" | "channel" | "device";
 
 export interface InboxFilterMenuProps {
   open: boolean;
@@ -14,6 +14,7 @@ export interface InboxFilterMenuProps {
   filters: ReturnType<typeof useInboxFilters>;
   activeCount: number;
   periodLabel: string | null;
+  sectorName: string | null;
   owners: ReturnType<typeof useInboxAssigneesQuery>;
   devices: readonly { id: string; name: string; type: DeviceType }[];
 }
@@ -23,15 +24,24 @@ export function useInboxFilterMenuController({
   filters,
   activeCount,
   owners,
+  sectorName,
   periodLabel,
   devices,
 }: InboxFilterMenuProps) {
   const { t } = useTranslation("conversations");
   const { t: tc } = useTranslation("common");
   const [section, setSection] = useState<Section | null>(null);
-  const { filter, days, period, setReply, setWindow, setAssignee, setPeriod } =
-    filters;
-  const { reply, window, channel, deviceIds } = filter;
+  const {
+    filter,
+    days,
+    period,
+    setReply,
+    setService,
+    setWindow,
+    setAssignee,
+    setPeriod,
+  } = filters;
+  const { reply, service, window, channel, deviceIds } = filter;
   const body = useRef<HTMLDivElement>(null);
   // Replacing the section removes the focused control. Keep keyboard
   // navigation in the panel and return to the row that opened the section.
@@ -46,6 +56,7 @@ export function useInboxFilterMenuController({
     previous.current = section;
   }, [open, section]);
   const labels = {
+    sector: t("sector.label"),
     assignee: tc("assignee.label"),
     period: t("filters.period"),
     channel: t("filters.channel"),
@@ -70,14 +81,17 @@ export function useInboxFilterMenuController({
     days,
     period,
     setReply,
+    setService,
     setWindow,
     setAssignee,
     setPeriod,
     reply,
+    service,
     window,
     channel,
     deviceIds,
     body,
+    sectorName,
     labels,
     changeOpen,
     back,

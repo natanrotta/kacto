@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { AgentEventType } from "@pingo/shared-types";
+import type { AgentEventType } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 /** The events as the rest of the app calls them, in one line. */

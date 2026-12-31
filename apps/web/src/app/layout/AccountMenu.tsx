@@ -1,5 +1,4 @@
-import { useAccountBrand } from "./useAccountBrand";
-import { BrandHeader } from "@/entities/branding/BrandHeader";
+import { useErrorHandler } from "@/core/query/useErrorHandler";
 import { useId, useState } from "react";
 import { flushSync } from "react-dom";
 import { Box, chakra, Flex, Icon, Text } from "@chakra-ui/react";
@@ -17,13 +16,21 @@ import {
 } from "@/design-system/primitives/menu";
 import { useColorMode } from "@/design-system/primitives/color-mode";
 import { Tooltip } from "@/design-system/primitives/tooltip";
-import { FiLogOut, FiMoon, FiSettings, FiSun } from "@/design-system/foundations/icons";
+import {
+  FiLogOut,
+  FiMoon,
+  FiSettings,
+  FiVolume2,
+  FiVolumeX,
+  FiSun,
+} from "@/design-system/foundations/icons";
 import { AppVersion } from "@/app/layout/AppVersion";
 import { UserAvatar } from "@/design-system/media/UserAvatar";
+import { BrandLogo } from "@/design-system/media/BrandMark";
 import { useAuth, useChangeLanguage, useSelectAccount } from "@/modules/auth";
 import { requestLeave } from "@/shared/hooks/useUnsavedChangesGuard";
 import { originOf, playScreenTransition } from "@/design-system/motion";
-import { LanguageFlag } from "@/app/layout/LanguageFlag";
+import { LanguageFlag } from "@/design-system/media/LanguageFlag";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 
 interface AccountMenuProps {
@@ -35,8 +42,20 @@ interface AccountMenuProps {
  *  the language, sign-out and the build version. Nothing without a user. */
 export function AccountMenu({ placement }: AccountMenuProps) {
   const { t } = useTranslation("common");
-  const brand = useAccountBrand();
-  const { user, signOut, isSubmitting } = useAuth();
+  const { user, signOut, isSubmitting, updateProfile } = useAuth();
+  const { handleError } = useErrorHandler();
+  const [savingSound, setSavingSound] = useState(false);
+  const toggleSound = async () => {
+    if (!user || savingSound) return;
+    setSavingSound(true);
+    try {
+      await updateProfile({ notificationsMuted: !user.notificationsMuted });
+    } catch (error) {
+      handleError(error);
+    } finally {
+      setSavingSound(false);
+    }
+  };
   const { language, languages, changeLanguage } = useChangeLanguage();
   const { colorMode, toggleColorMode } = useColorMode();
   const selectAccount = useSelectAccount();
@@ -89,13 +108,41 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             }}
           >
             <UserAvatar avatarRef={user.avatarRef} size={32} />
+            {isRail && (
+              <Flex
+                aria-hidden
+                data-cy="account-gear"
+                position="absolute"
+                bottom="-4px"
+                right="-6px"
+                boxSize="19px"
+                align="center"
+                justify="center"
+                borderRadius="full"
+                bg="bg.surface"
+                boxShadow="sm"
+                color="text.primary"
+              >
+                <Icon boxSize="13px">
+                  <FiSettings />
+                </Icon>
+              </Flex>
+            )}
           </chakra.button>
         </MenuTrigger>
       </Tooltip>
       <MenuContent w="248px" data-cy="user-menu">
-        <Box mx="-1" mt="-1" mb="1" borderTopRadius="xl" overflow="hidden">
-          <BrandHeader {...brand} />
-        </Box>
+        <Flex
+          bg="bg.backdrop"
+          mx="-1"
+          mt="-1"
+          mb="1"
+          borderTopRadius="xl"
+          px="3.5"
+          py="4"
+        >
+          <BrandLogo variant="crm" reversed width="158px" />
+        </Flex>
         <Flex align="center" gap="2.5" px="2.5" pt="2" pb="2.5">
           <UserAvatar avatarRef={user.avatarRef} size={30} />
           <Box minW={0}>
@@ -147,6 +194,17 @@ export function AccountMenu({ placement }: AccountMenuProps) {
             {isDark ? <FiSun /> : <FiMoon />}
           </Icon>
           {isDark ? t("theme.switchToLight") : t("theme.switchToDark")}
+        </MenuItem>
+        <MenuItem
+          value="notification-sound"
+          data-cy="user-menu-sound"
+          disabled={savingSound}
+          onClick={() => void toggleSound()}
+        >
+          <Icon boxSize="15px" aria-hidden>
+            {user.notificationsMuted ? <FiVolume2 /> : <FiVolumeX />}
+          </Icon>
+          {t(user.notificationsMuted ? "layout.unmute" : "layout.mute")}
         </MenuItem>
         <MenuSeparator />
         <MenuItemGroup title={t("layout.language")}>

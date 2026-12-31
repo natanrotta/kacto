@@ -1,7 +1,7 @@
 import {
   EMAIL_PALETTE,
   renderEmailButton,
-  renderPingoEmailLayout,
+  renderKactoEmailLayout,
   resolveEmailLocale,
   stripHtml,
 } from "./email-layout";
@@ -34,38 +34,38 @@ describe("stripHtml", () => {
   });
 });
 
-describe("renderPingoEmailLayout", () => {
+describe("renderKactoEmailLayout", () => {
   const baseVars = {
     locale: "pt-BR" as const,
     subject: "Assunto",
     previewText: "Prévia",
-    brand: "Pingo",
-    brandTagline: "Pingo · Seu gateway de mensagens",
-    logoUrl: "https://app.example.com/pingo-icon.svg",
+    brand: "Kacto CRM",
+    brandTagline: "Kacto CRM",
+    logoUrl: "https://app.example.com/kacto-icon.svg",
     bodyHtml: "<p>corpo</p>",
     footerHtml: "<p>rodapé</p>",
   };
 
   it("returns a full HTML document with the resolved lang", () => {
-    const html = renderPingoEmailLayout({ ...baseVars, locale: "en" });
+    const html = renderKactoEmailLayout({ ...baseVars, locale: "en" });
     expect(html).toMatch(/^<!doctype html>/);
     expect(html).toContain('lang="en"');
   });
 
-  it("renders the Pingo logo with the absolute URL and brand alt", () => {
-    const html = renderPingoEmailLayout(baseVars);
-    expect(html).toContain('src="https://app.example.com/pingo-icon.svg"');
-    expect(html).toContain('alt="Pingo"');
+  it("renders the Kacto CRM logo with the absolute URL and brand alt", () => {
+    const html = renderKactoEmailLayout(baseVars);
+    expect(html).toContain('src="https://app.example.com/kacto-icon.svg"');
+    expect(html).toContain('alt="Kacto CRM"');
   });
 
   it("injects the caller's body and footer HTML", () => {
-    const html = renderPingoEmailLayout(baseVars);
+    const html = renderKactoEmailLayout(baseVars);
     expect(html).toContain("<p>corpo</p>");
     expect(html).toContain("<p>rodapé</p>");
   });
 
   it("paints from the ink palette, with no leftover green or blue", () => {
-    const html = renderPingoEmailLayout(baseVars);
+    const html = renderKactoEmailLayout(baseVars);
     expect(html).toContain(EMAIL_PALETTE.canvas);
     expect(html).not.toContain("#059669");
     expect(html).not.toContain("#3b82f6");
@@ -73,7 +73,7 @@ describe("renderPingoEmailLayout", () => {
   });
 
   it("escapes the values it owns (subject, preview, logo URL)", () => {
-    const html = renderPingoEmailLayout({
+    const html = renderKactoEmailLayout({
       ...baseVars,
       subject: "<b>x</b>",
       logoUrl: "https://app/logo.svg?a=1&b=2",

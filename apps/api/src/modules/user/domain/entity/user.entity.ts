@@ -1,4 +1,4 @@
-import type { UserAvatarRef } from "@pingo/shared-types";
+import type { UserAvatarRef } from "@kacto/shared-types";
 import { type UserStatus } from "../value-object/user-status";
 
 export interface UserProps {
@@ -18,6 +18,7 @@ export interface UserProps {
   /** The illustration the user shows: one of `USER_AVATAR_REFS`, which the CHECK
    *  `user_avatar_ref_chk` keeps. */
   avatarRef: UserAvatarRef;
+  notificationsMuted?: boolean;
   language: string;
   tokenVersion: number;
   tokenExpiresAt: Date | null;
@@ -78,6 +79,10 @@ export class User {
     return this.props.avatarRef;
   }
 
+  get notificationsMuted(): boolean {
+    return this.props.notificationsMuted ?? false;
+  }
+
   get language(): string {
     return this.props.language;
   }
@@ -113,7 +118,7 @@ export class User {
   /**
    * Wire-format projection. ISO-string timestamps. Sensitive fields
    * (password, googleId, refresh tokens, tokenVersion) intentionally
-   * omitted. Matches `MeResponseDTO` in `@pingo/shared-types`.
+   * omitted. Matches `MeResponseDTO` in `@kacto/shared-types`.
    */
   public toJSON() {
     return {

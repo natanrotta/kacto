@@ -1,4 +1,4 @@
-import { metaErrorRule } from "@pingo/shared-types";
+import { metaErrorRule } from "@kacto/shared-types";
 import { InstagramApiError, instagramErrorReason } from "./instagram-error";
 
 describe("instagramErrorReason", () => {

@@ -102,7 +102,7 @@ describe("SendAccountEmailsUseCase", () => {
       subject: "Oi, tudo bem?",
       fromEmail: "contato@cuidda.digital",
       idempotencyKey: recipient!.id,
-      tags: { pingo_campaign: sending.id, pingo_recipient: recipient!.id },
+      tags: { kacto_campaign: sending.id, kacto_recipient: recipient!.id },
     });
     const html = "html" in email ? email.html : "";
     expect(html).toMatch(
@@ -241,7 +241,7 @@ describe("SendAccountEmailsUseCase", () => {
     await campaign({ action: "start" });
     provider.account = { ...provider.account, sentToday: 80 };
     expect((await at(NOW)).sent).toBe(20);
-    // MillionSend now counts Pingo's 20 too.
+    // MillionSend now counts Kacto CRM's 20 too.
     provider.account = { ...provider.account, sentToday: 100 };
     expect((await at(NOW)).sent).toBe(0);
   });
@@ -258,7 +258,7 @@ describe("SendAccountEmailsUseCase", () => {
       action: "start",
     });
     await at(NOW);
-    const order = provider.sent.map((s) => s.email.tags["pingo_campaign"]);
+    const order = provider.sent.map((s) => s.email.tags["kacto_campaign"]);
     expect(order).toHaveLength(6);
     expect(new Set(order)).toEqual(new Set([a.id, b.id]));
     // A, B, A, B… (whichever goes first): never the same twice in a row.
@@ -581,7 +581,7 @@ describe("SendAccountEmailsUseCase", () => {
     expect(provider.sent).toHaveLength(0);
   });
 
-  it("does not ask MillionSend's usage once Pingo's own count spends the day", async () => {
+  it("does not ask MillionSend's usage once Kacto CRM's own count spends the day", async () => {
     const { at, campaign, audience, connections, provider } = setup();
     audience.add(2);
     await campaign({ action: "start" });

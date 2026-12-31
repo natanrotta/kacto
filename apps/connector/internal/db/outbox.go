@@ -33,6 +33,33 @@ type messageStatus struct {
 	Reason   string `json:"reason,omitempty"`
 }
 
+// Keep admission and the last check before the network call in sync.
+// Scope by both account and device even if a foreign key changes later.
+const eligibleRecipient = `
+  JOIN device_whatsapp w ON w.device_id = m.device_id
+  JOIN device d ON d.id = m.device_id AND d.account_id = m.account_id AND d.deleted_at IS NULL
+  JOIN account a ON a.id = d.account_id AND a.deleted_at IS NULL
+  JOIN account_feature f ON f.account_id = d.account_id AND f.key = 'WHATSAPP_QR'
+  JOIN chat c ON c.id = m.chat_id AND c.account_id = m.account_id AND c.device_id = m.device_id
+    AND c.deleted_at IS NULL AND c.jid IS NOT NULL
+    AND (c.is_group OR EXISTS (
+      SELECT 1 FROM contact p WHERE p.id = c.contact_id
+      AND p.account_id = c.account_id AND p.deleted_at IS NULL))`
+
+// CanSend rechecks the actual destination after media preparation or typing.
+// Never hold a database transaction open while contacting the provider.
+func (d *DB) CanSend(ctx context.Context, deviceID string, item *OutboxItem) (bool, error) {
+	var allowed bool
+	err := d.pool.QueryRow(ctx, `SELECT EXISTS (
+   SELECT 1 FROM message m `+eligibleRecipient+`
+   WHERE m.device_id = $1 AND m.id = $2 AND c.jid = $3
+     AND m.type = 'OUTBOUND' AND m.status = 'SENDING'
+     AND m.wa_message_id = $4 AND m.attempts = $5 AND m.expires_at > now()
+     AND NOT (m.is_first_contact AND COALESCE(w.outreach_paused_until > now(), false))
+ )`, deviceID, item.ID, item.ToJID, item.WaID, item.Attempts).Scan(&allowed)
+	return allowed, err
+}
+
 // ClaimNext takes the next sendable message and marks it SENDING, with its
 // WhatsApp id, BEFORE anything leaves: if the outcome is lost, the row says so
 // and a later receipt can still find it.
@@ -50,9 +77,7 @@ func (d *DB) ClaimNext(ctx context.Context, deviceID, newWaID string) (*OutboxIt
 			updated_at = now()
 		WHERE id = (
 			SELECT m.id FROM message m
-			JOIN device_whatsapp w ON w.device_id = m.device_id
-			JOIN device d ON d.id = m.device_id
-			JOIN account_feature f ON f.account_id = d.account_id AND f.key = 'WHATSAPP_QR'
+			`+eligibleRecipient+`
 			WHERE m.device_id = $1
 			  AND m.type = 'OUTBOUND'
 			  AND m.status = 'PENDING'
@@ -166,7 +191,7 @@ func ownSent(ctx context.Context, tx pgx.Tx, deviceID string, chat storedChat, m
 		messageReceived: messageReceived{
 			MessageID: m.ID, ChatID: chat.ID, ChatJID: chat.JID, MessageType: m.Type,
 		},
-		Origin: "pingo", OutboxID: m.ID,
+		Origin: "kacto", OutboxID: m.ID,
 	})
 }
 
@@ -184,15 +209,32 @@ func markSent(ctx context.Context, tx pgx.Tx, deviceID, outboxID string) error {
 
 // Reschedule puts back a message that certainly did not leave.
 func (d *DB) Reschedule(ctx context.Context, outboxID string, at time.Time) error {
-	_, err := d.pool.Exec(ctx, `
-		UPDATE message SET status = 'PENDING', send_after = $2, updated_at = now()
-		WHERE id = $1 AND status = 'SENDING'`, outboxID, utc(at))
-	return err
+	return d.inTx(ctx, func(tx pgx.Tx) error {
+		// Serialize a known-unsent retry with cleanup of the parent. If we win,
+		// retirement will observe PENDING and cancel it. Otherwise settle here.
+		var live bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM message m `+eligibleRecipient+`
+			WHERE m.id=$1 AND m.type='OUTBOUND' AND m.status='SENDING'
+			FOR SHARE OF d,c
+		)`, outboxID).Scan(&live); err != nil {
+			return err
+		}
+		if !live {
+			return endSends(ctx, tx, OutboxFailed, "recipient_unavailable",
+				`id=$3 AND status='SENDING' AND `+ownDevices, outboxID)
+		}
+		_, err := tx.Exec(ctx, `
+			UPDATE message SET status = 'PENDING', send_after = $2, updated_at = now()
+			WHERE id = $1 AND status = 'SENDING'`, outboxID, utc(at))
+		return err
+	})
 }
 
 // ownDevices keeps a sweep on the devices of a QR code: the sends of the other
 // channels are in the same table, and are never the connector's.
-const ownDevices = `device_id IN (SELECT device_id FROM device_whatsapp)`
+// A retired device has no session. Its last receipt still needs settling.
+const ownDevices = `device_id IN (SELECT id FROM device WHERE type='WHATSAPP')`
 
 // EndSend settles a claimed message as FAILED or UNCERTAIN, unless a receipt
 // already proved it was delivered.
@@ -249,11 +291,11 @@ func endSends(ctx context.Context, tx pgx.Tx, status, reason, where string, args
 	return nil
 }
 
-// ApplyReceipt raises the status of what we sent, through Pingo or typed on
+// ApplyReceipt raises the status of what we sent, through Kacto CRM or typed on
 // the phone. It only moves forward, and it also settles an UNCERTAIN send: the
 // receipt proves it left. (A FAILED one stays: WhatsApp rejected it, so no
 // receipt can belong to it.) `at` is when the person received or read it. Only
-// a send of Pingo's gets the event `message.status`.
+// a send of Kacto CRM's gets the event `message.status`.
 func (d *DB) ApplyReceipt(ctx context.Context, deviceID string, waIDs []string, status string, at time.Time) error {
 	from := []string{"SENDING", OutboxUncertain, "SERVER_ACK"}
 	if status == OutboxRead {

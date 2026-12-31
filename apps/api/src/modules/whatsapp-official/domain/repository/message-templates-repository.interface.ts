@@ -1,4 +1,4 @@
-import type { TemplateSyncDTO } from "@pingo/shared-types";
+import type { TemplateSyncDTO } from "@kacto/shared-types";
 import type { MessageTemplate } from "../entity/message-template.entity";
 import type { MetaTemplate } from "../provider/meta-cloud-api.interface";
 
@@ -77,7 +77,7 @@ export interface IMessageTemplatesRepository {
   ): Promise<Map<string, number>>;
 
   // ── System-triggered (no tenant scope; never reachable from a request) ───
-  /** Nothing, without a template that Pingo knows. */
+  /** Nothing, without a template that Kacto CRM knows. */
   applyChange(
     wabaId: string,
     metaTemplateId: string,

@@ -1,4 +1,4 @@
-import type { DeviceWebhookHook } from "@pingo/shared-types";
+import type { DeviceWebhookHook } from "@kacto/shared-types";
 import {
   receiveSecretContext,
   waitingSecretContext,

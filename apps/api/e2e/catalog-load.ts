@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { rollout } from "./rollout";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { PAGE_MEDIA_TYPE } from "@pingo/shared-types";
+import { PAGE_MEDIA_TYPE } from "@kacto/shared-types";
 import { env } from "@core/config";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { startTraffic } from "./traffic";
@@ -90,7 +90,7 @@ async function run() {
   const url = new URL(env.DATABASE_URL);
   assert.equal(env.NODE_ENV, "local");
   assert.equal(url.hostname, "127.0.0.1");
-  assert.equal(url.pathname, "/pingo_load");
+  assert.equal(url.pathname, "/kacto_load");
   assert.equal(url.search, "?schema=public");
   assert.equal(await prisma.account.count(), 0);
   for (const key of ["WHATSAPP_QR", "PIPELINE"])

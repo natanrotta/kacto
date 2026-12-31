@@ -1,4 +1,4 @@
-import { PIPELINE_WEBHOOK_LIMITS } from "@pingo/shared-types";
+import { PIPELINE_WEBHOOK_LIMITS } from "@kacto/shared-types";
 import { webhookWorld } from "@modules/pipeline/test/pipeline-world";
 import { ErrorCodes } from "@shared/error/error-codes";
 import { fakeContentCipher } from "@test/mocks";

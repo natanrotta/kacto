@@ -6,7 +6,7 @@ import {
   DEAL_STATUSES,
   MAX_DEAL_VALUE_CENTS,
   type AgentRefDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { TagSelect, type TagWithCount } from "@/modules/contacts";
 import type {
   DealCard,
@@ -27,6 +27,7 @@ import { SelectField } from "@/design-system/forms/SelectField";
 import { formatDateTime } from "@/shared/utils/date/date";
 
 interface DealFieldsTabProps {
+  inChat?: boolean;
   deal: DealCard;
   pipelineId: string;
   form: DealDraft;
@@ -48,6 +49,7 @@ interface DealFieldsTabProps {
  * and the read-only facts.
  */
 export function DealFieldsTab({
+  inChat,
   deal,
   pipelineId,
   form,
@@ -65,8 +67,9 @@ export function DealFieldsTab({
 
   return (
     <Stack gap="4">
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+      <SimpleGrid columns={inChat ? 1 : { base: 1, md: 2 }} gap="4">
         <SelectField
+          searchable
           label={t("deals.modal.status")}
           value={form.status}
           onChange={(value) => {
@@ -83,6 +86,7 @@ export function DealFieldsTab({
           data-cy="pipeline-deal-status"
         />
         <SelectField
+          searchable
           label={t("deals.modal.stage")}
           value={form.stageId}
           onChange={(stageId) => {

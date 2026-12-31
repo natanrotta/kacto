@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
-import { OFFICIAL_MEDIA } from "@pingo/shared-types";
+import { OFFICIAL_MEDIA } from "@kacto/shared-types";
 import { MetaApiError } from "@modules/whatsapp-official/domain/value-object/meta-error";
 import { officialMediaRef } from "@modules/whatsapp-official/domain/value-object/official-outgoing";
 import { makeOfficialContext } from "@modules/whatsapp-official/test/official.sut";

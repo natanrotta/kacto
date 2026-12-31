@@ -3,7 +3,7 @@ import {
   type InstagramInteractionDTO,
   type InstagramInteractionKind,
   type InstagramReplyDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import {
   cursorScope,

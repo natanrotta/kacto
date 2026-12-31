@@ -1,3 +1,5 @@
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import { memo, useMemo } from "react";
 import { Button, chakra, Icon } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
@@ -5,7 +7,7 @@ import type {
   AgentRefDTO,
   AssigneeDTO,
   SetAssigneeRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   MenuContent,
   MenuRadioItem,
@@ -85,6 +87,10 @@ export const AssigneeMenu = memo(function AssigneeMenu({
         : agents,
     [agents, value],
   );
+  const search = useOptionSearch();
+  const visible = offered.filter((a) => search.matches(a.name));
+  const you = search.matches(t("assignee.you"));
+  const none = search.matches(t("assignee.nobody"), t("assignee.nobodyShort"));
   const name =
     value === null
       ? t("assignee.nobody")
@@ -109,7 +115,13 @@ export const AssigneeMenu = memo(function AssigneeMenu({
 
   return (
     <MenuRoot
-      onOpenChange={({ open }) => onOpenChange?.(open)}
+      lazyMount
+      unmountOnExit
+      typeahead={false}
+      onOpenChange={({ open }) => {
+        if (!open) search.reset();
+        onOpenChange?.(open);
+      }}
       positioning={{
         placement: isField ? "bottom-start" : "bottom-end",
         sameWidth: isField,
@@ -154,15 +166,21 @@ export const AssigneeMenu = memo(function AssigneeMenu({
         borderRadius="xl"
         portalled={portalled}
       >
+        <OptionSearch
+          search={search}
+          empty={!you && !none && !visible.length}
+        />
         <MenuRadioItemGroup
           value={current}
           onValueChange={(details) => choose(details.value)}
         >
-          <MenuRadioItem value={USER} {...ITEM}>
-            <AssigneeAvatar assignee={user} size={24} />
-            <chakra.span truncate>{t("assignee.you")}</chakra.span>
-          </MenuRadioItem>
-          {offered.length > 0 ? (
+          {you && (
+            <MenuRadioItem value={USER} {...ITEM}>
+              <AssigneeAvatar assignee={user} size={24} />
+              <chakra.span truncate>{t("assignee.you")}</chakra.span>
+            </MenuRadioItem>
+          )}
+          {visible.length > 0 ? (
             <chakra.div
               px="2.5"
               pt="2"
@@ -177,7 +195,7 @@ export const AssigneeMenu = memo(function AssigneeMenu({
               {t("assignee.agents")}
             </chakra.div>
           ) : null}
-          {offered.map((agent) => (
+          {visible.map((agent) => (
             <MenuRadioItem key={agent.id} value={agentKey(agent.id)} {...ITEM}>
               <AssigneeAvatar
                 assignee={{ type: "agent", color: agent.color }}
@@ -186,11 +204,13 @@ export const AssigneeMenu = memo(function AssigneeMenu({
               <chakra.span truncate>{agent.name}</chakra.span>
             </MenuRadioItem>
           ))}
-          <MenuSeparator />
-          <MenuRadioItem value={NONE} {...ITEM}>
-            <AssigneeAvatar assignee={null} size={24} />
-            <chakra.span truncate>{t("assignee.nobody")}</chakra.span>
-          </MenuRadioItem>
+          {none && (you || visible.length > 0) && <MenuSeparator />}
+          {none && (
+            <MenuRadioItem value={NONE} {...ITEM}>
+              <AssigneeAvatar assignee={null} size={24} />
+              <chakra.span truncate>{t("assignee.nobody")}</chakra.span>
+            </MenuRadioItem>
+          )}
         </MenuRadioItemGroup>
       </MenuContent>
     </MenuRoot>

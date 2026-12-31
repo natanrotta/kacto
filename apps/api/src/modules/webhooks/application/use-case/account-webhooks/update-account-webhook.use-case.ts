@@ -1,5 +1,6 @@
+import { ConflictError } from "@shared/error";
 import { inject, injectable } from "tsyringe";
-import type { AccountWebhookSavedDTO } from "@pingo/shared-types";
+import type { AccountWebhookSavedDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { IPipelinesRepository } from "@modules/pipeline/domain/repository/pipelines-repository.interface";
 import type { UpdateAccountWebhookDTO } from "@modules/webhooks/application/dto/account-webhook.dto";
@@ -42,6 +43,8 @@ export class UpdateAccountWebhookUseCase {
   ): Promise<AccountWebhookSavedDTO> {
     const current = await this.webhooks.findById(accountId, id);
     if (!current) throw accountWebhookNotFound();
+    if (!current.url && (!change.url || change.paused === false))
+      throw new ConflictError("Save a new URL before resuming");
     await assertAccountPipelines(
       this.pipelines,
       accountId,

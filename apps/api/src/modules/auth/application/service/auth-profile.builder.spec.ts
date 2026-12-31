@@ -25,6 +25,7 @@ describe("AuthProfileBuilder", () => {
       emailVerified: true,
       hasPassword: true,
       avatarRef: "user-17",
+      notificationsMuted: false,
       language: "en",
       status: "ACTIVE",
       createdAt: user.createdAt.toISOString(),

@@ -1,6 +1,6 @@
 import { cursorScope, scopedCursor } from "@shared/util/page-cursor";
 import { inject, injectable } from "tsyringe";
-import type { InboxPageDTO } from "@pingo/shared-types";
+import type { InboxPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { ListChatPreviewsDTO } from "@modules/conversations/application/dto/conversation.dto";
 import { accountDevices } from "@modules/conversations/application/service/account-devices";
@@ -32,11 +32,17 @@ export class ListInboxUseCase {
       chatIds,
       cursor,
       allowLegacyCursor,
+      includeDealPreview,
       limit,
       assignee,
+      sectorId,
       reply,
+      service,
       window,
-    }: ListChatPreviewsDTO & { allowLegacyCursor?: boolean },
+    }: ListChatPreviewsDTO & {
+      allowLegacyCursor?: boolean;
+      includeDealPreview?: boolean;
+    },
   ): Promise<InboxPageDTO> {
     const position = scopedCursor(
       cursorScope(
@@ -52,10 +58,13 @@ export class ListInboxUseCase {
         assignee,
         reply,
         window,
+        ...(sectorId ? [sectorId] : []),
+        ...(service ? ["service", service] : []),
       ),
       allowLegacyCursor,
     );
     const { chats, next } = await this.conversations.listInbox(accountId, {
+      ...(includeDealPreview && { includeDealPreview }),
       deviceIds: await accountDevices(
         this.devicesRepository,
         accountId,
@@ -68,7 +77,9 @@ export class ListInboxUseCase {
       to,
       chatIds,
       assignee,
+      sectorId,
       reply,
+      service,
       window,
       after:
         cursor === undefined

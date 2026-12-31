@@ -1,3 +1,6 @@
+import type { PipelineDetailDTO } from "@kacto/shared-types";
+import { apiClient } from "../../fixtures/api-client";
+import { retireTestPipeline } from "../../fixtures/pipeline";
 import {
   checkRouteBudget,
   reportSample,
@@ -79,6 +82,349 @@ test.describe("Inbox Reply", () => {
 
   test.beforeEach(({ page }) => {
     inboxPage = new InboxPage(page);
+  });
+
+  test("creates an account shortcut and inserts it without sending", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED");
+    await inboxPage.goto();
+    const suffix = Date.now().toString();
+    await page.getByTestId("inbox-tools").click();
+    const panel = page.getByTestId("inbox-tools-panel");
+    await expect(
+      panel.getByTestId("inbox-tool-scheduled-messages"),
+    ).toBeVisible();
+    await panel.getByTestId("inbox-tool-quick-texts").click();
+    await panel.getByRole("button", { name: /^(criar|create)$/i }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByRole("textbox", { name: /título|title/i })
+      .fill("Boas-vindas");
+    await dialog
+      .getByRole("textbox", { name: /atalho|shortcut/i })
+      .fill("saudação" + suffix);
+    await dialog
+      .getByRole("textbox", { name: /mensagem|message/i })
+      .fill("Como posso ajudar?");
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/quick-texts") &&
+        response.status() === 201,
+    );
+    await dialog.getByRole("button", { name: /salvar|save/i }).click();
+    const {
+      data: { id },
+    } = await (await created).json();
+    try {
+      await expect(panel.getByText("/saudação" + suffix)).toBeVisible();
+      const row = panel
+        .getByRole("row")
+        .filter({ hasText: "/saudação" + suffix });
+      await row.getByRole("button", { name: /Boas-vindas/ }).click();
+      await expect(
+        page.getByRole("menuitem", { name: /^(excluir|delete)$/i }),
+      ).toBeVisible();
+      await page.getByRole("menuitem", { name: /^(editar|edit)$/i }).click();
+      await expect(
+        dialog.getByRole("textbox", { name: /título|title/i }),
+      ).toHaveValue("Boas-vindas");
+      await dialog
+        .getByRole("button", { name: /^(cancelar|cancel)$/i })
+        .click();
+      await inboxPage.openChat(CHAT.name);
+      await expect(panel).toBeHidden();
+      await inboxPage.replyInput.fill("Oi! /saudacao" + suffix);
+      await expect(
+        page.getByRole("option", { name: /Boas-vindas/ }),
+      ).toBeVisible();
+      await inboxPage.replyInput.press("Enter");
+      await expect(inboxPage.replyInput).toHaveValue("Oi! Como posso ajudar? ");
+      await page.getByTestId("inbox-tools").click();
+      await panel.getByTestId("inbox-tool-scheduled-messages").click();
+      await expect(
+        panel.getByRole("heading", {
+          name: /mensagens agendadas|scheduled messages/i,
+        }),
+      ).toBeVisible();
+      await inboxPage.openChat(CHAT.name);
+      await expect(inboxPage.replyInput).toHaveValue("Oi! Como posso ajudar? ");
+      await page.getByTestId("composer-schedule").click();
+      await expect(page.getByTestId("schedule-message-body")).toHaveValue(
+        "Oi! Como posso ajudar? ",
+      );
+    } finally {
+      await apiClient.delete("/quick-texts/" + id);
+    }
+  });
+
+  test("keeps notes private and jumps to a schedule in the next hour", async ({
+    page,
+  }) => {
+    await mockInbox(page, "CONNECTED");
+    const notes: ReturnType<typeof createMockMessage>[] = [];
+    const url = "**/api/chats/" + CHAT.id;
+    await page.route(`**/api/devices/${DEVICE_ID}/chats/messages`, (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: createMockMessagesPage([...notes, ...MESSAGES]),
+        },
+      }),
+    );
+    await page.route(url + "/notes**", (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (method === "DELETE") {
+        notes.pop();
+        return route.fulfill({ status: 204 });
+      }
+      expect(["POST", "PUT"]).toContain(method);
+      notes[0] = createMockMessage({
+        id: "n1",
+        chatId: CHAT.id,
+        type: "note",
+        fromMe: true,
+        senderName: "Ana",
+        sentAt: new Date().toISOString(),
+        content: { text: request.postDataJSON().body },
+      });
+      return route.fulfill({ json: { ok: true, data: notes[0] } });
+    });
+    const scheduled = {
+      id: "s1",
+      chatId: CHAT.id,
+      status: "SCHEDULED",
+      author: { type: "user", name: "Ana", id: "u" },
+      body: "Lembrete",
+      scheduledAt: new Date(Date.now() + 1800000).toISOString(),
+    };
+    await page.route(url + "/scheduled-messages**", (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: { items: [scheduled], meta: { nextCursor: null } },
+        },
+      }),
+    );
+    await inboxPage.goto();
+    await inboxPage.openChat(CHAT.name);
+    await page.getByTestId("upcoming-schedule").click();
+    await expect(page.getByTestId("scheduled-message")).toBeFocused();
+    await page.getByTestId("scheduled-messages-toggle").click();
+    const picker = page.getByTestId("emoji-picker");
+    const popover = page.getByTestId("emoji-picker-panel");
+    await picker.hover();
+    await expect(page.getByRole("tooltip")).toBeVisible();
+    await picker.click();
+    await expect(popover).toBeVisible();
+    await expect
+      .poll(async () => {
+        const anchor = await picker.boundingBox();
+        const panel = await popover.boundingBox();
+        if (!anchor || !panel) return false;
+        const gap = anchor.y - panel.y - panel.height;
+        return Math.abs(panel.x - anchor.x) < 16 && gap >= 0 && gap < 24;
+      })
+      .toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeHidden();
+    const height = () => inboxPage.replyInput.evaluate((el) => el.clientHeight);
+    const initialHeight = await height();
+    await inboxPage.replyInput.fill("Oi Ana!");
+    await inboxPage.replyInput.evaluate((input: HTMLTextAreaElement) =>
+      input.setSelectionRange(3, 3),
+    );
+    await picker.click();
+    const search = popover.getByRole("textbox");
+    await expect(search).toBeFocused();
+    await expect(popover.getByRole("tablist")).toBeVisible();
+    await search.fill("cacto");
+    await popover.getByRole("gridcell", { name: "cacto", exact: true }).click();
+    await expect(popover).toBeHidden();
+    await expect(inboxPage.replyInput).toBeFocused();
+    await expect(inboxPage.replyInput).toHaveValue("Oi 🌵Ana!");
+    await inboxPage.replyInput.fill("Rascunho");
+    await expect.poll(height).toBeGreaterThan(initialHeight * 2);
+    await expect(inboxPage.replyInput).toBeFocused();
+    await inboxPage.replyInput.fill("Olá\n".repeat(30));
+    await expect
+      .poll(() =>
+        inboxPage.replyInput.evaluate(
+          (el) => el.scrollHeight > el.clientHeight && el.clientHeight <= 300,
+        ),
+      )
+      .toBe(true);
+    await inboxPage.replyInput.clear();
+    await expect.poll(height).toBe(initialHeight);
+    await inboxPage.replyInput.fill("Rascunho");
+    await page.getByTestId("composer-note").click();
+    const field = page.getByRole("textbox", { name: "Nota interna" });
+    await field.fill("Só para a equipe");
+    await field.press("End");
+    await picker.click();
+    await search.fill("cacto");
+    await popover.getByRole("gridcell", { name: "cacto", exact: true }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue("Só para a equipe🌵");
+    await field.press("Enter");
+    const note = page.getByTestId("chat-note");
+    await expect(note).toContainText("Só para a equipe🌵");
+    await expect(inboxPage.replyInput).toHaveValue("Rascunho");
+    await note.click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox").fill("Novo texto");
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(note).toContainText("Novo texto");
+    await note.click();
+    await dialog.getByRole("button", { name: "Excluir" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Excluir" })
+      .click();
+    await expect(note).toHaveCount(0);
+    await expect(inboxPage.replyInput).toHaveValue("Rascunho");
+  });
+
+  test("changes the selected deal stage in the integrated contact panel", async ({
+    page,
+  }) => {
+    const suffix = Date.now();
+    const template = await apiClient.post<{ id: string }>(
+      "/custom-fields/templates",
+      {
+        name: "Ficha " + suffix,
+        fields: [
+          { label: "Referência", type: "TEXT" },
+          { label: "Complemento", type: "TEXT" },
+        ],
+      },
+    );
+    const customFields = { templateIds: [template.id], values: {} };
+    const paths: string[] = [];
+    let contactId: string | undefined;
+    try {
+      const contact = await apiClient.post<{ id: string }>("/contacts", {
+        name: CHAT.name,
+        email: "chat" + suffix + "@example.com",
+        customFields,
+      });
+      contactId = contact.id;
+      for (const name of ["Anterior", "Recente"]) {
+        const { pipeline } = await apiClient.post<PipelineDetailDTO>(
+          "/pipeline/pipelines",
+          { name: name + " " + suffix },
+        );
+        const path = "/pipeline/pipelines/" + pipeline.id;
+        paths.push(path);
+        const { stages } = await apiClient.put<PipelineDetailDTO>(
+          path + "/stages",
+          { stages: [{ name: "Proposta", color: "blue" }] },
+        );
+        await apiClient.post(path + "/deals", {
+          contactId,
+          customFields,
+          stageId: stages[0].id,
+        });
+      }
+      const dealReads: string[] = [];
+      page.on("request", (req) => {
+        if (req.url().includes("/pipeline/contacts/" + contactId + "/deals"))
+          dealReads.push(req.url());
+      });
+      await mockInbox(page, "CONNECTED");
+      await page.route("**/api/chats/list", (route) =>
+        route.fulfill({
+          json: {
+            ok: true,
+            data: createMockInboxPage([
+              {
+                ...CHAT,
+                contactId,
+                latestDeal: {
+                  id: "recent",
+                  pipelineName: "Recente",
+                  stageName: "Proposta",
+                },
+              },
+            ]),
+          },
+        }),
+      );
+      await inboxPage.goto();
+      await inboxPage.openChat(CHAT.name);
+      const drawer = page.getByTestId("chat-crm");
+      const header = page.getByTestId("header-deal");
+      await expect(header).toContainText("Recente");
+      const assignee = page.getByTestId("chat-assignee");
+      await expect(assignee).toBeVisible();
+      await expect(header).toHaveCSS(
+        "height",
+        await assignee.evaluate((el) => getComputedStyle(el).height),
+      );
+      const switcher = page.getByTestId("header-deal-switch");
+      expect(dealReads).toHaveLength(0);
+      await switcher.click();
+      const filter = page.getByRole("menu").getByRole("textbox");
+      await expect(filter).toBeFocused();
+      await filter.fill("anterior");
+      await expect(
+        page.getByRole("menuitemradio", { name: /Recente/ }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("menuitemradio", { name: /Anterior/ }),
+      ).toBeVisible();
+      await expect(drawer).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await header.click();
+      await expect(inboxPage.replyInput).toBeEditable();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      const dealsTab = drawer.getByRole("tab", { name: "Negócios" });
+      await expect(dealsTab).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      await drawer.getByRole("tab", { name: "Contato", exact: true }).click();
+      await header.click();
+      await expect(dealsTab).toHaveAttribute("aria-selected", "true");
+      const choice = drawer.getByRole("combobox", { name: "Negócios" });
+      await expect(choice).toContainText("Recente");
+      expect(dealReads).toHaveLength(1);
+      await expect(drawer.getByTestId("chat-deal-editor")).toBeVisible();
+      await switcher.click();
+      await page.getByRole("menuitemradio", { name: /Anterior/ }).click();
+      await expect(choice).toContainText("Anterior");
+      await drawer.getByRole("combobox", { name: "Etapa" }).click();
+      await drawer.getByRole("listbox").getByRole("textbox").fill("propo");
+      await page.getByRole("option", { name: "Proposta" }).click();
+      await drawer.getByRole("button", { name: "Salvar" }).click();
+      await expect(choice).toContainText(/Anterior.*Proposta/);
+      await expect(header).toContainText("Proposta");
+      await expect(page).toHaveURL(/inbox/);
+
+      const fields = drawer.getByTestId("custom-fields-panel");
+      const expectStacked = async () => {
+        const first = fields.getByRole("textbox", { name: "Referência" });
+        const second = fields.getByRole("textbox", { name: "Complemento" });
+        await expect(first).toBeVisible();
+        await expect(second).toBeVisible();
+        const a = await first.boundingBox();
+        const b = await second.boundingBox();
+        expect(b!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
+        expect(a!.width).toBeGreaterThan(
+          (await fields.boundingBox())!.width * 0.9,
+        );
+      };
+      await drawer.getByRole("tab", { name: "Campos personalizados" }).click();
+      await expectStacked();
+      await drawer.getByRole("tab", { name: "Contato", exact: true }).click();
+      await drawer
+        .getByRole("button", { name: "Campos personalizados" })
+        .click();
+      await expectStacked();
+    } finally {
+      if (contactId) await apiClient.delete("/contacts/" + contactId);
+      for (const path of paths) await retireTestPipeline(path);
+      await apiClient.delete("/custom-fields/templates/" + template.id);
+    }
   });
 
   test("keeps the DOM bounded with 1000 chats and messages", async ({

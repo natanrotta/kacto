@@ -4,13 +4,13 @@ import {
 } from "@modules/pipeline/domain/value-object/deal-tags";
 import type { InMemoryPipelinesRepository } from "./in-memory-pipelines.repository";
 import type { InMemoryPipelineGroupsRepository } from "./in-memory-pipeline-groups.repository";
-import type { ContactDealDTO } from "@pingo/shared-types";
+import type { ContactDealDTO } from "@kacto/shared-types";
 import { randomUUID } from "node:crypto";
 import type {
   AssigneeDTO,
   AvatarRef,
   UserAvatarRef,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
 import {
   Deal,
@@ -88,6 +88,21 @@ const zeroTotals = () => ({ deals: 0, valueCents: 0 });
  *  database; `contacts` and `tags` fill the cards and the filters; `users`
  *  and `agents` are who a deal can be given to (by account). */
 export class InMemoryDealsRepository implements IDealsRepository {
+  private timelines = new Map<string, string>();
+  async timeline({
+    accountId,
+    dealId,
+    chatId,
+    linked,
+  }: import("../domain/repository/deals-repository.interface").TimelineScope): Promise<
+    boolean | null
+  > {
+    const key = accountId + dealId;
+    if (linked) this.timelines.set(key, chatId);
+    if (linked === false && this.timelines.get(key) === chatId)
+      this.timelines.delete(key);
+    return this.timelines.get(key) === chatId;
+  }
   readonly rows = new Map<string, DealProps>();
   readonly contacts = new Map<string, InMemoryContact>();
   readonly tags = new Map<string, DealTagRef>();

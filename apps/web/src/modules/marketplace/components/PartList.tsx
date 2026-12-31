@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Box, Button, chakra, Flex, Link, Stack, Text } from "@chakra-ui/react";
-import { MARKETPLACE_PART_KINDS } from "@pingo/shared-types";
+import { MARKETPLACE_PART_KINDS } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";

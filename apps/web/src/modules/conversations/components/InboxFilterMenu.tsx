@@ -1,3 +1,6 @@
+import { Tooltip } from "@/design-system/primitives/tooltip";
+import { useOptionSearch } from "@/design-system/forms/useOptionSearch";
+import { OptionSearch } from "@/design-system/forms/OptionSearch";
 import {
   Box,
   Button,
@@ -7,7 +10,7 @@ import {
   IconButton,
   Text,
 } from "@chakra-ui/react";
-import { DEVICE_TYPES, INBOX_ASSIGNEE_TYPES } from "@pingo/shared-types";
+import { DEVICE_TYPES } from "@kacto/shared-types";
 import {
   PopoverContent,
   PopoverRoot,
@@ -19,17 +22,19 @@ import {
   FiCalendar,
   FiChevronRight,
   FiFilter,
+  FiLayers,
   FiGrid,
   FiSmartphone,
   FiUserRound,
   FiX,
   type IconType,
 } from "@/design-system/foundations/icons";
-import { AssigneeAvatar } from "@/entities/assignees/AssigneeAvatar";
+import { CountBadge } from "@/design-system/data/CountBadge";
 import { DayRangeCalendar } from "@/design-system/navigation/DayRangeCalendar";
 import { DeviceTypeIcon } from "@/entities/channels/DeviceTypeIcon";
 
-import { assigneeKey } from "@/modules/conversations/hooks/useInboxFilters";
+import { SectorChoices } from "./SectorChoices";
+import { InboxAssigneeFilterOptions } from "./InboxAssigneeFilterOptions";
 import { useInboxFilterMenuController } from "@/modules/conversations/hooks/useInboxFilterMenuController";
 import type { Section } from "@/modules/conversations/hooks/useInboxFilterMenuController";
 import type { InboxFilterMenuProps } from "@/modules/conversations/hooks/useInboxFilterMenuController";
@@ -48,23 +53,31 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     t,
     tc,
     section,
-    setSection,
+    setSection: selectSection,
     days,
     period,
     setReply,
+    setService,
     setWindow,
     setAssignee,
     setPeriod,
     reply,
+    service,
     window,
     channel,
     deviceIds,
     body,
+    sectorName,
     labels,
     changeOpen,
     back,
   } = useInboxFilterMenuController(props);
 
+  const search = useOptionSearch();
+  const setSection = (next: Section) => {
+    search.reset();
+    selectSection(next);
+  };
   const row = (
     key: Section,
     Glyph: IconType,
@@ -156,7 +169,9 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
             >
               {t("filters.allChannels")}
             </Choice>
-            {DEVICE_TYPES.map((type) => (
+            {DEVICE_TYPES.filter((type) =>
+              search.matches(tc(`deviceType.${type}`)),
+            ).map((type) => (
               <Choice
                 key={type}
                 selected={channel === type}
@@ -172,110 +187,38 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
           </>
         );
       case "device":
-        return devices.map((device) => (
-          <Choice
-            key={device.id}
-            selected={deviceIds.includes(device.id)}
-            icon={<DeviceTypeIcon type={device.type} />}
-            onClick={() => filters.toggleDevice(device.id)}
-          >
-            {device.name}
-          </Choice>
-        ));
-      case "assignee": {
+        return devices
+          .filter((device) => search.matches(device.name))
+          .map((device) => (
+            <Choice
+              key={device.id}
+              selected={deviceIds.includes(device.id)}
+              icon={<DeviceTypeIcon type={device.type} />}
+              onClick={() => filters.toggleDevice(device.id)}
+            >
+              {device.name}
+            </Choice>
+          ));
+      case "sector":
         return (
-          <>
-            <Choice
-              selected={!owners.key}
-              onClick={() => {
-                setAssignee();
-                back();
-              }}
-            >
-              {t("filters.allOwners")}
-            </Choice>
-            <Choice
-              selected={owners.key === "none"}
-              icon={<AssigneeAvatar assignee={null} size={20} />}
-              onClick={() => {
-                setAssignee("none");
-                back();
-              }}
-            >
-              {tc("assignee.nobody")}
-            </Choice>
-            <Box px="2" my="3">
-              <Text fontSize="xs" color="text.muted" mb="1.5">
-                {t("filters.ownerType.label")}
-              </Text>
-              <Flex
-                gap="1.5"
-                role="group"
-                aria-label={t("filters.ownerType.label")}
-              >
-                {INBOX_ASSIGNEE_TYPES.map((type) => {
-                  const selected = type === owners.key;
-                  return (
-                    <Button
-                      key={type}
-                      size="sm"
-                      variant="outline"
-                      flex="1"
-                      minW={0}
-                      px="1"
-                      aria-pressed={selected}
-                      borderColor={selected ? "border.brand" : undefined}
-                      bg={selected ? "bg.brand.subtle" : undefined}
-                      color={selected ? "text.brand" : undefined}
-                      onClick={() => setAssignee(selected ? undefined : type)}
-                    >
-                      {t(`filters.ownerType.${type}`)}
-                    </Button>
-                  );
-                })}
-              </Flex>
-            </Box>
-            {owners.options.length > 0 && (
-              <Text fontSize="xs" color="text.muted" px="2" mb="1">
-                {t("filters.ownerType.byName")}
-              </Text>
-            )}
-            {owners.options.map(({ value, avatar, name }) => (
-              <Choice
-                key={assigneeKey(value)}
-                selected={assigneeKey(value) === owners.key}
-                icon={<AssigneeAvatar assignee={avatar} size={20} />}
-                onClick={() => {
-                  setAssignee(value);
-                  back();
-                }}
-              >
-                {name}
-              </Choice>
-            ))}
-            {owners.hasNextPage && !owners.isError && (
-              <Button
-                size="sm"
-                loading={owners.isFetchingNextPage}
-                variant="ghost"
-                onClick={() => void owners.fetchNextPage()}
-              >
-                {tc("searchSelect.loadMore")}
-              </Button>
-            )}
-            {owners.isLoading && (
-              <Text p="2" fontSize="sm">
-                {tc("searchSelect.loading")}
-              </Text>
-            )}
-            {owners.isError && (
-              <Button variant="ghost" onClick={() => void owners.refetch()}>
-                {tc("actions.retry")}
-              </Button>
-            )}
-          </>
+          <SectorChoices
+            current={filters.filter.sectorId}
+            onChoose={(id) => {
+              filters.setSector(id);
+              back();
+            }}
+            includeAll
+          />
         );
-      }
+      case "assignee":
+        return (
+          <InboxAssigneeFilterOptions
+            owners={owners}
+            setAssignee={setAssignee}
+            back={back}
+            matches={search.matches}
+          />
+        );
       default:
         return (
           <>
@@ -311,6 +254,23 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
                 </StatusChoice>
               </Flex>
               <Text fontSize="sm" fontWeight="medium" mt="4" mb="2">
+                {t("filters.service")}
+              </Text>
+              <Flex gap="2">
+                {(["open", "closed"] as const).map((value) => (
+                  <StatusChoice
+                    key={value}
+                    tone={value === "open" ? "success" : "info"}
+                    selected={service === value}
+                    onClick={() =>
+                      setService(service === value ? undefined : value)
+                    }
+                  >
+                    {t("service." + value)}
+                  </StatusChoice>
+                ))}
+              </Flex>
+              <Text fontSize="sm" fontWeight="medium" mt="4" mb="2">
                 {t("filters.window")}
               </Text>
               <Flex gap="2">
@@ -335,6 +295,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
               </Flex>
             </Box>
             {row("assignee", FiUserRound, owners.name, t("filters.allOwners"))}
+            {row("sector", FiLayers, sectorName, t("sector.all"))}
             {row("period", FiCalendar, periodLabel, t("period.anyDate"))}
             {row(
               "channel",
@@ -365,41 +326,45 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
       unmountOnExit
       positioning={{ placement: "bottom-end", gutter: 8 }}
     >
-      <PopoverTrigger asChild>
-        <IconButton
-          variant="outline"
-          size="sm"
-          position="relative"
-          aria-label={activeCount ? t("filters.openActive") : t("filters.open")}
-          data-cy="inbox-filters"
-          data-active={activeCount > 0 || undefined}
-          color={activeCount ? "text.brand" : undefined}
-          borderColor={activeCount ? "border.brand" : undefined}
-        >
-          <Icon boxSize={4}>
-            <FiFilter />
-          </Icon>
-          {activeCount > 0 && (
-            <Box
-              as="span"
-              aria-hidden
-              position="absolute"
-              top="-7px"
-              right="-7px"
-              boxSize="4"
-              lineHeight="1"
-              fontSize="2xs"
-              borderRadius="full"
-              bg="bg.brand.solid"
-              color="text.onBrand"
-              display="grid"
-              placeItems="center"
+      <Tooltip
+        content={t("filters.open")}
+        positioning={{ placement: "bottom" }}
+        openDelay={350}
+        open={open ? false : undefined}
+      >
+        {/* Keep the tooltip and popover trigger ids on separate elements. */}
+        <chakra.span display="inline-flex">
+          <PopoverTrigger asChild>
+            <IconButton
+              variant="outline"
+              size="sm"
+              position="relative"
+              aria-label={
+                activeCount ? t("filters.openActive") : t("filters.open")
+              }
+              data-cy="inbox-filters"
+              data-active={activeCount > 0 || undefined}
+              color={activeCount ? "text.brand" : undefined}
+              borderColor={activeCount ? "border.brand" : undefined}
             >
-              {activeCount}
-            </Box>
-          )}
-        </IconButton>
-      </PopoverTrigger>
+              <Icon boxSize={4}>
+                <FiFilter />
+              </Icon>
+              {activeCount > 0 && (
+                <Box
+                  as="span"
+                  aria-hidden
+                  position="absolute"
+                  top="-7px"
+                  right="-7px"
+                >
+                  <CountBadge count={activeCount} />
+                </Box>
+              )}
+            </IconButton>
+          </PopoverTrigger>
+        </chakra.span>
+      </Tooltip>
       <PopoverContent
         w="min(324px, calc(100vw - 24px))"
         maxH="min(540px, var(--available-height))"
@@ -443,6 +408,15 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
           px="2"
           pb="2"
         >
+          {section && section !== "period" && section !== "sector" && (
+            <OptionSearch
+              search={search}
+              empty={
+                section === "device" &&
+                !devices.some((device) => search.matches(device.name))
+              }
+            />
+          )}
           {renderSection()}
         </Box>
         <Flex

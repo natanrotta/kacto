@@ -2,7 +2,7 @@ import { retryDeadline } from "@/core/errors/AppError";
 
 import { Text } from "@chakra-ui/react";
 
-import { TAG_COLORS } from "@pingo/shared-types";
+import { TAG_COLORS } from "@kacto/shared-types";
 import type { Tag } from "@/modules/contacts/domain/entities/Contact";
 import { TagChip } from "@/modules/contacts/components/tags/TagChip";
 import { TagDot } from "@/modules/contacts/components/tags/TagDot";

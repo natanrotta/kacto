@@ -1,9 +1,11 @@
+import { useFeature } from "@/core/access/FeatureContext";
 import { Stack } from "@chakra-ui/react";
 
 import {
   INSTAGRAM_TEXT_MAX_BYTES,
+  CHAT_NOTE_MAX_LENGTH,
   OFFICIAL_TEXT_MAX,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { ReplyChip } from "@/modules/conversations/components/ReplyChip";
 import { Notice } from "@/design-system/feedback/Notice";
 
@@ -15,16 +17,15 @@ import { ScheduleMessageModal } from "@/modules/conversations/components/Schedul
 import { ScheduledMessagesStrip } from "@/modules/conversations/components/ScheduledMessagesStrip";
 import { ClosedWindowBar } from "@/modules/conversations/components/ClosedWindowBar";
 
-import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
 import { useConversationComposerController } from "@/modules/conversations/hooks/useConversationComposerController";
 import type { ConversationComposerProps } from "@/modules/conversations/hooks/useConversationComposerController";
 export type { QuoteDraft } from "@/modules/conversations/hooks/useConversationComposerController";
 
 /**
  * The bottom of a conversation. The composer stays mounted, so the draft and
- * its file outlive what blocks it for a while: an official number outside its
- * 24 h window offers only a model (a bar above the composer, announced), and
- * an Instagram chat writes in the Direct only while its window is open. A
+ * its file outlive what blocks it for a while: outside the reply window a bar above
+ * the composer says so (announced). An official number then offers a model;
+ * Instagram only waits for the person. A
  * comment or a mention is answered from its own message's menu, never here.
  * The clock schedules what is written for later ("Agendar mensagem"), and
  * what the chat already has scheduled is listed above the composer.
@@ -40,15 +41,21 @@ export function ConversationComposer(props: ConversationComposerProps) {
     setIsPickerOpen,
     draft,
     setDraft,
+    noteMode,
+    note,
+    setNote,
+    toggleNote,
+    saveNote,
+    savingNote,
     scheduleDraft,
     setScheduleDraft,
     ownFocusRequest,
     isOfficial,
     isInstagram,
-    isWindowOpen,
+    isWindowClosed,
+    canReopen,
     queues,
     isBlocked,
-    isInstagramClosed,
     activeQuote,
     handleSubmit,
     dropQuote,
@@ -56,24 +63,32 @@ export function ConversationComposer(props: ConversationComposerProps) {
     handleTemplate,
   } = useConversationComposerController(props);
 
+  const hasSchedules = useFeature("SCHEDULED_MESSAGES");
   const notice = isBlocked ? (
     <Notice tone="warning">{t("composer.blocked")}</Notice>
   ) : queues ? (
     <Notice tone="info">{t("composer.queued")}</Notice>
   ) : null;
 
-  const isOfficialClosed = isOfficial && !isWindowOpen;
-  const bar = isOfficialClosed ? (
+  const isNever = messagingWindow.state === "never";
+  const closedText = canReopen
+    ? isNever
+      ? "closed.never"
+      : "closed.template"
+    : !isNever
+      ? "closed.instagram"
+      : chat.hasPostMessages
+        ? "closed.publicOnly"
+        : "closed.instagramNever";
+  const bar = isWindowClosed ? (
     <ClosedWindowBar
-      actionLabel={isBlocked ? undefined : t("closed.chooseTemplate")}
+      actionLabel={
+        canReopen && !isBlocked ? t("closed.chooseTemplate") : undefined
+      }
       onAction={() => setIsPickerOpen(true)}
     >
-      {t(
-        messagingWindow.state === "never" ? "closed.never" : "closed.template",
-      )}
+      {t(closedText)}
     </ClosedWindowBar>
-  ) : isInstagramClosed ? (
-    <ClosedWindowBar>{t(instagramClosedKey(chat))}</ClosedWindowBar>
   ) : null;
 
   const placeholder = t(
@@ -84,7 +99,10 @@ export function ConversationComposer(props: ConversationComposerProps) {
         : "composer.placeholder.default",
   );
 
-  const isComposerDisabled = isBlocked || isOfficialClosed || isInstagramClosed;
+  const isComposerDisabled = isBlocked || isWindowClosed;
+  // Past the 24 h of the Direct only what a person sends now goes: what is
+  // scheduled leaves on its own, and Meta would refuse it.
+  const canSchedule = hasSchedules && messagingWindow.source !== "human";
   // Never fewer bytes than characters: the counter tells the rest.
   const maxLength = isInstagram ? INSTAGRAM_TEXT_MAX_BYTES : OFFICIAL_TEXT_MAX;
   // What was typed while the modal was open is not what was scheduled.
@@ -110,29 +128,39 @@ export function ConversationComposer(props: ConversationComposerProps) {
       flexShrink={0}
       onKeyDown={handleKeyDown}
     >
-      {notice}
-      {bar}
-      <ScheduledMessagesStrip
-        chatId={chat.id}
-        maxLength={maxLength}
-        isDisabled={isComposerDisabled}
-      />
+      {!noteMode && notice}
+      {!noteMode && bar}
+      {hasSchedules && (
+        <ScheduledMessagesStrip
+          floating={props.floating}
+          chatId={chat.id}
+          maxLength={maxLength}
+          isDisabled={isComposerDisabled || !canSchedule}
+        />
+      )}
       <ChatComposer
         channel={device.type}
-        placeholder={placeholder}
-        text={draft}
-        onTextChange={setDraft}
-        isDisabled={isComposerDisabled}
-        canAttach
-        onChooseTemplate={isOfficial ? () => setIsPickerOpen(true) : undefined}
-        onSchedule={() => setScheduleDraft(draft)}
-        budgetOf={isInstagram ? messageBudget : undefined}
-        maxLength={maxLength}
-        header={header}
+        placeholder={noteMode ? t("notes.placeholder") : placeholder}
+        text={noteMode ? note : draft}
+        onTextChange={noteMode ? setNote : setDraft}
+        isDisabled={noteMode ? savingNote : isComposerDisabled}
+        isSending={savingNote}
+        canAttach={!noteMode}
+        onToggleNote={toggleNote}
+        noteMode={noteMode}
+        onChooseTemplate={
+          !noteMode && isOfficial ? () => setIsPickerOpen(true) : undefined
+        }
+        onSchedule={
+          !noteMode && canSchedule ? () => setScheduleDraft(draft) : undefined
+        }
+        budgetOf={!noteMode && isInstagram ? messageBudget : undefined}
+        maxLength={noteMode ? CHAT_NOTE_MAX_LENGTH : maxLength}
+        header={noteMode ? null : header}
         focusRequest={focusRequest + ownFocusRequest}
-        onSubmit={handleSubmit}
+        onSubmit={noteMode ? saveNote : handleSubmit}
       />
-      {scheduleDraft !== null ? (
+      {scheduleDraft !== null && canSchedule ? (
         <ScheduleMessageModal
           isOpen
           onClose={() => setScheduleDraft(null)}
@@ -153,12 +181,4 @@ export function ConversationComposer(props: ConversationComposerProps) {
       ) : null}
     </Stack>
   );
-}
-
-/** Why an Instagram chat takes no message in the Direct. A person who never
- *  wrote there is reached only by the comments and mentions they left, when
- *  there are some; with none, the chat only has what we sent first. */
-function instagramClosedKey(chat: Chat) {
-  if (chat.lastInboundAt !== null) return "closed.instagram";
-  return chat.hasPostMessages ? "closed.publicOnly" : "closed.instagramNever";
 }

@@ -1,7 +1,8 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { memo, useMemo } from "react";
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { EMAIL_CAMPAIGN_STATUSES } from "@pingo/shared-types";
+import { EMAIL_CAMPAIGN_STATUSES } from "@kacto/shared-types";
 import {
   FiCircleDot,
   FiLayoutTemplate,
@@ -68,6 +69,7 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
     quota,
     shown,
   } = useEmailCampaignsPanelController(props);
+  const phase = useLoadingPhase(isPending, "primary");
 
   const columns = useMemo<DataTableColumn<EmailCampaign>[]>(
     () => [
@@ -182,7 +184,7 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
       />
     );
   }
-  if (!isPending && campaigns?.length === 0) {
+  if (phase === "ready" && campaigns?.length === 0) {
     return (
       <EmptyState
         icon={FiSend}
@@ -199,7 +201,9 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
       title={
         <Flex align="center" gap="2">
           {t("campaigns.all")}
-          <CountBadge count={campaigns?.length ?? 0} variant="subtle" />
+          {phase === "ready" && (
+            <CountBadge count={campaigns?.length ?? 0} variant="subtle" />
+          )}
         </Flex>
       }
       actions={
@@ -247,8 +251,8 @@ export function EmailCampaignsPanel(props: EmailCampaignsPanelProps) {
       flexBasis="0px"
       minH="360px"
     >
-      {isPending ? (
-        <TableSkeleton rows={5} columns={6} hasAvatar={false} />
+      {phase !== "ready" ? (
+        <TableSkeleton phase={phase} columns={6} hasAvatar={false} />
       ) : (
         <DataTable
           columns={columns}

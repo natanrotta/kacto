@@ -1,4 +1,4 @@
-import type { AccountEventPayloads } from "@pingo/shared-types";
+import type { AccountEventPayloads } from "@kacto/shared-types";
 import type { Prisma } from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import { appendAccountEvents, assigneeTargetOf } from "./append-account-event";

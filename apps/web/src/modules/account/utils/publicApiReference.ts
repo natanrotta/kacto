@@ -133,12 +133,12 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
   },
   send("messages-text", "Send text", {
     type: "text",
-    text: "Hello from Pingo",
+    text: "Hello from Kacto CRM",
   }),
   send(
     "messages-text-phone",
     "Send text to a phone",
-    { type: "text", text: "Hello from Pingo" },
+    { type: "text", text: "Hello from Kacto CRM" },
     { phone: "{{phone}}" },
     "Starts a conversation by the number (E.164, digits only). On WhatsApp Official, only a template opens one.",
   ),
@@ -227,7 +227,7 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     method: "DELETE",
     path: "/devices/{deviceId}/messages/{messageId}",
     description:
-      "`?for=me` (default) deletes it only in Pingo, with its file (204). `?for=everyone`, where the channel can and only for one of ours from the last 60 hours, is queued like a send (202): follow it with Get message.",
+      "`?for=me` (default) deletes it only in Kacto CRM, with its file (204). `?for=everyone`, where the channel can and only for one of ours from the last 60 hours, is queued like a send (202): follow it with Get message.",
     needsAccountToken: true,
   },
   {
@@ -264,7 +264,7 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     method: "GET",
     path: "/devices/{deviceId}/templates",
     description:
-      "Send only templates with `canSend`, filling all `variables`. For pages of 20, send Accept: application/vnd.pingo.page+json and pass meta.nextCursor as cursor. The search parameter matches names, headers and bodies.",
+      "Send only templates with `canSend`, filling all `variables`. For pages of 20, send Accept: application/vnd.kacto.page+json and pass meta.nextCursor as cursor. The search parameter matches names, headers and bodies.",
     capability: "templates",
   },
   {
@@ -367,7 +367,7 @@ export const REST_ENDPOINTS: RestEndpoint[] = [
     method: "GET",
     path: "/tags",
     description:
-      "The account's tags and live contact counts. For pages of 20, send Accept: application/vnd.pingo.page+json and use meta.nextCursor as the cursor query parameter until null.",
+      "The account's tags and live contact counts. For pages of 20, send Accept: application/vnd.kacto.page+json and use meta.nextCursor as the cursor query parameter until null.",
   },
   {
     id: "agents-list",

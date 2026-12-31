@@ -1,8 +1,9 @@
+import { queryKeys } from "@/core/query/queryKeys";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Invite } from "@/modules/team/domain/team";
 import { repositories } from "@/core/di/repositories";
 import { useNotify } from "@/shared/hooks/useNotify";
-import type { AccountSeatDTO } from "@pingo/shared-types";
+import type { AccountSeatDTO } from "@kacto/shared-types";
 export function useTeamMutation(account: AccountSeatDTO) {
   const { team } = repositories;
 
@@ -25,6 +26,14 @@ export function useTeamMutation(account: AccountSeatDTO) {
         window.location.reload();
         return;
       }
+      if (
+        typeof input !== "string" &&
+        "action" in input &&
+        input.action === "REMOVE"
+      )
+        await cache.invalidateQueries({
+          queryKey: queryKeys.conversations.sectors(),
+        });
       await cache.invalidateQueries({ queryKey });
     },
     onError: (error) => showError(error),

@@ -49,14 +49,20 @@ export function useBulkProgressQuery() {
       for (const op of finished) {
         shown.current.add(op.id);
         const message = t("queue." + op.action) + " · " + t("queue." + op.kind);
-        if (op.failed)
+        if (op.status === "cancelled")
+          showWarning(message + " — " + t("queue.cancelled"));
+        else if (op.status === "failed" || op.deadAt)
+          showWarning(message + " — " + t("queue.failed"));
+        else if (op.failed)
           showWarning(
             message +
               " — " +
               t("queue.partial", { failed: op.failed, total: op.total }),
           );
         else
-          showSuccess(message + " — " + t("queue.done", { total: op.total }));
+          showSuccess(
+            message + " — " + "100% · " + t("queue.done", { total: op.total }),
+          );
         void operations
           .acknowledge(op.id)
           .then(() => sync())
@@ -78,10 +84,5 @@ export function useBulkProgressQuery() {
     document.addEventListener("visibilitychange", notify);
     return () => document.removeEventListener("visibilitychange", notify);
   }, [data, client, t, showSuccess, showWarning, sync]);
-  const pending = data?.filter((op) => !op.finishedAt) ?? [];
-  const op = pending[0];
-  if (!op) return null;
-  const waiting = op.status === "queued" || op.status === "retrying";
-  const title = t("queue." + op.action) + " · " + t("queue." + op.kind);
-  return { op, waiting, title, t, pending };
+  return data?.filter((op) => !op.finishedAt) ?? [];
 }

@@ -1,9 +1,9 @@
+import { MarketplaceTile } from "@/design-system/media/MarketplaceTile";
 import { Box, Flex, Tabs, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FiCompass, FiCheckCircle, FiStore } from "@/design-system/foundations/icons";
+import { FiCompass, FiCheckCircle } from "@/design-system/foundations/icons";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
-import { PageIconTile } from "@/design-system/layout/PageIconTile";
 
 interface MarketplaceHeaderProps {
   installed: boolean;
@@ -52,7 +52,7 @@ export function MarketplaceHeader({
       >
         <Flex align="center" gap="2.5">
           <Box css={{ "@media (max-width: 359px)": { display: "none" } }}>
-            <PageIconTile icon={FiStore} />
+            <MarketplaceTile />
           </Box>
           <Text
             as="h1"

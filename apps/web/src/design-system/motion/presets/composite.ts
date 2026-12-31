@@ -80,6 +80,8 @@ export function playComposite(
 }
 
 export interface EnterOptions {
+  /** Start partially visible when the content is already usable. */
+  opacity?: number;
   x?: number;
   y?: number;
   scale?: number;
@@ -96,6 +98,7 @@ export function playEnter(
 ): Animation[] {
   const {
     x,
+    opacity = 0,
     y = MOTION.distance,
     scale,
     durationMs = MOTION.enter,
@@ -104,7 +107,7 @@ export function playEnter(
   } = options;
   return playComposite(
     node,
-    { opacity: 0, x, y, scale },
+    { opacity, x, y, scale },
     { opacity: 1 },
     {
       durationMs,
@@ -125,13 +128,19 @@ export function playCascade(
   nodes: ArrayLike<Element>,
   options: Omit<EnterOptions, "delayMs"> & { delayMs?: number } = {},
 ): Animation[] {
-  const list = Array.from(nodes).slice(0, MOTION.maxStaggered + 2);
-  return list.flatMap((node, index) =>
-    playEnter(node, {
-      ...options,
-      delayMs: (options.delayMs ?? 0) + staggerDelay(index),
-    }),
-  );
+  if (!canAnimate()) return [];
+  const animations: Animation[] = [];
+  const limit = Math.min(nodes.length, MOTION.maxStaggered + 2);
+  for (let index = 0; index < limit; index++) {
+    animations.push(
+      ...playEnter(nodes[index], {
+        durationMs: MOTION.base,
+        ...options,
+        delayMs: (options.delayMs ?? 0) + staggerDelay(index),
+      }),
+    );
+  }
+  return animations;
 }
 
 export function cancelAll(animations: Animation[]) {

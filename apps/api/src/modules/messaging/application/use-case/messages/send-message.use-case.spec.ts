@@ -1,4 +1,5 @@
-import type { MessageSource } from "@pingo/shared-types";
+import { chatIdOf } from "@modules/conversations/test/chat.factory";
+import type { MessageSource } from "@kacto/shared-types";
 import {
   SendMessageUseCase,
   type SendMessageInput,
@@ -310,6 +311,21 @@ describe("SendMessageUseCase", () => {
         toJid: "1@g.us",
         isFirstContact: false,
       });
+    });
+
+    it("sends to where the person is now, by the chat's id or an old phone's jid", async () => {
+      conversations.addChat({
+        deviceId,
+        jid: "caio@lid",
+        phone: "5511988880000",
+      });
+      for (const chatJid of [
+        chatIdOf("caio@lid"),
+        "5511988880000@s.whatsapp.net",
+      ]) {
+        await send({ recipient: { chatJid } });
+        expect(outbox.all().at(-1)).toMatchObject({ toJid: "caio@lid" });
+      }
     });
 
     it("does not see another device's chat", async () => {

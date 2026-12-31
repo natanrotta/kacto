@@ -1,5 +1,5 @@
 import { inject, injectable } from "tsyringe";
-import type { RecordCustomFieldsDTO } from "@pingo/shared-types";
+import type { RecordCustomFieldsDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import {
   readRecordFields,

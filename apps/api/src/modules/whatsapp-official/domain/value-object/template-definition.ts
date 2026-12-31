@@ -4,7 +4,7 @@ import type {
   StoredContent,
   TemplateHeaderMedia,
   TemplateVariable,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   type MetaTemplateComponent,
   type OfficialOutgoing,
@@ -63,7 +63,7 @@ interface TemplateParts {
   footer: string | null;
   buttons: Button[];
   variables: TemplateVariable[];
-  /** There is nothing in it that Pingo cannot send. */
+  /** There is nothing in it that Kacto CRM cannot send. */
   isSupported: boolean;
 }
 

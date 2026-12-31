@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import {
   EMAIL_CAMPAIGN_LIMITS,
   EMAIL_RECIPIENT_EVENT_TYPES,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import type { EmailCampaign } from "@/modules/email-marketing/domain/entities/EmailMarketing";
 import {

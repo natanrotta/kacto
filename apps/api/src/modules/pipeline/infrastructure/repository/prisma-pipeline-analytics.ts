@@ -33,6 +33,7 @@ export class PrismaPipelineAnalytics implements IPipelineAnalytics {
         : Prisma.sql`
       ${groupBy === "dealTag" ? Prisma.sql`LEFT JOIN deal_tag l ON l.deal_id=c.id` : Prisma.sql`LEFT JOIN contact_tag l ON l.contact_id=c.contact_id`}
         AND l.account_id=${accountId}
+       AND EXISTS (SELECT 1 FROM tag visible WHERE visible.account_id=l.account_id AND visible.id=l.tag_id AND visible.deleted_at IS NULL)
       LEFT JOIN tag t ON t.id=l.tag_id AND t.account_id=${accountId}`;
     type Row = OutcomeCounts & { key: string | null; label: string | null };
     try {
@@ -41,7 +42,7 @@ export class PrismaPipelineAnalytics implements IPipelineAnalytics {
         WITH cohort AS MATERIALIZED (
           SELECT d.id,d.contact_id,d.status,p.source::text AS source
           FROM deal d JOIN contact p ON p.id=d.contact_id AND p.account_id=d.account_id AND p.deleted_at IS NULL
-          WHERE d.account_id=${accountId}
+          WHERE d.deleted_at IS NULL AND d.account_id=${accountId}
             AND d.created_at>=${from}::timestamp AND d.created_at<${to}::timestamp
             ${pipelineId ? Prisma.sql`AND d.pipeline_id=${pipelineId}` : Prisma.empty}
         ), segments AS (
@@ -71,7 +72,7 @@ export class PrismaPipelineAnalytics implements IPipelineAnalytics {
         (tx) => tx.$queryRaw<Row[]>`
         WITH stages AS (
           SELECT id,name,position FROM pipeline_stage
-          WHERE account_id=${accountId} AND pipeline_id=${pipelineId} AND kind<>'EXIT'
+          WHERE account_id=${accountId} AND pipeline_id=${pipelineId} AND kind<>'EXIT' AND deleted_at IS NULL AND EXISTS (SELECT 1 FROM pipeline WHERE id=${pipelineId} AND account_id=${accountId} AND deleted_at IS NULL)
         ), exits AS MATERIALIZED (
           SELECT e.type,s.id AS stage,extract(epoch FROM e.occurred_at-p.occurred_at)::float8 AS seconds
           FROM account_event e
@@ -102,7 +103,7 @@ export class PrismaPipelineAnalytics implements IPipelineAnalytics {
             percentile_cont(0.5) WITHIN GROUP(ORDER BY extract(epoch FROM (now() AT TIME ZONE 'UTC')-d.stage_entered_at)::float8) AS median,
             extract(epoch FROM (now() AT TIME ZONE 'UTC')-min(d.stage_entered_at))::float8 AS oldest
           FROM deal d JOIN contact c ON c.id=d.contact_id AND c.account_id=d.account_id AND c.deleted_at IS NULL
-          WHERE d.account_id=${accountId} AND d.pipeline_id=${pipelineId} AND d.status='OPEN'
+          WHERE d.deleted_at IS NULL AND d.account_id=${accountId} AND d.pipeline_id=${pipelineId} AND d.status='OPEN'
           GROUP BY d.stage_id
         )
         SELECT s.id AS "stageId",s.name,coalesce(c.exits,0) AS exits,coalesce(c.won,0) AS won,coalesce(c.lost,0) AS lost,

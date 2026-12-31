@@ -1,11 +1,11 @@
 // ------------------------------------------------------------------
 // OAuth — how an agent platform connects to the MCP server without a pasted
-// token. Pingo is the authorization server and the MCP server the protected
+// token. Kacto is the authorization server and the MCP server the protected
 // resource: the user consents on the dashboard and chooses the agent that
 // connection is. Each authorization is a credential listed in "API e MCP".
 // ------------------------------------------------------------------
 
-/** How a client told Pingo who it is: `registered` by Dynamic Client
+/** How a client told Kacto who it is: `registered` by Dynamic Client
  *  Registration, or `metadata_document`, when its id is the URL of its own
  *  metadata. Neither proves who is behind the name. */
 export const OAUTH_CLIENT_KINDS = ["registered", "metadata_document"] as const;
@@ -30,7 +30,7 @@ export interface OAuthAuthorizationParamsDTO {
 }
 
 /** Who asks. `name` is the client's own word, never verified; `redirectHost`
- *  is where the user is sent back, which Pingo did check against the client. */
+ *  is where the user is sent back, which Kacto did check against the client. */
 export interface OAuthClientSummaryDTO {
   name: string;
   kind: OAuthClientKind;

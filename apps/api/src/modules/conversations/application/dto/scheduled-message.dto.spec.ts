@@ -2,8 +2,9 @@ import type { z } from "zod";
 import type {
   CreateScheduledMessageRequestDTO,
   UpdateScheduledMessageRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
+  AccountScheduleQuerySchema,
   CreateScheduledMessageDTOSchema,
   UpdateScheduledMessageDTOSchema,
 } from "./scheduled-message.dto";
@@ -106,4 +107,19 @@ describe("UpdateScheduledMessageDTOSchema", () => {
       z.input<typeof UpdateScheduledMessageDTOSchema>
     >().toEqualTypeOf<UpdateScheduledMessageRequestDTO>();
   });
+});
+
+it("accepts valid day ranges and refuses invalid or inverted schedules", () => {
+  expect(
+    AccountScheduleQuerySchema.parse({
+      search: " Ana ",
+      from: "2027-01-01",
+      to: "2027-01-01",
+    }).search,
+  ).toBe("Ana");
+  for (const q of [
+    { from: "2027-01-02", to: "2027-01-01" },
+    { to: "2027-02-29" },
+  ])
+    expect(AccountScheduleQuerySchema.safeParse(q).success).toBe(false);
 });

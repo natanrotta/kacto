@@ -6,7 +6,7 @@ import {
   type InstagramContext,
   type StoredContent,
   type StoredMessageType,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   BUBBLE_KINDS,
   authorToneOf,
@@ -35,6 +35,23 @@ const BY_STORED_TYPE: Record<
   StoredMessageType,
   { content: StoredContent; kind: BubbleKind }
 > = {
+  event: {
+    content: { event: { kind: "sector", from: null, to: "Support" } },
+    kind: "unsupported",
+  },
+  deal_event: {
+    content: {
+      event: {
+        kind: "status",
+        dealId: "1",
+        pipeline: "Site",
+        from: "OPEN",
+        to: "WON",
+      },
+    },
+    kind: "unsupported",
+  },
+  note: { content: { text: "Nota" }, kind: "text" },
   text: { content: { text: "Oi" }, kind: "text" },
   image: { content: { media: { mimeType: "image/jpeg" } }, kind: "image" },
   audio: { content: { media: { mimeType: "audio/ogg" } }, kind: "audio" },

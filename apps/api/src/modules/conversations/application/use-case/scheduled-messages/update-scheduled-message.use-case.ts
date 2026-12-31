@@ -2,7 +2,7 @@ import { inject, injectable } from "tsyringe";
 import {
   SCHEDULED_MESSAGE_LIMITS,
   type ScheduledMessageDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { UpdateScheduledMessageDTO } from "@modules/conversations/application/dto/scheduled-message.dto";
 import {
@@ -58,6 +58,8 @@ export class UpdateScheduledMessageUseCase {
     const isMoved =
       dto.scheduledAt !== undefined &&
       dto.scheduledAt.getTime() !== current.scheduledAt.getTime();
+    if (current.status === "PAUSED" && !isMoved)
+      throw scheduledMessageNotEditable();
     if (isMoved || current.status === "FAILED") {
       const refusal = scheduleRefusal(
         dto.scheduledAt ?? current.scheduledAt,

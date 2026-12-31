@@ -2,7 +2,7 @@ import { selectedTags } from "./selected-tags";
 import { bounded } from "@core/database/bounded-read";
 import { bulkClient } from "@core/database/transaction";
 import { injectable } from "tsyringe";
-import type { TagColor } from "@pingo/shared-types";
+import type { TagColor } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { Prisma, type tag as PrismaTag } from "@generated/prisma/client";
@@ -45,7 +45,9 @@ export class PrismaTagsRepository implements ITagsRepository {
 
   async count(accountId: string): Promise<number> {
     try {
-      return await prisma.tag.count({ where: { account_id: accountId } });
+      return await prisma.tag.count({
+        where: { deleted_at: null, account_id: accountId },
+      });
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -55,8 +57,8 @@ export class PrismaTagsRepository implements ITagsRepository {
     id: string,
   ): Promise<TagWithCount | null> {
     try {
-      const row = await prisma.tag.findFirst({
-        where: { account_id: accountId, id },
+      const row = await bulkClient().tag.findFirst({
+        where: { deleted_at: null, account_id: accountId, id },
         include: LIVE_CONTACT_COUNT,
       });
       return row
@@ -91,7 +93,7 @@ export class PrismaTagsRepository implements ITagsRepository {
         >`
          SELECT t.id,t.account_id,t.color,t.label ${count}
          FROM tag t
-         WHERE t.account_id=${accountId} ${comparison} ${term}
+         WHERE t.deleted_at IS NULL AND t.account_id=${accountId} ${comparison} ${term}
          ORDER BY t.label,t.id
          LIMIT ${limit + 1}
       `,
@@ -116,8 +118,8 @@ export class PrismaTagsRepository implements ITagsRepository {
   async findByIds(accountId: string, ids: string[]): Promise<Tag[]> {
     if (ids.length === 0) return [];
     try {
-      const rows = await prisma.tag.findMany({
-        where: { account_id: accountId, id: { in: ids } },
+      const rows = await bulkClient().tag.findMany({
+        where: { deleted_at: null, account_id: accountId, id: { in: ids } },
       });
       return rows.map((row) => this.toEntity(row));
     } catch (error) {
@@ -135,7 +137,7 @@ export class PrismaTagsRepository implements ITagsRepository {
       });
       return this.toEntity(row);
     } catch (error) {
-      // `tag_label_key` is the only unique a new tag can break.
+      // `tag_live_label_key` is the only unique a new tag can break.
       if (isPrismaCode(error, "P2002")) throw tagLabelTaken();
       throw mapPrismaError(error);
     }
@@ -148,7 +150,10 @@ export class PrismaTagsRepository implements ITagsRepository {
   ): Promise<Tag | null> {
     try {
       const row = await prisma.tag.update({
-        where: { id_account_id: { id, account_id: accountId } },
+        where: {
+          deleted_at: null,
+          id_account_id: { id, account_id: accountId },
+        },
         data: changes,
       });
       return this.toEntity(row);
@@ -161,8 +166,9 @@ export class PrismaTagsRepository implements ITagsRepository {
 
   async delete(accountId: string, id: string): Promise<boolean> {
     try {
-      const { count } = await prisma.tag.deleteMany({
-        where: { id, account_id: accountId },
+      const { count } = await prisma.tag.updateMany({
+        data: { deleted_at: new Date() },
+        where: { deleted_at: null, id, account_id: accountId },
       });
       return count > 0;
     } catch (error) {
@@ -173,11 +179,11 @@ export class PrismaTagsRepository implements ITagsRepository {
   async findByLabels(accountId: string, labels: string[]): Promise<Tag[]> {
     if (labels.length === 0) return [];
     try {
-      // The same expression as `tag_label_key`, on both sides: JavaScript
+      // The same expression as `tag_live_label_key`, on both sides: JavaScript
       // lowercases some alphabets another way.
       const rows = await bulkClient().$queryRaw<PrismaTag[]>`
         SELECT * FROM tag
-        WHERE account_id = ${accountId} AND lower(label) IN (
+        WHERE deleted_at IS NULL AND account_id = ${accountId} AND lower(label) IN (
           SELECT lower(wanted) FROM unnest(${labels}::text[]) AS wanted)`;
       return rows.map((row) => this.toEntity(row));
     } catch (error) {

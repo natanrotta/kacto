@@ -3,7 +3,7 @@ import { useDebounce } from "@/shared/hooks/useDebounce";
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { effectiveFeatures, type AccountSeatDTO } from "@pingo/shared-types";
+import { effectiveFeatures, type AccountSeatDTO } from "@kacto/shared-types";
 
 import { useTeamInfiniteQuery } from "@/modules/team/application/queries/useTeam";
 import type { Team } from "@/modules/team/domain/team";
@@ -17,7 +17,9 @@ export function useTeamPanelController({
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search.trim(), 300);
   const term = search.trim() ? debounced : "";
-  const { data, list, action } = useTeamInfiniteQuery(account, term);
+  const { data, list, action } = useTeamInfiniteQuery(account, term, {
+    retainRows: true,
+  });
   const [editor, setEditor] = useState<"invite" | Team["members"][number]>();
   const [pending, setPending] = useState<{
     id: string;

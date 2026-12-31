@@ -1,4 +1,4 @@
-import type { DeviceType } from "@pingo/shared-types";
+import type { DeviceType } from "@kacto/shared-types";
 import type { IDeviceProfileSource } from "@modules/devices/domain/provider/device-profile-source.interface";
 import type { FetchedDeviceProfile } from "@modules/devices/domain/value-object/device-profile";
 import { InMemoryDevicesRepository } from "@modules/devices/test/in-memory-devices.repository";

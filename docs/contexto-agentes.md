@@ -1,6 +1,6 @@
-# Contexto dos agentes no Pingo
+# Contexto dos agentes no Kacto
 
-Para resolver o assunto pelo `workId`, descobrir as ações disponíveis e medir consumo, consulte [Operar o Pingo pelo MCP](mcp-operacao.md).
+Para resolver o assunto pelo `workId`, descobrir as ações disponíveis e medir consumo, consulte [Operar o Kacto pelo MCP](mcp-operacao.md).
 
 ## Roadmap e critérios de aceite
 
@@ -11,7 +11,7 @@ Para resolver o assunto pelo `workId`, descobrir as ações disponíveis e medir
 5. **Proteção da decisão.** Permitir que a ação declare as versões que fundamentam a decisão. Conferir também durante a aprovação. Manter as regras de responsabilidade existentes.
 6. **Validação.** Cobrir isolamento, invalidação, expiração, falhas de cache, compatibilidade e comparação com os negócios do LAB.
 
-As seis etapas estão implementadas no Pingo. A ativação em cada cliente MCP é opcional. O webhook continua entregando o trabalho diretamente ao agente e o Pingo continua controlando responsabilidade, permissões e aprovações.
+As seis etapas estão implementadas no Kacto. A ativação em cada cliente MCP é opcional. O webhook continua entregando o trabalho diretamente ao agente e o Kacto continua controlando responsabilidade, permissões e aprovações.
 
 ## Caminho de um trabalho
 
@@ -41,7 +41,7 @@ flowchart TD
 
 Em **Configurações → API**, escolha o perfil de agente para copiar a URL. Em uma conexão existente, use `/api/mcp/a/<slug>?profile=agent` com o mesmo token restrito. Atualize o catálogo no cliente. O perfil reduz as ferramentas oferecidas e usa a leitura compacta por padrão. Verifique se as ações da rotina estão no catálogo antes da troca. Um agente com outras ferramentas pode manter o perfil anterior e pedir `view: "compact"` por chamada.
 
-Passe **um** identificador do Pingo por vez. Para responder a uma mensagem, comece com `{"chatId":"<chat>","view":"compact"}`. Se precisar de um negócio, peça `contact.deals` no mesmo chat e siga com o `dealId` adequado. Para uma dúvida que dependa da documentação, acrescente `knowledgeQuery` para busca textual local ou use `knowledge_search` separadamente.
+Passe **um** identificador do Kacto por vez. Para responder a uma mensagem, comece com `{"chatId":"<chat>","view":"compact"}`. Se precisar de um negócio, peça `contact.deals` no mesmo chat e siga com o `dealId` adequado. Para uma dúvida que dependa da documentação, acrescente `knowledgeQuery` para busca textual local ou use `knowledge_search` separadamente.
 
 | Assunto | Leitura compacta inicial | Outros blocos disponíveis conforme permissões |
 | --- | --- | --- |
@@ -86,13 +86,13 @@ O retorno inclui `blocks` e `versions`. Cada página de campos traz até 30 iten
 
 Se alguém editar a equipe antes da ação, a conferência falha com `CONTEXT_STALE`. Releia e recalcule. Uma alteração isolada nas etiquetas não afeta essa decisão. Quando for necessária aprovação, a condição é guardada com a solicitação e verificada de novo na execução aprovada. Uma repetição já executada com o mesmo trabalho e argumentos recupera o resultado anterior.
 
-A condição `ifContext` é opcional. Em uma edição, mudança de etapa ou status, nota ou exclusão de negócio, o Pingo também compara a revisão observada antes do planejamento com a revisão sob bloqueio na transação. Uma troca de responsável ou revisão de distribuição exige reavaliar a autoridade. Mudanças de valor, vínculo e dados selecionados exigem rever os fatos. Na aprovação, valem as dependências congeladas quando a ação foi proposta. Outros módulos e envios externos ainda têm uma janela entre a conferência e o efeito. Mantenha as regras de atribuição e idempotência. Confirme a conclusão com `work_done` apenas depois de verificar os resultados.
+A condição `ifContext` é opcional. Em uma edição, mudança de etapa ou status, nota ou exclusão de negócio, o Kacto também compara a revisão observada antes do planejamento com a revisão sob bloqueio na transação. Uma troca de responsável ou revisão de distribuição exige reavaliar a autoridade. Mudanças de valor, vínculo e dados selecionados exigem rever os fatos. Na aprovação, valem as dependências congeladas quando a ação foi proposta. Outros módulos e envios externos ainda têm uma janela entre a conferência e o efeito. Mantenha as regras de atribuição e idempotência. Confirme a conclusão com `work_done` apenas depois de verificar os resultados.
 
 ## Custo, validade e operação
 
 - Cada leitura modular faz uma consulta inicial ao PostgreSQL, inclusive com Redis aquecido. Ela verifica conta, vínculo e dependências dos blocos escolhidos. Perfil, estado, tags, última nota e resumos selecionados saem dessa consulta. Histórico, campanhas, agendamentos, negócios relacionados e pendências usam consultas adicionais somente quando solicitados.
 - O Redis guarda as três mensagens por conversa por 15 minutos de ociosidade, até uma hora, e campos por registro e modelo por 30 minutos de ociosidade, até duas horas. As chaves incluem uma impressão da conta, do registro e das revisões. A renovação compara o valor antes de estender a validade. Leituras simultâneas da mesma chave compartilham a montagem no processo.
-- Uma edição confirmada muda os dados consultados ou as dependências da chave. A próxima leitura vê a mudança sem esperar o TTL. O identificador de versão de linha do PostgreSQL (`xmin`) é usado só para comparar revisões recentes. Uma chave antiga expira sozinha. Não há varredura periódica. Sem Redis, o Pingo recompõe os dados. Na montagem, a revisão é conferida novamente antes de publicar.
+- Uma edição confirmada muda os dados consultados ou as dependências da chave. A próxima leitura vê a mudança sem esperar o TTL. O identificador de versão de linha do PostgreSQL (`xmin`) é usado só para comparar revisões recentes. Uma chave antiga expira sozinha. Não há varredura periódica. Sem Redis, o Kacto recompõe os dados. Na montagem, a revisão é conferida novamente antes de publicar.
 - Para publicar a API, aplique a migração `20270215000012_context_memory`, que cria um índice para os resumos confirmados em `agent_work`. Não há nova cópia permanente da conversa ou chamada extra a um modelo de IA.
 - No LAB, compare o texto de `context_get` com `view: "full"` e `view: "compact"` para os mesmos negócios. As duas respostas têm escopos diferentes. Meça também leituras adicionais por trabalho antes de estimar economia total. Para validar o cache, edite um campo entre leituras, remova uma tag, mude a etapa e repita uma ação com as versões anteriores.
 

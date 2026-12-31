@@ -3,7 +3,7 @@ import type {
   ListSignupNumbersRequestDTO,
   OfficialSignupRequestDTO,
   UpdateOfficialCredentialsRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 import {
   ListSignupNumbersDTOSchema,
   OfficialSignupDTOSchema,
@@ -91,7 +91,7 @@ describe("OfficialSignupDTOSchema", () => {
   });
 });
 
-describe("official device DTOs ↔ @pingo/shared-types", () => {
+describe("official device DTOs ↔ @kacto/shared-types", () => {
   it("accept exactly the bodies the shared contract declares", () => {
     // Type-level — enforced by `yarn type-check`.
     expectTypeOf<

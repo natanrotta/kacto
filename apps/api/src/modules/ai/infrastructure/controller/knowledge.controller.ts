@@ -1,5 +1,5 @@
 import { numberedResponse } from "@core/http/page-response";
-import { PAGE_SIZE } from "@pingo/shared-types";
+import { PAGE_SIZE } from "@kacto/shared-types";
 import type { Request, Response } from "express";
 import { container } from "tsyringe";
 import { BadRequestError, ErrorCodes } from "@shared/error";

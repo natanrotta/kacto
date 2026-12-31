@@ -1,5 +1,5 @@
 import { Button, Flex, Stack } from "@chakra-ui/react";
-import { MAX_DEAL_NOTE_LENGTH } from "@pingo/shared-types";
+import { MAX_DEAL_NOTE_LENGTH } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 import { TextAreaField } from "@/design-system/forms/TextAreaField";
 

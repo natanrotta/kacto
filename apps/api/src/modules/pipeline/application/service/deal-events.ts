@@ -1,4 +1,4 @@
-import type { AssigneeDTO, EventLabelDTO } from "@pingo/shared-types";
+import type { AssigneeDTO, EventLabelDTO } from "@kacto/shared-types";
 import {
   assignedPayload,
   assigneeTarget,

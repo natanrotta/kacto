@@ -12,7 +12,7 @@ import {
   INSTAGRAM_INTERACTIVE_LIMITS,
   INTERACTIVE_LIMITS as LIMITS,
   MAX_SHARED_CONTACTS,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 import { OpenHandoffUseCase } from "@modules/ai-actions/application/use-case/actions";
 import type { IAgentsRepository } from "@modules/ai-actions/domain/repository/agents-repository.interface";

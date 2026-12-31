@@ -64,6 +64,8 @@ export const TemplateChatPreview = memo(function TemplateChatPreview({
       reactions: [],
       error: null,
       senderName: null,
+      senderJid: null,
+      senderPhone: null,
     };
   }, [mode, sentAt, template, values]);
 

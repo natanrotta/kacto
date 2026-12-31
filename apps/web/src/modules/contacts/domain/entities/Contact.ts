@@ -1,6 +1,6 @@
 /**
  * The contacts of the account and their tags. The wire contract is declared
- * once in `@pingo/shared-types`.
+ * once in `@kacto/shared-types`.
  */
 import type {
   HistoryEventKind,
@@ -8,6 +8,7 @@ import type {
   BulkContactsRequestDTO,
   BulkOperationDTO,
   ContactDTO,
+  ContactIdentitiesDTO,
   ContactPageDTO,
   CreateContactRequestDTO,
   CreateTagRequestDTO,
@@ -16,18 +17,20 @@ import type {
   TagWithCountDTO,
   UpdateContactRequestDTO,
   UpdateTagRequestDTO,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type {
   ContactEmailFilter,
   ContactSource,
   TagColor,
   TagMatch,
-} from "@pingo/shared-types";
+} from "@kacto/shared-types";
 
 export type Contact = ContactDTO;
 /** What happened to a contact, and what it is filtered by. */
 export type ContactHistory = AccountHistoryDTO;
+/** By which ids the channels recognize a contact. */
+export type ContactIdentities = ContactIdentitiesDTO;
 export type ContactHistoryKind = HistoryEventKind;
 export type ContactPage = ContactPageDTO;
 export type ContactListQuery = ListContactsRequestDTO;

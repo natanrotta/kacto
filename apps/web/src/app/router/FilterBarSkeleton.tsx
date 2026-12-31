@@ -6,8 +6,8 @@ export function FilterBarSkeleton({
   return (
     <Flex align="center" gap={header ? 4 : 3}>
       {header ? (
-        <Box flex={1}>
-          <Skeleton h="24px" w="180px" mb={2} borderRadius="md" />
+        <Box flex={1} minW={0}>
+          <Skeleton h="24px" w="180px" maxW="full" mb={2} borderRadius="md" />
           <Skeleton h="14px" w="260px" maxW="full" borderRadius="md" />
         </Box>
       ) : (

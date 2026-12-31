@@ -1,4 +1,4 @@
-import type { OfficialDeviceStatus } from "@pingo/shared-types";
+import type { OfficialDeviceStatus } from "@kacto/shared-types";
 import type { MetaHealth } from "@modules/whatsapp-official/domain/provider/meta-cloud-api.interface";
 import {
   MetaApiError,
@@ -24,7 +24,12 @@ function setup(status: OfficialDeviceStatus = "ACTIVE") {
   accounts.findCredentialsInternal.mockResolvedValue(
     makeCredentials({ status }),
   );
-  const sut = new CheckOfficialHealthUseCase(accounts, meta, official);
+  const sut = new CheckOfficialHealthUseCase(
+    accounts,
+    meta,
+    official,
+    context.logger,
+  );
   return { ...context, execute: () => sut.execute("device-1") };
 }
 
@@ -54,6 +59,29 @@ describe("CheckOfficialHealthUseCase", () => {
       expect(accounts.recoverInternal).not.toHaveBeenCalled();
     },
   );
+
+  it("asks for the business of the WABA until Meta says it", async () => {
+    const { execute, accounts, meta } = setup();
+    await execute();
+    expect(meta.callsTo("getOwnerBusiness")).toEqual([]);
+
+    accounts.findCredentialsInternal.mockResolvedValue(
+      makeCredentials({ businessId: null }),
+    );
+    meta.answer("getOwnerBusiness", new MetaApiError(200, null));
+    expect(await execute()).toBe(true);
+    expect(accounts.setBusinessInternal).not.toHaveBeenCalled();
+    expect(accounts.setStatusInternal).not.toHaveBeenCalled();
+
+    meta.answer("getOwnerBusiness", "900", "900");
+    accounts.setBusinessInternal.mockRejectedValueOnce(new Error("timeout"));
+    expect(await execute()).toBe(true);
+    await execute();
+    expect(accounts.setBusinessInternal).toHaveBeenCalledWith(
+      "official-account-1",
+      "900",
+    );
+  });
 
   it.each([
     [131042, "payment_issue"],

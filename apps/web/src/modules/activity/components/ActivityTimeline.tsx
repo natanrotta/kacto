@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { memo } from "react";
 import {
   Box,
@@ -8,7 +10,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
-import type { AccountEventDTO } from "@pingo/shared-types";
+import type { AccountEventDTO } from "@kacto/shared-types";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -33,7 +35,7 @@ const SKELETON_LINES = ["70%", "55%", "62%", "48%"];
 
 /**
  * What happened to a contact or a deal, the newest first, on a timeline by
- * day: what, who (the user, an agent, Pingo or the contact) and when. A line
+ * day: what, who (the user, an agent, Kacto CRM or the contact) and when. A line
  * that came from an agent's action opens that action over it.
  */
 export function ActivityTimeline(props: ActivityTimelineProps) {
@@ -48,20 +50,23 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
     canViewAction,
     action,
   } = useActivityTimelineController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="4" aria-hidden data-cy="activity-loading">
-        {SKELETON_LINES.map((width) => (
-          <Flex key={width} gap="3" align="center">
-            <Skeleton boxSize="26px" borderRadius="full" flexShrink={0} />
-            <Stack gap="1.5" flex="1">
-              <Skeleton h="3.5" w={width} />
-              <Skeleton h="3" w="32%" />
-            </Stack>
-          </Flex>
-        ))}
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="4" aria-hidden data-cy="activity-loading">
+          {SKELETON_LINES.map((width) => (
+            <Flex key={width} gap="3" align="center">
+              <Skeleton boxSize="26px" borderRadius="full" flexShrink={0} />
+              <Stack gap="1.5" flex="1">
+                <Skeleton h="3.5" w={width} />
+                <Skeleton h="3" w="32%" />
+              </Stack>
+            </Flex>
+          ))}
+        </Stack>
+      </DelayedSkeleton>
     );
   }
   if (query.isError || !query.data) {
@@ -95,7 +100,7 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
   }
   return (
     <>
-      <Box opacity={query.isFetching ? 0.7 : 1} transition="opacity 150ms ease">
+      <Box {...refreshFeedback(!!query.isPlaceholderData)}>
         <Timeline
           dataCy="activity-timeline"
           items={events.map((event) => ({
@@ -168,7 +173,7 @@ const EventContent = memo(function EventContent({
   );
 });
 
-/** Who did it: their avatar, or a pulse for Pingo and the contact. */
+/** Who did it: their avatar, or a pulse for Kacto CRM and the contact. */
 const EventMarker = memo(function EventMarker({
   actor,
 }: Pick<AccountEventDTO, "actor">) {

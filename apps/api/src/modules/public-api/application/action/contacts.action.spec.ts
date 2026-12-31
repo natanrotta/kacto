@@ -2,7 +2,7 @@ import { toTool } from "@modules/public-api/infrastructure/provider/mcp-runtime"
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { AI_ACTION_KINDS } from "@pingo/shared-types";
+import { AI_ACTION_KINDS } from "@kacto/shared-types";
 import {
   type CrmWorld,
   crmWorld,
