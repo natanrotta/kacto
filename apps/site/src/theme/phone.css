@@ -1,0 +1,140 @@
+.phoneField {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--chakra-colors-border-default);
+  background: var(--chakra-colors-bg-surface);
+  border-radius: 12px;
+  align-items: center;
+  color: var(--chakra-colors-text-primary);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  font-variant-numeric: tabular-nums;
+}
+.phoneField[data-disabled="true"] {
+  opacity: 0.5;
+}
+.phoneField:focus-within,
+.phoneField[data-open="true"] {
+  border-color: var(--chakra-colors-border-focus);
+  box-shadow: var(--chakra-shadows-input-focus);
+}
+.phoneField[data-invalid="true"] {
+  border-color: var(--chakra-colors-status-error-fg);
+}
+.phoneField[data-invalid="true"]:focus-within {
+  box-shadow: var(--chakra-shadows-input-error);
+}
+.phoneField button,
+.countrySearch,
+.countryList button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  min-height: 40px;
+}
+.phoneField button {
+  border-radius: 10px;
+  height: 100%;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+.phoneField button:enabled:hover,
+.phoneField button:focus-visible {
+  background: var(--chakra-colors-bg-hover);
+}
+.phoneCountry svg {
+  color: var(--mute);
+  transition: transform 180ms;
+}
+.phoneCountry[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.phoneField input,
+.countrySearch input {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.phoneField input {
+  padding-inline: 12px 4px;
+  border-left: 1px solid var(--chakra-colors-border-default);
+  height: 24px;
+}
+.phoneField input::placeholder,
+.countrySearch input::placeholder {
+  color: var(--chakra-colors-text-placeholder);
+  font-size: 15px;
+}
+.countryMenu {
+  max-height: min(314px, var(--available-height, 314px));
+}
+.countrySearch {
+  min-height: 50px;
+  padding: 0 15px;
+  border-bottom: 1px solid var(--chakra-colors-border-subtle);
+}
+.countrySearch svg,
+.countryList button span:last-of-type {
+  color: var(--mute);
+}
+.countryList {
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.countryList button {
+  width: 100%;
+  padding: 4px 10px;
+  min-height: 36px;
+  border-radius: 8px;
+  text-align: left;
+}
+.countryList button span:nth-child(2) {
+  margin-right: auto;
+}
+.countryList button[aria-selected="true"] {
+  background: var(--chakra-colors-bg-brand-subtle);
+  color: var(--fern);
+}
+.countryList button:is(:hover, [data-active="true"]) {
+  background: var(--chakra-colors-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--chakra-colors-border-default);
+}
+.countryMenu [role="status"] {
+  padding: 0 16px 14px;
+  font-size: 14px;
+  color: var(--mute);
+}
+@media (pointer: coarse) {
+  .countryList button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 420px) {
+  .phoneField button {
+    gap: 5px;
+    padding: 0 9px;
+  }
+  .phoneField input {
+    padding-inline-start: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .phoneField .phoneCountry {
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .phoneField .clearPhone {
+    padding: 0 6px;
+  }
+  .phoneField input {
+    padding: 0 0 0 6px;
+  }
+}

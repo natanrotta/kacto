@@ -1,0 +1,166 @@
+.phoneMenu {
+  background: #fff;
+  color: var(--forest);
+  font: 600 17px var(--body);
+  letter-spacing: -0.025em;
+  border-radius: 28px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  max-height: 94dvh;
+  overflow-y: auto;
+}
+.phoneMenuHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(#cae8f0, #ffeac0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 21px 56px;
+  touch-action: none;
+}
+.phoneMenuHero:before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: calc(50% - 21px);
+  width: 42px;
+  height: 4px;
+  background: #14251e4d;
+  border-radius: 6px;
+}
+.phoneMenuHero h2 {
+  font: 570 31px/1 var(--display);
+  letter-spacing: -0.06em;
+}
+.phoneMenuHero button,
+.sheetLinks .sheetIcon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  transition: background 0.2s;
+}
+.phoneMenuHero button {
+  cursor: pointer;
+  background: #fffffff0;
+  width: 44px;
+  height: 44px;
+}
+.phoneMenuHero button:active {
+  background: white;
+}
+.menuLand {
+  position: absolute;
+  bottom: -1px;
+  min-width: 104%;
+  height: 116px;
+  left: -2%;
+  object-fit: cover;
+  object-position: center 12%;
+  z-index: -1;
+}
+.menuSun {
+  position: absolute;
+  width: 63px;
+  z-index: -2;
+  left: 54%;
+  bottom: 15%;
+  animation: rise 0.72s both;
+}
+.sheetLinks {
+  padding: 12px;
+}
+.sheetLinks a {
+  cursor: pointer;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-radius: 17px;
+  padding: 9px 12px;
+  min-height: 60px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.sheetLinks a > svg {
+  margin-left: auto;
+  color: #6e7e77;
+}
+.sheetLinks .sheetIcon {
+  background: #f2f6f4;
+  border-radius: 13px;
+  color: #2e5342;
+}
+.sheetLinks a:is(:focus-visible, :hover, [aria-current]) {
+  background: #e9f8ef;
+  color: #006232;
+}
+.sheetLinks a[aria-current] .sheetIcon {
+  background: #057545;
+  color: white;
+}
+.sheetLinks .sheetAction {
+  color: white;
+  background: #0b2b1d;
+  min-height: 53px;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px 5px 5px;
+  font-size: 16px;
+}
+.sheetLinks .sheetAction svg {
+  color: inherit;
+  margin: 0;
+}
+.sheetLinks .sheetAction:is(:hover, :focus-visible) {
+  background: #07683b;
+  color: white;
+}
+@media (max-height: 690px) {
+  .sheetLinks a {
+    min-height: 48px;
+    padding: 5px 10px;
+  }
+  .phoneMenuHero {
+    padding: 21px 18px 35px;
+  }
+}
+@media (max-width: 1040px) {
+  .mast .mobileMenu {
+    border-radius: 50%;
+    background: #ffffff20;
+    border: 1px solid #ffffff54;
+  }
+  .mast.solid .mobileMenu {
+    background: #f2f5f3;
+  }
+  .mast .mobileMenu svg {
+    width: 21px;
+    height: 21px;
+  }
+}
+
+.phoneMenuHero img {
+  pointer-events: none;
+}
+.phoneMenuHero {
+  user-select: none;
+}
+.sheetLinks a,
+.phoneMenuHero button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.phoneMenu :is(button, a):focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menuSun {
+    animation: none;
+  }
+}

@@ -4,7 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { system } from "./theme";
 
-vi.mock("./motion/gsap", () => ({ useMotion: vi.fn() }));
+vi.mock("./motion/gsap", () => ({
+  useMotion: vi.fn(),
+  refreshScroll: vi.fn(),
+}));
 
 function mount() {
   return render(
@@ -33,8 +36,9 @@ describe("Kacto site", () => {
     const { container } = mount();
     for (const a of container.querySelectorAll("a")) {
       expect(a.getAttribute("href")).toMatch(
-        /^#(inicio|produto|implementacao|duvidas|lista)$/,
+        /^#(inicio|produto|implementacao|duvidas|lista|dia|natan|rotina|comparativo)$/,
       );
+      expect(document.getElementById(a.hash.slice(1))).not.toBeNull();
     }
     expect(container.querySelector("#inicio video")).not.toHaveAttribute("src");
     expect(screen.queryByRole("button", { name: /Pausar vídeo/ })).toBeNull();
@@ -56,18 +60,46 @@ describe("Kacto site", () => {
   it("switches demonstrations by keyboard and opens one answer at a time", async () => {
     const user = userEvent.setup();
     mount();
-    screen.getByRole("tab", { name: "Conversas" }).focus();
+    screen
+      .getByRole("button", { name: /^Atendimento /, pressed: true })
+      .focus();
     await user.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Agentes de IA" })).toHaveFocus();
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Agentes de IA");
-    await user.click(screen.getByRole("button", { name: /O que fica/ }));
     expect(
-      screen.getByRole("button", { name: /O que eu pago/ }),
-    ).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: /O que fica/ })).toHaveAttribute(
-      "aria-expanded",
-      "true",
+      screen.getByRole("button", { name: /^Contatos /, pressed: true }),
+    ).toHaveFocus();
+    expect(
+      screen.getByLabelText("Contatos", { selector: "video" }),
+    ).toHaveAttribute("src", expect.stringContaining("/pt/people.mp4"));
+    await user.click(
+      screen.getByRole("button", { name: /Quem mantém a plataforma/ }),
     );
+    expect(
+      screen.getByRole("button", { name: /O que minha empresa recebe/ }),
+    ).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByRole("button", { name: /Quem mantém a plataforma/ }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("lets visitors finish and replay the example without submitting any data", async () => {
+    const user = userEvent.setup();
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    mount();
+    const deal = within(
+      screen.getByRole("group", {
+        name: /Demonstração interativa · Jardim do escritório/,
+      }),
+    );
+    const win = deal.getByRole("button", { name: "Marcar como ganho" });
+    win.focus();
+    await user.keyboard("{Enter}");
+    expect(deal.getByText("Negócio ganho")).toBeInTheDocument();
+    await user.click(
+      deal.getByRole("button", { name: "Repetir demonstração" }),
+    );
+    expect(deal.getByText("Adorei, vamos fechar!")).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("shows both forms without collecting leads in review builds", async () => {
@@ -76,10 +108,10 @@ describe("Kacto site", () => {
     vi.stubGlobal("fetch", request);
     mount();
     await userEvent.click(
-      screen.getByRole("link", { name: "Entrar na lista de espera" }),
+      screen.getByRole("link", { name: "Vamos conversar" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("apenas para visualização");
+    expect(dialog).toHaveTextContent("Prévia para revisão");
     const forms = document.querySelectorAll("form");
     expect(forms).toHaveLength(2);
     for (const form of forms) {
@@ -100,13 +132,11 @@ describe("Kacto site", () => {
     vi.stubGlobal("fetch", request);
     window.history.replaceState(null, "", "/?utm_source=evento&secret=no");
     mount();
-    await user.click(
-      screen.getByRole("link", { name: "Entrar na lista de espera" }),
-    );
+    await user.click(screen.getByRole("link", { name: "Vamos conversar" }));
     const dialog = await screen.findByRole("dialog");
     fill(dialog);
     const button = within(dialog).getByRole("button", {
-      name: "Entrar na lista de espera",
+      name: "Quero conversar",
     });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -119,13 +149,27 @@ describe("Kacto site", () => {
       expect.objectContaining({ method: "POST", credentials: "omit" }),
     );
     expect(JSON.parse(request.mock.calls[0][1].body)).toEqual({
-      source: "hero",
+      source: "header",
       name: "Ana Silva",
       email: "ana@example.org",
       phone: "+5511988881234",
       utm: { source: "evento" },
     });
     expect(window.location.pathname).toBe("/");
+  });
+  it("keeps extra phone digits visible instead of registering a different number", async () => {
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    mount();
+    fill(document.body);
+    const phone = screen.getByLabelText("WhatsApp");
+    fireEvent.change(phone, { target: { value: "119888812349" } });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Quero conversar" }),
+    );
+    expect(phone).toHaveValue("119888812349");
+    expect(phone).toHaveFocus();
+    expect(request).not.toHaveBeenCalled();
   });
   it("focuses the first invalid field, preserves values on failure and allows retry", async () => {
     const request = vi
@@ -135,7 +179,7 @@ describe("Kacto site", () => {
     vi.stubGlobal("fetch", request);
     mount();
     const submit = screen.getByRole("button", {
-      name: "Entrar na lista de espera",
+      name: "Quero conversar",
     });
     fireEvent.click(submit);
     expect(screen.getByLabelText("Nome")).toHaveFocus();

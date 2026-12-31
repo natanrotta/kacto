@@ -3,7 +3,10 @@ import {
   SITE_LEAD_UTM_KEYS,
   type SiteLeadDTO,
 } from "@kacto/shared-types";
-import { parsePhoneNumberFromString } from "libphonenumber-js/min";
+import {
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js/min";
 
 export function readUtm(search: string): SiteLeadDTO["utm"] {
   const params = new URLSearchParams(search);
@@ -18,9 +21,9 @@ export function readUtm(search: string): SiteLeadDTO["utm"] {
   return Object.keys(utm).length ? utm : undefined;
 }
 
-export function phoneNumber(value: string) {
+export function phoneNumber(value: string, country: CountryCode = "BR") {
   const phone = parsePhoneNumberFromString(value, {
-    defaultCountry: "BR",
+    defaultCountry: country,
     extract: false,
   });
   return phone?.isValid() && !phone.ext ? phone.number : undefined;

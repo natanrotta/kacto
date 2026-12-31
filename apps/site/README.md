@@ -3,6 +3,11 @@
 Run `yarn install --frozen-lockfile` and `yarn start:all` at the repository root for the
 [app](http://localhost:4000) and [site](http://localhost:4001) together. If the app is already
 running, `yarn site:up` starts just the site. Vite proxies `/api` to port 4444.
+Use the normal dev server to try both forms against the local API. Set
+`VITE_API_PROXY_TARGET` when the local API runs on a different port.
+Both forms submit to `POST /api/public/site-leads`. The API stores the name,
+email, international phone number, CTA source and campaign parameters in
+`site_lead` with a creation timestamp and a unique email address.
 
 ## Cloudflare Pages
 
@@ -35,10 +40,42 @@ Verify with a test address and check the row in `site_lead`. No account or CRM c
 
 ## Media
 
-The silent demos were recorded on the desktop and mobile Kacto dashboard with fictional data.
-The opening film combines the dashboard with the following Mixkit footage under the
-[Mixkit Stock Video Free License](https://mixkit.co/license/).
+The eleven product tours use recordings of the dashboard with fictional customer data
+and animated interaction details. Each locale in `src/assets/tours/` has a narrated MP4
+with a quiet instrumental backing track and a WebP cover image per topic. The topics are
+`inbox`, `people`, `deals`, `account`, `channels`, `knowledge`, `agents`, `email`, `marketplace`, `imports` and `webhooks`.
+The last five are use cases. Agent approvals and campaign data are simulated. The webhook
+tour connects a sample quote form to an isolated pipeline with fictional customer data.
+The server holds the token. The public waitlist still uses its own endpoint. Keep the
+running times in `src/films.ts` in sync when replacing a recording.
 
+Use `?lang=pt`, `?lang=en` or `?lang=es` to select the copy, covers and narration.
+At `#produto`, select a module name to see its cover or use the
+play button on its thumbnail to start the tour. Changing language keeps the
+selected topic and starts the localized recording from its beginning if playing.
+The motion in the opening film pauses while a tour plays.
+
+At `#comparativo`, visitors can mark Marina's sample deal as won and replay
+the example. This only changes local state. Neither action posts a lead or
+updates a CRM record.
+
+The mobile navigation, `#dia` and the contact form use the app’s sky and landscape
+art. The motion and controls belong to the site. At `#rotina`, scrolling advances
+the examples. Short viewports and reduced motion use a native horizontal strip.
+The examples use local state and never send messages or modify account settings.
+
+### Opening film
+
+The desktop (2560 × 1440) and portrait (1080 × 1920) edits use 4K sources.
+Their posters match the first frame. The first and last shots come from consecutive
+parts of the same take so the loop resumes in motion.
+
+The exterior shot comes from [Exterior design of an office building](https://www.pexels.com/video/exterior-design-of-an-office-building-6775059/)
+under the [Pexels license](https://www.pexels.com/license/).
+The other shots use the [Mixkit Stock Video Free License](https://mixkit.co/license/).
+
+- [Sunlight crossing the branches of trees](https://mixkit.co/free-stock-video/sunlight-crossing-the-branches-of-trees-1709/)
+- [Woman working in an office](https://mixkit.co/free-stock-video/woman-working-in-an-office-flips-smiling-4876/)
 - [Business people at work meeting](https://mixkit.co/free-stock-video/business-people-at-work-meeting-4809/)
 - [Two coworkers talking and laughing](https://mixkit.co/free-stock-video/two-coworkers-talking-and-laughing-4872/)
 - [Office workers hands typing on their devices](https://mixkit.co/free-stock-video/office-workers-hands-typing-on-their-devices-4835/)

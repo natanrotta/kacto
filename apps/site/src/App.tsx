@@ -1,19 +1,57 @@
+import {
+  LanguageContext,
+  languageFromUrl,
+  useCopy,
+  type Language,
+} from "./content";
 import { useLayoutEffect, useState } from "react";
-import { ArrowUp } from "lucide-react";
-import { chakra, Flex } from "@chakra-ui/react";
+import { MotionConfig } from "motion/react";
+import "./theme/landing.css";
+import { refreshScroll } from "./motion/gsap";
 import type { SiteLeadSource } from "@kacto/shared-types";
 import icon from "../../web/public/kacto-icon.svg";
-import { Brand } from "./components/Brand";
+import { Founder } from "./sections/Founder";
+import { Day } from "./sections/Day";
+import { Examples } from "./sections/Examples";
 import { Navigation } from "./components/Navigation";
 import { LeadDialog } from "./components/LeadDialog";
 import type { OpenWaitlist } from "./components/lead";
-import { Cta } from "./sections/Cta";
+import { Cta, Footer } from "./sections/Cta";
 import { Demo } from "./sections/Demo";
 import { Faq } from "./sections/Faq";
 import { Hero } from "./sections/Hero";
+import { Comparison } from "./sections/Comparison";
 import { Implementation } from "./sections/Implementation";
 
 export function App() {
+  const [language, select] = useState(languageFromUrl);
+  useLayoutEffect(() => {
+    const onHistory = () => select(languageFromUrl());
+    window.addEventListener("popstate", onHistory);
+    return () => window.removeEventListener("popstate", onHistory);
+  }, []);
+  function changeLanguage(next: Language) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", next);
+    window.history.replaceState(window.history.state, "", url);
+    select(next);
+  }
+  return (
+    <LanguageContext.Provider value={language}>
+      <Landing onLanguage={changeLanguage} />
+    </LanguageContext.Provider>
+  );
+}
+function Landing({ onLanguage }: { onLanguage: (language: Language) => void }) {
+  const { language, slogan, hero } = useCopy();
+  useLayoutEffect(() => {
+    document.documentElement.lang = language === "pt" ? "pt-BR" : language;
+    document.title = slogan;
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", hero.lede);
+    refreshScroll();
+  }, [language, slogan, hero]);
   // The browser may look for the fragment before React mounts the sections.
   useLayoutEffect(() => {
     const id = window.location.hash.slice(1);
@@ -34,44 +72,40 @@ export function App() {
     setDialog({ open: true, source, opener });
   const registration = { joined, onJoined: () => setJoined(true) };
 
+  const [topic, choose] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  function explore(index: number) {
+    choose(index);
+    const gallery = document.getElementById("produto");
+    gallery?.focus({ preventScroll: true });
+    gallery?.scrollIntoView();
+  }
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <link rel="icon" type="image/svg+xml" href={icon} />
-      <Navigation open={open} dialogOpen={dialog.open} />
-      <main>
-        <Hero open={open} />
-        <Demo />
-        <Implementation />
+      <Navigation onLanguage={onLanguage} open={open} />
+      <main className="landing">
+        <Hero select={choose} suspended={playing || dialog.open} />
+        <Comparison />
+        <Demo
+          index={topic}
+          select={choose}
+          onPlaying={setPlaying}
+          suspended={dialog.open}
+        />
+        <Examples explore={explore} />
+        <Day />
+        <Implementation open={open} />
+        <Founder />
         <Faq />
         <Cta {...registration} />
       </main>
-      <Flex
-        as="footer"
-        maxW="1200px"
-        mx="auto"
-        px="5"
-        py="10"
-        align="center"
-        justify="space-between"
-      >
-        <Brand />
-        <chakra.a
-          href="#inicio"
-          display="flex"
-          gap="2"
-          alignItems="center"
-          color="text.secondary"
-          fontWeight="500"
-          fontSize="15px"
-        >
-          Voltar ao topo <ArrowUp size={16} aria-hidden />
-        </chakra.a>
-      </Flex>
+      <Footer play={explore} />
       <LeadDialog
         {...dialog}
         {...registration}
         close={() => setDialog({ ...dialog, open: false })}
       />
-    </>
+    </MotionConfig>
   );
 }

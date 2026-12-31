@@ -1,0 +1,285 @@
+/* One day in the inbox. The extra distance belongs to the native document scroll. */
+.day {
+  height: 290svh;
+}
+.dayFrame {
+  position: sticky;
+  top: var(--header);
+  height: calc(100svh - var(--header));
+  overflow: hidden;
+  color: #172f31;
+  isolation: isolate;
+  transition: color 0.45s;
+}
+.dayFrame[data-scene="dark"] {
+  color: #faf9ef;
+}
+.dayFrame[data-scene="dusk"] {
+  color: #361f2d;
+}
+.panorama,
+.sky,
+.orbit img,
+.land img,
+.cloudBank {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+.panorama {
+  z-index: -1;
+}
+.sky,
+.land img {
+  opacity: 0;
+  transition: opacity 0s 0.62s;
+}
+.sky[data-on="true"],
+.land img[data-on="true"] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 0.62s ease;
+}
+.orbit {
+  position: absolute;
+  left: 17%;
+  bottom: 20%;
+  width: min(13vw, 20svh);
+  aspect-ratio: 1;
+  z-index: 2;
+}
+.orbit img {
+  transition:
+    opacity 0.45s,
+    transform 0.65s;
+}
+.orbit img:last-child,
+.dayFrame[data-scene="dark"] .orbit img:first-child {
+  opacity: 0;
+  transform: translateY(55%);
+}
+.dayFrame[data-scene="dark"] .orbit img:last-child {
+  opacity: 1;
+  transform: none;
+}
+.dayFrame[data-scene="dusk"] .orbit img:first-child {
+  filter: saturate(1.5);
+}
+.land {
+  position: absolute;
+  left: -2%;
+  bottom: -2px;
+  width: 109%;
+  height: min(35.4vw, 56%);
+  z-index: 3;
+}
+.land img {
+  transform: scaleX(-1);
+  object-fit: cover;
+  object-position: center 73%;
+}
+.cloudBank {
+  height: 58%;
+  width: 104%;
+  left: -9%;
+  top: 35%;
+  z-index: 2;
+  opacity: 0.28;
+}
+.flight {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: 13.5%;
+  height: 35%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+  color: #19372f;
+}
+.dayFrame[data-scene="dark"] .flight {
+  color: #fcffea;
+}
+.glider {
+  filter: drop-shadow(0 7px 5px #142d2519);
+}
+.gusts path {
+  animation: gust 1.2s linear infinite;
+}
+.gusts path:nth-child(2) {
+  animation-delay: -0.7s;
+}
+.gusts path:nth-child(3) {
+  animation-delay: -0.4s;
+}
+@keyframes gust {
+  0% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gusts {
+    display: none;
+  }
+}
+.dayStory {
+  display: grid;
+  justify-items: center;
+  position: absolute;
+  inset: clamp(32px, 8svh, 105px) 4vw auto;
+  gap: clamp(22px, 4svh, 50px);
+  text-align: center;
+}
+.dayStory h2 {
+  max-width: 18em;
+  font-size: clamp(35px, min(4.4vw, 7svh), 70px);
+}
+.thread {
+  position: relative;
+  margin: auto;
+  text-align: left;
+  max-width: 640px;
+  color: #16221d;
+  background: #fffffff5;
+  padding: 19px 28px 26px;
+  border: 1px solid white;
+  box-shadow: 0 14px 44px #1b4a4821;
+  border-radius: 23px 23px 23px 5px;
+}
+.thread span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #087747;
+  font-size: 14px;
+  font-weight: 700;
+}
+.thread time {
+  color: #566b61;
+  font: 500 15px var(--display);
+}
+.thread strong {
+  display: block;
+  margin-top: 9px;
+  font-size: clamp(18px, 1.55vw, 24px);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+.thread svg {
+  position: absolute;
+  bottom: 7px;
+  right: 15px;
+  color: #3386c9;
+}
+.dayStory p {
+  margin: 20px auto 0;
+  max-width: 780px;
+  font-size: clamp(16px, 1.32vw, 21px);
+  text-wrap: balance;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.dayHours {
+  display: flex;
+  gap: 7px;
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 44px;
+  padding: 6px;
+  background: #fffefbf2;
+  box-shadow: 0 8px 48px #08171226;
+  backdrop-filter: blur(16px);
+}
+.dayHours button {
+  font: 550 16px var(--display);
+  letter-spacing: -0.03em;
+  border-radius: 40px;
+  min-height: 43px;
+  padding-inline: 21px;
+  color: var(--forest);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.dayHours button:hover {
+  background: #e3ede3;
+}
+.dayHours button[aria-pressed="true"] {
+  background: var(--forest);
+  color: white;
+}
+@media (max-width: 760px) {
+  .dayHours {
+    gap: 1px;
+    padding: 5px;
+    bottom: 30px;
+  }
+  .dayHours button {
+    padding-inline: clamp(5px, 2.7vw, 15px);
+    font-size: 14px;
+  }
+  .thread {
+    padding: 16px 21px 25px;
+    max-width: 94vw;
+  }
+  .land {
+    height: 35%;
+  }
+  .land img {
+    object-position: 90% 74%;
+  }
+  .orbit {
+    width: 21vw;
+  }
+  .flight {
+    height: 29%;
+    bottom: 16%;
+  }
+  .dayStory {
+    top: 6%;
+    gap: 23px;
+  }
+  .dayStory p {
+    max-width: 94vw;
+  }
+}
+@media (max-height: 690px) {
+  .dayStory {
+    top: 5%;
+    gap: 15px;
+  }
+  .dayStory p {
+    margin-top: 12px;
+  }
+  .thread {
+    padding-block: 13px 22px;
+  }
+  .dayStory h2 {
+    font-size: 33px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 570px) {
+  .day {
+    height: auto;
+  }
+  .dayFrame {
+    position: relative;
+    top: 0;
+    height: max(570px, 82svh);
+  }
+}
