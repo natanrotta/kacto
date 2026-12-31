@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { Pagination } from "@/design-system/navigation/Pagination";
 import { ToneTile } from "@/design-system/layout/ToneTile";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
@@ -92,14 +93,16 @@ function KnowledgeFiles(props: { account: string }) {
     busy,
     selected,
   } = useKnowledgeFilesController(props);
+  const phase = useLoadingPhase(files.isPending, "knowledge");
 
+  const rowBusy = busy || files.isPlaceholderData || term !== search.trim();
   const actions = (file: KnowledgeFile) => (
     <Flex gap="1" align="center" ms="auto" wrap="wrap">
       {(file.status === "failed" || file.status === "text_only") && (
         <Button
           size="xs"
           variant="outline"
-          disabled={busy}
+          disabled={rowBusy}
           onClick={() => retry.mutate(file.id)}
         >
           <FiRefreshCw />
@@ -109,7 +112,7 @@ function KnowledgeFiles(props: { account: string }) {
       <Button
         size="xs"
         variant="ghost"
-        disabled={busy}
+        disabled={rowBusy}
         onClick={() => setUpload({ id: file.id, name: file.name })}
       >
         {t("replace")}
@@ -129,7 +132,7 @@ function KnowledgeFiles(props: { account: string }) {
         color="status.error.fg"
         aria-label={t("remove")}
         title={t("remove")}
-        disabled={busy}
+        disabled={rowBusy}
         onClick={() => confirm.requestConfirm(file.id)}
       >
         <FiTrash2 />
@@ -241,15 +244,15 @@ function KnowledgeFiles(props: { account: string }) {
           onUpload={sendFile}
         />
       )}
-      <Panel>
+      <Panel {...refreshFeedback(files.isPlaceholderData)}>
         <PanelToolbar
           maxLength={200}
           searchValue={search}
           onSearchChange={changeSearch}
           searchPlaceholder={t("search")}
         />
-        {files.isLoading ? (
-          <TableSkeleton rows={3} columns={5} />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={5} />
         ) : !files.data ? (
           <Box p="4">
             <RetryNotice
@@ -294,10 +297,10 @@ function KnowledgeFiles(props: { account: string }) {
                 <Pagination
                   previousLabel={t("prev")}
                   nextLabel={t("next")}
-                  page={page}
+                  page={files.data.page}
                   totalPages={files.data.totalPages}
                   onChange={setPage}
-                  disabled={files.isFetching}
+                  disabled={files.isFetching || files.isPlaceholderData}
                 />
               </Flex>
             )}
@@ -305,12 +308,14 @@ function KnowledgeFiles(props: { account: string }) {
         )}
       </Panel>
       <ConfirmDialog
-        isOpen={confirm.isOpen}
+        isOpen={confirm.isOpen && !!selected}
         onClose={confirm.cancel}
         title={t("confirm", { name: selected?.name })}
         description={t("consequence")}
         confirmLabel={t("remove")}
-        onConfirm={() => confirm.confirm(remove.mutate)}
+        onConfirm={() => {
+          if (selected && !rowBusy) confirm.confirm(remove.mutate);
+        }}
       />
     </>
   );

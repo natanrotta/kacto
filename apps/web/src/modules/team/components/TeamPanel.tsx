@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import {
   EmptyState,
@@ -6,7 +7,7 @@ import {
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
 import { Panel } from "@/design-system/layout/Panel";
-import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 
 import { Box, Button, Text } from "@chakra-ui/react";
 
@@ -45,6 +46,7 @@ export function TeamPanel(props: { account: AccountSeatDTO }) {
     member,
     rows,
   } = useTeamPanelController(props);
+  const phase = useLoadingPhase(list.isPending, "team");
 
   type Row = (typeof rows)[number];
   function menu({ row, email, owner, features }: Row) {
@@ -82,7 +84,7 @@ export function TeamPanel(props: { account: AccountSeatDTO }) {
     }
     return (
       <ActionMenu
-        disabled={action.isPending}
+        disabled={action.isPending || list.isPlaceholderData}
         triggerLabel={t("team.actions") + " · " + email}
         items={items}
       />
@@ -149,25 +151,23 @@ export function TeamPanel(props: { account: AccountSeatDTO }) {
           {t("team.invite")}
         </Button>
       </SettingsHeader>
-      <Panel>
+      <Panel {...refreshFeedback(list.isPlaceholderData)}>
         <PanelToolbar
           maxLength={200}
           searchValue={search}
           onSearchChange={setSearch}
           searchPlaceholder={t("team.search")}
         />
-        {!data ? (
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={4} hasAvatar={false} />
+        ) : !data ? (
           <Box p="5">
-            {list.isError ? (
-              <RetryNotice
-                title={t("team.loadError")}
-                description={t("team.retryHint")}
-                retryLabel={t("team.retry")}
-                onRetry={() => void list.refetch()}
-              />
-            ) : (
-              <LoadingIndicator />
-            )}
+            <RetryNotice
+              title={t("team.loadError")}
+              description={t("team.retryHint")}
+              retryLabel={t("team.retry")}
+              onRetry={() => void list.refetch()}
+            />
           </Box>
         ) : (
           <DataTable
@@ -207,7 +207,7 @@ export function TeamPanel(props: { account: AccountSeatDTO }) {
             }
           }}
         />
-        {list.hasNextPage && (
+        {phase === "ready" && list.hasNextPage && (
           <LoadMoreFooter
             failed={list.isFetchNextPageError}
             retryAt={retryDeadline(list)}

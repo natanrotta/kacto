@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
 import { SettingsHeader } from "@/design-system/layout/SettingsHeader";
@@ -53,6 +54,10 @@ export function AccountWebhooksPanel(props: { account?: string }) {
     term,
     results,
   } = useAccountWebhooksPanelController(props);
+  const phase = useLoadingPhase(
+    view !== "monitor" && query.isPending,
+    "webhooks",
+  );
 
   const switcher = (
     <SegmentedControl
@@ -119,8 +124,8 @@ export function AccountWebhooksPanel(props: { account?: string }) {
                 {t("panel.full", { max: MAX_ACCOUNT_WEBHOOKS })}
               </Box>
             )}
-            {query.isPending ? (
-              <DelayedSkeleton>
+            {phase !== "ready" ? (
+              <DelayedSkeleton phase={phase}>
                 <Stack
                   gap="3"
                   p="4"

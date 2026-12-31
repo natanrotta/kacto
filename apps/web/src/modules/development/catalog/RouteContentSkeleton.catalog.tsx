@@ -9,6 +9,7 @@ import { DetailPageGuard } from "@/design-system/feedback/DetailPageGuard";
 import { GlobalErrorBoundary } from "@/app/GlobalErrorBoundary";
 import { RouteErrorBoundary } from "@/app/router/RouteErrorBoundary";
 import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { RouteContentSkeleton } from "@/app/router/RouteContentSkeleton";
 
 function Loading() {
@@ -46,14 +47,16 @@ function Loading() {
 }
 
 function RouteState({
+  page,
   state,
   skeletonVariant,
 }: {
+  page?: string;
   state: string;
   skeletonVariant?: "single" | "two-column" | "profile";
 }) {
   return state === "loading" ? (
-    <RouteContentSkeleton />
+    <RouteContentSkeleton page={page} />
   ) : (
     <DetailPageGuard
       skeletonVariant={skeletonVariant}
@@ -68,6 +71,17 @@ function RouteState({
 const PageExample = editable(
   RouteState,
   {
+    page: [
+      ROUTE_PATHS.home,
+      ROUTE_PATHS.contacts,
+      ROUTE_PATHS.inbox,
+      ROUTE_PATHS.marketplace,
+      ROUTE_PATHS.settings,
+      ROUTE_PATHS.pipelineBoard,
+      ROUTE_PATHS.emailMarketing,
+      ROUTE_PATHS.aiActions,
+      ROUTE_PATHS.apiReference,
+    ],
     state: ["loading", "detail", "missing", "error"],
     skeletonVariant: ["single", "two-column", "profile"],
   },
@@ -80,6 +94,9 @@ export default {
     <PageExample state="loading" />
   )),
   variants: [
+    sample("Lista de contatos", () => (
+      <PageExample state="loading" page={ROUTE_PATHS.contacts} />
+    )),
     sample("Detalhe", () => (
       <PageExample state="detail" skeletonVariant="profile" />
     )),
@@ -104,6 +121,6 @@ export default {
   ],
   description:
     "Transição entre carregamento de rota, detalhe, ausência e falha.",
-  rule: "Use o esqueleto correspondente à página. Reserve os limites de erro para falhas de renderização.",
+  rule: "Mostre o título da página de destino e use o esqueleto da região que aguarda os dados. Reserve os limites de erro para falhas de renderização.",
   Preview: Loading,
 } satisfies CatalogEntry;

@@ -2,6 +2,7 @@ import { devicePagesKey } from "../cache/deviceLists";
 import type { DeviceListQuery } from "../../domain/repositories/DeviceRepository";
 import { useCallback } from "react";
 import {
+  keepPreviousData,
   useMutationState,
   useQuery,
   useInfiniteQuery,
@@ -77,6 +78,7 @@ export function useDevicePages(filters: DeviceListQuery) {
   const isDeleting = deleting.length > 0;
   return useInfiniteQuery({
     queryKey: [...devicePagesKey, filters],
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const response = await repositories.devices.list(signal, {

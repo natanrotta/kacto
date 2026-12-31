@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { retryDeadline } from "@/core/errors/AppError";
 import { memo } from "react";
 import { Link as RouterLink } from "react-router-dom";
@@ -46,16 +48,19 @@ function contactDealPath(
  */
 export function ContactDealsTab(props: ContactDealsTabProps) {
   const { now, t, query } = useContactDealsTabController(props);
+  const phase = useLoadingPhase(query.isPending);
 
-  if (query.isPending) {
+  if (phase !== "ready") {
     return (
-      <Stack gap="2" data-cy="contact-deals-loading">
-        <Skeleton h="14" borderRadius="lg" />
-        <Skeleton h="14" borderRadius="lg" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="2" data-cy="contact-deals-loading">
+          <Skeleton h="14" borderRadius="lg" />
+          <Skeleton h="14" borderRadius="lg" />
+        </Stack>
+      </DelayedSkeleton>
     );
   }
-  if (query.isError && !query.data) {
+  if (!query.data) {
     return (
       <EmptyState
         size="sm"

@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { TRASH_RENAME_LIMIT, type TrashEntity } from "@kacto/shared-types";
 import {
   Box,
@@ -40,6 +42,7 @@ export function TrashPanel(props: TrashProps) {
     name,
     rename,
   } = useTrashController(props);
+  const phase = useLoadingPhase(list.isPending, "trash");
   const canRename = (kind: TrashEntity) => !!TRASH_RENAME_LIMIT[kind];
   return (
     <Stack gap={4} minW={0}>
@@ -50,8 +53,14 @@ export function TrashPanel(props: TrashProps) {
         onChange={change}
         ariaLabel={t("trash.entities")}
       />
-      {list.isPending ? (
-        <Skeleton h={32} />
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <Stack gap="3">
+            <Skeleton h="12" />
+            <Skeleton h="12" />
+            <Skeleton h="12" />
+          </Stack>
+        </DelayedSkeleton>
       ) : list.isError ? (
         <RetryNotice
           title={t("trash.error")}

@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { isInternalMessage } from "../utils/timeline";
 import { useQuoteNavigation } from "@/modules/conversations/hooks/useQuoteNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -102,8 +103,12 @@ export function useChatConversationController({
   // when they could not be read, nor while the user reads older ones.
   const isPageVisible = usePageVisible();
   const [isAtBottom, setIsAtBottom] = useState(true);
+  const phase = useLoadingPhase(thread.isLoading);
   const isShown =
-    thread.messages.length > 0 && !thread.isError && !thread.isGone;
+    phase === "ready" &&
+    thread.messages.length > 0 &&
+    !thread.isError &&
+    !thread.isGone;
   useAutoMarkRead(chat, isPageVisible && isShown && isAtBottom);
 
   // Not the later of the two: Meta can also say that the window is closed.
@@ -294,6 +299,7 @@ export function useChatConversationController({
     t,
     tc,
     thread,
+    phase,
     retry,
     discard,
     detailsTab,

@@ -1,6 +1,11 @@
 import { useRef } from "react";
-import { MOTION, refreshFeedback, useCascade } from "@/design-system/motion";
-import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import {
+  MOTION,
+  refreshFeedback,
+  useCascade,
+  useLoadingPhase,
+} from "@/design-system/motion";
+import { HomeSkeleton } from "../components/HomeSkeleton";
 import {
   Box,
   Button,
@@ -9,7 +14,6 @@ import {
   Grid,
   Icon,
   IconButton,
-  Skeleton,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -70,9 +74,13 @@ export function HomePage() {
     hasContent,
     hasFilters,
   } = useHomePageController();
+  const phase = useLoadingPhase(
+    overview.isPending || (!!data && !hasContent && waitingForCounts),
+    "primary",
+  );
 
   const sections = useRef<HTMLDivElement>(null);
-  const ready = !!data && hasContent;
+  const ready = phase === "ready" && !!data && hasContent;
   useCascade(sections, ready, (root) => (ready ? root.children : []), {
     y: 6,
     opacity: 0.45,
@@ -153,7 +161,7 @@ export function HomePage() {
         {...refreshFeedback(overview.isPlaceholderData)}
         aria-busy={isFetching}
       >
-        {error && (
+        {phase === "ready" && error && (
           <RetryNotice
             title={t("error")}
             description={t("errorHint")}
@@ -162,20 +170,13 @@ export function HomePage() {
             disabled={isFetching}
           />
         )}
-        {hasFilters && !data && error && (
+        {phase === "ready" && hasFilters && !data && error && (
           <Button alignSelf="start" onClick={reset}>
             {t("clearFilters")}
           </Button>
         )}
-        {(overview.isPending || (data && !hasContent && waitingForCounts)) && (
-          <DelayedSkeleton>
-            <Stack gap={5}>
-              <Skeleton h="150px" borderRadius="2xl" />
-              <Skeleton h="368px" borderRadius="2xl" />
-            </Stack>
-          </DelayedSkeleton>
-        )}
-        {data && (
+        {phase !== "ready" && <HomeSkeleton phase={phase} />}
+        {phase === "ready" && data && (
           <>
             {editing && (
               <HomeFiltersDrawer

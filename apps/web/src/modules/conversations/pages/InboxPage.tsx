@@ -1,6 +1,7 @@
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import {
   refreshFeedback,
+  useLoadingPhase,
   useEnterOnChange,
   MOTION,
 } from "@/design-system/motion";
@@ -85,6 +86,10 @@ export function InboxPage() {
     activeCount,
     periodLabel,
   } = useInboxPageController();
+  const phase = useLoadingPhase(
+    devicesQuery.isLoading || (hasDevices && inbox.isLoading),
+    "primary",
+  );
 
   const conversation = useRef<HTMLDivElement>(null);
   useEnterOnChange(conversation, openChatNow?.id, {
@@ -95,10 +100,10 @@ export function InboxPage() {
   });
 
   const renderList = () => {
-    if (devicesQuery.isLoading || (hasDevices && inbox.isLoading)) {
+    if (phase !== "ready") {
       return (
-        <DelayedSkeleton>
-          <ChatListSkeleton />
+        <DelayedSkeleton phase={phase}>
+          <ChatListSkeleton rows={5} />
         </DelayedSkeleton>
       );
     }

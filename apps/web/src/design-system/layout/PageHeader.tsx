@@ -1,4 +1,10 @@
-import { memo, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  memo,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   Box,
   Button,
@@ -25,6 +31,7 @@ import {
   cancelAll,
   playCascade,
   playComposite,
+  LoadingScope,
 } from "@/design-system/motion";
 
 interface PageHeaderAction {
@@ -61,9 +68,8 @@ interface PageHeaderProps {
  * hairline. It bleeds to the panel's edges and stays put while the page
  * scrolls under it.
  *
- * Entering a page: the tile pops in with a small overshoot, then the title
- * block and the actions rise in, one after the other (all in by ~320ms). A tab
- * change inside the page keeps the header mounted, so it does not replay.
+ * The route already paints this band while its code loads. Only a standalone
+ * header plays an entrance.
  */
 function PageHeaderComponent({
   title,
@@ -79,9 +85,10 @@ function PageHeaderComponent({
 }: PageHeaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const scope = useContext(LoadingScope);
   useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || scope) return;
     const tile = root.querySelector("[data-cy='page-icon-tile']");
     const animations = [
       ...(tile
@@ -99,7 +106,7 @@ function PageHeaderComponent({
       }),
     ];
     return () => cancelAll(animations);
-  }, []);
+  }, [scope]);
 
   // The page's container learns how tall the header is (`--page-header-h`),
   // so what sticks below it (a side nav) knows where to stop.

@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { Box, Flex, Heading, Skeleton, Stack, Text } from "@chakra-ui/react";
 
 import {
@@ -88,7 +90,12 @@ export function ApiReferencePage() {
     mcpCount,
     isEmpty,
   } = useApiReferencePageController();
+  const phase = useLoadingPhase(
+    surface === "mcp" && mcpQuery.isPending,
+    "primary",
+  );
 
+  const loadingMcp = surface === "mcp" && phase !== "ready";
   return (
     <>
       <PageHeader
@@ -120,7 +127,7 @@ export function ApiReferencePage() {
                   value: "mcp",
                   icon: <FiBot />,
                   label:
-                    mcpCount === undefined
+                    loadingMcp || mcpCount === undefined
                       ? t("apiReference.mcpLoading")
                       : t("apiReference.mcp", { count: mcpCount }),
                 },
@@ -152,19 +159,21 @@ export function ApiReferencePage() {
           </Text>
         )}
 
-        {surface === "mcp" && mcpQuery.isPending ? (
-          <Stack gap="2" data-cy="api-reference-loading">
-            {[0, 1, 2, 3, 4].map((index) => (
-              <Skeleton key={index} h="12" borderRadius="xl" />
-            ))}
-          </Stack>
+        {surface === "mcp" && phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="2" data-cy="api-reference-loading">
+              {[0, 1, 2, 3, 4].map((index) => (
+                <Skeleton key={index} h="12" borderRadius="xl" />
+              ))}
+            </Stack>
+          </DelayedSkeleton>
         ) : null}
 
-        {surface === "mcp" && mcpQuery.isError ? (
+        {surface === "mcp" && !loadingMcp && mcpQuery.isError ? (
           <Notice tone="error">{t("apiReference.mcpError")}</Notice>
         ) : null}
 
-        {isEmpty ? (
+        {!loadingMcp && isEmpty ? (
           <EmptyState
             icon={FiSearch}
             title={t("apiReference.empty")}
@@ -228,7 +237,7 @@ export function ApiReferencePage() {
           </>
         ) : null}
 
-        {surface === "mcp" ? (
+        {surface === "mcp" && !loadingMcp ? (
           <>
             {mcpGroups.map(({ group, tools }) => (
               <Group

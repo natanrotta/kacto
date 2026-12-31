@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { Panel } from "@/design-system/layout/Panel";
 import {
@@ -45,6 +46,7 @@ export function QuickTextsPanel() {
     remove,
     items,
   } = useQuickTextsPanelController();
+  const phase = useLoadingPhase(query.isPending, "quick-texts");
   return (
     <>
       <SettingsHeader section="quick-texts">
@@ -53,7 +55,7 @@ export function QuickTextsPanel() {
           {t("common:actions.create")}
         </Button>
       </SettingsHeader>
-      <Panel>
+      <Panel {...refreshFeedback(query.isPlaceholderData)}>
         {(items.length > 0 || search || term) && (
           <PanelToolbar
             searchValue={search}
@@ -62,8 +64,8 @@ export function QuickTextsPanel() {
             maxLength={PICKER_SEARCH_MAX_LENGTH}
           />
         )}
-        {query.isPending ? (
-          <TableSkeleton hasAvatar={false} columns={3} rows={3} />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} hasAvatar={false} columns={3} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}
@@ -82,7 +84,7 @@ export function QuickTextsPanel() {
             />
           )
         ) : null}
-        {items.length > 0 && (
+        {phase === "ready" && items.length > 0 && (
           <DataTable
             ariaLabel={t("quick.listLabel")}
             rows={items}
@@ -146,7 +148,7 @@ export function QuickTextsPanel() {
             )}
           />
         )}
-        {query.hasNextPage && (
+        {phase === "ready" && query.hasNextPage && (
           <LoadMoreFooter
             failed={query.isFetchNextPageError}
             retryAt={retryDeadline(query)}

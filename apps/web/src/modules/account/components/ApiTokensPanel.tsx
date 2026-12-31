@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { useMemo } from "react";
 import { Button, Flex, Text } from "@chakra-ui/react";
 
@@ -37,6 +38,7 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
     closeRevoke,
     confirmRevoke,
   } = useApiTokensPanelController(props);
+  const phase = useLoadingPhase(tokensQuery.isPending, "api");
 
   const columns = useMemo<DataTableColumn<ApiToken>[]>(() => {
     const agentsOf = (token: ApiToken): AgentRef[] =>
@@ -150,8 +152,8 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
       description={t("apiToken.description")}
       icon={<ToneTile icon={FiKey} tone="info" />}
     >
-      {tokensQuery.isPending ? (
-        <TableSkeleton rows={4} columns={3} hasAvatar={false} />
+      {phase !== "ready" ? (
+        <TableSkeleton phase={phase} columns={3} hasAvatar={false} />
       ) : tokensQuery.isError && !tokensQuery.data ? (
         <Flex p="4">
           <Notice tone="error" title={t("apiToken.error.title")}>
@@ -176,7 +178,7 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
         />
       )}
 
-      {tokensQuery.hasNextPage && (
+      {phase === "ready" && tokensQuery.hasNextPage && (
         <Button
           data-cy="api-tokens-more"
           variant="ghost"

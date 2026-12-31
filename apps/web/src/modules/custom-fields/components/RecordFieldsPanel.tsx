@@ -1,3 +1,5 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { useLoadingPhase } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
 import { useState } from "react";
 import { Button, Skeleton, Stack } from "@chakra-ui/react";
@@ -32,6 +34,7 @@ export function RecordFieldsPanel({
     label: string;
   } | null>(null);
   const { templates } = form;
+  const phase = useLoadingPhase(form.isLoading);
 
   if (form.isError)
     return (
@@ -42,12 +45,14 @@ export function RecordFieldsPanel({
         onRetry={form.refetch}
       />
     );
-  if (form.isLoading)
+  if (phase !== "ready")
     return (
-      <Stack gap="4" aria-hidden data-cy="custom-fields-skeleton">
-        <Skeleton h="8" />
-        <Skeleton h="40" borderRadius="xl" />
-      </Stack>
+      <DelayedSkeleton phase={phase}>
+        <Stack gap="4" aria-hidden data-cy="custom-fields-skeleton">
+          <Skeleton h="8" />
+          <Skeleton h="40" borderRadius="xl" />
+        </Stack>
+      </DelayedSkeleton>
     );
 
   const linkAction = (

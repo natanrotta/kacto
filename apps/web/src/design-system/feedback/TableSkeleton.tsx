@@ -1,7 +1,7 @@
-import { DelayedSkeleton } from "./DelayedSkeleton";
+import { DelayedSkeleton, type SkeletonProps } from "./DelayedSkeleton";
 import { Box, Flex, Skeleton } from "@chakra-ui/react";
 
-interface TableSkeletonProps {
+interface TableSkeletonProps extends SkeletonProps {
   /** How many rows to draw. */
   rows?: number;
   /** How many columns after the leading avatar column. */
@@ -15,19 +15,21 @@ const WIDTHS = ["70%", "45%", "60%", "35%", "50%"];
 /** The table while it loads: the same header band and row rhythm as
  *  `DataTable`, inside a `Panel`. */
 export function TableSkeleton({
-  rows = 6,
+  phase,
+  rows = 3,
   columns = 3,
   hasAvatar = true,
 }: TableSkeletonProps) {
-  const template = [
+  const tracks = [
     hasAvatar ? "minmax(0, 2fr)" : null,
     ...Array.from({ length: columns }, () => "minmax(0, 1fr)"),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter(Boolean);
+  // Match the visible portion of a wide table on a phone.
+  const template = { base: tracks.slice(0, 3).join(" "), md: tracks.join(" ") };
+  const visibleTrack = (index: number) => (index >= 3 ? "md" : undefined);
 
   return (
-    <DelayedSkeleton>
+    <DelayedSkeleton phase={phase}>
       <Box aria-hidden data-cy="table-skeleton">
         <Box
           display="grid"
@@ -41,7 +43,13 @@ export function TableSkeleton({
           borderColor="border.subtle"
         >
           {Array.from({ length: columns + (hasAvatar ? 1 : 0) }, (_, index) => (
-            <Skeleton key={index} h="2.5" w="40%" borderRadius="sm" />
+            <Skeleton
+              key={index}
+              hideBelow={visibleTrack(index)}
+              h="2.5"
+              w="40%"
+              borderRadius="sm"
+            />
           ))}
         </Box>
         {Array.from({ length: rows }, (_, row) => (
@@ -69,6 +77,7 @@ export function TableSkeleton({
             {Array.from({ length: columns }, (_, column) => (
               <Skeleton
                 key={column}
+                hideBelow={visibleTrack(column + Number(hasAvatar))}
                 h="3"
                 w={WIDTHS[(row + column + 1) % WIDTHS.length]}
                 borderRadius="sm"

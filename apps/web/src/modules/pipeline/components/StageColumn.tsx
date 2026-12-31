@@ -59,6 +59,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
     setList,
     dragHeight,
     ready,
+    phase,
     column,
     deals,
     items,
@@ -206,8 +207,8 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
         data-stage-list={stage.id}
       >
         <SortableContext items={items} strategy={keepInPlace}>
-          {!ready ? null : column.isPending ? (
-            <DelayedSkeleton>
+          {!ready ? null : phase !== "ready" ? (
+            <DelayedSkeleton phase={phase}>
               <Stack gap="2">
                 <Skeleton h="20" borderRadius="10px" />
                 <Skeleton h="20" borderRadius="10px" />
@@ -260,7 +261,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
             </>
           )}
         </SortableContext>
-        {ready && column.hasNextPage ? (
+        {ready && phase === "ready" && column.hasNextPage ? (
           <LoadMoreFooter
             failed={column.isFetchNextPageError}
             retryAt={retryDeadline(column)}
@@ -268,7 +269,7 @@ export const StageColumn = memo(function StageColumn(props: StageColumnProps) {
             onLoadMore={() => void column.fetchNextPage()}
           />
         ) : null}
-        {onAdd && !column.isPending ? (
+        {onAdd && ready && phase === "ready" ? (
           <Button
             size="sm"
             variant="ghost"

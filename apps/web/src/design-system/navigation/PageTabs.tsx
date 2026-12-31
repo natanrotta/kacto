@@ -1,6 +1,10 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import { Box, chakra, Tabs, type TabsListProps } from "@chakra-ui/react";
-import { useEnterOnChange, useSlidingIndicator } from "@/design-system/motion";
+import {
+  MOTION,
+  useEnterOnChange,
+  useSlidingIndicator,
+} from "@/design-system/motion";
 
 export interface PageTabItem {
   value: string;
@@ -52,7 +56,11 @@ export const PageTabs = memo(function PageTabs({
   const panelRef = useRef<HTMLDivElement>(null);
   useSlidingIndicator(listRef, underlineRef, '[aria-selected="true"]', value);
   // A tab change moves only the panel: it rises in under the strip.
-  useEnterOnChange(panelRef, value);
+  useEnterOnChange(panelRef, value, {
+    y: 4,
+    opacity: 0.6,
+    durationMs: MOTION.base,
+  });
   // A link may open a tab that is past the edge of the strip on a phone. The
   // counts come later, and push it further.
   const counts = items.map(({ count }) => count).join();

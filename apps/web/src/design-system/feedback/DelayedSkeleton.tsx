@@ -1,18 +1,33 @@
 import type { PropsWithChildren } from "react";
 import { Box } from "@chakra-ui/react";
-import { MOTION } from "@/design-system/motion";
+import { MOTION, type LoadingPhase } from "@/design-system/motion";
 
-/** Reserve space from the first frame. Never make ready data wait on a timer. */
-export function DelayedSkeleton({ children }: PropsWithChildren) {
+export interface SkeletonProps {
+  /** The owning region keeps the placeholder mounted until its phase ends. */
+  phase?: Exclude<LoadingPhase, "ready">;
+}
+
+/** Reserve the final layout. A stand-alone Suspense fallback has no owning
+ * query, so it uses the same delay in CSS and never blocks its children. */
+export function DelayedSkeleton({
+  children,
+  phase,
+}: PropsWithChildren<SkeletonProps>) {
   return (
     <Box
       aria-busy="true"
-      _motionSafe={{
-        animationName: "kacto-fade-in",
-        animationDuration: "fast",
-        animationDelay: MOTION.pendingDelay + "ms",
-        animationFillMode: "backwards",
-      }}
+      minW="0"
+      opacity={phase === "pending" ? 0 : undefined}
+      _motionSafe={
+        phase
+          ? undefined
+          : {
+              animationName: "kacto-fade-in",
+              animationDuration: "fast",
+              animationDelay: MOTION.pendingDelay + "ms",
+              animationFillMode: "backwards",
+            }
+      }
     >
       {children}
     </Box>

@@ -1,4 +1,4 @@
-import { refreshFeedback } from "@/design-system/motion";
+import { refreshFeedback, useLoadingPhase } from "@/design-system/motion";
 import { ActiveFieldFilters, FieldFilterButton } from "@/modules/custom-fields";
 import { retryDeadline } from "@/core/errors/AppError";
 import { Box, Flex } from "@chakra-ui/react";
@@ -57,7 +57,12 @@ export function ContactsListPanel({
   | "loadMore"
   | "emailOptions"
 >) {
+  const phase = useLoadingPhase(
+    !listQuery.data && !listQuery.isError,
+    "primary",
+  );
   const renderBody = () => {
+    if (phase !== "ready") return <TableSkeleton phase={phase} columns={6} />;
     if (listQuery.isError && !listQuery.data) {
       return (
         <EmptyState
@@ -70,7 +75,6 @@ export function ContactsListPanel({
         />
       );
     }
-    if (!listQuery.data) return <TableSkeleton rows={8} columns={6} />;
     if (contacts.length === 0 && !filters.isFiltered) {
       return (
         <EmptyState
@@ -127,12 +131,14 @@ export function ContactsListPanel({
         title={
           <Flex as="span" align="center" gap="2">
             {t(filters.isFiltered ? "list.filtered" : "list.all")}
-            <CountBadge
-              count={total}
-              max={Number.MAX_SAFE_INTEGER}
-              variant="subtle"
-              ariaLabel={t("list.count", { count: total })}
-            />
+            {phase === "ready" && (
+              <CountBadge
+                count={total}
+                max={Number.MAX_SAFE_INTEGER}
+                variant="subtle"
+                ariaLabel={t("list.count", { count: total })}
+              />
+            )}
           </Flex>
         }
         actions={

@@ -17,7 +17,7 @@ export function useEmailTemplatesPanelController({
 }: EmailTemplatesPanelProps) {
   const { t } = useTranslation("emailMarketing");
   const [search, setSearch] = useState("");
-  const listQuery = useEmailTemplatesQuery(search);
+  const listQuery = useEmailTemplatesQuery(search, { retainRows: true });
   const retryBlocked = useRetryBlocked(retryDeadline(listQuery));
   const { data: templates, isPending, isError, refetch } = listQuery;
   return {

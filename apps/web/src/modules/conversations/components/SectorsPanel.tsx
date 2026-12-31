@@ -1,3 +1,4 @@
+import { useLoadingPhase, refreshFeedback } from "@/design-system/motion";
 import { PageTabs } from "@/design-system/navigation/PageTabs";
 import { PanelToolbar } from "@/design-system/layout/PanelToolbar";
 import { Panel } from "@/design-system/layout/Panel";
@@ -69,6 +70,7 @@ export function SectorsPanel() {
     remove,
     items,
   } = useSectorsPanelController();
+  const phase = useLoadingPhase(query.isPending, "sectors");
   return (
     <>
       <SettingsHeader section="sectors">
@@ -77,7 +79,7 @@ export function SectorsPanel() {
           {t("common:actions.create")}
         </Button>
       </SettingsHeader>
-      <Panel>
+      <Panel {...refreshFeedback(query.isPlaceholderData)}>
         {(items.length > 0 || search || term || member) && (
           <PanelToolbar
             searchValue={search}
@@ -94,8 +96,8 @@ export function SectorsPanel() {
             )}
           </PanelToolbar>
         )}
-        {query.isPending ? (
-          <TableSkeleton hasAvatar={false} columns={2} rows={3} />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} hasAvatar={false} columns={2} />
         ) : query.isError && !query.data ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("common:actions.retry")}
@@ -117,7 +119,7 @@ export function SectorsPanel() {
             />
           )
         ) : null}
-        {items.length > 0 && (
+        {phase === "ready" && items.length > 0 && (
           <DataTable
             ariaLabel={t("sector.listLabel")}
             rows={items}
@@ -170,7 +172,7 @@ export function SectorsPanel() {
             )}
           />
         )}
-        {query.hasNextPage && (
+        {phase === "ready" && query.hasNextPage && (
           <LoadMoreFooter
             failed={query.isFetchNextPageError}
             retryAt={retryDeadline(query)}

@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { SalesMonthsModal } from "../components/SalesMonthsModal";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
@@ -9,7 +10,7 @@ import { ImportContactsModal } from "@/modules/pipeline/components/ImportContact
 import { OriginModal } from "@/modules/pipeline/components/OriginModal";
 import { OriginSwitcher } from "@/modules/pipeline/components/OriginSwitcher";
 import { DealsBoard } from "@/modules/pipeline/components/DealsBoard";
-import { PipelineBoardSkeleton } from "@/modules/pipeline/components/PipelineBoard";
+import { PipelineBoardSkeleton } from "@/modules/pipeline/components/PipelineBoardSkeleton";
 import { PipelineWebhooksModal } from "@/modules/pipeline/components/PipelineWebhooksModal";
 import { StagesEditorModal } from "@/modules/pipeline/components/StagesEditorModal";
 
@@ -58,8 +59,16 @@ export function PipelinePage() {
     confirmDelete,
     hasOrigins,
   } = usePipelinePageController();
+  const phase = useLoadingPhase(
+    !detail &&
+      !groupsQuery.isError &&
+      !detailQuery.isError &&
+      !(groups && !hasOrigins && !groupsQuery.hasNextPage),
+    "primary",
+  );
 
   const renderBody = () => {
+    if (phase !== "ready") return <PipelineBoardSkeleton phase={phase} />;
     if (groupsQuery.isError) {
       return (
         <EmptyState
