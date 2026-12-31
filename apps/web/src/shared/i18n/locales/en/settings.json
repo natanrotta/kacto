@@ -599,6 +599,7 @@
     "pipeline": "Pipelines",
     "pipeline_group": "Groups",
     "chat_note": "Chat notes",
+    "account_webhook": "Account webhooks",
     "pipeline_stage": "Stages",
     "quick_text": "Quick replies",
     "sector": "Departments",

@@ -56,4 +56,12 @@ describe("TestAccountWebhookUseCase", () => {
     });
     expect([...other.sender.sent, ...unreadable.sender.sent]).toEqual([]);
   });
+  it("never tests a discarded URL", async () => {
+    const { run, webhooks, sender } = setup();
+    webhooks.findById.mockResolvedValue(
+      makeAccountWebhook({ url: "", sealedSecret: "" }),
+    );
+    await expect(run()).rejects.toMatchObject({ statusCode: 409 });
+    expect(sender.sent).toHaveLength(0);
+  });
 });

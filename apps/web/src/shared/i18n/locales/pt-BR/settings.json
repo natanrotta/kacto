@@ -599,6 +599,7 @@
     "pipeline": "Origens",
     "pipeline_group": "Grupos",
     "chat_note": "Notas do chat",
+    "account_webhook": "Webhooks da conta",
     "pipeline_stage": "Etapas",
     "quick_text": "Textos rápidos",
     "sector": "Setores",

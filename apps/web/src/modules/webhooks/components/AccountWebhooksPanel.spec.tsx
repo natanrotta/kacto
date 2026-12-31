@@ -218,6 +218,20 @@ describe("AccountWebhooksPanel", () => {
     ]);
   });
 
+  it("requires a new URL before resuming a restored subscription", async () => {
+    accountWebhooks.list.mockResolvedValue([
+      webhook({
+        url: "",
+        paused: { at: "2026-12-21T10:00:00.000Z", reason: "manual" },
+      }),
+    ]);
+    open();
+    const item = await row("Edite o webhook e informe uma nova URL");
+    expect(
+      within(item).queryByRole("button", { name: /Retomar/ }),
+    ).not.toBeInTheDocument();
+    expect(within(item).getByRole("button", { name: /Ações/ })).toBeVisible();
+  });
   it("tests, pauses and deletes from the menu", async () => {
     accountWebhooks.test.mockResolvedValueOnce({
       delivered: false,

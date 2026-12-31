@@ -1,3 +1,4 @@
+import { ConflictError } from "@shared/error";
 import { inject, injectable } from "tsyringe";
 import type { AccountWebhookSavedDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -42,6 +43,8 @@ export class UpdateAccountWebhookUseCase {
   ): Promise<AccountWebhookSavedDTO> {
     const current = await this.webhooks.findById(accountId, id);
     if (!current) throw accountWebhookNotFound();
+    if (!current.url && (!change.url || change.paused === false))
+      throw new ConflictError("Save a new URL before resuming");
     await assertAccountPipelines(
       this.pipelines,
       accountId,

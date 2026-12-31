@@ -195,9 +195,14 @@ export class PrismaAccountWebhooksRepository implements IAccountWebhooksReposito
       const { count } = await prisma.$transaction(async (tx) => {
         if (operatorId)
           await tx.$queryRaw`SELECT set_config('kacto.operator',${operatorId},true)`;
-        return tx.account_webhook.deleteMany({
-          where: { account_id: accountId, id },
-        });
+        // Deleting the original destination closes its reservations through
+        // before_destination_delete. The trash contains no address or key.
+        const count = await tx.$executeRaw`WITH removed AS (
+          DELETE FROM account_webhook WHERE account_id=${accountId} AND id=${id}
+          RETURNING id,account_id,event_types,pipeline_ids)
+          INSERT INTO archived_account_webhook(id,account_id,event_types,pipeline_ids)
+          SELECT id,account_id,event_types,pipeline_ids FROM removed`;
+        return { count };
       });
       return count > 0;
     } catch (error) {

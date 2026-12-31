@@ -4,6 +4,7 @@ import {
   channelsFor,
   effectiveFeatures,
   MAX_BULK_RECORDS,
+  MAX_ACCOUNT_WEBHOOKS,
   canViewTrash,
   TRASH_RENAME_LIMIT,
   MAX_CUSTOM_FIELDS_PER_TEMPLATE,
@@ -47,6 +48,7 @@ const tables: Record<TrashEntity, Prisma.Sql> = {
   deal: sql`deal`,
   chat: sql`chat`,
   chat_note: sql`archived_chat_note`,
+  account_webhook: sql`archived_account_webhook`,
   pipeline: sql`pipeline`,
   pipeline_group: sql`pipeline_group`,
   pipeline_stage: sql`pipeline_stage`,
@@ -101,6 +103,11 @@ function shape(entity: TrashEntity, scope: Scope, parent?: TrashRefDTO) {
   const contactName = sql`(SELECT p.name FROM contact p WHERE p.account_id=r.account_id AND p.id=r.contact_id)`;
   const uniqueName = sql`CASE WHEN EXISTS(SELECT FROM ${tables[entity]} p WHERE p.account_id=r.account_id AND p.deleted_at IS NULL AND lower(p.name)=lower(r.name)) THEN 'duplicate' END`;
   switch (entity) {
+    case "account_webhook":
+      return {
+        label: sql`concat('Webhook · ',left(array_to_string(r.event_types,', '),80),' · ',right(r.id,6))`,
+        conflict: sql`CASE WHEN (SELECT count(*) FROM account_webhook w WHERE w.account_id=r.account_id)>=${MAX_ACCOUNT_WEBHOOKS} THEN 'destination' END`,
+      };
     case "chat_note":
       return {
         label: sql`left(r.content::jsonb->>'text',90)`,
@@ -234,6 +241,23 @@ function same(a: TrashRefDTO, b: TrashRefDTO) {
   );
 }
 
+async function restoreHook(
+  tx: Tx,
+  s: Scope,
+  ids: string[],
+  generation: string,
+) {
+  await tx.$queryRaw`SELECT id FROM account WHERE id=${s.accountId} FOR NO KEY UPDATE`;
+  await tx.$queryRaw`SELECT set_config('kacto.operator',${s.userId},true)`;
+  return tx.$executeRaw`WITH old AS (
+   DELETE FROM archived_account_webhook WHERE account_id=${s.accountId} AND id=ANY(${ids}::text[])
+   AND deletion_id=${generation}::uuid AND deleted_at>timezone('UTC',clock_timestamp())-interval '720 hours'
+   AND (SELECT count(*) FROM account_webhook WHERE account_id=${s.accountId})<${MAX_ACCOUNT_WEBHOOKS}
+   RETURNING *)
+   INSERT INTO account_webhook(id,account_id,url,sealed_secret,event_types,pipeline_ids,listens_since,paused_at,pause_reason,updated_at)
+   SELECT gen_random_uuid()::text,account_id,'','',event_types,pipeline_ids,now(),now(),'manual',now() FROM old`;
+}
+
 async function restoreNote(
   tx: Tx,
   s: Scope,
@@ -346,9 +370,11 @@ async function apply(
     publish = parent.id;
   }
   const changes =
-    entity === "chat_note"
-      ? await restoreNote(tx, s, ids, generation)
-      : await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
+    entity === "account_webhook"
+      ? await restoreHook(tx, s, ids, generation)
+      : entity === "chat_note"
+        ? await restoreNote(tx, s, ids, generation)
+        : await tx.$executeRaw(sql`UPDATE ${tables[entity]} r SET deleted_at=NULL,updated_at=now() ${extra.length ? sql`,${Prisma.join(extra)}` : Prisma.empty}
  WHERE r.account_id=${s.accountId} AND id=ANY(${ids}::text[]) AND deletion_id=${generation}::uuid`);
   if (changes !== ids.length) throw new ConflictError("Selection changed");
   if (entity === "device")

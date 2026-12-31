@@ -5,6 +5,11 @@ import { admit } from "@core/database/bulk-capacity";
 const sql = Prisma.sql;
 const page = 200;
 const inventory = {
+  account_webhook: {
+    table: sql`archived_account_webhook`,
+    reference: null,
+    guard: Prisma.empty,
+  },
   chat_note: {
     table: sql`archived_chat_note`,
     reference: null,

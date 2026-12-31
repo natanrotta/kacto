@@ -19,6 +19,7 @@
     "retry": "Intentar de nuevo"
   },
   "row": {
+    "configure": "Edita el webhook e introduce una URL nueva",
     "active": "Activo",
     "paused": "Pausado",
     "events_one": "{{count}} evento",
