@@ -1,3 +1,5 @@
+import { channels } from "../channel-pressure";
+import { env } from "../../config";
 import { recordSqlCall } from "../../operation-context";
 import { PrismaPg } from "@prisma/adapter-pg";
 
@@ -6,6 +8,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 export class OrderedPg extends PrismaPg {
   override async connect(): ReturnType<PrismaPg["connect"]> {
     const adapter = await super.connect();
+    channels.watch(adapter.underlyingDriver(), env.DATABASE_POOL_MAX);
     const read = adapter.queryRaw.bind(adapter);
     const write = adapter.executeRaw.bind(adapter);
     adapter.queryRaw = (sql) => {

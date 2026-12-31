@@ -1,3 +1,4 @@
+import { channels } from "@core/database/channel-pressure";
 import { likeLiteral } from "@shared/util/search-terms";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
@@ -63,6 +64,7 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
     target: InstagramTarget,
     message: InstagramMessage,
   ): Promise<SavedInstagramMessage> {
+    const stop = channels.time("receive");
     try {
       return await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, target.deviceId, "INSTAGRAM")))
@@ -123,6 +125,8 @@ export class PrismaInstagramInboxRepository implements IInstagramInboxRepository
         return { outcome: "dropped" };
       }
       throw mapPrismaError(error);
+    } finally {
+      stop();
     }
   }
 

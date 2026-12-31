@@ -1,3 +1,4 @@
+import { fork } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { container, DI_TOKENS } from "@core/container";
 import { prisma } from "@core/database/prisma/prisma-client";
@@ -129,6 +130,9 @@ it("compares a burst with the same message path on a disposable database", async
     }
   };
   const cleanup: (() => Promise<void>)[] = [];
+  let replicaActive = false,
+    crashed = false;
+  const injectCrash = process.env.P3_KILL === "1";
   let running: Promise<void> | undefined, timer: NodeJS.Timeout | undefined;
   const driver = mode === "bullmq" ? "bullmq" : "pg-boss";
   try {
@@ -197,7 +201,46 @@ it("compares a burst with the same message path on a disposable database", async
           input: { action: "addTag", tagId: tag, contactIds: ids },
         },
       );
-    // Two independent consumers in this process. Simulate one lost signal.
+    // Two separate processes with independent pools. Stage a lost wake-up.
+    if (mode !== "control") {
+      const peer = fork("load/consumer.ts", [], {
+        execArgv: ["--import", "tsx"],
+      });
+      const exit = new Promise<number | null>((resolve) =>
+        peer.once("exit", resolve),
+      );
+      cleanup.push(async () => {
+        if (!crashed && peer.connected) peer.send("stop");
+        const kill = setTimeout(() => peer.kill("SIGKILL"), 8000);
+        const code = await exit;
+        clearTimeout(kill);
+        if (!crashed && code !== 0)
+          throw new Error("replica exited unexpectedly");
+      });
+      await new Promise<void>((resolve, reject) => {
+        const limit = setTimeout(
+          () => reject(new Error("replica timed out")),
+          20000,
+        );
+        peer.once("exit", () => {
+          clearTimeout(limit);
+          reject(new Error("replica failed"));
+        });
+        peer.on("message", (msg) => {
+          if (msg === "ready") {
+            clearTimeout(limit);
+            resolve();
+          }
+          if (msg === "workerError") errors++;
+          if (msg === "active") {
+            replicaActive = true;
+            if (injectCrash) {
+              crashed = peer.kill("SIGKILL");
+            }
+          }
+        });
+      });
+    }
     container.registerInstance(DI_TOKENS.JobQueue, {
       enqueue: vi.fn().mockResolvedValue(undefined),
     });
@@ -220,26 +263,24 @@ it("compares a burst with the same message path on a disposable database", async
           where: { account_id: first!.accountId },
         }),
       ).toBe(0);
-      for (let replica = 0; replica < 2; replica++) {
-        if (mode === "bullmq")
-          cleanup.push(
-            startBullSignals(
-              url,
-              (account, exec) => processTurn(account, log, exec),
-              log,
-            ),
-          );
-        else {
-          const boss = new PgBossJobQueue(log);
-          cleanup.push(() => boss.stop());
-          container.registerInstance(DI_TOKENS.JobQueue, boss);
-          await boss.work<BulkSignal>(
-            BULK_QUEUE,
-            { concurrency: 4 },
-            ({ accountId, generation }) =>
-              processTurn(accountId, log, { driver: "pg-boss", generation }),
-          );
-        }
+      if (mode === "bullmq")
+        cleanup.push(
+          startBullSignals(
+            url,
+            (account, exec) => processTurn(account, log, exec),
+            log,
+          ),
+        );
+      else {
+        const boss = new PgBossJobQueue(log);
+        cleanup.push(() => boss.stop());
+        container.registerInstance(DI_TOKENS.JobQueue, boss);
+        await boss.work<BulkSignal>(
+          BULK_QUEUE,
+          { concurrency: 4 },
+          ({ accountId, generation }) =>
+            processTurn(accountId, log, { driver: "pg-boss", generation }),
+        );
       }
       await pause(250);
       await recoverReady();
@@ -286,6 +327,8 @@ it("compares a burst with the same message path on a disposable database", async
         count,
         size,
         ceiling,
+        replicaActive,
+        crashed,
         done,
         accepted,
         elapsed: finished - now,
@@ -315,6 +358,8 @@ it("compares a burst with the same message path on a disposable database", async
         links,
       }),
     );
+    if (mode !== "control" && count >= 50) expect(replicaActive).toBe(true);
+    if (injectCrash) expect(crashed).toBe(true);
     expect(errors).toBe(0);
     expect(log.error.mock.calls.length).toBe(0);
     expect(chats).toBe(count);

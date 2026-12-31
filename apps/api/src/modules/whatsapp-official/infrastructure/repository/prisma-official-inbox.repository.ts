@@ -1,3 +1,4 @@
+import { channels } from "@core/database/channel-pressure";
 import { lockInboundChannel } from "@core/database/account-features";
 import { randomUUID } from "node:crypto";
 import { injectable } from "tsyringe";
@@ -75,6 +76,7 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
     const { error, occurredAt } = message;
     const content = JSON.stringify(message.content);
     const raw = JSON.stringify(message.raw);
+    const stop = channels.time("receive");
     try {
       await inTransaction(async (tx) => {
         if (!(await lockInboundChannel(tx, deviceId, "WHATSAPP_OFFICIAL")))
@@ -153,6 +155,8 @@ export class PrismaOfficialInboxRepository implements IOfficialInboxRepository {
         return;
       }
       throw mapPrismaError(cause);
+    } finally {
+      stop();
     }
   }
 

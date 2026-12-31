@@ -1,3 +1,4 @@
+import { reportPressure } from "@core/database/channel-pressure";
 import { prisma } from "@core/database/prisma/prisma-client";
 import type { bulk_executor, Prisma } from "@generated/prisma/client";
 import { evaluateCapacity } from "./bulk-capacity";
@@ -6,7 +7,7 @@ import { wake } from "../repository/prisma-bulk-store";
 
 /** Queue pressure, measured at the durable inbox and at the ready end
  * of the QR outbox. Exclude offline devices and future campaigns. */
-async function capacity(
+export async function sampleCapacity(
   tx: Prisma.TransactionClient,
   config: bulk_executor,
   ready: number,
@@ -21,9 +22,9 @@ async function capacity(
       rate: number;
     }[]
   >`
-   WITH inbound AS (
-     SELECT extract(epoch FROM finished_at-created_at)*1000 ms FROM event_inbox
-     WHERE finished_at>now()-interval '60 seconds' ORDER BY finished_at DESC LIMIT 2000
+   WITH pressure AS (
+     SELECT max(received_ms) ingress,max(sent_ms) egress,min(free) available
+       FROM crm_channel_pressure WHERE sampled_at>clock_timestamp()-interval '15 seconds'
    ), outgoing AS (
      SELECT extract(epoch FROM (now()-m.send_after))*1000 ms FROM message m
      JOIN device_whatsapp w ON w.device_id=m.device_id AND w.status='CONNECTED'
@@ -32,11 +33,11 @@ async function capacity(
      ORDER BY m.send_after LIMIT 2000
    )
    SELECT
-     coalesce((SELECT percentile_cont(.95) WITHIN GROUP(ORDER BY ms) FROM inbound),0)::float8 ingress,
-     coalesce((SELECT percentile_cont(.95) WITHIN GROUP(ORDER BY ms) FROM outgoing),0)::float8 egress,
+     coalesce((SELECT ingress FROM pressure),0)::float8 ingress,
+     greatest(coalesce((SELECT egress FROM pressure),0),coalesce((SELECT percentile_cont(.95) WITHIN GROUP(ORDER BY ms) FROM outgoing),0))::float8 egress,
      greatest(coalesce((SELECT max(ms) FROM outgoing),0),
        coalesce((SELECT extract(epoch FROM now()-due_at)*1000 FROM event_inbox WHERE state='waiting' AND due_at<now() ORDER BY due_at LIMIT 1),0))::float8 oldest,
-     (current_setting('max_connections')::int-current_setting('superuser_reserved_connections')::int
+     least((SELECT available FROM pressure),current_setting('max_connections')::int-current_setting('superuser_reserved_connections')::int
        -(SELECT count(*)::int FROM pg_stat_activity WHERE backend_type='client backend'))::int free,
      (SELECT coalesce(sum(total),0)::float8 FROM bulk_operation WHERE finished_at>now()-interval '60 seconds' AND failed=0 AND cancelled_at IS NULL) rate`;
   if (!observed) return 0;
@@ -72,12 +73,14 @@ async function capacity(
 
 export async function recoverReady() {
   const due = await prisma.$transaction(async (tx) => {
+    await reportPressure(tx);
     // A single coordinator per tick. Never queue behind a transaction
     // applying a customer operation.
     const [config] = await tx.$queryRaw<bulk_executor[]>`
       SELECT * FROM bulk_executor WHERE id=1 AND
       (sampled_at IS NULL OR sampled_at<now()-interval '4.8 seconds') FOR NO KEY UPDATE SKIP LOCKED`;
     if (!config) return [];
+    await tx.$executeRaw`DELETE FROM crm_channel_pressure WHERE sampled_at<clock_timestamp()-interval '1 minute'`;
     const rows = await tx.$queryRaw<{ account_id: string }[]>`
       SELECT account_id FROM (
        SELECT DISTINCT ON (account_id) account_id,retry_at,coalesce(last_turn_at,created_at) AS turn
@@ -90,7 +93,12 @@ export async function recoverReady() {
       where: { status: "PROCESSING", deleted_at: null },
       take: 5,
     });
-    const slots = await capacity(tx, config, rows.length + files, new Date());
+    const slots = await sampleCapacity(
+      tx,
+      config,
+      rows.length + files,
+      new Date(),
+    );
     return config.pressure ? [] : rows.slice(0, slots * 4);
   });
   for (const row of due) await wake(row.account_id);
