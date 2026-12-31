@@ -85,6 +85,7 @@ it("loses a Redis wake, changes generation, drains with pg-boss and resumes on B
     );
   const links = () => prisma.contact_tag.count({ where: select });
   let close = startBullSignals(url, null, log);
+  let stopped: PromiseSettledResult<void>[] = [];
   try {
     await prisma.account.create({ data: { id: accountId, name: "recovery" } });
     await prisma.user.create({
@@ -169,7 +170,7 @@ it("loses a Redis wake, changes generation, drains with pg-boss and resumes on B
     ).toBe(2);
   } finally {
     offline = false;
-    const stopped = await Promise.allSettled([close(), boss.stop()]);
+    stopped = await Promise.allSettled([close(), boss.stop()]);
     for (const s of sockets) s.destroy();
     proxy.close();
     await prisma.bulk_executor.update({
@@ -186,7 +187,7 @@ it("loses a Redis wake, changes generation, drains with pg-boss and resumes on B
     });
     await prisma.account.deleteMany({ where: { id: accountId } });
     await prisma.user.deleteMany({ where: { id: userId } });
-    for (const result of stopped)
-      if (result.status === "rejected") throw result.reason;
   }
+  for (const result of stopped)
+    if (result.status === "rejected") throw result.reason;
 }, 45000);
