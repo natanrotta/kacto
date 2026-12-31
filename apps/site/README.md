@@ -1,4 +1,4 @@
-# Kacto CRM site
+# Kacto site
 
 Run `yarn install --frozen-lockfile` and `yarn start:all` at the repository root for the
 [app](http://localhost:4000) and [site](http://localhost:4001) together. If the app is already
@@ -40,6 +40,13 @@ Verify with a test address and check the row in `site_lead`. No account or CRM c
 
 ## Media
 
+The film at `#plataforma` shows the difference between per-seat pricing and
+Kacto’s dedicated environment. The 49-second edits combine the opening footage,
+fictional dashboard data, animated graphics, original narration and an instrumental
+score. Each language has a `platform.mp4` and `platform.vtt` in its tour directory.
+The films share a WebP cover and use the same on-demand player as the tours.
+Opening the contact dialog or leaving the viewport pauses playback.
+
 The eleven product tours use recordings of the dashboard with fictional customer data
 and animated interaction details. Each locale in `src/assets/tours/` has a narrated MP4
 with a quiet instrumental backing track and a WebP cover image per topic. The topics are
@@ -60,7 +67,8 @@ the example. This only changes local state. Neither action posts a lead or
 updates a CRM record.
 
 The mobile navigation, `#dia` and the contact form use the app’s sky and landscape
-art. The motion and controls belong to the site. At `#rotina`, scrolling advances
+art. At `#dia`, switching between sales and support preserves the time of day.
+The motion and controls belong to the site. At `#rotina`, scrolling advances
 the examples. Short viewports and reduced motion use a native horizontal strip.
 The examples use local state and never send messages or modify account settings.
 

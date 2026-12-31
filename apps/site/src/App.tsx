@@ -20,6 +20,7 @@ import { Cta, Footer } from "./sections/Cta";
 import { Demo } from "./sections/Demo";
 import { Faq } from "./sections/Faq";
 import { Hero } from "./sections/Hero";
+import { PlatformStory } from "./sections/PlatformStory";
 import { Comparison } from "./sections/Comparison";
 import { Implementation } from "./sections/Implementation";
 
@@ -50,6 +51,18 @@ function Landing({ onLanguage }: { onLanguage: (language: Language) => void }) {
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", hero.lede);
+    document
+      .querySelector('meta[property="og:title"]')
+      ?.setAttribute("content", slogan);
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.setAttribute("content", hero.lede);
+    document
+      .querySelector('meta[property="og:locale"]')
+      ?.setAttribute(
+        "content",
+        { pt: "pt_BR", en: "en_US", es: "es_ES" }[language],
+      );
     refreshScroll();
   }, [language, slogan, hero]);
   // The browser may look for the fragment before React mounts the sections.
@@ -74,6 +87,7 @@ function Landing({ onLanguage }: { onLanguage: (language: Language) => void }) {
 
   const [topic, choose] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [storyPlaying, setStoryPlaying] = useState(false);
   function explore(index: number) {
     choose(index);
     const gallery = document.getElementById("produto");
@@ -85,13 +99,21 @@ function Landing({ onLanguage }: { onLanguage: (language: Language) => void }) {
       <link rel="icon" type="image/svg+xml" href={icon} />
       <Navigation onLanguage={onLanguage} open={open} />
       <main className="landing">
-        <Hero select={choose} suspended={playing || dialog.open} />
+        <Hero
+          select={choose}
+          suspended={playing || storyPlaying || dialog.open}
+        />
+        <PlatformStory
+          onPlaying={setStoryPlaying}
+          suspended={dialog.open || playing}
+        />
         <Comparison />
         <Demo
           index={topic}
           select={choose}
+          playing={playing}
           onPlaying={setPlaying}
-          suspended={dialog.open}
+          suspended={dialog.open || storyPlaying}
         />
         <Examples explore={explore} />
         <Day />

@@ -39,7 +39,7 @@ export function Footer({ play }: { play: (i: number) => void }) {
         </a>
       </div>
       <div className="footerEnd">
-        <span>© {new Date().getFullYear()} Kacto CRM</span>
+        <span>© {new Date().getFullYear()} Kacto</span>
         <span>{c.terms}</span>
       </div>
     </footer>

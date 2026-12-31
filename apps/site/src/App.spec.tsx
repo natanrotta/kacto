@@ -1,5 +1,11 @@
 import { ChakraProvider } from "@chakra-ui/react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "./App";
 import { system } from "./theme";
@@ -36,12 +42,132 @@ describe("Kacto site", () => {
     const { container } = mount();
     for (const a of container.querySelectorAll("a")) {
       expect(a.getAttribute("href")).toMatch(
-        /^#(inicio|produto|implementacao|duvidas|lista|dia|natan|rotina|comparativo)$/,
+        /^#(inicio|plataforma|produto|implementacao|duvidas|lista|dia|natan|rotina|comparativo)$/,
       );
       expect(document.getElementById(a.hash.slice(1))).not.toBeNull();
     }
     expect(container.querySelector("#inicio video")).not.toHaveAttribute("src");
     expect(screen.queryByRole("button", { name: /Pausar vídeo/ })).toBeNull();
+  });
+
+  it.each([
+    ["pt", "pt-BR", "Por que o Kacto?", "tarifas da Meta"],
+    ["en", "en", "Why Kacto?", "Meta fees"],
+    ["es", "es", "¿Por qué Kacto?", "tarifas de Meta"],
+  ])(
+    "offers the dedicated platform film on demand in %s",
+    (lang, locale, name, fees) => {
+      window.history.replaceState(null, "", "/?lang=" + lang);
+      const { container } = mount();
+      const video = screen.getByLabelText(name, { selector: "video" });
+      expect(video).toHaveAttribute("preload", "none");
+      expect(video).not.toHaveAttribute("autoplay");
+      expect(video).toHaveAttribute(
+        "src",
+        expect.stringContaining("/" + lang + "/platform.mp4"),
+      );
+      const track = video.querySelector('track[kind="captions"]');
+      expect(track).toHaveAttribute("srclang", locale);
+      expect(track).toHaveAttribute(
+        "src",
+        expect.stringContaining("/" + lang + "/platform.vtt"),
+      );
+      expect(container.querySelector("#plataforma")).toHaveTextContent(fees);
+      expect(container.querySelector("#produto video")).toHaveAttribute(
+        "src",
+        expect.stringContaining("/" + lang + "/inbox.mp4"),
+      );
+    },
+  );
+
+  it("keeps captions enabled when switching the playing film to another language", () => {
+    const tracks = { pt: { mode: "disabled" }, en: { mode: "disabled" } };
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockResolvedValue(undefined);
+    vi.spyOn(
+      HTMLMediaElement.prototype,
+      "textTracks",
+      "get",
+    ).mockImplementation(function (this: HTMLMediaElement) {
+      if (!this.querySelector("track")) return [] as unknown as TextTrackList;
+      return [
+        this.src.includes("/en/") ? tracks.en : tracks.pt,
+      ] as unknown as TextTrackList;
+    });
+    mount();
+    const film = screen.getByLabelText("Por que o Kacto?", {
+      selector: "video",
+    });
+    Object.defineProperty(film, "paused", { value: false });
+    tracks.pt.mode = "showing";
+    window.history.pushState(null, "", "/?lang=en");
+    fireEvent.popState(window);
+    const next = screen.getByLabelText("Why Kacto?", {
+      selector: "video",
+    }) as HTMLVideoElement;
+    expect(next).not.toBe(film);
+    expect(tracks.en.mode).toBe("showing");
+    expect(play.mock.instances).toContain(next);
+  });
+
+  it("retries a failed playback, pauses for the contact dialog and offers replay", async () => {
+    const user = userEvent.setup();
+    mount();
+    const film = screen.getByLabelText("Por que o Kacto?", {
+      selector: "video",
+    }) as HTMLVideoElement;
+    const play = vi
+      .spyOn(film, "play")
+      .mockRejectedValueOnce(new DOMException("blocked", "NotAllowedError"))
+      .mockResolvedValue(undefined);
+    const pause = vi.spyOn(film, "pause");
+    const watch = { name: "Assistir · Por que o Kacto?" };
+    screen.getByRole("button", watch).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível abrir o vídeo.",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Tentar de novo · Por que o Kacto?" }),
+    );
+    expect(play).toHaveBeenCalledTimes(2);
+    fireEvent.play(film);
+    fireEvent.playing(film);
+    expect(film).toHaveAttribute("controls");
+    expect(film).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", watch)).toBeNull();
+    pause.mockClear();
+    await user.click(screen.getByRole("link", { name: "Vamos conversar" }));
+    expect(pause.mock.instances).toContain(film);
+    fireEvent.pause(film);
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Fechar",
+      }),
+    );
+    fireEvent.ended(film);
+    expect(await screen.findByRole("button", watch)).toBeInTheDocument();
+  });
+
+  it("keeps the time of day when switching between sales and support", async () => {
+    const user = userEvent.setup();
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    mount();
+    const day = within(screen.getByRole("region", { name: "Na prática" }));
+    await user.click(day.getByRole("button", { name: "Suporte" }));
+    await waitFor(() =>
+      expect(day.getByText(/irrigação do jardim/)).toBeVisible(),
+    );
+    await user.click(day.getByRole("button", { name: /19:06/ }));
+    expect(day.getByText(/Pedro encerra/)).toBeInTheDocument();
+    await user.click(day.getByRole("button", { name: "Vendas" }));
+    expect(
+      day.getByRole("button", { name: /19:06.*Marina/, pressed: true }),
+    ).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it("opens the inline form when a visitor follows a direct campaign link", () => {
