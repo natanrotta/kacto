@@ -221,6 +221,16 @@ model account {
   custom_field_templates   custom_field_template[]
   marketplace_applications marketplace_application[]
 
+  // SQL-managed tables participate in migration checks. Keep their relations out of Prisma Client.
+  archived_hooks            archived_account_webhook[]      @ignore
+  archived_messages         archived_local_message[]        @ignore
+  unsubscribe_references    email_unsubscribe_reference[]   @ignore
+  batch_receipts            crm_batch_receipt[]             @ignore
+  trash_receipts            trash_receipt[]                 @ignore
+  purge_families            crm_purge_family[]              @ignore
+  purge_pilot               crm_purge_pilot?                @ignore
+  reporting                 crm_reporting?                  @ignore
+
   @@map("account")
 }
 
@@ -759,6 +769,11 @@ model chat {
   // For the foreign keys that keep a row in the device and the account of its
   // chat.
   aliases chat_alias[]
+
+  pending_history           chat_history_pending[]          @ignore
+  archived_notes            archived_chat_note[]            @ignore
+  deal_timelines            deal_timeline[]                 @ignore
+
   @@unique([id, device_id])
   @@unique([id, device_id, account_id])
   @@unique([device_id, jid])
@@ -775,6 +790,42 @@ model chat {
   @@index([device_id, last_inbound_at])
   @@index([account_id, assignee_agent_id])
   @@map("chat")
+}
+
+model chat_history_pending {
+  id          BigInt               @id @default(autoincrement())
+  account_id  String
+  chat_id     String
+  device_id   String
+  actor_id    String?
+  kind        message_content_type
+  change      Json
+  occurred_at DateTime             @default(dbgenerated("clock_timestamp()"))
+  chat        chat                 @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([chat_id, id], map: "chat_history_pending_chat")
+
+  @@ignore
+}
+
+model archived_chat_note {
+  id          String    @id
+  account_id  String
+  device_id   String
+  chat_id     String
+  content     String
+  author_id   String?
+  occurred_at DateTime
+  edited_at   DateTime?
+  deleted_at  DateTime  @default(dbgenerated("timezone('UTC'::text, clock_timestamp())"))
+  deletion_id String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chat        chat      @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([chat_id], map: "archived_note_chat")
+  @@index([deleted_at, id], map: "archived_note_expiry")
+  @@index([account_id, deleted_at, id], map: "archived_note_page")
+
+  @@ignore
 }
 
 /// What named a chat that joined this one (`merge_person_chats`): its id and
@@ -938,6 +989,8 @@ model message {
 
   chat chat @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade)
 
+  archived_message archived_local_message? @ignore
+
   // The dedupe key: the provider redelivers whatever was not acknowledged.
   @@unique([chat_id, wa_message_id])
   @@unique([device_id, idempotency_key])
@@ -949,6 +1002,21 @@ model message {
   // `message_raw_created_at_idx` (partial, for the payload cleanup) and
   // `message_template_sends_idx` (partial, the sends of each template).
   @@map("message")
+}
+
+model archived_local_message {
+  id          String   @id
+  account_id  String
+  deletion_id String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deleted_at  DateTime
+  content     String
+  account     account  @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  message     message  @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([deleted_at, id], map: "archived_local_message_expiry")
+  @@index([account_id, deleted_at(sort: Desc), id(sort: Desc)], map: "archived_local_message_page")
+
+  @@ignore
 }
 
 model scheduled_reply_cache {
@@ -1138,6 +1206,21 @@ model account_webhook {
 
   @@index([account_id, created_at])
   @@map("account_webhook")
+}
+
+model archived_account_webhook {
+  id           String   @id
+  account_id   String
+  event_types  String[]
+  pipeline_ids String[]
+  deleted_at   DateTime @default(dbgenerated("timezone('UTC'::text, clock_timestamp())"))
+  deletion_id  String   @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  account      account  @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([deleted_at, id], map: "archived_hook_expiry")
+  @@index([account_id, deleted_at, id], map: "archived_hook_page")
+
+  @@ignore
 }
 
 // ============================================================
@@ -1408,9 +1491,24 @@ model contact {
   custom_templates contact_custom_template[]
   custom_values    contact_custom_value[]
 
+  secondary_identities      contact_secondary_identity[]    @ignore
+
   @@unique([id, account_id])
   @@index([account_id, created_at(sort: Desc), id(sort: Desc)])
   @@map("contact")
+}
+
+model contact_secondary_identity {
+  account_id String
+  contact_id String
+  kind       String
+  value      String
+  contact    contact @relation(fields: [contact_id, account_id], references: [id, account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, kind, value])
+  @@index([contact_id], map: "contact_secondary_owner")
+
+  @@ignore
 }
 
 /// A CSV file of contacts, read in the background a batch of lines at a time
@@ -2046,6 +2144,17 @@ model email_recipient_event {
   @@map("email_recipient_event")
 }
 
+model email_unsubscribe_reference {
+  recipient_id String  @id
+  account_id   String
+  email        String
+  account      account @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([account_id], map: "unsubscribe_reference_tenant")
+
+  @@ignore
+}
+
 // ============================================================
 // PIPELINE (groups, origins, stages and deals)
 // ============================================================
@@ -2198,6 +2307,11 @@ model deal {
   custom_values    deal_custom_value[]
   notes            deal_note[]
 
+  // Both tables key on deal_id alone. Prisma needs list back-relations
+  // for the composite foreign keys that also enforce account ownership.
+  timelines       deal_timeline[]     @ignore
+  recognitions    sales_recognition[] @ignore
+
   @@unique([id, account_id])
   @@unique([stage_id, position])
   @@index([stage_id, stage_entered_at])
@@ -2207,6 +2321,98 @@ model deal {
   @@index([reopen_stage_id])
   @@index([account_id, assignee_agent_id])
   @@map("deal")
+}
+
+model deal_timeline {
+  account_id String
+  deal_id    String   @id
+  chat_id    String
+  device_id  String
+  linked_by  String
+  linked_at  DateTime @default(now())
+  chat       chat     @relation(fields: [chat_id, device_id, account_id], references: [id, device_id, account_id], onDelete: Cascade, onUpdate: NoAction)
+  deal       deal     @relation(fields: [deal_id, account_id], references: [id, account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([chat_id], map: "timeline_chat")
+
+  @@ignore
+}
+
+model crm_reporting {
+  account_id         String               @id
+  zone               String
+  first_month        DateTime             @db.Date
+  next_month         DateTime             @db.Date
+  activated_at       DateTime             @default(dbgenerated("timezone('UTC'::text, clock_timestamp())"))
+  account            account              @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  crm_reporting_zone crm_reporting_zone[]
+  sales_close        sales_close[]
+  sales_delta        sales_delta[]
+
+  @@ignore
+}
+
+model crm_reporting_zone {
+  account_id    String
+  period        DateTime      @db.Date
+  starts_at     DateTime      @db.Timestamptz(6)
+  zone          String
+  crm_reporting crm_reporting @relation(fields: [account_id], references: [account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, period])
+  @@unique([account_id, starts_at])
+
+  @@ignore
+}
+
+model sales_recognition {
+  account_id   String
+  deal_id      String   @id
+  origin_month DateTime @db.Date
+  pipeline_id  String
+  team_member  String?
+  amount       BigInt
+  deal         deal     @relation(fields: [deal_id, account_id], references: [id, account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@ignore
+}
+
+model sales_close {
+  account_id       String
+  period           DateTime      @db.Date
+  zone             String
+  rule             Int
+  quantity         BigInt
+  cents            Decimal       @db.Decimal
+  adjustments      BigInt
+  adjustment_cents Decimal       @db.Decimal
+  closed_at        DateTime      @default(dbgenerated("timezone('UTC'::text, clock_timestamp())"))
+  crm_reporting    crm_reporting @relation(fields: [account_id], references: [account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, period])
+
+  @@ignore
+}
+
+model sales_delta {
+  id            BigInt        @id @default(autoincrement())
+  account_id    String
+  period        DateTime      @db.Date
+  origin_month  DateTime      @db.Date
+  pipeline_id   String?
+  team_member   String?
+  quantity      Int
+  cents         BigInt
+  reason        String
+  actor_id      String?
+  intent        String?       @db.Uuid
+  recorded_at   DateTime      @default(dbgenerated("timezone('UTC'::text, clock_timestamp())"))
+  crm_reporting crm_reporting @relation(fields: [account_id], references: [account_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([account_id, intent])
+  @@index([account_id, period], map: "sales_delta_month")
+
+  @@ignore
 }
 
 /// What a member or an agent wrote about a deal. Only ever inserted.
@@ -2981,6 +3187,8 @@ model bulk_executor {
   previous_rate Float @default(0)
   sampled_at DateTime?
   pressure Boolean @default(false)
+
+  @@unique([id, driver, generation], map: "bulk_executor_fence")
 }
 
 model bulk_operation {
@@ -3203,6 +3411,68 @@ model manual_history_sync {
 model maintenance_checkpoint {
   name String @id
   completed_on DateTime @db.Date
+}
+
+model crm_channel_pressure {
+  replica     String   @id @db.Uuid
+  sampled_at  DateTime @db.Timestamptz(6)
+  received_ms Int
+  sent_ms     Int
+  free        Int
+
+  @@ignore
+}
+
+model crm_purge_control {
+  id      Int     @id
+  enabled Boolean @default(false)
+
+  @@ignore
+}
+
+model crm_purge_pilot {
+  account_id String  @id
+  account    account @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@ignore
+}
+
+model crm_purge_family {
+  account_id String
+  entity     String
+  account    account @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, entity])
+
+  @@ignore
+}
+
+model trash_receipt {
+  account_id  String
+  entity      String
+  record_id   String
+  generation  String   @db.Uuid
+  actor_id    String
+  restored_at DateTime @default(dbgenerated("clock_timestamp()"))
+  account     account  @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, entity, record_id, generation])
+  @@index([restored_at], map: "trash_receipt_expiry")
+
+  @@ignore
+}
+
+model crm_batch_receipt {
+  account_id   String
+  batch_id     String
+  expected     Int
+  confirmed_at DateTime @default(dbgenerated("clock_timestamp()"))
+  account      account  @relation(fields: [account_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([account_id, batch_id])
+  @@index([confirmed_at], map: "crm_receipt_expiry")
+
+  @@ignore
 }
 
 // ============================================================
