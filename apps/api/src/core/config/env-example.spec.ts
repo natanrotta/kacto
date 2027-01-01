@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { envObjectSchema } from "./schema";
+import { parse } from "dotenv";
+import { envObjectSchema, envSchema } from "./schema";
 
 /**
  * The env templates are the operator-facing contract: every variable the
@@ -29,34 +30,24 @@ const TEMPLATES = [
 
 // `KEY=value` or a commented-out default `# KEY=value`.
 const DOCUMENTED_LINE = /^\s*#?\s*([A-Z][A-Z0-9_]*)=/;
-// Only an uncommented `KEY=value` is an active setting.
-const ACTIVE_LINE = /^\s*([A-Z][A-Z0-9_]*)=(.*)$/;
 
-function readLines(file: string): string[] {
-  return readFileSync(file, "utf8").split("\n");
-}
-
-function documentedKeys(file: string): Set<string> {
-  const keys = new Set<string>();
-  for (const line of readLines(file)) {
+function documentedKeys(file: string): string[] {
+  const keys: string[] = [];
+  for (const line of readFileSync(file, "utf8").split("\n")) {
     const match = DOCUMENTED_LINE.exec(line);
-    if (match) keys.add(match[1]!);
+    if (match) keys.push(match[1]!);
   }
   return keys;
 }
 
-function activeValues(file: string): Map<string, string> {
-  const values = new Map<string, string>();
-  for (const line of readLines(file)) {
-    const match = ACTIVE_LINE.exec(line);
-    if (match) values.set(match[1]!, match[2]!.trim());
-  }
-  return values;
-}
-
 describe.each(TEMPLATES)("$name ↔ env schema", ({ file, extraKeys }) => {
-  const documented = documentedKeys(file);
+  const keys = documentedKeys(file);
+  const documented = new Set(keys);
   const schemaKeys = Object.keys(envObjectSchema.shape);
+
+  it("lists each setting once, including commented defaults", () => {
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
+  });
 
   it("documents every variable the schema reads", () => {
     const undocumented = schemaKeys.filter((key) => !documented.has(key));
@@ -71,21 +62,63 @@ describe.each(TEMPLATES)("$name ↔ env schema", ({ file, extraKeys }) => {
   });
 });
 
+describe("apps/api/.env.e2e.example", () => {
+  it("boots independently of local credentials with external channels off", () => {
+    const file = path.join(API_ROOT, ".env.e2e.example");
+    const values = parse(readFileSync(file));
+    expect(
+      Object.keys(values).filter((key) => !(key in envObjectSchema.shape)),
+    ).toEqual([]);
+    expect(envSchema.parse(values)).toMatchObject({
+      DEV_QUICK_LOGIN_ENABLED: false,
+      WHATSAPP_ENABLED: false,
+      WHATSAPP_OFFICIAL_ENABLED: false,
+      INSTAGRAM_ENABLED: false,
+      RESEND_API_KEY: "",
+      OPENAI_API_KEY: undefined,
+    });
+  });
+});
+
 describe("infra/.env.prod.example — production defaults", () => {
-  const active = activeValues(TEMPLATES[1]!.file);
+  const active = parse(readFileSync(TEMPLATES[1]!.file));
 
   it("runs production with WhatsApp on, through the private connector", () => {
-    expect(active.get("NODE_ENV")).toBe("production");
-    expect(active.get("WHATSAPP_ENABLED")).toBe("true");
-    expect(active.get("CONNECTOR_URL")).toBe("http://connector:4455");
+    expect(active["NODE_ENV"]).toBe("production");
+    expect(active["WHATSAPP_ENABLED"]).toBe("true");
+    expect(active["CONNECTOR_URL"]).toBe("http://connector:4455");
+  });
+
+  it("boots with the host-generated secrets and no optional providers", () => {
+    const settings = envSchema.parse({
+      ...active,
+      API_PUBLIC_URL: "https://api.example.com",
+      FRONTEND_URL: "https://app.example.com",
+      ALLOWED_ORIGIN: "https://app.example.com",
+      COOKIE_DOMAIN: ".example.com",
+      MAIL_FROM: "Kacto CRM <no-reply@example.com>",
+      DATABASE_URL: "postgresql://kacto:fixture@db:5432/kacto",
+      REDIS_PASSWORD: "fixture",
+      JWT_SECRET: "j".repeat(48),
+      MESSAGE_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
+      CONNECTOR_TOKEN: "c".repeat(32),
+    });
+    expect(settings.WHATSAPP_OFFICIAL_ENABLED).toBe(false);
+    expect(settings.INSTAGRAM_ENABLED).toBe(false);
+    expect(settings.RESEND_API_KEY).toBe("");
+    expect(settings.GOOGLE_CLIENT_ID).toBe("");
+    expect(settings.BUGSNAG_API_KEY).toBe("");
+    expect(settings.R2_BUCKET).toBeUndefined();
+    expect(settings.OPENAI_API_KEY).toBeUndefined();
   });
 
   it("never enables the passwordless dev login", () => {
-    expect(active.get("DEV_QUICK_LOGIN_ENABLED")).toBe("false");
+    expect(active["DEV_QUICK_LOGIN_ENABLED"]).toBe("false");
   });
 
   it("keeps the stamped image version authoritative (APP_VERSION stays commented)", () => {
-    expect(active.has("APP_VERSION")).toBe(false);
-    expect(active.has("GIT_COMMIT")).toBe(false);
+    expect(active["APP_VERSION"]).toBeUndefined();
+    expect(active["GIT_COMMIT"]).toBeUndefined();
+    expect(active["COMMIT_SHA"]).toBeUndefined();
   });
 });

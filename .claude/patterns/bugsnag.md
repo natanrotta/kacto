@@ -12,7 +12,7 @@ The connector (`apps/connector`) does **not** report to Bugsnag: it logs to stdo
 
 The model is **one Bugsnag project per app per environment**. Each project has its own **notifier api_key** (a write-only ingestion key, safe to commit). The **personal auth token** (Data Access API) is a different beast — account-wide, read+write, NEVER committed.
 
-> **The real names, ids, and keys are NOT recorded here.** The table below is the *expected shape*, not a fact. The live account is the only source: run `.claude/scripts/bugsnag/bugsnag.sh projects` (and `whoami` for the org slug, which goes in `BUGSNAG_ORG_SLUG` of the gitignored `.claude/.secrets/bugsnag.env`). Never invent or guess a key. If the account has fewer or more projects than this (e.g. no LOCAL project, or a `staging` API), the account wins — fix this table in the same change.
+> **The real names, ids, and keys are NOT recorded here.** The table below is the *expected shape*, not a fact. The live account is the only source: run `.claude/scripts/bugsnag/bugsnag.sh projects` (and `whoami` for the optional `BUGSNAG_ORG_ID` in the gitignored `.claude/.secrets/bugsnag.env`). Never invent or guess a key. If the account has fewer or more projects than this (e.g. no LOCAL project, or a `staging` API), the account wins — fix this table in the same change.
 
 | Project (expected shape) | Type | Notifier api_key | releaseStage | Fed by |
 |---|---|---|---|---|
