@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { AgentRefDTO } from "@kacto/shared-types";
 import { Field } from "@/design-system/primitives/field";
-import { useUserAvatarRef } from "@/modules/auth";
+import { useSessionUserId, useUserAvatarRef } from "@/modules/auth";
 import type { DealCard } from "@/modules/pipeline/domain/entities/Pipeline";
 import { useDealAssignee } from "@/modules/pipeline/hooks/useDealAssignee";
 import { AssigneeMenu } from "@/entities/assignees/AssigneeMenu";
@@ -22,6 +22,7 @@ export function DealAssigneeField({
 }: DealAssigneeFieldProps) {
   const { t } = useTranslation("common");
   const { assign, isSaving } = useDealAssignee(pipelineId, deal.id);
+  const sessionUserId = useSessionUserId();
   const userAvatarRef = useUserAvatarRef();
   return (
     <Field label={t("assignee.label")}>
@@ -30,6 +31,7 @@ export function DealAssigneeField({
         portalled={false}
         value={deal.assignee}
         agents={agents}
+        sessionUserId={sessionUserId}
         userAvatarRef={userAvatarRef}
         onChange={assign}
         isBusy={isSaving}

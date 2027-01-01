@@ -685,7 +685,14 @@ describe("CustomFieldTemplatePage", () => {
     expect(modal.getByText("Dados pessoais novo")).toBeInTheDocument();
     await userEvent.type(modal.getByLabelText("CPF"), "123");
     expect(modal.getByLabelText("CPF")).toHaveValue("123");
+    // Stay in the preview past the editor's autosave delay.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
     expect(customFields.updateTemplate).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(
+      () => expect(customFields.updateTemplate).toHaveBeenCalledTimes(1),
+      { timeout: 2500 },
+    );
   });
 
   it("does not turn on what every new record has no slot for", async () => {

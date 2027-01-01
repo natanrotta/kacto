@@ -1,3 +1,4 @@
+import { useSessionUserId } from "@/modules/auth";
 import { CardLayoutContext } from "../context/cardLayout";
 import { displayValue } from "@/modules/custom-fields";
 import { formatShortDate } from "@/shared/utils/date/date";
@@ -65,9 +66,13 @@ export const DealCardView = memo(function DealCardView({
   const fields = useContext(CardLayoutContext);
   const { shown, hidden } = visibleTags(deal, 2, fields);
   const assignee = fields.includes("assignee") ? deal.assignee : null;
+  const sessionUserId = useSessionUserId();
   const assigneeLabel = assignee
     ? tc("assignee.current", {
-        name: assignee.type === "user" ? tc("assignee.you") : assignee.name,
+        name:
+          assignee.type === "user" && assignee.id === sessionUserId
+            ? tc("assignee.you")
+            : assignee.name,
       })
     : null;
   const lines = contactLines(deal, fields);

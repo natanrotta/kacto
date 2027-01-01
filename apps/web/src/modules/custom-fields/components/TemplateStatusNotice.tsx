@@ -77,16 +77,18 @@ export function TemplateStatusNotice(props: TemplateStatusNoticeProps) {
       >
         {t(hasFailed ? "rollout.failed" : "rollout.outdated", { count })}
       </Notice>
-      <ConfirmDialog
-        isOpen={isConfirming}
-        onClose={() => setConfirming(false)}
-        onConfirm={start}
-        isLoading={apply.isPending}
-        isDanger={false}
-        title={t("rollout.confirmTitle")}
-        description={t("rollout.confirm", { count })}
-        confirmLabel={t("rollout.apply")}
-      />
+      {isConfirming && (
+        <ConfirmDialog
+          isOpen
+          onClose={() => setConfirming(false)}
+          onConfirm={start}
+          isLoading={apply.isPending}
+          isDanger={false}
+          title={t("rollout.confirmTitle")}
+          description={t("rollout.confirm", { count })}
+          confirmLabel={t("rollout.apply")}
+        />
+      )}
     </>
   );
 }

@@ -22,7 +22,7 @@ export const STEPS = ["upload", "mapping", "confirm", "progress"] as const;
 type Step = (typeof STEPS)[number];
 export function useContactImportModalController() {
   const { t } = useTranslation("contacts");
-  const { isOpen, close } = useContactImportModal();
+  const { isOpen, close, startUpload } = useContactImportModal();
   const { current } = useCurrentContactImportQuery();
   const start = useStartContactImportMutation();
   const { cancel, isCancelOpen, setCancelOpen, handleConfirmCancel } =
@@ -40,13 +40,13 @@ export function useContactImportModalController() {
   useEffect(() => {
     // Each opening starts clean (not on closing: it would show while it fades).
     if (isOpen && !wasOpen.current) {
-      setView(isRunning ? "new" : "hub");
+      setView(isRunning || startUpload ? "new" : "hub");
       setStep(isRunning ? "progress" : "upload");
       setPreview(null);
       setMapping({});
     }
     wasOpen.current = isOpen;
-  }, [isOpen, isRunning]);
+  }, [isOpen, isRunning, startUpload]);
 
   const handleClose = () => close();
 

@@ -5,6 +5,11 @@ import type {
   ConfirmContactMergeDTO,
 } from "@kacto/shared-types";
 export const mergeContacts = {
+  recover: (id: string) =>
+    httpClient.post<Record<string, never>, number>(
+      `/contacts/${id}/recover-messages`,
+      {},
+    ),
   preview: (pair: ContactPairDTO, signal: AbortSignal) =>
     httpClient.post<ContactPairDTO, ContactMergePreviewDTO>(
       "/contacts/merge/preview",

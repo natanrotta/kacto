@@ -22,6 +22,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
+  NewImportContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -252,6 +253,7 @@ export class InMemoryContactsRepository implements IContactsRepository {
     accountId: string,
     emails: string[],
     phones: string[],
+    csvTagIds?: string[],
   ) {
     return [...this.rows.values()]
       .filter(
@@ -261,7 +263,16 @@ export class InMemoryContactsRepository implements IContactsRepository {
           ((row.email && emails.includes(row.email)) ||
             (row.phone && phones.includes(row.phone.e164))),
       )
-      .map((row) => this.toEntity(row));
+      .map((row) =>
+        Object.assign(
+          this.toEntity(row),
+          csvTagIds
+            ? {
+                importTagIds: row.tagIds.filter((id) => csvTagIds.includes(id)),
+              }
+            : {},
+        ),
+      );
   }
   async findForImport(
     accountId: string,
@@ -276,6 +287,20 @@ export class InMemoryContactsRepository implements IContactsRepository {
       (email && pool.find((row) => row.email === email)) ||
       (e164 && pool.find((row) => row.phone?.e164 === e164));
     return found ? this.toEntity(found) : null;
+  }
+
+  async createImportBatch(
+    accountId: string,
+    contacts: NewImportContact[],
+    origin: ChangeOrigin,
+  ) {
+    for (const contact of contacts)
+      await this.create({
+        ...contact,
+        accountId,
+        source: "IMPORT",
+        origin,
+      });
   }
 
   async create(data: CreateContactData): Promise<Contact> {
@@ -324,7 +349,10 @@ export class InMemoryContactsRepository implements IContactsRepository {
       avatarRef: changes.avatarRef ?? current.avatarRef,
       tagIds: [
         ...new Set([
-          ...(changes.tagIds ?? current.tagIds),
+          ...(changes.tagIds ??
+            current.tagIds.filter(
+              (tag) => !changes.removeTagIds?.includes(tag),
+            )),
           ...(changes.addTagIds ?? []),
         ]),
       ],

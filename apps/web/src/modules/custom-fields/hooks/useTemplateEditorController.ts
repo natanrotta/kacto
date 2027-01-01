@@ -35,7 +35,7 @@ export function useTemplateEditorController({
     template,
     onSaved,
     onCreated,
-    !!onCancel || isFieldOpen || !!removing,
+    !!onCancel || isFieldOpen || isPreviewing || !!removing,
   );
   const { saved, current, draft, isDirty, isSaving } = editor;
   const isArchived = saved?.isArchived ?? false;

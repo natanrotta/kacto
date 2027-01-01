@@ -460,6 +460,9 @@ model device_avatar {
 /// composite foreign keys on `(id, type)`, with a CHECK in each of those tables,
 /// make the wrong one impossible.
 model inbound_review {
+  /// Original claims at receipt. Immutable evidence, like contact_merge.
+  strong_contact_id String?
+  phone_contact_id  String?
   device_id   String
   account_id  String
   type        device_type
@@ -661,6 +664,7 @@ model device_event {
 /// person, newest first.
 model chat {
   service_closed Boolean @default(false)
+  service_changed_at DateTime @default(now())
   retired_jid String?
   deletion_id String? @db.Uuid
   routing_version Int @default(0)
@@ -1542,6 +1546,8 @@ model contact_import {
   failed_count   Int                   @default(0)
   /// Why it failed (an `ErrorCode`).
   error_code     String?
+  /// One-based data record, excluding the header. No uploaded values.
+  error_row      Int?
   started_at     DateTime?
   completed_at   DateTime?
   /// Removed from the history (or a PENDING one left behind).

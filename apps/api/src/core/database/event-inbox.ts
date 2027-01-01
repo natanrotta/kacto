@@ -1,6 +1,8 @@
 import { serialize, deserialize } from "node:v8";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
+import { retryDeadlock, withBulkItem } from "./transaction";
+import { mapPrismaError } from "./prisma/prisma-error-mapper";
 import { prisma } from "./prisma/prisma-client";
 import type { IContentCipher } from "@shared/provider/content-cipher.interface";
 import type { IJobQueue } from "@shared/provider/job-queue.interface";
@@ -172,36 +174,47 @@ export class EventInbox implements IEventInbox, ILeadReceipts {
       (row) => this.wake(row.id, now),
     );
   }
-  // Reserve the submission before any side effect. An ambiguous partial write
-  // stays fenced, so an automatic replay cannot create a second deal.
+  // The receipt, contact, deal and their history commit together. A failed
+  // attempt rolls back its key, while legacy reservations stay fenced.
   async once<T>(
     accountId: string,
     endpoint: string,
-    key: string,
+    key: string | undefined,
     payload: unknown,
     run: () => Promise<T>,
   ): Promise<T> {
-    const id = this.cipher.fingerprint(
-      JSON.stringify(["lead", accountId, endpoint, key]),
-    );
-    const fingerprint = this.cipher.fingerprint(JSON.stringify(payload));
-    const created = await prisma.lead_receipt.createMany({
-      data: [{ id, account_id: accountId, fingerprint }],
-      skipDuplicates: true,
-    });
-    if (!created.count) {
-      const previous = await prisma.lead_receipt.findFirst({
-        where: { id, account_id: accountId, fingerprint },
-      });
-      const data = previous?.result && this.cipher.open(id, previous.result);
-      if (!data) throw new ConflictError("Submission key already reserved");
-      return JSON.parse(data) as T;
+    try {
+      return await retryDeadlock(() =>
+        withBulkItem(async (tx) => {
+          if (key === undefined) return run();
+          const id = this.cipher.fingerprint(
+            JSON.stringify(["lead", accountId, endpoint, key]),
+          );
+          const fingerprint = this.cipher.fingerprint(JSON.stringify(payload));
+          const created = await tx.lead_receipt.createMany({
+            data: [{ id, account_id: accountId, fingerprint }],
+            skipDuplicates: true,
+          });
+          if (!created.count) {
+            const previous = await tx.lead_receipt.findFirst({
+              where: { id, account_id: accountId, fingerprint },
+            });
+            const data =
+              previous?.result && this.cipher.open(id, previous.result);
+            if (!data)
+              throw new ConflictError("Submission key already reserved");
+            return JSON.parse(data) as T;
+          }
+          const receipt = await run();
+          await tx.lead_receipt.update({
+            where: { id, account_id: accountId },
+            data: { result: this.cipher.seal(id, JSON.stringify(receipt)) },
+          });
+          return receipt;
+        }),
+      );
+    } catch (error) {
+      throw mapPrismaError(error);
     }
-    const receipt = await run();
-    await prisma.lead_receipt.update({
-      where: { id },
-      data: { result: this.cipher.seal(id, JSON.stringify(receipt)) },
-    });
-    return receipt;
   }
 }

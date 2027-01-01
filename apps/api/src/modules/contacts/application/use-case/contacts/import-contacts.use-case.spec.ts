@@ -30,6 +30,83 @@ describe("ImportContactsUseCase", () => {
     sut = new ImportContactsUseCase(availableCapacity, contacts, tags);
   });
 
+  it("groups new phone and email records in a queued CSV and preserves per-record history", async () => {
+    const create = vi.spyOn(contacts, "createImportBatch");
+    const result = await sut.execute({
+      accountId: "a",
+      source: "IMPORT",
+      origin: SYSTEM_ORIGIN,
+      rows: [
+        { name: "Ana", email: "a@example.com", tags: ["Loja"] },
+        { email: "a@example.com", tags: ["VIP", "Loja"] },
+        { email: "b@example.com" },
+        { phone: "(48) 99102-3381" },
+      ],
+    });
+    expect(result).toMatchObject({ created: 3, updated: 0, rejected: [] });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0]?.[1]).toHaveLength(3);
+    expect(live().find((row) => !row.email)?.phone?.e164).toBe(
+      "+5548991023381",
+    );
+    expect(
+      live().find((row) => row.email === "a@example.com")?.tagIds,
+    ).toHaveLength(2);
+    expect(contacts.events).toHaveLength(3);
+  });
+
+  it("reimports 1000 unchanged CSV contacts and records only new tag assignments", async () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({
+      email: `cliente${i}@example.com`,
+      name: `Cliente ${i}`,
+      phone: `+5548991${String(i).padStart(6, "0")}`,
+      tags: ["Loja"],
+    }));
+    const input = {
+      accountId: "a",
+      source: "IMPORT" as const,
+      origin: SYSTEM_ORIGIN,
+      rows,
+    };
+    expect(await sut.execute(input)).toMatchObject({
+      created: 1000,
+      rejected: [],
+    });
+    const update = vi.spyOn(contacts, "update");
+    const tag = vi.spyOn(contacts, "bulkTag");
+    expect(await sut.execute(input)).toMatchObject({
+      created: 0,
+      updated: 1000,
+      rejected: [],
+      kept: [],
+    });
+    expect(tag).not.toHaveBeenCalled();
+    expect(contacts.events).toHaveLength(1000);
+    await sut.execute({
+      ...input,
+      rows: rows.map((row) => ({ ...row, tags: ["Loja", "VIP"] })),
+    });
+    expect(tag).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(contacts.events).toHaveLength(2000);
+    expect(live().every((row) => row.tagIds.length === 2)).toBe(true);
+  });
+
+  it("flags the second email claiming a new phone in a file", async () => {
+    const result = await sut.execute({
+      accountId: "a",
+      source: "IMPORT",
+      origin: SYSTEM_ORIGIN,
+      rows: [
+        { email: "a@example.com", phone: "(48) 99102-3381" },
+        { email: "b@example.com", phone: "+5548991023381" },
+      ],
+    });
+    expect(result.rejected).toEqual([
+      { index: 1, code: ErrorCodes.CONTACT_PHONE_TAKEN },
+    ]);
+  });
+
   it("creates new contacts, keyed by e-mail or phone", async () => {
     await expect(
       run([

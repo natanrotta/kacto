@@ -1,3 +1,4 @@
+import { useRefreshTags } from "@/modules/contacts/application/queries/useTags";
 import { useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
@@ -29,6 +30,24 @@ export function useTagRowController({ tag }: TagRowProps) {
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const updateTag = useUpdateTagMutation();
   const deleteTag = useDeleteTagMutation();
+  const refreshTags = useRefreshTags();
+  const [impact, setImpact] = useState(tag.contactCount);
+  const [checking, setChecking] = useState(false);
+  const startDelete = async () => {
+    setChecking(true);
+    try {
+      const fresh = await refreshTags();
+      const current = fresh.find((item) => item.id === tag.id);
+      if (current) {
+        setImpact(current.contactCount);
+        setMode("delete");
+      }
+    } catch (failure) {
+      showError(failure);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const startEdit = () => {
     setLabel(tag.label);
@@ -76,6 +95,9 @@ export function useTagRowController({ tag }: TagRowProps) {
     setPaletteOpen,
     updateTag,
     deleteTag,
+    impact,
+    checking,
+    startDelete,
     startEdit,
     handleRename,
     handleColor,

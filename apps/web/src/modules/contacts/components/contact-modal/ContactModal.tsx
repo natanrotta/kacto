@@ -75,7 +75,11 @@ export function ContactModal(props: ContactModalProps) {
         isOpen={isOpen}
         onClose={onClose}
         title={title ?? (contact ? t("form.editTitle") : t("form.newTitle"))}
-        description={t("form.description")}
+        description={
+          contact && !contact.phone && !contact.email
+            ? undefined
+            : t("form.description")
+        }
         size="lg"
         maxW="min(48rem, calc(100vw - 24px))"
         // Only the contact form has a tag picker that can extend past the body.

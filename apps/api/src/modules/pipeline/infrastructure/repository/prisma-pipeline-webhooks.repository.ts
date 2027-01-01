@@ -4,6 +4,7 @@ import type {
   AssigneeDTO,
   PipelineWebhookFieldMapDTO,
 } from "@kacto/shared-types";
+import { bulkClient } from "@core/database/transaction";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type {
@@ -159,6 +160,29 @@ async function makeRoom(
   return true;
 }
 
+// Stored tag arrays can outlive their tags. Only offer live tags in the
+// editor, including for webhooks saved before a deletion.
+async function editableWebhooks(accountId: string, rows: WebhookRow[]) {
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) => [...row.contact_tag_ids, ...row.deal_tag_ids]),
+    ),
+  ];
+  if (!ids.length) return rows.map(toEntity);
+  const tags = await prisma.tag.findMany({
+    where: { account_id: accountId, deleted_at: null, id: { in: ids } },
+    select: { id: true },
+  });
+  const live = new Set(tags.map((tag) => tag.id));
+  return rows.map((row) =>
+    toEntity({
+      ...row,
+      contact_tag_ids: row.contact_tag_ids.filter((id) => live.has(id)),
+      deal_tag_ids: row.deal_tag_ids.filter((id) => live.has(id)),
+    }),
+  );
+}
+
 @injectable()
 export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksRepository {
   async listByPipeline(
@@ -176,7 +200,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
         orderBy: [{ created_at: "desc" }, { id: "desc" }],
         include: include(accountId),
       });
-      return rows.map(toEntity);
+      return await editableWebhooks(accountId, rows);
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -191,7 +215,7 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
         where: { id, account_id: accountId, pipeline: { deleted_at: null } },
         include: include(accountId),
       });
-      return row ? toEntity(row) : null;
+      return row ? (await editableWebhooks(accountId, [row]))[0]! : null;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -329,13 +353,13 @@ export class PrismaPipelineWebhooksRepository implements IPipelineWebhooksReposi
   ): Promise<PipelineWebhookReceipt> {
     try {
       // Raw, so `updated_at` (the form's last change) stays as it is.
-      const count = await prisma.$executeRaw`
+      const count = await bulkClient().$executeRaw`
         UPDATE pipeline_webhook
         SET received_count = received_count + 1, last_received_at = ${at}
         WHERE public_id = ${publicId} AND is_active AND EXISTS (SELECT 1 FROM pipeline p WHERE p.id=pipeline_webhook.pipeline_id AND p.account_id=pipeline_webhook.account_id AND p.deleted_at IS NULL) AND
  (SELECT count(*) FROM account_feature f WHERE f.account_id=pipeline_webhook.account_id AND f.key IN ('PIPELINE','PIPELINE_WEBHOOKS','CONTACTS'))=3`;
       if (count > 0) return "recorded";
-      const row = await prisma.pipeline_webhook.findUnique({
+      const row = await bulkClient().pipeline_webhook.findUnique({
         where: { public_id: publicId, pipeline: { deleted_at: null } },
         select: { is_active: true },
       });

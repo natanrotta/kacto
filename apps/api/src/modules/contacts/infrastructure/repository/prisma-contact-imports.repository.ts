@@ -48,6 +48,7 @@ const COLUMNS = {
   skipped_count: true,
   failed_count: true,
   error_code: true,
+  error_row: true,
   started_at: true,
   completed_at: true,
   created_at: true,
@@ -75,6 +76,7 @@ const toEntity = (row: Row): ContactImport =>
       failed: row.failed_count,
     },
     errorCode: row.error_code,
+    errorRow: row.error_row,
     startedAt: row.started_at,
     completedAt: row.completed_at,
     createdAt: row.created_at,
@@ -384,7 +386,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
     id: string,
     end:
       | { status: "COMPLETED" | "CANCELED" }
-      | { status: "FAILED"; errorCode: string },
+      | { status: "FAILED"; errorCode: string; errorRow?: number },
     owner?: string,
   ): Promise<ContactImport | null> {
     try {
@@ -404,6 +406,7 @@ export class PrismaContactImportsRepository implements IContactImportsRepository
             end.errorCode === ErrorCodes.INTERNAL_ERROR
               ? { dead_at: new Date() }
               : {}),
+            error_row: end.status === "FAILED" ? (end.errorRow ?? null) : null,
             error_code: end.status === "FAILED" ? end.errorCode : null,
             completed_at: new Date(),
             file: null,

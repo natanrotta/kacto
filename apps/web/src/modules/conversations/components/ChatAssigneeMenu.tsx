@@ -6,14 +6,22 @@ import type { ChatAssigneeMenuProps } from "@/modules/conversations/hooks/useCha
 /** Who answers the open chat, in its header: the user, an active agent or
  *  nobody. A choice is saved at once. */
 export function ChatAssigneeMenu(props: ChatAssigneeMenuProps) {
-  const { chat, setOpen, agents, assign, isSaving, userAvatarRef } =
-    useChatAssigneeMenuController(props);
+  const {
+    sessionUserId,
+    chat,
+    setOpen,
+    agents,
+    assign,
+    isSaving,
+    userAvatarRef,
+  } = useChatAssigneeMenuController(props);
 
   return (
     <AssigneeMenu
       onOpenChange={setOpen}
       value={chat.assignee}
       agents={agents}
+      sessionUserId={sessionUserId}
       userAvatarRef={userAvatarRef}
       onChange={assign}
       isBusy={isSaving}

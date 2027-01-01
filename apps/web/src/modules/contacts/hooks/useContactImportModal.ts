@@ -2,12 +2,13 @@ import { useSyncExternalStore } from "react";
 
 /** Whether the import modal is open: one modal, opened from the contacts
  *  page or from the widget over any page. */
-let isOpen = false;
+type OpenView = "hub" | "upload" | null;
+let view: OpenView = null;
 const listeners = new Set<() => void>();
 
-const setOpen = (next: boolean) => {
-  if (isOpen === next) return;
-  isOpen = next;
+const setOpen = (next: OpenView) => {
+  if (view === next) return;
+  view = next;
   listeners.forEach((listener) => listener());
 };
 
@@ -16,13 +17,15 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 
-export const openContactImportModal = () => setOpen(true);
-export const closeContactImportModal = () => setOpen(false);
+export const openContactImportModal = () => setOpen("hub");
+export const retryContactImport = () => setOpen("upload");
+export const closeContactImportModal = () => setOpen(null);
 
 export function useContactImportModal() {
-  const open = useSyncExternalStore(subscribe, () => isOpen);
+  const open = useSyncExternalStore(subscribe, () => view);
   return {
-    isOpen: open,
+    isOpen: open !== null,
+    startUpload: open === "upload",
     open: openContactImportModal,
     close: closeContactImportModal,
   };

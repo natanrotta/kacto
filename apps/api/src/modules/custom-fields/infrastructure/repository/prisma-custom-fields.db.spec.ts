@@ -83,6 +83,34 @@ describe.skipIf(noTestDatabase)("custom fields (Postgres)", () => {
   ) =>
     draft({ id, label, type, options, isRequired, defaultValue, ...changes });
 
+  it("counts only outdated records against the update-all limit", async () => {
+    const template = await newTemplate();
+    const pending = await newContact();
+    await records.link(pending, template.id, SYSTEM_ORIGIN);
+    const next = await save(template, [draft({ label: "Updated" })]);
+    const contacts = await prisma.contact.createManyAndReturn({
+      data: Array.from({ length: 1001 }, () => ({
+        account_id: accountId,
+        name: "Current",
+        source: "MANUAL" as const,
+      })),
+      select: { id: true },
+    });
+    await prisma.contact_custom_template.createMany({
+      data: contacts.map(({ id }) => ({
+        account_id: accountId,
+        contact_id: id,
+        template_id: template.id,
+        version: next!.version,
+      })),
+    });
+    await templates.startRollout(accountId, template.id);
+    expect(await templates.rolloutTurn(accountId, template.id, 500)).toEqual({
+      moved: 1,
+      isPending: false,
+    });
+  });
+
   const newContact = async (account = accountId): Promise<RecordRef> => ({
     kind: "contact",
     accountId: account,

@@ -6,6 +6,13 @@ export const CONTACT_PAGE_SIZE = INFINITE_PAGE_SIZE;
 
 export { contactSearchFilter } from "@/modules/contacts";
 
-/** The line under a contact's name: its e-mail, else its phone. */
+/** The line under a contact's name: its address and Instagram handle. */
 export const contactDetailOf = (contact: Contact): string =>
-  contact.email ?? contact.phone?.e164 ?? "";
+  [
+    contact.email ?? contact.phone?.e164,
+    contact.instagramUsername
+      ? `@${contact.instagramUsername.replace(/^@/, "")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");

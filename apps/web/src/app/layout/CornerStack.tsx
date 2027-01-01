@@ -1,5 +1,8 @@
+import { useMatch } from "react-router-dom";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import {
   useEffect,
+  useRef,
   useCallback,
   useState,
   type PropsWithChildren,
@@ -17,15 +20,22 @@ import {
 } from "@/design-system/primitives/popover";
 import {
   BackgroundWorkContext,
+  AfterWorkCloseContext,
   type WorkSummary,
 } from "@/shared/hooks/useBackgroundWork";
 import { WIDE_SHELL_QUERY } from "@/shared/constants/layout";
 
 export function CornerStack({ children }: PropsWithChildren) {
+  const inInbox = !!useMatch(ROUTE_PATHS.inbox);
   const [isWide] = useMediaQuery([WIDE_SHELL_QUERY], { ssr: false });
   const { t } = useTranslation("contacts");
   const [items, set] = useState<Record<string, WorkSummary>>({});
   const [open, setOpen] = useState(false);
+  const nextOverlay = useRef<(() => void) | null>(null);
+  const afterClose = useCallback((next: () => void) => {
+    nextOverlay.current = next;
+    setOpen(false);
+  }, []);
   const publish = useCallback(
     (id: string, work: WorkSummary | null) =>
       set((prev) => {
@@ -51,14 +61,27 @@ export function CornerStack({ children }: PropsWithChildren) {
   return (
     <BackgroundWorkContext.Provider value={publish}>
       <Box
-        position="fixed"
-        zIndex="sticky"
-        right={isWide ? 6 : 3}
-        bottom={isWide ? 6 : "calc(env(safe-area-inset-bottom) + 76px)"}
+        {...(inInbox
+          ? {
+              alignSelf: "flex-end",
+              flexShrink: 0,
+              mt: count ? 2 : 0,
+            }
+          : {
+              position: "fixed" as const,
+              zIndex: "sticky",
+              right: isWide ? 6 : 3,
+              bottom: isWide ? 6 : "calc(env(safe-area-inset-bottom) + 76px)",
+            })}
         data-cy="corner-stack"
       >
         <PopoverRoot
           open={open && count > 0}
+          onExitComplete={() => {
+            const next = nextOverlay.current;
+            nextOverlay.current = null;
+            next?.();
+          }}
           onOpenChange={(e) => setOpen(e.open)}
           positioning={{ placement: "top-end", strategy: "fixed" }}
           lazyMount={false}
@@ -95,7 +118,9 @@ export function CornerStack({ children }: PropsWithChildren) {
               overflowY="auto"
               overscrollBehavior="contain"
             >
-              {children}
+              <AfterWorkCloseContext.Provider value={afterClose}>
+                {children}
+              </AfterWorkCloseContext.Provider>
             </Stack>
           </PopoverContent>
         </PopoverRoot>

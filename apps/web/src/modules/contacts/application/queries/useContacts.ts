@@ -18,6 +18,7 @@ export function useContactsInfiniteQuery(
   filter: ContactFilter,
   enabled = true,
   limit?: number,
+  refresh = false,
 ) {
   return useInfiniteQuery({
     meta: { fieldFilter: Boolean(filter.fields) },
@@ -37,6 +38,11 @@ export function useContactsInfiniteQuery(
     getNextPageParam: (page, _pages, _previous, seen) =>
       nextPage({ items: page.contacts, nextCursor: page.nextCursor }, seen),
     enabled,
+    // Infinite queries refresh all loaded pages. Keep periodic reads bounded.
+    refetchInterval: refresh
+      ? (query) => 30_000 * (query.state.data?.pages.length || 1)
+      : false,
+    refetchOnWindowFocus: refresh ? "always" : false,
     // Typing or changing a filter keeps the rows on screen until the answer.
     placeholderData: keepPreviousData,
   });

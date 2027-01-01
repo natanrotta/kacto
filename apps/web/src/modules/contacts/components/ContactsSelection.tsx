@@ -10,6 +10,7 @@ export function ContactsSelection({
   setPendingDelete,
   bulk,
   clearSelection,
+  finishMerge,
   runBulk,
 }: Pick<
   ContactsView,
@@ -20,6 +21,7 @@ export function ContactsSelection({
   | "setPendingDelete"
   | "bulk"
   | "clearSelection"
+  | "finishMerge"
   | "runBulk"
 >) {
   return (
@@ -44,7 +46,7 @@ export function ContactsSelection({
               key={[...selectedIds].join()}
               ids={[...selectedIds]}
               busy={bulk.isPending}
-              onDone={clearSelection}
+              onDone={finishMerge}
             />
           )}
         </BulkActionsBar>

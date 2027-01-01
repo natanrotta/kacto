@@ -131,16 +131,26 @@ export class ReceivePipelineWebhookUseCase {
     if (!read.email && !read.phone) throw pipelineWebhookContactUnreachable();
 
     const run = () => this.accept(config, publicId, read, payload);
-    if (idempotencyKey === undefined) return run();
-    if (!idempotencyKey.trim() || idempotencyKey.length > 200)
+    if (
+      idempotencyKey !== undefined &&
+      (!idempotencyKey.trim() || idempotencyKey.length > 200)
+    )
       throw pipelineWebhookPayloadInvalid();
-    return this.receipts.once(
-      config.accountId,
-      publicId,
-      idempotencyKey,
-      payload,
-      run,
-    );
+    const submit = () =>
+      this.receipts.once(
+        config.accountId,
+        publicId,
+        idempotencyKey,
+        payload,
+        run,
+      );
+    try {
+      return await submit();
+    } catch (error) {
+      // A competing insert aborts the transaction. Re-read from a new one.
+      if (!config.reuseContact || !isTaken(error)) throw error;
+      return submit();
+    }
   }
   private async accept(
     config: PipelineWebhookConfig,
@@ -225,8 +235,6 @@ export class ReceivePipelineWebhookUseCase {
       dealCreated: !open,
     };
     await this.arrivals.record(config, lead, assignee, WEBHOOK_ORIGIN);
-    // Last, so that a failure here never costs the deal: sent again, it finds
-    // both and goes on.
     const skippedKeys = new Set([
       ...(await fill("contact", contact.id, created)),
       ...(await fill("deal", dealId, !open)),
@@ -278,28 +286,19 @@ export class ReceivePipelineWebhookUseCase {
         return { contact, created: false };
       }
     }
-    try {
-      const contact = await this.contacts.create({
-        accountId,
-        // With no name, the e-mail or the number stands in for one, which
-        // the channel may still replace.
-        name: read.name ?? read.email ?? read.phone?.e164 ?? "",
-        nameSource: read.name ? "USER" : "CHANNEL",
-        email: read.email,
-        phone: read.phone,
-        tagIds,
-        source: "WEBHOOK",
-        origin: WEBHOOK_ORIGIN,
-      });
-      return { contact, created: true };
-    } catch (error) {
-      // Another submission made it meanwhile: reuse theirs.
-      if (!config.reuseContact || !isTaken(error)) throw error;
-      const raced = await find();
-      if (!raced) throw error;
-      const contact = await this.fill(accountId, raced, read, tagIds);
-      return { contact, created: false };
-    }
+    const contact = await this.contacts.create({
+      accountId,
+      // With no name, the e-mail or the number stands in for one, which
+      // the channel may still replace.
+      name: read.name ?? read.email ?? read.phone?.e164 ?? "",
+      nameSource: read.name ? "USER" : "CHANNEL",
+      email: read.email,
+      phone: read.phone,
+      tagIds,
+      source: "WEBHOOK",
+      origin: WEBHOOK_ORIGIN,
+    });
+    return { contact, created: true };
   }
 
   /** Like an import line: what the contact lacks, a name only over one the

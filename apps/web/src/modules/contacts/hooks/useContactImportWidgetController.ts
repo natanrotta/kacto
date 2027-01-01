@@ -1,3 +1,4 @@
+import { useAfterWorkClose } from "@/shared/hooks/useBackgroundWork";
 import { useImportCancellation } from "./useImportCancellation";
 import { useEffect } from "react";
 
@@ -7,7 +8,7 @@ import {
   useContactImportSync,
   useCurrentContactImportQuery,
 } from "@/modules/contacts/application/queries/useContactImports";
-import { openContactImportModal } from "@/modules/contacts/hooks/useContactImportModal";
+import { retryContactImport } from "@/modules/contacts/hooks/useContactImportModal";
 
 /** How long a completed or canceled import stays on screen; a failed one stays
  *  until it is closed. */
@@ -26,9 +27,10 @@ export function useContactImportWidgetController() {
     return () => clearTimeout(timer);
   }, [status, dismiss]);
 
+  const afterClose = useAfterWorkClose();
   const retry = () => {
     dismiss();
-    openContactImportModal();
+    afterClose(retryContactImport);
   };
   return {
     t,

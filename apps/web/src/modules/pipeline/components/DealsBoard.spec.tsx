@@ -1233,6 +1233,7 @@ describe("DealsBoard", () => {
 
 vi.mock("@/modules/auth", async (original) => ({
   ...(await original<typeof import("@/modules/auth")>()),
+  useSessionUserId: () => "u1",
   useAuth: () => ({
     user: { active: { role: "ADMIN", features: ["PIPELINE", "AI_ACTIONS"] } },
   }),

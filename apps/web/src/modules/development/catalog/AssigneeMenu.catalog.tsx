@@ -98,6 +98,7 @@ function AssigneeMenus() {
         <AssigneeMenu
           value={compact}
           agents={AGENTS}
+          sessionUserId="u1"
           userAvatarRef={USER_AVATAR}
           onChange={(target) => setCompact(assigneeOf(target))}
           dataCy="styleguide-assignee-compact"
@@ -107,6 +108,7 @@ function AssigneeMenus() {
             variant="field"
             value={field}
             agents={AGENTS}
+            sessionUserId="u1"
             userAvatarRef={USER_AVATAR}
             onChange={(target) => setField(assigneeOf(target))}
             dataCy="styleguide-assignee-field"
@@ -115,6 +117,7 @@ function AssigneeMenus() {
         <AssigneeMenu
           value={assigneeOf({ type: "user" })}
           agents={AGENTS}
+          sessionUserId="u1"
           userAvatarRef={USER_AVATAR}
           onChange={noop}
           isBusy
@@ -253,6 +256,7 @@ function OwnerExample() {
     <OwnerMenu
       value={value}
       agents={AGENTS}
+      sessionUserId="u1"
       userAvatarRef={USER_AVATAR}
       variant="field"
       onChange={(target) => setValue(assigneeOf(target))}
@@ -282,7 +286,7 @@ export default {
   group: "dados",
   components: ["AgentAvatar", "AssigneeAvatar", "AssigneeMenu", "AgentBanner"],
   description: "Agentes, responsáveis e indicadores de pendências.",
-  rule: "Distinga a pessoa conectada, um agente e a ausência de responsável.",
+  rule: "Distinga a pessoa conectada pelo ID da sessão, outros membros, um agente e a ausência de responsável.",
   avoid:
     "Para apenas identificar o responsável, use AssigneeAvatar. Exiba o menu quando o usuário puder alterar a atribuição.",
   order: 120,

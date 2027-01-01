@@ -1,3 +1,4 @@
+import { ContactImportError } from "./ContactImportError";
 import { retryDeadline } from "@/core/errors/AppError";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 
@@ -160,10 +161,20 @@ export function ContactImportHistory(props: ContactImportHistoryProps) {
                       />
                     </Table.Cell>
                     <Table.Cell py={3}>
-                      <ContactImportResultSummary
-                        counters={item.counters}
-                        compact
-                      />
+                      {item.status === "FAILED" ? (
+                        <Text
+                          fontSize="xs"
+                          color="status.error.fg"
+                          whiteSpace="normal"
+                        >
+                          <ContactImportError item={item} />
+                        </Text>
+                      ) : (
+                        <ContactImportResultSummary
+                          counters={item.counters}
+                          compact
+                        />
+                      )}
                     </Table.Cell>
                     <Table.Cell py={3}>
                       <Text

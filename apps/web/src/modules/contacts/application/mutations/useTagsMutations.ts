@@ -65,7 +65,10 @@ export function useDeleteTagMutation() {
     // so they are not awaited.
     onSuccess: () => {
       invalidateContactsWithTags(queryClient);
-      return queryClient.invalidateQueries({ queryKey: queryKeys.tags.list() });
+      void queryClient.invalidateQueries({
+        queryKey: [...queryKeys.pipeline.all, "webhooks"],
+      });
+      return queryClient.invalidateQueries({ queryKey: queryKeys.tags.all });
     },
     onError: (error) => handleError(error),
   });

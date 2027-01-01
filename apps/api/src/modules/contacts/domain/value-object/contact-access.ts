@@ -17,7 +17,12 @@ export const readsCounts = (reader?: ContactReader) =>
 const readsTags = (reader?: ContactReader) =>
   readsCounts(reader) || !!reader?.tagOptions;
 export function contactInput<
-  T extends { campaigns?: unknown; tagId?: string; tagIds?: readonly string[] },
+  T extends {
+    campaigns?: unknown;
+    tagId?: string;
+    tagIds?: readonly string[];
+    initialTagIds?: readonly string[];
+  },
 >(body: T, reader?: ContactReader) {
   if (!reader) return body;
   if (body.campaigns && !reader.features.includes("EMAIL_MARKETING"))
@@ -26,7 +31,7 @@ export function contactInput<
   if (body.tagId || body.tagIds?.length)
     throw new ForbiddenError("Tag selection unavailable");
   // Preserve associations hidden from the editor.
-  return { ...body, tagIds: undefined };
+  return { ...body, tagIds: undefined, initialTagIds: undefined };
 }
 export function visibleContactTags(
   contact: ContactDTO,

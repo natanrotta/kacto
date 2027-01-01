@@ -95,7 +95,7 @@ export interface IContactImportsRepository {
     id: string,
     end:
       | { status: "COMPLETED" | "CANCELED" }
-      | { status: "FAILED"; errorCode: string },
+      | { status: "FAILED"; errorCode: string; errorRow?: number },
     owner?: string,
   ): Promise<ContactImport | null>;
   /** Removes it, unless it is PROCESSING. */

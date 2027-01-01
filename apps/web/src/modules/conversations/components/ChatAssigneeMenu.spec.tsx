@@ -10,6 +10,10 @@ import type {
   ChatAssigneeTarget,
 } from "@/modules/conversations/domain/entities/Conversation";
 
+vi.mock("@/modules/auth", async (original) => ({
+  ...(await original<typeof import("@/modules/auth")>()),
+  useSessionUserId: () => "u1",
+}));
 const repositories = vi.hoisted(() => ({
   conversations: { setAssignee: vi.fn(), findInboxChats: vi.fn() },
   agents: { list: vi.fn() },

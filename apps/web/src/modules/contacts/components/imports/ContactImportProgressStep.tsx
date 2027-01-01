@@ -1,3 +1,4 @@
+import { ContactImportError } from "./ContactImportError";
 import { Box, Flex, HStack, Icon, SimpleGrid, Text } from "@chakra-ui/react";
 
 import { Notice } from "@/design-system/feedback/Notice";
@@ -17,7 +18,6 @@ export function ContactImportProgressStep(
     t,
     counters,
     totalRows,
-    errorCode,
     done,
     isDone,
     isFailed,
@@ -44,9 +44,7 @@ export function ContactImportProgressStep(
 
       {isFailed ? (
         <Notice tone="error">
-          {t(`import.progress.errors.${errorCode ?? "default"}`, {
-            defaultValue: t("import.progress.errors.default"),
-          })}
+          <ContactImportError item={props.contactImport} />
         </Notice>
       ) : isCanceled ? null : (
         <Box>

@@ -40,6 +40,7 @@
     "loadingMore": "Carregando mais contatos"
   },
   "table": {
+    "officialPhone": "WhatsApp oficial",
     "label": "Contatos",
     "selectAll": "Selecionar todos os contatos da lista",
     "select": "Selecionar {{name}}",
@@ -95,7 +96,7 @@
     },
     "deleteTitle_one": "Excluir {{count}} contato?",
     "deleteTitle_other": "Excluir {{count}} contatos?",
-    "deleteDescription": "Excluir é definitivo: as conversas com eles também são apagadas, e as novas mensagens dessas pessoas são descartadas. Só uma conversa que você iniciar cria um novo contato."
+    "deleteDescription": "Você pode restaurar os contatos na Lixeira por 30 dias. As conversas também serão excluídas. Enquanto os contatos estiverem excluídos, novas mensagens serão descartadas."
   },
   "form": {
     "newTitle": "Novo contato",
@@ -147,7 +148,7 @@
   },
   "delete": {
     "title": "Excluir {{name}}?",
-    "description": "Excluir é definitivo: as conversas com ele também são apagadas, e as novas mensagens dessa pessoa são descartadas. Só uma conversa que você iniciar cria um novo contato."
+    "description": "Você pode restaurar o contato na Lixeira por 30 dias. As conversas também serão excluídas. Enquanto o contato estiver excluído, novas mensagens serão descartadas."
   },
   "tags": {
     "open": "Etiquetas",
@@ -374,7 +375,13 @@
       "cancelled": "Importação cancelada",
       "cancelling": "Cancelando...",
       "closeHint": "Você pode fechar esta janela — o import continua rodando em segundo plano.",
+      "invalidRow": "Registro {{row}} após o cabeçalho. {{reason}}",
       "errors": {
+        "CONTACT_INVALID_EMAIL": "E-mail inválido.",
+        "CONTACT_INVALID_PHONE": "Telefone inválido.",
+        "CONTACT_NEEDS_EMAIL_OR_PHONE": "Informe um e-mail ou telefone.",
+        "CONTACT_EMAIL_TAKEN": "Este e-mail pertence a outro contato.",
+        "CONTACT_PHONE_TAKEN": "Este telefone pertence a outro contato.",
         "CONTACT_IMPORT_EMPTY": "O arquivo não tinha linhas para importar.",
         "default": "Algo deu errado ao importar. Tente novamente."
       }
@@ -447,6 +454,12 @@
   },
   "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui.",
   "identities": {
+    "remaining": "Restantes após este lote · {{total}}. Use a mesma ação para recuperá-las.",
+    "pending": "Mensagens retidas por conflito de identificação · {{total}}. Confira os dois cadastros. Se forem da mesma pessoa, selecione os dois em Contatos e use Mesclar.",
+    "available": "Mensagens disponíveis após a mescla · {{total}}. Recupere o conteúdo na conversa de origem.",
+    "recover": "Recuperar mensagens",
+    "recovered": "Mensagens recuperadas · {{total}}",
+    "changed": "A situação das mensagens mudou. Confira os identificadores.",
     "marketingStopped": "Não recebe mensagens de marketing pelo WhatsApp oficial desde {{date}}, a pedido da pessoa.",
     "description": "É por estes dados que cada canal reconhece esta pessoa. Eles chegam com as mensagens e não podem ser editados.",
     "types": {
@@ -476,6 +489,13 @@
     }
   },
   "merge": {
+    "remaining": "Restantes após a mescla · {{total}}. Abra Identificadores na ficha principal para recuperá-las.",
+    "pending": "Há envios pendentes. Aguarde a conclusão ou cancele os agendamentos antes de mesclar.",
+    "openChats": "Há duas conversas no mesmo dispositivo. Encerre os dois atendimentos na caixa de entrada e tente de novo.",
+    "differentIdentities": "Os cadastros têm identificadores incompatíveis. Confira os números e os identificadores de cada canal antes de escolher outro par.",
+    "forbidden": "Seu acesso não permite mesclar todos os dados destes contatos.",
+    "joined": "Pares de conversas no mesmo dispositivo · {{total}}. Os históricos ficarão juntos.",
+    "held": "A mescla também recupera mensagens retidas por conflito de identificação · {{total}}.",
     "action": "Mesclar",
     "title": "Mesclar contatos",
     "primary": "Ficha principal",
@@ -485,7 +505,7 @@
     "value": "Em {{name}}, substituir {{old}} por {{next}}",
     "prompt": "Para confirmar, digite {{word}}.",
     "keyword": "MESCLAR",
-    "conflict": "Confira as permissões, os envios pendentes e as conversas ativas no mesmo dispositivo. Reabra a prévia antes de confirmar.",
+    "conflict": "Os dados podem ter mudado desde a prévia. Reabra a prévia para conferir os dados e tente novamente.",
     "success": "Contatos mesclados"
   }
 }

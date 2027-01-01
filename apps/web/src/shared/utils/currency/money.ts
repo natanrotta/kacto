@@ -14,6 +14,7 @@ export function formatCents(cents: number, withSymbol = true): string {
 
 /** "R$ 1,2 mil", for the tight room of a card. */
 export function formatCentsCompact(cents: number): string {
+  if (cents < 1_000_000 && cents % 100 !== 0) return formatCents(cents);
   return new Intl.NumberFormat(i18n.language || "pt-BR", {
     style: "currency",
     currency: CURRENCY,

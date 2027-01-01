@@ -306,7 +306,7 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   ): Promise<CustomFieldTemplate[]> {
     if (ids.length === 0) return [];
     try {
-      const rows = await prisma.custom_field_template.findMany({
+      const rows = await bulkClient().custom_field_template.findMany({
         where: { id: { in: ids }, account_id: accountId, deleted_at: null },
         include,
       });
@@ -685,12 +685,13 @@ export class PrismaCustomFieldTemplatesRepository implements ICustomFieldTemplat
   ): Promise<boolean> {
     return inTransaction(async (tx) => {
       const [row] = await tx.$queryRaw<
-        { resume: boolean }[]
+        { resume: boolean; version: number }[]
       >`UPDATE custom_field_template SET
         rollout_version=CASE WHEN rollout_snapshot IS NOT NULL THEN rollout_version ELSE version END,rollout_failed=false
-        WHERE id=${id} AND account_id=${accountId} AND deleted_at IS NULL AND archived_at IS NULL AND (rollout_snapshot IS NULL OR rollout_snapshot->>'userId' IS NOT DISTINCT FROM ${userId ?? null}::text) RETURNING rollout_snapshot IS NOT NULL resume`;
+        WHERE id=${id} AND account_id=${accountId} AND deleted_at IS NULL AND archived_at IS NULL AND (rollout_snapshot IS NULL OR rollout_snapshot->>'userId' IS NOT DISTINCT FROM ${userId ?? null}::text) RETURNING rollout_snapshot IS NOT NULL resume,version`;
       if (!row) return false;
-      if (!row.resume) await planRollout(tx, accountId, id, { userId });
+      if (!row.resume)
+        await planRollout(tx, accountId, id, { userId }, row.version);
       return true;
     });
   }

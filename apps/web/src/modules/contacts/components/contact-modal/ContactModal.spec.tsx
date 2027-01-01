@@ -399,6 +399,7 @@ describe("ContactModal", () => {
       expect(contacts.update).toHaveBeenCalledWith("c1", {
         email: null,
         tagIds: [],
+        initialTagIds: ["t1"],
       }),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -424,6 +425,7 @@ describe("ContactModal", () => {
       expect(contacts.update).toHaveBeenCalledWith("c1", {
         name: "Bia",
         tagIds: [],
+        initialTagIds: ["t1"],
       }),
     );
   });
@@ -443,7 +445,9 @@ describe("ContactModal", () => {
     );
     const question = await screen.findByRole("alertdialog", { hidden: true });
     expect(question).toHaveTextContent("Excluir Ana Souza?");
-    expect(question).toHaveTextContent("Excluir é definitivo");
+    expect(question).toHaveTextContent(
+      "restaurar o contato na Lixeira por 30 dias",
+    );
     await clickOnceOnTop(
       within(question).getByRole("button", { name: "Excluir", hidden: true }),
     );

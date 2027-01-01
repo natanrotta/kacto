@@ -19,11 +19,16 @@ vi.mock("@/core/di/repositories", () => ({
 const { ContactImportWidget, CONTACT_IMPORT_HIDE_MS } =
   await import("./ContactImportWidget");
 
+const { ContactImportModal } = await import("./ContactImportModal");
+const { closeContactImportModal } =
+  await import("../../hooks/useContactImportModal");
+
 const render = () => {
   const live = fakeLiveEvents();
   renderWithProviders(
     <live.Provider>
       <ContactImportWidget />
+      <ContactImportModal />
     </live.Provider>,
   );
   return live;
@@ -39,7 +44,27 @@ describe("ContactImportWidget", () => {
     contactImports.list.mockResolvedValue({ imports: [], nextCursor: null });
   });
   afterEach(() => {
+    act(() => closeContactImportModal());
     vi.useRealTimers();
+  });
+
+  it("identifies the bad data record and reopens the uploader on retry", async () => {
+    contactImports.active.mockResolvedValue(
+      makeContactImport({
+        status: "FAILED",
+        errorCode: "CONTACT_INVALID_EMAIL",
+        errorRow: 997,
+      }),
+    );
+    render();
+    const card = await widget();
+    expect(
+      await card.findByText("Registro 997 após o cabeçalho. E-mail inválido."),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      card.getByRole("button", { name: "Tentar novamente" }),
+    );
+    expect(await screen.findByText("Arraste seu CSV aqui")).toBeInTheDocument();
   });
 
   it("shows nothing with no import running", async () => {

@@ -12,7 +12,7 @@ export interface ILeadReceipts {
   once<T>(
     accountId: string,
     endpoint: string,
-    key: string,
+    key: string | undefined,
     payload: unknown,
     run: () => Promise<T>,
   ): Promise<T>;

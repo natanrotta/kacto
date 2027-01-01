@@ -55,6 +55,7 @@ export async function inspectLinks(
   account: string,
   template: string,
   ids?: string[],
+  olderThan?: number,
 ) {
   const rows: Link[] = [];
   for (const kind of ["contact", "deal"] as const) {
@@ -66,6 +67,7 @@ export async function inspectLinks(
     WHERE v.account_id=l.account_id AND v.${key}=o.id AND f.template_id=l.template_id ORDER BY v.field_id) answers
    FROM ${links} l JOIN ${record} o ON l.${key}=o.id AND l.account_id=o.account_id
    WHERE l.account_id=${account} AND l.template_id=${template} AND l.deleted_at IS NULL AND o.deleted_at IS NULL
+    ${olderThan === undefined ? Prisma.empty : sql`AND l.version < ${olderThan}`}
     ${ids ? sql`AND o.id=ANY(${ids}::text[])` : Prisma.empty}
    ORDER BY o.id LIMIT ${MAX_BULK_RECORDS + 1 - rows.length}
     ${ids ? sql`FOR UPDATE OF l,o` : Prisma.empty}`);
@@ -94,8 +96,11 @@ export async function planRollout(
   account: string,
   template: string,
   approval?: { userId?: string; revision?: string; fillDefaults?: boolean },
+  olderThan?: number,
 ) {
-  const links = await inspectLinks(tx, account, template);
+  // Only explicit "update all" targets older links. A save with approved
+  // defaults must keep the full set used for its preview fingerprint.
+  const links = await inspectLinks(tx, account, template, undefined, olderThan);
   if (links.length) assertBulkSize(links.length);
   const revision = fingerprint(links);
   if (

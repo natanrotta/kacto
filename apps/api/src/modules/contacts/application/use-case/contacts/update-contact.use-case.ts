@@ -38,6 +38,7 @@ export class UpdateContactUseCase {
     email,
     phone,
     tagIds,
+    initialTagIds,
     avatarRef,
     origin,
   }: UpdateContactInput): Promise<ContactDTO> {
@@ -46,7 +47,8 @@ export class UpdateContactUseCase {
     const read = phone ? readPhone(phone) : phone;
     const emailAfter = email === undefined ? current.email : email;
     const phoneAfter = read === undefined ? current.phone : read;
-    if (!emailAfter && !phoneAfter) throw contactNeedsEmailOrPhone();
+    if ((current.email || current.phone) && !emailAfter && !phoneAfter)
+      throw contactNeedsEmailOrPhone();
     if (tagIds) await assertAccountTags(this.tags, accountId, tagIds);
 
     const renamed = name !== undefined && name !== current.name;
@@ -57,7 +59,14 @@ export class UpdateContactUseCase {
         ...(renamed ? { name, nameSource: "USER" as const } : {}),
         email,
         phone: read,
-        tagIds,
+        ...(tagIds && initialTagIds
+          ? {
+              addTagIds: tagIds.filter((tag) => !initialTagIds.includes(tag)),
+              removeTagIds: initialTagIds.filter(
+                (tag) => !tagIds.includes(tag),
+              ),
+            }
+          : { tagIds }),
         avatarRef,
       },
       origin,

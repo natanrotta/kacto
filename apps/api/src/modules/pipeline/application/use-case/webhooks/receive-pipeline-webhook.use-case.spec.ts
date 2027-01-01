@@ -46,7 +46,7 @@ describe("ReceivePipelineWebhookUseCase", () => {
       recorder.history,
       new InMemoryCustomFieldTemplatesRepository(),
     );
-    const once = vi.fn();
+    const once = vi.fn((_account, _endpoint, _key, _payload, run) => run());
     const sut = new ReceivePipelineWebhookUseCase(
       world.webhooks,
       world.contacts,

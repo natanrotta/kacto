@@ -13,7 +13,7 @@ import {
   ListContactsDTOSchema,
   PublicListContactsDTOSchema,
   TagContactsDTOSchema,
-  UpdateContactDTOSchema,
+  UpdateContactFormDTOSchema,
 } from "./contact.dto";
 
 const TAG = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
@@ -144,26 +144,65 @@ describe("CreateContactDTOSchema", () => {
   });
 });
 
-describe("UpdateContactDTOSchema", () => {
+describe("UpdateContactFormDTOSchema", () => {
+  it("can reduce an oversized tag selection without raising the final limit", () => {
+    const initialTagIds = Array.from(
+      { length: 51 },
+      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    expect(
+      UpdateContactFormDTOSchema.safeParse({
+        initialTagIds,
+        tagIds: initialTagIds.slice(1),
+      }).success,
+    ).toBe(true);
+    expect(
+      UpdateContactFormDTOSchema.safeParse({
+        initialTagIds,
+        tagIds: initialTagIds,
+      }).success,
+    ).toBe(false);
+    expect(
+      UpdateContactFormDTOSchema.safeParse({ initialTagIds }).success,
+    ).toBe(false);
+  });
+  it("accepts the editor's starting selection and checks its ids", () => {
+    expect(
+      UpdateContactFormDTOSchema.parse({
+        tagIds: [],
+        initialTagIds: [TAG, TAG],
+      }),
+    ).toEqual({ tagIds: [], initialTagIds: [TAG] });
+    expect(
+      UpdateContactFormDTOSchema.safeParse({
+        tagIds: [],
+        initialTagIds: ["invalid"],
+      }).success,
+    ).toBe(false);
+  });
   it("takes null to clear the e-mail or the phone", () => {
-    expect(UpdateContactDTOSchema.parse({ email: null, phone: null })).toEqual({
+    expect(
+      UpdateContactFormDTOSchema.parse({ email: null, phone: null }),
+    ).toEqual({
       email: null,
       phone: null,
     });
   });
 
   it("takes only an illustration of the catalog", () => {
-    expect(UpdateContactDTOSchema.parse({ avatarRef: "avatar-32" })).toEqual({
+    expect(
+      UpdateContactFormDTOSchema.parse({ avatarRef: "avatar-32" }),
+    ).toEqual({
       avatarRef: "avatar-32",
     });
     expect(
-      UpdateContactDTOSchema.safeParse({ avatarRef: "avatar-33" }).success,
+      UpdateContactFormDTOSchema.safeParse({ avatarRef: "avatar-33" }).success,
     ).toBe(false);
   });
 
   it("accepts exactly the body the shared contract declares", () => {
     expectTypeOf<
-      z.input<typeof UpdateContactDTOSchema>
+      z.input<typeof UpdateContactFormDTOSchema>
     >().toEqualTypeOf<UpdateContactRequestDTO>();
   });
 });

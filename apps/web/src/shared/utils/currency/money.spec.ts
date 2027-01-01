@@ -20,6 +20,7 @@ describe("money", () => {
   it("shows cents as reais", () => {
     expect(plain(formatCents(123456))).toBe("R$ 1.234,56");
     expect(formatCents(123456, false)).toBe("1.234,56");
+    expect(plain(formatCentsCompact(135090))).toBe("R$ 1.350,90");
     expect(plain(formatCentsCompact(150000))).toBe("R$ 1.500");
     expect(plain(formatCentsCompact(250_000_000))).toBe("R$ 2,5 mi");
   });
