@@ -50,6 +50,24 @@ describe("Kacto site", () => {
     expect(screen.queryByRole("button", { name: /Pausar vídeo/ })).toBeNull();
   });
 
+  it("keeps the opening badge and section labels out of the main content", () => {
+    mount();
+    const main = within(screen.getByRole("main"));
+    for (const label of [
+      "Plataforma de operação com IA",
+      "Por que o Kacto?",
+      "Como funciona",
+      "Dúvidas frequentes",
+    ]) {
+      expect(main.queryByText(label)).toBeNull();
+    }
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("Plataforma de operação com IA");
+    expect(
+      within(footer).getByRole("link", { name: "Dúvidas frequentes" }),
+    ).toHaveAttribute("href", "#duvidas");
+  });
+
   it.each([
     ["pt", "pt-BR", "Por que o Kacto?", "tarifas da Meta"],
     ["en", "en", "Why Kacto?", "Meta fees"],

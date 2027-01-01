@@ -2,7 +2,6 @@ export const copy = {
   hero: {
     title: "Seu negócio.",
     end: "Sua própria plataforma.",
-    badge: "Plataforma de operação com IA",
     lede: "Atendimento, vendas e processos internos em um ambiente só da sua empresa. A gente conecta seus canais, configura os agentes de IA com sua equipe e mantém tudo atualizado.",
     demo: "Conhecer o Kacto",
     pause: "Pausar movimento",
@@ -145,7 +144,6 @@ export const copy = {
     product: "Plataforma",
     day: "Na prática",
     about: "Quem somos",
-    consult: "Como funciona",
     title: "O Kacto por dentro.",
     group: "Configurações",
     useCases: "Casos de uso",

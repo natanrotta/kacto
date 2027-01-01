@@ -3,7 +3,6 @@ export const copy: typeof portuguese = {
   hero: {
     title: "Tu negocio.",
     end: "Tu propia plataforma.",
-    badge: "Plataforma de operaciones con IA",
     lede: "Atención al cliente, ventas y procesos internos en un entorno exclusivo para tu empresa. Conectamos tus canales, configuramos los agentes de IA con tu equipo y mantenemos todo al día.",
     demo: "Conocer Kacto",
     pause: "Pausar movimiento",
@@ -146,7 +145,6 @@ export const copy: typeof portuguese = {
     product: "Plataforma",
     day: "En la práctica",
     about: "Quiénes somos",
-    consult: "Cómo funciona",
     title: "Kacto por dentro.",
     group: "Configuración",
     useCases: "Casos de uso",

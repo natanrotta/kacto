@@ -3,7 +3,6 @@ export const copy: typeof portuguese = {
   hero: {
     title: "Your business.",
     end: "Your own platform.",
-    badge: "AI-powered operations platform",
     lede: "Run support, sales and internal workflows in a space dedicated to your business. We connect your channels, set up AI agents with your team and keep everything up to date.",
     demo: "Explore Kacto",
     pause: "Pause motion",
@@ -144,7 +143,6 @@ export const copy: typeof portuguese = {
     product: "Platform",
     day: "In practice",
     about: "About us",
-    consult: "How it works",
     title: "Inside Kacto.",
     group: "Settings",
     useCases: "Use cases",
