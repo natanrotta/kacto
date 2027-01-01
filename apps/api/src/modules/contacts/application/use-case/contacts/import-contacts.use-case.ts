@@ -253,8 +253,10 @@ export class ImportContactsUseCase {
             group.flatMap((item) => (item.phone ? [item.phone.e164] : [])),
           ),
         ],
+        source === "IMPORT" ? [...tagIdOf.values()] : undefined,
       ),
     );
+    const contactsByTag = new Map<string, Set<string>>();
     const newContacts: NewImportContact[] = [];
     const claimed = new Set<string>();
     let created = 0;
@@ -278,6 +280,23 @@ export class ImportContactsUseCase {
             phone: item.phone,
             tagIds,
           });
+          report(item, []);
+          continue;
+        }
+        if (
+          source === "IMPORT" &&
+          initial &&
+          (item.name === undefined || item.name === initial.name) &&
+          (!item.email || item.email === initial.email) &&
+          (!item.phone || item.phone.e164 === initial.phone?.e164)
+        ) {
+          for (const tagId of tagIds) {
+            if (initial.importTagIds?.includes(tagId)) continue;
+            const ids = contactsByTag.get(tagId) ?? new Set<string>();
+            ids.add(initial.id);
+            contactsByTag.set(tagId, ids);
+          }
+          updated += 1;
           report(item, []);
           continue;
         }
@@ -313,6 +332,15 @@ export class ImportContactsUseCase {
       }
     }
 
+    for (const [tagId, ids] of contactsByTag) {
+      await this.contacts.bulkTag(
+        accountId,
+        [...ids],
+        "addTag",
+        tagId,
+        by.origin,
+      );
+    }
     if (newContacts.length) {
       await this.contacts.createImportBatch(accountId, newContacts, by.origin);
       created += newContacts.length;

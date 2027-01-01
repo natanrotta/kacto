@@ -59,12 +59,13 @@ describe("ContactIdentitiesTab", () => {
     contacts.getIdentities
       .mockResolvedValueOnce({
         ...FOUND,
-        review: { pending: 2, recoverable: 1 },
+        review: { pending: 2, recoverable: 1, remaining: 5 },
       })
       .mockResolvedValue(FOUND);
     recover.mockResolvedValue(1);
     render();
     await screen.findByText(/Mensagens retidas por conflito/);
+    expect(screen.getByText(/Restantes após este lote · 5/)).toBeVisible();
     await userEvent.click(
       await screen.findByRole("button", { name: "Recuperar mensagens" }),
     );

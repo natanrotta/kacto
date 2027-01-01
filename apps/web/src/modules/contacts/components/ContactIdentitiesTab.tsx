@@ -90,6 +90,9 @@ export function ContactIdentitiesTab(props: { contactId: string }) {
           }
         >
           {t("identities.available", { total: review.recoverable })}
+          {review.remaining
+            ? " " + t("identities.remaining", { total: review.remaining })
+            : null}
         </Notice>
       ) : null}
       {marketingStoppedAt ? (

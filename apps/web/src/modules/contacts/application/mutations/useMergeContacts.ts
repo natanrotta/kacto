@@ -2,12 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { queryKeys } from "@/core/query/queryKeys";
 import { mergeContacts } from "../../infrastructure/repositories/contactMerge";
-export function useMergeContacts() {
+export function useMergeContacts(onMerged: () => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: mergeContacts.confirm,
     retry: false,
     onSuccess: async () => {
+      // Refreshing a filtered list can unmount the selection toolbar.
+      onMerged();
       await Promise.all(
         [
           queryKeys.contacts.lists(),

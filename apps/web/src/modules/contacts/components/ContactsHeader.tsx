@@ -18,6 +18,7 @@ export function ContactsHeader({
   canManageTags,
   canImport,
   filters,
+  searchInput,
   isManagingTags,
   setManagingTags,
   openNew,
@@ -27,6 +28,7 @@ export function ContactsHeader({
   | "canManageTags"
   | "canImport"
   | "filters"
+  | "searchInput"
   | "isManagingTags"
   | "setManagingTags"
   | "openNew"
@@ -41,6 +43,7 @@ export function ContactsHeader({
           <>
             <Box w={{ base: "full", md: "260px" }} role="search">
               <FilterBar
+                inputRef={searchInput}
                 size="sm"
                 searchValue={filters.search}
                 onSearchChange={filters.setSearch}

@@ -16,7 +16,14 @@ vi.mock("../../infrastructure/repositories/contactMerge", () => ({
 
 it("refreshes a conflicted preview and never reloads the merged pair after success", async () => {
   const onDone = vi.fn();
-  const plan = { people: [], conflicts: [], deals: 0, chats: 0 };
+  const plan = {
+    heldMessages: 50,
+    remainingMessages: 5,
+    people: [],
+    conflicts: [],
+    deals: 0,
+    chats: 0,
+  };
   mergeContacts.preview
     .mockResolvedValueOnce({ ...plan, revision: "old" })
     .mockResolvedValue({ ...plan, revision: "latest" });
@@ -26,6 +33,7 @@ it("refreshes a conflicted preview and never reloads the merged pair after succe
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 60_000, retry: false } },
   });
+  const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   renderWithProviders(
     <MergeContacts ids={["a", "b"]} busy={false} onDone={onDone} />,
     { queryClient },
@@ -34,6 +42,7 @@ it("refreshes a conflicted preview and never reloads the merged pair after succe
     await userEvent.click(screen.getByRole("button", { name: "Mesclar" }));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(await dialog.findByRole("textbox"), "MESCLAR");
+    expect(dialog.getByText(/Restantes após a mescla · 5/)).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Mesclar" }));
   };
   await confirm();
@@ -41,6 +50,9 @@ it("refreshes a conflicted preview and never reloads the merged pair after succe
   await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
   await confirm();
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(onDone.mock.invocationCallOrder[0]).toBeLessThan(
+    invalidate.mock.invocationCallOrder[0]!,
+  );
   expect(mergeContacts.preview).toHaveBeenCalledTimes(2);
   expect(mergeContacts.confirm.mock.calls[1]?.[0]).toMatchObject({
     revision: "latest",

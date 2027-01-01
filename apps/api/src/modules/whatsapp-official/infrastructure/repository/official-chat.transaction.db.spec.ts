@@ -1,3 +1,4 @@
+import { PrismaContactsRepository } from "@modules/contacts/infrastructure/repository/prisma-contacts.repository";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { inTransaction } from "@core/database/transaction";
 import {
@@ -37,7 +38,10 @@ describe.skipIf(noTestDatabase)("resolveChat (Postgres)", () => {
     const send = (id: string | null, time: string) =>
       inbox.saveInbound(
         device,
-        inbound(identity(id, "5511999990000"), { occurredAt: at(time) }),
+        inbound(
+          { ...identity(id, "5511999990000"), name: "Loja " + (id ?? "Atual") },
+          { occurredAt: at(time) },
+        ),
       );
     await send("BR.1", "12:00");
     await send("BR.2", "12:04");
@@ -56,6 +60,23 @@ describe.skipIf(noTestDatabase)("resolveChat (Postgres)", () => {
       "5511999990000",
     );
     expect(await people()).toHaveLength(3);
+    const repo = new PrismaContactsRepository();
+    const filter = {
+      tagMatch: "any",
+      email: "any",
+      limit: 20,
+      search: "5511999990000",
+    } as const;
+    const seen = await repo.list(device.accountId, {
+      ...filter,
+      officialPhone: "+5511999990000",
+    });
+    expect(seen.contacts.map((c) => c.id)).toEqual([current.contact_id]);
+    expect(seen.total).toBe(1);
+    expect(seen.matchedOfficialPhone).toBe("+5511999990000");
+    const crm = await repo.list(device.accountId, filter);
+    expect(crm.contacts[0]?.id).not.toBe(current.contact_id);
+    expect(crm.contacts[0]?.phone?.e164).toBe("+5511999990000");
   });
 
   it("keeps the handover when the current owner's conversation was deleted", async () => {
@@ -76,6 +97,15 @@ describe.skipIf(noTestDatabase)("resolveChat (Postgres)", () => {
       data: { deleted_at: new Date() },
     });
     expect(deleted.count).toBe(1);
+    const owner = await prisma.chat.findFirstOrThrow({ where });
+    const result = await new PrismaContactsRepository().list(device.accountId, {
+      tagMatch: "any",
+      email: "any",
+      limit: 10,
+      search: phone,
+      officialPhone: "+" + phone,
+    });
+    expect(result.contacts.map((c) => c.id)).toEqual([owner.contact_id]);
     await send("BR.1", "12:02");
     expect(await people()).toEqual([
       ["BSUID:BR.1"],

@@ -50,7 +50,7 @@ describe("ContactsController", () => {
 
   it("list → 200, always for the session's account", async () => {
     const { req, res, json } = mockReqRes({
-      body: { limit: 10, accountId: "someone-else" },
+      body: { limit: 10, accountId: "someone-else", searchOfficialPhone: true },
     });
     const page = {
       contacts: [{ id: "c1", tags: [] }],
@@ -59,7 +59,11 @@ describe("ContactsController", () => {
     };
     mockExecute.mockResolvedValue(page);
     await controller.list(req, res);
-    expect(mockExecute).toHaveBeenCalledWith({ limit: 10, accountId: "acc-1" });
+    expect(mockExecute).toHaveBeenCalledWith({
+      limit: 10,
+      accountId: "acc-1",
+      searchOfficialPhone: false,
+    });
     expect(json).toHaveBeenCalledWith({ ok: true, data: page });
   });
 

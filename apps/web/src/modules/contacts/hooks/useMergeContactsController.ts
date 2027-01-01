@@ -14,8 +14,12 @@ export function useMergeContactsController(ids: string[], onDone: () => void) {
   const primary = ids[swap ? 1 : 0]!,
     secondary = ids[swap ? 0 : 1]!;
   const preview = useMergePreview({ primary, secondary }, open);
-  const mutation = useMergeContacts();
   const { showSuccess } = useNotify();
+  const mutation = useMergeContacts(() => {
+    setOpen(false);
+    showSuccess(t("merge.success"));
+    onDone();
+  });
   function clear() {
     setFields([]);
     type("");
@@ -52,21 +56,12 @@ export function useMergeContactsController(ids: string[], onDone: () => void) {
     !mutation.isPending;
   function confirm() {
     if (!ready || !preview.data) return;
-    mutation.mutate(
-      {
-        primary,
-        secondary,
-        revision: preview.data.revision,
-        useSecondary: secondaryFields,
-      },
-      {
-        onSuccess: () => {
-          setOpen(false);
-          showSuccess(t("merge.success"));
-          onDone();
-        },
-      },
-    );
+    mutation.mutate({
+      primary,
+      secondary,
+      revision: preview.data.revision,
+      useSecondary: secondaryFields,
+    });
   }
   return {
     open,

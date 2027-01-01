@@ -664,6 +664,7 @@ model device_event {
 /// person, newest first.
 model chat {
   service_closed Boolean @default(false)
+  service_changed_at DateTime @default(now())
   retired_jid String?
   deletion_id String? @db.Uuid
   routing_version Int @default(0)

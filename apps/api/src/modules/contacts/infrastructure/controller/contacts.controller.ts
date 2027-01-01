@@ -59,6 +59,9 @@ export class ContactsController {
     const data = await container.resolve(ListContactsUseCase).execute({
       ...contactInput(req.body, req.auth.active),
       accountId: req.auth.accountId,
+      searchOfficialPhone:
+        !!req.auth.active?.features.includes("INBOX") &&
+        contactHistory(req.auth.active).channels.includes("WHATSAPP_OFFICIAL"),
     });
     return cursorResponse(
       req,

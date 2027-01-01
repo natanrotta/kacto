@@ -24,6 +24,8 @@ export interface ContactCampaignFilter {
 }
 
 export interface ContactFilter {
+  /** A complete number from an authorized dashboard search. */
+  officialPhone?: string;
   fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
@@ -38,6 +40,7 @@ export interface ContactFilter {
 }
 
 export interface ContactPage {
+  matchedOfficialPhone?: string;
   contacts: Contact[];
   next: PagePosition | null;
   total?: number;
@@ -60,7 +63,7 @@ export interface CreateContactData {
 export type ImportMatch = Pick<
   Contact,
   "id" | "name" | "nameSource" | "email" | "phone"
->;
+> & { importTagIds?: string[] };
 
 /** Already grouped and matched by the queued CSV import. */
 export type NewImportContact = Pick<
@@ -135,6 +138,7 @@ export interface IContactsRepository {
     accountId: string,
     emails: string[],
     phones: string[],
+    csvTagIds?: string[],
   ): Promise<ImportMatch[]>;
   findForImport(
     accountId: string,

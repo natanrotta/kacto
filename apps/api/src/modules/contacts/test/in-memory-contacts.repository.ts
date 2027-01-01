@@ -253,6 +253,7 @@ export class InMemoryContactsRepository implements IContactsRepository {
     accountId: string,
     emails: string[],
     phones: string[],
+    csvTagIds?: string[],
   ) {
     return [...this.rows.values()]
       .filter(
@@ -262,7 +263,16 @@ export class InMemoryContactsRepository implements IContactsRepository {
           ((row.email && emails.includes(row.email)) ||
             (row.phone && phones.includes(row.phone.e164))),
       )
-      .map((row) => this.toEntity(row));
+      .map((row) =>
+        Object.assign(
+          this.toEntity(row),
+          csvTagIds
+            ? {
+                importTagIds: row.tagIds.filter((id) => csvTagIds.includes(id)),
+              }
+            : {},
+        ),
+      );
   }
   async findForImport(
     accountId: string,

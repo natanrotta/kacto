@@ -1,5 +1,5 @@
 import { useFeature, useTagOptions } from "@/core/access/FeatureContext";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDisclosure } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -177,6 +177,7 @@ export function useContactsPageController() {
       ),
     [contacts],
   );
+  const searchInput = useRef<HTMLInputElement>(null);
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
@@ -256,6 +257,11 @@ export function useContactsPageController() {
     toggle,
     toggleAll,
     clearSelection,
+    searchInput,
+    finishMerge: () => {
+      clearSelection();
+      requestAnimationFrame(() => searchInput.current?.focus());
+    },
     loadMore,
     runBulk,
     confirmDelete,

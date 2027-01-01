@@ -188,6 +188,9 @@ async function review(
     chats: chats.length,
     joinedChats,
     heldMessages: held.length,
+    ...(held[0] && held[0].pendingCount > held.length
+      ? { remainingMessages: held[0].pendingCount - held.length }
+      : {}),
     deals: deals.length,
     conflicts,
   };

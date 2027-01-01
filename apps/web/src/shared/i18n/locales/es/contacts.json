@@ -40,6 +40,7 @@
     "loadingMore": "Cargando más contactos"
   },
   "table": {
+    "officialPhone": "WhatsApp oficial",
     "label": "Contactos",
     "selectAll": "Seleccionar todos los contactos de la lista",
     "select": "Seleccionar {{name}}",
@@ -452,6 +453,7 @@
   },
   "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
   "identities": {
+    "remaining": "Restantes después de este lote · {{total}}. Usa la misma acción para recuperarlos.",
     "pending": "Mensajes retenidos por un conflicto de identidad · {{total}}. Revisa ambos contactos. Si son la misma persona, selecciona los dos en Contactos y elige Combinar.",
     "available": "Mensajes disponibles tras la fusión · {{total}}. Recupéralos en la conversación original.",
     "recover": "Recuperar mensajes",
@@ -486,6 +488,7 @@
     }
   },
   "merge": {
+    "remaining": "Restantes después de la fusión · {{total}}. Abre Identificadores en la ficha principal para recuperarlos.",
     "pending": "Hay envíos pendientes. Espera a que terminen o cancela los envíos programados antes de fusionar.",
     "openChats": "Hay dos conversaciones en el mismo dispositivo. Finaliza ambas atenciones en la bandeja de entrada e inténtalo de nuevo.",
     "differentIdentities": "Los contactos tienen identificadores incompatibles. Revisa los números y los identificadores de cada canal antes de elegir otro par.",

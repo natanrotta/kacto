@@ -135,6 +135,32 @@ describe.skipIf(noTestDatabase)("inbound identity review", () => {
       VALUES(${deviceId},${actor.accountId},'WHATSAPP',${mid},'identity_conflict',${envelope},now())`;
   };
 
+  it("counts the whole pair while locking and recovering only one batch at a time", async () => {
+    const phone = "5548991023381";
+    const first = await addWhatsAppChat(dev, phone + "@s.whatsapp.net", {
+      service_closed: true,
+    });
+    const second = await addWhatsAppChat(dev, "123@lid", {
+      service_closed: true,
+    });
+    for (let i = 0; i < 55; i++) await hold(dev.deviceId, phone, `held-${i}`);
+    const pair = { primary: first.contact_id!, secondary: second.contact_id! };
+    const plan = await repo.preview(actor, pair);
+    expect(plan).toMatchObject({ heldMessages: 50, remainingMessages: 5 });
+    await repo.confirm(actor, {
+      ...pair,
+      revision: plan.revision,
+      useSecondary: [],
+    });
+    expect(await repo.recover(actor, pair.primary)).toBe(5);
+    expect(await repo.recover(actor, pair.primary)).toBe(0);
+    expect(
+      await prisma.chat.findFirst({
+        where: { contact_id: pair.primary, deleted_at: null },
+      }),
+    ).toMatchObject({ service_closed: true });
+  });
+
   it("recovers a first delivery on a second device after confirming the same pair", async () => {
     const { accountId } = dev;
     const phone = "5548991023381";

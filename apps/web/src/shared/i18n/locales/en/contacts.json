@@ -40,6 +40,7 @@
     "loadingMore": "Loading more contacts"
   },
   "table": {
+    "officialPhone": "Official WhatsApp",
     "label": "Contacts",
     "selectAll": "Select every contact in the list",
     "select": "Select {{name}}",
@@ -452,6 +453,7 @@
   },
   "historyEmpty": "What happens to this contact and its deals shows up here.",
   "identities": {
+    "remaining": "Remaining after this batch · {{total}}. Use the same action to recover them.",
     "pending": "Messages held due to conflicting identities · {{total}}. Check both contacts. If they are the same person, select both in Contacts and choose Merge.",
     "available": "Messages available after merging · {{total}}. Restore them in the original conversation.",
     "recover": "Recover messages",
@@ -486,6 +488,7 @@
     }
   },
   "merge": {
+    "remaining": "Remaining after the merge · {{total}}. Open Identifiers on the primary contact to recover them.",
     "pending": "Some deliveries are pending. Wait for them to finish or cancel scheduled messages before merging.",
     "openChats": "Both contacts have conversations on the same device. Close both conversations in the inbox and try again.",
     "differentIdentities": "The contacts have incompatible identifiers. Check the numbers and channel identifiers before choosing another pair.",

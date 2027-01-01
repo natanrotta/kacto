@@ -165,7 +165,16 @@ export const ContactsTable = memo(function ContactsTable({
         header: t("table.phone"),
         width: "150px",
         render: (contact) =>
-          contact.phone ? (
+          contact.matchedOfficialPhone ? (
+            <Stack gap="0">
+              <Text textStyle="numeric" color="text.secondary" truncate>
+                {formatFullPhone(contact.matchedOfficialPhone)}
+              </Text>
+              <Text fontSize="xs" color="text.muted">
+                {t("table.officialPhone")}
+              </Text>
+            </Stack>
+          ) : contact.phone ? (
             <Text textStyle="numeric" color="text.secondary" truncate>
               {formatFullPhone(contact.phone.e164)}
             </Text>

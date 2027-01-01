@@ -65,6 +65,10 @@ export function MergeContacts({
                 {plan.heldMessages ? (
                   <Notice>
                     {t("merge.held", { total: plan.heldMessages })}
+                    {plan.remainingMessages
+                      ? " " +
+                        t("merge.remaining", { total: plan.remainingMessages })
+                      : null}
                   </Notice>
                 ) : null}
                 {plan.people.map((p, i) => (

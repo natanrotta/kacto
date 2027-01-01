@@ -12,6 +12,8 @@ export interface ContactMergePreviewDTO extends ContactPairDTO {
   chats: number;
   joinedChats?: number;
   heldMessages?: number;
+  /** Eligible messages beyond this merge batch. */
+  remainingMessages?: number;
   deals: number;
   conflicts: {
     id: string;

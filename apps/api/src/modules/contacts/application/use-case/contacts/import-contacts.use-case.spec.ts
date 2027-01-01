@@ -55,6 +55,43 @@ describe("ImportContactsUseCase", () => {
     expect(contacts.events).toHaveLength(3);
   });
 
+  it("reimports 1000 unchanged CSV contacts and records only new tag assignments", async () => {
+    const rows = Array.from({ length: 1000 }, (_, i) => ({
+      email: `cliente${i}@example.com`,
+      name: `Cliente ${i}`,
+      phone: `+5548991${String(i).padStart(6, "0")}`,
+      tags: ["Loja"],
+    }));
+    const input = {
+      accountId: "a",
+      source: "IMPORT" as const,
+      origin: SYSTEM_ORIGIN,
+      rows,
+    };
+    expect(await sut.execute(input)).toMatchObject({
+      created: 1000,
+      rejected: [],
+    });
+    const update = vi.spyOn(contacts, "update");
+    const tag = vi.spyOn(contacts, "bulkTag");
+    expect(await sut.execute(input)).toMatchObject({
+      created: 0,
+      updated: 1000,
+      rejected: [],
+      kept: [],
+    });
+    expect(tag).not.toHaveBeenCalled();
+    expect(contacts.events).toHaveLength(1000);
+    await sut.execute({
+      ...input,
+      rows: rows.map((row) => ({ ...row, tags: ["Loja", "VIP"] })),
+    });
+    expect(tag).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(contacts.events).toHaveLength(2000);
+    expect(live().every((row) => row.tagIds.length === 2)).toBe(true);
+  });
+
   it("flags the second email claiming a new phone in a file", async () => {
     const result = await sut.execute({
       accountId: "a",

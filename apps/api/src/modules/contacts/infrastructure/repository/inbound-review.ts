@@ -14,6 +14,8 @@ type Review = {
   external: string;
   version: string;
   ready: boolean;
+  readyCount: number;
+  pendingCount: number;
   jid: string | null;
   digits: string;
   channel: "WHATSAPP" | "WHATSAPP_OFFICIAL";
@@ -37,6 +39,7 @@ export async function heldMessages(
 ) {
   if (!channels.length) return [];
   return tx.$queryRaw<Review[]>`
+    WITH eligible AS (
     SELECT r.device_id AS device,r.external_id AS external,r.xmin::text AS version,
       r.occurred_at AS at, owners.strong_contact=owners.weak_contact AS ready,
       digits,r.type::text AS channel,CASE WHEN qr THEN e#>>'{Chat,JID}' END AS jid
@@ -131,6 +134,15 @@ export async function heldMessages(
                 AND (a.updated_at<=r.created_at OR a.updated_at=m.created_at)
                 AND (b.updated_at<=r.created_at OR b.updated_at=m.created_at)))))
       END
+    ), counted AS (
+      SELECT eligible.*,
+        (count(*) FILTER (WHERE ready) OVER ())::int AS "readyCount",
+        (count(*) FILTER (WHERE NOT ready) OVER ())::int AS "pendingCount"
+      FROM eligible
+    )
+    SELECT counted.* FROM counted
+    JOIN inbound_review r ON r.account_id=${accountId} AND r.device_id=counted.device
+      AND r.external_id=counted.external AND r.xmin::text=counted.version
     ORDER BY ready DESC,r.device_id,r.occurred_at,r.external_id
     LIMIT 50 ${lock ? Prisma.sql`FOR UPDATE OF r` : Prisma.empty}`;
 }

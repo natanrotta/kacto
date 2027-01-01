@@ -114,6 +114,8 @@ export interface ContactPhoneDTO {
 }
 
 export interface ContactDTO {
+  /** Dashboard search hit only. Never an editable CRM field. */
+  matchedOfficialPhone?: string;
   id: string;
   name: string;
   email: string | null;
@@ -393,7 +395,7 @@ export interface ContactMergeDTO {
 /** `GET /contacts/:id/identities` 200: by which ids the contact is recognized,
  *  and the contacts that joined it, both the newest first. */
 export interface ContactIdentitiesDTO {
-  review?: { pending: number; recoverable: number };
+  review?: { pending: number; recoverable: number; remaining?: number };
   /** Since when the person takes no marketing message on the official
    *  WhatsApp; `null` when they never asked to stop, or asked for it again. */
   marketingStoppedAt: string | null;
