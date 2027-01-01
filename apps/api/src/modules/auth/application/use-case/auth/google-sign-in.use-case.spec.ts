@@ -52,6 +52,22 @@ describe("GoogleSignInUseCase", () => {
     });
   }
 
+  it("never links a Google account to a support user by e-mail", async () => {
+    mockGooglePayload();
+    userRepository.findByGoogleId.mockResolvedValue(null);
+    userRepository.findByEmail.mockResolvedValue(makeUser({ isSupport: true }));
+
+    await expect(
+      sut.execute({ credential: "google-jwt" }),
+    ).rejects.toMatchObject({
+      statusCode: 401,
+      code: ErrorCodes.AUTH_GOOGLE_TOKEN_INVALID,
+    });
+
+    expect(userRepository.linkGoogleId).not.toHaveBeenCalled();
+    expect(jwtProvider.generateTokenPair).not.toHaveBeenCalled();
+  });
+
   it("returns kind=sign-in with a full session for an existing Google user", async () => {
     mockGooglePayload();
     const user = makeUser({ googleId: "google-123" });

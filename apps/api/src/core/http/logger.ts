@@ -28,6 +28,8 @@ const SENSITIVE_HEADERS = [
 // still "never put PII in a log line" (R5), the redact list is the net.
 const SENSITIVE_BODY_FIELDS = [
   "password",
+  "pin",
+  "credential",
   "email",
   "name",
   "utm",

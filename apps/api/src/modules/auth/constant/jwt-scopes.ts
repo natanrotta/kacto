@@ -12,7 +12,13 @@ export const JWT_SCOPES = {
   // endpoints gated by `emailVerificationAuthMiddleware()`. Value is shared
   // with the web client via `@kacto/shared-types` to prevent drift.
   EmailVerification: EMAIL_VERIFY_JWT_SCOPE,
+  // The session of the admin panel, issued after Google + the e-mailed PIN.
+  // Only `supportAuthMiddleware()` accepts it, and only from its own cookie.
+  Support: "support:pin",
 } as const;
+
+// Absolute: there is no refresh, the support user signs in again.
+export const SUPPORT_TOKEN_TTL_SECONDS = 60 * 60;
 
 // The email-verify token must outlive the PIN itself so the user can request
 // a fresh PIN (resend) without the session expiring underneath them. 60 min

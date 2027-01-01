@@ -234,4 +234,85 @@ describe("csrfProtection", () => {
       },
     );
   });
+
+  describe("admin panel (/api/admin)", () => {
+    const admin = (
+      method: string,
+      headers: Record<string, string>,
+      path = "/api/admin/site-leads/search",
+    ) => {
+      const req = { method, path, cookies: {}, headers } as unknown as Request;
+      const res = { setHeader: vi.fn() } as unknown as Response;
+      const next = vi.fn() as unknown as NextFunction;
+      return { req, res, next };
+    };
+    const origin = "http://localhost:4002";
+
+    it("answers to the admin origin only, and never caches", () => {
+      const { req, res, next } = admin("POST", { origin });
+      csrfProtection(req, res, next);
+      expect(next).toHaveBeenCalledWith();
+      expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
+    });
+
+    it.each([
+      ["the dashboard", { origin: "http://localhost:4000" }],
+      ["a request without an origin", {}],
+      ["a look-alike", { origin: origin + ".evil.example" }],
+    ])("refuses a write from %s, sign-in included", (_name, headers) => {
+      for (const path of [
+        "/api/admin/auth/google",
+        "/api/admin/site-leads/search",
+      ]) {
+        const { req, res, next } = admin("POST", headers, path);
+        expect(() => csrfProtection(req, res, next)).toThrow(ForbiddenError);
+        expect(next).not.toHaveBeenCalled();
+      }
+    });
+
+    it("takes a same-origin read that has no Origin header", () => {
+      const { req, res, next } = admin(
+        "GET",
+        { "sec-fetch-site": "same-origin" },
+        "/api/admin/auth/me",
+      );
+      csrfProtection(req, res, next);
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it("refuses a cross-site read", () => {
+      const cases: Record<string, string>[] = [
+        { "sec-fetch-site": "cross-site" },
+        { origin: "http://localhost:4000" },
+        {},
+      ];
+      for (const headers of cases) {
+        const { req, res, next } = admin("GET", headers, "/api/admin/auth/me");
+        expect(() => csrfProtection(req, res, next)).toThrow(ForbiddenError);
+      }
+    });
+
+    it("leaves the dashboard double-submit out of it", () => {
+      const req = {
+        method: "POST",
+        path: "/api/admin/auth/sign-out",
+        cookies: {
+          [CSRF_TOKEN_COOKIE]: "dashboard",
+          [ACCESS_TOKEN_COOKIE]: "jwt",
+        },
+        headers: { origin, "x-csrf-token": "support-nonce" },
+      } as unknown as Request;
+      const res = { setHeader: vi.fn() } as unknown as Response;
+      const next = vi.fn() as unknown as NextFunction;
+      csrfProtection(req, res, next);
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it("does not treat a path that only starts alike as the panel", () => {
+      const { req, res, next } = admin("GET", {}, "/api/administrators");
+      csrfProtection(req, res, next);
+      expect(next).toHaveBeenCalledWith();
+      expect(res.setHeader).not.toHaveBeenCalled();
+    });
+  });
 });

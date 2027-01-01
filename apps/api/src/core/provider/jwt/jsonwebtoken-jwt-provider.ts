@@ -45,6 +45,8 @@ export class JsonWebTokenJwtProvider implements IJwtProvider {
         sessionId: decoded.sessionId,
         tokenVersion: decoded.tokenVersion,
         scope: decoded.scope,
+        supportIdentity: decoded.supportIdentity,
+        exp: decoded.exp,
       };
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {

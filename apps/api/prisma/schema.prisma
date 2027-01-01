@@ -363,6 +363,9 @@ model user {
   /// a local password.
   password                 String?
   google_id                String?              @unique
+  /// Grants the internal admin panel (`apps/admin`). Set by hand in the
+  /// database; nothing in the product writes it.
+  is_support               Boolean              @default(false)
   status                   user_status          @default(ACTIVE)
   /// Whether the user proved control of `email`. Email+password self-signups
   /// start `false` and must confirm a 6-digit PIN; Google sign-in starts
@@ -3120,6 +3123,23 @@ model media_deletion {
   @@index([next_at, key])
 }
 
+/// The second factor of the admin panel's sign-in: one live PIN per support
+/// user. `pin_hash` is an HMAC, emptied once the PIN is used; `binding` ties
+/// the challenge to the identity that passed the Google step. `failures` counts
+/// wrong guesses across PINs since the last sign-in; reaching the cap sets
+/// `locked_until`, and no PIN is sent or accepted before it.
+model support_login_pin {
+  user_id      String   @id
+  challenge_id String   @unique
+  binding      String
+  pin_hash     String
+  attempts     Int      @default(0)
+  failures     Int      @default(0)
+  locked_until DateTime?
+  created_at   DateTime @default(now())
+  expires_at   DateTime
+}
+
 /// Provisioned out of band. Account administration never grants this role.
 model platform_operator {
   user_id    String   @id
@@ -3533,6 +3553,8 @@ model site_lead {
   source     String   @db.VarChar(16)
   utm        Json?
   created_at DateTime @default(now())
+
+  @@index([created_at(sort: Desc), id(sort: Desc)])
 }
 
 model sector {

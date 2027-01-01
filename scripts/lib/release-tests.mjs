@@ -265,7 +265,7 @@ export function validationSteps(skipTests, reports) {
             "scripts/operation-inventory.mjs",
             "--access-matrix",
           ]),
-          ...["api", "web", "site"].map((profile) => ({
+          ...["api", "web", "admin", "site"].map((profile) => ({
             title: "Unitários " + profile,
             block: "unit-" + profile,
             run: (ctx) => vitest(ctx, profile),

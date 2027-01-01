@@ -31,7 +31,9 @@ describe("JsonWebTokenJwtProvider", () => {
     const token = sut.sign(payload);
     const decoded = sut.verify(token);
 
-    expect(decoded).toEqual(payload);
+    // The expiry travels with the payload: the admin session reports it.
+    expect(decoded).toEqual({ ...payload, exp: expect.any(Number) });
+    expect(decoded.exp! * 1000).toBeGreaterThan(Date.now());
   });
 
   it("should throw AUTH_TOKEN_INVALID for tampered token", () => {

@@ -237,6 +237,30 @@ Architecture + runbook + backlog: **`.claude/skills/devops/reference.md`** · in
 
 The dump covers the whole database, including the `whatsmeow` schema, which holds the WhatsApp sessions: whoever opens it controls every paired number. **The messages are not encrypted in it either:** whoever opens it reads the conversations of every account. It does **not** include `MESSAGE_ENCRYPTION_KEY`, which seals the receivers' webhook secrets. Keep a copy of that key in your vault, away from the backups: without it, those secrets have to be set again. Before you restore, read "Restore and the WhatsApp sessions" in `infra/RUNBOOK.md`.
 
+## Painel interno (`adm.kacto.digital`)
+
+`apps/admin` é o painel da equipe do Kacto. Hoje ele lista quem preencheu o formulário do site. A API já atende `/api/admin/*`; **a publicação do painel ainda não faz parte de `yarn make-tag` e `yarn deploy`**. Até lá, gere os arquivos com `yarn build:admin` e publique `apps/admin/dist` como um projeto estático em `https://adm.kacto.digital` (o `_headers` e o `_redirects` vão junto).
+
+- **Build** — `VITE_API_URL` com a origem da API e o sufixo `/api`, e `VITE_GOOGLE_CLIENT_ID` com o cliente OAuth do botão.
+- **API** — `ADMIN_ORIGIN` é a origem exata do painel; sem ela, produção usa `https://adm.kacto.digital`. `ADMIN_GOOGLE_CLIENT_ID` é o cliente do painel; sem ela, vale `GOOGLE_CLIENT_ID`. Não acrescente a origem do painel a `ALLOWED_ORIGIN`: `/api/admin` aceita só `ADMIN_ORIGIN`, e as demais rotas não a aceitam.
+- **Google** — no cliente OAuth, inclua a origem do painel em "Origens JavaScript autorizadas" (`https://adm.kacto.digital` e, para desenvolvimento, `http://localhost:4002`).
+- **E-mail** — o PIN sai pelo mesmo remetente transacional (`MAIL_FROM`). Sem envio de e-mail, ninguém entra.
+- **Cookie** — `kacto_support` é do host da API. O painel e a API precisam estar no mesmo site (`kacto.digital`) para o `SameSite=Strict` valer entre os dois.
+
+### Dar acesso a uma pessoa
+
+Não existe tela nem rota para isso: o acesso é dado no banco, por quem opera a produção.
+
+1. A pessoa precisa de um usuário ativo no Kacto com o Google **já vinculado** (entrou no painel de clientes com o Google antes de receber o acesso). Depois de marcada como suporte, o vínculo por e-mail é recusado.
+2. Marque o usuário:
+
+   ```sql
+   UPDATE "user" SET is_support = true WHERE email = 'pessoa@kacto.digital' AND google_id IS NOT NULL;
+   ```
+
+   Confira que uma linha foi alterada. Para retirar o acesso, `is_support = false`: a sessão aberta cai na requisição seguinte.
+3. A pessoa entra em `https://adm.kacto.digital` com o Google e confirma o PIN de 6 dígitos recebido por e-mail. A sessão dura uma hora, sem renovação.
+
 ## Account modules and password login
 
 Use a **fresh database** for this release. Apply the schema before opening traffic.

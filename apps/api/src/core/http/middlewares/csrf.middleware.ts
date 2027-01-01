@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { ForbiddenError } from "@shared/error";
+import { ErrorCodes } from "@shared/error/error-codes";
+import { adminOrigin, isAdminPath } from "../helpers/admin-origin";
 import {
   CSRF_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE,
@@ -50,9 +52,29 @@ const PUBLIC_CREDENTIAL_PATHS = new Set([
  */
 export function csrfProtection(
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ): void {
+  // The admin panel answers to its own origin only, sign-in included: a sibling
+  // app that CORS allows on the dashboard API is still refused here. Its writes
+  // also carry the signed session nonce, checked in `supportAuthMiddleware`,
+  // so the dashboard's double-submit cookie plays no part.
+  if (isAdminPath(req.path)) {
+    const sameOriginRead =
+      SAFE_METHODS.has(req.method) &&
+      !req.headers.origin &&
+      req.headers["sec-fetch-site"] === "same-origin";
+    if (!sameOriginRead && req.headers.origin !== adminOrigin()) {
+      throw new ForbiddenError(
+        "Invalid admin origin",
+        undefined,
+        ErrorCodes.CSRF_TOKEN_INVALID,
+      );
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return next();
+  }
+
   if (SAFE_METHODS.has(req.method)) {
     return next();
   }

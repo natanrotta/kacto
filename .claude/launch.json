@@ -13,6 +13,17 @@
       "autoPort": false
     },
     {
+      "name": "admin",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/with-node.mjs",
+        "yarn",
+        "admin:up"
+      ],
+      "port": 4002,
+      "autoPort": false
+    },
+    {
       "name": "api",
       "runtimeExecutable": "node",
       "runtimeArgs": [

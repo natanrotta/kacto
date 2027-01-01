@@ -14,6 +14,7 @@ const SRC = path.resolve(__dirname, "../../..");
 
 const FACTORIES = [
   "authMiddleware",
+  "supportAuthMiddleware",
   "emailVerificationAuthMiddleware",
   "apiTokenAuthMiddleware",
   "requireDevice",
@@ -21,6 +22,7 @@ const FACTORIES = [
 
 const FACTORY_SOURCES = [
   "core/http/middlewares/auth.middleware.ts",
+  "core/http/middlewares/support-auth.middleware.ts",
   "modules/public-api/infrastructure/middleware/api-token-auth.middleware.ts",
   "modules/public-api/infrastructure/middleware/require-device.middleware.ts",
 ];

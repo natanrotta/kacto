@@ -10,6 +10,8 @@ export interface UserProps {
   /** Nullable for Google-only users, who authenticate via `googleId`. */
   password: string | null;
   googleId: string | null;
+  /** Grants the admin panel. Set by hand in the database. */
+  isSupport?: boolean;
   status: UserStatus;
   /** Whether the user proved control of their e-mail. Email+password
    *  self-signups start `false` (gated behind the PIN-confirmation step);
@@ -60,6 +62,10 @@ export class User {
 
   get googleId(): string | null {
     return this.props.googleId;
+  }
+
+  get isSupport(): boolean {
+    return this.props.isSupport ?? false;
   }
 
   get status(): UserStatus {

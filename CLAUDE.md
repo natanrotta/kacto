@@ -19,6 +19,7 @@ Read `AGENTS.md` at the start of every task. It is the shared contract for Codex
 apps/api        Express + Prisma. REST, MCP, webhooks. src/{main.ts, modules, core, shared, test}
 apps/connector  Go + whatsmeow. Owns the WhatsApp sessions and the sending. {cmd, internal}
 apps/web        React 19 + Chakra v3 dashboard. src/{app, core, design-system, entities, modules, shared, test}
+apps/admin      Internal panel (adm.kacto.digital): support sign-in and the site leads. Its own design-system copy
 apps/site       Public site with its own components, sections, theme and motion
 packages/       shared-types (BE↔FE contracts), theme (Chakra v3 design system)
 infra/ scripts/ Production deploy, version tags, backups

@@ -1,0 +1,76 @@
+{
+  "brand": "Kacto Admin",
+  "internal": "Acesso interno",
+  "nav": {
+    "label": "Navegação do painel",
+    "siteLeads": "Leads do site",
+    "signOut": "Sair"
+  },
+  "session": {
+    "ended": "Sessão encerrada",
+    "endedHint": "Entre novamente para continuar.",
+    "signOutFailed": "Não foi possível confirmar a saída",
+    "signOutFailedHint": "Verifique sua conexão e tente sair novamente.",
+    "loading": "Verificando sua sessão"
+  },
+  "signIn": {
+    "title": "Entrar no painel",
+    "hint": "Entre com a conta Google vinculada ao suporte. Depois, confirme o PIN enviado por e-mail.",
+    "google": "Entrar com Google",
+    "notConfigured": "O login Google ainda não foi configurado neste ambiente.",
+    "checking": "Verificando seu acesso…",
+    "expires": "A sessão expira em uma hora.",
+    "errors": {
+      "wait": "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.",
+      "mail": "Não foi possível enviar o PIN. Tente novamente.",
+      "denied": "Acesso negado. Verifique o vínculo do Google e sua permissão de suporte.",
+      "google": "Falha na autenticação do Google. Tente novamente.",
+      "generic": "Não foi possível entrar. Confira sua conexão e tente novamente."
+    }
+  },
+  "pin": {
+    "title": "Confirme seu acesso",
+    "hint": "Digite o PIN enviado para {{email}}.",
+    "label": "PIN de 6 dígitos",
+    "validity": "Válido por {{minutes}} minutos. Use apenas o PIN mais recente.",
+    "submit": "Confirmar e entrar",
+    "resend": "Reenviar PIN",
+    "resendIn": "Reenviar PIN em {{seconds}}s",
+    "noResend": "Para receber outro PIN, entre novamente com o Google. O PIN atual ainda pode ser usado.",
+    "gone": "Este PIN não está mais disponível. Entre novamente com o Google.",
+    "back": "Voltar ao login Google",
+    "errors": {
+      "wait": "Aguarde antes de tentar novamente.",
+      "invalid": "PIN incorreto ou limite de tentativas atingido. Solicite outro PIN se necessário.",
+      "generic": "Não foi possível concluir. Tente novamente."
+    }
+  },
+  "siteLeads": {
+    "title": "Leads do site",
+    "description": "Pessoas que preencheram o formulário do site.",
+    "countLabel": "leads",
+    "table": "Leads do site",
+    "search": "Buscar por nome, e-mail ou telefone",
+    "name": "Nome",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "source": "Origem",
+    "campaign": "Campanha",
+    "createdAt": "Recebido em",
+    "sources": {
+      "hero": "Topo da página",
+      "header": "Cabeçalho",
+      "mobile-bar": "Barra do celular",
+      "cta": "Chamada final"
+    },
+    "noCampaign": "Sem campanha",
+    "empty": "Nenhum lead ainda",
+    "emptyHint": "Quem preencher o formulário do site aparece aqui.",
+    "noResults": "Nenhum lead encontrado",
+    "loadError": "Não foi possível carregar os leads",
+    "loadErrorHint": "Verifique sua conexão e tente novamente.",
+    "retry": "Tentar novamente",
+    "prev": "Anterior",
+    "next": "Próxima"
+  }
+}

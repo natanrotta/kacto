@@ -179,7 +179,7 @@ test("eligibility precedes installation, preparation cannot publish or skip any 
   assert.ok(!prepare.some((step) => /criar tag|Boot smoke/.test(step.title)));
   assert.deepEqual(
     prepare.filter((s) => s.block).map((s) => s.block),
-    ["unit-api", "unit-web", "unit-site", "integration", "chromium"]
+    ["unit-api", "unit-web", "unit-admin", "unit-site", "integration", "chromium"]
   );
 });
 

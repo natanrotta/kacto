@@ -31,6 +31,7 @@ export class PrismaUserRepository implements IUserRepository {
       email: data.email,
       password: data.password,
       googleId: data.google_id,
+      isSupport: data.is_support,
       status: data.status as UserStatus,
       emailVerified: data.email_verified,
       // `user_avatar_ref_chk` keeps it in the list.

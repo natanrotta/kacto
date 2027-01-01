@@ -37,6 +37,9 @@ export const rateLimitSchema = z.object({
   RATE_LIMIT_AUTH_MAX: max(10),
   RATE_LIMIT_PUBLIC_WINDOW_MS: windowMs(15 * 60 * 1000),
   RATE_LIMIT_PUBLIC_MAX: max(30),
+  // Per support user, on every guarded route of the admin panel.
+  RATE_LIMIT_SUPPORT_WINDOW_MS: windowMs(60 * 1000),
+  RATE_LIMIT_SUPPORT_MAX: max(300),
   // Per-token limiter for the public `/api/v1` surface (keyed by api_token id,
   // not IP), layered on top of the global limiter.
   RATE_LIMIT_API_WINDOW_MS: windowMs(60 * 1000),

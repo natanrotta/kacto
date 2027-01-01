@@ -5,6 +5,7 @@ export {
   authMiddleware,
   emailVerificationAuthMiddleware,
 } from "./auth.middleware";
+export { supportAuthMiddleware } from "./support-auth.middleware";
 export { userRateLimit } from "./user-rate-limit.middleware";
 export { authRateLimit } from "./auth-rate-limit.middleware";
 export { publicRateLimit } from "./public-rate-limit.middleware";

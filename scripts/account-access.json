@@ -77,6 +77,16 @@
     "PUT /api/auth/profile"
   ],
   "siteWaitlist": ["POST /api/public/site-leads"],
+  "support": [
+    "GET /api/admin/auth/me",
+    "POST /api/admin/auth/sign-out",
+    "POST /api/admin/site-leads/search"
+  ],
+  "supportSignIn": [
+    "POST /api/admin/auth/google",
+    "POST /api/admin/auth/pin/resend",
+    "POST /api/admin/auth/pin/verify"
+  ],
   "unsubscribe": [
     "GET /api/email/unsubscribe/:token",
     "POST /api/email/unsubscribe/:token"

@@ -1,0 +1,16 @@
+{
+  "actions": { "back": "Voltar", "clear": "Limpar" },
+  "filter": {
+    "clear": "Limpar",
+    "noResultsHint": "Tente outra palavra ou limpe a busca.",
+    "searchPlaceholder": "Buscar..."
+  },
+  "platform": { "name": "Kacto CRM" },
+  "table": { "selected": "Selecionado" },
+  "theme": {
+    "dark": "Tema escuro",
+    "light": "Tema claro",
+    "switchToDark": "Mudar para tema escuro",
+    "switchToLight": "Mudar para tema claro"
+  }
+}

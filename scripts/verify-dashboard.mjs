@@ -58,9 +58,12 @@ export async function verifyDashboard({
             [activeAccount, requireAccountAdmin, requireFieldAccess].includes(
               handle,
             ) ||
-            ["sessionGuard", "verificationGuard", "featureGuard"].includes(
-              handle.name,
-            ),
+            [
+              "sessionGuard",
+              "verificationGuard",
+              "featureGuard",
+              "supportGuard",
+            ].includes(handle.name),
         );
     layer.handle = (req, res, next) => {
       let index = 0;
@@ -213,6 +216,7 @@ export async function verifyDashboard({
       "invitation",
       "platform",
       "emailVerification",
+      "support",
     ].includes(op.access),
   );
   for (const op of secured) {

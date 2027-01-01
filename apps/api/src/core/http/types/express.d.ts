@@ -34,6 +34,15 @@ declare global {
         userId: string;
       };
       /**
+       * Set by `supportAuthMiddleware()` on the admin panel's routes
+       * (`/api/admin`). The support user reads across accounts, so there is no
+       * `accountId` here on purpose.
+       */
+      adminAuth?: {
+        userId: string;
+        language: string;
+      };
+      /**
        * API token context, set by `apiTokenAuthMiddleware()` on `/api/v1` and
        * `/api/mcp`: the account (every query scopes by it) and which agents
        * the token may connect as (`ApiAccess` in the `account` module). Present only there.

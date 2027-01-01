@@ -30,6 +30,7 @@ import {
 } from "@modules/pipeline/infrastructure/route/pipeline-webhook-receiver.routes";
 import { expressRequestHandler } from "../service/error-reporter";
 import { i18n } from "@shared/i18n";
+import { adminOrigin, isAdminPath } from "./helpers/admin-origin";
 import { ErrorCodes } from "@shared/error";
 
 const app = express();
@@ -112,30 +113,38 @@ app.use(oauthProtocolRoutes);
 
 const allowedOrigins = env.ALLOWED_ORIGIN.split(",").map((o) => o.trim());
 
+const dashboardOrigins =
+  env.NODE_ENV === "production"
+    ? allowedOrigins.filter((o) => o !== "*")
+    : allowedOrigins;
+
 app.use(
-  cors({
-    origin:
-      env.NODE_ENV === "production"
-        ? allowedOrigins.filter((o) => o !== "*")
-        : allowedOrigins,
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: [
-      "Content-Type",
-      "Authorization",
-      "Accept-Language",
-      "X-CSRF-Token",
-      "X-Account-Id",
-      // The sends of the public API and of the dashboard accept this header;
-      // browser consumers need it whitelisted for the preflight to pass.
-      "Idempotency-Key",
-      // The name of an uploaded file, whose body is the file itself.
-      "X-File-Name",
-    ],
-    // The rate limiters send `Retry-After`; cross-origin, the browser hides any
-    // response header that is not exposed here, and the web shows the wait.
-    exposedHeaders: ["Retry-After"],
-    credentials: true,
-  }),
+  cors((req, callback) =>
+    callback(null, {
+      // The admin panel is its own surface: `/api/admin` answers to the admin
+      // origin only, and that origin is allowed nowhere else.
+      origin: isAdminPath((req.url ?? "").split("?")[0]!)
+        ? [adminOrigin()]
+        : dashboardOrigins,
+      methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+      allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "Accept-Language",
+        "X-CSRF-Token",
+        "X-Account-Id",
+        // The sends of the public API and of the dashboard accept this header;
+        // browser consumers need it whitelisted for the preflight to pass.
+        "Idempotency-Key",
+        // The name of an uploaded file, whose body is the file itself.
+        "X-File-Name",
+      ],
+      // The rate limiters send `Retry-After`; cross-origin, the browser hides any
+      // response header that is not exposed here, and the web shows the wait.
+      exposedHeaders: ["Retry-After"],
+      credentials: true,
+    }),
+  ),
 );
 
 // The inbound webhooks of the pipelines (`POST /api/hooks/:publicId`), which
