@@ -1,3 +1,4 @@
+import { contactDetailOf } from "@/modules/pipeline/utils/contactPicker";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { RoundCheck } from "@/design-system/forms/RoundCheck";
 import { retryDeadline } from "@/core/errors/AppError";
@@ -193,7 +194,9 @@ export function ImportContactsModal(props: ImportContactsModalProps) {
                   type="button"
                   role="checkbox"
                   aria-checked={checked}
-                  aria-label={row.name}
+                  aria-label={[row.name, contactDetailOf(row)]
+                    .filter(Boolean)
+                    .join(", ")}
                   disabled={isDisabled}
                   display="flex"
                   alignItems="center"

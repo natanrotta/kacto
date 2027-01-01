@@ -62,6 +62,12 @@ export type ImportMatch = Pick<
   "id" | "name" | "nameSource" | "email" | "phone"
 >;
 
+/** Already grouped and matched by the queued CSV import. */
+export type NewEmailContact = Pick<
+  CreateContactData,
+  "name" | "nameSource" | "tagIds"
+> & { email: string };
+
 export interface ContactChanges {
   expectedImport?: ImportMatch;
   name?: string;
@@ -72,6 +78,7 @@ export interface ContactChanges {
   tagIds?: string[];
   /** Added to the ones it has. */
   addTagIds?: string[];
+  removeTagIds?: string[];
   avatarRef?: AvatarRef;
 }
 
@@ -134,6 +141,11 @@ export interface IContactsRepository {
     e164: string | null,
   ): Promise<Contact | null>;
   create(data: CreateContactData): Promise<Contact>;
+  createEmailImports(
+    accountId: string,
+    contacts: NewEmailContact[],
+    origin: ChangeOrigin,
+  ): Promise<void>;
   /** null when the account has no such live contact. */
   update(
     accountId: string,

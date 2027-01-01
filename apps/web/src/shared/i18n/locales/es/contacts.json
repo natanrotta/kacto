@@ -95,7 +95,7 @@
     },
     "deleteTitle_one": "¿Eliminar {{count}} contacto?",
     "deleteTitle_other": "¿Eliminar {{count}} contactos?",
-    "deleteDescription": "Eliminar es definitivo: sus conversaciones también se eliminan, y los mensajes nuevos de estas personas se descartan. Solo una conversación que inicies crea un contacto nuevo."
+    "deleteDescription": "Puedes restaurar los contactos desde la Papelera durante 30 días. Sus conversaciones también se eliminarán. Se descartarán los mensajes nuevos mientras los contactos estén eliminados."
   },
   "form": {
     "newTitle": "Nuevo contacto",
@@ -147,7 +147,7 @@
   },
   "delete": {
     "title": "¿Eliminar a {{name}}?",
-    "description": "Eliminar es definitivo: sus conversaciones también se eliminan, y los mensajes nuevos de esta persona se descartan. Solo una conversación que inicies crea un contacto nuevo."
+    "description": "Puedes restaurar el contacto desde la Papelera durante 30 días. Sus conversaciones también se eliminarán. Se descartarán los mensajes nuevos mientras el contacto esté eliminado."
   },
   "tags": {
     "open": "Etiquetas",
@@ -373,7 +373,13 @@
       "cancelled": "Importación cancelada",
       "cancelling": "Cancelando...",
       "closeHint": "Puedes cerrar esta ventana: la importación sigue en segundo plano.",
+      "invalidRow": "Registro {{row}} después del encabezado. {{reason}}",
       "errors": {
+        "CONTACT_INVALID_EMAIL": "Correo electrónico inválido.",
+        "CONTACT_INVALID_PHONE": "Teléfono inválido.",
+        "CONTACT_NEEDS_EMAIL_OR_PHONE": "Indica un correo electrónico o teléfono.",
+        "CONTACT_EMAIL_TAKEN": "Este correo pertenece a otro contacto.",
+        "CONTACT_PHONE_TAKEN": "Este teléfono pertenece a otro contacto.",
         "CONTACT_IMPORT_EMPTY": "El archivo no tenía líneas para importar.",
         "default": "Algo salió mal al importar. Inténtalo de nuevo."
       }
@@ -484,7 +490,7 @@
     "value": "En {{name}}, reemplazar {{old}} por {{next}}",
     "prompt": "Para confirmar, escribe {{word}}.",
     "keyword": "COMBINAR",
-    "conflict": "Revisa los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo. Vuelve a abrir la vista previa antes de confirmar.",
+    "conflict": "Los datos pueden haber cambiado. Vuelve a abrir la vista previa para revisarlos e inténtalo de nuevo. Revisa también los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo.",
     "success": "Contactos combinados"
   }
 }

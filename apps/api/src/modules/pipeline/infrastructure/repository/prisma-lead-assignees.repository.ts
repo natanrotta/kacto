@@ -2,6 +2,7 @@ import { assigneeRows } from "@core/database/assignee-window";
 import type { AssigneeWindow } from "@shared/util/assignee-page";
 import { injectable } from "tsyringe";
 import type { AssigneeDTO } from "@kacto/shared-types";
+import { bulkClient } from "@core/database/transaction";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import type { AssigneeTarget } from "@modules/activity/domain/value-object/actor";
@@ -64,10 +65,10 @@ export class PrismaLeadAssigneesRepository implements ILeadAssigneesRepository {
     try {
       const count =
         target.type === "agent"
-          ? await prisma.agent.count({
+          ? await bulkClient().agent.count({
               where: { ...liveAgents(accountId), id: target.agentId },
             })
-          : await prisma.account_membership.count({
+          : await bulkClient().account_membership.count({
               where: { ...liveMembers(accountId), user_id: target.userId },
             });
       return count > 0;

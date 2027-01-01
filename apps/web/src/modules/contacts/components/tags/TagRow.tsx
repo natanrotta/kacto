@@ -51,6 +51,9 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
     setPaletteOpen,
     updateTag,
     deleteTag,
+    impact,
+    checking,
+    startDelete,
     startEdit,
     handleRename,
     handleColor,
@@ -120,7 +123,7 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
           {t("tags.deleteTitle", { label: tag.label })}
         </Text>
         <Text fontSize="xs" color="text.secondary">
-          {t("tags.deleteImpact", { count: tag.contactCount })}
+          {t("tags.deleteImpact", { count: impact })}
         </Text>
         <Flex gap="2" justify="flex-end">
           <Button size="xs" variant="ghost" onClick={() => setMode("view")}>
@@ -202,6 +205,7 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
           size="xs"
           variant={"quiet" as "ghost"}
           aria-label={t("tags.rename", { label: tag.label })}
+          disabled={checking}
           onClick={startEdit}
         >
           <FiEdit2 />
@@ -210,7 +214,8 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
           size="xs"
           variant={"quiet" as "ghost"}
           aria-label={t("tags.delete", { label: tag.label })}
-          onClick={() => setMode("delete")}
+          loading={checking}
+          onClick={() => void startDelete()}
         >
           <FiTrash2 />
         </IconButton>

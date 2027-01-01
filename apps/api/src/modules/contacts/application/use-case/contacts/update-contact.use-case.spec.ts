@@ -27,6 +27,53 @@ describe("UpdateContactUseCase", () => {
     }));
   });
 
+  it("edits a channel identity without requiring a new address", async () => {
+    const profile = await contacts.create({
+      accountId: "a",
+      name: "Lia",
+      nameSource: "CHANNEL",
+      email: null,
+      phone: null,
+      tagIds: [],
+      source: "CHANNEL",
+      origin: SYSTEM_ORIGIN,
+    });
+    const vip = tags.seed({ accountId: "a" });
+    expect(
+      await sut.execute({
+        accountId: "a",
+        id: profile.id,
+        name: "Lia Silva",
+        tagIds: [vip.id],
+        origin: SYSTEM_ORIGIN,
+      }),
+    ).toMatchObject({
+      name: "Lia Silva",
+      email: null,
+      phone: null,
+      tags: [{ id: vip.id }],
+    });
+  });
+
+  it("applies only the tags selected or removed in this form", async () => {
+    const [vip, fair, followUp] = [
+      tags.seed({ accountId: "a" }),
+      tags.seed({ accountId: "a" }),
+      tags.seed({ accountId: "a" }),
+    ];
+    const request = { accountId: "a", id, origin: SYSTEM_ORIGIN };
+    await sut.execute({ ...request, tagIds: [vip.id, fair.id] });
+    const result = await sut.execute({
+      ...request,
+      initialTagIds: [vip.id],
+      tagIds: [followUp.id],
+    });
+    expect(result.tags.map((tag) => tag.id).sort()).toEqual(
+      [fair.id, followUp.id].sort(),
+    );
+    expect((await sut.execute({ ...request, tagIds: [] })).tags).toEqual([]);
+  });
+
   it("renames the contact as the user's name", async () => {
     await sut.execute({
       accountId: "a",

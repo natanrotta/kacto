@@ -22,6 +22,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
+  NewEmailContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -278,6 +279,21 @@ export class InMemoryContactsRepository implements IContactsRepository {
     return found ? this.toEntity(found) : null;
   }
 
+  async createEmailImports(
+    accountId: string,
+    contacts: NewEmailContact[],
+    origin: ChangeOrigin,
+  ) {
+    for (const contact of contacts)
+      await this.create({
+        ...contact,
+        accountId,
+        phone: null,
+        source: "IMPORT",
+        origin,
+      });
+  }
+
   async create(data: CreateContactData): Promise<Contact> {
     this.clock += 60_000;
     const row: Row = {
@@ -324,7 +340,10 @@ export class InMemoryContactsRepository implements IContactsRepository {
       avatarRef: changes.avatarRef ?? current.avatarRef,
       tagIds: [
         ...new Set([
-          ...(changes.tagIds ?? current.tagIds),
+          ...(changes.tagIds ??
+            current.tagIds.filter(
+              (tag) => !changes.removeTagIds?.includes(tag),
+            )),
           ...(changes.addTagIds ?? []),
         ]),
       ],

@@ -40,6 +40,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
+  NewEmailContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -501,6 +502,62 @@ export class PrismaContactsRepository implements IContactsRepository {
     return existing.id;
   }
 
+  // The CSV worker already holds the import transaction. Avoid fetching a
+  // full contact plus its relations for each row when only counts are needed.
+  async createEmailImports(
+    accountId: string,
+    contacts: NewEmailContact[],
+    origin: ChangeOrigin,
+  ): Promise<void> {
+    try {
+      await inTransaction(async (tx) => {
+        // Grouped rows can combine multiple tag lists. Bound both inserts.
+        const size = 100;
+        for (let offset = 0; offset < contacts.length; offset += size) {
+          const batch = contacts.slice(offset, offset + size);
+          const tagsByEmail = new Map(
+            batch.map((item) => [item.email, item.tagIds]),
+          );
+          const saved = await tx.contact.createManyAndReturn({
+            data: batch.map((item) => ({
+              account_id: accountId,
+              name: item.name,
+              name_source: item.nameSource,
+              email: item.email,
+              source: "IMPORT" as const,
+            })),
+            select: { id: true, email: true },
+          });
+          const links = saved.flatMap(({ id, email }) =>
+            (tagsByEmail.get(email!) ?? []).map((tag_id) => ({
+              account_id: accountId,
+              contact_id: id,
+              tag_id,
+            })),
+          );
+          const linkLimit = 5000;
+          for (let from = 0; from < links.length; from += linkLimit)
+            await tx.contact_tag.createMany({
+              data: links.slice(from, from + linkLimit),
+              skipDuplicates: true,
+            });
+          await appendAccountEvents(
+            tx,
+            saved.map(({ id }) => ({
+              accountId,
+              contactId: id,
+              origin,
+              type: "contact.created" as const,
+              payload: { source: "IMPORT" as const },
+            })),
+          );
+        }
+      });
+    } catch (error) {
+      throw uniqueConflict(error) ?? mapPrismaError(error);
+    }
+  }
+
   async create(data: CreateContactData): Promise<Contact> {
     try {
       return await inTransaction(async (tx) => {
@@ -603,16 +660,19 @@ export class PrismaContactsRepository implements IContactsRepository {
         ) {
           await tx.phone.delete({ where: { id: current.phone_id } });
         }
-        if (changes.tagIds) {
+        if (changes.tagIds || changes.removeTagIds?.length) {
           await tx.contact_tag.deleteMany({
             where: {
               account_id: accountId,
               contact_id: id,
               tag: { deleted_at: null },
-              tag_id: { notIn: changes.tagIds },
+              tag_id: changes.tagIds
+                ? { notIn: changes.tagIds }
+                : { in: changes.removeTagIds },
             },
           });
-          await this.addTags(tx, accountId, id, changes.tagIds);
+          if (changes.tagIds)
+            await this.addTags(tx, accountId, id, changes.tagIds);
         }
         await this.addTags(tx, accountId, id, changes.addTagIds ?? []);
         const after = await read();

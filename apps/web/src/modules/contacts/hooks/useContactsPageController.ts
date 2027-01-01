@@ -47,7 +47,17 @@ export function useContactsPageController() {
     canReadCampaigns,
   );
   const filters = useContactFilters(knownTagIds, knownCampaignIds);
-  const listQuery = useContactsInfiniteQuery(filters.filter, filters.isReady);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  // A new first row can push a selected contact off the last loaded page
+  // and close a merge or change the target of a bulk action.
+  const listQuery = useContactsInfiniteQuery(
+    filters.filter,
+    filters.isReady,
+    undefined,
+    selectedIds.size === 0,
+  );
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = listQuery;
   const contacts = useMemo(
     () => listQuery.data?.pages.flatMap((page) => page.contacts) ?? [],
@@ -55,9 +65,6 @@ export function useContactsPageController() {
   );
   const total = listQuery.data?.pages[0]?.total ?? 0;
 
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
   // Reconcile before committing the toolbar so bulk actions never target a previous filter.
   const filterKey = JSON.stringify(filters.filter);
   const [selectionScope, setSelectionScope] = useState({ filterKey, contacts });

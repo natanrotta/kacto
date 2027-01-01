@@ -47,7 +47,7 @@ export function MergeContacts({
           onPrimaryAction={confirm}
         >
           <Stack gap={4}>
-            {preview.isPending ? (
+            {preview.isFetching || preview.isPending ? (
               <Skeleton h={32} />
             ) : preview.isError || mutation.isError || !plan ? (
               <Notice tone="error">{t("merge.conflict")}</Notice>

@@ -107,6 +107,7 @@
   "thread": "Mensajes con {{name}}",
   "unreadable": "No se pudo leer este mensaje.",
   "noDevice": {
+    "askAdmin": "Pide a un administrador que conecte un dispositivo.",
     "title": "Aún no hay dispositivos",
     "description": "Conecta un número para ver aquí sus conversaciones.",
     "action": "Ir a dispositivos"

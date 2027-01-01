@@ -32,6 +32,7 @@ import {
 } from "../../../domain/value-object/import-match";
 import type {
   IContactsRepository,
+  NewEmailContact,
   ImportMatch,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
@@ -149,6 +150,14 @@ const merge = (into: ImportItem, line: ImportItem): void => {
   into.labels = labelsOf([...into.labels, ...line.labels]);
 };
 
+// A channel may replace a placeholder derived from an address.
+function importName(item: ImportItem) {
+  return {
+    name: item.name ?? placeholderName(item),
+    nameSource: item.name ? "USER" : "CHANNEL",
+  } as const;
+}
+
 function planImport(rows: ImportContactRowDTO[]) {
   const rejected: ImportContactRejectionDTO[] = [];
   const items = new Map<string, ImportItem>();
@@ -246,6 +255,7 @@ export class ImportContactsUseCase {
         ],
       ),
     );
+    const newEmails: NewEmailContact[] = [];
     let created = 0;
     let updated = 0;
     for (const item of items.values()) {
@@ -254,6 +264,13 @@ export class ImportContactsUseCase {
       );
       try {
         const initial = match(item.email, item.phone?.e164 ?? null);
+        // A queued file commits as one unit. Phones still require ownership
+        // checks, and a match must retain its existing name and answers.
+        if (source === "IMPORT" && !initial && item.email && !item.phone) {
+          newEmails.push({ ...importName(item), email: item.email, tagIds });
+          report(item, []);
+          continue;
+        }
         const fields = await this.upsert(
           by,
           item,
@@ -286,6 +303,10 @@ export class ImportContactsUseCase {
       }
     }
 
+    if (newEmails.length) {
+      await this.contacts.createEmailImports(accountId, newEmails, by.origin);
+      created += newEmails.length;
+    }
     rejected.sort((a, b) => a.index - b.index);
     return {
       created,
@@ -341,10 +362,7 @@ export class ImportContactsUseCase {
     try {
       await this.contacts.create({
         ...by,
-        // A name made up of the e-mail or the number is a placeholder: the
-        // channel may still give the real one.
-        name: item.name ?? placeholderName(item),
-        nameSource: item.name ? "USER" : "CHANNEL",
+        ...importName(item),
         email: item.email,
         phone: item.phone,
         tagIds,

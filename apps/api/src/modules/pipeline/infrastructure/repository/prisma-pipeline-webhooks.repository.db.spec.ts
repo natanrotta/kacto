@@ -69,6 +69,31 @@ describe.skipIf(noTestDatabase)("pipeline webhooks (Postgres)", () => {
     });
   });
 
+  it("omits deleted tags from editable webhooks without losing live ones", async () => {
+    const live = await prisma.tag.create({
+      data: { account_id: accountId, label: "VIP", color: "pink" },
+    });
+    const gone = await prisma.tag.create({
+      data: { account_id: accountId, label: "old", color: "pink" },
+    });
+    const hook = (await webhooks.create(
+      accountId,
+      data({ contactTagIds: [live.id, gone.id], dealTagIds: [gone.id] }),
+      20,
+    ))!;
+    await prisma.tag.update({
+      where: { id: gone.id },
+      data: { deleted_at: new Date() },
+    });
+    const expected = { contactTagIds: [live.id], dealTagIds: [] };
+    expect((await webhooks.findById(accountId, hook.id))?.config).toMatchObject(
+      expected,
+    );
+    expect(
+      (await webhooks.listByPipeline(accountId, pipelineId))[0]?.config,
+    ).toMatchObject(expected);
+  });
+
   it("creates, reads back the form and the config, newest first", async () => {
     const first = (await webhooks.create(accountId, data(), 20))!;
     const second = (await webhooks.create(accountId, data(), 20))!;

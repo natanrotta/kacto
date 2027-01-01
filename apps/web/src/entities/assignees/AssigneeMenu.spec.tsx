@@ -11,7 +11,12 @@ const onChange = vi.fn();
 
 const render = (value: AssigneeDTO | null, agents = [SDR, SUPORTE]) =>
   renderWithProviders(
-    <AssigneeMenu value={value} agents={agents} onChange={onChange} />,
+    <AssigneeMenu
+      sessionUserId="u1"
+      value={value}
+      agents={agents}
+      onChange={onChange}
+    />,
   );
 const open = (name: string) =>
   userEvent.click(screen.getByRole("button", { name }));
@@ -43,9 +48,19 @@ describe("AssigneeMenu", () => {
     expect(onChange).toHaveBeenLastCalledWith(null);
   });
 
+  it("distinguishes another member from the signed-in person", async () => {
+    render({ type: "user", id: "u2", name: "Bia", avatarRef: "user-04" });
+    await open("Responsável: Bia");
+    const self = await screen.findByRole("menuitemradio", { name: "Você" });
+    expect(self).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(self);
+    expect(onChange).toHaveBeenCalledWith({ type: "user" });
+  });
+
   it("draws you with the session's illustration, on the button and in the list", async () => {
     renderWithProviders(
       <AssigneeMenu
+        sessionUserId="u1"
         value={{
           type: "user",
           id: "u1",
@@ -99,7 +114,13 @@ describe("AssigneeMenu", () => {
 
   it("waits while a change is being saved", () => {
     renderWithProviders(
-      <AssigneeMenu value={null} agents={[SDR]} onChange={onChange} isBusy />,
+      <AssigneeMenu
+        sessionUserId="u1"
+        value={null}
+        agents={[SDR]}
+        onChange={onChange}
+        isBusy
+      />,
     );
     expect(
       screen.getByRole("button", { name: "Responsável: Sem responsável" }),

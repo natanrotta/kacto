@@ -1,6 +1,7 @@
 import { Prisma } from "@generated/prisma/client";
 import { isDeadlock, mapPrismaError } from "./prisma/prisma-error-mapper";
-import { retryDeadlock } from "./transaction";
+import { DatabaseUnavailableError } from "@shared/error";
+import { retryDeadlock, retryAdmission } from "./transaction";
 
 const raw = (originalCode: string) =>
   new Prisma.PrismaClientKnownRequestError("Raw query failed", {
@@ -50,5 +51,39 @@ describe("retryDeadlock", () => {
     const unique = vi.fn().mockRejectedValue(raw("23505"));
     await expect(retryDeadlock(unique)).rejects.toThrow();
     expect(unique).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("transaction admission", () => {
+  const busy = () =>
+    new Prisma.PrismaClientKnownRequestError("pool busy", {
+      code: "P2028",
+      clientVersion: "test",
+    });
+  it("retries a wait for a connection before work starts", async () => {
+    const attempt = vi
+      .fn()
+      .mockRejectedValueOnce(busy())
+      .mockResolvedValue("done");
+    await expect(retryAdmission(attempt)).resolves.toBe("done");
+    expect(attempt).toHaveBeenCalledTimes(2);
+  });
+  it("bounds the wait and reports pressure after two failures", async () => {
+    const attempt = vi.fn().mockRejectedValue(busy());
+    await expect(retryAdmission(attempt)).rejects.toBeInstanceOf(
+      DatabaseUnavailableError,
+    );
+    expect(attempt).toHaveBeenCalledTimes(2);
+  });
+  it("never replays a callback after work started or a permanent failure", async () => {
+    const attempt = vi.fn(async (started: () => void) => {
+      started();
+      throw busy();
+    });
+    await expect(retryAdmission(attempt)).rejects.toThrow("pool busy");
+    expect(attempt).toHaveBeenCalledOnce();
+    const invalid = vi.fn().mockRejectedValue(raw("23505"));
+    await expect(retryAdmission(invalid)).rejects.toThrow();
+    expect(invalid).toHaveBeenCalledOnce();
   });
 });

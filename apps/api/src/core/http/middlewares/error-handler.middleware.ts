@@ -1,7 +1,13 @@
 import { registeredRoute } from "../registered-route";
 import { Request, Response, NextFunction } from "express";
 import type { ApiErrorResponse } from "@kacto/shared-types";
-import { AppError, BadRequestError, ErrorCodes } from "@shared/error";
+import {
+  AppError,
+  BadRequestError,
+  ErrorCodes,
+  DatabaseUnavailableError,
+  ServiceUnavailableError,
+} from "@shared/error";
 import { i18n } from "@shared/i18n";
 import { env } from "../../config";
 import {
@@ -39,7 +45,10 @@ export function errorHandlerMiddleware(
   res: Response,
   _next: NextFunction,
 ): void {
-  const err = withoutBody(raised);
+  const err =
+    raised instanceof DatabaseUnavailableError
+      ? new ServiceUnavailableError("Database unavailable", { retryAfter: 2 })
+      : withoutBody(raised);
   const isProduction = env.NODE_ENV === "production";
   const locale = req.locale || "pt-BR";
   const log = req.log || logger;

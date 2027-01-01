@@ -25,8 +25,9 @@ const WRITES: Record<string, Record<string, number>> = {
   // The contact.merged fact and choice receipt cover the selected values.
   "api/src/modules/contacts/infrastructure/repository/prisma-contact-merge.repository.ts":
     { contact: 1, contact_custom_value: 1 },
+  // CSV batches also emit contact.created per contact with its initial tags.
   "api/src/modules/contacts/infrastructure/repository/prisma-contacts.repository.ts":
-    { contact: 4, contact_tag: 4 },
+    { contact: 5, contact_tag: 5 },
   "api/src/modules/conversations/infrastructure/repository/chat-assignment.ts":
     { "chat assignee": 1 },
   // The photo a channel gave, not an edit: no event.

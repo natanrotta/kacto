@@ -1542,6 +1542,8 @@ model contact_import {
   failed_count   Int                   @default(0)
   /// Why it failed (an `ErrorCode`).
   error_code     String?
+  /// One-based data record, excluding the header. No uploaded values.
+  error_row      Int?
   started_at     DateTime?
   completed_at   DateTime?
   /// Removed from the history (or a PENDING one left behind).

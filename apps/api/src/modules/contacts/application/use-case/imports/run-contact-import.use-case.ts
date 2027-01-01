@@ -27,7 +27,14 @@ export interface RunContactImportInput {
   id: string;
 }
 
-class InvalidRow extends Error {}
+class InvalidRow extends Error {
+  constructor(
+    code: string,
+    readonly index: number,
+  ) {
+    super(code);
+  }
+}
 
 /** A turn advances only the cursor over the immutable CSV. On resumption
  * the bounded file is read again so grouping includes earlier rows too. */
@@ -48,8 +55,12 @@ export class RunContactImportUseCase {
     if (!found?.isProcessing) return false;
     await this.imports.checkCapacity(accountId);
     const file = await openImport(this.imports, accountId, id);
-    const fail = async (errorCode: string) => {
-      await this.imports.finish(accountId, id, { status: "FAILED", errorCode });
+    const fail = async (errorCode: string, index?: number) => {
+      await this.imports.finish(accountId, id, {
+        status: "FAILED",
+        errorCode,
+        errorRow: index === undefined ? undefined : index + 1,
+      });
       return false;
     };
     const totalRows = found.toJSON().totalRows;
@@ -79,7 +90,7 @@ export class RunContactImportUseCase {
       if (!recorded) return false;
     }
     const invalid = planQueuedContacts(rows).rejected[0];
-    if (invalid) return fail(invalid.code);
+    if (invalid) return fail(invalid.code, invalid.index);
     try {
       await this.imports.commitPrepared(accountId, id, async (userId) => {
         const result = await this.importContacts.execute({
@@ -92,7 +103,11 @@ export class RunContactImportUseCase {
             batchId: id,
           },
         });
-        if (result.rejected[0]) throw new InvalidRow(result.rejected[0].code);
+        if (result.rejected[0])
+          throw new InvalidRow(
+            result.rejected[0].code,
+            result.rejected[0].index,
+          );
         return {
           created: result.created,
           updated: rows.length - result.created,
@@ -101,7 +116,7 @@ export class RunContactImportUseCase {
         };
       });
     } catch (error) {
-      if (error instanceof InvalidRow) return fail(error.message);
+      if (error instanceof InvalidRow) return fail(error.message, error.index);
       throw error;
     }
     return false;

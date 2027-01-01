@@ -14,7 +14,7 @@ import {
   CreateContactDTOSchema,
   ListContactsDTOSchema,
   LegacyListContactsSchema,
-  UpdateContactDTOSchema,
+  UpdateContactFormDTOSchema,
 } from "@modules/contacts/application/dto/contact.dto";
 import { UuidParamSchema } from "@shared/dto/common.dto";
 import { ContactsController } from "../controller/contacts.controller";
@@ -88,7 +88,10 @@ contactRoutes.get(
 
 contactRoutes.patch(
   "/:id",
-  validateRequest({ params: UuidParamSchema, body: UpdateContactDTOSchema }),
+  validateRequest({
+    params: UuidParamSchema,
+    body: UpdateContactFormDTOSchema,
+  }),
   asyncHandler(controller.update.bind(controller)),
 );
 

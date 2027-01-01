@@ -52,7 +52,9 @@ describe("ContactsController", () => {
   });
 
   it("hides disabled tags, preserves associations and rejects restricted filters", async () => {
-    const { req, res, json } = mockReqRes({ body: { tagIds: [] } });
+    const { req, res, json } = mockReqRes({
+      body: { tagIds: [], initialTagIds: ["private"] },
+    });
     req.auth.active = {
       id: "acc-1",
       name: "A",
@@ -66,6 +68,7 @@ describe("ContactsController", () => {
       accountId: "acc-1",
       id: "c1",
       tagIds: undefined,
+      initialTagIds: undefined,
       origin: byUser,
     });
     expect(json).toHaveBeenCalledWith({

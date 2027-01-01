@@ -2,6 +2,9 @@ import { AesGcmContentCipher } from "@core/provider/cipher/aes-gcm-content-ciphe
 import { noTestDatabase } from "@test/database";
 import { mockJobQueue, mockLoggerProvider } from "@test/mocks";
 import { prisma } from "./prisma/prisma-client";
+import { ConflictError } from "@shared/error";
+import { bounded } from "./bounded-read";
+import { bulkClient } from "./transaction";
 import { EventInbox } from "./event-inbox";
 
 describe.skipIf(noTestDatabase)("durable event intake", () => {
@@ -86,21 +89,38 @@ describe.skipIf(noTestDatabase)("durable event intake", () => {
       expect(apply).toHaveBeenCalledTimes(crash ? 1 : 2);
     },
   );
-  it("replays a sealed receipt, rejecting changed or ambiguous submissions", async () => {
+  it("replays a sealed receipt and refuses a changed payload", async () => {
     const run = vi.fn(async () => ({ dealId: "unique" }));
     const submit = (value = 1) =>
       open().once(accountId, "pipeline", "key", { value }, run);
     await submit();
     expect(await submit()).toEqual({ dealId: "unique" });
     await expect(submit(2)).rejects.toThrow("reserved");
-    await expect(
-      open().once(accountId, "pipeline", "partial", {}, async () => {
-        throw new Error("partial");
-      }),
-    ).rejects.toThrow("partial");
-    await expect(
-      open().once(accountId, "pipeline", "partial", {}, run),
-    ).rejects.toThrow("reserved");
     expect(run).toHaveBeenCalledTimes(1);
   });
+  it.each([undefined, "retry"])(
+    "rolls back the lead and allows a retry with key %s",
+    async (key) => {
+      const submit = (fail: boolean) =>
+        open().once(accountId, "pipeline", key, {}, async () => {
+          await bulkClient().account.update({
+            where: { id: accountId },
+            data: { name: "changed" },
+          });
+          // The open-deal lookup uses a bounded read and must see this write
+          // without leasing a second connection from a busy pool.
+          const seen = await bounded((tx) =>
+            tx.account.findUnique({ where: { id: accountId } }),
+          );
+          expect(seen?.name).toBe("changed");
+          if (fail) throw new ConflictError("partial");
+          return { ok: true };
+        });
+      await expect(submit(true)).rejects.toThrow("partial");
+      expect(
+        await prisma.account.findUnique({ where: { id: accountId } }),
+      ).toMatchObject({ name: "intake" });
+      await expect(submit(false)).resolves.toEqual({ ok: true });
+    },
+  );
 });

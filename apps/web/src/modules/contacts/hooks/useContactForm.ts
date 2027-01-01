@@ -49,9 +49,9 @@ export function useContactForm({
   areTagsLoaded,
 }: UseContactFormOptions) {
   const { showError } = useNotify();
-  const initial = useMemo(
-    () => (contact ? contactFormOf(contact) : emptyContactForm(initialSearch)),
-    [contact, initialSearch],
+  // Keep the same baseline as useFormState when background reads refresh the list.
+  const [initial] = useState(() =>
+    contact ? contactFormOf(contact) : emptyContactForm(initialSearch),
   );
   const form = useFormState<ContactFormValues>(initial);
   const { formData, setField, setError, clearError, errors } = form;
@@ -113,7 +113,7 @@ export function useContactForm({
 
   /** Says what is wrong beside each field; `true` when nothing is. */
   const check = (): boolean => {
-    const found = validateContactForm(formData);
+    const found = validateContactForm(formData, contact);
     for (const field of ["name", "email", "phone"] as const) {
       const key = found[field];
       if (key) setError(field, key);

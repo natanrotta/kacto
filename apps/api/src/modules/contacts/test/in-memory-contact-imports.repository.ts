@@ -205,12 +205,13 @@ export class InMemoryContactImportsRepository implements IContactImportsReposito
     id: string,
     end:
       | { status: "COMPLETED" | "CANCELED" }
-      | { status: "FAILED"; errorCode: string },
+      | { status: "FAILED"; errorCode: string; errorRow?: number },
   ): Promise<ContactImport | null> {
     const row = this.live(accountId, id);
     if (!row || row.status !== "PROCESSING") return null;
     Object.assign(row, {
       status: end.status,
+      errorRow: end.status === "FAILED" ? (end.errorRow ?? null) : null,
       errorCode: end.status === "FAILED" ? end.errorCode : null,
       completedAt: new Date(),
       file: null,

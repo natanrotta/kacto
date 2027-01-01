@@ -31,7 +31,7 @@ import { RouteProgress } from "./RouteProgress";
 import { useIncomingMessageSound } from "@/modules/conversations";
 import { HistorySyncWidget, type Device } from "@/modules/devices";
 import { BulkProgress } from "@/modules/bulk-operations";
-import { ContactImportWidget } from "@/modules/contacts";
+import { ContactImportWidget, ContactImportModal } from "@/modules/contacts";
 
 import { CornerStack } from "@/app/layout/CornerStack";
 
@@ -114,6 +114,8 @@ function ShellWithInbox({ children }: PropsWithChildren) {
         {imports && <ContactImportWidget />}
         {qr && devices && <HistorySyncWidget />}
       </CornerStack>
+      {/* Closing the last operation must not close the file chooser it opens. */}
+      {imports && <ContactImportModal />}
     </AppShell>
   );
 }

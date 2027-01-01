@@ -9,7 +9,8 @@ export function useMergeContacts() {
     onSuccess: async () => {
       await Promise.all(
         [
-          queryKeys.contacts.all,
+          queryKeys.contacts.lists(),
+          queryKeys.contacts.details(),
           queryKeys.pipeline.all,
           queryKeys.conversations.allChats(),
           queryKeys.tags.all,

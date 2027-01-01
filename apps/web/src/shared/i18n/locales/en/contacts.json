@@ -95,7 +95,7 @@
     },
     "deleteTitle_one": "Delete {{count}} contact?",
     "deleteTitle_other": "Delete {{count}} contacts?",
-    "deleteDescription": "Deleting is final: their conversations are deleted too, and new messages from these people are discarded. Only a conversation you start creates a new contact."
+    "deleteDescription": "You can restore the contacts from Trash for 30 days. Their conversations will also be deleted. Incoming messages will be discarded while the contacts are deleted."
   },
   "form": {
     "newTitle": "New contact",
@@ -147,7 +147,7 @@
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "description": "Deleting is final: its conversations are deleted too, and new messages from this person are discarded. Only a conversation you start creates a new contact."
+    "description": "You can restore the contact from Trash for 30 days. Their conversations will also be deleted. Incoming messages will be discarded while the contact is deleted."
   },
   "tags": {
     "open": "Tags",
@@ -373,7 +373,13 @@
       "cancelled": "Import canceled",
       "cancelling": "Canceling...",
       "closeHint": "You can close this window — the import keeps running in the background.",
+      "invalidRow": "Data record {{row}} after the header. {{reason}}",
       "errors": {
+        "CONTACT_INVALID_EMAIL": "Invalid email address.",
+        "CONTACT_INVALID_PHONE": "Invalid phone number.",
+        "CONTACT_NEEDS_EMAIL_OR_PHONE": "Enter an email address or phone number.",
+        "CONTACT_EMAIL_TAKEN": "This email belongs to another contact.",
+        "CONTACT_PHONE_TAKEN": "This phone number belongs to another contact.",
         "CONTACT_IMPORT_EMPTY": "The file had no lines to import.",
         "default": "Something went wrong while importing. Please try again."
       }
@@ -484,7 +490,7 @@
     "value": "For {{name}}, replace {{old}} with {{next}}",
     "prompt": "Type {{word}} to confirm.",
     "keyword": "MERGE",
-    "conflict": "Check access, pending sends and active chats on the same device. Reopen the preview before confirming.",
+    "conflict": "The data may have changed since the preview. Reopen it to review the data and try again. Also check permissions, pending messages and active conversations on the same device.",
     "success": "Contacts merged"
   }
 }

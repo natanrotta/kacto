@@ -57,6 +57,39 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     });
   });
 
+  it("commits imported links and history together and rolls back a later conflict", async () => {
+    const tag = await tags.create(accountId, { label: "VIP", color: "pink" });
+    const rows = Array.from({ length: 101 }, (_, index) => ({
+      name: "Imported",
+      nameSource: "USER" as const,
+      email: `batch${index}@example.com`,
+      tagIds: index % 2 ? [tag.id] : [],
+    }));
+    await contacts.createEmailImports(accountId, rows, SYSTEM_ORIGIN);
+    expect(
+      await prisma.contact_tag.count({
+        where: { account_id: accountId, tag_id: tag.id },
+      }),
+    ).toBe(50);
+    expect(
+      await prisma.account_event.count({
+        where: { account_id: accountId, type: "contact.created" },
+      }),
+    ).toBe(101);
+    await expect(
+      contacts.createEmailImports(
+        accountId,
+        rows.map((row, i) =>
+          i === 100 ? row : { ...row, email: "new" + row.email },
+        ),
+        SYSTEM_ORIGIN,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_EMAIL_TAKEN });
+    expect(
+      await prisma.contact.count({ where: { account_id: accountId } }),
+    ).toBe(101);
+  });
+
   it("says by which ids a contact is recognized, with what joined it", async () => {
     const ana = await create("Ana", "ana@example.com");
     const old = await create("Ana antiga", "old@example.com");

@@ -34,6 +34,7 @@ const render = () =>
 
 beforeEach(() => {
   vi.resetAllMocks();
+  tags.list.mockResolvedValue([VIP, LEAD]);
   tags.create.mockResolvedValue(makeTag({ id: "t3" }));
   tags.update.mockResolvedValue(VIP);
   tags.delete.mockResolvedValue(undefined);
@@ -145,16 +146,18 @@ describe("TagsModal", () => {
   });
 
   it("asks in the row before deleting, saying how many contacts lose it", async () => {
+    tags.list.mockResolvedValueOnce([{ ...VIP, contactCount: 11 }, LEAD]);
     render();
     await userEvent.click(
       await screen.findByRole("button", { name: "Excluir VIP" }),
     );
-    const question = screen.getByRole("group", {
+    const question = await screen.findByRole("group", {
       name: "Excluir a etiqueta VIP?",
     });
     expect(
-      within(question).getByText("Sai de 10 contatos."),
+      within(question).getByText("Sai de 11 contatos."),
     ).toBeInTheDocument();
+    expect(tags.list).toHaveBeenCalledTimes(1);
     expect(tags.delete).not.toHaveBeenCalled();
 
     await userEvent.click(
@@ -169,7 +172,7 @@ describe("TagsModal", () => {
       await screen.findByRole("button", { name: "Excluir Leads" }),
     );
     expect(
-      screen.getByText("Nenhum contato tem esta etiqueta."),
+      await screen.findByText("Nenhum contato tem esta etiqueta."),
     ).toBeInTheDocument();
   });
 });
