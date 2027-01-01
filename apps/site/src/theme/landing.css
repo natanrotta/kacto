@@ -45,25 +45,10 @@
   font-weight: 530;
   text-wrap: pretty;
 }
-.smallLabel,
 .groupTitle {
   font: 500 12px/1.4 var(--mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-.smallLabel {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 26px;
-  color: var(--fern);
-}
-.smallLabel:before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  background: currentColor;
-  border-radius: 50%;
 }
 /* Masthead */
 .mast {

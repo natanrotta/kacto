@@ -123,30 +123,9 @@ body .mast:not(.solid) {
     filter: blur(6px);
   }
 }
-.introCore > span {
-  border-radius: 80px;
-  padding: 8px 15px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 590;
-  letter-spacing: 0;
-  background: #ffffff14;
-  border: 1px solid #ffffff40;
-  backdrop-filter: blur(16px);
-}
-.introCore > span i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #89efab;
-  box-shadow: 0 0 10px #69ff98b3;
-}
 body .introCore h1 {
   font-size: clamp(58px, min(7.4vw, 11.4svh), 126px);
   line-height: 1.01;
-  margin-top: 26px;
   font-weight: 530;
   letter-spacing: -0.071em;
   animation-delay: 0.085s;
@@ -302,9 +281,6 @@ body .introCore h1 {
   }
   .introFilm {
     padding: 120px 5vw 140px;
-  }
-  .introCore > span {
-    font-size: 12px;
   }
   .introCore p {
     font-size: 16px;

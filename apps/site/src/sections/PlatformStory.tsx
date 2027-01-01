@@ -11,10 +11,7 @@ export function PlatformStory({ onPlaying, suspended }: Playback) {
       aria-labelledby="platform-title"
     >
       <div className="storyBody">
-        <div>
-          <span className="smallLabel">{story.label}</span>
-          <h2 id="platform-title">{story.title}</h2>
-        </div>
+        <h2 id="platform-title">{story.title}</h2>
         <div className="storyCopy">
           <p>{story.problem}</p>
           <p>

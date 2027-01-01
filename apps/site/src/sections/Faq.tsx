@@ -8,7 +8,6 @@ export function Faq() {
   return (
     <section className="faq" id="duvidas">
       <div>
-        <span className="smallLabel">{c.questions}</span>
         <h2>{c.faqLead}</h2>
       </div>
       <div>

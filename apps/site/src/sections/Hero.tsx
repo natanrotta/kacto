@@ -102,10 +102,6 @@ export function Hero({
       />
       <div className="introShade" aria-hidden />
       <div className="introCore" key={language}>
-        <span>
-          <i />
-          {c.badge}
-        </span>
         <h1>
           {c.title}
           <span>{c.end}</span>
