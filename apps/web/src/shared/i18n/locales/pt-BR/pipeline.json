@@ -175,6 +175,7 @@
     "lost_one": "{{count}} perdido",
     "lost_other": "{{count}} perdidos",
     "search": "Buscar por nome, e-mail ou telefone",
+    "searchPlaceholder": "Nome, e-mail ou telefone",
     "status": {
       "label": "Status",
       "all": "Todos",
@@ -278,6 +279,7 @@
         "contactError": "O contato tem um erro",
         "history": "Histórico",
         "fields": "Campos personalizados",
+        "fieldsShort": "Campos",
         "fieldsMissing": "há campos obrigatórios em branco"
       }
     },
@@ -337,11 +339,16 @@
       }
     },
     "history": {
+      "search": "Buscar no histórico",
+      "period": "Período",
+      "noResults": "Nenhum registro encontrado",
+      "noResultsHint": "Tente outro termo ou ajuste o período.",
+      "clear": "Limpar filtros",
       "emptyDescription": "O que acontecer com este negócio aparece aqui.",
       "note": {
         "label": "Nova nota",
-        "placeholder": "O que a equipe e os agentes precisam saber deste negócio",
-        "help": "O contato não vê. Depois de adicionada, a nota não é editada nem apagada.",
+        "placeholder": "Escreva uma nota para a equipe e os agentes…",
+        "help": "O contato não vê a nota. Após salvar, não é possível editar ou excluir.",
         "add": "Adicionar nota"
       }
     },

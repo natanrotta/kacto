@@ -5,7 +5,7 @@ describe("renderPasswordResetEmail", () => {
     userName: "Dra. Marina",
     resetUrl: "https://app.example.com/reset/TOKEN123",
     ttlMinutes: 30,
-    logoUrl: "https://app.example.com/kacto-icon.svg",
+    logoUrl: "https://app.example.com/kacto-email.png",
   };
 
   describe("locale resolution", () => {
@@ -67,7 +67,7 @@ describe("renderPasswordResetEmail", () => {
 
     it("renders the Kacto CRM logo image with the absolute URL", () => {
       const { html } = renderPasswordResetEmail(baseVars);
-      expect(html).toContain('src="https://app.example.com/kacto-icon.svg"');
+      expect(html).toContain('src="https://app.example.com/kacto-email.png"');
       expect(html).toContain('alt="Kacto CRM"');
     });
   });

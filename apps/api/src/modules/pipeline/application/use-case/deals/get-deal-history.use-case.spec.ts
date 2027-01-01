@@ -1,3 +1,4 @@
+import { EventReader } from "@modules/activity/domain/value-object/event-reader";
 import { SYSTEM_ORIGIN } from "@modules/activity/domain/value-object/actor";
 import type { AccountEventFact } from "@modules/activity/domain/entity/account-event.entity";
 import {
@@ -140,4 +141,25 @@ describe("GetDealHistoryUseCase", () => {
     ).rejects.toMatchObject({ code: ErrorCodes.DEAL_NOT_FOUND });
     expect(list).not.toHaveBeenCalled();
   });
+});
+
+it("filters days before paging and binds the cursor to the period", async () => {
+  const { sut, deal, seed } = await setup();
+  for (let i = 0; i < 4; i++)
+    seed({ type: "deal.won", payload: {} }, SYSTEM_ORIGIN);
+  const page = {
+    reader: new EventReader(["PIPELINE"]),
+    from: new Date("2026-12-08T10:01:00Z"),
+    to: new Date("2026-12-08T10:02:00Z"),
+  };
+  const input = { accountId: "a", dealId: deal.id, limit: 1 };
+  const first = await sut.execute({ ...input, page });
+  expect(first.events.map((e) => e.id)).toEqual(["e-2"]);
+  const cursor = first.nextCursor!;
+  const next = await sut.execute({ ...input, page: { ...page, cursor } });
+  expect(next.events.map((e) => e.id)).toEqual(["e-1"]);
+  expect(next.nextCursor).toBeNull();
+  await expect(
+    sut.execute({ ...input, page: { ...page, cursor, from: new Date(0) } }),
+  ).rejects.toThrow();
 });

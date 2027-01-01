@@ -22,6 +22,7 @@ interface DayRangeFilterMenuProps {
   onChange: (from: string, to: string) => void;
   onClear: () => void;
   dataCy?: string;
+  portalled?: boolean;
   allowFuture?: boolean;
   /** A first click selects one day, a second extends the range. */
   singleDayOnStart?: boolean;
@@ -38,6 +39,7 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
   onChange,
   onClear,
   dataCy,
+  portalled = true,
   allowFuture = false,
   singleDayOnStart = false,
 }: DayRangeFilterMenuProps) {
@@ -60,7 +62,13 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
           : filterLabel;
 
   return (
-    <MenuRoot positioning={{ placement: "bottom-end" }} closeOnSelect={false}>
+    <MenuRoot
+      positioning={{
+        placement: "bottom-end",
+        ...(!portalled && { strategy: "fixed", hideWhenDetached: true }),
+      }}
+      closeOnSelect={false}
+    >
       <MenuTrigger asChild>
         <Button
           variant="outline"
@@ -80,7 +88,12 @@ export const DayRangeFilterMenu = memo(function DayRangeFilterMenu({
           </Icon>
         </Button>
       </MenuTrigger>
-      <MenuContent w="280px">
+      <MenuContent
+        w="min(280px, calc(100vw - 24px))"
+        portalled={portalled}
+        maxH="var(--available-height)"
+        overflowY="auto"
+      >
         <DayRangeCalendar
           allowFuture={allowFuture}
           from={from}

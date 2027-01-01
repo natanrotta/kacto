@@ -302,11 +302,13 @@ export async function countUnreadChats(
 ): Promise<number> {
   try {
     const [row] = await prisma.$queryRaw<[{ count: number }]>`
-        SELECT count(*)::int AS count FROM chat
-        WHERE account_id = ${accountId} AND unread_count > 0
- ${deviceIds ? Prisma.sql`AND device_id=ANY(${deviceIds}::text[])` : Prisma.empty}
-          AND deleted_at IS NULL
-          ${notOfNotifier("chat")}`;
+        SELECT count(*)::int AS count FROM chat c
+        WHERE c.account_id = ${accountId}
+          AND c.last_message_at IS NOT NULL
+          AND c.deleted_at IS NULL
+          ${notOfNotifier("c")}
+          ${deviceIds ? Prisma.sql`AND c.device_id = ANY(${deviceIds}::text[])` : Prisma.empty}
+          ${TAB_FILTER.unread}`;
     return row.count;
   } catch (error) {
     throw mapPrismaError(error);

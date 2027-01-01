@@ -4,6 +4,7 @@
  */
 import type {
   AccountHistoryDTO,
+  DealHistoryQueryDTO,
   AssigneeDTO,
   AssigneeFilter,
   LostReasonDTO,
@@ -96,6 +97,7 @@ export type DealAssigneeFilter = AssigneeFilter;
 export type DealNote = DealNoteDTO;
 /** What happened to a deal. */
 export type DealHistory = AccountHistoryDTO;
+export type DealHistoryQuery = DealHistoryQueryDTO;
 /** An inbound webhook of an origin: each JSON sent to its URL makes a
  *  contact, or a contact and a deal. */
 export type PipelineWebhook = PipelineWebhookDTO;

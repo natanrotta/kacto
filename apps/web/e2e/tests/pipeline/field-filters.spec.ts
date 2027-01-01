@@ -70,7 +70,17 @@ test("combines custom and standard conditions before listing contacts and counti
     await expect(page.getByText(names[1], { exact: true })).toBeVisible({
       timeout: 20000,
     });
-    await page.getByTestId("field-filters").click();
+    const advanced = page.getByRole("button", {
+      name: "Filtros avançados",
+      exact: true,
+    });
+    await expect(advanced).not.toHaveAttribute("data-active", "true");
+    await advanced.click();
+    await expect(page.getByTestId("filter-field")).toContainText(
+      "Selecione um campo",
+    );
+    await expect(page.getByTestId("app-modal-primary")).toBeDisabled();
+    await chooseField(page, "Contato", "Nome do contato");
     await page.getByPlaceholder("Digite aqui…").fill(String(suffix));
     await page.getByTestId("add-filter-condition").click();
     await chooseField(page, "Negócio", "Pontos " + suffix);
@@ -81,13 +91,22 @@ test("combines custom and standard conditions before listing contacts and counti
     await expect(page.getByTestId("data-table-row")).toHaveCount(1);
     await expect(page.getByTestId("data-table-row")).toContainText(names[0]);
     expect(page.url()).not.toContain(String(suffix));
+    await expect(page.getByTestId("field-filters")).toHaveAttribute(
+      "data-active",
+      "true",
+    );
     await page.getByTestId("clear-field-filters").click();
+    await expect(advanced).not.toHaveAttribute("data-active", "true");
     await expect(page.getByText(names[1], { exact: true })).toBeVisible();
 
     await page.goto("/pipeline/" + pipeline.id);
     const cards = page.getByTestId("pipeline-deal-drag");
     await expect(cards).toHaveCount(2, { timeout: 20000 });
-    await page.getByTestId("field-filters").click();
+    await advanced.click();
+    await expect(page.getByTestId("filter-field")).toContainText(
+      "Selecione um campo",
+    );
+    await chooseField(page, "Negócio", "Valor do negócio");
     await page.getByTestId("filter-operator").click();
     await page.getByRole("menuitemradio", { name: "Maior que" }).click();
     await page.getByPlaceholder("0,00").pressSequentially("1500");

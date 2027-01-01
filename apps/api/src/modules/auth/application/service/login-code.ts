@@ -9,11 +9,9 @@ import type {
   LoginChallengeStore,
   ChallengeSubject,
 } from "../../domain/repository/login-challenge";
-const labels = {
-  "pt-BR": "Seu código de acesso ao Kacto CRM",
-  en: "Your Kacto CRM login code",
-  es: "Tu código de acceso a Kacto CRM",
-};
+import { emailLogoUrl } from "@shared/util/email/email-layout";
+import { renderLoginCodeEmail } from "./email-verification-pin.template";
+
 @injectable()
 export class LoginCode {
   constructor(
@@ -45,10 +43,15 @@ export class LoginCode {
     const challengeId = previous ?? randomUUID();
     const pin = String(randomInt(1000000)).padStart(6, "0");
     const hash = this.hash(challengeId, pin);
-    const subject =
-      labels[user.language as keyof typeof labels] ?? labels["pt-BR"];
-    const text = subject + " · " + pin;
-    const mail = { to: user.email, subject, text, html: "<p>" + text + "</p>" };
+    const mail = {
+      to: user.email,
+      ...renderLoginCodeEmail({
+        userName: user.name,
+        pin,
+        locale: user.language,
+        logoUrl: emailLogoUrl(this.config.FRONTEND_URL),
+      }),
+    };
     const intent = this.mail.deferred?.prepare(mail, user.tokenVersion, hash);
     const expiresAt = await this.store.issue(
       { userId: user.id, version: user.tokenVersion },

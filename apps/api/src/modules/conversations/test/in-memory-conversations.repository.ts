@@ -470,10 +470,17 @@ export class InMemoryConversationsRepository implements IConversationsRepository
     );
   }
 
-  async countUnreadChats(accountId: string): Promise<number> {
+  async countUnreadChats(
+    accountId: string,
+    deviceIds?: string[],
+  ): Promise<number> {
     return this.chats.filter(
       (chat) =>
-        chat.accountId === accountId && chat.unreadCount > 0 && !chat.deletedAt,
+        chat.accountId === accountId &&
+        (!deviceIds || deviceIds.includes(chat.deviceId)) &&
+        chat.lastMessageAt !== null &&
+        chat.unreadCount > 0 &&
+        !chat.deletedAt,
     ).length;
   }
 

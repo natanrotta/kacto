@@ -1,3 +1,4 @@
+import { emailLogoUrl } from "@shared/util/email/email-layout";
 import { randomBytes, createHash } from "crypto";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -67,7 +68,7 @@ export class RequestPasswordResetUseCase {
       userName: user.name,
       resetUrl,
       ttlMinutes: this.config.PASSWORD_RESET_TOKEN_TTL_MINUTES,
-      logoUrl: `${frontendBaseUrl}/kacto-icon.svg`,
+      logoUrl: emailLogoUrl(frontendBaseUrl),
       locale: user.language,
     });
 

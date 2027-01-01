@@ -31,7 +31,7 @@ export DATABASE_URL="postgresql://postgres:$POSTGRES_PASSWORD@$db_addr/kacto_loa
 unset POSTGRES_PASSWORD
 export API_TEST_DATABASE_URL="$DATABASE_URL"
 export REDIS_HOST=127.0.0.1 REDIS_PORT="${cache_addr##*:}" REDIS_DB=0 REDIS_PASSWORD=""
-export NODE_ENV=local LOG_LEVEL=error WHATSAPP_ENABLED=false DEV_QUICK_LOGIN_ENABLED=false RESEND_API_KEY=""
+export NODE_ENV=local LOG_LEVEL=error WHATSAPP_ENABLED=false DEV_QUICK_LOGIN_ENABLED=false RESEND_API_KEY="" MILLIONSEND_MAIL_API_KEY=""
 for _ in {1..30}; do
   if docker exec "$database" pg_isready -h 127.0.0.1 -U postgres -d kacto_load >/dev/null; then break; fi
   sleep 1

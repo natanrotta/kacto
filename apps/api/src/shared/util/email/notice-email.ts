@@ -22,8 +22,7 @@ export interface NoticeEmail {
   logoUrl: string;
 }
 
-/** What an ADMIN reads when something of the account stopped: what happened,
- *  what it means now, and where to see it. */
+/** Account notices and invitations share a headline, explanation and action. */
 export function renderNoticeEmail(notice: NoticeEmail): {
   subject: string;
   html: string;

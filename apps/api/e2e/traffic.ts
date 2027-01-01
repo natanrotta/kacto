@@ -12,7 +12,11 @@ import type { IMailProvider } from "@shared/provider";
 export async function startTraffic() {
   assert.equal(env.REDIS_HOST, "127.0.0.1");
   assert(env.REDIS_PORT > 1024);
-  assert(!env.RESEND_API_KEY && !env.WHATSAPP_ENABLED);
+  assert(
+    !env.RESEND_API_KEY &&
+      !env.MILLIONSEND_MAIL_API_KEY &&
+      !env.WHATSAPP_ENABLED,
+  );
   const email = "load-" + randomUUID() + "@example.com";
   let pin: string | undefined;
   container.registerInstance<IMailProvider>(DI_TOKENS.MailProvider, {

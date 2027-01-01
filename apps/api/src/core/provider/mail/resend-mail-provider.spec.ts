@@ -3,11 +3,13 @@ import { env } from "@core/config";
 import type { ILoggerProvider, SendMailInput } from "@shared/provider";
 
 const sendMock = vi.fn();
+const clientMock = vi.fn();
 
 vi.mock("@core/config", () => ({
   env: {
     NODE_ENV: "test",
     RESEND_API_KEY: "re_test",
+    MILLIONSEND_API_URL: "https://api.millionsend.com/",
     MAIL_FROM: "no-reply@example.com",
     MAIL_DEV_REDIRECT_TO: "",
   },
@@ -15,6 +17,9 @@ vi.mock("@core/config", () => ({
 
 vi.mock("resend", () => ({
   Resend: class {
+    constructor(key: string, options?: { baseUrl: string }) {
+      clientMock(key, options);
+    }
     emails = { send: sendMock };
   },
 }));
@@ -22,6 +27,7 @@ vi.mock("resend", () => ({
 const mutableEnv = env as unknown as {
   NODE_ENV: string;
   MAIL_DEV_REDIRECT_TO: string;
+  MILLIONSEND_MAIL_API_KEY: string;
 };
 
 function makeLogger() {
@@ -48,7 +54,45 @@ describe("ResendMailProvider", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mutableEnv.NODE_ENV = "test";
+    mutableEnv.MILLIONSEND_MAIL_API_KEY = "";
     mutableEnv.MAIL_DEV_REDIRECT_TO = "";
+  });
+
+  it.each([
+    ["contato", "contato"],
+    ["suporte", "suporte"],
+    [undefined, "suporte"],
+  ] as const)(
+    "routes %s with the platform key and keeps the retry key",
+    async (sender, address) => {
+      mutableEnv.MILLIONSEND_MAIL_API_KEY = "platform-test";
+      sendMock.mockResolvedValue({ data: { id: "ok" }, error: null });
+      const provider = new ResendMailProvider(makeLogger());
+      await expect(
+        provider.submit({ ...input, sender }, "mail-1"),
+      ).resolves.toBe("ok");
+      expect(clientMock).toHaveBeenCalledWith("platform-test", {
+        baseUrl: "https://api.millionsend.com",
+      });
+      expect(sendMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: `Kacto CRM <${address}@kacto.digital>`,
+          text: input.text,
+          html: input.html,
+        }),
+        { idempotencyKey: "mail-1" },
+      );
+    },
+  );
+
+  it("does not retry a MillionSend failure with the legacy transport", async () => {
+    mutableEnv.MILLIONSEND_MAIL_API_KEY = "platform-test";
+    sendMock.mockRejectedValueOnce(new Error("upstream"));
+    await expect(
+      new ResendMailProvider(makeLogger()).send(input),
+    ).rejects.toMatchObject({ details: { failure: "uncertain" } });
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    expect(clientMock).toHaveBeenCalledTimes(1);
   });
 
   it("throws at construction when RESEND_API_KEY is missing", () => {

@@ -402,7 +402,7 @@ export default {
   ],
   description:
     "Linhas selecionáveis e agrupadas, ações, paginação e gaveta de detalhes.",
-  rule: "Use uma chave estável por linha e preserve os resultados enquanto filtra. Agrupe ações da seleção na SelectionBar e dê nomes acessíveis aos botões, inclusive quando só o ícone estiver visível. Mantenha o menu de ações sempre visível e preserve a tabela se só a próxima página falhar.",
+  rule: "Use uma chave estável por linha e preserve os resultados enquanto filtra. Agrupe as ações na SelectionBar verde com nomes acessíveis mesmo quando só o ícone estiver visível. Use data-destructive e uma superfície contrastante para a ação de excluir. Mantenha o menu de ações sempre visível e preserve a tabela se só a próxima página falhar.",
   avoid:
     "Em listas que não exigem comparação, use uma lista semântica simples. Em telas pequenas, priorize as colunas essenciais.",
   order: 109,

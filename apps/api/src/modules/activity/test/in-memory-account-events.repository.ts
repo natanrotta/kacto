@@ -9,6 +9,7 @@ import {
 } from "@modules/activity/domain/entity/account-event.entity";
 import type {
   ContactEventsFilter,
+  DealEventsFilter,
   IAccountEventsRepository,
   StageMoveCount,
 } from "@modules/activity/domain/repository/account-events-repository.interface";
@@ -59,14 +60,16 @@ export class InMemoryAccountEventsRepository implements IAccountEventsRepository
     accountId: string,
     dealId: string,
     limit: number,
-    filter?: Omit<ContactEventsFilter, "limit">,
+    filter?: DealEventsFilter,
   ): Promise<AccountEvent[]> {
     return this.list(
       accountId,
       (row) =>
         row.dealId === dealId &&
         (!filter ||
-          (older(row, filter.before) &&
+          ((!filter.from || row.occurredAt >= filter.from) &&
+            (!filter.to || row.occurredAt <= filter.to) &&
+            older(row, filter.before) &&
             filter.types.includes(row.type) &&
             (!("channel" in row.payload) ||
               filter.channels.includes(row.payload.channel as DeviceType)))),

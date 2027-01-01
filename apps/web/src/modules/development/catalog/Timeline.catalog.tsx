@@ -63,6 +63,19 @@ export default {
   variants: [
     sample("Bandeira de idioma", () => <Flag language="pt-BR" />),
 
+    sample("Evento com detalhes", () => (
+      <History
+        items={[
+          {
+            ...TIMELINE_ITEMS[0]!,
+            content: "Nota adicionada",
+            detail: (
+              <Text fontSize="sm">Enviar a proposta na segunda-feira.</Text>
+            ),
+          },
+        ]}
+      />
+    )),
     sample("Evento único", () => (
       <History items={TIMELINE_ITEMS.slice(0, 1)} />
     )),
@@ -72,7 +85,7 @@ export default {
   group: "dados",
   components: ["Timeline", "LanguageFlag"],
   description: "Eventos agrupados por dia e identificação de idioma.",
-  rule: "Forneça instantes completos à linha do tempo e o código do idioma à bandeira.",
+  rule: "Forneça instantes completos à linha do tempo. Use detail para textos longos sob o evento e o código do idioma para a bandeira.",
   avoid:
     "Para comparar linhas ou fazer seleção em lote, use DataTable. Reserve a linha do tempo para uma sequência cronológica.",
   order: 108,

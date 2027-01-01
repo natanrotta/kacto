@@ -31,7 +31,7 @@ function Harness() {
   const form = useRecordFieldsForm("deal", "d1");
   return (
     <>
-      <RecordFieldsPanel form={form} />
+      <RecordFieldsPanel form={form} searchable />
       <button disabled={!form.hasChanges} onClick={() => void form.save()}>
         Salvar tudo
       </button>
@@ -76,6 +76,58 @@ beforeEach(() => {
 });
 
 describe("RecordFieldsPanel", () => {
+  it("reveals an invalid answer when the search hid its template", async () => {
+    const record = recordWith(null);
+    const phone = record.templates[0]!.fields[0]!;
+    customFields.getRecord.mockResolvedValue({
+      templates: [
+        {
+          ...record.templates[0]!,
+          fields: [
+            { ...phone, label: "Celular", type: "PHONE", isRequired: false },
+          ],
+        },
+      ],
+    });
+    renderWithProviders(<Harness />);
+    await userEvent.type(await screen.findByLabelText("Celular"), "4899");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Buscar campo ou modelo" }),
+      "outro",
+    );
+    expect(screen.queryByLabelText("Celular")).not.toBeInTheDocument();
+    await userEvent.click(saveButton());
+    expect(
+      await screen.findByText("Valor incompleto ou inválido"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: "Buscar campo ou modelo" }),
+    ).toHaveValue("");
+    const input = screen.getByLabelText("Celular");
+    expect(input).toHaveValue("(48) 99");
+    await userEvent.type(input, "1023381");
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("(48) 99102-3381");
+    expect(customFields.saveValues).not.toHaveBeenCalled();
+  });
+
+  it("finds a group by field or template without losing drafts", async () => {
+    renderWithProviders(<Harness />);
+    const input = await screen.findByLabelText(/^CPF/);
+    await userEvent.type(input, "2");
+    const search = screen.getByRole("textbox", {
+      name: "Buscar campo ou modelo",
+    });
+    await userEvent.type(search, "inexistente{enter}");
+    expect(screen.getByText("Nenhum campo encontrado")).toBeInTheDocument();
+    expect(customFields.saveValues).not.toHaveBeenCalled();
+    await userEvent.clear(search);
+    await userEvent.type(search, "cpf");
+    expect(screen.getByLabelText(/^CPF/)).toHaveValue("12");
+    await userEvent.clear(search);
+    await userEvent.type(search, "PESSOAIS");
+    expect(screen.getByLabelText(/^CPF/)).toHaveValue("12");
+  });
   it("places the template name and unlink action above even a single group", async () => {
     renderWithProviders(<Harness />);
     await screen.findByLabelText(/^CPF/);

@@ -20,6 +20,7 @@ import type {
   DealCard,
   DealFilter,
   DealHistory,
+  DealHistoryQuery,
   DealNote,
   DealPage,
   ListDealsInput,
@@ -130,7 +131,11 @@ export interface PipelineRepository {
     cursor?: string,
   ): Promise<ContactDealPageDTO>;
   /** What happened to the deal, the newest first. */
-  getDealHistory(id: string, signal?: AbortSignal): Promise<DealHistory>;
+  getDealHistory(
+    id: string,
+    params: DealHistoryQuery,
+    signal?: AbortSignal,
+  ): Promise<DealHistory>;
   /** Writes in the deal, as the user of the session. */
   addDealNote(id: string, text: string): Promise<DealNote>;
   /** Out of the origin; the contact stays. */
