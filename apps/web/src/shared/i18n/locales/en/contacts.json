@@ -452,6 +452,11 @@
   },
   "historyEmpty": "What happens to this contact and its deals shows up here.",
   "identities": {
+    "pending": "Messages held due to conflicting identities · {{total}}. Check both contacts. If they are the same person, select both in Contacts and choose Merge.",
+    "available": "Messages available after merging · {{total}}. Restore them in the original conversation.",
+    "recover": "Recover messages",
+    "recovered": "Messages recovered · {{total}}",
+    "changed": "Message status changed. Check the identifiers.",
     "marketingStopped": "At the person's request, no marketing messages on the official WhatsApp since {{date}}.",
     "description": "This is how each channel recognizes this person. These details come with the messages and cannot be edited.",
     "types": {
@@ -481,6 +486,12 @@
     }
   },
   "merge": {
+    "pending": "Some deliveries are pending. Wait for them to finish or cancel scheduled messages before merging.",
+    "openChats": "Both contacts have conversations on the same device. Close both conversations in the inbox and try again.",
+    "differentIdentities": "The contacts have incompatible identifiers. Check the numbers and channel identifiers before choosing another pair.",
+    "forbidden": "You do not have permission to merge all the data for these contacts.",
+    "joined": "Conversation pairs on the same device · {{total}}. Their histories will be combined.",
+    "held": "Merging also restores messages held due to conflicting identities · {{total}}.",
     "action": "Merge",
     "title": "Merge contacts",
     "primary": "Primary contact",
@@ -490,7 +501,7 @@
     "value": "For {{name}}, replace {{old}} with {{next}}",
     "prompt": "Type {{word}} to confirm.",
     "keyword": "MERGE",
-    "conflict": "The data may have changed since the preview. Reopen it to review the data and try again. Also check permissions, pending messages and active conversations on the same device.",
+    "conflict": "The data may have changed. Reopen the preview to check the details and try again.",
     "success": "Contacts merged"
   }
 }

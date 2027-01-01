@@ -22,7 +22,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
-  NewEmailContact,
+  NewImportContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -279,16 +279,15 @@ export class InMemoryContactsRepository implements IContactsRepository {
     return found ? this.toEntity(found) : null;
   }
 
-  async createEmailImports(
+  async createImportBatch(
     accountId: string,
-    contacts: NewEmailContact[],
+    contacts: NewImportContact[],
     origin: ChangeOrigin,
   ) {
     for (const contact of contacts)
       await this.create({
         ...contact,
         accountId,
-        phone: null,
         source: "IMPORT",
         origin,
       });

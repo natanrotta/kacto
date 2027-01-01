@@ -1,3 +1,4 @@
+export type MergeBlockReason = "pending" | "openChats" | "differentIdentities";
 export type ContactPairDTO = { primary: string; secondary: string };
 export type MergePersonDTO = {
   id: string;
@@ -9,6 +10,8 @@ export interface ContactMergePreviewDTO extends ContactPairDTO {
   people: MergePersonDTO[];
   revision: string;
   chats: number;
+  joinedChats?: number;
+  heldMessages?: number;
   deals: number;
   conflicts: {
     id: string;

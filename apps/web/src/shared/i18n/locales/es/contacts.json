@@ -452,6 +452,11 @@
   },
   "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
   "identities": {
+    "pending": "Mensajes retenidos por un conflicto de identidad · {{total}}. Revisa ambos contactos. Si son la misma persona, selecciona los dos en Contactos y elige Combinar.",
+    "available": "Mensajes disponibles tras la fusión · {{total}}. Recupéralos en la conversación original.",
+    "recover": "Recuperar mensajes",
+    "recovered": "Mensajes recuperados · {{total}}",
+    "changed": "El estado de los mensajes cambió. Revisa los identificadores.",
     "marketingStopped": "A pedido de la persona, no recibe mensajes de marketing por WhatsApp oficial desde el {{date}}.",
     "description": "Con estos datos cada canal reconoce a esta persona. Llegan con los mensajes y no se pueden editar.",
     "types": {
@@ -481,6 +486,12 @@
     }
   },
   "merge": {
+    "pending": "Hay envíos pendientes. Espera a que terminen o cancela los envíos programados antes de fusionar.",
+    "openChats": "Hay dos conversaciones en el mismo dispositivo. Finaliza ambas atenciones en la bandeja de entrada e inténtalo de nuevo.",
+    "differentIdentities": "Los contactos tienen identificadores incompatibles. Revisa los números y los identificadores de cada canal antes de elegir otro par.",
+    "forbidden": "No tienes permiso para fusionar todos los datos de estos contactos.",
+    "joined": "Pares de conversaciones en el mismo dispositivo · {{total}}. Se combinarán los historiales.",
+    "held": "La fusión también recupera los mensajes retenidos por conflictos de identidad · {{total}}.",
     "action": "Combinar",
     "title": "Combinar contactos",
     "primary": "Ficha principal",
@@ -490,7 +501,7 @@
     "value": "En {{name}}, reemplazar {{old}} por {{next}}",
     "prompt": "Para confirmar, escribe {{word}}.",
     "keyword": "COMBINAR",
-    "conflict": "Los datos pueden haber cambiado. Vuelve a abrir la vista previa para revisarlos e inténtalo de nuevo. Revisa también los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo.",
+    "conflict": "Es posible que los datos hayan cambiado. Vuelve a abrir la vista previa y revisa los datos antes de intentarlo de nuevo.",
     "success": "Contactos combinados"
   }
 }

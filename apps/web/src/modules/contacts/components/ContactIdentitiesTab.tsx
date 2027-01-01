@@ -1,6 +1,7 @@
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useLoadingPhase } from "@/design-system/motion";
-import { Box, Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
+import { Notice } from "@/design-system/feedback/Notice";
+import { Button, Box, Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import { FiUser } from "@/design-system/foundations/icons";
@@ -24,7 +25,8 @@ const shownValue = ({ type, value }: Identity) => {
 /** By which ids the channels recognize the contact, and the contacts that
  *  joined it: why a conversation is of this person. Read only. */
 export function ContactIdentitiesTab(props: { contactId: string }) {
-  const { t, query } = useContactIdentitiesTabController(props);
+  const { t, query, recover, recovering } =
+    useContactIdentitiesTabController(props);
   const phase = useLoadingPhase(query.isPending);
 
   if (phase !== "ready") {
@@ -49,8 +51,13 @@ export function ContactIdentitiesTab(props: { contactId: string }) {
       />
     );
   }
-  const { identities, merges, marketingStoppedAt } = query.data;
-  if (identities.length === 0 && merges.length === 0 && !marketingStoppedAt) {
+  const { identities, merges, marketingStoppedAt, review } = query.data;
+  if (
+    identities.length === 0 &&
+    merges.length === 0 &&
+    !marketingStoppedAt &&
+    !review
+  ) {
     return (
       <EmptyState
         size="sm"
@@ -62,6 +69,29 @@ export function ContactIdentitiesTab(props: { contactId: string }) {
   }
   return (
     <Stack gap="6">
+      {review?.pending ? (
+        <Notice tone="warning">
+          {t("identities.pending", { total: review.pending })}
+        </Notice>
+      ) : null}
+      {review?.recoverable ? (
+        <Notice
+          tone="info"
+          action={
+            <Button
+              size="sm"
+              variant="outline"
+              loading={recovering}
+              disabled={recovering}
+              onClick={recover}
+            >
+              {t("identities.recover")}
+            </Button>
+          }
+        >
+          {t("identities.available", { total: review.recoverable })}
+        </Notice>
+      ) : null}
       {marketingStoppedAt ? (
         <Text textStyle="body" data-cy="contact-marketing-stopped">
           {t("identities.marketingStopped", { date: day(marketingStoppedAt) })}

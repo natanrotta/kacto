@@ -86,6 +86,12 @@ contactRoutes.get(
   asyncHandler(controller.identities.bind(controller)),
 );
 
+contactRoutes.post(
+  "/:id/recover-messages",
+  validateRequest({ params: UuidParamSchema, body: z.object({}).strict() }),
+  asyncHandler(controller.recoverMessages.bind(controller)),
+);
+
 contactRoutes.patch(
   "/:id",
   validateRequest({

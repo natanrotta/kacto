@@ -393,6 +393,7 @@ export interface ContactMergeDTO {
 /** `GET /contacts/:id/identities` 200: by which ids the contact is recognized,
  *  and the contacts that joined it, both the newest first. */
 export interface ContactIdentitiesDTO {
+  review?: { pending: number; recoverable: number };
   /** Since when the person takes no marketing message on the official
    *  WhatsApp; `null` when they never asked to stop, or asked for it again. */
   marketingStoppedAt: string | null;

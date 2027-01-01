@@ -39,7 +39,8 @@ interface Hints {
  * A late message brings back neither the name nor a phone that may belong to
  * somebody else by now, nor joins the contact of a previous BSUID: it only
  * tells a phone when the person had none.
- * Only live chats: what a person sends to a deleted one is dropped before
+ * A deleted chat can witness the latest phone handover but remains closed.
+ * What a person sends to a deleted one is dropped before
  * (`isInboundDropped`, and `inbound` catches a delete since).
  */
 export async function resolveChat(
@@ -52,7 +53,7 @@ export async function resolveChat(
   const isLate =
     seenAt !== undefined &&
     bsuid !== null &&
-    (await isLateFor(tx, deviceId, bsuid, seenAt));
+    (await isLateFor(tx, deviceId, bsuid, identity.phone, seenAt));
   const found = await personChat(tx, deviceId, {
     bsuid,
     ...(isLate
@@ -76,25 +77,37 @@ export async function resolveChat(
   return found.chatId;
 }
 
-/** Whether the person's chat heard from them after `seenAt`, and already
- *  knows a phone of theirs. */
+/** A delayed event may fill a missing phone. It cannot take one back
+ * from a more recent owner, even when the old BSUID has no phone left.
+ * Direct deliveries already hold the identity locks from crm_inbound_route. */
 async function isLateFor(
   tx: Tx,
   deviceId: string,
   bsuid: string,
+  phone: string | null,
   seenAt: Date,
 ): Promise<boolean> {
   const [row] = await tx.$queryRaw<{ late: boolean }[]>`
     SELECT EXISTS (
-      SELECT 1 FROM messaging_identity b
-      JOIN chat c ON c.contact_id = b.contact_id AND c.device_id = ${deviceId}
-        AND c.deleted_at IS NULL AND c.last_inbound_at > ${seenAt}
-      JOIN messaging_identity p ON p.contact_id = b.contact_id
-        AND p.channel = 'WHATSAPP_CLOUD' AND p.identifier_type = 'PHONE'
-      WHERE b.scope = device_identity_scope(${deviceId})
-        AND b.account_id = c.account_id
-        AND b.channel = 'WHATSAPP_CLOUD' AND b.identifier_type = 'BSUID'
-        AND b.external_id = ${bsuid}) AS late`;
+      SELECT 1 FROM device d
+      CROSS JOIN LATERAL (
+        SELECT p.contact_id, true AS by_phone FROM messaging_identity p
+        WHERE p.account_id=d.account_id AND p.channel='WHATSAPP_CLOUD'
+          AND p.identifier_type='PHONE' AND p.scope='' AND p.external_id=ANY(phone_forms(${phone}::text))
+          AND EXISTS (SELECT 1 FROM messaging_identity owner WHERE owner.account_id=p.account_id
+            AND owner.channel=p.channel AND owner.contact_id=p.contact_id AND owner.identifier_type='BSUID')
+        UNION ALL
+        SELECT b.contact_id, false FROM messaging_identity b
+        WHERE b.account_id=d.account_id AND b.channel='WHATSAPP_CLOUD'
+          AND b.scope=device_identity_scope(d.id) AND b.identifier_type='BSUID' AND b.external_id=${bsuid}
+          AND EXISTS (SELECT 1 FROM messaging_identity p WHERE p.contact_id=b.contact_id
+            AND p.account_id=b.account_id AND p.channel=b.channel AND p.identifier_type='PHONE')
+      ) person
+      JOIN chat c ON c.account_id=d.account_id AND c.contact_id=person.contact_id
+        AND c.type='WHATSAPP_OFFICIAL' AND (person.by_phone OR c.deleted_at IS NULL)
+        AND c.last_inbound_at > ${seenAt}
+      WHERE d.id=${deviceId} AND d.deleted_at IS NULL
+        AND (person.by_phone OR c.device_id=d.id OR device_identity_scope(c.device_id)=device_identity_scope(d.id))) AS late`;
   return row?.late ?? false;
 }
 

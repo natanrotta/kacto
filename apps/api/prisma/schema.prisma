@@ -460,6 +460,9 @@ model device_avatar {
 /// composite foreign keys on `(id, type)`, with a CHECK in each of those tables,
 /// make the wrong one impossible.
 model inbound_review {
+  /// Original claims at receipt. Immutable evidence, like contact_merge.
+  strong_contact_id String?
+  phone_contact_id  String?
   device_id   String
   account_id  String
   type        device_type

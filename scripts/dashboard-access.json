@@ -216,6 +216,7 @@
     "POST /api/chats/list",
     "POST /api/chats/messages/search",
     "POST /api/contacts",
+    "POST /api/contacts/:id/recover-messages",
     "POST /api/contacts/bulk",
     "POST /api/contacts/imports",
     "POST /api/contacts/imports/:id/cancel",

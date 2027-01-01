@@ -57,15 +57,52 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
     });
   });
 
+  it("takes only retired phones and rolls back the whole batch on a live claim", async () => {
+    const phone = parsePhone("+5548991023381")!;
+    const row = {
+      name: "A",
+      nameSource: "USER" as const,
+      email: null,
+      phone,
+      tagIds: [],
+    };
+    await contacts.createImportBatch(accountId, [row], SYSTEM_ORIGIN);
+    const first = await prisma.contact.findFirstOrThrow({
+      where: { account_id: accountId },
+    });
+    expect(first.phone_id).toBeTruthy();
+    await expect(
+      contacts.createImportBatch(
+        accountId,
+        [{ ...row, phone: parsePhone("+5548991023382") }, row],
+        SYSTEM_ORIGIN,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCodes.CONTACT_PHONE_TAKEN });
+    expect(await prisma.phone.count({ where: { account_id: accountId } })).toBe(
+      1,
+    );
+    await prisma.contact.update({
+      where: { id: first.id },
+      data: { deleted_at: new Date() },
+    });
+    await contacts.createImportBatch(accountId, [row], SYSTEM_ORIGIN);
+    expect(
+      await prisma.contact.findFirst({
+        where: { account_id: accountId, deleted_at: null },
+      }),
+    ).toMatchObject({ phone_id: first.phone_id });
+  });
+
   it("commits imported links and history together and rolls back a later conflict", async () => {
     const tag = await tags.create(accountId, { label: "VIP", color: "pink" });
     const rows = Array.from({ length: 101 }, (_, index) => ({
       name: "Imported",
       nameSource: "USER" as const,
       email: `batch${index}@example.com`,
+      phone: null,
       tagIds: index % 2 ? [tag.id] : [],
     }));
-    await contacts.createEmailImports(accountId, rows, SYSTEM_ORIGIN);
+    await contacts.createImportBatch(accountId, rows, SYSTEM_ORIGIN);
     expect(
       await prisma.contact_tag.count({
         where: { account_id: accountId, tag_id: tag.id },
@@ -77,7 +114,7 @@ describe.skipIf(noTestDatabase)("Prisma contacts and tags (Postgres)", () => {
       }),
     ).toBe(101);
     await expect(
-      contacts.createEmailImports(
+      contacts.createImportBatch(
         accountId,
         rows.map((row, i) =>
           i === 100 ? row : { ...row, email: "new" + row.email },

@@ -8,6 +8,7 @@ export interface MergeActor {
   userId: string;
 }
 export interface IContactMergeRepository {
+  recover(actor: MergeActor, id: string): Promise<number>;
   preview(
     actor: MergeActor,
     pair: ContactPairDTO,

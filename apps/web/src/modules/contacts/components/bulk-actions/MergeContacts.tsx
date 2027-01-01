@@ -22,6 +22,7 @@ export function MergeContacts({
     mutation,
     t,
     ready,
+    errorText,
     typed,
     type,
     close,
@@ -50,12 +51,22 @@ export function MergeContacts({
             {preview.isFetching || preview.isPending ? (
               <Skeleton h={32} />
             ) : preview.isError || mutation.isError || !plan ? (
-              <Notice tone="error">{t("merge.conflict")}</Notice>
+              <Notice tone="error">{errorText()}</Notice>
             ) : (
               <>
                 <Notice tone="warning">
                   {t("merge.notice", { deals: plan.deals, chats: plan.chats })}
                 </Notice>
+                {plan.joinedChats ? (
+                  <Notice>
+                    {t("merge.joined", { total: plan.joinedChats })}
+                  </Notice>
+                ) : null}
+                {plan.heldMessages ? (
+                  <Notice>
+                    {t("merge.held", { total: plan.heldMessages })}
+                  </Notice>
+                ) : null}
                 {plan.people.map((p, i) => (
                   <Stack key={p.id} gap={1}>
                     <Text fontSize="xs" color="text.muted">

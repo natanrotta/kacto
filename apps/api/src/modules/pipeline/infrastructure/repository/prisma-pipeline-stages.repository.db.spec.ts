@@ -1,3 +1,4 @@
+import { PrismaDealHistory, dealClient } from "./deal-transaction";
 import { PrismaSalesClosing } from "./prisma-sales-closing";
 import { randomUUID } from "node:crypto";
 import { projectHistory } from "@modules/conversations/infrastructure/job/chat-history.job";
@@ -54,6 +55,17 @@ describe.skipIf(noTestDatabase)("pipeline stages save (Postgres)", () => {
   afterEach(async () => {
     await prisma.account.deleteMany({
       where: { id: { in: [accountId, otherAccountId] } },
+    });
+  });
+
+  it("reads the stage snapshot on the connection that records a deal move", async () => {
+    await new PrismaDealHistory().atomic(async () => {
+      await dealClient().pipeline_stage.update({
+        where: { id: base.id, account_id: accountId },
+        data: { name: "Before commit" },
+      });
+      const list = await stages.listByPipeline(accountId, pipelineId);
+      expect(list.find((s) => s.id === base.id)?.name).toBe("Before commit");
     });
   });
 

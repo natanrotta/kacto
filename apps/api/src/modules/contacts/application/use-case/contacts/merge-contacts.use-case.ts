@@ -16,6 +16,9 @@ export class MergeContactsUseCase {
     @inject(DI_TOKENS.ContactMergeRepository)
     private readonly repo: IContactMergeRepository,
   ) {}
+  recover(actor: MergeActor, id: string) {
+    return this.repo.recover(actor, id);
+  }
   preview(actor: MergeActor, pair: ContactPairDTO) {
     if (pair.primary === pair.secondary)
       throw new ValidationError("Choose two distinct contacts");

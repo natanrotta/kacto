@@ -1,3 +1,5 @@
+import { heldMessages, recoverHeld } from "./inbound-review";
+import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
 import { createHash } from "node:crypto";
 import { injectable } from "tsyringe";
 import {
@@ -7,6 +9,7 @@ import {
   type ConfirmContactMergeDTO,
   type ContactMergePreviewDTO,
   type MergePersonDTO,
+  type MergeBlockReason,
 } from "@kacto/shared-types";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { retryDeadlock } from "@core/database/transaction";
@@ -18,11 +21,11 @@ import type {
 } from "../../domain/repository/contact-merge-repository.interface";
 
 type Tx = Prisma.TransactionClient;
-async function review(
-  tx: Tx,
-  { accountId, userId }: MergeActor,
-  { primary, secondary }: ContactPairDTO,
-): Promise<ContactMergePreviewDTO> {
+function blocked(reason: MergeBlockReason): never {
+  throw new ConflictError("Contact merge blocked", { reason });
+}
+
+async function permissions(tx: Tx, { accountId, userId }: MergeActor) {
   const member = await tx.account_membership.findFirst({
     where: {
       account_id: accountId,
@@ -44,6 +47,15 @@ async function review(
     membership: member.features.map((f) => f.key),
   });
   if (!keys.includes("CONTACTS")) throw new ForbiddenError();
+  return keys;
+}
+
+async function review(
+  tx: Tx,
+  { accountId, userId }: MergeActor,
+  { primary, secondary }: ContactPairDTO,
+) {
+  const keys = await permissions(tx, { accountId, userId });
   const ids = [primary, secondary];
   const chats = await tx.$queryRaw<
     {
@@ -52,8 +64,9 @@ async function review(
       type: string;
       version: string;
       active: boolean;
+      closed: boolean;
     }[]
-  >`SELECT id,device_id AS device,type::text,xmin::text AS version,deleted_at IS NULL AS active FROM chat
+  >`SELECT id,device_id AS device,type::text,xmin::text AS version,deleted_at IS NULL AS active, service_closed AS closed FROM chat
  WHERE account_id=${accountId} AND contact_id=ANY(${ids}::text[]) ORDER BY id FOR UPDATE`;
   const persons = await tx.$queryRaw<
     (MergePersonDTO & { version: string })[]
@@ -84,11 +97,25 @@ async function review(
     (busy?.tags && !keys.includes("TAGS"))
   )
     throw new ForbiddenError();
+  if (busy?.pending) blocked("pending");
   const live = chats.filter((c) => c.active);
-  if (busy?.pending || new Set(live.map((c) => c.device)).size !== live.length)
-    throw new ConflictError(
-      "Review active conversations and pending deliveries first",
-    );
+  const devices = new Set(live.map((c) => c.device));
+  const joinedChats = live.length - devices.size;
+  if (joinedChats) {
+    if (
+      live.some(
+        (c) =>
+          !c.closed && live.some((o) => o.id !== c.id && o.device === c.device),
+      )
+    )
+      blocked("openChats");
+    if (
+      persons[0]?.phone &&
+      persons[1]?.phone &&
+      persons[0].phone !== persons[1].phone
+    )
+      blocked("differentIdentities");
+  }
   const fields = await tx.$queryRaw<
     {
       id: string;
@@ -101,8 +128,30 @@ async function review(
  WHERE v.account_id=${accountId} AND v.contact_id=ANY(${ids}::text[]) AND f.deleted_at IS NULL AND t.deleted_at IS NULL ORDER BY f.id,v.contact_id FOR UPDATE OF v`;
   const links =
     await tx.$queryRaw`SELECT contact_id,tag_id FROM contact_tag WHERE account_id=${accountId} AND contact_id=ANY(${ids}::text[]) ORDER BY contact_id,tag_id FOR UPDATE`;
-  const identities =
-    await tx.$queryRaw`SELECT id,xmin::text version FROM messaging_identity WHERE account_id=${accountId} AND contact_id=ANY(${ids}::text[]) ORDER BY id FOR UPDATE`;
+  const identities = await tx.$queryRaw<
+    {
+      id: string;
+      version: string;
+      owner: string;
+      kind: string;
+      scope: string;
+    }[]
+  >`SELECT id,xmin::text version,contact_id AS owner,identifier_type::text AS kind,scope FROM messaging_identity
+      WHERE account_id=${accountId} AND contact_id=ANY(${ids}::text[]) ORDER BY id FOR UPDATE`;
+  if (
+    identities.some(
+      (i) =>
+        ["BSUID", "LID", "IGSID"].includes(i.kind) &&
+        identities.some(
+          (o) =>
+            o.owner !== i.owner && o.kind === i.kind && o.scope === i.scope,
+        ),
+    )
+  )
+    blocked("differentIdentities");
+  const held = live.length
+    ? await heldMessages(tx, accountId, ids, channelsFor(keys), true)
+    : [];
   const conflicts = fields
     .filter((f) => f.owner === primary)
     .flatMap((f) => {
@@ -124,10 +173,11 @@ async function review(
         fields,
         links,
         identities,
+        held,
       ]),
     )
     .digest("hex");
-  return {
+  const plan: ContactMergePreviewDTO = {
     primary,
     secondary,
     revision,
@@ -136,16 +186,21 @@ async function review(
       return { id, name: p.name, email: p.email, phone: p.phone };
     }),
     chats: chats.length,
+    joinedChats,
+    heldMessages: held.length,
     deals: deals.length,
     conflicts,
   };
+  return { plan, held };
 }
 @injectable()
 export class PrismaContactMergeRepository implements IContactMergeRepository {
   preview(actor: MergeActor, pair: ContactPairDTO) {
     return retryDeadlock(() =>
-      prisma.$transaction((tx) => review(tx, actor, pair)),
-    );
+      prisma.$transaction(async (tx) => (await review(tx, actor, pair)).plan),
+    ).catch((error: unknown) => {
+      throw mapPrismaError(error);
+    });
   }
   async confirm(actor: MergeActor, command: ConfirmContactMergeDTO) {
     const { accountId, userId } = actor;
@@ -153,7 +208,7 @@ export class PrismaContactMergeRepository implements IContactMergeRepository {
     await retryDeadlock(() =>
       prisma.$transaction(
         async (tx) => {
-          const plan = await review(tx, actor, command);
+          const { plan, held } = await review(tx, actor, command);
           if (
             plan.revision !== revision ||
             useSecondary.some((id) => !plan.conflicts.some((f) => f.id === id))
@@ -173,9 +228,42 @@ export class PrismaContactMergeRepository implements IContactMergeRepository {
               preferred[kind] !== other[kind]
             )
               await tx.$executeRaw`INSERT INTO contact_secondary_identity(account_id,contact_id,kind,value) VALUES(${accountId},${primary},${kind},${other[kind]})`;
+          if (held.length) await recoverHeld(tx, accountId, primary, held);
         },
-        { isolationLevel: "Serializable" },
+        { isolationLevel: "Serializable", timeout: 15000 },
       ),
-    );
+    ).catch((error: unknown) => {
+      throw mapPrismaError(error);
+    });
+  }
+
+  async recover(actor: MergeActor, id: string) {
+    const { accountId } = actor;
+    return retryDeadlock(() =>
+      prisma.$transaction(
+        async (tx) => {
+          const keys = await permissions(tx, actor);
+          if (!keys.includes("INBOX")) throw new ForbiddenError();
+          const contact = await tx.contact.findFirst({
+            where: { id, account_id: accountId, deleted_at: null },
+            select: { id: true },
+          });
+          if (!contact) throw new NotFoundError("Unavailable contact");
+          const rows = await heldMessages(
+            tx,
+            accountId,
+            [id],
+            channelsFor(keys),
+            true,
+          );
+          const ready = rows.filter((row) => row.ready);
+          await recoverHeld(tx, accountId, id, ready);
+          return ready.length;
+        },
+        { isolationLevel: "Serializable", timeout: 15000 },
+      ),
+    ).catch((error: unknown) => {
+      throw mapPrismaError(error);
+    });
   }
 }

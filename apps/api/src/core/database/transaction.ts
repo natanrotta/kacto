@@ -28,14 +28,18 @@ export async function retryAdmission<T>(
 
 export function startTransaction<T>(
   run: (tx: Prisma.TransactionClient) => Promise<T>,
-  options?: { timeout: number },
+  options?: { timeout: number; maxWait?: number },
 ) {
   return retryAdmission((started) =>
     prisma.$transaction((tx) => {
       started();
       return run(tx);
     }, options),
-  );
+  ).catch((error: unknown) => {
+    // Expiry can also be raised by Prisma at commit, outside the repository.
+    const failure = mapPrismaError(error);
+    throw failure instanceof DatabaseUnavailableError ? failure : error;
+  });
 }
 
 // A bulk item or incoming lead shares a transaction with its durable receipt.

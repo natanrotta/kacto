@@ -35,6 +35,7 @@ export class OrderedPg extends PrismaPg {
       const execute = tx.executeRaw.bind(tx);
       const commit = tx.commit.bind(tx);
       const rollback = tx.rollback.bind(tx);
+      let ended = false;
       tx.queryRaw = (sql) => {
         recordSqlCall();
         return enqueue(() => query(sql));
@@ -46,10 +47,33 @@ export class OrderedPg extends PrismaPg {
           )
         )
           recordSqlCall();
-        return enqueue(() => execute(sql));
+        return enqueue(async () => {
+          const result = await execute(sql);
+          if (/^\s*(?:COMMIT|ROLLBACK)\s*;?\s*$/i.test(sql.sql)) ended = true;
+          return result;
+        });
       };
       tx.commit = () => enqueue(commit);
-      tx.rollback = () => enqueue(rollback);
+      // If maxWait elapsed before BEGIN finished, Prisma calls rollback()
+      // directly. adapter-pg only releases the connection in that method.
+      tx.rollback = () =>
+        enqueue(async () => {
+          try {
+            if (!ended)
+              await execute({ sql: "ROLLBACK", args: [], argTypes: [] });
+          } catch (error) {
+            // adapter-pg owns the PoolClient. Mark this one for disposal
+            // before its cleanup invokes release() without an error.
+            const { client } = tx as typeof tx & {
+              client: import("pg").PoolClient;
+            };
+            const release = client.release;
+            client.release = () => release(true);
+            throw error;
+          } finally {
+            await rollback();
+          }
+        });
       return tx;
     };
     return adapter;

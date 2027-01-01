@@ -63,10 +63,10 @@ export type ImportMatch = Pick<
 >;
 
 /** Already grouped and matched by the queued CSV import. */
-export type NewEmailContact = Pick<
+export type NewImportContact = Pick<
   CreateContactData,
-  "name" | "nameSource" | "tagIds"
-> & { email: string };
+  "name" | "nameSource" | "tagIds" | "email" | "phone"
+>;
 
 export interface ContactChanges {
   expectedImport?: ImportMatch;
@@ -126,6 +126,7 @@ export interface IContactsRepository {
     id: string,
     channels: readonly DeviceType[],
     limit: number,
+    inbox?: boolean,
   ): Promise<ContactIdentitiesDTO>;
   /** The live contact an import line is about: the one with the e-mail, else
    *  the one with the phone. A deleted one is nobody's: the line creates a new
@@ -141,9 +142,9 @@ export interface IContactsRepository {
     e164: string | null,
   ): Promise<Contact | null>;
   create(data: CreateContactData): Promise<Contact>;
-  createEmailImports(
+  createImportBatch(
     accountId: string,
-    contacts: NewEmailContact[],
+    contacts: NewImportContact[],
     origin: ChangeOrigin,
   ): Promise<void>;
   /** null when the account has no such live contact. */

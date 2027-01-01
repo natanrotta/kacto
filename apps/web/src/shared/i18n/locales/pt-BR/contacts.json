@@ -453,6 +453,11 @@
   },
   "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui.",
   "identities": {
+    "pending": "Mensagens retidas por conflito de identificação · {{total}}. Confira os dois cadastros. Se forem da mesma pessoa, selecione os dois em Contatos e use Mesclar.",
+    "available": "Mensagens disponíveis após a mescla · {{total}}. Recupere o conteúdo na conversa de origem.",
+    "recover": "Recuperar mensagens",
+    "recovered": "Mensagens recuperadas · {{total}}",
+    "changed": "A situação das mensagens mudou. Confira os identificadores.",
     "marketingStopped": "Não recebe mensagens de marketing pelo WhatsApp oficial desde {{date}}, a pedido da pessoa.",
     "description": "É por estes dados que cada canal reconhece esta pessoa. Eles chegam com as mensagens e não podem ser editados.",
     "types": {
@@ -482,6 +487,12 @@
     }
   },
   "merge": {
+    "pending": "Há envios pendentes. Aguarde a conclusão ou cancele os agendamentos antes de mesclar.",
+    "openChats": "Há duas conversas no mesmo dispositivo. Encerre os dois atendimentos na caixa de entrada e tente de novo.",
+    "differentIdentities": "Os cadastros têm identificadores incompatíveis. Confira os números e os identificadores de cada canal antes de escolher outro par.",
+    "forbidden": "Seu acesso não permite mesclar todos os dados destes contatos.",
+    "joined": "Pares de conversas no mesmo dispositivo · {{total}}. Os históricos ficarão juntos.",
+    "held": "A mescla também recupera mensagens retidas por conflito de identificação · {{total}}.",
     "action": "Mesclar",
     "title": "Mesclar contatos",
     "primary": "Ficha principal",
@@ -491,7 +502,7 @@
     "value": "Em {{name}}, substituir {{old}} por {{next}}",
     "prompt": "Para confirmar, digite {{word}}.",
     "keyword": "MESCLAR",
-    "conflict": "Os dados podem ter mudado desde a prévia. Reabra a prévia para conferir os dados e tente novamente. Verifique também as permissões, os envios pendentes e as conversas ativas no mesmo dispositivo.",
+    "conflict": "Os dados podem ter mudado desde a prévia. Reabra a prévia para conferir os dados e tente novamente.",
     "success": "Contatos mesclados"
   }
 }

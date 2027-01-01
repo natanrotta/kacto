@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { heldMessages } from "./inbound-review";
 import { tagNotFound } from "@modules/contacts/application/service/contact-errors";
 import { correlationId } from "@core/operation-context";
 import { checkImportMatch } from "../../domain/value-object/import-match";
@@ -40,7 +42,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
-  NewEmailContact,
+  NewImportContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -318,6 +320,7 @@ export class PrismaContactsRepository implements IContactsRepository {
     id: string,
     deviceTypes: readonly DeviceType[],
     limit: number,
+    inbox = false,
   ): Promise<ContactIdentitiesDTO> {
     const channels = deviceTypes.map((type) => CHAT_CHANNEL[type]);
     try {
@@ -330,7 +333,7 @@ export class PrismaContactsRepository implements IContactsRepository {
           JOIN person ON c.merged_into_id = person.id
           WHERE c.account_id = ${accountId})
         SELECT id FROM person`;
-      const [identities, merges, [marketing]] = await Promise.all([
+      const [identities, merges, [marketing], reviews] = await Promise.all([
         prisma.messaging_identity.findMany({
           where: {
             account_id: accountId,
@@ -362,8 +365,13 @@ export class PrismaContactsRepository implements IContactsRepository {
               WHERE c.id = ${id} AND c.account_id = ${accountId}
                 AND c.deleted_at IS NULL`
           : [],
+        inbox ? heldMessages(prisma, accountId, [id], deviceTypes) : [],
       ]);
+      const recoverable = reviews.filter((row) => row.ready).length;
       return {
+        ...(reviews.length
+          ? { review: { pending: reviews.length - recoverable, recoverable } }
+          : {}),
         marketingStoppedAt: marketing?.stopped_at?.toISOString() ?? null,
         identities: identities.map((row) => ({
           id: row.id,
@@ -504,9 +512,9 @@ export class PrismaContactsRepository implements IContactsRepository {
 
   // The CSV worker already holds the import transaction. Avoid fetching a
   // full contact plus its relations for each row when only counts are needed.
-  async createEmailImports(
+  async createImportBatch(
     accountId: string,
-    contacts: NewEmailContact[],
+    contacts: NewImportContact[],
     origin: ChangeOrigin,
   ): Promise<void> {
     try {
@@ -515,21 +523,57 @@ export class PrismaContactsRepository implements IContactsRepository {
         const size = 100;
         for (let offset = 0; offset < contacts.length; offset += size) {
           const batch = contacts.slice(offset, offset + size);
-          const tagsByEmail = new Map(
-            batch.map((item) => [item.email, item.tagIds]),
+          const phones = batch.flatMap((item) =>
+            item.phone ? [item.phone] : [],
           );
-          const saved = await tx.contact.createManyAndReturn({
-            data: batch.map((item) => ({
+          const phoneIds = new Map<string, string>();
+          if (phones.length) {
+            await tx.phone.createMany({
+              data: phones.map((phone) => ({
+                account_id: accountId,
+                owner_type: "CONTACT" as const,
+                e164: phone.e164,
+                country_code: phone.callingCode,
+                national_number: phone.nationalNumber,
+              })),
+              skipDuplicates: true,
+            });
+            const numbers = await tx.phone.findMany({
+              take: phones.length,
+              where: {
+                account_id: accountId,
+                owner_type: "CONTACT",
+                e164: { in: phones.map((p) => p.e164) },
+              },
+              select: { id: true, e164: true },
+            });
+            for (const phone of numbers) phoneIds.set(phone.e164, phone.id);
+            if (phoneIds.size !== phones.length) throw contactPhoneTaken();
+            // As in takePhone, only a retired holder gives up the number.
+            // A live or concurrent claim fails the unique contact.phone_id.
+            await tx.contact.updateMany({
+              where: {
+                account_id: accountId,
+                deleted_at: { not: null },
+                phone_id: { in: [...phoneIds.values()] },
+              },
+              data: { phone_id: null },
+            });
+          }
+          const saved = batch.map((item) => ({ ...item, id: randomUUID() }));
+          await tx.contact.createMany({
+            data: saved.map((item) => ({
+              id: item.id,
               account_id: accountId,
               name: item.name,
               name_source: item.nameSource,
               email: item.email,
+              phone_id: item.phone ? phoneIds.get(item.phone.e164)! : null,
               source: "IMPORT" as const,
             })),
-            select: { id: true, email: true },
           });
-          const links = saved.flatMap(({ id, email }) =>
-            (tagsByEmail.get(email!) ?? []).map((tag_id) => ({
+          const links = saved.flatMap(({ id, tagIds }) =>
+            tagIds.map((tag_id) => ({
               account_id: accountId,
               contact_id: id,
               tag_id,
