@@ -1,9 +1,32 @@
 import { test, expect } from "../fixtures/auth.fixture";
 import { createLoginUser, readLoginCode } from "../fixtures/api-client";
 import { SignInPage } from "../pages/auth/SignInPage.page";
+import { RegisterPage } from "../pages/auth/RegisterPage.page";
 import { ProfilePage } from "../pages/settings/ProfilePage.page";
 
 test.describe("auth", () => {
+  test("the account links switch both the form and the Google action", async ({
+    page,
+    context,
+  }) => {
+    await context.clearCookies();
+    const signIn = new SignInPage(page);
+    const register = new RegisterPage(page);
+    const google = page.getByTestId("google-signin");
+    await signIn.goto();
+    await expect(google).toContainText(/entrar com google|sign in with google/i);
+    await signIn.createAccountLink.click();
+    await expect(page).toHaveURL("/register");
+    await expect(register.nameInput).toBeVisible();
+    await expect(register.submitButton).toBeVisible();
+    await expect(google).toContainText(/criar conta com google|sign up with google/i);
+    await register.signInLink.press("Enter");
+    await expect(page).toHaveURL("/sign-in");
+    await expect(register.nameInput).toBeHidden();
+    await expect(signIn.submitButton).toBeVisible();
+    await expect(google).toContainText(/entrar com google|sign in with google/i);
+  });
+
   test("switching entry tabs keeps the same page and restores the draft", async ({
     page,
     context,

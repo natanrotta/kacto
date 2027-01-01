@@ -89,6 +89,22 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 
 (`yarn prisma:*` are the same commands under their original names.)
 
+#### Local signup fails after switching from Alpine to pgvector
+
+An older PostgreSQL volume can have text indexes ordered under a different
+locale. If signup returns 409 and PostgreSQL reports `account_feature_key_fkey`,
+compare `SELECT key FROM feature` with `SELECT key FROM feature WHERE key = 'CONTACTS'`.
+If only the full scan finds that key, stop the local API and connector, make
+and verify a database backup, then rebuild the application indexes while the
+database is idle.
+
+```bash
+node scripts/local-compose.mjs exec -T db psql -U postgres -d postgres -c 'REINDEX SCHEMA public'
+```
+
+Check the lookup again before restarting. If PostgreSQL reports duplicate
+keys, preserve the data and investigate those rows separately.
+
 ### Build / quality
 
 | Command | What it does |

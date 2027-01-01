@@ -2,6 +2,7 @@ import { useColorMode } from "@/design-system/primitives/color-mode";
 import { useEffect, useRef, useState } from "react";
 
 export interface GoogleSignInButtonProps {
+  mode: "signIn" | "register";
   onSuccess: (credential: string) => void;
   onError: () => void;
 }

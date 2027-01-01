@@ -40,6 +40,7 @@ export function AuthEntryPage({ quickLogin }: { quickLogin?: ReactNode }) {
           subtitle={t(`${tab}.subtitle`)}
         >
           <GoogleSignInButton
+            mode={tab}
             onSuccess={handleGoogleSuccess}
             onError={() =>
               showError(
