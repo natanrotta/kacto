@@ -261,17 +261,19 @@ export function contractEvidence({ root, http, mcp, prompts }) {
       ...(route.possibleWebClients.length ? ["web"] : []),
       ...(route.access === "siteWaitlist"
         ? ["site"]
-        : [
-              "mcp",
-              "apiToken",
-              "oauthProtocol",
-              "pipelineWebhook",
-              "emailWebhook",
-              "metaWebhook",
-              "health",
-            ].includes(route.access)
-          ? [route.access]
-          : ["dashboard"]),
+        : route.access.startsWith("support")
+          ? ["admin"]
+          : [
+                "mcp",
+                "apiToken",
+                "oauthProtocol",
+                "pipelineWebhook",
+                "emailWebhook",
+                "metaWebhook",
+                "health",
+              ].includes(route.access)
+            ? [route.access]
+            : ["dashboard"]),
     ]);
     route.policies = {
       access: route.access,

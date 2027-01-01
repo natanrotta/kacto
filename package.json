@@ -11,6 +11,7 @@
   "workspaces": {
     "packages": [
       "apps/api",
+      "apps/admin",
       "apps/site",
       "apps/web",
       "packages/*"
@@ -29,6 +30,7 @@
     "shared:build": "yarn workspace @kacto/shared-types build",
     "web:up": "turbo run dev --filter=@kacto/web",
     "site:up": "turbo run dev --filter=@kacto/site",
+    "admin:up": "turbo run dev --filter=@kacto/admin",
     "backend:prepare": "yarn services:up && yarn shared:build && yarn db:prepare",
     "backend:up": "yarn backend:prepare && turbo run dev --filter=@kacto/api",
     "backend:up-d": "yarn backend:prepare && node scripts/dev-service.mjs start api",
@@ -41,6 +43,7 @@
     "build:api": "turbo run build --filter=@kacto/api",
     "build:web": "turbo run build --filter=@kacto/web && node scripts/gen-web-version.mjs apps/web/dist",
     "build:site": "turbo run build --filter=@kacto/site && node scripts/gen-web-version.mjs apps/site/dist",
+    "build:admin": "turbo run build --filter=@kacto/admin && node scripts/gen-web-version.mjs apps/admin/dist",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "type-check": "turbo run type-check",

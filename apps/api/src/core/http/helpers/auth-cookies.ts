@@ -147,3 +147,26 @@ export function clearAccessTokenCookie(res: Response): void {
 }
 
 export { REFRESH_TOKEN_COOKIE, CSRF_TOKEN_COOKIE, ACCESS_TOKEN_COOKIE };
+
+// The admin panel's session. Its own name and path, so it never travels to a
+// dashboard route; host-only (no COOKIE_DOMAIN), so no sibling subdomain
+// receives it; always Strict.
+export const SUPPORT_COOKIE = "kacto_support";
+const supportOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: "strict",
+  path: "/api/admin",
+} as const;
+
+export function setSupportCookie(
+  res: Response,
+  token: string,
+  expires: Date,
+): void {
+  res.cookie(SUPPORT_COOKIE, token, { ...supportOptions, expires });
+}
+
+export function clearSupportCookie(res: Response): void {
+  res.clearCookie(SUPPORT_COOKIE, supportOptions);
+}

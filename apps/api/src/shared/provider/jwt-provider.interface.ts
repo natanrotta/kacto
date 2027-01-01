@@ -11,6 +11,11 @@ export interface JwtPayload {
    * token minted at sign-up). Absent = full-access session token.
    */
   scope?: string;
+  /** Only on a `support:pin` token: the hash of the Google identity that
+   *  signed in to the admin panel. Unlinking or changing it ends the session. */
+  supportIdentity?: string;
+  /** Expiry (seconds since the epoch), as read back by `verify`. */
+  exp?: number;
 }
 
 export interface TokenPairResult {

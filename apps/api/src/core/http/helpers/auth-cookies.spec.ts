@@ -26,6 +26,9 @@ import {
   REFRESH_TOKEN_COOKIE,
   CSRF_TOKEN_COOKIE,
   ACCESS_TOKEN_COOKIE,
+  SUPPORT_COOKIE,
+  setSupportCookie,
+  clearSupportCookie,
 } from "./auth-cookies";
 
 function mockRes() {
@@ -218,6 +221,33 @@ describe("auth-cookies helpers", () => {
         REFRESH_TOKEN_COOKIE,
         expect.anything(),
       );
+    });
+  });
+
+  describe("support cookie (admin panel)", () => {
+    it("is HttpOnly, Strict, scoped to /api/admin and host-only", () => {
+      envMock.COOKIE_DOMAIN = ".example.com";
+      const { res, cookie, clearCookie } = mockRes();
+      const expires = new Date("2030-01-01T00:00:00Z");
+
+      setSupportCookie(res, "support-jwt", expires);
+      clearSupportCookie(res);
+
+      const options = {
+        httpOnly: true,
+        secure: false,
+        sameSite: "strict",
+        path: "/api/admin",
+      };
+      expect(SUPPORT_COOKIE).toBe("kacto_support");
+      expect(cookie).toHaveBeenCalledWith(SUPPORT_COOKIE, "support-jwt", {
+        ...options,
+        expires,
+      });
+      // Never the shared domain: a sibling subdomain must not receive it.
+      expect(cookie.mock.calls[0]![2]).not.toHaveProperty("domain");
+      expect(clearCookie).toHaveBeenCalledWith(SUPPORT_COOKIE, options);
+      envMock.COOKIE_DOMAIN = undefined;
     });
   });
 });

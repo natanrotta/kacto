@@ -62,6 +62,7 @@ if (full || impact.risk !== "baixo") {
 if (full) {
   steps.push(...parallelChecks(checks));
   yarn("build:web");
+  yarn("build:admin");
   yarn("build:site");
 } else if (impact.risk !== "baixo") {
   const globalChecks =

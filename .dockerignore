@@ -11,6 +11,7 @@ infra
 scripts
 apps/web
 apps/site
+apps/admin
 
 **/node_modules
 **/dist

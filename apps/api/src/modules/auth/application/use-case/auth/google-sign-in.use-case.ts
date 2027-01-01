@@ -44,6 +44,14 @@ export class GoogleSignInUseCase {
 
     // 2. Existing user by e-mail — link Google account, then sign in.
     user = await this.userRepository.findByEmail(email);
+    // A support user's Google link is set by hand: it is the first factor of
+    // the admin panel, so an e-mail match here must never create it.
+    if (user?.isSupport)
+      throw new UnauthorizedError(
+        "Invalid Google credential",
+        undefined,
+        ErrorCodes.AUTH_GOOGLE_TOKEN_INVALID,
+      );
     if (user) {
       const linked = await this.userRepository.linkGoogleId(user.id, googleId);
       return this.issueSession(linked, "sign-in");

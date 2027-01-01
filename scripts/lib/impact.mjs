@@ -61,7 +61,7 @@ export function classify(files) {
   return { risk: "médio", reason: "módulos conhecidos" };
 }
 
-// Resolve only the aliases declared by the Web, site and API workspaces.
+// Resolve only the aliases declared by the Web, admin, site and API workspaces.
 function resolveSource(sources, file, specifier) {
   const root = file.split("/").slice(0, 2).join("/") + "/src";
   const name = specifier.replace(/\.js$/, "");
@@ -161,11 +161,11 @@ export function closure(files, graph) {
 export function plan(input = changes()) {
   const { files } = input;
   let { risk, reason } = classify(files);
-  const apps = ["api", "web", "site"].filter((app) =>
+  const apps = ["api", "web", "admin", "site"].filter((app) =>
     files.some((f) => f.startsWith("apps/" + app + "/"))
   );
   const modules = new Set(files.map(moduleOf).filter(Boolean));
-  const specs = { api: [], web: [], site: [] };
+  const specs = { api: [], web: [], admin: [], site: [] };
   const e2e = new Set(
     files
       .filter((f) => /^apps\/web\/e2e\/tests\/.+\.spec\.ts$/.test(f))

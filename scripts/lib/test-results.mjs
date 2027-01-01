@@ -8,8 +8,8 @@ export function vitestSummary(
   report,
   files = profile === "site"
     ? globSync("src/**/*.{spec,test}.{ts,tsx}", { cwd: "apps/site" })
-    : profile === "web"
-      ? globSync("src/**/*.spec.{ts,tsx}", { cwd: "apps/web" })
+    : profile === "web" || profile === "admin"
+      ? globSync("src/**/*.spec.{ts,tsx}", { cwd: "apps/" + profile })
       : globSync("src/**/*.{test,spec}.ts", { cwd: "apps/api" })
 ) {
   const expected = new Set(

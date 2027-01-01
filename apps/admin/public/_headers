@@ -1,0 +1,11 @@
+# Response headers of the static panel (Cloudflare).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Robots-Tag: noindex, nofollow
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  # The Google button opens a popup that answers this window.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups

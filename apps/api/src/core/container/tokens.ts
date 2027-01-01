@@ -20,6 +20,7 @@ export const DI_TOKENS = {
 
   // ── Repositories ────────────────────────────────────────────────────────
   SiteLeadRepository: "SiteLeadRepository",
+  SupportPinRepository: "SupportPinRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
   TrashRepository: "TrashRepository",
@@ -216,6 +217,9 @@ export const DI_TOKENS = {
   AppConfig: "AppConfig",
   GoogleIdentity: "GoogleIdentity",
   GoogleClientId: "GoogleClientId",
+  /** The admin panel's sign-in: its own Google audience and its PIN. */
+  AdminGoogleIdentity: "AdminGoogleIdentity",
+  SupportPinChallenge: "SupportPinChallenge",
   /** Public FE base URL used when application use cases compose links the user
    *  will click (password-reset emails). Injected as a string so the
    *  application layer never imports `@core/config/env` (BASELINE R8). */

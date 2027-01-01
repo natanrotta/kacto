@@ -22,6 +22,10 @@ export const ErrorCodes = {
   AUTH_TOKEN_INVALID: "AUTH_TOKEN_INVALID",
   AUTH_TOKEN_REVOKED: "AUTH_TOKEN_REVOKED",
   AUTH_NO_TOKEN: "AUTH_NO_TOKEN",
+  /** A valid identity without the role the surface asks for (the admin panel). */
+  AUTH_INSUFFICIENT_ROLE: "AUTH_INSUFFICIENT_ROLE",
+  /** The admin panel's origin or session nonce did not match. */
+  CSRF_TOKEN_INVALID: "CSRF_TOKEN_INVALID",
   AUTH_EMAIL_ALREADY_EXISTS: "AUTH_EMAIL_ALREADY_EXISTS",
   AUTH_GOOGLE_ONLY: "AUTH_GOOGLE_ONLY",
   AUTH_GOOGLE_TOKEN_INVALID: "AUTH_GOOGLE_TOKEN_INVALID",

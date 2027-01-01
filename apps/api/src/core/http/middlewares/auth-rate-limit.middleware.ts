@@ -42,3 +42,7 @@ export const authRateLimit = limit("auth");
 export const loginVerifyLimit = limit("login-verify");
 export const loginResendLimit = limit("login-resend");
 export const refreshLimit = limit("refresh");
+// The admin panel's sign-in, each step with its own counter.
+export const supportSignInLimit = limit("support-sign-in");
+export const supportVerifyLimit = limit("support-verify");
+export const supportResendLimit = limit("support-resend");

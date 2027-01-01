@@ -7,6 +7,8 @@
   "AUTH_TOKEN_INVALID": "Token de autenticación inválido",
   "AUTH_TOKEN_REVOKED": "Su sesión ha sido revocada",
   "AUTH_NO_TOKEN": "Autenticación requerida",
+  "AUTH_INSUFFICIENT_ROLE": "Se requiere acceso de soporte",
+  "CSRF_TOKEN_INVALID": "Solicitud inválida. Vuelve a entrar",
   "AUTH_EMAIL_ALREADY_EXISTS": "Ya existe una cuenta con este correo electrónico",
   "AUTH_GOOGLE_ONLY": "Esta cuenta utiliza inicio de sesión con Google",
   "AUTH_GOOGLE_TOKEN_INVALID": "Token de Google inválido",

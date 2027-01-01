@@ -7,7 +7,7 @@ import type { ISiteLeadRepository } from "../../domain/repository/site-lead-repo
 export class JoinWaitlistUseCase {
   constructor(
     @inject(DI_TOKENS.SiteLeadRepository)
-    private readonly leads: ISiteLeadRepository,
+    private readonly leads: Pick<ISiteLeadRepository, "addOnce">,
   ) {}
 
   async execute({ website, ...lead }: SiteLeadDTO): Promise<void> {
