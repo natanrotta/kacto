@@ -16,14 +16,22 @@ import {
 @injectable()
 export class ResendMailProvider implements IMailProvider {
   private readonly client: Resend;
+  private readonly useMillionSend = Boolean(env.MILLIONSEND_MAIL_API_KEY);
 
   constructor(
     @inject(DI_TOKENS.LoggerProvider)
     private readonly logger: ILoggerProvider,
   ) {
+    // MillionSend implements the Resend API, including its idempotency header.
+    if (env.MILLIONSEND_MAIL_API_KEY) {
+      this.client = new Resend(env.MILLIONSEND_MAIL_API_KEY, {
+        baseUrl: env.MILLIONSEND_API_URL.replace(/\/+$/, ""),
+      });
+      return;
+    }
     if (!env.RESEND_API_KEY) {
       throw new InternalError(
-        "ResendMailProvider requires RESEND_API_KEY to be set",
+        "Platform mail requires MILLIONSEND_MAIL_API_KEY or RESEND_API_KEY",
         undefined,
         ErrorCodes.INTERNAL_ERROR,
       );
@@ -50,10 +58,15 @@ export class ResendMailProvider implements IMailProvider {
       );
     }
 
+    const from = this.useMillionSend
+      ? input.sender === "contato"
+        ? "Kacto CRM <contato@kacto.digital>"
+        : "Kacto CRM <suporte@kacto.digital>"
+      : env.MAIL_FROM;
     const { data, error } = await this.client.emails
       .send(
         {
-          from: env.MAIL_FROM,
+          from,
           to,
           subject,
           html: input.html,

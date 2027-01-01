@@ -40,7 +40,7 @@ import {
   useFilterFields,
   type StageOption,
 } from "@/modules/custom-fields/hooks/useFilterFields";
-import { conditionProblem, emptyCondition } from "@/modules/custom-fields/utils/fieldFilter";
+import { conditionProblem } from "@/modules/custom-fields/utils/fieldFilter";
 import { FilterConditionRow } from "./FilterConditionRow";
 
 interface Props {
@@ -64,16 +64,15 @@ export const FieldFilterButton = memo(function FieldFilterButton(props: Props) {
         aria-haspopup="dialog"
         data-active={count > 0 || undefined}
         aria-expanded={open}
-        borderColor={count ? "border.brand" : "border.default"}
-        bg="bg.brand.subtle"
-        color="text.brand"
+        borderColor={count ? "border.brand" : undefined}
+        bg={count ? "bg.brand.subtle" : undefined}
+        color={count ? "text.brand" : undefined}
         onClick={onOpen}
-        _hover={{ borderColor: "border.brand", boxShadow: "shadow.control" }}
       >
-        <Icon boxSize="3.5">
+        <Icon boxSize="3.5" color={count ? "inherit" : "text.muted"}>
           <FiSliders aria-hidden />
         </Icon>
-        {t("filter.button")}
+        {t("filter.title")}
         {count > 0 && (
           <Box as="span" ref={badge}>
             <CountBadge count={count} />
@@ -99,9 +98,7 @@ function FieldFilterEditor({
     value?.match ?? "all",
   );
   const [rows, setRows] = useState(() =>
-    (value?.conditions ?? [emptyCondition(choices[0]!)]).map(
-      (condition, id) => ({ id, condition }),
-    ),
+    (value?.conditions ?? [null]).map((condition, id) => ({ id, condition })),
   );
   const nextId = useRef(rows.length);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -122,25 +119,26 @@ function FieldFilterEditor({
   }, []);
   const add = () => {
     const id = nextId.current++;
-    setRows((current) => [
-      ...current,
-      { id, condition: emptyCondition(choices[0]!) },
-    ]);
+    setRows((current) => [...current, { id, condition: null }]);
   };
   const checked = rows.map(({ condition, id }) => {
-    const choice = byKey.get(fieldKey(condition));
+    const choice = condition ? byKey.get(fieldKey(condition)) : undefined;
     return {
       id,
       condition,
       choice,
-      problem: conditionProblem(condition, choice),
+      problem: condition ? conditionProblem(condition, choice) : "empty",
     } as const;
   });
   const apply = () => {
+    const conditions = rows.flatMap(({ condition }) =>
+      condition ? [condition] : [],
+    );
+    if (!conditions.length || conditions.length !== rows.length) return;
     onChange({
       match,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      conditions: rows.map(({ condition }) => condition),
+      conditions,
     });
     onClose();
   };
@@ -216,7 +214,8 @@ function FieldFilterEditor({
               color="text.muted"
               fontVariantNumeric="tabular-nums"
             >
-              {rows.length} / {MAX_FIELD_CONDITIONS}
+              {rows.filter(({ condition }) => condition !== null).length} /{" "}
+              {MAX_FIELD_CONDITIONS}
             </Text>
           </Flex>
           <SegmentedControl<FieldFilterDTO["match"]>

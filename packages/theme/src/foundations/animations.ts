@@ -186,7 +186,13 @@ export const animationStyles = defineAnimationStyles({
 /** Slot styles for a floating layer's content (`_open` / `_closed`). */
 export const popMotion = {
   _open: { animationStyle: "kacto-pop-in", animationDuration: "180ms" },
-  _closed: { animationStyle: "kacto-pop-out", animationDuration: "120ms" },
+  _closed: {
+    animationStyle: "kacto-pop-out",
+    animationDuration: "120ms",
+    // A reduced exit can finish before the presence listener attaches.
+    // The closed layer must never intercept clicks or keyboard focus.
+    _motionReduce: { display: "none" },
+  },
 } as const;
 
 /** Slot styles for a dialog's content, applied through its motion preset. */

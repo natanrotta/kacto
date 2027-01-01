@@ -673,6 +673,7 @@ test.describe("Inbox Reply", () => {
   test("shows the device of each chat, and filters by one", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     const devices = ["Vendas", "Suporte"].map((name) =>
       createMockDevice({ id: `e2e-${name}`, name, status: "CONNECTED" }),
     );
@@ -694,6 +695,17 @@ test.describe("Inbox Reply", () => {
 
     await expect(inboxPage.chatOf("Vendas")).toBeVisible();
     await expect(inboxPage.chatOf("Suporte")).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await inboxPage.deviceFilter.click();
+    const panel = page.getByTestId("inbox-filter-panel");
+    const device = panel.getByRole("button", {
+      name: /^(dispositivo|device)/i,
+    });
+    await expect(device).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(inboxPage.deviceFilter).toBeFocused();
+    await page.emulateMedia({ reducedMotion: null });
     await inboxPage.filterByDevice("Suporte");
     await expect(inboxPage.chatOf("Vendas")).toBeHidden();
     await expect(inboxPage.chatOf("Suporte")).toBeVisible();

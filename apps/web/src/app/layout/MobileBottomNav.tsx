@@ -137,7 +137,7 @@ const NavItem = memo(function NavItem({ item, isActive, count }: NavItemProps) {
         borderRadius="full"
       >
         {count > 0 ? (
-          <NavCount icon={ItemIcon} count={count} />
+          <NavCount icon={ItemIcon} count={count} isActive={isActive} />
         ) : item.id === "marketplace" ? (
           <MarketplaceTile compact />
         ) : (

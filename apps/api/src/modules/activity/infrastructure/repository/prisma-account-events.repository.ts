@@ -16,6 +16,7 @@ import {
 } from "@modules/activity/domain/entity/account-event.entity";
 import type {
   ContactEventsFilter,
+  DealEventsFilter,
   IAccountEventsRepository,
   StageMoveCount,
 } from "@modules/activity/domain/repository/account-events-repository.interface";
@@ -132,11 +133,13 @@ export class PrismaAccountEventsRepository implements IAccountEventsRepository {
     accountId: string,
     dealId: string,
     limit: number,
-    filter?: Omit<ContactEventsFilter, "limit">,
+    filter?: DealEventsFilter,
   ): Promise<AccountEvent[]> {
     return this.list(
       accountId,
       Prisma.sql`e.deal_id = ${dealId}
+      ${filter?.from ? Prisma.sql`AND e.occurred_at >= ${filter.from}` : Prisma.empty}
+      ${filter?.to ? Prisma.sql`AND e.occurred_at <= ${filter.to}` : Prisma.empty}
       ${filter ? Prisma.sql`AND e.type=ANY(${[...filter.types]}::text[]) AND ${ofChannels(filter.channels)} ${olderThan(filter.before)}` : Prisma.empty}`,
       limit,
     );

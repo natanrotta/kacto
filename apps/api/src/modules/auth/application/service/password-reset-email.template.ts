@@ -24,7 +24,7 @@ export interface PasswordResetEmailVars {
   resetUrl: string;
   /** Token TTL in minutes — surfaced in the copy so users know the window. */
   ttlMinutes: number;
-  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-icon.svg`).
+  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-email.png`).
    *  Must be absolute — e-mail clients can't resolve app-relative paths. */
   logoUrl: string;
   /** Defaults to pt-BR when omitted or unknown. */

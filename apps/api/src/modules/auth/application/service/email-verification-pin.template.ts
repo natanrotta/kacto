@@ -26,7 +26,7 @@ export interface EmailVerificationPinVars {
   pin: string;
   /** PIN TTL in minutes — surfaced in the copy so users know the window. */
   ttlMinutes: number;
-  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-icon.svg`).
+  /** Absolute URL to the Kacto CRM logo (e.g. `${FRONTEND_URL}/kacto-email.png`).
    *  Must be absolute — e-mail clients can't resolve app-relative paths. */
   logoUrl: string;
   /** Defaults to pt-BR when omitted or unknown. */
@@ -96,11 +96,65 @@ const COPY: Record<EmailVerificationPinLocale, CopyBundle> = {
   },
 };
 
+const LOGIN_COPY = {
+  "pt-BR": {
+    subject: "Seu código de acesso ao Kacto CRM",
+    preheader: "Use este código para entrar na sua conta.",
+    bodyIntro: "Digite o código abaixo na tela de acesso do Kacto CRM.",
+    codeLabel: "Seu código de acesso",
+    hint: "Não compartilhe este código com ninguém.",
+    ignore:
+      "Se você não tentou entrar, ignore este e-mail e revise a segurança da sua conta.",
+  },
+  en: {
+    subject: "Your Kacto CRM login code",
+    preheader: "Use this code to sign in to your account.",
+    bodyIntro: "Enter the code below on the Kacto CRM sign-in screen.",
+    codeLabel: "Your login code",
+    hint: "Do not share this code with anyone.",
+    ignore:
+      "If you didn't try to sign in, ignore this email and review your account security.",
+  },
+  es: {
+    subject: "Tu código de acceso a Kacto CRM",
+    preheader: "Usa este código para entrar en tu cuenta.",
+    bodyIntro: "Introduce el código en la pantalla de acceso de Kacto CRM.",
+    codeLabel: "Tu código de acceso",
+    hint: "No compartas este código con nadie.",
+    ignore:
+      "Si no intentaste entrar, ignora este correo y revisa la seguridad de tu cuenta.",
+  },
+};
+
+type CodeVars = Omit<EmailVerificationPinVars, "ttlMinutes">;
+
+export function renderLoginCodeEmail(
+  vars: CodeVars,
+): EmailVerificationPinBodies {
+  const locale = resolveEmailLocale(vars.locale);
+  const login = LOGIN_COPY[locale];
+  return renderCode(
+    vars,
+    locale,
+    { ...COPY[locale], ...login },
+    escapeHtml(login.hint),
+  );
+}
+
 export function renderEmailVerificationPinEmail(
   vars: EmailVerificationPinVars,
 ): EmailVerificationPinBodies {
   const locale = resolveEmailLocale(vars.locale);
   const copy = COPY[locale];
+  return renderCode(vars, locale, copy, copy.expiryHint(vars.ttlMinutes));
+}
+
+function renderCode(
+  vars: CodeVars,
+  locale: EmailLocale,
+  copy: Omit<CopyBundle, "expiryHint">,
+  hintHtml: string,
+): EmailVerificationPinBodies {
   const p = EMAIL_PALETTE;
 
   // Escape defensively even though the PIN is digits-only.
@@ -118,12 +172,11 @@ export function renderEmailVerificationPinEmail(
                 <p style="margin:28px 0 8px 0;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:${p.textFaint};">
                   ${escapeHtml(copy.codeLabel)}
                 </p>
-                <div style="display:inline-block;padding:16px 28px;border-radius:12px;background-color:${p.codeBg};border:1px solid ${p.codeBorder};font-size:34px;font-weight:700;letter-spacing:0.35em;color:${p.codeText};font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;">
+                <div style="display:inline-block;padding:14px 18px;border-radius:12px;background-color:${p.codeBg};border:1px solid ${p.codeBorder};font-size:30px;font-weight:700;letter-spacing:0.22em;color:${p.codeText};font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;">
                   ${pinSafe}
                 </div>
                 <p style="margin:16px 0 0 0;font-size:13px;line-height:1.5;color:${p.textSecondary};">
-                  <!-- Controlled HTML (the <strong> in copy.expiryHint); no user input — do not escape -->
-                  ${copy.expiryHint(vars.ttlMinutes)}
+                  ${hintHtml}
                 </p>`;
 
   const footerHtml = `<p style="margin:0;font-size:12px;line-height:1.5;color:${p.textMuted};">
@@ -147,7 +200,7 @@ export function renderEmailVerificationPinEmail(
     copy.bodyIntro,
     "",
     `${copy.codeLabel}: ${vars.pin}`,
-    stripHtml(copy.expiryHint(vars.ttlMinutes)),
+    stripHtml(hintHtml),
     "",
     copy.ignore,
     "",

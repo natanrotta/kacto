@@ -428,9 +428,18 @@ export type AccountEventDTO = {
   };
 }[HistoryEventType];
 
-/** `GET /deals/:id/history` and `GET /contacts/:id/history` 200: the newest
- *  first. */
+/** Optional pagination and inclusive ISO instants on a deal's history. */
+export interface DealHistoryQueryDTO {
+  paged?: "1";
+  cursor?: string;
+  from?: string;
+  to?: string;
+}
+
+/** Deal or contact history, newest first. */
 export interface AccountHistoryDTO {
+  /** Only returned for paginated requests. */
+  nextCursor?: string | null;
   events: AccountEventDTO[];
   /** Of a deal: the text of each note the lines tell of, by its id. */
   notes?: Record<string, string>;

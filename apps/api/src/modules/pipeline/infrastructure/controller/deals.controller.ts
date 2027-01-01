@@ -1,3 +1,5 @@
+import { EventReader } from "@modules/activity/domain/value-object/event-reader";
+import type { DealHistoryQueryDTO } from "@kacto/shared-types";
 import { channelsFor } from "@kacto/shared-types";
 import { DealTimelineUseCase } from "../../application/use-case/deals/deal-timeline.use-case";
 import { bulkKey } from "@shared/util/bulk";
@@ -240,12 +242,26 @@ export class DealsController {
 
   async history(req: Request, res: Response): Promise<Response> {
     const { id } = req.params as { id: string };
-    const data = await container
-      .resolve(GetDealHistoryUseCase)
-      .execute({ accountId: req.auth.accountId, dealId: id });
+    const { paged, cursor, from, to } = (req.query ??
+      {}) as DealHistoryQueryDTO;
+    const data = await container.resolve(GetDealHistoryUseCase).execute({
+      accountId: req.auth.accountId,
+      dealId: id,
+      page: {
+        reader: new EventReader(req.auth.active?.features ?? []),
+        ...(cursor && { cursor }),
+        ...(from && { from: new Date(from) }),
+        ...(to && { to: new Date(to) }),
+      },
+    });
+    // The legacy response has no cursor. It follows the same visibility rules.
+    const { nextCursor, ...history } = data;
     return res.status(200).json({
       ok: true,
-      data,
+      data:
+        paged || cursor || from || to
+          ? { ...history, nextCursor: nextCursor ?? null }
+          : history,
     } satisfies ApiSuccessResponse<AccountHistoryDTO>);
   }
 }

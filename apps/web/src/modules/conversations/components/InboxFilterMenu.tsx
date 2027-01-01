@@ -367,7 +367,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
       </Tooltip>
       <PopoverContent
         w="min(324px, calc(100vw - 24px))"
-        maxH="min(540px, var(--available-height))"
+        maxH="var(--available-height)"
         borderRadius="xl"
         overflow="hidden"
         data-cy="inbox-filter-panel"

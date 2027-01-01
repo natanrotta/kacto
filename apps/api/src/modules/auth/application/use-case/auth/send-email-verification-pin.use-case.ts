@@ -1,3 +1,4 @@
+import { emailLogoUrl } from "@shared/util/email/email-layout";
 import { createHash, randomInt } from "crypto";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -102,11 +103,17 @@ export class SendEmailVerificationPinUseCase {
       userName: user.name,
       pin,
       ttlMinutes: this.config.EMAIL_VERIFICATION_PIN_TTL_MINUTES,
-      logoUrl: `${this.config.FRONTEND_URL.replace(/\/$/, "")}/kacto-icon.svg`,
+      logoUrl: emailLogoUrl(this.config.FRONTEND_URL),
       locale: user.language,
     });
 
-    const mail = { to: user.email, subject, html, text };
+    const mail = {
+      to: user.email,
+      sender: "contato" as const,
+      subject,
+      html,
+      text,
+    };
     const intent = this.mailProvider.deferred?.prepare(mail, user.tokenVersion);
     await this.pinRepository.create({
       userId: user.id,

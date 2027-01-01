@@ -211,6 +211,13 @@ describe.skipIf(noTestDatabase)("account events (Postgres)", () => {
       before: { at: at(2), id: lines[0]!.id },
     });
     expect(older.map((e) => e.id)).toEqual([lines[2]!.id]);
+    const inRange = await events.listByDeal(accountId, dealId, 1, {
+      types: ["deal.won", "deal.lost"],
+      channels: [],
+      from: at(1),
+      to: at(1),
+    });
+    expect(inRange.map((e) => e.id)).toEqual([lines[1]!.id]);
     expect(await events.listByDeal(otherAccountId, dealId, 10)).toEqual([]);
   });
 

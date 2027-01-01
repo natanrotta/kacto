@@ -1657,8 +1657,8 @@ describe.skipIf(noTestDatabase)(
         wa_message_id: `comment:${randomUUID()}`,
         content_type: "comment",
       });
-      // No activity at all: not in the inbox.
-      await addWhatsAppChat(device, "silent@lid");
+      // Even a stale unread counter cannot put a silent chat in the tab or summary.
+      await addWhatsAppChat(device, "silent@lid", { unread_count: 1 });
 
       const tab = async (name: "all" | "unread" | "waiting" | "groups") =>
         (
@@ -1675,6 +1675,7 @@ describe.skipIf(noTestDatabase)(
       expect(await tab("waiting")).toEqual(["unread@lid", "1@g.us"]);
       expect(await tab("groups")).toEqual(["1@g.us"]);
       expect(await sut.countUnreadChats(device.accountId)).toBe(2);
+      expect(await sut.countUnreadChats(device.accountId, [])).toBe(0);
 
       // The date of the last message, both ends included, with a tab.
       const inRange = async (name: "all" | "waiting", from?: Date, to?: Date) =>

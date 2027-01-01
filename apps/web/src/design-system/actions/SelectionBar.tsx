@@ -59,6 +59,18 @@ export function SelectionBar({
           p="2"
           maxW="full"
           css={{
+            "& button": {
+              _focusVisible: {
+                outlineColor: "text.onBrand",
+                outlineOffset: "1px",
+              },
+            },
+            "& button:not([data-destructive])": {
+              color: "text.onBrand",
+              _hover: { bg: "bg.brand.solid-hover" },
+              _expanded: { bg: "bg.brand.solid-active" },
+              _active: { bg: "bg.brand.solid-active" },
+            },
             "@media (max-width: 1100px)": {
               "& button": {
                 width: "36px",
@@ -71,9 +83,9 @@ export function SelectionBar({
               },
             },
           }}
-          bg="bg.surface"
+          bg="bg.brand.solid"
           borderWidth="1px"
-          borderColor="border.default"
+          borderColor="bg.brand.solid-hover"
           borderRadius="2xl"
           boxShadow="xl"
         >
@@ -82,7 +94,7 @@ export function SelectionBar({
             px={{ base: "2", md: "2.5" }}
             me="1"
             minH="8"
-            bg="bg.brand.subtle"
+            bg="bg.surface"
             color="text.brand"
             borderRadius="lg"
           >
@@ -107,7 +119,6 @@ export function SelectionBar({
           <IconButton
             size="sm"
             variant="ghost"
-            color="text.muted"
             aria-label={t("selection.clear")}
             title={t("selection.clear")}
             disabled={isBusy}

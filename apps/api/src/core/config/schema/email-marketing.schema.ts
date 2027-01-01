@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-// MillionSend: each account connects its own API key in the dashboard, so the
-// server only knows where the API is. Only tests point it somewhere else.
+// Campaigns and platform mail use the same endpoint with separate credentials.
 export const emailMarketingSchema = z.object({
   MILLIONSEND_API_URL: z.string().url().default("https://api.millionsend.com"),
 });

@@ -175,6 +175,7 @@
     "lost_one": "{{count}} lost",
     "lost_other": "{{count}} lost",
     "search": "Search by name, e-mail or phone",
+    "searchPlaceholder": "Name, e-mail or phone",
     "status": {
       "label": "Status",
       "all": "All",
@@ -278,6 +279,7 @@
         "contactError": "The contact has an error",
         "history": "History",
         "fields": "Custom fields",
+        "fieldsShort": "Fields",
         "fieldsMissing": "some required fields are blank"
       }
     },
@@ -337,11 +339,16 @@
       }
     },
     "history": {
+      "search": "Search history",
+      "period": "Date range",
+      "noResults": "No matching activity",
+      "noResultsHint": "Try a different search or date range.",
+      "clear": "Clear filters",
       "emptyDescription": "What happens to this deal shows up here.",
       "note": {
         "label": "New note",
-        "placeholder": "What the team and the agents need to know about this deal",
-        "help": "The contact does not see it. Once added, a note is not edited or deleted.",
+        "placeholder": "Write a note for your team and agents…",
+        "help": "Hidden from the contact. Saved notes cannot be edited or deleted.",
         "add": "Add note"
       }
     },

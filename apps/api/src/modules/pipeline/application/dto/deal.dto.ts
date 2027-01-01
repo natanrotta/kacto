@@ -219,3 +219,16 @@ export const ContactDealsQuery = z
       .optional(),
   })
   .strict();
+
+export const DealHistoryQuerySchema = z
+  .object({
+    paged: z.literal("1").optional(),
+    cursor: z.string().min(1).max(512).optional(),
+    from: z.string().datetime().optional(),
+    to: z.string().datetime().optional(),
+  })
+  .strict()
+  .refine(
+    ({ from, to }) => !from || !to || Date.parse(from) <= Date.parse(to),
+    { message: "Invalid history range" },
+  );

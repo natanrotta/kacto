@@ -1,18 +1,14 @@
 import { useMemo, useState } from "react";
-import { Box, Button, chakra, Flex, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, chakra, Flex, Grid, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { TagWithCount } from "@/modules/contacts/domain/entities/Contact";
-import { TagColorPicker } from "@/modules/contacts/components/tags/TagColorPicker";
+import { TagChip } from "./TagChip";
+import { TagCreateFields } from "./TagCreateFields";
 import { TagRow } from "@/modules/contacts/components/tags/TagRow";
 
-import {
-  filterTags,
-  MAX_TAG_LABEL,
-} from "@/modules/contacts/utils/contactTags";
-
-import { FormField } from "@/design-system/forms/FormField";
-import { FiTag } from "@/design-system/foundations/icons";
+import { filterTags } from "@/modules/contacts/utils/contactTags";
+import { FiPlus, FiTag } from "@/design-system/foundations/icons";
 import { SectionCardSkeleton } from "@/design-system/feedback/SectionCardSkeleton";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
@@ -30,7 +26,7 @@ interface TagsModalProps {
 
 /**
  * The tags of the account: found by name, renamed, recolored and deleted in
- * place, and made in the band at the bottom (a color and a name).
+ * place, with a separate form for creating and previewing a tag.
  */
 export function TagsModal({
   isOpen,
@@ -76,9 +72,11 @@ export function TagsModal({
           <Box
             key={tag.id}
             role="listitem"
-            px="6"
+            px={{ base: "3", md: "5" }}
             borderBottomWidth="1px"
             borderColor="border.subtle"
+            _last={{ borderBottomWidth: 0 }}
+            _hover={{ bg: "bg.subtle" }}
           >
             <TagRow tag={tag} />
           </Box>
@@ -94,80 +92,88 @@ export function TagsModal({
       title={t("tags.title")}
       description={t("tags.description")}
       titleIcon={<PageIconTile icon={FiTag} />}
-      size="md"
+      maxW="820px"
+      scrollBehavior="inside"
       isBodyFlush
       hideFooter
     >
-      <Stack gap="0" data-cy="tags-modal">
-        <Box px="6" py="4" borderBottomWidth="1px" borderColor="border.subtle">
-          <FilterBar
-            size="sm"
-            searchValue={search}
-            onSearchChange={setSearch}
-            searchPlaceholder={t("tags.searchPlaceholder")}
-            searchLabel={t("tags.searchLabel")}
-          />
-        </Box>
-        <Box maxH="min(420px, 50dvh)" overflowY="auto">
-          {renderList()}
-        </Box>
+      <Grid
+        templateColumns={{ base: "minmax(0, 1fr)", md: "minmax(0, 1fr) 340px" }}
+        data-cy="tags-modal"
+      >
+        <Stack gap="0" minW="0">
+          <Box
+            px={{ base: "3", md: "5" }}
+            py="4"
+            borderBottomWidth="1px"
+            borderColor="border.subtle"
+          >
+            <FilterBar
+              size="sm"
+              searchValue={search}
+              onSearchChange={setSearch}
+              searchPlaceholder={t("tags.searchPlaceholder")}
+              searchLabel={t("tags.searchLabel")}
+            />
+          </Box>
+          <Box
+            maxH={{
+              base: "clamp(6rem, calc(min(760px, 100dvh - 4rem) - 34rem), 13rem)",
+              md: "min(24rem, 50dvh)",
+            }}
+            overflowY="auto"
+            overscrollBehavior="contain"
+          >
+            {renderList()}
+          </Box>
+        </Stack>
         <TagCreateBand />
-      </Stack>
+      </Grid>
     </AppModal>
   );
 }
 
-/** A new tag at the foot of the modal: a color, a name, Criar. A taken name
- *  is said under the field. */
 function TagCreateBand() {
-  const {
-    t,
-    label,
-    setLabel,
-    color,
-    setColor,
-    error,
-    setError,
-    createTag,
-    name,
-    handleSubmit,
-  } = useTagCreateBandController();
-
+  const form = useTagCreateBandController();
+  const { t, color, createTag, name, handleSubmit } = form;
   return (
     <chakra.form
       onSubmit={handleSubmit}
       noValidate
-      px="6"
-      pt="4"
-      pb="5"
+      p={{ base: "4", md: "5" }}
+      borderTopWidth={{ base: "1px", md: "0" }}
+      borderInlineStartWidth={{ base: "0", md: "1px" }}
+      borderColor="border.subtle"
       bg="bg.subtle"
       data-cy="tag-create-form"
       aria-label={t("tags.new")}
     >
-      <Stack gap="3">
-        <Text textStyle="label" color="text.secondary">
+      <Stack gap="4">
+        <Text fontSize="md" fontWeight="semibold">
           {t("tags.new")}
         </Text>
-        <TagColorPicker value={color} onChange={setColor} />
-        <Flex gap="2" align="flex-start">
-          <Box flex="1" minW={0}>
-            <FormField
-              aria-label={t("tagCreate.name")}
-              placeholder={t("tags.newPlaceholder")}
-              value={label}
-              onChange={(value) => {
-                setLabel(value);
-                setError(null);
-              }}
-              error={error ?? undefined}
-              maxLength={MAX_TAG_LABEL}
-              autoComplete="off"
-            />
-          </Box>
-          <Button type="submit" disabled={!name} loading={createTag.isPending}>
-            {t("tagCreate.create")}
-          </Button>
+        <TagCreateFields form={form} placeholder={t("tags.newPlaceholder")} />
+        <Flex
+          gap="3"
+          align="center"
+          justify="space-between"
+          minW="0"
+          bg="bg.surface"
+          p="3"
+          borderRadius="lg"
+          borderWidth="1px"
+          borderColor="border.subtle"
+          data-cy="tag-create-preview"
+        >
+          <Text textStyle="label" color="text.secondary">
+            {t("tagCreate.preview")}
+          </Text>
+          <TagChip color={color} label={name || t("tagCreate.previewEmpty")} />
         </Flex>
+        <Button type="submit" disabled={!name} loading={createTag.isPending}>
+          <FiPlus aria-hidden />
+          {t("tagCreate.create")}
+        </Button>
       </Stack>
     </chakra.form>
   );

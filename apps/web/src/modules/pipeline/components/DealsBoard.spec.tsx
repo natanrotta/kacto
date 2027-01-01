@@ -896,6 +896,7 @@ describe("DealsBoard", () => {
       const dialog = await openHistory();
       expect(pipeline.getDealHistory).toHaveBeenCalledWith(
         "d1",
+        { paged: "1" },
         expect.anything(),
       );
       const lines = await waitFor(() => {
@@ -926,6 +927,136 @@ describe("DealsBoard", () => {
       ).toHaveLength(1);
     });
 
+    const startNote = async (dialog: HTMLElement) => {
+      const button = within(dialog).getByRole("button", { name: "Nova nota" });
+      expect(
+        within(dialog).queryByRole("textbox", { name: "Nova nota" }),
+      ).not.toBeInTheDocument();
+      await userEvent.click(button);
+      expect(
+        within(dialog).getByRole("textbox", { name: "Nova nota" }),
+      ).toHaveFocus();
+      return button;
+    };
+    it("filters the loaded history by note, actor and event, and can reset", async () => {
+      pipeline.getDealHistory
+        .mockResolvedValueOnce({
+          events: [
+            event("note", {
+              type: "deal.note_added",
+              actor: { type: "user", id: "u1", name: "Camila" },
+              payload: { noteId: "n1" },
+            }),
+          ],
+          notes: { n1: "Reunião amanhã" },
+          nextCursor: "p2",
+        })
+        .mockResolvedValue({
+          events: [
+            event("move", {
+              type: "deal.stage_moved",
+              payload: { fromStageName: "Base", toStageName: "Proposta" },
+            }),
+          ],
+          nextCursor: null,
+        });
+      render();
+      const dialog = await openHistory();
+      const ui = within(dialog);
+      await userEvent.click(
+        await ui.findByRole("button", { name: "Carregar mais" }),
+      );
+      expect(
+        await ui.findByText("Movido de Base para Proposta"),
+      ).toBeInTheDocument();
+      expect(pipeline.getDealHistory).toHaveBeenLastCalledWith(
+        "d1",
+        { paged: "1", cursor: "p2" },
+        expect.anything(),
+      );
+      const search = ui.getByRole("textbox", { name: "Buscar no histórico" });
+      for (const term of ["REUNIAO", "camila"]) {
+        await userEvent.type(search, term);
+        expect(ui.getByText("Reunião amanhã")).toBeInTheDocument();
+        expect(
+          ui.queryByText("Movido de Base para Proposta"),
+        ).not.toBeInTheDocument();
+        await userEvent.clear(search);
+      }
+      await userEvent.type(search, "proposta{enter}");
+      expect(ui.queryByText("Reunião amanhã")).not.toBeInTheDocument();
+      expect(ui.getByText("Movido de Base para Proposta")).toBeInTheDocument();
+      await userEvent.type(search, "inexistente");
+      expect(ui.getByText("Nenhum registro encontrado")).toBeInTheDocument();
+      await userEvent.click(ui.getByRole("button", { name: "Limpar filtros" }));
+      expect(ui.getByText("Reunião amanhã")).toBeInTheDocument();
+      expect(search).toHaveValue("");
+      expect(pipeline.updateDeal).not.toHaveBeenCalled();
+    });
+
+    it("keeps previous events and retries only the failed page", async () => {
+      pipeline.getDealHistory
+        .mockResolvedValueOnce({
+          events: [
+            event("note", {
+              type: "deal.note_added",
+              payload: { noteId: "n1" },
+            }),
+          ],
+          notes: { n1: "Primeira página" },
+          nextCursor: "next",
+        })
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValue({
+          events: [
+            event("old", {
+              type: "deal.note_added",
+              payload: { noteId: "n2" },
+            }),
+          ],
+          notes: { n2: "Segunda página" },
+          nextCursor: null,
+        });
+      render();
+      const ui = within(await openHistory());
+      await userEvent.click(
+        await ui.findByRole("button", { name: "Carregar mais" }),
+      );
+      const retry = await ui.findByRole("button", { name: /Tentar/ });
+      expect(ui.getByText("Primeira página")).toBeInTheDocument();
+      await userEvent.click(retry);
+      expect(await ui.findByText("Segunda página")).toBeInTheDocument();
+      expect(pipeline.getDealHistory).toHaveBeenLastCalledWith(
+        "d1",
+        { paged: "1", cursor: "next" },
+        expect.anything(),
+      );
+    });
+
+    it("cancels a draft without saving it with the deal", async () => {
+      render();
+      const dialog = await openHistory();
+      const trigger = await startNote(dialog);
+      await userEvent.type(
+        within(dialog).getByRole("textbox", { name: "Nova nota" }),
+        "rascunho",
+      );
+      const editor = dialog.querySelector<HTMLElement>(
+        '[data-cy="deal-note"]',
+      )!;
+      await userEvent.click(
+        within(editor).getByRole("button", { name: "Cancelar" }),
+      );
+      expect(trigger).toHaveFocus();
+      expect(
+        within(dialog).queryByRole("textbox", { name: "Nova nota" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Salvar" }),
+      ).toBeDisabled();
+      expect(pipeline.addDealNote).not.toHaveBeenCalled();
+    });
+
     it("writes a note in the deal, on its own, and shows it with who wrote it", async () => {
       const user = { type: "user", id: "u1", name: "Natan" } as const;
       pipeline.getDealHistory.mockResolvedValueOnce({ events: [] });
@@ -954,11 +1085,15 @@ describe("DealsBoard", () => {
       });
       render();
       const dialog = await openHistory();
+      const trigger = await startNote(dialog);
       const add = within(dialog).getByRole("button", {
         name: "Adicionar nota",
       });
       expect(add).toBeDisabled();
       const field = within(dialog).getByRole("textbox", { name: "Nova nota" });
+      expect(field).toHaveAccessibleDescription(
+        /O contato não vê a nota.*não é possível editar ou excluir/,
+      );
       await userEvent.type(field, " Quer proposta{enter}na segunda ");
       await userEvent.click(add);
       expect(pipeline.addDealNote).toHaveBeenCalledWith(
@@ -971,9 +1106,13 @@ describe("DealsBoard", () => {
       const lines = dialog.querySelectorAll('[data-cy="activity-event"]');
       expect(lines[0]).toHaveTextContent("SDR Bot ·");
       expect(lines[1]).toHaveTextContent(
-        /Quer proposta\s+na segunda.*Natan ·/s,
+        /Nota adicionada.*Natan ·.*Quer proposta\s+na segunda/s,
       );
-      expect(field).toHaveValue("");
+      expect(
+        lines[1]?.querySelector('[data-cy="activity-note"]')?.textContent,
+      ).toBe("Quer proposta\nna segunda");
+      await waitFor(() => expect(field).not.toBeInTheDocument());
+      expect(trigger).toHaveFocus();
       expect(pipeline.updateDeal).not.toHaveBeenCalled();
     });
 
@@ -981,6 +1120,7 @@ describe("DealsBoard", () => {
       pipeline.addDealNote.mockRejectedValue(new Error("offline"));
       render();
       const dialog = await openHistory();
+      await startNote(dialog);
       const field = within(dialog).getByRole("textbox", { name: "Nova nota" });
       await userEvent.type(field, "Quer proposta");
       await userEvent.click(
@@ -1000,6 +1140,7 @@ describe("DealsBoard", () => {
       });
       render();
       const dialog = await openHistory();
+      await startNote(dialog);
       await userEvent.type(
         within(dialog).getByRole("textbox", { name: "Nova nota" }),
         "Quer proposta",

@@ -1,6 +1,5 @@
 {
   "filter": {
-    "button": "Filtros",
     "title": "Filtros avanzados",
     "description": "Combina campos de contacto y negocio, incluidos los personalizados.",
     "field": "Campo",

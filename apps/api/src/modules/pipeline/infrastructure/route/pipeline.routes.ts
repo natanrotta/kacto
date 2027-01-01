@@ -28,6 +28,7 @@ import {
   CreateDealDTOSchema,
   CreateDealNoteDTOSchema,
   ContactDealsQuery,
+  DealHistoryQuerySchema,
   DealFilterDTOSchema,
   ImportDealsDTOSchema,
   ListDealsDTOSchema,
@@ -332,7 +333,7 @@ pipelineRoutes.put(
 );
 pipelineRoutes.get(
   "/deals/:id/history",
-  validateRequest({ params: UuidParamSchema }),
+  validateRequest({ params: UuidParamSchema, query: DealHistoryQuerySchema }),
   asyncHandler(deals.history.bind(deals)),
 );
 pipelineRoutes.post(

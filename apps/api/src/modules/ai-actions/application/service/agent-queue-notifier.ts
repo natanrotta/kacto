@@ -1,3 +1,4 @@
+import { emailLogoUrl } from "@shared/util/email/email-layout";
 import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import type { Agent } from "@modules/ai-actions/domain/entity/agent.entity";
@@ -60,7 +61,7 @@ export class AgentQueueNotifier {
         reason,
         count,
         agentsUrl: `${frontend}/ai-actions?tab=agents`,
-        logoUrl: `${frontend}/kacto-icon.svg`,
+        logoUrl: emailLogoUrl(frontend),
         locale: admin.language,
       });
       try {
