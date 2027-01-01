@@ -13,6 +13,8 @@ import { queryKeys } from "@/core/query/queryKeys";
 
 import type {
   DealFilter,
+  DealHistory,
+  DealHistoryQuery,
   DealSort,
 } from "@/modules/pipeline/domain/entities/Pipeline";
 
@@ -85,10 +87,35 @@ export function useLostReasonsInfiniteQuery(search: string, enabled = true) {
 
 /** What happened to a deal, the newest first. Read again each time its tab
  *  opens: the custom fields and the tags of the deal write in it too. */
-export function useDealHistoryQuery(pipelineId: string, id: string) {
-  return useQuery({
-    queryKey: queryKeys.pipeline.dealHistory(pipelineId, id),
-    queryFn: ({ signal }) => repositories.pipeline.getDealHistory(id, signal),
+function joinHistory({ pages }: { pages: DealHistory[] }): DealHistory {
+  return {
+    events: pages.flatMap((page) => page.events),
+    notes: Object.fromEntries(
+      pages.flatMap((page) => Object.entries(page.notes ?? {})),
+    ),
+  };
+}
+
+export function useDealHistoryQuery(
+  pipelineId: string,
+  id: string,
+  range: Pick<DealHistoryQuery, "from" | "to">,
+) {
+  return useInfiniteQuery({
+    queryKey: [...queryKeys.pipeline.dealHistory(pipelineId, id), range],
+    queryFn: ({ pageParam, signal }) =>
+      repositories.pipeline.getDealHistory(
+        id,
+        { paged: "1", ...range, ...(pageParam && { cursor: pageParam }) },
+        signal,
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page, _pages, _previous, seen) =>
+      nextPage(
+        { items: page.events, nextCursor: page.nextCursor ?? null },
+        seen,
+      ),
+    select: joinHistory,
     staleTime: 0,
   });
 }

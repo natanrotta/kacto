@@ -20,11 +20,10 @@ import {
 } from "@/modules/activity/utils/activityText";
 import { AiActionModal } from "@/modules/ai-actions";
 import {
-  FiActivity,
+  FiFileText,
   FiClock,
   FiExternalLink,
 } from "@/design-system/foundations/icons";
-import { AssigneeAvatar } from "@/entities/assignees/AssigneeAvatar";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
 import { Timeline } from "@/design-system/data/Timeline";
 
@@ -103,36 +102,67 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
       <Box {...refreshFeedback(!!query.isPlaceholderData)}>
         <Timeline
           dataCy="activity-timeline"
-          items={events.map((event) => ({
-            id: event.id,
-            at: event.occurredAt,
-            dataCy: "activity-event",
-            content: (
-              <EventContent
-                text={activityText(event, t)}
-                note={
-                  event.type === "deal.note_added"
-                    ? notes?.[event.payload.noteId]
-                    : undefined
-                }
-              />
-            ),
-            meta: [
-              activityActor(event, t),
-              showsDeals ? activityDeal(event, t) : null,
-            ]
-              .filter(Boolean)
-              .join(" · "),
-            marker: <EventMarker actor={event.actor} />,
-            aside:
-              canViewAction && event.aiActionId ? (
-                <ViewActionButton
-                  actionId={event.aiActionId}
-                  isOpening={actionId === event.aiActionId && action.isLoading}
-                  onOpenAction={setActionId}
-                />
+          items={events.map((event) => {
+            const note =
+              event.type === "deal.note_added"
+                ? notes?.[event.payload.noteId]
+                : undefined;
+            const author = activityActor(event, t);
+            const deal = showsDeals ? activityDeal(event, t) : null;
+            return {
+              id: event.id,
+              at: event.occurredAt,
+              dataCy: "activity-event",
+              content: activityText(event, t),
+              detail: note ? (
+                <Text
+                  data-cy="activity-note"
+                  whiteSpace="pre-wrap"
+                  overflowWrap="anywhere"
+                  px="3"
+                  py="2.5"
+                  fontSize="sm"
+                  lineHeight="1.6"
+                  borderRadius="lg"
+                  borderWidth="1px"
+                  borderColor="border.subtle"
+                  bg="bg.subtle"
+                >
+                  {note}
+                </Text>
               ) : undefined,
-          }))}
+              meta: (
+                <>
+                  {note ? (
+                    <Box
+                      as="span"
+                      color="text.primary"
+                      fontWeight="semibold"
+                      fontSize="sm"
+                    >
+                      {author}
+                    </Box>
+                  ) : (
+                    author
+                  )}
+                  {deal ? ` · ${deal}` : null}
+                </>
+              ),
+              marker:
+                event.type === "deal.note_added" ? <NoteMarker /> : undefined,
+              tone: eventTone(event.type),
+              aside:
+                canViewAction && event.aiActionId ? (
+                  <ViewActionButton
+                    actionId={event.aiActionId}
+                    isOpening={
+                      actionId === event.aiActionId && action.isLoading
+                    }
+                    onOpenAction={setActionId}
+                  />
+                ) : undefined,
+            };
+          })}
         />
       </Box>
       {canViewAction && actionId && action.data ? (
@@ -142,60 +172,30 @@ export function ActivityTimeline(props: ActivityTimelineProps) {
   );
 }
 
-interface EventContentProps {
-  text: string;
-  /** What was written, when the line tells of a note. */
-  note: string | undefined;
+function eventTone(type: AccountEventDTO["type"]) {
+  if (type === "deal.won") return "status.success.fg";
+  if (type === "deal.lost") return "status.error.fg";
+  if (type === "deal.stage_moved") return "status.info.fg";
+  return "border.strong";
 }
 
-/** What happened and, of a note, the note as it was typed. */
-const EventContent = memo(function EventContent({
-  text,
-  note,
-}: EventContentProps) {
-  if (!note) return text;
-  return (
-    <>
-      {text}
-      <Text
-        mt="1"
-        px="3"
-        py="2"
-        borderRadius="md"
-        bg="bg.subtle"
-        whiteSpace="pre-wrap"
-        overflowWrap="anywhere"
-        data-cy="activity-note"
-      >
-        {note}
-      </Text>
-    </>
-  );
-});
-
-/** Who did it: their avatar, or a pulse for Kacto CRM and the contact. */
-const EventMarker = memo(function EventMarker({
-  actor,
-}: Pick<AccountEventDTO, "actor">) {
-  if (actor) return <AssigneeAvatar assignee={actor} size={26} />;
+function NoteMarker() {
   return (
     <Flex
       as="span"
       align="center"
       justify="center"
-      boxSize="26px"
+      boxSize="full"
       borderRadius="full"
-      bg="bg.hover"
-      color="text.secondary"
+      bg="bg.brand.subtle"
+      color="text.brand"
       boxShadow="0 0 0 3px {colors.bg.surface}"
       aria-hidden
     >
-      <Icon boxSize="3.5">
-        <FiActivity />
-      </Icon>
+      <Icon as={FiFileText} boxSize="3.5" />
     </Flex>
   );
-});
+}
 
 interface ViewActionButtonProps {
   actionId: string;
@@ -216,14 +216,19 @@ const ViewActionButton = memo(function ViewActionButton({
     <Button
       type="button"
       size="xs"
-      variant="outline"
+      variant="ghost"
+      aria-label={t("viewAction")}
+      title={t("viewAction")}
+      color="text.secondary"
       flexShrink={0}
       loading={isOpening}
       onClick={() => onOpenAction(actionId)}
       data-cy="activity-event-action"
     >
-      {t("viewAction")}
-      <Icon boxSize="3" aria-hidden>
+      <Box as="span" hideBelow="md">
+        {t("viewAction")}
+      </Box>
+      <Icon boxSize="3.5" aria-hidden>
         <FiExternalLink />
       </Icon>
     </Button>

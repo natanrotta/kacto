@@ -41,6 +41,12 @@ function renderShell(path: string, unreadChats = 0) {
 }
 
 const COUNT = '[data-cy="nav-count"]';
+function expectDot(item: HTMLElement) {
+  const dot = item.querySelector(COUNT);
+  expect(dot).toBeVisible();
+  expect(dot?.firstElementChild).toHaveAttribute("aria-hidden", "true");
+  expect(item).not.toHaveTextContent(/\d/);
+}
 const nav = () =>
   screen.getByRole("navigation", { name: "Navegação principal" });
 const link = (name: RegExp) => within(nav()).getByRole("link", { name });
@@ -113,12 +119,12 @@ describe("AppShell on a wide screen", () => {
     expect(link(/^Início$/)).toHaveAttribute("aria-current", "page");
   });
 
-  it("shows the unread count on Conversas only while a chat is unread", () => {
+  it("marks unread chats on Conversas only while a chat is unread", () => {
     useWideScreen();
     const { rerender } = renderShell("/devices", 3);
 
     const inbox = link(/^Conversas, 3 conversas não lidas$/);
-    expect(inbox.querySelector(COUNT)).toHaveTextContent("3");
+    expectDot(inbox);
     expect(document.querySelectorAll(COUNT)).toHaveLength(1);
 
     rerender(
@@ -130,7 +136,7 @@ describe("AppShell on a wide screen", () => {
     expect(link(/^Conversas$/)).toBeInTheDocument();
   });
 
-  it("uses the same badge for AI and inbox and keeps exact totals in accessible names", () => {
+  it("uses the same dot for AI and inbox and keeps exact totals in accessible names", () => {
     useWideScreen();
     const { rerender } = renderWithProviders(
       <AppShell counts={{ aiActions: 3, inbox: 2 }}>
@@ -140,8 +146,8 @@ describe("AppShell on a wide screen", () => {
     );
 
     const item = link(/^Ações da IA, 3 pedidos esperando você$/);
-    expect(item.querySelector(COUNT)).toHaveTextContent("3");
-    expect(link(/^Conversas, 2/).querySelector(COUNT)).toHaveTextContent("2");
+    expectDot(item);
+    expectDot(link(/^Conversas, 2/));
     expect(document.querySelectorAll(COUNT)).toHaveLength(2);
 
     rerender(
@@ -149,9 +155,7 @@ describe("AppShell on a wide screen", () => {
         <p>page</p>
       </AppShell>,
     );
-    expect(
-      link(/Ações da IA, 120 pedidos/).querySelector(COUNT),
-    ).toHaveTextContent("99+");
+    expectDot(link(/Ações da IA, 120 pedidos/));
 
     rerender(
       <AppShell counts={{ aiActions: 1 }}>
@@ -194,7 +198,7 @@ describe("AppShell on a narrow screen", () => {
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(link(/^Configurações$/)).toHaveAttribute("aria-current", "page");
-    expect(link(/não lidas$/)).toBeInTheDocument();
+    expectDot(link(/não lidas$/));
     expect(screen.getByRole("button", { name: "Sua conta" })).toBeVisible();
 
     link(/^Configurações$/).focus();
@@ -204,16 +208,17 @@ describe("AppShell on a narrow screen", () => {
     expect(link(/^Ações da IA$/)).toHaveFocus();
   });
 
-  it("shows the pending count on the bottom navigation too", () => {
+  it("marks the active item on the bottom navigation too", () => {
     renderWithProviders(
       <AppShell counts={{ aiActions: 2 }}>
         <p>page</p>
       </AppShell>,
-      { initialEntries: ["/templates"] },
+      { initialEntries: ["/ai-actions"] },
     );
 
-    expect(
-      link(/^Ações da IA, 2 pedidos esperando você$/).querySelector(COUNT),
-    ).toHaveTextContent("2");
+    const active = link(/^Ações da IA, 2 pedidos esperando você$/);
+    expect(active).toHaveAttribute("aria-current", "page");
+    expectDot(active);
+    expect(active.querySelector('[data-tone="success"]')).toBeInTheDocument();
   });
 });

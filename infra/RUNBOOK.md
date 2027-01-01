@@ -43,9 +43,14 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    If you ever lose the key, use the terminal in the provider's panel.
 3. Store a copy of `/opt/kacto/app/infra/.env.prod` in your vault, away from the database backups. **Losing
    `MESSAGE_ENCRYPTION_KEY` makes the receivers' webhook secrets unreadable.** The messages are not encrypted.
-4. Fill in the optional integrations that you use (Resend, Cloudflare R2, Bugsnag, Google) in that file. Before the first deploy
-   there is nothing else to do; after it, run `make apply-env`. **Without `RESEND_API_KEY` no e-mail is sent:** the
-   sign-up PIN only appears in `make logs`.
+4. Fill in the optional integrations that you use (MillionSend, Cloudflare R2, Bugsnag, Google).
+   For platform mail, verify `kacto.digital` in MillionSend and store a sending-only key scoped to that domain
+   in `MILLIONSEND_MAIL_API_KEY`. Confirmation and invitation messages use `contato@kacto.digital`.
+   Login, password reset and account alerts use `suporte@kacto.digital`. These addresses are for sending only.
+   Keep campaign credentials separate. With no platform key, the legacy `RESEND_API_KEY` and `MAIL_FROM`
+   still work. With neither key, production mail fails. No provider switch occurs on a send failure.
+   Let pending mail finish before changing providers because retry keys are provider-specific.
+   After deployment, run `make apply-env` when replacing a key, verify delivery, then revoke the old key.
 
 ### Cloudflare
 

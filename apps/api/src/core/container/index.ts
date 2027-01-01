@@ -151,11 +151,12 @@ container.registerSingleton<IWhatsAppGateway>(
   env.WHATSAPP_ENABLED ? ConnectorWhatsAppGateway : DisabledWhatsAppGateway,
 );
 
-// Use Resend when an API key is configured; fall back to the console provider
-// in local/dev. ConsoleMailProvider throws in production as a safety net.
+// Both transactional transports use the same encrypted outbox.
 container.registerSingleton<IMailProvider>(
   DI_TOKENS.MailProvider,
-  env.RESEND_API_KEY ? DeferredMailProvider : ConsoleMailProvider,
+  env.MILLIONSEND_MAIL_API_KEY || env.RESEND_API_KEY
+    ? DeferredMailProvider
+    : ConsoleMailProvider,
 );
 
 // ── Config values ──

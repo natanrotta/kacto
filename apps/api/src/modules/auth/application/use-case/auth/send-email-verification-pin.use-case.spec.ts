@@ -59,7 +59,11 @@ describe("SendEmailVerificationPinUseCase", () => {
     expect(storedHash).toMatch(/^[a-f0-9]{64}$/);
 
     expect(mailProvider.send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: "john@test.com" }),
+      expect.objectContaining({
+        to: "john@test.com",
+        sender: "contato",
+        html: expect.stringContaining("/kacto-email.png"),
+      }),
     );
   });
 

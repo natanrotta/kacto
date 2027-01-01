@@ -156,12 +156,13 @@ export const BoardToolbar = memo(function BoardToolbar({
   );
   return (
     <Flex gap="2" align="center" wrap="wrap" data-cy="pipeline-toolbar">
-      <Box flex="1 1 240px" maxW="380px">
+      <Box flex="1 1 212px" maxW="380px">
         <FilterBar
           size="sm"
           searchValue={search}
           onSearchChange={onSearchChange}
-          searchPlaceholder={t("deals.search")}
+          searchLabel={t("deals.search")}
+          searchPlaceholder={t("deals.searchPlaceholder")}
         />
       </Box>
       <TagsFilterMenu
@@ -188,12 +189,6 @@ export const BoardToolbar = memo(function BoardToolbar({
         onOpenChange={onAgentsOpen}
         dataCy="pipeline-assignee-filter"
       />
-      <FieldFilterButton
-        kind="deal"
-        stages={stages}
-        value={fields}
-        onChange={onFieldsChange}
-      />
       <FilterMenu<DealSort>
         label={t("deals.sort.idle")}
         icon={FiArrowUpDown}
@@ -203,15 +198,29 @@ export const BoardToolbar = memo(function BoardToolbar({
         onChange={onSortChange}
         dataCy="pipeline-sort"
       />
-      <Box flex="1" />
-      {counts ? <BoardSummary counts={counts} /> : null}
-      {onEditStages && onOpenWebhooks ? (
-        <PipelineSettingsMenu
-          pipeline={pipeline}
-          onEditStages={onEditStages}
-          onOpenWebhooks={onOpenWebhooks}
-        />
-      ) : null}
+      <FieldFilterButton
+        kind="deal"
+        stages={stages}
+        value={fields}
+        onChange={onFieldsChange}
+      />
+      <Flex
+        gap="2"
+        align="center"
+        ms="auto"
+        maxW="full"
+        wrap="wrap"
+        justify="flex-end"
+      >
+        {counts ? <BoardSummary counts={counts} /> : null}
+        {onEditStages && onOpenWebhooks ? (
+          <PipelineSettingsMenu
+            pipeline={pipeline}
+            onEditStages={onEditStages}
+            onOpenWebhooks={onOpenWebhooks}
+          />
+        ) : null}
+      </Flex>
     </Flex>
   );
 });
@@ -228,9 +237,10 @@ function BoardSummary({ counts }: { counts: PipelineBoard }) {
   return (
     <Flex
       align="center"
-      gap="3"
-      h="9"
-      px="3.5"
+      gap="2"
+      wrap="wrap"
+      minH="9"
+      px="3"
       borderRadius="lg"
       borderWidth="1px"
       borderColor="border.subtle"

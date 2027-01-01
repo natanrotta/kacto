@@ -1,6 +1,5 @@
 {
   "filter": {
-    "button": "Filters",
     "title": "Advanced filters",
     "description": "Combine contact and deal fields, including custom fields.",
     "field": "Field",

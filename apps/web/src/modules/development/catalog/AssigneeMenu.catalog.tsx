@@ -191,7 +191,11 @@ function PendingCounts() {
             bg={state === "active" ? "bg.shell" : "bg.rail"}
             color={state === "active" ? "text.brand" : "text.rail"}
           >
-            <NavCount icon={FiSparkles} count={state === "active" ? 3 : 120} />
+            <NavCount
+              icon={FiSparkles}
+              isActive={state === "active"}
+              count={state === "active" ? 3 : 120}
+            />
           </Box>
         ))}
       </Flex>

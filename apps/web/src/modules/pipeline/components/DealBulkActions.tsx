@@ -69,7 +69,7 @@ export function DealBulkActions(props: Props) {
               <Text as="span" data-caption="">
                 {t("bulk.move")}
               </Text>
-              <Icon boxSize={3} color="text.muted">
+              <Icon boxSize={3}>
                 <FiChevronDown />
               </Icon>
             </Button>
@@ -106,7 +106,7 @@ export function DealBulkActions(props: Props) {
               <Text as="span" data-caption="">
                 {t("deals.status.label")}
               </Text>
-              <Icon boxSize={3} color="text.muted">
+              <Icon boxSize={3}>
                 <FiChevronDown />
               </Icon>
             </Button>

@@ -1,6 +1,5 @@
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import {
-  Box,
   Button,
   chakra,
   Flex,
@@ -18,7 +17,9 @@ import {
 
 import { TagColorPicker } from "@/modules/contacts/components/tags/TagColorPicker";
 
-import { tagColorToken } from "@/modules/contacts/utils/tagColors";
+import { TagChip } from "./TagChip";
+import { ActionMenu } from "@/design-system/actions/ActionMenu";
+import { MAX_TAG_LABEL } from "@/modules/contacts/utils/contactTags";
 
 import { FormField } from "@/design-system/forms/FormField";
 import {
@@ -58,6 +59,13 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
     handleRename,
     handleColor,
   } = useTagRowController(props);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const previous = useRef(mode);
+  useLayoutEffect(() => {
+    if (previous.current !== "view" && mode === "view")
+      trigger.current?.focus();
+    previous.current = mode;
+  }, [mode]);
 
   if (mode === "edit") {
     return (
@@ -79,7 +87,7 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
                 }
               }}
               error={error ?? undefined}
-              maxLength={40}
+              maxLength={MAX_TAG_LABEL}
               autoFocus
             />
           </Stack>
@@ -126,7 +134,12 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
           {t("tags.deleteImpact", { count: impact })}
         </Text>
         <Flex gap="2" justify="flex-end">
-          <Button size="xs" variant="ghost" onClick={() => setMode("view")}>
+          <Button
+            autoFocus
+            size="xs"
+            variant="ghost"
+            onClick={() => setMode("view")}
+          >
             {tc("actions.cancel")}
           </Button>
           <Button
@@ -143,41 +156,36 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
   }
 
   return (
-    <Flex
-      data-cy="tag-row"
-      align="center"
-      gap="3"
-      py="2.5"
-      className="group"
-      minH="12"
-    >
+    <Flex data-cy="tag-row" align="center" gap="2" py="2" minH="12">
       <PopoverRoot
+        lazyMount
+        unmountOnExit
         open={isPaletteOpen}
         onOpenChange={({ open }) => setPaletteOpen(open)}
-        positioning={{ placement: "bottom-start" }}
+        positioning={{
+          placement: "bottom-start",
+          strategy: "fixed",
+          hideWhenDetached: true,
+        }}
       >
         <PopoverTrigger asChild>
           <chakra.button
             type="button"
             aria-label={t("tags.changeColor", { label: tag.label })}
-            flexShrink={0}
-            boxSize="7"
-            borderRadius="lg"
-            transition="transform 150ms var(--chakra-easings-bounce)"
-            _hover={{ transform: "scale(1.08)" }}
-            _active={{ transform: "scale(0.94)" }}
+            title={tag.label}
+            display="flex"
+            alignItems="center"
+            minW="0"
+            minH="8"
+            borderRadius="md"
+            _hover={{ bg: "bg.hover" }}
             _focusVisible={{
               outline: "2px solid",
               outlineColor: "border.focus",
               outlineOffset: "2px",
             }}
           >
-            <Box
-              boxSize="full"
-              borderRadius="inherit"
-              bg={tagColorToken(tag.color)}
-              aria-hidden
-            />
+            <TagChip color={tag.color} label={tag.label} />
           </chakra.button>
         </PopoverTrigger>
         {/* Inside the modal, which hides what is outside it. */}
@@ -187,39 +195,34 @@ export const TagRow = memo(function TagRow(props: TagRowProps) {
           </PopoverBody>
         </PopoverContent>
       </PopoverRoot>
-      <Text flex="1" fontSize="sm" fontWeight="medium" truncate>
-        {tag.label}
-      </Text>
-      <Text textStyle="numeric" fontSize="xs" color="text.muted">
+      <Text
+        ms="auto"
+        flexShrink={0}
+        textStyle="numeric"
+        fontSize="xs"
+        color="text.secondary"
+      >
         {t("tags.count", { count: tag.contactCount })}
       </Text>
-      <Flex
-        gap="0.5"
-        opacity={0}
-        transition="opacity 150ms"
-        _groupHover={{ opacity: 1 }}
-        _groupFocusWithin={{ opacity: 1 }}
-        css={{ "@media (hover: none)": { opacity: 1 } }}
-      >
-        <IconButton
-          size="xs"
-          variant={"quiet" as "ghost"}
-          aria-label={t("tags.rename", { label: tag.label })}
-          disabled={checking}
-          onClick={startEdit}
-        >
-          <FiEdit2 />
-        </IconButton>
-        <IconButton
-          size="xs"
-          variant={"quiet" as "ghost"}
-          aria-label={t("tags.delete", { label: tag.label })}
-          loading={checking}
-          onClick={() => void startDelete()}
-        >
-          <FiTrash2 />
-        </IconButton>
-      </Flex>
+      <ActionMenu
+        triggerRef={trigger}
+        portalled={false}
+        triggerLabel={t("table.actions", { name: tag.label })}
+        disabled={checking || updateTag.isPending}
+        items={[
+          {
+            label: t("tags.rename", { label: tag.label }),
+            icon: FiEdit2,
+            onClick: startEdit,
+          },
+          {
+            label: t("tags.delete", { label: tag.label }),
+            icon: FiTrash2,
+            isDanger: true,
+            onClick: () => void startDelete(),
+          },
+        ]}
+      />
     </Flex>
   );
 });

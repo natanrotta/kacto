@@ -224,7 +224,7 @@ const RailItem = memo(function RailItem({
         }}
       >
         {count > 0 ? (
-          <NavCount icon={ItemIcon} count={count} />
+          <NavCount icon={ItemIcon} count={count} isActive={isActive} />
         ) : item.id === "marketplace" ? (
           <MarketplaceTile />
         ) : item.id === "styleguide" ? (

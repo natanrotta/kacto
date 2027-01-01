@@ -131,7 +131,12 @@ function Sections() {
       ariaLabel="Seções"
       items={[
         { value: "overview", label: "Visão geral" },
-        { value: "events", label: "Eventos", count: 24 },
+        {
+          value: "events",
+          label: "Eventos da conta",
+          shortLabel: "Eventos",
+          count: 24,
+        },
         { value: "config", label: "Configurações" },
       ]}
     />
@@ -168,7 +173,7 @@ export default {
   components: ["PageTabs", "SegmentedControl"],
   description:
     "Navegação por abas, contagens, alertas e alternativas exclusivas.",
-  rule: "Use abas para seções e a seleção segmentada para alterar um valor.",
+  rule: "Use abas para seções e a seleção segmentada para alterar um valor. Em espaços estreitos, shortLabel abrevia o texto visível e label mantém o nome completo para leitores de tela.",
   avoid:
     "Para uma ação imediata, use Button. Reserve as abas para painéis alternativos no mesmo contexto.",
   order: 103,

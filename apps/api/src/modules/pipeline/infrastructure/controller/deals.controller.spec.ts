@@ -200,14 +200,47 @@ describe("DealsController", () => {
     });
   });
 
+  it("scopes a paged history to the session and forwards its date bounds", async () => {
+    mockExecute.mockResolvedValue({ events: [], nextCursor: null });
+    const { req, res } = mockReqRes();
+    const from = "2026-12-01T03:00:00.000Z";
+    const to = "2026-12-02T02:59:59.999Z";
+    await controller.history(
+      {
+        ...req,
+        query: { paged: "1", from, to, cursor: "position" },
+      } as unknown as Request,
+      res,
+    );
+    expect(mockExecute).toHaveBeenLastCalledWith({
+      accountId: "acc-1",
+      dealId: "x1",
+      page: {
+        reader: expect.anything(),
+        from: new Date(from),
+        to: new Date(to),
+        cursor: "position",
+      },
+    });
+  });
+
   it("history → 200 for the deal of the path, the session's account", async () => {
-    mockExecute.mockResolvedValue({ events: [] });
+    mockExecute.mockResolvedValue({ events: [], nextCursor: "hidden" });
     const { req, res, status, json } = mockReqRes();
+    Object.assign(req.auth, { active: { features: ["PIPELINE"] } });
     await controller.history(req, res);
     expect(mockExecute).toHaveBeenLastCalledWith({
       accountId: "acc-1",
       dealId: "x1",
+      page: {
+        reader: expect.objectContaining({
+          types: expect.arrayContaining(["deal.won"]),
+        }),
+      },
     });
+    const { types } = mockExecute.mock.lastCall![0].page.reader;
+    for (const restricted of ["deal.tagged", "deal.untagged", "lead.received"])
+      expect(types).not.toContain(restricted);
     expect(status).toHaveBeenLastCalledWith(200);
     expect(json).toHaveBeenLastCalledWith({ ok: true, data: { events: [] } });
   });

@@ -1,4 +1,4 @@
-import { Fragment, memo } from "react";
+import { Fragment, memo, type Ref } from "react";
 import { Icon, IconButton } from "@chakra-ui/react";
 import {
   MenuContent,
@@ -24,28 +24,39 @@ interface ActionMenuProps {
   items: ActionMenuItem[];
   /** The accessible name of the button ("Ações de Vendas"). */
   triggerLabel?: string;
+  triggerRef?: Ref<HTMLButtonElement>;
   disabled?: boolean;
   /** Fixed side to open on, with no flipping: a row decides it by its place
    *  in the list (`rowMenuPlacement`), so it never depends on a measurement. */
   placement?: RowMenuPlacement;
+  /** Keep the menu inside a parent dialog and out of its scrolling flow. */
+  portalled?: boolean;
 }
 
 function ActionMenuComponent({
   items,
   triggerLabel,
+  triggerRef,
   disabled,
   placement,
+  portalled = true,
 }: ActionMenuProps) {
   const { t } = useTranslation("common");
   const normalItems = items.filter((item) => !item.isDanger);
   const dangerItems = items.filter((item) => item.isDanger);
 
   return (
-    <MenuRoot positioning={placement ? { placement, flip: false } : undefined}>
+    <MenuRoot
+      positioning={{
+        ...(placement && { placement, flip: false }),
+        ...(!portalled && { strategy: "fixed", hideWhenDetached: true }),
+      }}
+    >
       {/* v3 drives the trigger with `asChild` instead of v2's `as={IconButton}`,
           and every item needs a stable `value` (it is the selection key). */}
       <MenuTrigger asChild>
         <IconButton
+          ref={triggerRef}
           disabled={disabled}
           aria-label={triggerLabel ?? t("actions.actions")}
           // The recipe's `quiet` icon tool (`.ib`), outside Chakra's typegen.
@@ -55,7 +66,7 @@ function ActionMenuComponent({
           <FiMoreVertical />
         </IconButton>
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent portalled={portalled}>
         {[...normalItems, ...dangerItems].map((item, index) => (
           <Fragment key={item.label}>
             {index === normalItems.length && index > 0 && <MenuSeparator />}

@@ -45,9 +45,13 @@ describe("BoardToolbar", () => {
   it("shows no pill before the counts arrive, and names the manual order", () => {
     render();
     expect(document.querySelector('[data-cy="pipeline-summary"]')).toBeNull();
+    const order = screen.getByRole("button", { name: /Ordem manual/ });
+    const filters = screen.getByRole("button", { name: "Filtros avançados" });
+    expect(order).toBeInTheDocument();
+    expect(filters).not.toHaveAttribute("data-active");
     expect(
-      screen.getByRole("button", { name: /Ordem manual/ }),
-    ).toBeInTheDocument();
+      order.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("filters by assignee: the user, nobody or one of the agents", async () => {

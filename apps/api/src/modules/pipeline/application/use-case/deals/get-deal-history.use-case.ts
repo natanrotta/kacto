@@ -14,7 +14,12 @@ export interface GetDealHistoryInput {
   accountId: string;
   dealId: string;
   limit?: number | undefined;
-  page?: { reader: EventReader; cursor?: string | undefined };
+  page?: {
+    reader: EventReader;
+    cursor?: string | undefined;
+    from?: Date;
+    to?: Date;
+  };
 }
 
 /** What happened to a deal, the newest first, with the notes written in it. */
@@ -45,12 +50,15 @@ export class GetDealHistoryUseCase {
       dealId,
       page?.reader.types,
       page?.reader.channels,
+      ...(page?.from || page?.to ? [page.from, page.to] : []),
     );
     const lines = page
       ? await this.events.listByDeal(accountId, dealId, size + 1, {
           types: page.reader.types,
           channels: page.reader.channels,
           before: readPosition(scope, page.cursor),
+          ...(page.from && { from: page.from }),
+          ...(page.to && { to: page.to }),
         })
       : await this.events.listByDeal(accountId, dealId, size);
     const { items: events, nextCursor } = scopedPage(

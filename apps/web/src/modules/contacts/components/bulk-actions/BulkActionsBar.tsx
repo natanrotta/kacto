@@ -68,7 +68,7 @@ export const BulkActionsBar = memo(function BulkActionsBar(
               <chakra.span data-caption="">
                 {fields("record.templates")}
               </chakra.span>
-              <Icon boxSize={3} color="text.muted">
+              <Icon boxSize={3}>
                 <FiChevronDown />
               </Icon>
             </Button>
@@ -107,8 +107,11 @@ export const BulkActionsBar = memo(function BulkActionsBar(
         <Button
           size="sm"
           variant="ghost"
+          data-destructive=""
+          bg="bg.surface"
           color="status.error.fg"
-          _hover={{ bg: "status.error.bg" }}
+          _hover={{ bg: "status.error.bg", color: "status.error.fg" }}
+          _active={{ bg: "status.error.bg" }}
           aria-label={t("bulk.delete")}
           title={t("bulk.delete")}
           onClick={onDelete}
@@ -166,7 +169,7 @@ function TagActionMenu({
               position="absolute"
               bottom="-2px"
               right="-3px"
-              bg="bg.surface"
+              bg="bg.brand.solid"
               borderRadius="full"
               boxSize="10px"
             >
@@ -174,7 +177,7 @@ function TagActionMenu({
             </Icon>
           </chakra.span>
           <chakra.span data-caption="">{label}</chakra.span>
-          <Icon boxSize={3} color="text.muted" aria-hidden>
+          <Icon boxSize={3} aria-hidden>
             <FiChevronDown />
           </Icon>
         </Button>

@@ -18,6 +18,11 @@ export interface ContactEventsFilter {
   before?: { at: Date; id: string } | undefined;
 }
 
+export interface DealEventsFilter extends Omit<ContactEventsFilter, "limit"> {
+  from?: Date;
+  to?: Date;
+}
+
 /** The account's log, read only: who changes a row writes its event, in the
  *  same transaction (`core/database/append-account-event.ts`). */
 export interface IAccountEventsRepository {
@@ -26,7 +31,7 @@ export interface IAccountEventsRepository {
     accountId: string,
     dealId: string,
     limit: number,
-    filter?: Omit<ContactEventsFilter, "limit">,
+    filter?: DealEventsFilter,
   ): Promise<AccountEvent[]>;
   /** What happened to a contact, its deals and its conversations, and to the
    *  contacts merged into it, only of these types, and only the chats of

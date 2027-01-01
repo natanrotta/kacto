@@ -159,7 +159,7 @@ interface RowProps {
   id: number;
   choices: FilterChoice[];
   choice?: FilterChoice;
-  condition: FieldConditionDTO;
+  condition: FieldConditionDTO | null;
   problem: ReturnType<typeof conditionProblem>;
   onChange: (id: number, next: FieldConditionDTO) => void;
   onRemove?: (id: number) => void;
@@ -175,15 +175,17 @@ export const FilterConditionRow = memo(function FilterConditionRow({
   onRemove,
 }: RowProps) {
   const { t } = useTranslation("customFields");
-  const { operator, value, to } = condition;
+  const { operator, value, to } = condition ?? {};
   const row = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLDivElement>(null);
   useEnterOnMount(row, { y: 9, scale: 0.988 });
-  useEnterOnChange(input, fieldKey(condition) + operator, { y: 4 });
+  useEnterOnChange(input, condition ? fieldKey(condition) + operator : "", {
+    y: 4,
+  });
   const between = operator === "between";
   const type = choice?.type ?? "TEXT";
   const setValue = (next: string | number | null) =>
-    onChange(id, { ...condition, value: next ?? "" });
+    condition && onChange(id, { ...condition, value: next ?? "" });
   const label = between ? t("filter.from") : t("filter.value");
   const error = problem === "invalid" ? t("errors.invalid") : undefined;
   return (
@@ -207,7 +209,9 @@ export const FilterConditionRow = memo(function FilterConditionRow({
         gap="3"
         templateColumns={{
           base: "minmax(0, 1fr)",
-          md: "minmax(0, 1fr) 150px minmax(0, 1.25fr)",
+          md: condition
+            ? "minmax(0, 1fr) 150px minmax(0, 1.25fr)"
+            : "minmax(0, 1fr)",
         }}
       >
         <Box minW={0}>
@@ -224,74 +228,78 @@ export const FilterConditionRow = memo(function FilterConditionRow({
             </Text>
           )}
         </Box>
-        <FilterOperatorMenu
-          type={type}
-          value={operator}
-          disabled={!choice}
-          onChange={(selected) =>
-            onChange(id, {
-              kind: condition.kind,
-              field: condition.field,
-              value,
-              operator: selected,
-            })
-          }
-        />
-        <Grid
-          ref={input}
-          css={{ "& .chakra-field__label": { textStyle: "label" } }}
-          key={fieldKey(condition)}
-          minW={0}
-          gap="2"
-          templateColumns={
-            between
-              ? { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }
-              : "minmax(0, 1fr)"
-          }
-        >
-          {type === "TEXT" || type === "RICH_TEXT" || type === "PHONE" ? (
-            <FormField
-              label={label}
-              value={String(value)}
-              onChange={setValue}
-              placeholder={t("fields.textPlaceholder")}
-              maxLength={MAX_FILTER_TEXT_LENGTH}
-              inputMode={type === "PHONE" ? "tel" : "text"}
-              error={error}
-              autoComplete="off"
+        {condition && (
+          <>
+            <FilterOperatorMenu
+              type={type}
+              value={condition.operator}
               disabled={!choice}
-            />
-          ) : (
-            <CustomFieldInput
-              label={label}
-              error={error}
-              field={{
-                type: type === "MULTI_OPTION" ? "OPTION" : type,
-                options: choice?.options ?? [],
-              }}
-              value={value === "" ? null : value}
-              onChange={(next) => {
-                if (!Array.isArray(next)) setValue(next);
-              }}
-            />
-          )}
-          {between && (
-            <DateFieldInput
-              label={t("filter.to")}
-              value={to ?? ""}
-              onChange={(next) =>
-                onChange(id, { ...condition, to: next ?? "" })
-              }
-              error={
-                problem === "reversed"
-                  ? t("filter.reversed")
-                  : problem === "invalidEnd"
-                    ? t("errors.invalid")
-                    : undefined
+              onChange={(selected) =>
+                onChange(id, {
+                  kind: condition.kind,
+                  field: condition.field,
+                  value: condition.value,
+                  operator: selected,
+                })
               }
             />
-          )}
-        </Grid>
+            <Grid
+              ref={input}
+              css={{ "& .chakra-field__label": { textStyle: "label" } }}
+              key={fieldKey(condition)}
+              minW={0}
+              gap="2"
+              templateColumns={
+                between
+                  ? { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }
+                  : "minmax(0, 1fr)"
+              }
+            >
+              {type === "TEXT" || type === "RICH_TEXT" || type === "PHONE" ? (
+                <FormField
+                  label={label}
+                  value={String(value)}
+                  onChange={setValue}
+                  placeholder={t("fields.textPlaceholder")}
+                  maxLength={MAX_FILTER_TEXT_LENGTH}
+                  inputMode={type === "PHONE" ? "tel" : "text"}
+                  error={error}
+                  autoComplete="off"
+                  disabled={!choice}
+                />
+              ) : (
+                <CustomFieldInput
+                  label={label}
+                  error={error}
+                  field={{
+                    type: type === "MULTI_OPTION" ? "OPTION" : type,
+                    options: choice?.options ?? [],
+                  }}
+                  value={condition.value === "" ? null : condition.value}
+                  onChange={(next) => {
+                    if (!Array.isArray(next)) setValue(next);
+                  }}
+                />
+              )}
+              {between && (
+                <DateFieldInput
+                  label={t("filter.to")}
+                  value={to ?? ""}
+                  onChange={(next) =>
+                    onChange(id, { ...condition, to: next ?? "" })
+                  }
+                  error={
+                    problem === "reversed"
+                      ? t("filter.reversed")
+                      : problem === "invalidEnd"
+                        ? t("errors.invalid")
+                        : undefined
+                  }
+                />
+              )}
+            </Grid>
+          </>
+        )}
       </Grid>
       {onRemove && (
         <IconButton
@@ -300,7 +308,9 @@ export const FilterConditionRow = memo(function FilterConditionRow({
           color="text.muted"
           _hover={{ color: "status.error.fg", bg: "status.error.bg" }}
           mt="calc(1.25rem + {spacing.1.5})"
-          aria-label={t("filter.remove", { field: choice?.label })}
+          aria-label={t("filter.remove", {
+            field: choice?.label ?? t("filter.field"),
+          })}
           onClick={() => onRemove(id)}
         >
           <FiTrash2 />

@@ -157,6 +157,7 @@
     "rename": "Renomear {{label}}",
     "delete": "Excluir {{label}}",
     "changeColor": "Mudar a cor de {{label}}",
+    "count_zero": "0 contatos",
     "count_one": "{{count}} contato",
     "count_other": "{{count}} contatos",
     "deleteTitle": "Excluir a etiqueta {{label}}?",

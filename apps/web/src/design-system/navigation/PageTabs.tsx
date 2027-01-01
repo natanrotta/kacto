@@ -1,5 +1,11 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
-import { Box, chakra, Tabs, type TabsListProps } from "@chakra-ui/react";
+import {
+  Box,
+  chakra,
+  Tabs,
+  VisuallyHidden,
+  type TabsListProps,
+} from "@chakra-ui/react";
 import {
   MOTION,
   useEnterOnChange,
@@ -9,6 +15,8 @@ import {
 export interface PageTabItem {
   value: string;
   label: string;
+  /** Optional compact caption. The full name and alert stay accessible. */
+  shortLabel?: string;
   icon?: ReactNode;
   /** The gray count after the label (`.tab .n`). */
   count?: number;
@@ -137,7 +145,14 @@ export const PageTabs = memo(function PageTabs({
                 {item.icon}
               </chakra.span>
             )}
-            {item.label}
+            {item.shortLabel ? (
+              <>
+                <chakra.span aria-hidden>{item.shortLabel}</chakra.span>
+                <VisuallyHidden>{item.label}</VisuallyHidden>
+              </>
+            ) : (
+              item.label
+            )}
             {item.count !== undefined ? (
               <chakra.span
                 fontSize="xs"

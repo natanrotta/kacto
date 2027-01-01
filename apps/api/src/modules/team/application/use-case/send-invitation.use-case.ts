@@ -3,6 +3,8 @@ import { inject, injectable } from "tsyringe";
 import { DI_TOKENS } from "@core/container/tokens";
 import { randomBytes } from "node:crypto";
 import type { AppConfig, IMailProvider } from "@shared/provider";
+import { emailLogoUrl } from "@shared/util/email/email-layout";
+import { renderNoticeEmail } from "@shared/util/email/notice-email";
 import type { Actor, Invite } from "../../domain/invitation";
 @injectable()
 export class SendInvitationUseCase {
@@ -24,13 +26,27 @@ export class SendInvitationUseCase {
     const token = randomBytes(32).toString("base64url");
     const url = new URL(this.config.FRONTEND_URL);
     url.hash = "invite=" + token;
-    const subject = "Convite para uma conta no Kacto CRM";
-    const text = "Entre com este e-mail para revisar o convite em até 7 dias.";
+    const instructions =
+      "Entre com este e-mail para revisar o convite em até 7 dias.";
+    const { subject, html } = renderNoticeEmail({
+      locale: "pt-BR",
+      subject: "Convite para uma conta no Kacto CRM",
+      brandTagline: "Kacto CRM",
+      headline: "Você recebeu um convite",
+      why: "Uma equipe convidou você para participar de uma conta no Kacto CRM.",
+      highlight: "Kacto CRM",
+      now: instructions,
+      cta: "Revisar convite",
+      url: url.href,
+      logoUrl: emailLogoUrl(this.config.FRONTEND_URL),
+      footer: "Se você não esperava este convite, pode ignorar este e-mail.",
+    });
     const mail = {
       to: input.email,
+      sender: "contato" as const,
       subject,
-      text: text + " " + url.href,
-      html: "<p>" + text + '</p><a href="' + url.href + '">Revisar convite</a>',
+      html,
+      text: instructions + " " + url.href,
     };
     const intent = this.mail.deferred?.prepare(mail);
     await this.store.invite(actor, input, token, intent);
