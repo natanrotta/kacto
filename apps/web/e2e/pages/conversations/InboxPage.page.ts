@@ -71,7 +71,14 @@ export class InboxPage {
     const panel = this.page.getByTestId("inbox-filter-panel");
     await panel.getByRole("button", { name: /^(dispositivo|device)/i }).click();
     await panel.getByRole("button", { name, exact: true }).click();
-    await this.page.keyboard.press("Escape");
+    await this.applyFilters();
+  }
+
+  protected async applyFilters() {
+    await this.page
+      .getByRole("dialog")
+      .getByRole("button", { name: /aplicar filtros|apply filters/i })
+      .click();
   }
 
   /** Opens the file picker of the composer, as a person does. */

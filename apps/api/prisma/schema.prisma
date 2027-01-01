@@ -160,6 +160,8 @@ enum webhook_delivery_status {
 /// creates one account per user (1:1), but the model already supports many
 /// users per account — team management is a future evolution.
 model account {
+  calendar_events calendar_event[]
+  calendar_hours calendar_hours[]
   manual_syncs manual_history_sync[]
   knowledge_files knowledge_file[]
   ai_usage ai_usage[]
@@ -1453,6 +1455,7 @@ model phone {
 /// that only wrote on Instagram has neither e-mail nor phone, so the database
 /// does not ask for one; the dashboard and the import do.
 model contact {
+  calendar_events calendar_event[]
   deletion_id String? @db.Uuid
   id                String              @id @default(dbgenerated("(gen_random_uuid())::text"))
   account_id        String
@@ -2270,6 +2273,7 @@ model pipeline_stage {
 /// those of a merged one to the contact it merged into.
 /// `deal_assignee_user_idx` (hand-written, partial): the deals with a person.
 model deal {
+  calendar_events calendar_event[]
   deletion_id String? @db.Uuid
   deleted_at DateTime?
   /// chat_deal_history snapshots status, stage and pipeline changes in live contact chats.
@@ -3009,6 +3013,7 @@ enum invite_status {
 }
 
 model account_membership {
+  calendar_events calendar_event[]
   id         String                       @id @default(uuid())
   account_id String
   user_id    String
@@ -3570,4 +3575,46 @@ model sector_member {
 
   @@id([account_id, sector_id, membership_id])
   @@index([account_id, membership_id])
+}
+
+model calendar_hours {
+  account_id String
+  scope String
+  hours Json
+  account account @relation(fields:[account_id], references:[id], onDelete:Cascade)
+
+  @@id([account_id,scope])
+}
+
+/// Personal time intervals are exclusive (calendar_personal_overlap). Composite
+/// SET NULL FKs clear only the optional contact_id/deal_id when purged.
+/// Manual CHECKs require exactly one human or agent creator, a positive
+/// duration under one day, and a status in CALENDAR_STATUSES.
+model calendar_event {
+  id String @id @default(uuid())
+  account_id String
+  creator_id String?
+  agent_id String?
+  user_id String?
+  title String
+  color tag_color?
+  starts_at DateTime @db.Timestamptz(3)
+  ends_at DateTime @db.Timestamptz(3)
+  status String @default("scheduled")
+  contact_id String?
+  deal_id String?
+  version Int @default(1)
+  invite_hash String? @unique
+  invite_email_hash String?
+  mail_id String? @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  deleted_at DateTime?
+  account account @relation(fields:[account_id], references:[id], onDelete:Cascade)
+  member account_membership? @relation(fields:[account_id,user_id], references:[account_id,user_id], onDelete:NoAction)
+  contact contact? @relation(fields:[contact_id,account_id], references:[id,account_id], onDelete:SetNull)
+  deal deal? @relation(fields:[deal_id,account_id], references:[id,account_id], onDelete:SetNull)
+
+  @@index([account_id,starts_at,id])
+  @@index([account_id,contact_id,starts_at])
 }

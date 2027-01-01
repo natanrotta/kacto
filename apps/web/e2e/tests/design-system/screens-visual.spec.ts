@@ -137,13 +137,25 @@ for (const scheme of SCHEMES) {
       await page.goto("/api");
       await expect(page).toHaveURL(/settings\?tab=api$/);
       await expect(page.getByText(API_TOKENS[0].name)).toBeVisible();
+      await expect(page.getByTestId("connect-curl")).toBeVisible();
+      await expect(page.getByText(/operacional|operational/i)).toBeVisible();
+      await waitForSettledUi(page);
+      await expect(page).toHaveScreenshot(`api-${scheme}.png`, {
+        // The health check reports this browser's actual round trip.
+        mask: [page.getByText(/^(latência|latency) \d+ ms$/i)],
+      });
+    });
+
+    test("the MCP screen matches its baseline", async ({ page }) => {
+      await mockApiSettings(page);
+      await page.goto("/settings?tab=mcp");
+      await expect(page.getByText(API_TOKENS[0].name)).toBeVisible();
       await expect(
         page.getByText(/nenhum aplicativo conectado|no connected application/i),
       ).toBeVisible();
       await expect(page.getByText(/operacional|operational/i)).toBeVisible();
       await waitForSettledUi(page);
-      await expect(page).toHaveScreenshot(`api-${scheme}.png`, {
-        // The health check reports this browser's actual round trip.
+      await expect(page).toHaveScreenshot(`mcp-${scheme}.png`, {
         mask: [page.getByText(/^(latência|latency) \d+ ms$/i)],
       });
     });

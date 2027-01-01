@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { TRASH_RENAME_LIMIT } from "@kacto/shared-types";
 import { Skeleton, Stack, Text } from "@chakra-ui/react";
 import { CheckboxField } from "@/design-system/forms/CheckboxField";
@@ -30,6 +32,7 @@ export function RestoreTrashModal({
     rename,
   } = view;
   const count = targets.length;
+  const phase = useLoadingPhase(!!single && preview.isPending);
   return (
     <AppModal
       isOpen
@@ -53,7 +56,9 @@ export function RestoreTrashModal({
       primaryActionLabel={t("trash.restore")}
       onPrimaryAction={confirm}
       isPrimaryLoading={restore.isPending}
-      isPrimaryDisabled={!canConfirm || restore.isError || restore.isPending}
+      isPrimaryDisabled={
+        phase !== "ready" || !canConfirm || restore.isError || restore.isPending
+      }
     >
       <Stack gap={3}>
         {single?.conflict === "duplicate" && (
@@ -87,8 +92,10 @@ export function RestoreTrashModal({
               ))}
             </Stack>
           )
-        ) : preview.isPending ? (
-          <Skeleton h={10} />
+        ) : phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Skeleton h={10} />
+          </DelayedSkeleton>
         ) : (
           preview.data?.map((item) => (
             <CheckboxField

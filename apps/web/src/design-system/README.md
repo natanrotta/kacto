@@ -5,6 +5,7 @@ Os tokens, receitas, tipografia e movimento vêm de `@kacto/theme`. O tema web a
 | Necessidade | Contrato |
 | --- | --- |
 | Campo simples, filtro, busca | Valor controlado, rótulo acessível, erro ligado ao campo e callback tipado. O controlador decide quando aplicar o valor. |
+| Conjunto de filtros | Abra `FilterModal` a partir da barra de ferramentas. Limpar edita o rascunho, Aplicar filtros confirma o conjunto e Cancelar ou Escape preserva os filtros ativos. |
 | Formulário com esquema | Use React Hook Form com `zodResolver` no hook, valores iniciais explícitos, validação antes da mutação, erro do servidor por campo e foco no primeiro erro. |
 | Detalhe editável ou rascunho em abas | Mantenha o estado por registro no controlador. Use `useUnsavedChangesGuard` e confirmação de descarte. Preserve o rascunho no erro e durante a saída, reinicie ao trocar o registro. |
 | Dados de entidade | Receba dados e callbacks. Deixe permissões, consultas, formatação de domínio e efeitos que gravam no módulo. |

@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useId, useState } from "react";
 import {
   Box,
@@ -48,7 +50,6 @@ function PageControls({
     | ReturnType<typeof useWorkExecutionsInfiniteQuery>;
 }) {
   const { t } = useTranslation("aiActions");
-  if (query.isPending) return <Skeleton h="10" />;
   if (query.isError)
     return (
       <Notice
@@ -87,6 +88,13 @@ function PageControls({
 
 function Events(props: TraceProps) {
   const { t, query, events } = useEventsController(props);
+  const phase = useLoadingPhase(query.isPending);
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <Skeleton h="10" />
+      </DelayedSkeleton>
+    );
 
   return (
     <Stack gap="2">
@@ -159,6 +167,13 @@ function Events(props: TraceProps) {
 
 function Executions(props: TraceProps) {
   const { work, t, query, items } = useExecutionsController(props);
+  const phase = useLoadingPhase(query.isPending);
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <Skeleton h="10" />
+      </DelayedSkeleton>
+    );
 
   return (
     <Stack gap="2">
@@ -187,6 +202,13 @@ function Executions(props: TraceProps) {
 
 function Attempts(props: TraceProps) {
   const { t, query, items } = useAttemptsController(props);
+  const phase = useLoadingPhase(query.isPending);
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <Skeleton h="10" />
+      </DelayedSkeleton>
+    );
 
   return (
     <Stack gap="2">

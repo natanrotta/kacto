@@ -25,3 +25,25 @@ it("waits for the text, whatever its case, and forgets it when it closes", async
   rerender(dialog(true));
   expect(await screen.findByRole("textbox")).toHaveValue("");
 });
+
+it("locks cancellation and Escape until the irreversible operation finishes", async () => {
+  const onClose = vi.fn();
+  const dialog = (locked: boolean) => (
+    <ConfirmDialog
+      isOpen
+      onConfirm={vi.fn()}
+      onClose={onClose}
+      isLoading={locked}
+      isLocked={locked}
+    />
+  );
+  const { rerender } = renderWithProviders(dialog(true));
+  expect(
+    await screen.findByRole("button", { name: "Cancelar" }),
+  ).toBeDisabled();
+  await userEvent.keyboard("{Escape}");
+  expect(onClose).not.toHaveBeenCalled();
+  rerender(dialog(false));
+  await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(onClose).toHaveBeenCalledOnce();
+});

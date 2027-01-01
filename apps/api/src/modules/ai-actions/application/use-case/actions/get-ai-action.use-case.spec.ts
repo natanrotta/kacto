@@ -9,6 +9,69 @@ import { setupNotices } from "@modules/ai-actions/test/notices-harness";
 import { ErrorCodes } from "@shared/error/error-codes";
 
 describe("GetAiActionUseCase", () => {
+  it("keeps private calendar actions outside ordinary AI history and restricted agents", async () => {
+    const { run, get, list } = setupActions();
+    const { actionId } = await run.execute(
+      agentCall({
+        kind: "calendar_manage",
+        describe: async () => ({
+          title: "Manage events",
+          summary: "Private meeting",
+        }),
+      }),
+    );
+    const params = { accountId: ACCOUNT, tab: "pending" as const, limit: 10 };
+    expect(await get.isHiddenCalendarAction(ACCOUNT, actionId)).toBe(true);
+    expect((await list.execute(params)).items).toHaveLength(0);
+    expect(
+      (
+        await list.execute({
+          ...params,
+          includeCalendar: { contacts: true, pipeline: true },
+        })
+      ).items,
+    ).toHaveLength(1);
+    await expect(
+      get.execute({
+        accountId: ACCOUNT,
+        actionId,
+        agentId: "agent-1",
+        modules: ["AI_ACTIONS"],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.AI_ACTION_NOT_FOUND });
+  });
+  it("removes invitation details and pending counts after contact access is revoked", async () => {
+    const { run, get, list, summary } = setupActions();
+    const { actionId } = await run.execute(
+      agentCall({
+        kind: "calendar_invite",
+        describe: async () => ({ title: "Invite", contactId: "recipient" }),
+      }),
+    );
+    const access = { contacts: false, pipeline: true };
+    expect(await get.isHiddenCalendarAction(ACCOUNT, actionId, access)).toBe(
+      true,
+    );
+    expect(
+      (
+        await list.execute({
+          accountId: ACCOUNT,
+          tab: "pending",
+          limit: 10,
+          includeCalendar: access,
+        })
+      ).items,
+    ).toHaveLength(0);
+    expect(await summary.execute(ACCOUNT, access)).toEqual({ pending: 0 });
+    await expect(
+      get.execute({
+        accountId: ACCOUNT,
+        actionId,
+        agentId: "agent-1",
+        modules: ["CALENDAR", "AI_ACTIONS"],
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.AI_ACTION_NOT_FOUND });
+  });
   it("an agent reads only what it asked for", async () => {
     const { run, get } = setupActions();
     const { actionId } = await run.execute(agentCall());

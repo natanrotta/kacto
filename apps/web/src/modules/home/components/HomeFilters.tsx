@@ -9,7 +9,7 @@ import {
 } from "@kacto/shared-types";
 import { DateFieldInput } from "@/design-system/forms/DateFieldInput";
 import { SelectField } from "@/design-system/forms/SelectField";
-import { AppDrawer } from "@/design-system/overlays/AppDrawer";
+import { FilterModal } from "@/design-system/overlays/FilterModal";
 import { Tag } from "@/design-system/data/Tag";
 import { dayOf, parseDay, startOfDay } from "@/shared/utils/date/dayRange";
 import { formatShortDate } from "@/shared/utils/date/date";
@@ -20,7 +20,7 @@ type Props = {
   apply: (filters: HomeFilters) => void;
 };
 
-export function HomeFiltersDrawer({
+export function HomeFiltersModal({
   filters,
   data,
   apply,
@@ -43,27 +43,17 @@ export function HomeFiltersDrawer({
       to > today ||
       Date.parse(to) - Date.parse(from) >= HOME_MAX_DAYS * 86400000);
   return (
-    <AppDrawer
+    <FilterModal
       isOpen
       onClose={onClose}
       title={t("filters")}
-      size="md"
-      footer={
-        <>
-          <Button variant="ghost" mr="auto" onClick={() => setDraft({})}>
-            {t("common:actions.clear")}
-          </Button>
-          <Button
-            disabled={invalid}
-            onClick={() => {
-              apply(draft);
-              onClose();
-            }}
-          >
-            {t("apply")}
-          </Button>
-        </>
-      }
+      primaryActionLabel={t("apply")}
+      isPrimaryDisabled={invalid}
+      onClear={() => setDraft({})}
+      onPrimaryAction={() => {
+        apply(draft);
+        onClose();
+      }}
     >
       <Stack gap="6" py="2">
         <Stack gap="2">
@@ -181,7 +171,7 @@ export function HomeFiltersDrawer({
           </Stack>
         )}
       </Stack>
-    </AppDrawer>
+    </FilterModal>
   );
 }
 

@@ -32,7 +32,7 @@ export function useApiReferencePageController() {
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const baseUrl = useMemo(() => resolveApiEndpoints().rest, []);
-  const mcpQuery = useMcpReferenceQuery();
+  const mcpQuery = useMcpReferenceQuery(surface === "mcp");
 
   const setSurface = (next: Surface) =>
     setParams(

@@ -17,6 +17,7 @@ export type AiActionMode = (typeof AI_ACTION_MODES)[number];
 export const AI_ACTION_GROUPS = [
   "conversations",
   "contacts",
+  "calendar",
   "deals",
   "email",
   "channels",
@@ -49,6 +50,14 @@ const kind = <Key extends string>(
  * The label and the description of each one are i18n keys of the two apps.
  */
 export const AI_ACTION_KINDS = [
+  kind("calendar_manage", "calendar", "approval", [
+    "calendar_create",
+    "calendar_update",
+    "calendar_reschedule",
+    "calendar_status",
+    "calendar_cancel",
+  ]),
+  kind("calendar_invite", "calendar", "approval", ["calendar_notify"]),
   kind("send_message", "conversations", "direct", ["messages_send"]),
   kind("schedule_message", "conversations", "direct", [
     "messages_schedule",

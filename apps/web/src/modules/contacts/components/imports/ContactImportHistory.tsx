@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { ContactImportError } from "./ContactImportError";
 import { retryDeadline } from "@/core/errors/AppError";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
@@ -46,8 +47,9 @@ export function ContactImportHistory(props: ContactImportHistoryProps) {
     target,
     setTarget,
   } = useContactImportHistoryController(props);
+  const phase = useLoadingPhase(isLoading);
 
-  if (isError && imports.length === 0) {
+  if (phase === "ready" && isError && imports.length === 0) {
     return (
       <EmptyState
         icon={FiList}
@@ -59,7 +61,7 @@ export function ContactImportHistory(props: ContactImportHistoryProps) {
       />
     );
   }
-  if (!isLoading && imports.length === 0) {
+  if (phase === "ready" && imports.length === 0) {
     return (
       <EmptyState
         icon={FiList}
@@ -126,8 +128,11 @@ export function ContactImportHistory(props: ContactImportHistoryProps) {
               />
             </Table.Row>
           </Table.Header>
-          <Table.Body>
-            {isLoading
+          <Table.Body
+            aria-busy={phase !== "ready"}
+            opacity={phase === "pending" ? 0 : 1}
+          >
+            {phase !== "ready"
               ? Array.from({ length: SKELETON_ROWS }, (_, row) => (
                   <Table.Row key={row}>
                     {Array.from({ length: COLUMN_COUNT }, (__, cell) => (

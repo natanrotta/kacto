@@ -4,7 +4,15 @@
     "description": "{{name}} · Seu perfil e os recursos da conta.",
     "nav": {
       "label": "Seções das configurações",
-      "group": "Sua conta",
+      "heading": "Seções",
+      "collapse": "Recolher todos",
+      "groups": {
+        "account": "Conta e equipe",
+        "support": "Atendimento",
+        "integrations": "Integrações",
+        "data": "Gestão de dados",
+        "ai": "Inteligência artificial"
+      },
       "profile": {
         "label": "Perfil",
         "hint": "Nome, avatar e senha",
@@ -36,9 +44,14 @@
         "description": "Configure como receber e responder aos pedidos dos agentes."
       },
       "api": {
-        "label": "API e MCP",
-        "hint": "Tokens e integrações",
+        "label": "API",
+        "hint": "Tokens e acesso REST",
         "description": "Tokens de acesso e como conectar seu sistema ao Kacto CRM."
+      },
+      "mcp": {
+        "label": "MCP",
+        "hint": "Agentes e aplicativos",
+        "description": "Conecte seus agentes e gerencie os aplicativos autorizados."
       },
       "team": {
         "label": "Equipe",
@@ -64,6 +77,11 @@
         "label": "Textos rápidos",
         "hint": "Atalhos de resposta",
         "description": "Digite / na conversa para inserir uma resposta salva da conta."
+      },
+      "calendar": {
+        "label": "Agenda",
+        "hint": "Horários disponíveis",
+        "description": "Ajuste a duração padrão e os horários para sugestões."
       },
       "scheduled-messages": {
         "label": "Mensagens agendadas",
@@ -303,6 +321,7 @@
     "latency": "Latência {{ms}} ms",
     "latencyHint": "Quanto a API levou para responder a este navegador.",
     "transport": "Streamable HTTP",
+    "copyApi": "Copiar URL da API",
     "copyMcp": "Copiar URL do MCP"
   },
   "apiToken": {
@@ -420,8 +439,8 @@
     "unverifiedHint": "O nome foi informado pelo próprio aplicativo e o Kacto CRM não confirma quem está por trás dele. Confira se o endereço de retorno é o que você espera.",
     "agent": {
       "label": "Conectar como",
-      "hint": "A conexão é de um agente só. Você pode revogá-la em API e MCP.",
-      "locked": "Este endereço de conexão é deste agente. Você pode revogá-la em API e MCP.",
+      "hint": "A conexão é de um agente só. Você pode revogá-la em MCP.",
+      "locked": "Este endereço de conexão é deste agente. Você pode revogá-la em MCP.",
       "missing": "Nenhum agente tem a chave {{key}}. Crie o agente em Ações da IA e conecte de novo.",
       "none": "Nenhum agente ainda. Crie um em Ações da IA e conecte de novo.",
       "off": "Desligado"
@@ -569,6 +588,7 @@
     "TAGS": "Etiquetas",
     "PIPELINE": "Funil de vendas",
     "PIPELINE_WEBHOOKS": "Webhooks de entrada do funil",
+    "CALENDAR": "Agenda",
     "EMAIL_MARKETING": "E-mail marketing",
     "AI_ACTIONS": "Ações da IA",
     "PUBLIC_API": "API pública",

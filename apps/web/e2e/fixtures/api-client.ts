@@ -24,6 +24,13 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
+import type {
+  CalendarEventDTO,
+  CalendarEventInput,
+  CalendarPageDTO,
+  CalendarSavedDTO,
+  CalendarSettingsDTO,
+} from "@kacto/shared-types";
 import { CSRF_TOKEN_COOKIE, DEMO_USER } from "./constants";
 
 // Defaults to the isolated E2E API from `yarn e2e` (root) on :3334.
@@ -123,6 +130,18 @@ export function readLoginCode(email: string = DEMO_USER.email): string {
   unlinkSync(path);
   if (!/^[0-9]{6}$/.test(code)) throw new Error("Unexpected login email");
   return code;
+}
+
+/** The isolated mail provider only records links sent to synthetic contacts. */
+export function readCalendarToken(email: string): string {
+  if (!/^e2e\+[a-z0-9-]+@example\.com$/.test(email)) {
+    throw new Error("Expected a test mailbox address");
+  }
+  const path = join(localInbox(), email + ".calendar");
+  const token = readFileSync(path, "utf8");
+  unlinkSync(path);
+  if (!/^[a-zA-Z0-9_-]{43}$/.test(token)) throw new Error("Invalid calendar invitation");
+  return token;
 }
 
 /** The startup session already used the seed account's challenge. Give the UI
@@ -338,4 +357,19 @@ export const knowledgeFileApi = {
   list: () =>
     apiClient.get<{ data: { id: string; name: string }[] }>("/knowledge-files"),
   delete: (id: string) => apiClient.delete(`/knowledge-files/${id}`),
+};
+
+/** Calendar has no delete endpoint. Release a booking using its latest version. */
+export const calendarApi = {
+  list: (from: string, to: string) =>
+    apiClient.post<CalendarPageDTO>("/calendar/list", { from, to, account: true }),
+  create: (input: CalendarEventInput) =>
+    apiClient.post<CalendarSavedDTO>("/calendar/events", input),
+  settings: () => apiClient.get<CalendarSettingsDTO>("/calendar/settings"),
+  restoreHours: (hours: CalendarSettingsDTO["personal"]) =>
+    apiClient.put<CalendarSettingsDTO>("/calendar/settings", { scope: "personal", hours }),
+  cancel: ({ id, version, userId, title, day, start, duration, contactId, dealId }: CalendarEventDTO) =>
+    apiClient.put<CalendarSavedDTO>("/calendar/events/" + id, {
+      version, userId, title, day, start, duration, contactId, dealId, status: "cancelled",
+    }),
 };

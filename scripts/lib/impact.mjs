@@ -27,6 +27,7 @@ const journeys = {
   account: ["account/", "settings/"],
   devices: ["devices/", "conversations/"],
   "ai-actions": ["ai-actions/"],
+  calendar: ["calendar/"],
   pipeline: ["pipeline/"],
   contacts: ["pipeline/", "conversations/"],
   "custom-fields": ["pipeline/"],

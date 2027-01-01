@@ -131,11 +131,10 @@
       "label": "Contato e negócios",
       "contact": "Contato",
       "deals": "Negócios",
-      "emails": "E-mails",
+      "emails": "Campanhas de e-mail",
       "fields": "Campos personalizados",
       "fieldsMissing": "há campos obrigatórios em branco",
-      "history": "Histórico",
-      "identities": "Identificadores"
+      "history": "Histórico"
     }
   },
   "source": {
@@ -454,6 +453,7 @@
   },
   "historyEmpty": "O que acontecer com este contato e seus negócios aparece aqui.",
   "identities": {
+    "channels": "Dados dos canais",
     "remaining": "Restantes após este lote · {{total}}. Use a mesma ação para recuperá-las.",
     "pending": "Mensagens retidas por conflito de identificação · {{total}}. Confira os dois cadastros. Se forem da mesma pessoa, selecione os dois em Contatos e use Mesclar.",
     "available": "Mensagens disponíveis após a mescla · {{total}}. Recupere o conteúdo na conversa de origem.",
@@ -489,7 +489,7 @@
     }
   },
   "merge": {
-    "remaining": "Restantes após a mescla · {{total}}. Abra Identificadores na ficha principal para recuperá-las.",
+    "remaining": "Restantes após a mescla · {{total}}. No contato principal, abra Histórico e depois Dados dos canais para recuperá-las.",
     "pending": "Há envios pendentes. Aguarde a conclusão ou cancele os agendamentos antes de mesclar.",
     "openChats": "Há duas conversas no mesmo dispositivo. Encerre os dois atendimentos na caixa de entrada e tente de novo.",
     "differentIdentities": "Os cadastros têm identificadores incompatíveis. Confira os números e os identificadores de cada canal antes de escolher outro par.",

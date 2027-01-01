@@ -1,3 +1,4 @@
+import { useFeature } from "@/core/access/FeatureContext";
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useLoadingPhase } from "@/design-system/motion";
 import { Box, Flex, Heading, Skeleton, Stack, Text } from "@chakra-ui/react";
@@ -95,12 +96,17 @@ export function ApiReferencePage() {
     "primary",
   );
 
+  const hasMcp = useFeature("MCP");
   const loadingMcp = surface === "mcp" && phase !== "ready";
   return (
     <>
       <PageHeader
         icon={FiBookOpen}
-        parent={{ label: t("page.nav.api.label"), to: ROUTE_PATHS.api }}
+        parent={
+          surface === "mcp" && hasMcp
+            ? { label: t("page.nav.mcp.label"), to: ROUTE_PATHS.mcp }
+            : { label: t("page.nav.api.label"), to: ROUTE_PATHS.api }
+        }
         title={t("apiReference.title")}
         description={t("apiReference.description")}
         actions={

@@ -26,6 +26,7 @@
     "POST /api/v1/devices/:deviceId/messages/:messageId/resend",
     "POST /api/v1/media"
   ],
+  "calendarConfirmation": ["POST /api/public/calendar/confirm"],
   "authentication": [
     "POST /api/auth/google",
     "POST /api/auth/password/request-reset",

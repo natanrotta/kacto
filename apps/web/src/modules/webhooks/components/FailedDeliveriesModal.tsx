@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Box, Skeleton, Stack } from "@chakra-ui/react";
 
 import { AppModal } from "@/design-system/overlays/AppModal";
@@ -28,6 +30,7 @@ export function FailedDeliveriesModal(props: FailedDeliveriesModalProps) {
     isPaused,
     handleResend,
   } = useFailedDeliveriesModalController(props);
+  const phase = useLoadingPhase(query.isPending);
 
   return (
     <AppModal
@@ -37,7 +40,7 @@ export function FailedDeliveriesModal(props: FailedDeliveriesModalProps) {
       description={t("failed.description")}
       cancelActionLabel={tc("actions.close")}
       primaryActionLabel={
-        deliveries.length > 0
+        phase === "ready" && deliveries.length > 0
           ? t(reviewing ? "failed.confirmAll" : "failed.all")
           : undefined
       }
@@ -57,11 +60,13 @@ export function FailedDeliveriesModal(props: FailedDeliveriesModalProps) {
           </Notice>
         ) : null}
         {isPaused ? <Notice>{t("failed.paused")}</Notice> : null}
-        {query.isPending ? (
-          <Stack gap="3" aria-hidden>
-            <Skeleton h="12" />
-            <Skeleton h="12" />
-          </Stack>
+        {phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="3" aria-hidden>
+              <Skeleton h="12" />
+              <Skeleton h="12" />
+            </Stack>
+          </DelayedSkeleton>
         ) : query.isError ? (
           <Notice tone="error">{t("failed.error")}</Notice>
         ) : deliveries.length === 0 ? (

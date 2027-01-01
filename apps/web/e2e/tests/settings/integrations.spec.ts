@@ -16,8 +16,14 @@ test("keeps settings visible on the first visit to each integration", async ({
     return result;
   });
 
+  await page.getByTestId("settings-group-integrations").click();
   await page.getByTestId("settings-nav-api").click();
   await expect(page.getByTestId("api-tokens-panel")).toBeVisible();
+  await expect(page.getByTestId("connect-curl")).toBeVisible();
+  await page.getByTestId("settings-nav-mcp").click();
+  await expect(page).toHaveURL(/settings\?tab=mcp/);
+  await expect(page.getByTestId("api-status-mcp-url")).toBeVisible();
+  await expect(page.getByTestId("connect-curl")).toHaveCount(0);
   await page.getByTestId("settings-nav-webhooks").click();
   await expect(page.getByTestId("account-webhooks")).toBeVisible();
   expect(await visibility.evaluate((result) => result.hidden)).toBe(false);
@@ -27,7 +33,8 @@ test("changes the MCP catalog in the token configuration without changing the lo
   page,
 }) => {
   await page.goto("/settings");
-  await page.getByTestId("settings-nav-api").click();
+  await page.getByTestId("settings-group-integrations").click();
+  await page.getByTestId("settings-nav-mcp").click();
   const panel = page.getByTestId("connect-panel");
   await panel.getByRole("radio", { name: "Token", exact: true }).click();
   const profile = panel.getByRole("combobox", {
@@ -78,6 +85,7 @@ test("fetches the next token page only when requested", async ({ page }) => {
     });
   });
   await page.goto("/settings");
+  await page.getByTestId("settings-group-integrations").click();
   await page.getByTestId("settings-nav-api").click();
   const panel = page.getByTestId("api-tokens-panel");
   await expect(

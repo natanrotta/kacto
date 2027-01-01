@@ -24,6 +24,7 @@ import {
   PAGE_GUTTER_X,
   PAGE_GUTTER_X_BLEED,
 } from "@/shared/constants/layout";
+import { CalendarSettings } from "@/modules/calendar/routes";
 import { ApiPage } from "@/modules/account/routes";
 
 import { CustomFieldTemplatePage } from "@/modules/custom-fields/routes";
@@ -78,6 +79,7 @@ export function SettingsPage(props: {
     user,
     canManage,
     items,
+    grouping,
     section,
     handleSection,
   } = useSettingsPageController(props);
@@ -95,6 +97,7 @@ export function SettingsPage(props: {
   const modulePanel =
     section === "sectors" ||
     section === "quick-texts" ||
+    section === "calendar" ||
     section === "scheduled-messages" ||
     section === "devices" ||
     section === "templates";
@@ -115,7 +118,8 @@ export function SettingsPage(props: {
       >
         <SectionSidebar
           label={t("page.nav.label")}
-          heading={t("page.nav.group")}
+          heading={t("page.nav.heading")}
+          grouping={grouping}
           dataCy="settings"
           items={items}
           value={section}
@@ -143,6 +147,8 @@ export function SettingsPage(props: {
                 <SectorsPanel />
               ) : section === "quick-texts" ? (
                 <QuickTextsPanel />
+              ) : section === "calendar" ? (
+                <CalendarSettings />
               ) : section === "scheduled-messages" ? (
                 <AccountScheduledPanel />
               ) : section === "devices" ? (
@@ -160,9 +166,9 @@ export function SettingsPage(props: {
                 features={user.active.features}
               />
             </Suspense>
-          ) : section === "api" ? (
+          ) : section === "api" || section === "mcp" ? (
             <Suspense fallback={loadingPanel}>
-              <ApiPage key={user.active?.id} />
+              <ApiPage key={section + user.active?.id} section={section} />
             </Suspense>
           ) : section === "knowledge" && user.active ? (
             <KnowledgePanel

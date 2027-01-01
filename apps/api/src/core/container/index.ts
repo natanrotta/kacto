@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { registerCalendarModule } from "@modules/calendar/calendar.module";
 import { registerTeamModule } from "@modules/team/team.module";
 import { registerPlatformModule } from "@modules/platform/platform.module";
 import { registerBulkModule } from "@modules/bulk/bulk.module";
@@ -79,6 +80,7 @@ registerOAuthModule(container);
 registerCustomFieldsModule(container);
 registerContactsModule(container);
 registerTeamModule(container);
+registerCalendarModule(container);
 registerPlatformModule(container);
 registerBulkModule(container);
 registerPipelineModule(container);

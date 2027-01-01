@@ -11,6 +11,7 @@ import official from "./official.json";
 import templates from "./templates.json";
 import instagram from "./instagram.json";
 import contacts from "./contacts.json";
+import calendar from "./calendar.json";
 import emailMarketing from "./emailMarketing.json";
 import customFields from "./customFields.json";
 import pipeline from "./pipeline.json";
@@ -31,6 +32,7 @@ export default {
   templates: templates,
   instagram: instagram,
   contacts: contacts,
+  calendar,
   emailMarketing: emailMarketing,
   customFields: customFields,
   pipeline: pipeline,

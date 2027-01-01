@@ -13,6 +13,8 @@ export const ROUTE_PATHS = {
   contacts: "/contacts",
   /** The contacts, with the manager of their tags open. */
   contactTags: "/contacts?manage=tags",
+  calendar: "/calendar",
+  calendarConfirm: "/calendar/confirm",
   emailMarketing: "/email-marketing",
   pipelineBoard: "/pipeline",
   /** The board of an origin; with no id, the last one opened. */
@@ -20,6 +22,7 @@ export const ROUTE_PATHS = {
   aiActions: "/ai-actions",
   marketplace: "/marketplace",
   api: "/settings?tab=api",
+  mcp: "/settings?tab=mcp",
   /** Every REST route and MCP tool, like a Swagger. */
   apiReference: "/api/reference",
   settings: "/settings",

@@ -18,7 +18,7 @@ const inventory = {
   member: {
     table: sql`account_membership`,
     reference: null,
-    guard: sql`AND NOT r.is_owner`,
+    guard: sql`AND NOT r.is_owner AND NOT EXISTS(SELECT FROM calendar_event e WHERE e.account_id=r.account_id AND e.user_id=r.user_id)`,
   },
   local_message: {
     table: sql`archived_local_message`,

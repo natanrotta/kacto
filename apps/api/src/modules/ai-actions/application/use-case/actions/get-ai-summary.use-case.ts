@@ -1,3 +1,4 @@
+import { type CalendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { inject, injectable } from "tsyringe";
 import type { AiActionsSummaryDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -11,7 +12,12 @@ export class GetAiSummaryUseCase {
     private readonly actions: IAiActionsRepository,
   ) {}
 
-  async execute(accountId: string): Promise<AiActionsSummaryDTO> {
-    return { pending: await this.actions.countPending(accountId) };
+  async execute(
+    accountId: string,
+    includeCalendar: CalendarAccess = false,
+  ): Promise<AiActionsSummaryDTO> {
+    return {
+      pending: await this.actions.countPending(accountId, includeCalendar),
+    };
   }
 }

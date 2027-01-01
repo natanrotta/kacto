@@ -219,6 +219,9 @@ describe("MarketplacePage: agents", () => {
       await dialog.findByText("Falta pouco para o agente trabalhar"),
     ).toBeInTheDocument();
     expect(dialog.getByText(/\/mcp\/a\/recepcao$/)).toBeInTheDocument();
+    expect(
+      dialog.getByRole("link", { name: "Ver como conectar" }),
+    ).toHaveAttribute("href", "/settings?tab=mcp");
     expect(dialog.getByText(/começa pausada/)).toBeInTheDocument();
     expect(dialog.getByText(/^Agende no seu programa/)).toBeInTheDocument();
     expect(
@@ -227,6 +230,18 @@ describe("MarketplacePage: agents", () => {
     expect(
       dialog.getByRole("button", { name: "Abrir agente" }),
     ).toBeInTheDocument();
+  });
+
+  it("keeps agent setup available without sending API-only users to a disabled MCP section", async () => {
+    const dialog = await open({}, ["AI_ACTIONS", "PUBLIC_API"]);
+    await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+    expect(
+      await dialog.findByRole("link", { name: "Abrir Recepção" }),
+    ).toBeVisible();
+    expect(
+      dialog.queryByRole("link", { name: "Ver como conectar" }),
+    ).toBeNull();
+    expect(dialog.queryByText(/\/mcp\/a\/recepcao$/)).toBeNull();
   });
 
   it("do not ask where to hear when they work only on what is given to them, and say how to give it", async () => {

@@ -1,4 +1,8 @@
 {
+  "CALENDAR_OCCUPIED": "That time is already booked.",
+  "CALENDAR_CHANGED": "The event changed. Refresh the calendar and try again.",
+  "CALENDAR_INVITE_INVALID": "This invitation expired or was replaced.",
+  "CALENDAR_EMAIL_REQUIRED": "Select a contact with email and a future time.",
   "GENERIC_ERROR": "Something went wrong. Please try again",
   "USER_NOT_FOUND": "User not found",
   "ACCOUNT_BLOCKED": "Your subscription has expired. Choose a plan to continue.",

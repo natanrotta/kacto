@@ -361,6 +361,31 @@ describe("AccountWebhooksPanel", () => {
     expect(screen.getByRole("button", { name: "Novo webhook" })).toBeDisabled();
   });
 
+  it("resets the operations filters on every clear without applying a draft", async () => {
+    accountWebhooks.operations.mockResolvedValue({
+      observedAt: new Date().toISOString(),
+      oldestPendingAt: null,
+      counts: {},
+      hasMore: false,
+      items: [],
+    });
+    open();
+    await row();
+    await userEvent.click(screen.getByRole("radio", { name: "Monitoramento" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Filtros" }),
+    );
+    const ui = within(await screen.findByRole("dialog", { name: "Filtros" }));
+    const state = () => ui.getByRole("textbox", { name: /Estado/ });
+    const clear = () =>
+      userEvent.click(ui.getByRole("button", { name: "Limpar" }));
+    await clear();
+    await userEvent.type(state(), "pending");
+    await clear();
+    expect(state()).toHaveValue("");
+    await userEvent.click(ui.getByRole("button", { name: "Aplicar filtros" }));
+    expect(accountWebhooks.operations).toHaveBeenCalledOnce();
+  });
   it("loads operations on demand, traces an event and clears the filter", async () => {
     const page = {
       observedAt: new Date().toISOString(),

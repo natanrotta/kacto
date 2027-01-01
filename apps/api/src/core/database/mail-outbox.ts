@@ -4,7 +4,7 @@ import type { MailIntent } from "@shared/provider/mail-provider.interface";
 
 export async function storeMail(
   tx: Prisma.TransactionClient,
-  kind: "verification" | "login" | "reset" | "invite",
+  kind: "verification" | "login" | "reset" | "invite" | "calendar",
   resourceId: string,
   expiresAt: Date,
   intent?: MailIntent,

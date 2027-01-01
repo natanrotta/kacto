@@ -79,6 +79,7 @@ const PageExample = editable(
       ROUTE_PATHS.settings,
       ROUTE_PATHS.pipelineBoard,
       ROUTE_PATHS.emailMarketing,
+      ROUTE_PATHS.calendar,
       ROUTE_PATHS.aiActions,
       ROUTE_PATHS.apiReference,
     ],
@@ -96,6 +97,9 @@ export default {
   variants: [
     sample("Lista de contatos", () => (
       <PageExample state="loading" page={ROUTE_PATHS.contacts} />
+    )),
+    sample("Agenda", () => (
+      <PageExample state="loading" page={ROUTE_PATHS.calendar} />
     )),
     sample("Detalhe", () => (
       <PageExample state="detail" skeletonVariant="profile" />
@@ -121,6 +125,6 @@ export default {
   ],
   description:
     "Transição entre carregamento de rota, detalhe, ausência e falha.",
-  rule: "Mostre o título da página de destino e use o esqueleto da região que aguarda os dados. Reserve os limites de erro para falhas de renderização.",
+  rule: "Mostre o título e os controles primeiro. Mantenha o caminho de volta fora de DetailPageGuard para preservar o foco. Busque cada região ao abri-la e use o mesmo relógio entre a importação e os dados da região. Mantenha o esqueleto visível por pelo menos 280 ms e exiba dados em cache imediatamente. Reserve os limites de erro para falhas de renderização.",
   Preview: Loading,
 } satisfies CatalogEntry;

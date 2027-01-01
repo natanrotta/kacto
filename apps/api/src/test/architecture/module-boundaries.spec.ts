@@ -23,7 +23,7 @@ const operationReaders: Record<string, string> = {
 // contacts. Keep other repositories outside the device writer boundary.
 const recovery = "contacts/infrastructure/repository/inbound-review.ts";
 const transactionReaders: Record<string, string[]> = {
-  "active-member": ["conversations", "pipeline", "team", "user"],
+  "active-member": ["calendar", "conversations", "pipeline", "team", "user"],
   "release-work": ["conversations", "pipeline"],
   "chat-contact": [recovery, "instagram", "messaging", "whatsapp-official"],
   // A read: who a chat is with, which an event of the account also says.

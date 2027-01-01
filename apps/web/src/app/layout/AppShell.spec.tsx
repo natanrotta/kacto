@@ -82,11 +82,13 @@ describe("AppShell on a wide screen", () => {
       "Conversas",
       "Contatos",
       "Pipeline",
+      "Agenda",
       "E-mail",
       "Ações da IA",
       "Configurações",
       "Marketplace",
     ]);
+    expect(link(/^Agenda$/)).toHaveAttribute("href", "/calendar");
     expect(screen.getByRole("button", { name: "Sua conta" })).toBeVisible();
     expect(screen.getByText("page")).toBeInTheDocument();
   });

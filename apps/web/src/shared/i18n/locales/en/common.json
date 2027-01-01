@@ -5,6 +5,7 @@
     "clear": "Clear selection"
   },
   "actions": {
+    "applyFilters": "Apply filters",
     "save": "Save",
     "cancel": "Cancel",
     "clear": "Clear",
@@ -32,6 +33,7 @@
     "inbox": "Inbox",
     "contacts": "Contacts",
     "pipeline": "Pipeline",
+    "calendar": "Calendar",
     "emailMarketing": "E-mail",
     "marketplace": "Marketplace",
     "withUnread_one": "{{label}}, {{count}} unread chat",

@@ -6,13 +6,6 @@ import { RecordFieldsPanel } from "@/modules/custom-fields";
 
 import { DealFieldsTab } from "@/modules/pipeline/components/DealFieldsTab";
 import { DealHistoryTab } from "@/modules/pipeline/components/DealHistoryTab";
-import {
-  FiBriefcase,
-  FiLayoutTemplate,
-  FiUserRound,
-  FiClock,
-} from "@/design-system/foundations/icons";
-
 import { PageTabs } from "@/design-system/navigation/PageTabs";
 
 import { useDealEditorController } from "@/modules/pipeline/hooks/useDealEditorController";
@@ -67,12 +60,10 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
         items={[
           {
             value: "deal",
-            icon: !compact && <FiBriefcase />,
             label: t("deals.modal.tabs.deal"),
           },
           {
             value: "fields",
-            icon: !compact && <FiLayoutTemplate />,
             label: t("deals.modal.tabs.fields"),
             ...(compact && { shortLabel: t("deals.modal.tabs.fieldsShort") }),
             hasAlert: customFields.isMissing,
@@ -83,7 +74,6 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
             : [
                 {
                   value: "contact",
-                  icon: !compact && <FiUserRound />,
                   label: t("deals.modal.tabs.contact"),
                   hasAlert: hasContactError,
                   alertLabel: t("deals.modal.tabs.contactError"),
@@ -91,7 +81,6 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
               ]),
           {
             value: "history",
-            icon: !compact && <FiClock />,
             label: t("deals.modal.tabs.history"),
           },
         ]}

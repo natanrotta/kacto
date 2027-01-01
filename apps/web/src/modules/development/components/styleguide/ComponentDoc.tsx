@@ -13,12 +13,6 @@ import {
   Text,
 } from "@chakra-ui/react";
 
-import {
-  FiBookOpen,
-  FiCode,
-  FiGrid,
-  FiMousePointer,
-} from "@/design-system/foundations/icons";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import {
   sampleId,
@@ -172,12 +166,7 @@ export function ComponentDoc({ entry }: { entry: GuideEntry }) {
   }
   const mode =
     entry.group === "fundamentos" ? "block" : (entry.preview ?? "inline");
-  const tabs = [
-    { id: "playground", icon: FiMousePointer },
-    { id: "compare", icon: FiGrid },
-    { id: "usage", icon: FiBookOpen },
-    { id: "source", icon: FiCode },
-  ];
+  const tabs = ["playground", "compare", "usage", "source"] as const;
   return (
     <>
       <DocHeader
@@ -192,11 +181,7 @@ export function ComponentDoc({ entry }: { entry: GuideEntry }) {
       <PageTabs
         px={0}
         ariaLabel={entry.title}
-        items={tabs.map((item) => ({
-          value: item.id,
-          icon: <item.icon />,
-          label: t(item.id),
-        }))}
+        items={tabs.map((value) => ({ value, label: t(value) }))}
         value={tab}
         onChange={setTab}
       >

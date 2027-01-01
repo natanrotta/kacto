@@ -1,3 +1,4 @@
+import { ScheduleEvent } from "@/entities/calendar/ScheduleEvent";
 import type { ReactNode } from "react";
 import { PAGE_GUTTER_X } from "@/shared/constants/layout";
 import { chakra, Flex, Icon, IconButton } from "@chakra-ui/react";
@@ -169,6 +170,9 @@ export function ConversationHeader({
         justify={{ base: "space-between", md: "flex-end" }}
         gap={{ base: "1.5", lg: "2.5" }}
       >
+        {canViewContact && chat.contactId && !chat.isGroup && (
+          <ScheduleEvent contactId={chat.contactId} assignee={chat.assignee} />
+        )}
         {dealMenu}
         <ChatSectorMenu key={chat.id} chat={chat} />
         <ChatAssigneeMenu chat={chat} />

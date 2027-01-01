@@ -65,17 +65,17 @@ export function useContactModalController({
     initialSearch,
     onCreated,
   });
+  const [localTab, setLocalTab] = useState("contact");
+  const tab = tabControl?.value ?? localTab;
+  const setTab = tabControl?.onChange ?? setLocalTab;
   const newFields = useNewRecordFields("contact", isOpen && contact === null);
   const savedFields = useRecordFieldsForm(
     "contact",
     contact?.id ?? null,
-    isOpen && (!tabControl || tabControl.value === "fields"),
+    isOpen && tab === "fields",
   );
   const isSaving = form.isSaving || savedFields.isSaving;
   const [isConfirmingDelete, setConfirmingDelete] = useState(false);
-  const [localTab, setLocalTab] = useState("contact");
-  const tab = tabControl?.value ?? localTab;
-  const setTab = tabControl?.onChange ?? setLocalTab;
   const [now] = useState(() => Date.now());
   const deleteContact = useDeleteContactMutation();
 
@@ -118,6 +118,7 @@ export function useContactModalController({
     title,
     extraTabs,
     t,
+    hasContacts,
     canReadDeals,
     canReadEmails,
     form,

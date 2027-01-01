@@ -1,3 +1,8 @@
+import {
+  type CalendarAccess,
+  canReadAction,
+  calendarAccess,
+} from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { actionEvents } from "./ai-action-detail";
 import { actionEventDTO } from "@modules/ai-actions/domain/entity/ai-action.entity";
 import type { PageQuery } from "@shared/util/created-page";
@@ -35,6 +40,14 @@ export class GetAiActionUseCase {
     private readonly works: IAgentWorksRepository,
   ) {}
 
+  async isHiddenCalendarAction(
+    accountId: string,
+    actionId: string,
+    access: CalendarAccess = false,
+  ) {
+    const action = await this.actions.findById(accountId, actionId);
+    return !!action && !canReadAction(action, access);
+  }
   async events(accountId: string, actionId: string, query: PageQuery) {
     const page = await actionEvents(this.actions, accountId, actionId, query);
     return { items: page.events.map(actionEventDTO), meta: page.meta };
@@ -49,7 +62,11 @@ export class GetAiActionUseCase {
   }: GetAiActionInput): Promise<AiActionDetailDTO> {
     const action = await this.actions.findById(accountId, actionId);
     // The same answer for "not yours" and "does not exist".
-    if (!action || (agentId && action.agentId !== agentId)) {
+    if (
+      !action ||
+      (agentId && action.agentId !== agentId) ||
+      (modules && !canReadAction(action, calendarAccess(modules)))
+    ) {
       throw aiActionNotFound();
     }
     const page = await actionEvents(this.actions, accountId, actionId, {

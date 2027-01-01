@@ -1,3 +1,6 @@
+import { container } from "tsyringe";
+import { CalendarUseCase } from "@modules/calendar/application/use-case/calendar.use-case";
+import { createCalendarTools } from "../../application/service/calendar-tools.service";
 import {
   toTool,
   CONTEXT_TOOLS,
@@ -133,6 +136,7 @@ const catalog: WhatsAppTool[] = [
   ...EMAIL_TOOLS,
   ...REPORTS_TOOLS,
   ...EVENTS_TOOLS,
+  ...createCalendarTools(() => container.resolve(CalendarUseCase)),
   ...AGENTS_TOOLS,
   ...operationTools,
   ...agentManagementTools,

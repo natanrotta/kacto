@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Box, Skeleton, Stack, Text } from "@chakra-ui/react";
 import { DataTable } from "@/design-system/data/DataTable";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
@@ -10,6 +12,7 @@ import { useSalesMonthsController } from "../hooks/useSalesMonthsController";
 export function SalesMonthsModal({ onClose }: { onClose: () => void }) {
   const { t, query, zone, zones, setZone, report, start, submit } =
     useSalesMonthsController();
+  const phase = useLoadingPhase(query.isPending);
   const amount = (value: string) =>
     Number.isSafeInteger(Number(value))
       ? formatCents(Number(value))
@@ -24,11 +27,13 @@ export function SalesMonthsModal({ onClose }: { onClose: () => void }) {
       isLocked={start.isPending}
       primaryActionLabel={t(report?.zone ? "months.download" : "months.enable")}
       isPrimaryLoading={start.isPending}
-      isPrimaryDisabled={!report || query.isFetching}
+      isPrimaryDisabled={phase !== "ready" || !report || query.isFetching}
       onPrimaryAction={submit}
     >
-      {query.isPending ? (
-        <Skeleton h="32" />
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <Skeleton h="32" />
+        </DelayedSkeleton>
       ) : query.isError || !report ? (
         <RetryNotice
           title={t("error.title")}

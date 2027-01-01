@@ -164,6 +164,17 @@ export const queryKeys = {
     record: (kind: "contact" | "deal", id: string) =>
       [...queryKeys.customFields.records(), kind, id] as const,
   },
+  calendar: {
+    all: ["calendar"] as const,
+    events: (filter: object) =>
+      [...queryKeys.calendar.all, "events", filter] as const,
+    members: () => [...queryKeys.calendar.all, "members"] as const,
+    settings: () => [...queryKeys.calendar.all, "settings"] as const,
+    availability: (input: object) =>
+      [...queryKeys.calendar.all, "availability", input] as const,
+    check: (input: object) =>
+      [...queryKeys.calendar.all, "check", input] as const,
+  },
   pipeline: {
     all: ["pipeline"] as const,
     /** The groups with their origins and counts (the selector). */

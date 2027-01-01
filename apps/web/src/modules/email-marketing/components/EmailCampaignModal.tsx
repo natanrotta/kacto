@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Box, Button } from "@chakra-ui/react";
 
 import {
@@ -58,6 +60,7 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
     labelOf,
     actions,
   } = useEmailCampaignModalController(props);
+  const phase = useLoadingPhase(!!shownId && isPending);
 
   const retiring = actions.includes("trash");
   return (
@@ -75,7 +78,7 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
         ) : null
       }
       headerActions={
-        actions.length > 0
+        phase === "ready" && actions.length > 0
           ? actions.map((action) => {
               const Icon = ICONS[action];
               const isCancel = action === "cancel" || action === "trash";
@@ -112,10 +115,12 @@ export function EmailCampaignModal(props: EmailCampaignModalProps) {
       isTabbed
       hideFooter
     >
-      {isPending && shownId ? (
-        <Box p="6">
-          <SectionCardSkeleton lines={6} />
-        </Box>
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <Box p="6">
+            <SectionCardSkeleton lines={6} />
+          </Box>
+        </DelayedSkeleton>
       ) : isError || !campaign ? (
         <EmptyState
           title={t("detail.notFound")}

@@ -1,10 +1,11 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { contactDetailOf } from "@/modules/pipeline/utils/contactPicker";
-import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { RoundCheck } from "@/design-system/forms/RoundCheck";
 import { retryDeadline } from "@/core/errors/AppError";
 import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 
-import { Box, chakra, Flex, Stack, Text } from "@chakra-ui/react";
+import { Box, chakra, Flex, Stack, Text, Skeleton } from "@chakra-ui/react";
 
 import { MAX_CONTACTS_PER_BATCH } from "@kacto/shared-types";
 import { Checkbox } from "@/design-system/primitives/checkbox";
@@ -57,6 +58,7 @@ export function ImportContactsModal(props: ImportContactsModalProps) {
     toggleTag,
     submit,
   } = useImportContactsModalController(props);
+  const phase = useLoadingPhase(isOpen && contacts.isPending);
 
   return (
     <AppModal
@@ -76,7 +78,10 @@ export function ImportContactsModal(props: ImportContactsModalProps) {
       onPrimaryAction={submit}
       isPrimaryLoading={importDeals.isPending}
       isPrimaryDisabled={
-        count === 0 || count > MAX_CONTACTS_PER_BATCH || isSettling
+        phase !== "ready" ||
+        count === 0 ||
+        count > MAX_CONTACTS_PER_BATCH ||
+        isSettling
       }
       footerLeft={
         <Text
@@ -173,10 +178,14 @@ export function ImportContactsModal(props: ImportContactsModalProps) {
         aria-label={t("deals.import.list")}
         data-cy="pipeline-import-list"
       >
-        {contacts.isPending ? (
-          <Flex justify="center" align="center" flex="1">
-            <LoadingIndicator size="sm" muted />
-          </Flex>
+        {phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="2" aria-hidden>
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} h="12" />
+              ))}
+            </Stack>
+          </DelayedSkeleton>
         ) : rows.length === 0 ? (
           <Flex justify="center" align="center" flex="1">
             <Text fontSize="sm" color="text.muted">

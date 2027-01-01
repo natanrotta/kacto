@@ -1,3 +1,4 @@
+import { ScheduleEvent } from "@/entities/calendar/ScheduleEvent";
 import {
   Button,
   Icon,
@@ -113,6 +114,15 @@ export function DealModal(props: DealModalProps) {
 
   return (
     <AppModal
+      headerActions={
+        deal && contact ? (
+          <ScheduleEvent
+            contactId={contact.id}
+            dealId={deal.id}
+            assignee={deal.assignee}
+          />
+        ) : undefined
+      }
       isOpen={dealId !== null}
       onClose={close}
       title={t("deals.modal.title")}

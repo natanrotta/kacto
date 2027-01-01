@@ -2,7 +2,12 @@ import { MCP_PROFILES } from "@kacto/shared-types";
 import { memo, useState, type ReactNode } from "react";
 import { Box, Button, Flex, Icon, Stack, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
-import { FiCode, FiDownload, FiEye, FiEyeOff } from "@/design-system/foundations/icons";
+import {
+  FiCode,
+  FiDownload,
+  FiEye,
+  FiEyeOff,
+} from "@/design-system/foundations/icons";
 import { CodeSnippet } from "@/modules/account/components/CodeSnippet";
 import { SelectField } from "@/design-system/forms/SelectField";
 import { CopyField } from "@/design-system/forms/CopyField";
@@ -20,6 +25,7 @@ const maskToken = (token: string): string =>
   `${token.slice(0, 8)}${"•".repeat(12)}`;
 
 interface ConnectPanelProps {
+  tab: ConnectTab;
   restUrl: string;
   mcpUrl: string;
   /** The account's agents: the MCP connects at the URL of one of them. */
@@ -97,6 +103,7 @@ function Step({
  * and the MCP, never a tool that uses them.
  */
 export const ConnectPanel = memo(function ConnectPanel({
+  tab,
   restUrl,
   mcpUrl,
   agents,
@@ -104,7 +111,6 @@ export const ConnectPanel = memo(function ConnectPanel({
   onDownloadCollection,
 }: ConnectPanelProps) {
   const { t } = useTranslation("settings");
-  const [tab, setTab] = useState<ConnectTab>("mcp");
   // Signing in is the default. A token made on this screen is there to be
   // used: it brings its values forward once, and they stay (as the example)
   // if it is revoked, until the other way is picked.
@@ -150,30 +156,19 @@ export const ConnectPanel = memo(function ConnectPanel({
       )}
       icon={<ToneTile icon={FiCode} tone="warning" />}
     >
-      <Box px="4" pt="3.5">
-        <SegmentedControl
-          ariaLabel={t("connect.label")}
-          isFitted
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "mcp", label: t("connect.mcp") },
-            { value: "rest", label: t("connect.rest") },
-          ]}
-        />
-        {token && !(tab === "mcp" && auth === "login") ? (
+      {token && !(tab === "mcp" && auth === "login") ? (
+        <Box px="4" pt="3.5">
           <Button
             size="xs"
             variant="ghost"
-            mt="2"
             aria-pressed={isRevealed}
             onClick={() => setRevealed(isRevealed ? null : token)}
           >
             <Icon aria-hidden>{isRevealed ? <FiEyeOff /> : <FiEye />}</Icon>
             {t(isRevealed ? "connect.hide" : "connect.reveal")}
           </Button>
-        ) : null}
-      </Box>
+        </Box>
+      ) : null}
       <Box as="ol" listStyleType="none" px="4" pt="4.5" pb="5" data-tab={tab}>
         {tab === "mcp" ? (
           <>

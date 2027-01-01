@@ -7,7 +7,8 @@ import { CopyButton } from "@/design-system/actions/CopyButton";
 import type { ApiStatus } from "@/modules/account/application/queries/useApiStatus";
 
 interface ApiStatusCardProps {
-  mcpUrl: string;
+  url: string;
+  section: "api" | "mcp";
   /** The last answer; kept while a new check runs. */
   status: ApiStatus | undefined;
   /** The last check failed: the API did not answer this browser. */
@@ -15,7 +16,8 @@ interface ApiStatusCardProps {
 }
 
 export const ApiStatusCard = memo(function ApiStatusCard({
-  mcpUrl,
+  url,
+  section,
   status,
   isDown,
 }: ApiStatusCardProps) {
@@ -58,7 +60,9 @@ export const ApiStatusCard = memo(function ApiStatusCard({
             </Text>
           </>
         ) : null}
-        <Text as="span">{t("apiStatus.transport")}</Text>
+        <Text as="span">
+          {t(section === "mcp" ? "apiStatus.transport" : "connect.rest")}
+        </Text>
       </Flex>
 
       <Flex align="center" gap="2.5" minW={0}>
@@ -67,13 +71,15 @@ export const ApiStatusCard = memo(function ApiStatusCard({
           fontSize="sm"
           letterSpacing="-0.03em"
           truncate
-          data-cy="api-status-mcp-url"
+          data-cy={`api-status-${section}-url`}
         >
-          {mcpUrl}
+          {url}
         </Text>
         <CopyButton
-          value={mcpUrl}
-          ariaLabel={t("apiStatus.copyMcp")}
+          value={url}
+          ariaLabel={t(
+            section === "mcp" ? "apiStatus.copyMcp" : "apiStatus.copyApi",
+          )}
           color="text.muted"
           flexShrink={0}
         />

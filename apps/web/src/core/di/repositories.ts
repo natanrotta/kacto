@@ -23,6 +23,8 @@ import type { EmailConnectionRepository } from "@/modules/email-marketing/domain
 import type { EmailTemplateRepository } from "@/modules/email-marketing/domain/repositories/EmailTemplateRepository";
 import type { CustomFieldRepository } from "@/modules/custom-fields/domain/repositories/CustomFieldRepository";
 import type { MarketplaceRepository } from "@/modules/marketplace/domain/repositories/MarketplaceRepository";
+import type { CalendarRepository } from "@/modules/calendar/domain/repositories/CalendarRepository";
+import { HttpCalendarRepository } from "@/modules/calendar/infrastructure/repositories/HttpCalendarRepository";
 import type { PipelineRepository } from "@/modules/pipeline/domain/repositories/PipelineRepository";
 import type { AccountWebhookRepository } from "@/modules/webhooks/domain/repositories/AccountWebhookRepository";
 import type { AgentRepository } from "@/modules/ai-actions/domain/repositories/AgentRepository";
@@ -77,6 +79,7 @@ export const repositories = {
   emailTemplates: new HttpEmailTemplateRepository() as EmailTemplateRepository,
   emailCampaigns: new HttpEmailCampaignRepository() as EmailCampaignRepository,
   customFields: new HttpCustomFieldRepository() as CustomFieldRepository,
+  calendar: new HttpCalendarRepository() as CalendarRepository,
   pipeline: new HttpPipelineRepository() as PipelineRepository,
   marketplace: new HttpMarketplaceRepository() as MarketplaceRepository,
   accountWebhooks:

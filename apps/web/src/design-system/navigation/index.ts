@@ -5,5 +5,6 @@ export * from "./FilterMenu";
 export * from "./LanguageSelector";
 export * from "./PageTabs";
 export * from "./SectionSidebar";
+export * from "./SectionSidebarGroups";
 export * from "./Stepper";
 export * from "./Pagination";

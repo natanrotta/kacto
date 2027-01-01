@@ -12,8 +12,13 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   FiCode,
+  FiDatabase,
+  FiHeadphones,
+  FiLink,
+  FiBot,
   FiTrash2,
   FiClock,
+  FiCalendar,
   FiLayers,
   FiList,
   FiFileText,
@@ -35,15 +40,26 @@ import { useCanManageTemplates } from "@/modules/custom-fields";
 import { type SectionSidebarItem } from "@/design-system/navigation/SectionSidebar";
 
 import {
+  SETTINGS_GROUPS,
   SETTINGS_SECTIONS,
   type SettingsSectionKey,
 } from "@/shared/constants/settings";
 
+const GROUP_ICONS = {
+  account: FiUsers,
+  support: FiHeadphones,
+  integrations: FiLink,
+  data: FiDatabase,
+  ai: FiSparkles,
+} as const;
+
 const ICONS = {
   api: FiCode,
+  mcp: FiBot,
   trash: FiTrash2,
   sectors: FiLayers,
   "quick-texts": FiList,
+  calendar: FiCalendar,
   "scheduled-messages": FiClock,
   profile: FiUser,
   team: FiUsers,
@@ -76,6 +92,7 @@ export function useSettingsPageController({
         ? "templates"
         : params.get("tab");
   const inbox = user?.active?.features.includes("INBOX");
+  const calendar = user?.active?.features.includes("CALENDAR");
   const scheduled =
     inbox && user?.active?.features.includes("SCHEDULED_MESSAGES");
   const canSeeDevices = user?.active?.features.includes("DEVICES");
@@ -89,9 +106,23 @@ export function useSettingsPageController({
   const approvals =
     canManage && !!user?.active?.features.includes("AI_ACTIONS");
   const api = user?.active?.features.includes("PUBLIC_API");
+  const mcp = api && user?.active?.features.includes("MCP");
   const webhooks =
     canManage && !!user?.active?.features.includes("DEVICE_WEBHOOKS");
   const customFields = useCanManageTemplates();
+
+  const grouping = useMemo(
+    () => ({
+      collapseLabel: t("page.nav.collapse"),
+      groups: SETTINGS_GROUPS.map(({ id, values }) => ({
+        id,
+        values,
+        icon: GROUP_ICONS[id],
+        label: t(`page.nav.groups.${id}`),
+      })),
+    }),
+    [t],
+  );
 
   const items = useMemo<SectionSidebarItem<SettingsSectionKey>[]>(
     () =>
@@ -99,6 +130,7 @@ export function useSettingsPageController({
         (value) =>
           (value !== "sectors" || (inbox && canManage)) &&
           (value !== "quick-texts" || inbox) &&
+          (value !== "calendar" || calendar) &&
           (value !== "scheduled-messages" || scheduled) &&
           (value !== "team" || canManage) &&
           (value !== "trash" || trash) &&
@@ -107,6 +139,7 @@ export function useSettingsPageController({
           (value !== "approvals" || approvals) &&
           (value !== "custom-fields" || customFields) &&
           (value !== "api" || api) &&
+          (value !== "mcp" || mcp) &&
           (value !== "webhooks" || webhooks),
       ).map((value) => ({
         value,
@@ -121,9 +154,11 @@ export function useSettingsPageController({
       approvals,
       customFields,
       api,
+      mcp,
       webhooks,
       inbox,
       scheduled,
+      calendar,
       canSeeDevices,
       canSeeTemplates,
     ],
@@ -154,6 +189,7 @@ export function useSettingsPageController({
     user,
     canManage,
     items,
+    grouping,
     section,
     handleSection,
   };

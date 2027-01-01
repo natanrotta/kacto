@@ -15,7 +15,10 @@ import {
   useInboxChatsInfiniteQuery,
 } from "@/modules/conversations/application/queries/useInbox";
 import { useInboxAssigneesQuery } from "@/modules/conversations/application/queries/useInboxAssignees";
-import { useInboxFilters } from "@/modules/conversations/hooks/useInboxFilters";
+import {
+  useInboxFilterDraft,
+  useInboxFilters,
+} from "@/modules/conversations/hooks/useInboxFilters";
 import { formatShortDate } from "@/shared/utils/date/date";
 import type { Chat } from "@/modules/conversations/domain/entities/Conversation";
 
@@ -39,10 +42,15 @@ export function useInboxPageController() {
   const filters = useInboxFilters(knownDeviceIds);
   const { filter, selectedChatId, openChat, closeChat } = filters;
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const owners = useInboxAssigneesQuery(filtersOpen, filter.assignee);
+  const {
+    open: filtersOpen,
+    changeOpen: setFiltersOpen,
+    apply: applyFilters,
+    filters: editing,
+  } = useInboxFilterDraft(knownDeviceIds, filters);
+  const owners = useInboxAssigneesQuery(filtersOpen, editing.filter.assignee);
   const ownerName = owners.name;
-  const selected = filter.sectorId;
+  const selected = editing.filter.sectorId;
   const sector = useSectors(
     "",
     !!selected && selected !== "none",
@@ -118,7 +126,7 @@ export function useInboxPageController() {
   const chosenDevices = devices.filter(({ id }) =>
     filter.deviceIds.includes(id),
   );
-  const { period, days } = filters;
+  const { period } = filters;
   const activeCount = [
     filter.assignee,
     filter.sectorId,
@@ -129,7 +137,7 @@ export function useInboxPageController() {
     period,
     chosenDevices.length,
   ].filter(Boolean).length;
-  const periodLabel = (() => {
+  const labelOf = ({ period, days }: typeof filters) => {
     if (period !== "custom") return period ? t(`period.${period}`) : null;
     // The days as the attendant reads them, at their own midnight.
     const day = (value: string) => formatShortDate(`${value}T00:00:00`);
@@ -139,7 +147,14 @@ export function useInboxPageController() {
     if (days.from) return t("period.since", { from: day(days.from) });
     if (days.to) return t("period.until", { to: day(days.to) });
     return t("period.custom");
-  })();
+  };
+  const periodLabel = labelOf(filters);
+  const filterDraft = {
+    ...editing,
+    apply: applyFilters,
+    periodLabel: labelOf(editing),
+  };
+
   return {
     t,
     tc,
@@ -152,6 +167,7 @@ export function useInboxPageController() {
     filter,
     closeChat,
     filtersOpen,
+    filterDraft,
     setFiltersOpen,
     owners,
     ownerName,
