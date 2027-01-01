@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
@@ -34,7 +34,8 @@ const volumes = new Set(
     encoding: "utf8",
   }).split("\n")
 );
-const names = ["postgres_data", "redis_data"];
+const dataServices = { db: "postgres_data", redis: "redis_data" };
+const names = Object.values(dataServices);
 if (
   !process.env.KACTO_LOCAL_PROJECT &&
   names.some((name) => volumes.has("pingo_" + name)) &&
@@ -46,15 +47,24 @@ if (
 }
 const config = realpathSync(resolve("docker-compose.local.yml"));
 const label = "label=com.docker.compose.project=" + project;
-for (const cid of docker("ps", "-aq", "--filter", label).split("\n").filter(Boolean)) {
+const ids = docker("ps", "-aq", "--filter", label).split("\n").filter(Boolean);
+const previous = resolve("../pingo");
+const moved = [];
+for (const cid of ids) {
   const file = docker(
     "inspect",
     "--format",
     '{{index .Config.Labels "com.docker.compose.project.config_files"}}',
     cid
   );
-  if (realpathSync(file) !== config)
+  if (
+    file === resolve(previous, "docker-compose.local.yml") &&
+    !lstatSync(previous, { throwIfNoEntry: false })
+  ) {
+    moved.push(cid);
+  } else if (!file || !lstatSync(file, { throwIfNoEntry: false }) || realpathSync(file) !== config) {
     throw new Error("Outro diretório controla " + project + ". Execute a partir dele.");
+  }
 }
 for (const name of names) {
   const volume = project + "_" + name;
@@ -71,10 +81,43 @@ for (const name of names) {
   )
     throw new Error("Volume externo preservado: " + volume);
 }
-const result = spawnSync(
-  "docker",
-  ["compose", "-p", project, "-f", "docker-compose.local.yml", ...args],
-  { stdio: "inherit" }
-);
+const compose = ["compose", "-p", project, "-f", "docker-compose.local.yml"];
+// After renaming pingo/ to kacto/, Compose keeps the old absolute labels even
+// on an ordinary up. Only the matching local data pair may be recreated.
+if (moved.length) {
+  if (
+    project !== "kacto" ||
+    config !== resolve("../kacto/docker-compose.local.yml") ||
+    args.length !== 5 ||
+    args.join(" ") !== "up -d --wait db redis" ||
+    moved.length !== 2 ||
+    ids.length !== 2 ||
+    !names.every((name) => volumes.has("kacto_" + name))
+  )
+    throw new Error("Diretório antigo do Compose ausente. Confira os serviços antes de iniciar.");
+
+  const hashes = new Map(
+    docker(...compose, "config", "--hash", "db,redis")
+      .split("\n")
+      .map((line) => line.split(" "))
+  );
+  const containers = JSON.parse(docker("inspect", ...moved));
+  for (const [service, volume] of Object.entries(dataServices)) {
+    const container = containers.find((item) => item.Name === "/kacto-" + service);
+    const labels = container?.Config.Labels;
+    if (
+      labels?.["com.docker.compose.project.working_dir"] !== previous ||
+      labels["com.docker.compose.service"] !== service ||
+      !hashes.get(service) ||
+      labels["com.docker.compose.config-hash"] !== hashes.get(service) ||
+      container.Mounts.length !== 1 ||
+      container.Mounts[0].Name !== "kacto_" + volume
+    )
+      throw new Error("Configuração antiga incompatível. Serviços locais preservados.");
+  }
+  console.log("Diretório renomeado para kacto. Recriando db e redis com os volumes existentes.");
+  args.splice(1, 0, "--no-deps", "--pull", "never", "--force-recreate");
+}
+const result = spawnSync("docker", [...compose, ...args], { stdio: "inherit" });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;
