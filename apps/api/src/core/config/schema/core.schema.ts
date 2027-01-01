@@ -5,7 +5,6 @@ export const LOCAL_API_PUBLIC_URL = "http://localhost:4444";
 
 export const coreSchema = z.object({
   PROCESS_ROLE: z.enum(["combined", "http", "worker"]).default("combined"),
-  JEV_API_KEY: optionalEnv(z.string().trim().min(1)),
   OPENAI_API_KEY: optionalEnv(z.string().trim().min(1)),
   NODE_ENV: z
     .enum(["local", "development", "staging", "production", "test"])

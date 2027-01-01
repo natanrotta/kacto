@@ -38,7 +38,9 @@ All variables are optional locally (copy `.env.example` to `.env`). They are pub
 | `VITE_API_URL` | API base, **including** `/api` (e.g. `https://api.example.com/api`). Empty → the Vite `/api` proxy. |
 | `VITE_GOOGLE_CLIENT_ID` | Enables "Sign in with Google" (must match the API's `GOOGLE_CLIENT_ID`). |
 | `VITE_BUGSNAG_API_KEY` | Error + performance reporting. Empty → disabled. |
-| `VITE_APP_VERSION` | Build-time version stamp (falls back to the Pages commit SHA, then `git`, then `dev`). |
+| `VITE_QUERY_DEVTOOLS` | Set to `true` to show the local query inspector. |
+
+The release script passes `VITE_APP_VERSION` directly to the build process. The version is resolved before Vite loads `.env`.
 
 ## Commands
 
