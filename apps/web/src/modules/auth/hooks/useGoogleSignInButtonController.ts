@@ -2,9 +2,25 @@ import { useColorMode } from "@/design-system/primitives/color-mode";
 import { useEffect, useRef, useState } from "react";
 
 export interface GoogleSignInButtonProps {
+  clientId: string;
   mode: "signIn" | "register";
   onSuccess: (credential: string) => void;
   onError: () => void;
+}
+
+// A content blocker can serve an empty script with a successful load event.
+// GoogleLogin silently skips missing SDK methods.
+function hasGoogleIdentity() {
+  const { google } = window as Window & {
+    google?: {
+      accounts?: { id?: { initialize?: unknown; renderButton?: unknown } };
+    };
+  };
+  const id = google?.accounts?.id;
+  return (
+    typeof id?.initialize === "function" &&
+    typeof id.renderButton === "function"
+  );
 }
 
 // Google Identity Services renders its button inside an iframe that CSS can't
@@ -12,13 +28,24 @@ export interface GoogleSignInButtonProps {
 // the container and feed GSI a px width, making the button track the login card
 // width responsively instead of rendering at its intrinsic chip size.
 const GSI_MAX_WIDTH = 400;
-export function useGoogleSignInButtonController({
-  onSuccess,
-  onError,
-}: GoogleSignInButtonProps) {
+const SCRIPT_TIMEOUT_MS = 10_000;
+
+export function useGoogleSignInButtonController() {
   const { colorMode } = useColorMode();
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(
+    "loading",
+  );
+
+  useEffect(() => {
+    if (status !== "loading") return;
+    const timer = window.setTimeout(
+      () => setStatus("error"),
+      SCRIPT_TIMEOUT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -30,5 +57,16 @@ export function useGoogleSignInButtonController({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  return { onSuccess, onError, colorMode, containerRef, width };
+
+  return {
+    colorMode,
+    containerRef,
+    width,
+    status,
+    loaded: () => {
+      const next = hasGoogleIdentity() ? "ready" : "error";
+      setStatus((current) => (current === "loading" ? next : current));
+    },
+    failed: () => setStatus("error"),
+  };
 }

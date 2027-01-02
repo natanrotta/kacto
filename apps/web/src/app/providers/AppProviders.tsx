@@ -1,6 +1,5 @@
 import { Suspense, type PropsWithChildren } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { AuthProvider } from "@/modules/auth/context/AuthContext";
 import { queryClient } from "@/core/query/queryClient";
 import { COLOR_MODE_STORAGE_KEY } from "@/design-system/foundations/theme";
@@ -20,8 +19,6 @@ const ReactQueryDevtools =
       )
     : () => null;
 
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? "";
-
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     // Chakra UI v3 provider (system + color mode). Color mode is driven by
@@ -31,9 +28,7 @@ export function AppProviders({ children }: PropsWithChildren) {
     <ChakraUIProvider defaultTheme="system" storageKey={COLOR_MODE_STORAGE_KEY}>
       <Toaster />
       <QueryClientProvider client={queryClient}>
-        <GoogleOAuthProvider clientId={googleClientId}>
-          <AuthProvider>{children}</AuthProvider>
-        </GoogleOAuthProvider>
+        <AuthProvider>{children}</AuthProvider>
         <Suspense>
           <ReactQueryDevtools
             initialIsOpen={false}

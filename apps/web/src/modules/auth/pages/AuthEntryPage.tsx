@@ -14,6 +14,8 @@ import { Checkbox } from "@/design-system/primitives/checkbox";
 import { PasswordStrengthIndicator } from "../components/PasswordStrengthIndicator";
 import { useRegisterPageController } from "../hooks/useRegisterPageController";
 
+const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+
 export function AuthEntryPage({ quickLogin }: { quickLogin?: ReactNode }) {
   const { pathname, state } = useLocation();
   const creating = pathname === ROUTE_PATHS.register;
@@ -39,17 +41,22 @@ export function AuthEntryPage({ quickLogin }: { quickLogin?: ReactNode }) {
           title={t(`${tab}.title`)}
           subtitle={t(`${tab}.subtitle`)}
         >
-          <GoogleSignInButton
-            mode={tab}
-            onSuccess={handleGoogleSuccess}
-            onError={() =>
-              showError(
-                undefined,
-                t(creating ? "register.googleError" : "signIn.googleInitError"),
-              )
-            }
-          />
-          <AuthDivider label={t(`${tab}.or`)} />
+          {googleClientId && (
+            <>
+              <GoogleSignInButton
+                clientId={googleClientId}
+                mode={tab}
+                onSuccess={handleGoogleSuccess}
+                onError={() =>
+                  showError(
+                    undefined,
+                    t(creating ? "register.googleError" : "signIn.googleInitError"),
+                  )
+                }
+              />
+              <AuthDivider label={t(`${tab}.or`)} />
+            </>
+          )}
           {creating ? <RegisterForm {...signup} /> : <SignInForm {...login} />}
           <Text
             color="text.secondary"
