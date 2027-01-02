@@ -33,7 +33,7 @@ import { Panel } from "@/design-system/layout/Panel";
 
 import {
   ActiveFilters,
-  HomeFiltersDrawer,
+  HomeFiltersModal,
 } from "@/modules/home/components/HomeFilters";
 import { MessageChart } from "@/modules/home/components/MessageChart";
 import { PeriodMetrics } from "@/modules/home/components/PeriodMetrics";
@@ -179,7 +179,7 @@ export function HomePage() {
         {phase === "ready" && data && (
           <>
             {editing && (
-              <HomeFiltersDrawer
+              <HomeFiltersModal
                 filters={filters}
                 data={data}
                 apply={apply}

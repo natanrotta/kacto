@@ -114,6 +114,7 @@ import {
   Plus,
   Power,
   RefreshCw,
+  Shuffle,
   Search,
   SearchX,
   Send,
@@ -274,6 +275,7 @@ export const FiPlus = lucide(Plus, "FiPlus");
 export const FiPower = lucide(Power, "FiPower");
 export const FiArchive = lucide(Archive, "FiArchive");
 export const FiArchiveRestore = lucide(ArchiveRestore, "FiArchiveRestore");
+export const FiShuffle = lucide(Shuffle, "FiShuffle");
 export const FiRefreshCw = lucide(RefreshCw, "FiRefreshCw");
 export const FiSearchX = lucide(SearchX, "FiSearchX");
 export const FiSearch = lucide(Search, "FiSearch");

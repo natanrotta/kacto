@@ -94,6 +94,26 @@ beforeEach(() => {
 });
 
 describe("DealCreateModal", () => {
+  it("retries the first contact page without reporting an empty search", async () => {
+    contacts.list.mockRejectedValueOnce(new Error("offline"));
+    renderWithProviders(
+      <DealCreateModal isOpen onClose={vi.fn()} detail={detail} tags={[]} />,
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Novo negócio" }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Contato" }));
+    const retry = await dialog.findByRole("button", {
+      name: "Tentar novamente",
+    });
+    expect(
+      dialog.queryByText("Nenhum contato encontrado."),
+    ).not.toBeInTheDocument();
+    await userEvent.click(retry);
+    expect(
+      await dialog.findByRole("option", { name: /Ana Souza/ }),
+    ).toBeVisible();
+  });
   it("creates and selects a contact without submitting the deal", async () => {
     contacts.list.mockResolvedValue({
       contacts: [],

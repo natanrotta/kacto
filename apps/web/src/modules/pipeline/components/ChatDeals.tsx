@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useState } from "react";
 
 import { Button, Skeleton, Stack, Text } from "@chakra-ui/react";
@@ -29,7 +31,13 @@ export function ChatDeals(props: {
   // The API pages newest first (created_at, id). Keep the selection across refreshes.
   const deals = query.data?.pages.flatMap((page) => page.deals) ?? [];
   const current = deals.find((deal) => deal.id === chosen) ?? deals[0];
-  if (query.isPending) return <Skeleton h="32" />;
+  const phase = useLoadingPhase(query.isPending);
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <Skeleton h="32" />
+      </DelayedSkeleton>
+    );
   if (query.isError && !query.data)
     return (
       <Button variant="outline" onClick={() => void query.refetch()}>

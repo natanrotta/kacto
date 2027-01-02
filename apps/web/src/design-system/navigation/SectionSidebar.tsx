@@ -1,7 +1,8 @@
-import { memo, useLayoutEffect, useRef } from "react";
+import { memo, useId, useLayoutEffect, useRef } from "react";
 import { Box, chakra, Flex, Icon, Tabs, Text } from "@chakra-ui/react";
 import { PAGE_GUTTER_TOP } from "@/shared/constants/layout";
 import type { IconType } from "@/design-system/foundations/icons";
+import { SectionSidebarGroups } from "./SectionSidebarGroups";
 
 export interface SectionSidebarItem<T extends string> {
   value: T;
@@ -12,6 +13,16 @@ export interface SectionSidebarItem<T extends string> {
   hint: string;
 }
 
+interface SectionGrouping<T extends string> {
+  collapseLabel: string;
+  groups: readonly {
+    id: string;
+    label: string;
+    icon: IconType;
+    values: readonly T[];
+  }[];
+}
+
 type SectionSidebarProps<T extends string> = {
   items: SectionSidebarItem<T>[];
   value: T;
@@ -19,8 +30,12 @@ type SectionSidebarProps<T extends string> = {
   heading?: string;
   dataCy: string;
 } & (
-  | { tabs?: false; onChange: (value: T) => void }
-  | { tabs: true; onChange?: never }
+  | {
+      tabs?: false;
+      grouping?: SectionGrouping<T>;
+      onChange: (value: T) => void;
+    }
+  | { tabs: true; grouping?: never; onChange?: never }
 );
 
 /** The section menu of a page, or the tab list of a bounded workspace.
@@ -32,16 +47,23 @@ function SectionSidebarComponent<T extends string>({
   heading = label,
   dataCy,
   tabs,
+  grouping,
   onChange,
 }: SectionSidebarProps<T>) {
+  const prefix = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const active = useRef<HTMLButtonElement>(null);
+  const grouped = !!grouping;
+  const current = grouping?.groups.find((group) =>
+    group.values.includes(value),
+  )?.id;
   useLayoutEffect(() => {
     const button = active.current;
     const list = button?.closest("ul");
     if (!button || !list) return;
     const panel = panelRef.current;
     const reveal = () => {
+      if (button.closest("[inert]")) return;
       const horizontal = getComputedStyle(list).flexDirection === "row";
       const scroller = horizontal ? list : panel;
       if (!scroller) return;
@@ -60,11 +82,13 @@ function SectionSidebarComponent<T extends string>({
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(reveal);
     observer.observe(list);
-    if (panel) observer.observe(panel);
+    // Group expansion changes the panel height on every frame. Re-centering
+    // on those frames would pull the list away from the clicked heading.
+    if (panel && !grouped) observer.observe(panel);
     return () => observer.disconnect();
-  }, [value]);
+  }, [value, grouped]);
 
-  const list = (
+  const list = (entries: SectionSidebarItem<T>[]) => (
     <Flex
       as="ul"
       listStyleType="none"
@@ -72,12 +96,13 @@ function SectionSidebarComponent<T extends string>({
       gap="1"
       overflowX={{ base: "auto", lg: "visible" }}
     >
-      {items.map((item) => {
+      {entries.map((item) => {
         const isCurrent = item.value === value;
         const illustrated = typeof item.icon === "string";
         const button = (
           <chakra.button
             ref={isCurrent ? active : undefined}
+            id={grouped ? `${prefix}-item-${item.value}` : undefined}
             type="button"
             aria-current={!tabs && isCurrent ? "page" : undefined}
             onClick={onChange ? () => onChange(item.value) : undefined}
@@ -188,24 +213,56 @@ function SectionSidebarComponent<T extends string>({
           lg: tabs ? "full" : "calc(100dvh - var(--page-header-h, 0px) - 56px)",
         }}
         overflowY={{ lg: "auto" }}
-        scrollbarWidth="thin"
+        css={
+          grouped
+            ? {
+                overflowAnchor: "none",
+                scrollPaddingBlockStart: "10",
+                "&, & *": { scrollbarWidth: "none" },
+                "&::-webkit-scrollbar, & *::-webkit-scrollbar": {
+                  display: "none",
+                },
+              }
+            : undefined
+        }
+        scrollbarWidth={grouped ? "none" : "thin"}
       >
         <chakra.nav aria-label={label} data-cy={`${dataCy}-nav`}>
-          <Text
-            display={{ base: "none", lg: "block" }}
-            fontSize="xs"
-            color="text.muted"
-            px="3"
-            mb="2"
-          >
-            {heading}
-          </Text>
-          {tabs ? (
-            <Tabs.List asChild aria-label={label}>
-              {list}
-            </Tabs.List>
+          {grouping ? (
+            <SectionSidebarGroups
+              heading={heading}
+              dataCy={dataCy}
+              collapseLabel={grouping.collapseLabel}
+              current={current}
+              value={value}
+              groups={grouping.groups.flatMap(({ id, label, icon, values }) => {
+                const entries = items.filter((item) =>
+                  values.includes(item.value),
+                );
+                return entries.length
+                  ? [{ id, label, icon, content: list(entries) }]
+                  : [];
+              })}
+            />
           ) : (
-            list
+            <>
+              <Text
+                display={{ base: "none", lg: "block" }}
+                fontSize="xs"
+                color="text.muted"
+                px="3"
+                mb="2"
+              >
+                {heading}
+              </Text>
+              {tabs ? (
+                <Tabs.List asChild aria-label={label}>
+                  {list(items)}
+                </Tabs.List>
+              ) : (
+                list(items)
+              )}
+            </>
           )}
         </chakra.nav>
       </Box>

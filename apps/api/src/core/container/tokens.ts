@@ -20,6 +20,7 @@ export const DI_TOKENS = {
 
   // ── Repositories ────────────────────────────────────────────────────────
   SiteLeadRepository: "SiteLeadRepository",
+  CalendarRepository: "CalendarRepository",
   TeamRepository: "TeamRepository",
   PlatformRepository: "PlatformRepository",
   TrashRepository: "TrashRepository",

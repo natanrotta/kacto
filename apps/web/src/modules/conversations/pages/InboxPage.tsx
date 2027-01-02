@@ -64,6 +64,7 @@ export function InboxPage() {
     filter,
     closeChat,
     filtersOpen,
+    filterDraft,
     setFiltersOpen,
     owners,
     ownerName,
@@ -270,9 +271,10 @@ export function InboxPage() {
             <InboxFilterMenu
               open={filtersOpen}
               onOpenChange={setFiltersOpen}
-              filters={filters}
+              filters={filterDraft}
+              onApply={filterDraft.apply}
               activeCount={activeCount}
-              periodLabel={periodLabel}
+              periodLabel={filterDraft.periodLabel}
               owners={owners}
               sectorName={sectorName}
               devices={devices}

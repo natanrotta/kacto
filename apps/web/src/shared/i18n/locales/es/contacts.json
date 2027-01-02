@@ -131,11 +131,12 @@
       "label": "Contacto y negocios",
       "contact": "Contacto",
       "deals": "Negocios",
-      "emails": "Correos",
+      "fieldsShort": "Campos",
+      "calendar": "Agenda",
+      "emails": "Campañas de correo",
       "fields": "Campos personalizados",
       "fieldsMissing": "hay campos obligatorios en blanco",
-      "history": "Historial",
-      "identities": "Identificadores"
+      "history": "Historial"
     }
   },
   "source": {
@@ -453,6 +454,7 @@
   },
   "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
   "identities": {
+    "channels": "Datos de los canales",
     "remaining": "Restantes después de este lote · {{total}}. Usa la misma acción para recuperarlos.",
     "pending": "Mensajes retenidos por un conflicto de identidad · {{total}}. Revisa ambos contactos. Si son la misma persona, selecciona los dos en Contactos y elige Combinar.",
     "available": "Mensajes disponibles tras la fusión · {{total}}. Recupéralos en la conversación original.",
@@ -488,7 +490,7 @@
     }
   },
   "merge": {
-    "remaining": "Restantes después de la fusión · {{total}}. Abre Identificadores en la ficha principal para recuperarlos.",
+    "remaining": "Restantes después de la fusión · {{total}}. En el contacto principal, abre Historial y luego Datos de los canales para recuperarlos.",
     "pending": "Hay envíos pendientes. Espera a que terminen o cancela los envíos programados antes de fusionar.",
     "openChats": "Hay dos conversaciones en el mismo dispositivo. Finaliza ambas atenciones en la bandeja de entrada e inténtalo de nuevo.",
     "differentIdentities": "Los contactos tienen identificadores incompatibles. Revisa los números y los identificadores de cada canal antes de elegir otro par.",

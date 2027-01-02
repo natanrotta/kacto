@@ -4,6 +4,10 @@ import { actionPermissions } from "./action-permissions";
 import { channelPermissions } from "./channel-permissions";
 import { platformRoutes } from "@modules/platform/infrastructure/route/platform.routes";
 import { channelAccess } from "../middlewares/channel-access";
+import {
+  calendarRoutes,
+  calendarPublicRoutes,
+} from "@modules/calendar/infrastructure/route/calendar.routes";
 import { teamRoutes } from "@modules/team/infrastructure/route/team.routes";
 import {
   activeAccount,
@@ -73,6 +77,7 @@ router.get("/health", async (_req, res) => {
 router.use("/auth", authRoutes);
 router.use("/public/site-leads", siteLeadRoutes);
 router.use("/team", teamRoutes);
+router.use("/public/calendar", calendarPublicRoutes);
 router.use("/platform/modules", platformRoutes);
 
 // Passwordless local login. Both conditions are required: NODE_ENV defaults to
@@ -118,8 +123,9 @@ router.use(
 );
 router.use("/pipeline/webhooks", requireFeature("PIPELINE_WEBHOOKS"));
 
-// Home returns only the modules enabled for the active seat.
+router.use("/calendar", requireFeature("CALENDAR"), calendarRoutes);
 router.use("/trash", trashRoutes);
+// Home returns only the modules enabled for the active seat.
 router.use("/account/home", homeRoutes);
 router.use("/account", requireFeature("PUBLIC_API", true), accountRoutes);
 router.use(

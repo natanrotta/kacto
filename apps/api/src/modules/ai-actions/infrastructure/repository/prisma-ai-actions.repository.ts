@@ -1,3 +1,4 @@
+import { type CalendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { openTarget, assumeBatch } from "./handoff-writes";
 import type {
   ActionEventWindow,
@@ -382,6 +383,7 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
         },
       }),
       AND: [
+        actionVisibility(filter.includeCalendar),
         ...(search
           ? [
               {
@@ -432,10 +434,17 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
     }
   }
 
-  async countPending(accountId: string): Promise<number> {
+  async countPending(
+    accountId: string,
+    includeCalendar: CalendarAccess = false,
+  ): Promise<number> {
     try {
       return await prisma.ai_action.count({
-        where: { account_id: accountId, status: { in: PENDING_STATUSES } },
+        where: {
+          account_id: accountId,
+          status: { in: PENDING_STATUSES },
+          ...actionVisibility(includeCalendar),
+        },
       });
     } catch (error) {
       throw mapPrismaError(error);
@@ -673,4 +682,21 @@ export class PrismaAiActionsRepository implements IAiActionsRepository {
       throw mapPrismaError(error);
     }
   }
+}
+
+function actionVisibility(
+  access: CalendarAccess = false,
+): Prisma.ai_actionWhereInput {
+  const other = { kind: { notIn: ["calendar_manage", "calendar_invite"] } };
+  if (!access) return other;
+  if (access.contacts && access.pipeline) return {};
+  return {
+    OR: [
+      other,
+      {
+        ...(!access.contacts && { kind: "calendar_manage", contact_id: null }),
+        ...(!access.pipeline && { deal_id: null }),
+      },
+    ],
+  };
 }

@@ -10,6 +10,7 @@
     }
   },
   "groups": {
+    "calendar": "Calendar",
     "conversations": "Conversations",
     "contacts": "Contacts",
     "deals": "Deals",
@@ -277,6 +278,14 @@
     "send_message": {
       "label": "Reply in the chat",
       "description": "Only in chats the agent is handling."
+    },
+    "calendar_manage": {
+      "label": "Manage events",
+      "description": "Creates, reschedules and changes the status of events."
+    },
+    "calendar_invite": {
+      "label": "Send invitation",
+      "description": "Emails a confirmation request to the contact."
     },
     "schedule_message": {
       "label": "Schedule a message",

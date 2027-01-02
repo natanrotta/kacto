@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Button, Skeleton, Stack, Text } from "@chakra-ui/react";
 
 import { AppError } from "@/core/errors/AppError";
@@ -70,6 +72,7 @@ export function ModelModal(props: ModelModalProps) {
     seeActions,
     isSeries,
   } = useModelModalController(props);
+  const phase = useLoadingPhase(!applied && query.isPending);
 
   const action = applied
     ? isSeries
@@ -78,7 +81,7 @@ export function ModelModal(props: ModelModalProps) {
           onPrimaryAction: () => navigate(emailTemplatesPath),
         }
       : seeActions[0]
-    : !query.isSuccess
+    : phase !== "ready" || !query.isSuccess
       ? undefined
       : installed
         ? {
@@ -155,7 +158,15 @@ export function ModelModal(props: ModelModalProps) {
       }
       {...action}
     >
-      {!applied && isGone(query.error) ? (
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <Stack gap="3" aria-hidden data-cy="marketplace-model-skeleton">
+            <Skeleton h="6" />
+            <Skeleton h="6" />
+            <Skeleton h="6" />
+          </Stack>
+        </DelayedSkeleton>
+      ) : !applied && isGone(query.error) ? (
         <EmptyState
           icon={FiSearch}
           size="sm"
@@ -169,12 +180,6 @@ export function ModelModal(props: ModelModalProps) {
           retryLabel={t("loadError.retry")}
           onRetry={() => void query.refetch()}
         />
-      ) : !applied && query.isPending ? (
-        <Stack gap="3" aria-hidden data-cy="marketplace-model-skeleton">
-          <Skeleton h="6" />
-          <Skeleton h="6" />
-          <Skeleton h="6" />
-        </Stack>
       ) : !applied && !configuring && query.data ? (
         <ModelPreview
           detail={query.data}
@@ -184,7 +189,7 @@ export function ModelModal(props: ModelModalProps) {
               ? {
                   choices,
                   group:
-                    needsGroup && groupField.query.isSuccess
+                    needsGroup && groupField.ready
                       ? groupField.label
                       : undefined,
                 }

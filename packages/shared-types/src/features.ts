@@ -22,6 +22,7 @@ export const FEATURE_CATALOG = {
     description: "Importação de contatos",
   },
   TAGS: { parent: null, description: "Etiquetas" },
+  CALENDAR: { parent: null, description: "Agenda" },
   PIPELINE: { parent: null, description: "Funil de vendas" },
   PIPELINE_WEBHOOKS: {
     parent: "PIPELINE",

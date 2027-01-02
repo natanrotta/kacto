@@ -74,6 +74,12 @@ async function main(): Promise<void> {
     },
     update: {},
   });
+  // Only the local demo account opts in to the calendar pilot.
+  await prisma.account_feature.upsert({
+    where: { account_id_key: { account_id: user.account_id, key: "CALENDAR" } },
+    create: { account_id: user.account_id, key: "CALENDAR" },
+    update: {},
+  });
   await seedEmailMarketing(user.account_id);
 }
 

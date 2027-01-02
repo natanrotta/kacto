@@ -6,6 +6,11 @@
  * errors.json`. The web client branches on these values, never on `message`.
  */
 export const ErrorCodes = {
+  CALENDAR_OCCUPIED: "CALENDAR_OCCUPIED",
+  CALENDAR_CHANGED: "CALENDAR_CHANGED",
+  CALENDAR_INVITE_INVALID: "CALENDAR_INVITE_INVALID",
+  CALENDAR_EMAIL_REQUIRED: "CALENDAR_EMAIL_REQUIRED",
+
   // Fallback — used when an unknown/uncategorized error bubbles up.
   // Keeps the client response shape stable and gives the error reporter a
   // consistent grouping key.

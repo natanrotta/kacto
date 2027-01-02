@@ -26,13 +26,11 @@ import {
   FiSliders,
   FiPlus,
   FiInfo,
-  FiCheck,
   FiRotateCcw,
 } from "@/design-system/foundations/icons";
-import { AppModal } from "@/design-system/overlays/AppModal";
+import { FilterModal } from "@/design-system/overlays/FilterModal";
 import { CountBadge } from "@/design-system/data/CountBadge";
 import { SegmentedControl } from "@/design-system/forms/SegmentedControl";
-import { PageIconTile } from "@/design-system/layout/PageIconTile";
 import { usePopIn } from "@/design-system/motion";
 import type { RecordKind } from "@/modules/custom-fields/domain/entities/CustomField";
 import {
@@ -130,7 +128,13 @@ function FieldFilterEditor({
       problem: condition ? conditionProblem(condition, choice) : "empty",
     } as const;
   });
+  const clearing = !!value && rows.length === 1 && !rows[0].condition;
   const apply = () => {
+    if (clearing) {
+      onChange(undefined);
+      onClose();
+      return;
+    }
     const conditions = rows.flatMap(({ condition }) =>
       condition ? [condition] : [],
     );
@@ -143,27 +147,25 @@ function FieldFilterEditor({
     onClose();
   };
   return (
-    <AppModal
+    <FilterModal
       isOpen
       onClose={onClose}
       title={t("filter.title")}
-      titleIcon={<PageIconTile icon={FiSliders} />}
       description={t("filter.description")}
       maxW="890px"
-      isBodyFlush
-      scrollBehavior="inside"
       primaryActionLabel={t("filter.apply")}
-      primaryActionIcon={<FiCheck aria-hidden />}
       onPrimaryAction={apply}
       submitOnEnter
-      isPrimaryDisabled={checked.some(({ problem }) => problem !== null)}
+      isPrimaryDisabled={
+        !clearing && checked.some(({ problem }) => problem !== null)
+      }
       footerLeft={
         value ? (
           <Button
             variant="ghost"
             onClick={() => {
-              onChange(undefined);
-              onClose();
+              setMatch("all");
+              setRows([{ id: nextId.current++, condition: null }]);
             }}
           >
             <FiRotateCcw />
@@ -183,114 +185,106 @@ function FieldFilterEditor({
         )
       }
     >
-      <Stack
-        gap="4"
-        bg="bg.subtle"
-        px={{ base: "3", md: "5" }}
-        py="5"
-        minH="full"
-      >
-        {query.isError && (
-          <Flex align="center" gap="2" wrap="wrap">
-            <Text color="status.error.fg" fontSize="sm">
-              {t("loadError.title")}
-            </Text>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => void query.refetch()}
-            >
-              {t("loadError.retry")}
-            </Button>
-          </Flex>
-        )}
-        <Flex gap="3" align="center" justify="space-between" wrap="wrap">
-          <Flex gap="2" align="center">
-            <Text fontWeight="semibold" fontSize="sm">
-              {t("filter.rules")}
-            </Text>
-            <Text
-              fontSize="xs"
-              color="text.muted"
-              fontVariantNumeric="tabular-nums"
-            >
-              {rows.filter(({ condition }) => condition !== null).length} /{" "}
-              {MAX_FIELD_CONDITIONS}
-            </Text>
-          </Flex>
-          <SegmentedControl<FieldFilterDTO["match"]>
-            value={match}
-            ariaLabel={t("filter.match")}
-            onChange={setMatch}
-            options={[
-              { value: "all", label: t("filter.all") },
-              { value: "any", label: t("filter.any") },
-            ]}
-          />
+      {query.isError && (
+        <Flex align="center" gap="2" wrap="wrap">
+          <Text color="status.error.fg" fontSize="sm">
+            {t("loadError.title")}
+          </Text>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => void query.refetch()}
+          >
+            {t("loadError.retry")}
+          </Button>
         </Flex>
-        <Stack gap="0">
-          {query.isLoading ? (
-            <Skeleton h="24" borderRadius="xl" />
-          ) : (
-            checked.map((row, index) => (
-              <Fragment key={row.id}>
-                {index > 0 && (
-                  <Flex
+      )}
+      <Flex gap="3" align="center" justify="space-between" wrap="wrap">
+        <Flex gap="2" align="center">
+          <Text fontWeight="semibold" fontSize="sm">
+            {t("filter.rules")}
+          </Text>
+          <Text
+            fontSize="xs"
+            color="text.muted"
+            fontVariantNumeric="tabular-nums"
+          >
+            {rows.filter(({ condition }) => condition !== null).length} /{" "}
+            {MAX_FIELD_CONDITIONS}
+          </Text>
+        </Flex>
+        <SegmentedControl<FieldFilterDTO["match"]>
+          value={match}
+          ariaLabel={t("filter.match")}
+          onChange={setMatch}
+          options={[
+            { value: "all", label: t("filter.all") },
+            { value: "any", label: t("filter.any") },
+          ]}
+        />
+      </Flex>
+      <Stack gap="0">
+        {query.isLoading ? (
+          <Skeleton h="24" borderRadius="xl" />
+        ) : (
+          checked.map((row, index) => (
+            <Fragment key={row.id}>
+              {index > 0 && (
+                <Flex
+                  position="relative"
+                  h="8"
+                  align="center"
+                  pl="7"
+                  _before={{
+                    content: '""',
+                    position: "absolute",
+                    h: "full",
+                    left: "11",
+                    borderLeftWidth: "1px",
+                    borderColor: "border.strong",
+                  }}
+                >
+                  <Box
                     position="relative"
-                    h="8"
-                    align="center"
-                    pl="7"
-                    _before={{
-                      content: '""',
-                      position: "absolute",
-                      h: "full",
-                      left: "11",
-                      borderLeftWidth: "1px",
-                      borderColor: "border.strong",
-                    }}
+                    w="8"
+                    textAlign="center"
+                    fontSize="2xs"
+                    fontWeight="semibold"
+                    color="text.brand"
+                    borderWidth="1px"
+                    borderColor="border.default"
+                    borderRadius="md"
+                    bg="bg.surface"
                   >
-                    <Box
-                      position="relative"
-                      w="8"
-                      textAlign="center"
-                      fontSize="2xs"
-                      fontWeight="semibold"
-                      color="text.brand"
-                      borderWidth="1px"
-                      borderColor="border.default"
-                      borderRadius="md"
-                      bg="bg.surface"
-                    >
-                      {t(match === "all" ? "filter.and" : "filter.or")}
-                    </Box>
-                  </Flex>
-                )}
-                <FilterConditionRow
-                  {...row}
-                  choices={choices}
-                  onChange={update}
-                  onRemove={rows.length > 1 ? remove : undefined}
-                />
-              </Fragment>
-            ))
-          )}
-        </Stack>
-        <Button
-          ref={addButton}
-          variant="outline"
-          color="text.brand"
-          alignSelf="start"
-          borderStyle="dashed"
-          bg="bg.surface"
-          onClick={add}
-          data-cy="add-filter-condition"
-          _hover={{ bg: "bg.brand.subtle", borderColor: "border.brand" }}
-          disabled={rows.length >= MAX_FIELD_CONDITIONS || query.isLoading}
-        >
-          <FiPlus aria-hidden />
-          {t("filter.add")}
-        </Button>
+                    {t(match === "all" ? "filter.and" : "filter.or")}
+                  </Box>
+                </Flex>
+              )}
+              <FilterConditionRow
+                {...row}
+                choices={choices}
+                onChange={update}
+                onRemove={rows.length > 1 ? remove : undefined}
+              />
+            </Fragment>
+          ))
+        )}
       </Stack>
-    </AppModal>
+      <Button
+        ref={addButton}
+        variant="outline"
+        color="text.brand"
+        alignSelf="start"
+        borderStyle="dashed"
+        bg="bg.surface"
+        onClick={add}
+        data-cy="add-filter-condition"
+        _hover={{ bg: "bg.brand.subtle", borderColor: "border.brand" }}
+        disabled={rows.length >= MAX_FIELD_CONDITIONS || query.isLoading}
+      >
+        <FiPlus aria-hidden />
+        {t("filter.add")}
+      </Button>
+    </FilterModal>
   );
 }

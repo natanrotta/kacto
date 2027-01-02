@@ -8,6 +8,7 @@ import {
   useCreatePipelineGroupMutation,
   usePipelineGroupsQuery,
 } from "@/modules/pipeline";
+import { useLoadingPhase } from "@/design-system/motion";
 import { useNotify } from "@/shared/hooks/useNotify";
 import { normalize } from "@/modules/marketplace/utils/filterModels";
 
@@ -20,6 +21,7 @@ export function usePipelineGroupFieldController(
   const { showError } = useNotify();
   const [search, setSearch] = useState("");
   const query = usePipelineGroupsQuery(enabled);
+  const phase = useLoadingPhase(enabled && query.isPending);
   const create = useCreatePipelineGroupMutation();
   const groups = query.data ?? [];
   const defaultGroup = groups.find((group) => group.isDefault);
@@ -62,6 +64,8 @@ export function usePipelineGroupFieldController(
   return {
     t,
     query,
+    phase,
+    ready: phase === "ready" && query.isSuccess && !!label,
     chosen,
     label,
     items,

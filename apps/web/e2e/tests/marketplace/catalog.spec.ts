@@ -35,9 +35,27 @@ test("previews and configures a pipeline before installing it on the account", a
   );
   await expect(dialog.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByTestId("marketplace-confetti")).toHaveCount(0);
-  await dialog.getByRole("button", { name: /^Instalar/ }).click();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/pipeline/groups*", async (route) => {
+    await pending;
+    await route.continue();
+  });
   const group = dialog.getByTestId("marketplace-pipeline-group");
+  const apply = dialog.getByRole("button", { name: "Aplicar" });
+  try {
+    await dialog.getByRole("button", { name: /^Instalar/ }).click();
+    await expect(apply).toBeDisabled();
+    await expect(group).toHaveCount(0);
+    await dialog.getByRole("textbox", { name: "Nome da pipeline" }).press("Enter");
+    await expect(apply).toBeDisabled();
+  } finally {
+    release();
+  }
   await expect(group).toBeVisible();
+  await expect(apply).toBeEnabled();
   await group.click();
   const groupName = `Equipe E2E ${Date.now()}`;
   await page.getByRole("textbox", { name: "Buscar grupo" }).fill(groupName);

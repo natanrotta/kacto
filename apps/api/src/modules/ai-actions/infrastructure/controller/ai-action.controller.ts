@@ -1,3 +1,6 @@
+import { calendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
+import type { NextFunction } from "express";
+import { aiActionNotFound } from "../../application/use-case/actions/ai-action-errors";
 import type { PageQuery } from "@shared/util/created-page";
 import { Request, Response } from "express";
 import { container } from "tsyringe";
@@ -12,12 +15,33 @@ import {
   ReturnHandoffUseCase,
 } from "@modules/ai-actions/application/use-case/actions";
 
+function canReviewCalendar(req: Request) {
+  const seat = req.auth.active;
+  return seat?.role === "ADMIN" && calendarAccess(seat.features);
+}
 /** What the agents did and what waits for the user (Pendentes, Histórico). */
 export class AiActionController {
+  async guardCalendar(req: Request, _res: Response, next: NextFunction) {
+    const access = canReviewCalendar(req);
+    if (
+      !(access && access.contacts && access.pipeline) &&
+      (await container
+        .resolve(GetAiActionUseCase)
+        .isHiddenCalendarAction(
+          req.auth.accountId,
+          req.params["id"] as string,
+          access,
+        ))
+    )
+      throw aiActionNotFound();
+    next();
+  }
   async list(req: Request, res: Response): Promise<Response> {
-    const data = await container
-      .resolve(ListAiActionsUseCase)
-      .execute({ ...req.body, accountId: req.auth.accountId });
+    const data = await container.resolve(ListAiActionsUseCase).execute({
+      ...req.body,
+      accountId: req.auth.accountId,
+      includeCalendar: canReviewCalendar(req),
+    });
     return res.status(200).json({ ok: true, data });
   }
 
@@ -119,7 +143,7 @@ export class AiActionController {
   async summary(req: Request, res: Response): Promise<Response> {
     const data = await container
       .resolve(GetAiSummaryUseCase)
-      .execute(req.auth.accountId);
+      .execute(req.auth.accountId, canReviewCalendar(req));
     return res.status(200).json({ ok: true, data });
   }
 }

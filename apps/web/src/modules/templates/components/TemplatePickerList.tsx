@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { PICKER_SEARCH_MAX_LENGTH } from "@kacto/shared-types";
 import { memo } from "react";
 import { Button, chakra, Flex, Stack, Text } from "@chakra-ui/react";
@@ -35,9 +37,10 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
     sendable,
     found,
   } = useTemplatePickerListController(props);
+  const phase = useLoadingPhase(isLoading && !data);
 
-  if (isLoading && !search) return <SectionCardSkeleton lines={4} />;
   if (
+    phase === "ready" &&
     !isError &&
     sendable.length === 0 &&
     !hasNextPage &&
@@ -64,7 +67,11 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
         onSearchChange={setSearch}
         searchPlaceholder={t("searchPlaceholder")}
       />
-      {isError && !data ? (
+      {phase !== "ready" ? (
+        <DelayedSkeleton phase={phase}>
+          <SectionCardSkeleton lines={3} />
+        </DelayedSkeleton>
+      ) : isError && !data ? (
         <EmptyState
           icon={FiFileText}
           title={t("error.title")}
@@ -73,8 +80,6 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
           onAction={() => void refetch()}
           size="sm"
         />
-      ) : isLoading ? (
-        <SectionCardSkeleton lines={3} />
       ) : found.length === 0 && hasNextPage ? null : found.length === 0 ? (
         <EmptyState
           icon={FiFileText}
@@ -91,7 +96,7 @@ export function TemplatePickerList(props: TemplatePickerListProps) {
           ))}
         </Flex>
       )}
-      {hasNextPage && (
+      {phase === "ready" && hasNextPage && (
         <Button
           data-cy="templates-more"
           size="sm"

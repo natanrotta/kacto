@@ -20,6 +20,7 @@ const ACCOUNT = {
     "DEVICE_WEBHOOKS",
     "INBOX",
     "PUBLIC_API",
+    "MCP",
     "WHATSAPP_QR",
   ],
 };

@@ -4,7 +4,15 @@
     "description": "{{name}} · Your profile and account features.",
     "nav": {
       "label": "Settings sections",
-      "group": "Your account",
+      "heading": "Sections",
+      "collapse": "Collapse all",
+      "groups": {
+        "account": "Account and team",
+        "support": "Customer support",
+        "integrations": "Integrations",
+        "data": "Data management",
+        "ai": "Artificial intelligence"
+      },
       "profile": {
         "label": "Profile",
         "hint": "Name, avatar and password",
@@ -36,9 +44,14 @@
         "description": "Choose how to receive and respond to agent requests."
       },
       "api": {
-        "label": "API and MCP",
-        "hint": "Tokens and integrations",
+        "label": "API",
+        "hint": "Tokens and REST access",
         "description": "Access tokens, and how to connect your system to Kacto CRM."
+      },
+      "mcp": {
+        "label": "MCP",
+        "hint": "Agents and apps",
+        "description": "Connect your agents and manage authorized apps."
       },
       "team": {
         "label": "Team",
@@ -64,6 +77,11 @@
         "label": "Quick texts",
         "hint": "Reply shortcuts",
         "description": "Type / in a conversation to insert a saved account reply."
+      },
+      "calendar": {
+        "label": "Calendar",
+        "hint": "Available hours",
+        "description": "Set the default duration and working hours for suggestions."
       },
       "scheduled-messages": {
         "label": "Scheduled messages",
@@ -303,6 +321,7 @@
     "latency": "Latency {{ms}} ms",
     "latencyHint": "How long the API took to answer this browser.",
     "transport": "Streamable HTTP",
+    "copyApi": "Copy API URL",
     "copyMcp": "Copy the MCP URL"
   },
   "apiToken": {
@@ -420,8 +439,8 @@
     "unverifiedHint": "The name was given by the application itself and Kacto CRM does not confirm who is behind it. Check that the return address is the one you expect.",
     "agent": {
       "label": "Connect as",
-      "hint": "The connection is of one agent only. You can revoke it in API and MCP.",
-      "locked": "This connection address belongs to this agent. You can revoke it in API and MCP.",
+      "hint": "The connection is of one agent only. You can revoke it in MCP.",
+      "locked": "This connection address belongs to this agent. You can revoke it in MCP.",
       "missing": "No agent has the key {{key}}. Create the agent in AI actions and connect again.",
       "none": "No agent yet. Create one in AI actions and connect again.",
       "off": "Turned off"
@@ -569,6 +588,7 @@
     "TAGS": "Tags",
     "PIPELINE": "Sales pipeline",
     "PIPELINE_WEBHOOKS": "Incoming pipeline webhooks",
+    "CALENDAR": "Calendar",
     "EMAIL_MARKETING": "Email marketing",
     "AI_ACTIONS": "AI actions",
     "PUBLIC_API": "Public API",

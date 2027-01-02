@@ -54,8 +54,9 @@ export function initErrorReporter(): void {
     onError: (event: Event) => {
       // Defense-in-depth on top of redactedKeys: physically drop auth headers.
       if (event.request.headers) {
-        for(const key of Object.keys(event.request.headers)){
-          if(/^(?:authorization|cookie|set-cookie|x-csrf-token)$/i.test(key))delete event.request.headers[key];
+        for (const key of Object.keys(event.request.headers)) {
+          if (/^(?:authorization|cookie|set-cookie|x-csrf-token)$/i.test(key))
+            delete event.request.headers[key];
         }
       }
 
@@ -78,10 +79,7 @@ export function initErrorReporter(): void {
       // onError pass is defense-in-depth; onBreadcrumb below is the primary
       // line and strips at capture time.
       for (const breadcrumb of event.breadcrumbs) {
-        const url = breadcrumb.metadata["url"];
-        if (typeof url === "string") {
-          breadcrumb.metadata["url"] = stripQueryString(url);
-        }
+        stripBreadcrumbUrls(breadcrumb.metadata);
       }
 
       return true;
@@ -90,10 +88,7 @@ export function initErrorReporter(): void {
       // Strip sensitive query strings when the breadcrumb is recorded, not
       // only when an event is sent — so a `?search=<user-input>` URL never
       // lingers unscrubbed in Bugsnag's in-memory breadcrumb buffer.
-      const url = breadcrumb.metadata["url"];
-      if (typeof url === "string") {
-        breadcrumb.metadata["url"] = stripQueryString(url);
-      }
+      stripBreadcrumbUrls(breadcrumb.metadata);
       return true;
     },
   });
@@ -146,6 +141,12 @@ export function reportRenderError(
   });
 }
 
+export function stripBreadcrumbUrls(metadata: Record<string, unknown>) {
+  for (const field of ["url", "from", "to"]) {
+    const url = metadata[field];
+    if (typeof url === "string") metadata[field] = stripQueryString(url);
+  }
+}
 export function stripQueryString(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);

@@ -1,3 +1,4 @@
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { Skeleton, Text } from "@chakra-ui/react";
 import { MAX_PIPELINE_NAME_LENGTH } from "@kacto/shared-types";
 import { SearchSelect } from "@/design-system/forms/SearchSelect";
@@ -7,6 +8,7 @@ import type { PipelineGroupFieldProps } from "@/modules/marketplace/hooks/usePip
 export function PipelineGroupField({
   t,
   query,
+  phase,
   chosen,
   label,
   items,
@@ -17,7 +19,12 @@ export function PipelineGroupField({
   hasLabel,
   isCreating,
 }: PipelineGroupFieldProps) {
-  if (query.isPending) return <Skeleton h="14" />;
+  if (phase !== "ready")
+    return (
+      <DelayedSkeleton phase={phase}>
+        <Skeleton h="14" />
+      </DelayedSkeleton>
+    );
   if (query.isError)
     return (
       <RetryNotice

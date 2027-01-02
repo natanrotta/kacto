@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { memo, useState } from "react";
 import {
   Box,
@@ -63,6 +65,7 @@ export function CardFieldsModal({ pipeline, onClose, finalFocusEl }: Props) {
     close,
     restore,
   } = useCardFieldsController(pipeline, onClose);
+  const phase = useLoadingPhase(query.isPending);
   const contacts = useFeature("CONTACTS");
   return (
     <>
@@ -80,7 +83,7 @@ export function CardFieldsModal({ pipeline, onClose, finalFocusEl }: Props) {
         height="min(650px, 92dvh)"
         primaryActionLabel={t("common:actions.save")}
         primaryActionIcon={<FiCheck aria-hidden />}
-        isPrimaryDisabled={!dirty || !query.isSuccess}
+        isPrimaryDisabled={phase !== "ready" || !dirty || !query.isSuccess}
         isLocked={saving}
         isPrimaryLoading={saving}
         onPrimaryAction={submit}
@@ -121,8 +124,10 @@ export function CardFieldsModal({ pipeline, onClose, finalFocusEl }: Props) {
                   ))}
                 </SimpleGrid>
                 {(kind === "deal" || contacts) &&
-                  (query.isPending ? (
-                    <Skeleton h="10" />
+                  (phase !== "ready" ? (
+                    <DelayedSkeleton phase={phase}>
+                      <Skeleton h="10" />
+                    </DelayedSkeleton>
                   ) : query.isSuccess ? (
                     <CustomPicker
                       kind={kind}
@@ -134,7 +139,7 @@ export function CardFieldsModal({ pipeline, onClose, finalFocusEl }: Props) {
                   ) : null)}
               </Stack>
             ))}
-            {query.isError && (
+            {phase === "ready" && query.isError && (
               <Notice
                 tone="error"
                 action={

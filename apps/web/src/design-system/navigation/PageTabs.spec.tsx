@@ -53,6 +53,7 @@ describe("PageTabs", () => {
     const tab = screen.getByRole("tab", {
       name: /Campos personalizados.*Pendência/,
     });
+    expect(tab.querySelector("svg")).toBeNull();
     expect(tab).toContainElement(screen.getByText("Campos"));
     expect(screen.getByText("Campos")).toBeVisible();
   });

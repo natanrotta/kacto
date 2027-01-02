@@ -4,11 +4,7 @@ import { Button, chakra, Flex, Icon } from "@chakra-ui/react";
 
 import { Link as RouterLink } from "react-router-dom";
 import { ROUTE_PATHS } from "@/app/router/RoutePaths";
-import {
-  FiBookOpen,
-  FiDownload,
-  FiPlus,
-} from "@/design-system/foundations/icons";
+import { FiBookOpen, FiPlus } from "@/design-system/foundations/icons";
 
 import { ApiStatusCard } from "@/modules/account/components/ApiStatusCard";
 import { ApiTokensPanel } from "@/modules/account/components/ApiTokensPanel";
@@ -18,12 +14,9 @@ import { CreateApiTokenModal } from "@/modules/account/components/CreateApiToken
 
 import { useApiPageController } from "@/modules/account/hooks/useApiPageController";
 
-/**
- * API e MCP: whether the API answers, the account's tokens, the applications
- * connected by OAuth, and how a system connects: by MCP at the URL of an
- * agent, or by REST.
- */
-export function ApiPage() {
+/** Both integrations use the same account tokens. Each has its own setup. */
+export function ApiPage({ section = "api" }: { section?: "api" | "mcp" }) {
+  const mcp = section === "mcp";
   const {
     t,
     endpoints,
@@ -38,10 +31,14 @@ export function ApiPage() {
 
   return (
     <>
-      <SettingsHeader section="api">
+      <SettingsHeader section={section}>
         <Button size="sm" variant="outline" asChild>
           <RouterLink
-            to={ROUTE_PATHS.apiReference}
+            to={
+              mcp
+                ? ROUTE_PATHS.apiReference + "?surface=mcp"
+                : ROUTE_PATHS.apiReference
+            }
             data-cy="api-reference-link"
             aria-label={t("apiPage.reference")}
             title={t("apiPage.reference")}
@@ -51,20 +48,6 @@ export function ApiPage() {
             </Icon>
             <chakra.span hideBelow="sm">{t("apiPage.reference")}</chakra.span>
           </RouterLink>
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleDownloadCollection}
-          aria-label={t("apiPage.collection.button")}
-          title={t("apiPage.collection.button")}
-        >
-          <Icon boxSize={3.5}>
-            <FiDownload />
-          </Icon>
-          <chakra.span hideBelow="sm">
-            {t("apiPage.collection.button")}
-          </chakra.span>
         </Button>
         <Button size="sm" onClick={createModal.onOpen}>
           <Icon boxSize={3.5}>
@@ -80,14 +63,20 @@ export function ApiPage() {
       >
         <Flex direction="column" gap="4" flex="1" minW={0}>
           <ApiStatusCard
-            mcpUrl={endpoints.mcp}
+            url={mcp ? endpoints.mcp : endpoints.rest}
+            section={section}
             status={statusQuery.data}
             isDown={statusQuery.isError}
           />
-          <ApiTokensPanel agents={agents} onRevoked={handleRevoked} />
-          <OAuthGrantsPanel />
+          <ApiTokensPanel
+            section={section}
+            agents={agents}
+            onRevoked={handleRevoked}
+          />
+          {mcp && <OAuthGrantsPanel />}
         </Flex>
         <ConnectPanel
+          tab={mcp ? "mcp" : "rest"}
           restUrl={endpoints.rest}
           mcpUrl={endpoints.mcp}
           agents={agents}

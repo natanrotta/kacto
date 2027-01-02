@@ -38,7 +38,7 @@ export async function verifyDashboard({
   const visible = (features) => features.filter((x) => !closed.includes(x));
   // Restricted device sets are empty for the test account.
   prisma.device.findMany = async () => [];
-  for (const table of ["chat", "message", "scheduled_message"])
+  for (const table of ["chat", "message", "scheduled_message", "ai_action"])
     prisma[table].findFirst = async () => null;
   const terminal = new Map();
   for (const [op, layer] of routes) {

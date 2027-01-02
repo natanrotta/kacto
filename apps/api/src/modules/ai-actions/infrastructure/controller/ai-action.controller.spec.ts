@@ -2,10 +2,16 @@ import { Request, Response } from "express";
 import { AiActionController } from "./ai-action.controller";
 
 const mockExecute = vi.fn();
+const checkCalendar = vi.fn();
 
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
-  container: { resolve: vi.fn(() => ({ execute: mockExecute })) },
+  container: {
+    resolve: vi.fn(() => ({
+      execute: mockExecute,
+      isHiddenCalendarAction: checkCalendar,
+    })),
+  },
 }));
 
 function mockReqRes(overrides: Partial<Request> = {}) {
@@ -26,6 +32,20 @@ describe("AiActionController", () => {
 
   beforeEach(() => vi.clearAllMocks());
 
+  it("guards private calendar actions for readers and reviewers", async () => {
+    const { req, res } = mockReqRes();
+    const next = vi.fn();
+    checkCalendar.mockResolvedValueOnce(true);
+    await expect(
+      controller.guardCalendar(req, res, next),
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(next).not.toHaveBeenCalled();
+    req.auth.active = { role: "ADMIN", features: ["CALENDAR"] } as NonNullable<
+      Request["auth"]["active"]
+    >;
+    await controller.guardCalendar(req, res, next);
+    expect(next).toHaveBeenCalledOnce();
+  });
   it("list → 200, never for an account of the body", async () => {
     mockExecute.mockResolvedValue({ items: [], nextCursor: null });
     const { req, res, status, json } = mockReqRes({
@@ -35,6 +55,7 @@ describe("AiActionController", () => {
     expect(mockExecute).toHaveBeenCalledWith({
       tab: "history",
       accountId: "acc-1",
+      includeCalendar: false,
     });
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({
@@ -134,7 +155,7 @@ describe("AiActionController", () => {
     mockExecute.mockResolvedValue({ pending: 2 });
     const { req, res, json } = mockReqRes();
     await controller.summary(req, res);
-    expect(mockExecute).toHaveBeenCalledWith("acc-1");
+    expect(mockExecute).toHaveBeenCalledWith("acc-1", false);
     expect(json).toHaveBeenCalledWith({ ok: true, data: { pending: 2 } });
   });
 });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { McpReferenceDTO } from "@kacto/shared-types";
+import { FeatureContext } from "@/core/access/FeatureContext";
 import { renderWithProviders } from "@/test/render";
 import { REST_ENDPOINTS } from "@/modules/account/utils/publicApiReference";
 
@@ -81,6 +82,7 @@ describe("ApiReferencePage", () => {
     expect(
       screen.getByRole("heading", { name: "Referência da API e do MCP" }),
     ).toBeInTheDocument();
+    expect(repositories.account.getMcpReference).not.toHaveBeenCalled();
     for (const endpoint of REST_ENDPOINTS) {
       expect(byCy(`api-reference-rest-${endpoint.id}`)!).toBeInTheDocument();
     }
@@ -111,13 +113,31 @@ describe("ApiReferencePage", () => {
     expect(screen.getByText("Nada encontrado")).toBeInTheDocument();
   });
 
+  it("returns to API from the public reference without access to MCP settings", async () => {
+    renderWithProviders(
+      <FeatureContext.Provider value={["PUBLIC_API"]}>
+        <ApiReferencePage />
+      </FeatureContext.Provider>,
+      { initialEntries: ["/api/reference?surface=mcp"] },
+    );
+    expect(await findByCy("page-header-back")).toHaveAttribute(
+      "href",
+      "/settings?tab=api",
+    );
+  });
+
   it("shows the MCP tools from the server: reads and writes, their arguments and a call", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ApiReferencePage />, {
       initialEntries: ["/api/reference?surface=mcp"],
     });
 
+    expect(await findByCy("page-header-back")).toHaveAttribute(
+      "href",
+      "/settings?tab=mcp",
+    );
     const move = await findByCy("api-reference-mcp-deals_move");
+    expect(repositories.account.getMcpReference).toHaveBeenCalledTimes(1);
     expect(within(move).getByText("Escrita")).toBeInTheDocument();
     expect(
       within(byCy("api-reference-mcp-contacts_list")!).getByText("Leitura"),
@@ -146,6 +166,7 @@ describe("ApiReferencePage", () => {
     renderWithProviders(<ApiReferencePage />, {
       initialEntries: ["/api/reference?surface=events"],
     });
+    expect(repositories.account.getMcpReference).not.toHaveBeenCalled();
     const item = await findByCy("api-reference-event-deal.stage_moved");
     expect(item).toHaveTextContent("Negócio mudou de etapa");
     await user.click(within(item).getByRole("button", { expanded: false }));

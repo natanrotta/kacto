@@ -1,4 +1,10 @@
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { MOTION, motionRuntime } from "../presets/tokens";
 
 interface Timing {
@@ -18,8 +24,9 @@ export const LoadingScope = createContext<{
 export function useLoadingPhase(
   loading: boolean,
   region?: string,
+  requestKey?: string,
 ): LoadingPhase {
-  return usePhase(loading, region, false);
+  return usePhase(loading, region, false, requestKey);
 }
 
 // Only Suspense fallbacks hand their clock to the next component. A later
@@ -29,17 +36,29 @@ export function useFallbackPhase(region: string) {
   return phase === "skeleton" ? "skeleton" : "pending";
 }
 
+// In the page shell a cold read reserves its own region immediately. Keep
+// the grace period for a code-only fallback: the destination may be cached.
+function startTiming(immediate: boolean): Timing {
+  const started = performance.now();
+  return immediate ? { started, shown: started } : { started };
+}
+
 function usePhase(
   loading: boolean,
   region: string | undefined,
   fallback: boolean,
+  requestKey?: string,
 ): LoadingPhase {
   const scope = useContext(LoadingScope);
-  const [timing, setTiming] = useState<Timing | undefined>(
-    () =>
-      (region ? scope?.regions.get(region) : undefined) ??
-      (loading ? { started: performance.now() } : undefined),
-  );
+  const immediate = !!scope && !fallback;
+  const previousKey = useRef(requestKey);
+  const [timing, setTiming] = useState<Timing | undefined>(() => {
+    const inherited = region ? scope?.regions.get(region) : undefined;
+    if (inherited?.shown !== undefined || fallback) {
+      return inherited ?? startTiming(false);
+    }
+    return loading ? startTiming(immediate) : undefined;
+  });
 
   useLayoutEffect(() => {
     if (!fallback || !region || !scope || !timing) return;
@@ -51,8 +70,15 @@ function usePhase(
 
   useLayoutEffect(() => {
     if (!motionRuntime.enabled) return;
+    // Switching to another result (including a warm one) cancels only the
+    // previous placeholder, without remounting the toolbar or losing focus.
+    if (previousKey.current !== requestKey) {
+      previousKey.current = requestKey;
+      setTiming(loading ? startTiming(immediate) : undefined);
+      return;
+    }
     if (!timing) {
-      if (loading) setTiming({ started: performance.now() });
+      if (loading) setTiming(startTiming(immediate));
       return;
     }
     const { started, shown } = timing;
@@ -79,7 +105,7 @@ function usePhase(
     }
     const timer = window.setTimeout(advance, Math.ceil(remaining));
     return () => window.clearTimeout(timer);
-  }, [loading, timing]);
+  }, [loading, timing, immediate, requestKey]);
 
   if (!motionRuntime.enabled) return loading ? "skeleton" : "ready";
   if (timing?.shown !== undefined) return "skeleton";

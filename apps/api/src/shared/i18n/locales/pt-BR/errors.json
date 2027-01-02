@@ -1,4 +1,8 @@
 {
+  "CALENDAR_OCCUPIED": "Este horário já está ocupado.",
+  "CALENDAR_CHANGED": "O evento mudou. Atualize a agenda e tente novamente.",
+  "CALENDAR_INVITE_INVALID": "Este convite expirou ou foi substituído.",
+  "CALENDAR_EMAIL_REQUIRED": "Escolha um contato com e-mail e um horário futuro.",
   "GENERIC_ERROR": "Algo deu errado. Por favor, tente novamente",
   "USER_NOT_FOUND": "Usuário não encontrado",
   "ACCOUNT_BLOCKED": "Sua assinatura expirou. Escolha um plano para continuar.",

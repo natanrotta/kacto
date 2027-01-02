@@ -102,6 +102,21 @@ test.describe("Shell Navigation", () => {
       "page",
     );
     await settings.click();
+    await expect(page.getByTestId("settings-nav-profile")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    // The direct link opened Support. Selecting Profile keeps both groups open.
+    const support = page.getByTestId("settings-group-support");
+    await expect(support).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("settings-group-account")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await support.click();
+    await expect(support).toHaveAttribute("aria-expanded", "false");
+    await support.click();
+    await expect(support).toHaveAttribute("aria-expanded", "true");
     await page.getByTestId("settings-nav-templates").click();
     await expect(page).toHaveURL(/settings\?tab=templates/);
     await expect(
@@ -233,7 +248,10 @@ test.describe("Shell Navigation", () => {
 
     test("shows every item, inside the bar", async () => {
       const links = shell.mainNav.getByRole("link");
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(10);
+      await expect(
+        shell.mainNav.getByRole("link", { name: /^(agenda|calendar)$/i }),
+      ).toHaveAttribute("href", "/calendar");
       for (const link of await links.all()) {
         await expect(link).toBeInViewport({ ratio: 1 });
       }

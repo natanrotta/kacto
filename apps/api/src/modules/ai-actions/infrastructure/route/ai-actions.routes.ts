@@ -106,6 +106,10 @@ aiActionsRoutes.post(
   validateRequest({ body: ListAiActionsDTOSchema }),
   asyncHandler(actionController.list.bind(actionController)),
 );
+aiActionsRoutes.use(
+  "/actions/:id",
+  asyncHandler(actionController.guardCalendar.bind(actionController)),
+);
 aiActionsRoutes.get(
   "/actions/:id/events",
   validateRequest({

@@ -38,7 +38,7 @@ export function ApiTokensPanel(props: ApiTokensPanelProps) {
     closeRevoke,
     confirmRevoke,
   } = useApiTokensPanelController(props);
-  const phase = useLoadingPhase(tokensQuery.isPending, "api");
+  const phase = useLoadingPhase(tokensQuery.isPending, props.section);
 
   const columns = useMemo<DataTableColumn<ApiToken>[]>(() => {
     const agentsOf = (token: ApiToken): AgentRef[] =>

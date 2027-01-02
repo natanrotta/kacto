@@ -10,6 +10,7 @@ import type {
 } from "@shared/provider";
 import type { JobWorkers } from "@core/provider/queue";
 import { MAIL_QUEUE } from "@core/provider/mail/deferred-mail";
+import { currentCalendarMail } from "@modules/calendar/infrastructure/repository/calendar-mail";
 import { claimMail } from "@core/database/mail-outbox";
 import {
   expireUndeliveredCode,
@@ -63,7 +64,7 @@ export async function deliverMail(
       if (!result.count) return;
       if (row.kind === "invite")
         await revokeUndeliveredInvitation(tx, row.resource_id);
-      else
+      else if (row.kind !== "calendar")
         await expireUndeliveredCode(
           tx,
           row.kind,
@@ -78,15 +79,17 @@ export async function deliverMail(
   if (!raw) return finish("failed");
   const { input, version, challengeHash } = JSON.parse(raw) as Message;
   const current =
-    row.kind === "invite"
-      ? await currentInvitationMail(row.resource_id, input.to)
-      : await currentAuthMail(
-          row.kind,
-          row.resource_id,
-          input.to,
-          version,
-          challengeHash,
-        );
+    row.kind === "calendar"
+      ? await currentCalendarMail(id, input.to)
+      : row.kind === "invite"
+        ? await currentInvitationMail(row.resource_id, input.to)
+        : await currentAuthMail(
+            row.kind,
+            row.resource_id,
+            input.to,
+            version,
+            challengeHash,
+          );
   if (!current) return finish("cancelled");
   if (!provider.submit) throw new Error("Idempotent mail provider unavailable");
   let receipt: string;

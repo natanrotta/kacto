@@ -8,6 +8,21 @@
     "unconfirmed": "Esta llamada ya se hizo para este trabajo y se detuvo a medias: no se sabe si se hizo. Una persona lo dirá. No la repitas: consulta actions_get con este id.",
     "handoff": "Este traspaso ya se hizo para este trabajo: no se hizo nada de nuevo. Consulta actions_get con este id para ver cómo está."
   },
+  "calendar": {
+    "calendar_create": "Crear evento",
+    "calendar_update": "Editar evento",
+    "calendar_reschedule": "Reprogramar evento",
+    "calendar_status": "Cambiar estado del evento",
+    "calendar_cancel": "Cancelar evento",
+    "calendar_notify": "Enviar invitación",
+    "scheduled": "Programado",
+    "confirmed": "Confirmado",
+    "completed": "Completado",
+    "no_show": "No asistió",
+    "cancelled": "Cancelado",
+    "account": "Agenda de la cuenta",
+    "email": "Correo electrónico"
+  },
   "conversations": {
     "titles": {
       "send_message": "Responder en el chat",
@@ -376,6 +391,8 @@
     },
     "results": {
       "send_message": "El mensaje se envía en el chat.",
+      "calendar_manage": "Crea, reprograma y cambia el estado de eventos.",
+      "calendar_invite": "Envía una solicitud de confirmación por correo al contacto.",
       "schedule_message": "El mensaje queda programado y se envía a su hora.",
       "react": "La reacción aparece en el mensaje del contacto.",
       "send_wa_template": "La plantilla de WhatsApp se envía al contacto.",

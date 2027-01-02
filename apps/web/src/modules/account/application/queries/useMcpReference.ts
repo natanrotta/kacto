@@ -5,8 +5,9 @@ import { STALE_TIMES } from "@/core/query/staleTimes";
 
 /** The MCP server's tools and prompts, as the server offers them. They change
  *  only with a deploy. */
-export function useMcpReferenceQuery() {
+export function useMcpReferenceQuery(enabled: boolean) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.account.mcpReference(),
     queryFn: ({ signal }) => repositories.account.getMcpReference(signal),
     staleTime: STALE_TIMES.reference,

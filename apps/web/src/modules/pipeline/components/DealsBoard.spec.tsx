@@ -1169,6 +1169,10 @@ describe("DealsBoard", () => {
       render();
       const dialog = await openModal();
       expect(pipeline.getDealHistory).not.toHaveBeenCalled();
+      for (const tab of within(dialog).getAllByRole("tab")) {
+        expect(tab).toHaveAccessibleName();
+        expect(tab.querySelector("svg")).toBeNull();
+      }
       await userEvent.click(
         within(dialog).getByRole("tab", { name: "Histórico" }),
       );

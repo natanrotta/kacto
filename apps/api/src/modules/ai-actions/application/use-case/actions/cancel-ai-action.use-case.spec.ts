@@ -20,6 +20,28 @@ const setup = async () => {
 const byAgent = { actor: { type: "agent", agentId: "agent-1" } };
 
 describe("CancelAiActionUseCase", () => {
+  it("cannot withdraw a calendar invitation after contact access is revoked", async () => {
+    const { run, cancel } = setupActions();
+    const { actionId } = await run.execute(
+      agentCall({
+        kind: "calendar_invite",
+        describe: async () => ({ title: "Invite", contactId: "recipient" }),
+      }),
+    );
+    const who = { accountId: ACCOUNT, agentId: "agent-1", actionId };
+    await expect(
+      cancel.execute({
+        ...who,
+        includeCalendar: { contacts: false, pipeline: true },
+      }),
+    ).rejects.toMatchObject({ code: ErrorCodes.AI_ACTION_NOT_FOUND });
+    await expect(
+      cancel.execute({
+        ...who,
+        includeCalendar: { contacts: true, pipeline: true },
+      }),
+    ).resolves.toMatchObject({ status: "cancelled" });
+  });
   it("the agent gives its request up, and nothing comes to its queue", async () => {
     const { actions, cancel, decide, told, who } = await setup();
     const detail = await cancel.execute(who);

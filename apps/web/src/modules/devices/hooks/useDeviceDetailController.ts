@@ -3,8 +3,6 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { ROUTE_PATHS } from "@/app/router/RoutePaths";
-
 import { type PageTabItem } from "@/design-system/navigation/PageTabs";
 
 import { useWebhookDeliveriesQuery } from "@/modules/devices/application/queries/useDevices";
@@ -73,6 +71,5 @@ export function useDeviceDetailController({
     [setParams],
   );
 
-  const inboxPath = `${ROUTE_PATHS.inbox}?${new URLSearchParams({ device: device.id })}`;
-  return { device, renderSandbox, t, tab, items, handleTab, inboxPath };
+  return { device, renderSandbox, t, tab, items, handleTab };
 }

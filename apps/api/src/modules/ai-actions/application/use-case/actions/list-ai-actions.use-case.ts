@@ -1,3 +1,4 @@
+import { type CalendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { inject, injectable } from "tsyringe";
 import type { AiActionListDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -7,6 +8,7 @@ import { decodeCursor, encodeCursor } from "@shared/util/page-cursor";
 
 export interface ListAiActionsInput extends ListAiActionsDTO {
   accountId: string;
+  includeCalendar?: CalendarAccess;
 }
 
 /** Pendentes (what waits for the user) or Histórico (the rest), newest first. */

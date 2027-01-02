@@ -84,20 +84,69 @@ it.each([90, 200])(
         <Data loading />
       </LoadingScope.Provider>,
     );
-    expect(container.textContent).toBe(delay < 150 ? "pending" : "skeleton");
+    expect(container.textContent).toBe("skeleton");
     advance(250 - delay);
     rerender(
       <LoadingScope.Provider value={scope}>
         <Data loading={false} />
       </LoadingScope.Provider>,
     );
-    advance(179);
+    // A visible fallback hands off at 150 ms. An invisible one starts the
+    // hold when the data placeholder first appears.
+    advance(Math.min(delay, 150) + 280 - 250 - 1);
     expect(container.textContent).toBe("skeleton");
     advance(1);
     expect(container.textContent).toBe("ready");
     expect(scope.regions.size).toBe(0);
   },
 );
+it("shows the shell immediately, holds cold reads and skips cached data", () => {
+  const scope = { entered: performance.now(), regions: new Map() };
+  const view = (loading: boolean) => (
+    <LoadingScope.Provider value={scope}>
+      <header>Agenda</header>
+      <Data loading={loading} />
+    </LoadingScope.Provider>
+  );
+  const { container, rerender, unmount } = render(view(false));
+  expect(container.textContent).toBe("Agendaready");
+  rerender(view(true));
+  expect(container.textContent).toBe("Agendaskeleton");
+  advance(10);
+  rerender(view(false));
+  advance(269);
+  expect(container.textContent).toBe("Agendaskeleton");
+  advance(1);
+  expect(container.textContent).toBe("Agendaready");
+  rerender(view(true));
+  advance(500);
+  rerender(view(false));
+  expect(container.textContent).toBe("Agendaready");
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("cancels a cold period's hold on returning to a cached period", () => {
+  const scope = { entered: performance.now(), regions: new Map() };
+  const { result, rerender } = renderHook(
+    ({ cold, day }) => useLoadingPhase(cold, "primary", day),
+    {
+      initialProps: { cold: false, day: "today" },
+      wrapper: ({ children }) => (
+        <LoadingScope.Provider value={scope}>{children}</LoadingScope.Provider>
+      ),
+    },
+  );
+  rerender({ cold: true, day: "tomorrow" });
+  expect(result.current).toBe("skeleton");
+  advance(25);
+  rerender({ cold: false, day: "tomorrow" });
+  expect(result.current).toBe("skeleton");
+  rerender({ cold: false, day: "today" });
+  expect(result.current).toBe("ready");
+  expect(vi.getTimerCount()).toBe(0);
+});
+
 it("does not hold another region or leak timings to the next page", () => {
   const scope = { entered: performance.now(), regions: new Map() };
   const { container, rerender } = render(

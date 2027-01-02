@@ -8,6 +8,21 @@
     "unconfirmed": "This call was already made for this work and stopped midway: nobody knows whether it was done. A person will say. Do not repeat it: read actions_get with this id.",
     "handoff": "This handoff was already made for this work: nothing was done again. Read actions_get with this id to see how it stands."
   },
+  "calendar": {
+    "calendar_create": "Create event",
+    "calendar_update": "Edit event",
+    "calendar_reschedule": "Reschedule event",
+    "calendar_status": "Change event status",
+    "calendar_cancel": "Cancel event",
+    "calendar_notify": "Send invitation",
+    "scheduled": "Scheduled",
+    "confirmed": "Confirmed",
+    "completed": "Completed",
+    "no_show": "No-show",
+    "cancelled": "Cancelled",
+    "account": "Account calendar",
+    "email": "Email"
+  },
   "conversations": {
     "titles": {
       "send_message": "Reply in the chat",
@@ -376,6 +391,8 @@
     },
     "results": {
       "send_message": "The message is sent in the chat.",
+      "calendar_manage": "Creates, reschedules and changes the status of events.",
+      "calendar_invite": "Emails a confirmation request to the contact.",
       "schedule_message": "The message is scheduled and sent at its time.",
       "react": "The reaction shows on the contact's message.",
       "send_wa_template": "The WhatsApp template is sent to the contact.",
