@@ -19,6 +19,27 @@ async function verifyRestored(id: string) {
   await apiClient.delete("/contacts/" + id);
 }
 
+test.describe("Trash date filter", () => {
+  test.use({ timezoneId: "America/Sao_Paulo" });
+
+  test("marks the last local day of the month as today after midnight UTC", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2027-02-01T01:00:00Z"));
+    await page.goto("/settings?tab=trash");
+    const period = page.getByTestId("panel-toolbar").getByRole("button", {
+      name: /Excluído em|Deleted (on|at)/i,
+    });
+    await period.click();
+    const calendar = page.getByRole("menu");
+    const today = calendar.locator('[aria-current="date"]');
+    await expect(today).toHaveAttribute("data-value", "2027-01-31");
+    await expect(today.getByRole("button")).toBeEnabled();
+    await today.getByRole("button").click();
+    await expect(period).toHaveAttribute("data-active", "true");
+  });
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   for (const width of [375, 1280]) {
     test(`admin restores a contact from settings at ${width}px in ${colorScheme} mode`, async ({
