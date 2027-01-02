@@ -1,3 +1,5 @@
+import { operationContext } from "../../operation-context";
+import { classifyOperation } from "../operation-metrics";
 import { registeredRoute } from "../registered-route";
 import { Request, Response, NextFunction } from "express";
 import type { ApiErrorResponse } from "@kacto/shared-types";
@@ -53,6 +55,17 @@ export function errorHandlerMiddleware(
   const locale = req.locale || "pt-BR";
   const log = req.log || logger;
 
+  // Nested routers can share the same "/:id" template. Use the same bounded
+  // labels and server-generated ID as the HTTP operation log. Never copy the
+  // original URL or an inbound request ID into a report.
+  const source = operationContext.getStore();
+  const request = {
+    ...classifyOperation(req.originalUrl.split("?", 1)[0] ?? ""),
+    ...(source && "requestId" in source ? { requestId: source.requestId } : {}),
+    url: registeredRoute(req),
+    method: req.method,
+  };
+
   if (err instanceof AppError) {
     const retryAfter = (err.details as { retryAfter?: unknown } | undefined)
       ?.retryAfter;
@@ -67,10 +80,7 @@ export function errorHandlerMiddleware(
     const errorContext = {
       errorCode: err.code,
       statusCode: err.statusCode,
-      // SEC-C7: strip the query string — it can carry PHI (`?search=<name>`)
-      // and must not land in the pino log, same as the reporter below.
-      url: registeredRoute(req),
-      method: req.method,
+      ...request,
     };
 
     const reportMetadata = (
@@ -82,10 +92,7 @@ export function errorHandlerMiddleware(
         errorCode: err.code,
         statusCode: String(err.statusCode),
       });
-      event.addMetadata("request", {
-        url: registeredRoute(req),
-        method: req.method,
-      });
+      event.addMetadata("request", request);
     };
 
     if (err.statusCode >= 500) {
@@ -110,26 +117,24 @@ export function errorHandlerMiddleware(
     return;
   }
 
-  // SEC-C7: query string stripped from the logged URL (PHI safety).
   log.error(
-    {
-      url: registeredRoute(req),
-      method: req.method,
-      errorCode: ErrorCodes.GENERIC_ERROR,
-    },
+    { ...request, errorCode: ErrorCodes.GENERIC_ERROR, statusCode: 500 },
     "Unhandled error",
   );
 
-  if (err instanceof Error) {
-    errorReporter.notify(err, (event) => {
-      event.severity = "error";
-      event.addMetadata("error", { errorCode: ErrorCodes.GENERIC_ERROR });
-      event.addMetadata("request", {
-        url: registeredRoute(req),
-        method: req.method,
-      });
+  // Do not pass a thrown string/object to the SDK. It would attach the
+  // original value as metadata, which can include arbitrary request data.
+  const failure =
+    err instanceof Error ? err : new Error("A non-error was thrown");
+  void errorReporter.notify(failure, (event) => {
+    event.severity = "error";
+    event.unhandled = true;
+    event.addMetadata("error", {
+      errorCode: ErrorCodes.GENERIC_ERROR,
+      statusCode: "500",
     });
-  }
+    event.addMetadata("request", request);
+  });
 
   res.status(500).json({
     ok: false,

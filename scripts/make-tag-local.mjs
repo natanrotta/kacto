@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { buildMappedWeb } from "./lib/web-source-maps.mjs";
 import { randomUUID } from "node:crypto";
 import {
   identity,
@@ -33,6 +34,7 @@ import { spawnSync } from "node:child_process";
 import {
   requireInteractive,
   API_URL,
+  WEB_URL,
   SITE_URL,
   tagExists,
   bump,
@@ -118,6 +120,7 @@ export function buildSteps(candidate) {
     VITE_APP_VERSION: target,
     VITE_API_URL: (API_URL || "https://api.example.invalid") + "/api",
   };
+  const includeWebMaps = !!webEnv.VITE_BUGSNAG_API_KEY;
   const buildImage = (title, image, args) => ({
     title: `${title} ${target} (${PLATFORM})`,
     run: async (ctx) => {
@@ -229,9 +232,8 @@ export function buildSteps(candidate) {
     {
       title: "Build do Web e validação do Worker",
       run: async (ctx) => {
-        await ctx.must("Build Web falhou.", "yarn", ["build:web"], {
-          env: webEnv,
-        });
+        if (includeWebMaps) await buildMappedWeb(ctx, webEnv, WEB_URL, reports);
+        else await ctx.must("Build Web falhou.", "yarn", ["build:web"], { env: webEnv });
         validateWeb("apps/web/dist", sha, target);
         await ctx.must("Bundle inválido.", "wrangler", ["deploy", "--dry-run"], {
           env: { ...webEnv, WRANGLER_SEND_METRICS: "false" },
@@ -436,7 +438,11 @@ export function buildSteps(candidate) {
           {
             title: "Salvar imagens e criar tag + release/" + target,
             run: async (ctx) => {
-              const manifest = await captureAssets(ctx, { ...candidate, includeSite: !!SITE_URL });
+              const manifest = await captureAssets(ctx, {
+                ...candidate,
+                includeSite: !!SITE_URL,
+                includeWebMaps,
+              });
               try {
                 await verifyManifest(
                   manifest,

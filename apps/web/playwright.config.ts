@@ -88,6 +88,7 @@ export default defineConfig({
       VITE_PORT: String(E2E_WEB_PORT),
       E2E_RUN_DIR: run,
       VITE_DEV_QUICK_LOGIN: "false",
+      VITE_GOOGLE_CLIENT_ID: "e2e.apps.googleusercontent.com",
       VITE_BUGSNAG_API_KEY: "",
     },
     url: E2E_WEB_URL,

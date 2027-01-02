@@ -1,3 +1,4 @@
+import path from "node:path";
 import Bugsnag, { type Event } from "@bugsnag/js";
 import BugsnagPluginExpress from "@bugsnag/plugin-express";
 import type { RequestHandler } from "express";
@@ -45,6 +46,34 @@ export function initErrorReporter(): void {
     return;
   }
 
+  try {
+    startReporter(apiKey);
+  } catch {
+    logger.warn({ service: "bugsnag" }, "Error reporting could not start");
+    return;
+  }
+
+  // Flip the flag before the success log so a throwing logger can never leave
+  // the reporter permanently disabled after a successful start.
+  started = true;
+  logger.info({ service: "bugsnag" }, "Bugsnag initialized");
+}
+
+/**
+ * Express middleware that scopes Bugsnag's breadcrumb/metadata context to the
+ * current request (via AsyncLocalStorage), so an error report's breadcrumb
+ * trail reflects only that request — not interleaved concurrent traffic. Mount
+ * it as the FIRST middleware (see app.ts). Only the requestHandler is used; the
+ * plugin's errorHandler is intentionally never mounted, since
+ * errorHandlerMiddleware is the single reporting funnel. Returns a pass-through
+ * no-op until `initErrorReporter` has run with a configured key.
+ */
+export function expressRequestHandler(): RequestHandler {
+  const plugin = started ? Bugsnag.getPlugin("express") : undefined;
+  return plugin?.requestHandler ?? ((_req, _res, next) => next());
+}
+
+function startReporter(apiKey: string): void {
   Bugsnag.start({
     apiKey,
     releaseStage: env.NODE_ENV,
@@ -68,35 +97,34 @@ export function initErrorReporter(): void {
       unhandledExceptions: false,
       unhandledRejections: false,
     },
-    // PHI hardening: this API moves patient data. Bugsnag must never collect
-    // the caller IP, and any header/metadata key that could carry a bearer
-    // token, session cookie, or free-text patient data is redacted before the
-    // payload leaves the process. Never rely on the default capture.
+    // PinoLoggerProvider supplies filtered breadcrumbs explicitly. Do not
+    // capture arbitrary console output or source snippets from the process.
+    enabledBreadcrumbTypes: ["error"],
+    sendCode: false,
+    hostname: "kacto-api",
+    // Strip the local workspace path from frames in apps and hoisted packages.
+    projectRoot: path.resolve(__dirname, "../../../../../.."),
     collectUserIp: false,
     redactedKeys: [
-      /^authorization$/i,
-      /^cookie$/i,
-      "password",
-      // Free-text / identifying PHI keys. redactedKeys applies across event
-      // metadata AND breadcrumbs, so this also covers the logger context that
-      // PinoLoggerProvider spreads into breadcrumbs. Opaque structural ids
-      // (patientId, accountId) are intentionally KEPT for triage/grouping —
-      // the same posture as retaining the opaque user id above. Logging
-      // free-text PHI into logger context remains a call-site discipline.
-      "email",
-      "patientName",
-      "cpf",
-      "phone",
-      "notes",
-      "transcript",
-      "content",
+      /^(authorization|cookie|set-cookie|x-api-key|x-csrf-token|password|credential|otp|code_verifier)$/i,
+      /(?:token|secret|api_?key|jid)$/i,
+      /^(email|patientName|cpf|phone|name|pushName|from|to|notes|transcript|content|text|message|caption|body|payload|search|query|params)$/i,
     ],
     onError: (event: Event) => {
       // The Express plugin also mirrors the original URL in context and metadata.
       event.request = {};
       event.context = undefined;
       event.clearMetadata("request");
+      event.clearMetadata("error cause");
       for (const error of event.errors ?? []) {
+        // The SDK also copies errorClass to the next error breadcrumb.
+        if (
+          !/^(?:TypeError|RangeError|SyntaxError|ReferenceError|URIError|AggregateError|AbortError|PrismaClientKnownRequestError|PrismaClientInitializationError|PrismaClientValidationError)$/.test(
+            error.errorClass,
+          )
+        ) {
+          error.errorClass = "Error";
+        }
         error.errorMessage = "Application error";
       }
       event.setUser(event.getUser()?.id);
@@ -112,34 +140,31 @@ export function initErrorReporter(): void {
       return true;
     },
   });
-
-  // Flip the flag before the success log so a throwing logger can never leave
-  // the reporter permanently disabled after a successful start.
-  started = true;
-  logger.info({ service: "bugsnag" }, "Bugsnag initialized");
 }
 
-/**
- * Vendor-neutral facade over the error reporter. Call sites depend on this
- * shape (`notify` / `leaveBreadcrumb`), not on Bugsnag directly, so swapping
- * the backend again only touches this folder. Every method no-ops until
- * `initErrorReporter` has run with a configured key.
- */
-/**
- * Express middleware that scopes Bugsnag's breadcrumb/metadata context to the
- * current request (via AsyncLocalStorage), so an error report's breadcrumb
- * trail reflects only that request — not interleaved concurrent traffic. Mount
- * it as the FIRST middleware (see app.ts). Only the requestHandler is used; the
- * plugin's errorHandler is intentionally never mounted, since
- * errorHandlerMiddleware is the single reporting funnel. Returns a pass-through
- * no-op until `initErrorReporter` has run with a configured key.
- */
-export function expressRequestHandler(): RequestHandler {
-  const plugin = started ? Bugsnag.getPlugin("express") : undefined;
-  return plugin?.requestHandler ?? ((_req, _res, next) => next());
+// The free event budget is shared across environments. Keep the first
+// operational warning per HTTP status per hour in this process. Pino still
+// records every response. Never sample faults or background reports.
+const nextWarning = new Map<string, number>();
+
+function shouldSend(event: Event): boolean {
+  if (event.severity !== "warning") return true;
+  const status = event.getMetadata("error", "statusCode");
+  if (status !== "401" && status !== "403" && status !== "429") return true;
+  const now = Date.now();
+  if (now < (nextWarning.get(status) ?? 0)) return false;
+  nextWarning.set(status, now + 60 * 60 * 1000);
+  return true;
 }
 
 export const errorReporter = {
+  notifyFatal(error: Error): Promise<void> {
+    return errorReporter.notify(error, (event) => {
+      event.severity = "error";
+      event.unhandled = true;
+    });
+  },
+
   /**
    * Resolves once the report was delivered (or refused) — never rejects, so a
    * caller can await it on a crash path without a second failure. Resolves
@@ -151,14 +176,20 @@ export const errorReporter = {
   ): Promise<void> {
     if (!started) return Promise.resolve();
     return new Promise((resolve) => {
-      Bugsnag.notify(
-        error,
-        (event) => {
-          onError?.(event);
-          return true;
-        },
-        () => resolve(),
-      );
+      try {
+        Bugsnag.notify(
+          error,
+          (event) => {
+            onError?.(event);
+            return shouldSend(event);
+          },
+          () => resolve(),
+        );
+      } catch {
+        // A synchronous SDK failure cannot become a second unhandled error.
+        logger.warn({ service: "bugsnag" }, "Error reporting failed");
+        resolve();
+      }
     });
   },
 
