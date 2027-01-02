@@ -17,4 +17,5 @@ else
   echo "[entrypoint] RUN_MIGRATIONS=${RUN_MIGRATIONS} — skipping migrations"
 fi
 
-exec node dist/main.js "$@"
+# Resolve TypeScript frames locally. The API image keeps its JS and maps private.
+exec node --enable-source-maps dist/main.js "$@"

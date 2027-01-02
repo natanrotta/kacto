@@ -41,6 +41,14 @@ Interrompa o tráfego e aguarde a saída da API anterior, dos workers e do conec
 
 Consulte [validação e recuperação](docs/validation.md). Em um checkout confiável de develop, `yarn release:prepare` antecipa a regressão sem publicar. `yarn release:watch` observa a develop local sincronizada enquanto estiver rodando. A geração reutiliza apenas blocos íntegros e estáveis da candidata exata por até 12 horas. Use `yarn make-tag --resume` para retomar ou `yarn make-tag --force-full` para reexecutar tudo antes de criar uma tag nova. A preparação não autoriza promoção manual nem automática.
 
+### Mapas privados do Web no Bugsnag
+
+Defina `VITE_BUGSNAG_API_KEY` do Web de produção e `WEB_URL` em `infra/deploy.env` antes de gerar a versão. Com a chave configurada, o build da release gera mapas ocultos em uma pasta temporária. Guarda apenas os mapeamentos, nomes e caminhos relativos em `web-maps.json.gz`, fora da pasta pública. O manifesto da tag registra o checksum desse arquivo. Mantenha o pacote privado junto com os artefatos da versão. Quando o manifesto exige mapas, a ausência ou alteração do arquivo bloqueia a verificação da release, inclusive em um rollback.
+
+O deploy envia os mapas e os arquivos JavaScript minificados ao [Bugsnag](https://docs.bugsnag.com/platforms/javascript/source-maps/) antes de alterar os serviços. Cada arquivo usa a URL exata do painel e a versão da release. O painel pode mostrar a localização original de novos erros sem receber o conteúdo dos arquivos-fonte. A preparação, os testes e o ensaio local não enviam mapas.
+
+Se o envio falhar, a CLI avisa e a publicação pode continuar. Para repetir só o envio, use `node scripts/upload-web-maps.mjs vX.Y` com a versão aprovada, a mesma chave e o mesmo domínio. A operação substitui o mapa da mesma URL e versão. Releases antigas sem o pacote e builds com a chave vazia pulam esta etapa.
+
 ### Site público no Cloudflare Pages
 
 O projeto `kacto-site` usa [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/). A configuração fica em `apps/site/wrangler.json`. O Worker do painel mantém o `wrangler.jsonc` da raiz.

@@ -4,7 +4,8 @@
 //
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { imagesFor, loadApproved } from "./lib/release-artifacts.mjs";
+import { uploadWebMaps } from "./upload-web-maps.mjs";
+import { hasWebMapsIfRequired, imagesFor, loadApproved } from "./lib/release-artifacts.mjs";
 import {
   confirmRefs,
   remoteRefs,
@@ -196,6 +197,23 @@ export function deploySteps({ manifest, running, withConnector, automatic = fals
             onFail: UNTOUCHED,
           },
         ]
+      : []),
+    ...(manifest.assets.webMaps
+      ? [{
+          title: "Enviar mapas privados do Web ao Bugsnag",
+          optional: true,
+          run: async (ctx) => {
+            try {
+              return await uploadWebMaps(manifest, {
+                signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(180000)]),
+              });
+            } catch (error) {
+              throw new StepFailure(
+                `Bugsnag: ${error.message}. Para reenviar, use node scripts/upload-web-maps.mjs ${tag}`
+              );
+            }
+          },
+        }]
       : []),
     {
       // O compose vem do próprio tag: um rollback leva junto o compose da versão
@@ -488,7 +506,8 @@ export function rollbackTags(running) {
           "results.json",
           "wrangler.jsonc",
           "apps/web/dist/index.html",
-        ].every((file) => existsSync(join(releases(), tag, file)))
+        ].every((file) => existsSync(join(releases(), tag, file))) &&
+        hasWebMapsIfRequired(join(releases(), tag))
     )
     .map(([tag]) => tag);
 }

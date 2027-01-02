@@ -29,6 +29,7 @@ import {
   loadApproved,
   verifyManifest,
 } from "./release-artifacts.mjs";
+import { MAP_ARCHIVE } from "./web-source-maps.mjs";
 import { checkPages, checkWorker, promotionSteps } from "./release-worker.mjs";
 import { parseArgs } from "../hotfix.mjs";
 import { buildSteps } from "../make-tag-local.mjs";
@@ -147,6 +148,15 @@ test("prepare, deploy and restore preserve history using an isolated Git remote"
   git("push", "origin", "main");
   assert.deepEqual(rollbackTags(), [target]);
   assert.deepEqual(rollbackTags(target), []);
+  const manifestFile = join(folder, "manifest.json");
+  const original = readFileSync(manifestFile);
+  const mapped = JSON.parse(original);
+  mapped.assets.webMaps = "digest";
+  write(manifestFile, JSON.stringify(mapped));
+  assert.deepEqual(rollbackTags(), []);
+  write(join(folder, MAP_ARCHIVE), "maps");
+  assert.deepEqual(rollbackTags(), [target]);
+  write(manifestFile, original);
   const rollback = await loadApproved(target);
   assert.equal(rollback.rollback, true);
   const restored = promoteMain(rollback);
@@ -306,6 +316,26 @@ test("check cannot publish, skip-tests retains lint, builds and smoke", () => {
   assert.match(titles(false), /Chromium/);
   assert.doesNotMatch(titles(true), /Chromium/);
   assert.match(titles(true), /Lint.*Build do Web.*Migrations sem drift.*Boot smoke/);
+});
+
+test("the API container resolves TypeScript frames without source files or a network request", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "kacto-api-maps-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, "dist"));
+  write(join(cwd, "dist/main.js"), "console.log(new Error().stack)\n//# sourceMappingURL=main.js.map");
+  // JS line 1 maps to line 6 of a TypeScript file absent from the runtime image.
+  write(
+    join(cwd, "dist/main.js.map"),
+    JSON.stringify({ version: 3, sources: ["../src/main.ts"], names: [], mappings: "AAKA" })
+  );
+  const entry = fileURLToPath(new URL("../../apps/api/docker-entrypoint.sh", import.meta.url));
+  const result = spawnSync("sh", [entry], {
+    cwd,
+    env: { PATH: process.env.PATH, RUN_MIGRATIONS: "false" },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /src\/main\.ts:6:1/);
 });
 
 test("only selected images travel to VPS and public verification precedes promotion", async () => {
