@@ -84,6 +84,8 @@ After an API change, use `make apply-env`, check for `Bugsnag initialized` and v
 
 Check **Settings → Event usage** for the shared daily allowance. At setup the organization had 250 events per day. For HTTP 401, 403 and 429 warnings, only the first per status per process in each rolling hour goes to Bugsnag. Every occurrence stays in the API logs. Restarts reset that window. Crashes and 5xx responses bypass this limit. Use an informational synthetic event without personal data for verification, then mark only that test as fixed.
 
+To investigate a reported HTTP error, start with the release and error code. In the event's **request** metadata, check `resource` to disambiguate nested routes such as `/:id`. Look up `requestId` in the API's structured logs. The matching `http operation` entry includes status, duration and SQL call count. The API generates this ID and returns it as `X-Request-Id`. Keep personal data out of troubleshooting notes.
+
 ### Change the domain
 
 1. Change `API_URL` and `WEB_URL` in `infra/deploy.env`, on your machine.

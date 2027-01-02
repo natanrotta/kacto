@@ -61,7 +61,7 @@ Both apps wrap Bugsnag behind a neutral `errorReporter` so a future backend swap
 
 | Path | Where | Severity | Reported? |
 |---|---|---|---|
-| API `AppError` with `statusCode ≥ 500` | `error-handler.middleware.ts` | `error` | yes — `error` tab `{errorCode, statusCode}` + `request` tab `{url (path only), method}` |
+| API `AppError` with `statusCode ≥ 500` | `error-handler.middleware.ts` | `error` | yes — `error` tab `{errorCode, statusCode}` + `request` tab `{url (template), method, surface, resource, requestId}` |
 | API unhandled `Error` outside the `AppError` hierarchy | `error-handler.middleware.ts` | `error` | yes — `errorCode: GENERIC_ERROR` + `request` tab; client gets 500 (stack only outside production) |
 | API non-`Error` throwable (a string/object thrown) | `error-handler.middleware.ts` | `error` | yes — a generic Error without the thrown value, same safe metadata and 500 response |
 | API `AppError` 401 / 403 / 429 (`OPERATIONAL_REPORTED_STATUS_CODES`) | `error-handler.middleware.ts` | `warning` | first per status per hour per process, logged every time |
@@ -87,7 +87,7 @@ Rules:
 PII and secrets must **never** reach Bugsnag. Four layers, all in place — a new field/payload must not regress them:
 
 1. Both reporters disable IP capture. Keep only opaque user IDs. Replace error messages and unrecognized exception classes, including nested causes. Drop raw cause metadata. Never attach raw input in a per-notify callback, which runs after the global sanitizer.
-2. The API drops the Express request, context and request metadata. The HTTP middleware adds the registered route template and method. Use the filtered Pino context for manual breadcrumbs. Automatic console logging and source snippets stay disabled.
+2. The API drops the Express request, context and request metadata. The HTTP middleware adds the registered route template, method, bounded surface and resource labels, and the server-generated request ID when available. Use the filtered Pino context for manual breadcrumbs. Automatic console logging and source snippets stay disabled.
 3. Web uses route templates from the router. Strip query strings and fragments, history state and titles at capture. Omit automatic click, console and inline script capture. Restrict network telemetry to API resource groups and static assets. Performance spans omit raw page URLs, titles and referrers.
 4. Both reporters redact sensitive keys in metadata and breadcrumbs as a second defense. Never add free text, payloads or credentials to a report.
 

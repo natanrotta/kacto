@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import express, { Request, Response, NextFunction } from "express";
+import { operationMetrics } from "../operation-metrics";
 import { errorHandlerMiddleware } from "./error-handler.middleware";
 import {
   BadRequestError,
@@ -92,6 +93,57 @@ describe("errorHandlerMiddleware", () => {
     expect(body.error.details).toEqual({ field: "name" });
   });
 
+  it("links concurrent nested routes to their own server IDs without client data", async () => {
+    const app = express();
+    app.use(operationMetrics);
+    for (const resource of ["contacts", "devices"]) {
+      const router = express.Router();
+      router.get("/:id", (_req, _res, next) =>
+        setImmediate(() =>
+          next(resource === "contacts" ? new InternalError() : new TypeError()),
+        ),
+      );
+      app.use("/api/" + resource, router);
+    }
+    app.use(errorHandlerMiddleware);
+    const server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const { port } = server.address() as AddressInfo;
+      const responses = await Promise.all(
+        ["contacts", "devices"].map(async (resource) => {
+          const response = await fetch(
+            `http://127.0.0.1:${port}/api/${resource}/PRIVATE?q=PRIVATE`,
+            { headers: { "X-Request-Id": "PRIVATE" } },
+          );
+          await response.text();
+          expect(response.status).toBe(500);
+          return { resource, requestId: response.headers.get("X-Request-Id") };
+        }),
+      );
+      expect(responses[0]!.requestId).not.toBe(responses[1]!.requestId);
+      const reports = vi.mocked(errorReporter.notify).mock.calls.map((call) => {
+        const event = runNotifyCallback(call);
+        return event.addMetadata.mock.calls.find(
+          ([key]) => key === "request",
+        )?.[1];
+      });
+      expect(reports).toHaveLength(2);
+      for (const response of responses) {
+        expect(response.requestId).toMatch(/^[a-f0-9-]{36}$/);
+        expect(reports).toContainEqual({
+          ...response,
+          method: "GET",
+          surface: "dashboard",
+          url: "/:id",
+        });
+      }
+      expect(JSON.stringify(reports)).not.toContain("PRIVATE");
+    } finally {
+      server.close();
+    }
+  });
+
   it("should log warn for 4xx errors", () => {
     const { req, res, next } = mockReqRes();
     const error = new NotFoundError("Not found");
@@ -123,6 +175,8 @@ describe("errorHandlerMiddleware", () => {
       statusCode: "500",
     });
     expect(event.addMetadata).toHaveBeenCalledWith("request", {
+      surface: "dashboard",
+      resource: "other",
       url: "/api/test",
       method: "GET",
     });
@@ -147,6 +201,8 @@ describe("errorHandlerMiddleware", () => {
       vi.mocked(errorReporter.notify).mock.calls[0]!,
     );
     expect(event.addMetadata).toHaveBeenCalledWith("request", {
+      surface: "dashboard",
+      resource: "other",
       url: "/api/patients",
       method: "GET",
     });
@@ -219,8 +275,11 @@ describe("errorHandlerMiddleware", () => {
     expect(event.severity).toBe("error");
     expect(event.addMetadata).toHaveBeenCalledWith("error", {
       errorCode: "GENERIC_ERROR",
+      statusCode: "500",
     });
     expect(event.addMetadata).toHaveBeenCalledWith("request", {
+      surface: "dashboard",
+      resource: "other",
       url: "/api/test",
       method: "GET",
     });
