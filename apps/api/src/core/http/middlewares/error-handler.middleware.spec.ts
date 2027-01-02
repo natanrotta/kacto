@@ -43,6 +43,7 @@ import { i18n } from "@shared/i18n";
 function makeEvent() {
   return {
     severity: undefined as string | undefined,
+    unhandled: false,
     addMetadata: vi.fn(),
   };
 }
@@ -184,6 +185,21 @@ describe("errorHandlerMiddleware", () => {
         }),
       }),
     );
+  });
+
+  it("reports thrown objects once without sending their contents or exposing a fake debug stack", () => {
+    const { req, res, next, status, json } = mockReqRes();
+    errorHandlerMiddleware({ token: "private" }, req, res, next);
+    expect(status).toHaveBeenCalledWith(500);
+    expect(json.mock.calls[0]![0].error).not.toHaveProperty("debug");
+    expect(errorReporter.notify).toHaveBeenCalledTimes(1);
+    const call = vi.mocked(errorReporter.notify).mock.calls[0]!;
+    expect(call[0]).toBeInstanceOf(Error);
+    expect(call[0].message).not.toContain("private");
+    expect(runNotifyCallback(call)).toMatchObject({
+      severity: "error",
+      unhandled: true,
+    });
   });
 
   it("should report non-AppError with GENERIC_ERROR metadata and error severity", () => {

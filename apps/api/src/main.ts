@@ -61,7 +61,7 @@ let stopBackgroundJobs: () => Promise<void> = async () => {};
 installGracefulShutdown({
   logger,
   timeoutMs: env.SHUTDOWN_TIMEOUT_MS,
-  report: (error) => errorReporter.notify(error),
+  report: errorReporter.notifyFatal,
   plan: buildShutdownPlan({
     container,
     server,

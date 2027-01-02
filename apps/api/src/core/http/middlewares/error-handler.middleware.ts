@@ -120,16 +120,19 @@ export function errorHandlerMiddleware(
     "Unhandled error",
   );
 
-  if (err instanceof Error) {
-    errorReporter.notify(err, (event) => {
-      event.severity = "error";
-      event.addMetadata("error", { errorCode: ErrorCodes.GENERIC_ERROR });
-      event.addMetadata("request", {
-        url: registeredRoute(req),
-        method: req.method,
-      });
+  // Do not pass a thrown string/object to the SDK. It would attach the
+  // original value as metadata, which can include arbitrary request data.
+  const failure =
+    err instanceof Error ? err : new Error("A non-error was thrown");
+  void errorReporter.notify(failure, (event) => {
+    event.severity = "error";
+    event.unhandled = true;
+    event.addMetadata("error", { errorCode: ErrorCodes.GENERIC_ERROR });
+    event.addMetadata("request", {
+      url: registeredRoute(req),
+      method: req.method,
     });
-  }
+  });
 
   res.status(500).json({
     ok: false,

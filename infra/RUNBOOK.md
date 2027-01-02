@@ -67,6 +67,23 @@ shell (or `make VAR=…`) wins over it. A target whose host is unset fails befor
    Then add the custom domain in the Worker's settings: `WEB_URL`, which can be the domain itself or a subdomain such
    as `app.<domain>`. The login only works there: its cookies belong to `.<domain>`, so `*.workers.dev` cannot sign in.
 
+### Bugsnag on the free plan
+
+Open the Stability Center in [Bugsnag](https://app.bugsnag.com/). Production projects are starred. Each Inbox has a private **Falhas abertas · 24 h** filter for open errors with severity `error` in the last day. Clear the filter to include warnings. The Overview also lists unhandled errors and items for review.
+
+| Project | Stage | Notifier key |
+| --- | --- | --- |
+| Kacto API PROD | `production` | `BUGSNAG_API_KEY` in the server's `/opt/kacto/app/infra/.env.prod` |
+| Kacto Web PROD | `production` | `VITE_BUGSNAG_API_KEY` in the operator's `infra/deploy.env` |
+| Kacto API LOCAL | `local` | `BUGSNAG_API_KEY` in `apps/api/.env` |
+| Kacto Web LOCAL | `development` | `VITE_BUGSNAG_API_KEY` in `apps/web/.env.development.local` |
+
+Use a distinct notifier key per row. Only the Web notifier key belongs in the public bundle. Keep all values out of Git. Restart local processes after edits. For a new worktree, copy the development-only Vite file as well as the API environment. Leaving a key empty disables reporting.
+
+After an API change, use `make apply-env`, check for `Bugsnag initialized` and verify `/api/health` still reports the same version. Set the Web key **before** building release artifacts. Changing Worker bindings or republishing an existing bundle cannot update it. Verify the release and stage in Bugsnag after deployment.
+
+Check **Settings → Event usage** for the shared daily allowance. At setup the organization had 250 events per day. For HTTP 401, 403 and 429 warnings, only the first per status per process in each rolling hour goes to Bugsnag. Every occurrence stays in the API logs. Restarts reset that window. Crashes and 5xx responses bypass this limit. Use an informational synthetic event without personal data for verification, then mark only that test as fixed.
+
 ### Change the domain
 
 1. Change `API_URL` and `WEB_URL` in `infra/deploy.env`, on your machine.

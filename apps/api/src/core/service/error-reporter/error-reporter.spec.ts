@@ -41,6 +41,7 @@ describe("error-reporter", () => {
     vi.clearAllMocks();
     mockEnv.BUGSNAG_API_KEY = undefined;
     mockEnv.NODE_ENV = "test";
+    mockBugsnag.notify.mockReset();
   });
 
   describe("initErrorReporter", () => {
@@ -93,6 +94,26 @@ describe("error-reporter", () => {
       const config = mockBugsnag.start.mock.calls[0]![0];
       expect(config.apiKey).toBe("test-key");
       expect(config.collectUserIp).toBe(false);
+      expect(config.enabledBreadcrumbTypes).toEqual(["error"]);
+      expect(config.sendCode).toBe(false);
+      expect(config.hostname).toBe("kacto-api");
+      const hidden = (key: string) =>
+        config.redactedKeys.some((rule: RegExp) => rule.test(key));
+      for (const key of [
+        "chatJid",
+        "remoteJid",
+        "from",
+        "text",
+        "pushName",
+        "message",
+        "caption",
+        "webhook_secret",
+        "accessToken",
+        "apiKey",
+      ]) {
+        expect(hidden(key)).toBe(true);
+      }
+      expect(hidden("deviceId")).toBe(false);
       // The lifecycle owns process exit — the SDK must not race it.
       expect(config.enabledErrorTypes).toEqual({
         unhandledExceptions: false,
@@ -100,6 +121,21 @@ describe("error-reporter", () => {
       });
       expect(config.onError).toBeTypeOf("function");
       expect(config.onBreadcrumb).toBeTypeOf("function");
+    });
+
+    it("keeps the API available if the SDK fails to initialize", async () => {
+      mockEnv.BUGSNAG_API_KEY = "test-key";
+      const { initErrorReporter, errorReporter } = await loadModule();
+      mockBugsnag.start.mockImplementationOnce(() => {
+        throw new Error("private");
+      });
+      initErrorReporter();
+      await errorReporter.notify(new Error("failure"));
+      expect(mockBugsnag.notify).not.toHaveBeenCalled();
+      expect(mockLogger.warn).toHaveBeenCalledOnce();
+      expect(JSON.stringify(mockLogger.warn.mock.calls)).not.toContain(
+        "private",
+      );
     });
 
     it("is idempotent — a second call does not start Bugsnag twice", async () => {
@@ -136,6 +172,10 @@ describe("error-reporter", () => {
           referer: "http://localhost/?search=Ana",
           url: "http://localhost/api/mcp%20Bearer%20pgo_0123abcd?search=Ana",
         },
+        errors: [
+          { errorClass: "private@example.org", errorMessage: "secret" },
+          { errorClass: "TypeError", errorMessage: "secret cause" },
+        ],
         clearMetadata: vi.fn(),
         getUser: () => ({ id: "u1", email: "ana@example.com", name: "Ana" }),
         setUser,
@@ -145,6 +185,11 @@ describe("error-reporter", () => {
 
       expect(result).toBe(true);
       expect(event.request).toEqual({});
+      expect(event.errors).toEqual([
+        { errorClass: "Error", errorMessage: "Application error" },
+        { errorClass: "TypeError", errorMessage: "Application error" },
+      ]);
+      expect(event.clearMetadata).toHaveBeenCalledWith("error cause");
       // The plugin's copy of the request: its URL, query and headers.
       expect(event.clearMetadata).toHaveBeenCalledWith("request");
       // Only the opaque id is kept — email/name (a patient name risk) dropped.
@@ -182,6 +227,62 @@ describe("error-reporter", () => {
         expect.any(Function),
         expect.any(Function),
       );
+    });
+
+    it("counts a process crash as unhandled and waits for delivery", async () => {
+      mockEnv.BUGSNAG_API_KEY = "test-key";
+      const { initErrorReporter, errorReporter } = await loadModule();
+      initErrorReporter();
+      const sent = errorReporter.notifyFatal(new Error("fatal"));
+      const [, prepare, delivered] = mockBugsnag.notify.mock.calls[0]!;
+      const event = { severity: "warning", unhandled: false };
+      expect(prepare(event)).toBe(true);
+      expect(event).toEqual({ severity: "error", unhandled: true });
+      delivered();
+      await expect(sent).resolves.toBeUndefined();
+    });
+
+    it("contains synchronous notification failures without logging the exception", async () => {
+      mockEnv.BUGSNAG_API_KEY = "test-key";
+      const { initErrorReporter, errorReporter } = await loadModule();
+      initErrorReporter();
+      mockBugsnag.notify.mockImplementationOnce(() => {
+        throw new Error("private");
+      });
+      await expect(
+        errorReporter.notify(new Error("failure")),
+      ).resolves.toBeUndefined();
+      expect(mockLogger.warn).toHaveBeenCalledOnce();
+      expect(JSON.stringify(mockLogger.warn.mock.calls)).not.toContain(
+        "private",
+      );
+    });
+
+    it("bounds repeated operational warnings without sampling crashes or other reports", async () => {
+      mockEnv.BUGSNAG_API_KEY = "test-key";
+      const { initErrorReporter, errorReporter } = await loadModule();
+      initErrorReporter();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+      try {
+        const send = (status?: string, severity = "warning") => {
+          void errorReporter.notify(new Error("HTTP"));
+          const [, prepare, delivered] = mockBugsnag.notify.mock.lastCall!;
+          const accepted = prepare({ severity, getMetadata: () => status });
+          delivered();
+          return accepted;
+        };
+        for (const code of ["401", "403", "429"]) {
+          expect(send(code)).toBe(true);
+          expect(send(code)).toBe(false);
+          expect(send(code, "error")).toBe(true);
+        }
+        expect(send()).toBe(true);
+        expect(send()).toBe(true);
+        clock.mockReturnValue(3601000);
+        expect(send("401")).toBe(true);
+      } finally {
+        clock.mockRestore();
+      }
     });
 
     it("leaveBreadcrumb forwards to Bugsnag with the log type after init", async () => {
