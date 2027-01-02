@@ -35,6 +35,16 @@ function setup() {
   };
 }
 describe("calendar permissions", () => {
+  it("requires contact access before querying linked events", () => {
+    const { service, repo } = setup();
+    expect(() => service.list(actor, { contactId: "c1" })).toThrow(
+      ForbiddenError,
+    );
+    expect(repo.list).not.toHaveBeenCalled();
+    const reader = { ...actor, contacts: true };
+    service.list(reader, { contactId: "c1" });
+    expect(repo.list).toHaveBeenCalledWith(reader, { contactId: "c1" });
+  });
   it("only deletes through a signed-in account member", async () => {
     const { service, repo } = setup();
     await expect(

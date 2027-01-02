@@ -1,3 +1,4 @@
+import { eventColor } from "@/shared/utils/date/calendar";
 import { describe, it, expect } from "vitest";
 import type { CalendarEventDTO } from "@kacto/shared-types";
 import {
@@ -7,7 +8,6 @@ import {
   validWindows,
   positionEvents,
   eventInput,
-  eventColor,
 } from "./calendar";
 const event: CalendarEventDTO = {
   id: "id",

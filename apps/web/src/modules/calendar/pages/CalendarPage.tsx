@@ -1,3 +1,4 @@
+import { dateLabel } from "@/shared/utils/date/calendar";
 import {
   Button,
   Flex,
@@ -26,7 +27,7 @@ import {
   useCalendarController,
   type CalendarModel,
 } from "../hooks/useCalendarController";
-import { dateLabel, validDay, today, type View } from "../utils/calendar";
+import { validDay, today, type View } from "../utils/calendar";
 import { calendarFieldStyles } from "../components/calendarFieldStyles";
 import { LoadError } from "../components/LoadError";
 import { ContactField } from "../components/ContactField";

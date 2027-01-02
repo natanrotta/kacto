@@ -153,6 +153,47 @@ describe.skipIf(noTestDatabase)("calendar reservations", () => {
       repo.save(user, { ...input, version: 1 }, saved!.id),
     ).rejects.toMatchObject({ code: ErrorCodes.CALENDAR_CHANGED });
   });
+  it("pages linked events across months by descending time and id, within the default calendars", async () => {
+    const linked = { ...event, contactId };
+    const own = await repo.save(user, {
+      ...linked,
+      day: "2090-06-01",
+      userId: user.userId,
+    });
+    const other = await repo.save(admin, { ...linked, userId: admin.userId });
+    await repo.save(admin, event);
+    const removed = await repo.save(admin, linked);
+    await repo.remove(admin, removed.event.id, 1);
+    const tied: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      tied.push((await repo.save(admin, linked)).event.id);
+    }
+    const first = await repo.list(user, { contactId });
+    expect(first.events).toHaveLength(20);
+    expect(first.nextCursor).toBeTruthy();
+    const cursor = first.nextCursor!;
+    const last = await repo.list(user, { contactId, cursor });
+    expect(last.nextCursor).toBeNull();
+    expect([...first.events, ...last.events].map((e) => e.id)).toEqual([
+      own.event.id,
+      ...tied.sort().reverse(),
+    ]);
+    await expect(
+      repo.list(user, { contactId: randomUUID(), cursor }),
+    ).rejects.toMatchObject({ code: ErrorCodes.BAD_REQUEST });
+    expect(
+      (await repo.list(admin, { contactId })).events.map((e) => e.id),
+    ).toEqual([other.event.id]);
+    expect(
+      (await repo.list({ ...user, accountId: randomUUID() }, { contactId }))
+        .events,
+    ).toEqual([]);
+    await prisma.contact.update({
+      where: { id: contactId, account_id: db.accountId },
+      data: { deleted_at: new Date() },
+    });
+    expect((await repo.list(user, { contactId })).events).toEqual([]);
+  });
   it("separates calendars and gives an anonymous contact warning without blocking other users or the account", async () => {
     const shared = await repo.save(admin, { ...event, contactId });
     await repo.save(admin, event);

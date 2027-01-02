@@ -1,3 +1,4 @@
+import { eventColor } from "@/shared/utils/date/calendar";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CalendarSettingsDTO, CalendarStatus } from "@kacto/shared-types";
@@ -15,13 +16,7 @@ import {
   useCheckQuery,
 } from "../application/queries/useCalendar";
 import { useSaveEventMutation } from "../application/mutations/useCalendarMutations";
-import {
-  validTime,
-  validDay,
-  validDuration,
-  today,
-  eventColor,
-} from "../utils/calendar";
+import { validTime, validDay, validDuration, today } from "../utils/calendar";
 import type { useCalendarOptions } from "./useCalendarOptions";
 
 export function useEventEditor(

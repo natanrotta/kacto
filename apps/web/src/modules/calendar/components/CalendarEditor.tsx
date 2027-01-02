@@ -1,3 +1,4 @@
+import { dateLabel, minutes, clock } from "@/shared/utils/date/calendar";
 import { useState, useEffect, useRef } from "react";
 import { LoadingIndicator } from "@/design-system/feedback/LoadingIndicator";
 import { MOTION, useEnterOnChange } from "@/design-system/motion";
@@ -22,13 +23,7 @@ import { SwitchRow } from "@/design-system/forms/SwitchRow";
 import { SelectField } from "@/design-system/forms/SelectField";
 import type { CalendarSeed } from "@/shared/context/calendar";
 import { useOpeningHours } from "../hooks/useHoursController";
-import {
-  dateLabel,
-  validDay,
-  validDuration,
-  minutes,
-  clock,
-} from "../utils/calendar";
+import { validDay, validDuration } from "../utils/calendar";
 import { useCalendarOptions } from "../hooks/useCalendarOptions";
 import { useEventEditor } from "../hooks/useEventEditor";
 import { EventColor } from "./EventColor";

@@ -232,9 +232,14 @@ export class CalendarPage {
   async setTime(time: string) {
     await this.start.click();
     await expect(this.start).toHaveAttribute("aria-expanded", "true");
+    // The input expands before the listbox is mounted and positioned.
+    const suggestions = this.editor.getByRole("listbox");
+    await expect(suggestions).toBeInViewport();
     await this.start.fill(time);
     await this.start.press("Tab");
     await expect(this.start).toHaveAttribute("aria-expanded", "false");
+    await expect(suggestions).toBeHidden();
+    await expect(this.start).not.toBeFocused();
     await expect(this.start).toHaveValue(time);
   }
 

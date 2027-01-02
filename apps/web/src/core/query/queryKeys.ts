@@ -168,6 +168,8 @@ export const queryKeys = {
     all: ["calendar"] as const,
     events: (filter: object) =>
       [...queryKeys.calendar.all, "events", filter] as const,
+    contactEvents: (contactId: string) =>
+      [...queryKeys.calendar.all, "events", "contact", contactId] as const,
     members: () => [...queryKeys.calendar.all, "members"] as const,
     settings: () => [...queryKeys.calendar.all, "settings"] as const,
     availability: (input: object) =>

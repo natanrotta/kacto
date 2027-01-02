@@ -1,3 +1,9 @@
+import {
+  clock,
+  dateLabel,
+  minutes,
+  eventColor,
+} from "@/shared/utils/date/calendar";
 import { useRef, useState, useLayoutEffect, type DragEvent } from "react";
 import {
   Box,
@@ -15,14 +21,7 @@ import { LoadMoreFooter } from "@/design-system/feedback/LoadMoreFooter";
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { tagTint, tagColorToken } from "@/modules/contacts";
 import type { CalendarModel } from "../hooks/useCalendarController";
-import {
-  clock,
-  dateLabel,
-  minutes,
-  eventColor,
-  positionEvents,
-  today,
-} from "../utils/calendar";
+import { positionEvents, today } from "../utils/calendar";
 
 type Props = { model: CalendarModel };
 const hours = Array.from({ length: 24 }, (_, i) => i);

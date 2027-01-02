@@ -56,6 +56,8 @@ export function useContactModalController({
   const { showSuccess } = useNotify();
   const canReadDeals = useFeature("PIPELINE");
   const hasContacts = useFeature("CONTACTS");
+  const hasCalendar = useFeature("CALENDAR");
+  const canReadCalendar = hasContacts && hasCalendar;
   const hasEmails = useFeature("EMAIL_MARKETING");
   const canReadEmails = hasContacts && hasEmails;
   const form = useContactForm({
@@ -120,6 +122,7 @@ export function useContactModalController({
     t,
     hasContacts,
     canReadDeals,
+    canReadCalendar,
     canReadEmails,
     form,
     newFields,

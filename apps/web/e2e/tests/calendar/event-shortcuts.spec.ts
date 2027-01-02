@@ -124,6 +124,69 @@ test.describe("Calendar event shortcuts", () => {
     await expect(calendar.shortcut).toBeVisible();
   });
 
+  test("shows only linked events as read-only cards in the contact's calendar tab", async ({
+    page,
+  }) => {
+    const title = events.title + " • Revisar proposta de parceria";
+    await events.seed("10:30", {
+      contactId,
+      title,
+      duration: 45,
+      status: "no_show",
+    });
+    await events.seed("12:00", {
+      contactId,
+      title: events.title + " • Retorno",
+      status: "confirmed",
+    });
+    await events.seed("15:30");
+    const reads: unknown[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/calendar/list")) {
+        reads.push(request.postDataJSON());
+      }
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/contacts?contact=" + contactId);
+    const dialog = page.getByRole("dialog", {
+      name: /editar contato|edit contact/i,
+    });
+    const tab = dialog.getByRole("tab", { name: /^(agenda|calendar)$/i });
+    await expect(tab).toBeVisible();
+    expect(reads).toEqual([]);
+    await tab.press("Enter");
+    const records = dialog.getByRole("tabpanel", {
+      name: /^(agenda|calendar)$/i,
+    });
+    const cards = records.getByRole("listitem");
+    await expect(cards).toHaveCount(2);
+    expect(reads).toEqual([{ contactId }]);
+    await expect(cards.first()).toContainText("12:00 – 12:30");
+    await expect(cards.last()).toContainText(title);
+    await expect(cards.last()).toContainText("10:30 – 11:15");
+    await expect(cards.last()).toContainText(/não compareceu|no.show/i);
+    await expect(records.getByRole("link")).toHaveCount(0);
+    await expect(records.getByRole("button")).toHaveCount(0);
+
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await expect(cards.last()).toBeInViewport({ ratio: 1 });
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    const badge = await cards
+      .last()
+      .getByText(/não compareceu|no.show/i)
+      .boundingBox();
+    const timing = await cards
+      .last()
+      .getByText(/10:30 – 11:15/)
+      .boundingBox();
+    expect(timing!.y).toBeGreaterThanOrEqual(badge!.y + badge!.height);
+    await tab.press("ArrowRight");
+    await expect(
+      dialog.getByRole("tab", { name: /campanhas de e-mail|email campaigns/i }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
   test("opens from a saved contact and returns to it on dismissal", async ({
     page,
   }) => {

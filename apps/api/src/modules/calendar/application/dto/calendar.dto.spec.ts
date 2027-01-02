@@ -4,6 +4,7 @@ import {
   CheckSchema,
   SettingsSchema,
   ListSchema,
+  PanelListSchema,
   ConfirmationSchema,
 } from "./calendar.dto";
 describe("calendar inputs", () => {
@@ -14,6 +15,20 @@ describe("calendar inputs", () => {
     userId: null,
   };
   const event = { ...base, status: "scheduled", title: "  Sales  " };
+  it("only accepts an undated list for a single contact in the panel", () => {
+    const contactId = "bfeda2dc-40d4-4ac8-9688-de1709749202";
+    expect(PanelListSchema.parse({ contactId })).toEqual({ contactId });
+    expect(ListSchema.safeParse({ contactId }).success).toBe(false);
+    for (const invalid of [
+      {},
+      { contactId: "bad" },
+      { contactId, from: base.day },
+      { contactId, team: true },
+      { contactId, accountId: contactId },
+      { contactId, from: "2030-01-01", to: "2030-02-13" },
+    ])
+      expect(PanelListSchema.safeParse(invalid).success).toBe(false);
+  });
   it("requires a version and rejects a client-supplied account or creator on deletion", () => {
     expect(DeleteEventSchema.safeParse({ version: 1 }).success).toBe(true);
     expect(DeleteEventSchema.safeParse({ version: 0 }).success).toBe(false);

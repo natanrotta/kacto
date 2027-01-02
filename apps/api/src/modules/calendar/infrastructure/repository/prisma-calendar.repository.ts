@@ -21,6 +21,7 @@ import {
   cursorScope,
   scopedCursor,
 } from "@shared/util/page-cursor";
+import { INFINITE_PAGE_SIZE } from "@kacto/shared-types";
 import type {
   CalendarEventInput,
   CalendarAvailabilityInput,
@@ -164,17 +165,26 @@ export class PrismaCalendarRepository implements CalendarRepository {
       ),
     );
     const after = cursor ? decodeCursor(key.decode(cursor)) : null;
+    const range = "from" in input ? input : undefined;
+    const limit = range ? pageSize : INFINITE_PAGE_SIZE;
+    const order = range ? "asc" : "desc";
+    const compare = range ? "gt" : "lt";
     const calendars: Prisma.calendar_eventWhereInput[] = [];
-    if (input.account ?? !actor.admin) calendars.push({ user_id: null });
-    if (input.team && (actor.admin || actor.agentId))
+    if (range?.account ?? !actor.admin) calendars.push({ user_id: null });
+    if (range?.team && (actor.admin || actor.agentId))
       calendars.push({ user_id: { not: null } });
-    else if (input.userIds) calendars.push({ user_id: { in: input.userIds } });
+    else if (range?.userIds) calendars.push({ user_id: { in: range.userIds } });
     else if (actor.userId) calendars.push({ user_id: actor.userId });
     else if (actor.agentId) calendars.push({ user_id: { not: null } });
     const rows = await prisma.calendar_event.findMany({
       where: {
         ...visible(actor),
-        starts_at: { gte: instant(input.from), lt: instant(nextDay(input.to)) },
+        ...(range && {
+          starts_at: {
+            gte: instant(range.from),
+            lt: instant(nextDay(range.to)),
+          },
+        }),
         ...(input.contactId && {
           contact_id: input.contactId,
           contact: { deleted_at: null },
@@ -185,23 +195,23 @@ export class PrismaCalendarRepository implements CalendarRepository {
             ? [
                 {
                   OR: [
-                    { starts_at: { gt: after.at } },
-                    { starts_at: after.at, id: { gt: after.id } },
+                    { starts_at: { [compare]: after.at } },
+                    { starts_at: after.at, id: { [compare]: after.id } },
                   ],
                 },
               ]
             : []),
         ],
       },
-      orderBy: [{ starts_at: "asc" }, { id: "asc" }],
-      take: pageSize + 1,
+      orderBy: [{ starts_at: order }, { id: order }],
+      take: limit + 1,
       include: details,
     });
-    const last = rows[pageSize - 1];
+    const last = rows[limit - 1];
     return {
-      events: rows.slice(0, pageSize).map((r) => present(actor, r)),
+      events: rows.slice(0, limit).map((r) => present(actor, r)),
       nextCursor:
-        rows.length > pageSize && last
+        rows.length > limit && last
           ? key.encode(encodeCursor({ id: last.id, at: last.starts_at }))
           : null,
     };

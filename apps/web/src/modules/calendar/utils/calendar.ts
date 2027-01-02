@@ -1,8 +1,8 @@
+import { minutes } from "@/shared/utils/date/calendar";
 import type {
   CalendarEventDTO,
   CalendarTime,
   CalendarWindow,
-  TagColor,
 } from "@kacto/shared-types";
 import {
   fromScheduledAt,
@@ -10,25 +10,6 @@ import {
 } from "@/shared/utils/date/scheduleInput";
 import { isDay } from "@/shared/utils/date/isDay";
 import { STORAGE_KEYS } from "@/shared/constants/storageKeys";
-// Automatic colors stay with the event across filters, moves and views.
-const colors: readonly TagColor[] = [
-  "red",
-  "sky",
-  "teal",
-  "fuchsia",
-  "green",
-  "pink",
-  "indigo",
-  "blue",
-  "violet",
-];
-export function eventColor(
-  event: Pick<CalendarEventDTO, "id" | "color">,
-): TagColor {
-  const index = Number.parseInt(event.id.slice(0, 8), 16) || 0;
-  return event.color ?? colors[index % colors.length];
-}
-
 export type View = "month" | "week" | "day";
 export function initialView(): View {
   try {
@@ -48,12 +29,6 @@ export function remember(view: View) {
 }
 export const today = () => fromScheduledAt(new Date().toISOString()).date;
 export const validDay = (day: string) => day.startsWith("20") && isDay(day);
-export const minutes = (value: string) =>
-  Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-export const clock = (n: number) =>
-  String(Math.floor(n / 60)).padStart(2, "0") +
-  ":" +
-  String(n % 60).padStart(2, "0");
 export const validDuration = (n: number) =>
   Number.isInteger(n) && n > 0 && n < 1440;
 export const validTime = ({ day, start, duration }: CalendarTime) =>
@@ -101,16 +76,6 @@ export function period(day: string, view: View) {
         : 1;
   const days = Array.from({ length }, (_, i) => move(from, i));
   return { days, from, to: days[length - 1]! };
-}
-export function dateLabel(
-  day: string,
-  language: string,
-  options: Intl.DateTimeFormatOptions = { dateStyle: "medium" },
-) {
-  return new Intl.DateTimeFormat(language, {
-    ...options,
-    timeZone: "UTC",
-  }).format(new Date(day));
 }
 export function eventInput({
   title,

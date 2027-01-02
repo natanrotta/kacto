@@ -42,10 +42,12 @@ export class CalendarUseCase {
     @inject(DI_TOKENS.AppConfig) private readonly config: AppConfig,
   ) {}
   list(actor: CalendarActor, input: CalendarListInput) {
-    if (input.team && !actor.admin && !actor.agentId)
-      throw new ForbiddenError();
     target(actor, null, input.contactId);
-    input.userIds?.forEach((id) => target(actor, id));
+    if ("from" in input) {
+      if (input.team && !actor.admin && !actor.agentId)
+        throw new ForbiddenError();
+      input.userIds?.forEach((id) => target(actor, id));
+    }
     return this.repo.list(actor, input);
   }
   async recipient(actor: CalendarActor, id: string) {

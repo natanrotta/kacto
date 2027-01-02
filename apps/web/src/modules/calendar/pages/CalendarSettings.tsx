@@ -1,3 +1,4 @@
+import { dateLabel } from "@/shared/utils/date/calendar";
 import { useState } from "react";
 import { Box, Flex, IconButton, Stack, Text, Skeleton } from "@chakra-ui/react";
 import type {
@@ -19,7 +20,7 @@ import { useHoursController } from "../hooks/useHoursController";
 import { Duration } from "../components/Duration";
 import { calendarFieldStyles } from "../components/calendarFieldStyles";
 import { LoadError } from "../components/LoadError";
-import { dateLabel, move } from "../utils/calendar";
+import { move } from "../utils/calendar";
 
 type Scope = CalendarSettingsInput["scope"];
 export function CalendarSettings() {

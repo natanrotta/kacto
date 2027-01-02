@@ -1,6 +1,15 @@
 import { ScheduleEvent } from "@/entities/calendar/ScheduleEvent";
-import { Box, Button, chakra, Icon, Stack } from "@chakra-ui/react";
+import { WIDE_SHELL_QUERY } from "@/shared/constants/layout";
+import {
+  Box,
+  Button,
+  chakra,
+  Icon,
+  Stack,
+  useMediaQuery,
+} from "@chakra-ui/react";
 
+import { ContactCalendarTab } from "../ContactCalendarTab";
 import { ContactDealsTab } from "@/modules/contacts/components/ContactDealsTab";
 import { ContactEmailsTab } from "@/modules/contacts/components/ContactEmailsTab";
 import { ContactHistoryTab } from "@/modules/contacts/components/ContactHistoryTab";
@@ -21,7 +30,7 @@ const FORM_ID = "contact-form";
 /**
  * A contact, new or saved: name, e-mail, phone with its country, tags and
  * custom fields. It needs an e-mail or a phone. A saved one also says where it came from and
- * when, its deals in every origin, its campaigns and history, and
+ * when, its deals in every origin, its calendar events, campaigns and history, and
  * can be deleted.
  * A refusal of the API is said beside its field.
  */
@@ -36,6 +45,7 @@ export function ContactModal(props: ContactModalProps) {
     t,
     hasContacts,
     canReadDeals,
+    canReadCalendar,
     canReadEmails,
     form,
     newFields,
@@ -51,6 +61,7 @@ export function ContactModal(props: ContactModalProps) {
     handleDelete,
   } = useContactModalController(props);
 
+  const [wide] = useMediaQuery([WIDE_SHELL_QUERY], { ssr: false });
   const fields = (
     <chakra.form
       id={FORM_ID}
@@ -126,11 +137,20 @@ export function ContactModal(props: ContactModalProps) {
               {
                 value: "fields",
                 label: t("form.tabs.fields"),
+                ...(!wide && { shortLabel: t("form.tabs.fieldsShort") }),
                 hasAlert: savedFields.isMissing,
                 alertLabel: t("form.tabs.fieldsMissing"),
               },
               ...(canReadDeals
                 ? [{ value: "deals" as const, label: t("form.tabs.deals") }]
+                : []),
+              ...(canReadCalendar
+                ? [
+                    {
+                      value: "calendar" as const,
+                      label: t("form.tabs.calendar"),
+                    },
+                  ]
                 : []),
               ...(canReadEmails
                 ? [{ value: "emails" as const, label: t("form.tabs.emails") }]
@@ -157,6 +177,9 @@ export function ContactModal(props: ContactModalProps) {
               ) : null}
               {canReadDeals && tab === "deals" ? (
                 <ContactDealsTab contactId={contact.id} now={now} />
+              ) : null}
+              {isOpen && canReadCalendar && tab === "calendar" ? (
+                <ContactCalendarTab contactId={contact.id} />
               ) : null}
               {canReadEmails && tab === "emails" ? (
                 <ContactEmailsTab contactId={contact.id} />

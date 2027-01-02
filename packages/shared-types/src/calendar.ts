@@ -67,7 +67,7 @@ export interface CalendarEventDTO extends CalendarSlot {
   dealId?: string | null;
   invited: boolean;
 }
-export interface CalendarListInput {
+interface CalendarRangeInput {
   from: string;
   to: string;
   userIds?: string[];
@@ -76,6 +76,9 @@ export interface CalendarListInput {
   contactId?: string;
   cursor?: string;
 }
+/** The contact tab pages through the default calendars without a date range. */
+export type CalendarListInput =
+  CalendarRangeInput | { contactId: string; cursor?: string };
 export interface CalendarPageDTO {
   events: CalendarEventDTO[];
   nextCursor: string | null;

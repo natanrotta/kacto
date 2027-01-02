@@ -26,6 +26,7 @@ const repositories = vi.hoisted(() => ({
   },
   tags: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   pipeline: { listContactDeals: vi.fn() },
+  calendar: { list: vi.fn() },
   emailCampaigns: { listByContact: vi.fn() },
   customFields: {
     listTemplates: vi.fn(),
@@ -102,6 +103,7 @@ describe("ContactModal", () => {
       "Um nome e pelo menos um e-mail ou telefone.",
     );
     expect(await field(/^Nome/)).toBeRequired();
+    expect(screen.queryByRole("tab", { name: "Agenda" })).toBeNull();
     expect(
       within(dialog).queryByRole("button", { name: "Excluir" }),
     ).toBeNull();
@@ -516,6 +518,40 @@ describe("ContactModal", () => {
         await screen.findByRole("tab", { name: "Negócios" }),
       );
       expect(await screen.findByText("Nenhum negócio ainda")).toBeVisible();
+    });
+  });
+
+  describe("the calendar tab", () => {
+    it.each(["CONTACTS", "CALENDAR"] as const)(
+      "does not read events with only %s",
+      async (feature) => {
+        render(makeContact(), { features: [feature] });
+        await screen.findByRole("tab", { name: "Histórico" });
+        expect(screen.queryByRole("tab", { name: "Agenda" })).toBeNull();
+        expect(repositories.calendar.list).not.toHaveBeenCalled();
+      },
+    );
+
+    it("reads this contact only on demand, preserves edits and retries a failed read", async () => {
+      repositories.calendar.list
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce({ events: [], nextCursor: null });
+      render(makeContact({ id: "c1", name: "Ana" }));
+      await userEvent.type(await field(/^Nome/), " Souza");
+      expect(repositories.calendar.list).not.toHaveBeenCalled();
+      const tab = screen.getByRole("tab", { name: "Agenda" });
+      expect(tab.querySelector("svg")).toBeNull();
+      await userEvent.click(tab);
+      expect(repositories.calendar.list).toHaveBeenCalledWith(
+        { contactId: "c1", cursor: undefined },
+        expect.any(AbortSignal),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      );
+      expect(await screen.findByText("Nenhum evento ainda")).toBeVisible();
+      await userEvent.click(screen.getByRole("tab", { name: "Contato" }));
+      expect(await field(/^Nome/)).toHaveValue("Ana Souza");
     });
   });
 

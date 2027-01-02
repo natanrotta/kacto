@@ -6,7 +6,7 @@ import {
 } from "@core/http/middlewares";
 import { UuidParamSchema } from "@shared/dto/common.dto";
 import {
-  ListSchema,
+  PanelListSchema,
   MembersSchema,
   SettingsSchema,
   CheckSchema,
@@ -39,7 +39,7 @@ calendarRoutes.put(
 );
 calendarRoutes.post(
   "/list",
-  validateRequest({ body: ListSchema }),
+  validateRequest({ body: PanelListSchema }),
   asyncHandler(controller.list),
 );
 calendarRoutes.post(

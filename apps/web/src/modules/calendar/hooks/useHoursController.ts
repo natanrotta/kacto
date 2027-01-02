@@ -1,3 +1,4 @@
+import { clock, minutes } from "@/shared/utils/date/calendar";
 import { useTranslation } from "react-i18next";
 import { useHoursQuery } from "../application/queries/useCalendar";
 import { useAuth } from "@/modules/auth";
@@ -10,7 +11,7 @@ import type {
   CalendarWindow,
 } from "@kacto/shared-types";
 import { useSaveHoursMutation } from "../application/mutations/useCalendarMutations";
-import { validDuration, validWindows, clock, minutes } from "../utils/calendar";
+import { validDuration, validWindows } from "../utils/calendar";
 
 export function useOpeningHours() {
   return useHoursQuery();

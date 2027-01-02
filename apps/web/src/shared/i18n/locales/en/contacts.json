@@ -131,6 +131,8 @@
       "label": "Contact and deals",
       "contact": "Contact",
       "deals": "Deals",
+      "fieldsShort": "Fields",
+      "calendar": "Calendar",
       "emails": "Email campaigns",
       "fields": "Custom fields",
       "fieldsMissing": "some required fields are blank",

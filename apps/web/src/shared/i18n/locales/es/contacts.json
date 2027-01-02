@@ -131,6 +131,8 @@
       "label": "Contacto y negocios",
       "contact": "Contacto",
       "deals": "Negocios",
+      "fieldsShort": "Campos",
+      "calendar": "Agenda",
       "emails": "Campañas de correo",
       "fields": "Campos personalizados",
       "fieldsMissing": "hay campos obligatorios en blanco",

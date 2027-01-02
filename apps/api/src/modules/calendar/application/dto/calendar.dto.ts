@@ -40,6 +40,7 @@ export const EventSchema = z
   })
   .strict()
   .refine(fits);
+const cursor = z.string().max(160).optional();
 export const ListSchema = z
   .object({
     from: day,
@@ -48,13 +49,17 @@ export const ListSchema = z
     team: z.boolean().optional(),
     account: z.boolean().optional(),
     contactId: id.optional(),
-    cursor: z.string().max(160).optional(),
+    cursor,
   })
   .strict()
   .refine(
     (s) =>
       s.from <= s.to && Date.parse(s.to) - Date.parse(s.from) <= 42 * 86400000,
   );
+// The MCP list tool keeps its required date range.
+export const PanelListSchema = ListSchema.or(
+  z.object({ contactId: id, cursor }).strict(),
+);
 export const AvailabilitySchema = z
   .object({
     day,
