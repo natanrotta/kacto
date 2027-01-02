@@ -256,6 +256,7 @@ async function cycle() {
       WHATSAPP_ENABLED: "false",
       WHATSAPP_OFFICIAL_ENABLED: "false",
       INSTAGRAM_ENABLED: "false",
+      BUGSNAG_API_KEY: "",
       MILLIONSEND_MAIL_API_KEY: "",
       RESEND_API_KEY: "",
       OPENAI_API_KEY: "",

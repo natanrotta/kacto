@@ -23,8 +23,9 @@ if (process.env["API_TEST_DATABASE_URL"]) {
 dotenv.config({ path: path.join(API_ROOT, ".env"), quiet: true });
 dotenv.config({ path: path.join(API_ROOT, ".env.example"), quiet: true });
 
-// Never let tests use live bucket credentials from the developer's .env.
+// Never let tests use live monitoring or bucket credentials from the developer's .env.
 for (const key of [
+  "BUGSNAG_API_KEY",
   "R2_ACCOUNT_ID",
   "R2_BUCKET",
   "R2_ACCESS_KEY_ID",

@@ -10,19 +10,33 @@ import {
   createReadStream,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { MAP_ARCHIVE } from "./web-source-maps.mjs";
 import { git, remoteRefs, releases } from "./release-candidate.mjs";
 
-export function hashDirectory(root) {
+export function hashDirectory(root, scripts) {
   const hash = createHash("sha256");
   if (!lstatSync(root).isDirectory()) throw new Error("Artefato inválido");
   for (const path of readdirSync(root, { recursive: true }).sort()) {
     const file = join(root, path);
     const stat = lstatSync(file);
     if (stat.isDirectory()) continue;
-    if (!stat.isFile() || path.endsWith(".map") || path.includes(".env"))
+    if (
+      !stat.isFile() ||
+      /\.map(?:\.|$)/i.test(path) ||
+      basename(path) === MAP_ARCHIVE ||
+      path.includes(".env")
+    )
       throw new Error("Arquivo impróprio para publicação: " + path);
-    hash.update(JSON.stringify([path, stat.size])).update(readFileSync(file));
+    const data = readFileSync(file);
+    if (
+      (/\.(?:[cm]?js|css|html)$/i.test(path) && /\/[*\/][#@]\s*sourceMappingURL\s*=/i.test(data)) ||
+      (path.endsWith("_headers") && /^\s*(?:X-)?SourceMap\s*:/im.test(data))
+    )
+      throw new Error("Referência pública a mapa de código em " + path);
+    hash.update(JSON.stringify([path, stat.size])).update(data);
+    // Send precisely the bytes that were hashed, even if the disk changes mid-upload.
+    if (path.endsWith(".js")) scripts?.set(path, data);
   }
   return hash.digest("hex");
 }
@@ -32,7 +46,7 @@ export const imagesFor = (target, sha) => ({
   connector: "kacto-connector:" + target + "-" + sha,
 });
 
-export function validateWeb(root, sha, target, label = "Web") {
+export function validateWeb(root, sha, target, label = "Web", scripts) {
   const version = JSON.parse(readFileSync(join(root, "version.json"), "utf8"));
   if (
     !existsSync(join(root, "index.html")) ||
@@ -40,7 +54,7 @@ export function validateWeb(root, sha, target, label = "Web") {
     version.branch !== "release/" + target
   )
     throw new Error(label + " sem identificação correta.");
-  return hashDirectory(root);
+  return hashDirectory(root, scripts);
 }
 
 export const SITE_PROJECT = "kacto-site";
@@ -74,7 +88,7 @@ export async function checksum(path) {
 
 export async function captureAssets(
   ctx,
-  { target, sha, base, source, hotfix, skipTests, reports, includeSite = false }
+  { target, sha, base, source, hotfix, skipTests, reports, includeSite = false, includeWebMaps = false }
 ) {
   const folder = join(releases(), target);
   mkdirSync(folder, { mode: 0o700 });
@@ -86,6 +100,11 @@ export async function captureAssets(
       web: validateWeb(web, sha, target),
       config: await checksum(join(folder, "wrangler.jsonc")),
     };
+    if (includeWebMaps) {
+      const archive = join(folder, MAP_ARCHIVE);
+      cpSync(join(reports, MAP_ARCHIVE), archive);
+      assets.webMaps = await checksum(archive);
+    }
     if (includeSite) {
       const site = join(folder, "apps/site");
       cpSync("apps/site/dist", join(site, "dist"), { recursive: true });
@@ -146,6 +165,7 @@ export async function verifyManifest(m, target, refs, folder) {
   // Older candidates only contain the dashboard.
   if (m.assets.site || m.assets.siteConfig) await verifySite(folder, m);
   for (const [key, path] of Object.entries({
+    ...(m.assets.webMaps ? { webMaps: MAP_ARCHIVE } : {}),
     config: "wrangler.jsonc",
     api: "api.tar.gz",
     connector: "connector.tar.gz",
@@ -157,6 +177,15 @@ export async function verifyManifest(m, target, refs, folder) {
   const results = JSON.parse(readFileSync(join(folder, "results.json"), "utf8"));
   if (results.sha !== m.sha || results.testsSkipped !== m.testsSkipped || !results.passed)
     throw new Error("Relatório de testes divergente.");
+}
+
+export function hasWebMapsIfRequired(folder) {
+  try {
+    const manifest = JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"));
+    return !manifest.assets.webMaps || existsSync(join(folder, MAP_ARCHIVE));
+  } catch {
+    return false;
+  }
 }
 
 export async function loadApproved(target) {

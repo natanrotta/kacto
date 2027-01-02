@@ -1,28 +1,77 @@
 import Bugsnag, { type Event } from "@bugsnag/js";
-import BugsnagPerformance from "@bugsnag/browser-performance";
+import BugsnagPerformance, {
+  DefaultRoutingProvider,
+} from "@bugsnag/browser-performance";
+import { isChunkLoadError } from "@/core/errors/chunkError";
+import { resolveApiUrl } from "@/core/http/apiUrl";
+import { APP_VERSION } from "@/shared/appVersion";
 
-/**
- * Vendor-neutral alias for the reporter event passed to `notify` callbacks.
- * Components annotate against this — not `@bugsnag/js` — so a future backend
- * swap stays contained to this file.
- */
 export type ErrorReportEvent = Event;
+type RouteTemplate = (pathname: string) => string;
 
 let started = false;
 
-/**
- * Initializes Bugsnag in the browser. No-ops when VITE_BUGSNAG_API_KEY is
- * unset so local dev and tests run without an error-tracking backend.
- */
-export function initErrorReporter(): void {
-  // Idempotent: a second call after a successful start is a no-op.
-  if (started) return;
+function parseUrl(raw: string) {
+  try {
+    return new URL(raw, window.location.origin);
+  } catch {
+    return null;
+  }
+}
+
+// Never include a signed asset URL, a customer host or dynamic API parameters.
+function networkUrl(raw: string): string | null {
+  const url = parseUrl(raw);
+  if (!url) return null;
+  const base = resolveApiUrl();
+  const api = new URL(base);
+  if (
+    url.origin === api.origin &&
+    url.pathname.startsWith(api.pathname + "/")
+  ) {
+    const resource = url.pathname.slice(api.pathname.length + 1).split("/")[0];
+    return (
+      base + "/" + (resource && /^[a-z-]+$/.test(resource) ? resource : "other")
+    );
+  }
+  if (
+    url.origin === window.location.origin &&
+    url.pathname.startsWith("/assets/")
+  ) {
+    return url.origin + "/assets";
+  }
+  return null;
+}
+
+function cleanBreadcrumb(
+  metadata: Record<string, unknown>,
+  route: RouteTemplate,
+) {
+  // Browser history stores arbitrary objects, including pending form state.
+  delete metadata.state;
+  delete metadata.prevState;
+  delete metadata.title;
+  stripBreadcrumbUrls(metadata);
+  for (const field of ["from", "to"]) {
+    const value = metadata[field];
+    if (typeof value === "string") {
+      const url = parseUrl(value);
+      metadata[field] = url ? route(url.pathname) : undefined;
+    }
+  }
+  if (typeof metadata.url === "string") {
+    metadata.url = networkUrl(metadata.url);
+    return metadata.url !== null;
+  }
+  return true;
+}
+
+/** Both SDKs use the same build stamp and stage. Neither may block rendering. */
+export function initErrorReporter(route: RouteTemplate): void {
+  if (started || import.meta.env.MODE === "test") return;
 
   const apiKey = import.meta.env.VITE_BUGSNAG_API_KEY;
-
   if (!apiKey) {
-    // Dev-only notice. In production an absent key must be silent — never emit
-    // console noise into the shipped browser bundle.
     if (import.meta.env.DEV) {
       console.info(
         "VITE_BUGSNAG_API_KEY not configured - error tracking disabled",
@@ -31,128 +80,114 @@ export function initErrorReporter(): void {
     return;
   }
 
-  Bugsnag.start({
+  const config = {
     apiKey,
     releaseStage: import.meta.env.MODE,
-    // Sensitive-data hardening: anything leaving the browser toward Bugsnag
-    // must be explicitly scrubbed — never rely on the default PII capture.
-    collectUserIp: false,
-    // redactedKeys applies across event metadata AND breadcrumbs. Redact
-    // credentials and identifying fields; opaque structural ids are kept for
-    // triage (same posture as retaining the opaque user id).
-    redactedKeys: [
-      /^authorization$/i,
-      /^cookie$/i,
-      "password",
-      "token",
-      "secret",
-      "apiKey",
-      "email",
-      "phone",
-      /^(?:x-csrf-token|set-cookie|search|filters?|code|invitation|credential|accessToken|refreshToken)$/i,
-    ],
-    onError: (event: Event) => {
-      // Defense-in-depth on top of redactedKeys: physically drop auth headers.
-      if (event.request.headers) {
-        for (const key of Object.keys(event.request.headers)) {
-          if (/^(?:authorization|cookie|set-cookie|x-csrf-token)$/i.test(key))
-            delete event.request.headers[key];
+    appVersion: APP_VERSION,
+  };
+  try {
+    Bugsnag.start({
+      ...config,
+      collectUserIp: false,
+      trackInlineScripts: false,
+      // Automatic click and console breadcrumbs can contain contact names or messages.
+      enabledBreadcrumbTypes: ["navigation", "request", "error"],
+      redactedKeys: [
+        /^(authorization|cookie|set-cookie|x-csrf-token|password|credential|otp|code|invitation|search|filters?|email|phone|message|text|name|body|payload)$/i,
+        /(?:token|secret|api_?key|jid)$/i,
+      ],
+      onError: (event: Event) => {
+        if (event.errors.some((error) => isChunkLoadError(error.errorMessage)))
+          return false;
+        const page = route(window.location.pathname);
+        event.context = page;
+        event.request = { url: window.location.origin + page };
+        event.setUser(event.getUser()?.id);
+        // The SDK includes raw rejected objects and non-Error causes in metadata.
+        for (const section of [
+          "window onerror",
+          "unhandledrejection handler",
+          "error cause",
+          "notify()",
+        ]) {
+          event.clearMetadata(section);
         }
-      }
-
-      // Keep only the opaque user id. Dropping email/name prevents
-      // identifying user data from reaching Bugsnag.
-      const user = event.getUser();
-      if (user?.id) {
-        event.setUser(user.id);
-      }
-
-      // Query strings can carry sensitive data via search boxes or filter
-      // params (e.g. `?search=<user-input>`). Strip them while keeping the
-      // pathname so issues remain groupable by route.
-      if (typeof event.request.url === "string") {
-        event.request.url = stripQueryString(event.request.url);
-      }
-
-      // Network breadcrumbs record each outbound call with its full URL,
-      // which may include query params — same risk, same treatment. This
-      // onError pass is defense-in-depth; onBreadcrumb below is the primary
-      // line and strips at capture time.
-      for (const breadcrumb of event.breadcrumbs) {
-        stripBreadcrumbUrls(breadcrumb.metadata);
-      }
-
-      return true;
-    },
-    onBreadcrumb: (breadcrumb) => {
-      // Strip sensitive query strings when the breadcrumb is recorded, not
-      // only when an event is sent — so a `?search=<user-input>` URL never
-      // lingers unscrubbed in Bugsnag's in-memory breadcrumb buffer.
-      stripBreadcrumbUrls(breadcrumb.metadata);
-      return true;
-    },
-  });
-
-  // Performance monitoring (Core Web Vitals, full page loads, route changes,
-  // resource/network spans). Same project apiKey as error reporting. Network
-  // spans capture request URLs, so strip query strings the same way the error
-  // path does — a `?search=<user-input>` must never be recorded.
-  BugsnagPerformance.start({
-    apiKey,
-    releaseStage: import.meta.env.MODE,
-    networkRequestCallback: (requestInfo) => {
-      if (typeof requestInfo.url === "string") {
-        requestInfo.url = stripQueryString(requestInfo.url);
-      }
-      return requestInfo;
-    },
-  });
-
-  started = true;
+        for (const error of event.errors) {
+          // Objects rejected by promises can supply an arbitrary name.
+          if (
+            !/^(?:TypeError|RangeError|ReferenceError|SyntaxError|URIError|AggregateError|AbortError|AppError|AxiosError|DOMException|NetworkError|QuotaExceededError)$/.test(
+              error.errorClass,
+            )
+          ) {
+            error.errorClass = "Error";
+          }
+          error.errorMessage = "Application error";
+        }
+        return true;
+      },
+      onBreadcrumb: (breadcrumb) => cleanBreadcrumb(breadcrumb.metadata, route),
+    });
+    started = true;
+    BugsnagPerformance.start({
+      ...config,
+      sendPageAttributes: { referrer: false, title: false, url: false },
+      routingProvider: new DefaultRoutingProvider((url) => route(url.pathname)),
+      networkRequestCallback: (info) => {
+        const url = info.url && networkUrl(info.url);
+        return url ? { ...info, url } : null;
+      },
+    });
+  } catch {
+    // A failed performance startup must not disable an active error reporter.
+    if (import.meta.env.DEV)
+      console.warn("Could not initialize all monitoring services");
+  }
 }
 
-/**
- * Vendor-neutral facade over the error reporter. Components depend on
- * `errorReporter.notify`, not on Bugsnag directly, so a future backend swap
- * only touches this file. No-ops until `initErrorReporter` has run.
- */
 export const errorReporter = {
   notify(error: Error, onError?: (event: ErrorReportEvent) => void): void {
     if (!started) return;
-    Bugsnag.notify(error, (event) => {
-      onError?.(event);
-      return true;
-    });
+    try {
+      Bugsnag.notify(error, (event) => {
+        onError?.(event);
+        return true;
+      });
+    } catch {
+      // A reporter failure must not take down the React fallback.
+    }
   },
 };
 
-/**
- * Reports a React render crash caught by an error boundary. A tree crash is
- * unambiguously an error; Bugsnag defaults handled notifications to "warning",
- * so the severity is set explicitly for correct triage.
- */
 export function reportRenderError(
   error: Error,
   componentStack?: string | null,
 ): void {
   errorReporter.notify(error, (event) => {
     event.severity = "error";
-    event.addMetadata("react", { componentStack });
+    event.unhandled = true;
+    // Keep component names without file URLs, query strings or React props.
+    const components = componentStack
+      ?.match(/^\s*at [\w$.]+/gm)
+      ?.map((frame) => frame.trim());
+    if (components?.length)
+      event.addMetadata("react", { componentStack: components.join("\n") });
   });
 }
 
 export function stripBreadcrumbUrls(metadata: Record<string, unknown>) {
   for (const field of ["url", "from", "to"]) {
     const url = metadata[field];
-    if (typeof url === "string") metadata[field] = stripQueryString(url);
+    if (url instanceof URL) metadata[field] = url.origin + url.pathname;
+    else if (typeof url === "string") metadata[field] = stripQueryString(url);
+    else delete metadata[field];
   }
 }
+
 export function stripQueryString(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
     return url.origin + url.pathname;
   } catch {
-    // Relative URL or other non-parseable input — strip the query manually.
     const queryIndex = rawUrl.search(/[?#]/);
     return queryIndex === -1 ? rawUrl : rawUrl.slice(0, queryIndex);
   }
