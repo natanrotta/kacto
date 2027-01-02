@@ -17,7 +17,6 @@ export function Implementation({ open }: { open: OpenWaitlist }) {
       </div>
       <section className="process" id="implementacao">
         <div>
-          <span className="smallLabel">{c.consult}</span>
           <h2>{c.owner}</h2>
           <p>{c.pain}</p>
           <a

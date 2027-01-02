@@ -7,7 +7,11 @@ const mockExecute = vi.fn();
 vi.mock("tsyringe", async (importOriginal) => ({
   ...((await importOriginal()) as object),
   container: {
-    resolve: vi.fn(() => ({ execute: mockExecute, submit: mockExecute })),
+    resolve: vi.fn(() => ({
+      execute: mockExecute,
+      submit: mockExecute,
+      recover: mockExecute,
+    })),
   },
 }));
 
@@ -36,9 +40,17 @@ describe("ContactsController", () => {
     mockExecute.mockResolvedValue({ id: "c1" });
   });
 
+  it("recovers held messages only for the actor and contact in the route", async () => {
+    const { req, res, json } = mockReqRes({ body: { accountId: "other" } });
+    mockExecute.mockResolvedValue(2);
+    await controller.recoverMessages(req, res);
+    expect(mockExecute).toHaveBeenCalledWith(req.auth, "c1");
+    expect(json).toHaveBeenCalledWith({ ok: true, data: 2 });
+  });
+
   it("list → 200, always for the session's account", async () => {
     const { req, res, json } = mockReqRes({
-      body: { limit: 10, accountId: "someone-else" },
+      body: { limit: 10, accountId: "someone-else", searchOfficialPhone: true },
     });
     const page = {
       contacts: [{ id: "c1", tags: [] }],
@@ -47,12 +59,18 @@ describe("ContactsController", () => {
     };
     mockExecute.mockResolvedValue(page);
     await controller.list(req, res);
-    expect(mockExecute).toHaveBeenCalledWith({ limit: 10, accountId: "acc-1" });
+    expect(mockExecute).toHaveBeenCalledWith({
+      limit: 10,
+      accountId: "acc-1",
+      searchOfficialPhone: false,
+    });
     expect(json).toHaveBeenCalledWith({ ok: true, data: page });
   });
 
   it("hides disabled tags, preserves associations and rejects restricted filters", async () => {
-    const { req, res, json } = mockReqRes({ body: { tagIds: [] } });
+    const { req, res, json } = mockReqRes({
+      body: { tagIds: [], initialTagIds: ["private"] },
+    });
     req.auth.active = {
       id: "acc-1",
       name: "A",
@@ -66,6 +84,7 @@ describe("ContactsController", () => {
       accountId: "acc-1",
       id: "c1",
       tagIds: undefined,
+      initialTagIds: undefined,
       origin: byUser,
     });
     expect(json).toHaveBeenCalledWith({

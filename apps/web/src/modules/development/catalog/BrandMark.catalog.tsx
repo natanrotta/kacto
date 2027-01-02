@@ -45,13 +45,13 @@ function HeadingExample({ brand = false }: { brand?: boolean }) {
   );
 }
 
-const Counter = editable(NavCount, { count: { min: 1, max: 999 } });
+const Counter = editable(NavCount, { count: { min: 0, max: 999 } });
 
 export default {
   preview: "block",
   example: sample("PageHeader · props", () => <HeadingExample />),
   variants: [
-    sample("Contador de navegação", () => (
+    sample("Pendências na navegação", () => (
       <Flex
         align="center"
         justify="center"
@@ -82,6 +82,6 @@ export default {
     "BulkProgress",
   ],
   description: "Cabeçalho, marca e versão do painel.",
-  rule: "ShellFrame organiza a navegação. Use NavCount abaixo do ícone de Conversas e de Ações da IA. Mantenha o total completo no nome acessível. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
+  rule: "ShellFrame organiza a navegação. Use NavCount para exibir um ponto verde no canto superior direito de Conversas e Ações da IA quando houver pendências. Mantenha o total completo no nome acessível. Use CornerStack para o progresso de tarefas em segundo plano. BulkProgress depende da sessão e dos eventos ao vivo.",
   Preview: Identity,
 } satisfies CatalogEntry;

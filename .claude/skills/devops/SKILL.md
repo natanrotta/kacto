@@ -73,7 +73,7 @@ A arquitetura de referência: **frontends estáticos no Cloudflare Workers + um 
 | **Host estático dos frontends** | Onde roda o web (`yarn build:web` → `apps/web/dist` + `version.json`). Publicação manual pelo Wrangler. |
 | **Imagens** | Arquivos locais em `~/.kacto/releases/vX.Y`, enviados por SCP. |
 | **APP_VERSION / vX.Y** | a versão `vX.Y` (release): o `yarn make-tag` propõe a próxima (`v1.0`→`v1.1`…), o build carimba na imagem e cria o git tag → `/api/health` + monitoramento. É como se confirma "a versão certa subiu". MAJOR (`vN.0`) é escolha explícita. |
-| **infra/deploy.env** | Alvos do operador (API_URL, hosts, GH_REPO) — um arquivo gitignored para `yarn` e `make`; env do shell vence. |
+| **infra/deploy.env** | Alvos do operador (API_URL, hosts, CLOUDFLARE_ACCOUNT_ID) — um arquivo gitignored para `yarn` e `make`; env do shell vence. |
 | **node-exporter** | Agente de métricas de host (`node-exporter:9100`, só na rede `kacto`) scrapeado pelo seu monitoramento (Prometheus/Grafana ou similar). |
 | **Nível 1 / 2 / 3** | Backup: dump lógico diário / PITR (WAL) / snapshot de disco. |
 | **age / R2 / dead-man switch / GFS** | Cifra dos dumps / object storage offsite / alerta-se-o-backup-falhar / retenção: os 5 dumps diários mais recentes (2x/dia) + 4 semanais + 12 mensais. |

@@ -1,3 +1,4 @@
+import { ContactImportError } from "./ContactImportError";
 import { type ReactNode } from "react";
 import {
   Box,
@@ -26,14 +27,12 @@ import { type ContactImport } from "@/modules/contacts/domain/entities/ContactIm
 
 import { openContactImportModal } from "@/modules/contacts/hooks/useContactImportModal";
 import { ContactImportResultSummary } from "@/modules/contacts/components/imports/ContactImportResultSummary";
-import { ContactImportModal } from "@/modules/contacts/components/imports/ContactImportModal";
 import { useContactImportWidgetController } from "@/modules/contacts/hooks/useContactImportWidgetController";
 export { CONTACT_IMPORT_HIDE_MS } from "@/modules/contacts/hooks/useContactImportWidgetController";
 
 /**
  * The import of contacts over every screen: its progress while it runs (a
- * click opens the modal), how it ended once it is over. It also holds the
- * import modal, one for every place that opens it.
+ * click opens the modal), how it ended once it is over.
  */
 export function ContactImportWidget() {
   const {
@@ -116,9 +115,7 @@ export function ContactImportWidget() {
               onDismiss={dismiss}
             >
               <Text fontSize="sm" color="text.secondary">
-                {t(`import.progress.errors.${current.errorCode ?? "default"}`, {
-                  defaultValue: t("import.progress.errors.default"),
-                })}
+                <ContactImportError item={current} />
               </Text>
               <Button size="xs" variant="outline" mt={3} onClick={retry}>
                 {t("import.widget.tryAgain")}
@@ -127,7 +124,6 @@ export function ContactImportWidget() {
           )}
         </Box>
       ) : null}
-      <ContactImportModal />
       <ConfirmDialog
         isOpen={isCancelOpen}
         onClose={() => setCancelOpen(false)}

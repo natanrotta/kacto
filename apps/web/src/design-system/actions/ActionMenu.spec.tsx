@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { mockFloatingLayout } from "@/test/mockFloatingLayout";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/render";
@@ -15,6 +16,34 @@ const openMenu = async (name: string) => {
 };
 
 describe("ActionMenu", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  it("keeps actions in the dialog's focus scope when requested", async () => {
+    mockFloatingLayout();
+    renderWithProviders(
+      <div role="dialog" aria-label="Etiquetas">
+        <ActionMenu
+          items={items()}
+          triggerLabel="Ações de VIP"
+          portalled={false}
+        />
+      </div>,
+    );
+    const trigger = screen.getByRole("button", { name: "Ações de VIP" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = await screen.findByRole("menu");
+    expect(screen.getByRole("dialog")).toContainElement(menu);
+    await vi.waitFor(() => expect(menu).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Ações de VIP" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("is named by the caller and runs the chosen item", async () => {
     const onDelete = vi.fn();
     renderWithProviders(

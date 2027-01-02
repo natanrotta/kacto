@@ -8,8 +8,8 @@ interface ContactLineProps {
   contact: Contact;
   /** In place of the e-mail or phone (it is already in the origin). */
   note?: ReactNode;
-  /** `sm`: a row of a list; `md`: the chosen one in its field. */
-  size?: "sm" | "md";
+  /** Use xs for a single-line selection and sm for a result with a second line. */
+  size?: "xs" | "sm" | "md";
 }
 
 /** A contact as the board shows it: a tinted avatar, its name and, under it,

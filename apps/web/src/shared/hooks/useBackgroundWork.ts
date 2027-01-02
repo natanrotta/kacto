@@ -2,6 +2,13 @@ import { createContext, useContext, useEffect, useId } from "react";
 
 export type WorkSummary = { title: string; count: number; active: number };
 type Publish = (id: string, work: WorkSummary | null) => void;
+// Transfer focus to the next overlay once the operations popover has exited.
+type OpenAfterClose = (open: () => void) => void;
+export const AfterWorkCloseContext = createContext<OpenAfterClose>((open) =>
+  open(),
+);
+export const useAfterWorkClose = () => useContext(AfterWorkCloseContext);
+
 export const BackgroundWorkContext = createContext<Publish | null>(null);
 
 /** Widgets keep their own queries and permissions. Only the visible label

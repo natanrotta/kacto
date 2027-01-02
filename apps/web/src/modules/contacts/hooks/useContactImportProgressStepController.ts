@@ -15,7 +15,7 @@ export function useContactImportProgressStepController({
   contactImport,
 }: ContactImportProgressStepProps) {
   const { t, i18n } = useTranslation("contacts");
-  const { status, counters, totalRows, errorCode } = contactImport;
+  const { status, counters, totalRows } = contactImport;
   const done = contactImport.processedRows;
   const isDone = status === "COMPLETED";
   const isFailed = status === "FAILED";
@@ -50,7 +50,6 @@ export function useContactImportProgressStepController({
     t,
     counters,
     totalRows,
-    errorCode,
     done,
     isDone,
     isFailed,

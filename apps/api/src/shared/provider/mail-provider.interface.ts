@@ -11,6 +11,8 @@ export interface MailAttachment {
 }
 
 export interface SendMailInput {
+  /** Platform identity only. Older queued messages default to suporte. */
+  sender?: "contato" | "suporte";
   to: string;
   subject: string;
   html: string;

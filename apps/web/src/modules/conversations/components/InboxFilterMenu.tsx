@@ -11,12 +11,8 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { DEVICE_TYPES } from "@kacto/shared-types";
-import {
-  PopoverContent,
-  PopoverRoot,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/design-system/primitives/popover";
+import { FilterModal } from "@/design-system/overlays/FilterModal";
+import { useRef } from "react";
 import {
   FiArrowLeft,
   FiCalendar,
@@ -26,7 +22,6 @@ import {
   FiGrid,
   FiSmartphone,
   FiUserRound,
-  FiX,
   type IconType,
 } from "@/design-system/foundations/icons";
 import { CountBadge } from "@/design-system/data/CountBadge";
@@ -41,7 +36,7 @@ import type { InboxFilterMenuProps } from "@/modules/conversations/hooks/useInbo
 import { Choice, StatusChoice } from "./InboxFilterChoice";
 
 /** Each long list or calendar gets the whole body, even on a short screen.
- * Selections take effect immediately. The header stays in reach. */
+ * Only apply changes when the user confirms the draft. */
 export function InboxFilterMenu(props: InboxFilterMenuProps) {
   const {
     open,
@@ -73,6 +68,7 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
     back,
   } = useInboxFilterMenuController(props);
 
+  const trigger = useRef<HTMLButtonElement>(null);
   const search = useOptionSearch();
   const setSection = (next: Section) => {
     search.reset();
@@ -319,131 +315,99 @@ export function InboxFilterMenu(props: InboxFilterMenuProps) {
   };
 
   return (
-    <PopoverRoot
-      open={open}
-      onOpenChange={({ open }) => changeOpen(open)}
-      lazyMount
-      unmountOnExit
-      positioning={{ placement: "bottom-end", gutter: 8 }}
-    >
+    <>
       <Tooltip
         content={t("filters.open")}
         positioning={{ placement: "bottom" }}
         openDelay={350}
         open={open ? false : undefined}
       >
-        {/* Keep the tooltip and popover trigger ids on separate elements. */}
         <chakra.span display="inline-flex">
-          <PopoverTrigger asChild>
-            <IconButton
-              variant="outline"
-              size="sm"
-              position="relative"
-              aria-label={
-                activeCount ? t("filters.openActive") : t("filters.open")
-              }
-              data-cy="inbox-filters"
-              data-active={activeCount > 0 || undefined}
-              color={activeCount ? "text.brand" : undefined}
-              borderColor={activeCount ? "border.brand" : undefined}
-            >
-              <Icon boxSize={4}>
-                <FiFilter />
-              </Icon>
-              {activeCount > 0 && (
-                <Box
-                  as="span"
-                  aria-hidden
-                  position="absolute"
-                  top="-7px"
-                  right="-7px"
-                >
-                  <CountBadge count={activeCount} />
-                </Box>
-              )}
-            </IconButton>
-          </PopoverTrigger>
+          <IconButton
+            variant="outline"
+            size="sm"
+            position="relative"
+            aria-label={
+              activeCount ? t("filters.openActive") : t("filters.open")
+            }
+            ref={trigger}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => changeOpen(true)}
+            data-cy="inbox-filters"
+            data-active={activeCount > 0 || undefined}
+            color={activeCount ? "text.brand" : undefined}
+            borderColor={activeCount ? "border.brand" : undefined}
+          >
+            <Icon boxSize={4}>
+              <FiFilter />
+            </Icon>
+            {activeCount > 0 && (
+              <Box
+                as="span"
+                aria-hidden
+                position="absolute"
+                top="-7px"
+                right="-7px"
+              >
+                <CountBadge count={activeCount} />
+              </Box>
+            )}
+          </IconButton>
         </chakra.span>
       </Tooltip>
-      <PopoverContent
-        w="min(324px, calc(100vw - 24px))"
-        maxH="min(540px, var(--available-height))"
-        borderRadius="xl"
-        overflow="hidden"
-        data-cy="inbox-filter-panel"
+      <FilterModal
+        isOpen={open}
+        title={t("filters.open")}
+        size="md"
+        finalFocusEl={() => trigger.current}
+        onClose={() => changeOpen(false)}
+        onClear={() => {
+          filters.clear();
+          back();
+        }}
+        onPrimaryAction={() => {
+          props.onApply();
+          changeOpen(false);
+        }}
       >
-        <Flex align="center" px="3" py="2" gap="1" flexShrink={0}>
+        <Box data-cy="inbox-filter-panel">
           {section && (
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label={tc("actions.back")}
-              onClick={back}
-            >
-              <FiArrowLeft />
-            </IconButton>
+            <Flex align="center" gap="2" mb="2">
+              <IconButton
+                size="sm"
+                variant="ghost"
+                aria-label={tc("actions.back")}
+                onClick={back}
+              >
+                <FiArrowLeft />
+              </IconButton>
+              <Text fontWeight="semibold" fontSize="sm">
+                {labels[section]}
+              </Text>
+            </Flex>
           )}
-          <PopoverTitle
-            flex="1"
-            ps={section ? "0" : "1"}
-            fontSize="md"
-            fontWeight="semibold"
+          <Box
+            ref={body}
+            key={section ?? "main"}
+            overflowY="auto"
+            overscrollBehavior="contain"
+            px="2"
+            pb="2"
           >
-            {section ? labels[section] : t("filters.open")}
-          </PopoverTitle>
-          <IconButton
-            size="sm"
-            variant="ghost"
-            aria-label={tc("actions.close")}
-            onClick={() => changeOpen(false)}
-          >
-            <FiX />
-          </IconButton>
-        </Flex>
-        <Box
-          ref={body}
-          key={section ?? "main"}
-          overflowY="auto"
-          overscrollBehavior="contain"
-          px="2"
-          pb="2"
-        >
-          {section && section !== "period" && section !== "sector" && (
-            <OptionSearch
-              search={search}
-              empty={
-                section === "device" &&
-                !devices.some((device) => search.matches(device.name))
-              }
-            />
-          )}
-          {renderSection()}
+            {section && section !== "period" && section !== "sector" && (
+              <OptionSearch
+                search={search}
+                empty={
+                  section === "device" &&
+                  !devices.some((device) => search.matches(device.name))
+                }
+              />
+            )}
+            {renderSection()}
+          </Box>
         </Box>
-        <Flex
-          align="center"
-          justify="space-between"
-          px="3"
-          py="2.5"
-          borderTopWidth="1px"
-          borderColor="border.subtle"
-          flexShrink={0}
-        >
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={!filters.isFiltered}
-            onClick={() => {
-              filters.clear();
-              back();
-            }}
-          >
-            {t("filters.clear")}
-          </Button>
-          <Button size="sm" onClick={() => changeOpen(false)}>
-            {t("filters.done")}
-          </Button>
-        </Flex>
-      </PopoverContent>
-    </PopoverRoot>
+      </FilterModal>
+    </>
   );
 }

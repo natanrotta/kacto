@@ -1,3 +1,7 @@
+import {
+  canReadAction,
+  type CalendarAccess,
+} from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { inject, injectable } from "tsyringe";
 import type { AiActionDetailDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -11,6 +15,7 @@ export interface CancelAiActionInput {
   accountId: string;
   agentId: string;
   actionId: string;
+  includeCalendar?: CalendarAccess;
 }
 
 /** The agent gives up what it asked for, or the handoff it opened, while
@@ -28,10 +33,12 @@ export class CancelAiActionUseCase {
     accountId,
     agentId,
     actionId,
+    includeCalendar,
   }: CancelAiActionInput): Promise<AiActionDetailDTO> {
     const action = await this.actions.findById(accountId, actionId);
     // The same answer for "not yours" and "does not exist".
-    if (action?.agentId !== agentId) throw aiActionNotFound();
+    if (action?.agentId !== agentId || !canReadAction(action, includeCalendar))
+      throw aiActionNotFound();
     const isHandoff = action.mode === "handoff";
     const cancelled = await this.actions.transition(
       accountId,

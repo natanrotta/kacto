@@ -4,6 +4,12 @@
 
 Local services use the `kacto` Compose project. For a local installation from before the rename, run `yarn services:migrate` once with only the original PostgreSQL and Redis containers running. It briefly stops them, copies and verifies both volumes, then starts the renamed services on the same ports. The original volumes remain available for rollback. Use `KACTO_LOCAL_PROJECT` to select a different stack explicitly. See [deployment notes](DEPLOY.md#kacto-crm) before upgrading an existing host.
 
+If the containers already use the `kacto` project and you rename the checkout from
+`pingo` to `kacto` in the same parent directory, run `yarn services:up`. It briefly
+recreates the matching database and Redis containers with their existing named
+volumes to update the paths stored by Compose. An existing `pingo` directory, a
+different configuration or extra containers prevent automatic recovery.
+
 ---
 
 ## What's inside
@@ -82,6 +88,22 @@ Open **http://localhost:4000** and click **DEV Quick login** in the bottom-left 
 | `yarn db:generate` | Regenerate the Prisma client |
 
 (`yarn prisma:*` are the same commands under their original names.)
+
+#### Local signup fails after switching from Alpine to pgvector
+
+An older PostgreSQL volume can have text indexes ordered under a different
+locale. If signup returns 409 and PostgreSQL reports `account_feature_key_fkey`,
+compare `SELECT key FROM feature` with `SELECT key FROM feature WHERE key = 'CONTACTS'`.
+If only the full scan finds that key, stop the local API and connector, make
+and verify a database backup, then rebuild the application indexes while the
+database is idle.
+
+```bash
+node scripts/local-compose.mjs exec -T db psql -U postgres -d postgres -c 'REINDEX SCHEMA public'
+```
+
+Check the lookup again before restarting. If PostgreSQL reports duplicate
+keys, preserve the data and investigate those rows separately.
 
 ### Build / quality
 

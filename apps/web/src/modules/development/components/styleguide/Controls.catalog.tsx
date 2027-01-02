@@ -85,6 +85,7 @@ function SaveAction({ saving = false }: { saving?: boolean }) {
 const Menu = editable(ActionMenu, {
   items: { items: { label: "text", isDanger: false, isDisabled: false } },
   triggerLabel: "text",
+  portalled: true,
   disabled: false,
 });
 function MenuExample() {
@@ -179,7 +180,7 @@ export default {
     "InlineSelect",
   ],
   description: "Ações de contexto, cópia, salvamento e preferências.",
-  rule: "Nomeie o menu pela entidade. Desabilite o salvamento quando não houver mudanças.",
+  rule: "Nomeie o menu pela entidade. Em um diálogo, use portalled={false} para mantê-lo dentro da área de foco. Use triggerRef para devolver o foco depois de uma edição na linha. Desabilite o salvamento quando não houver mudanças.",
   avoid:
     "Para iniciar uma operação, use Button. Reserve campos de seleção para valores ou escolhas persistentes.",
   order: 80,

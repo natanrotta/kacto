@@ -15,7 +15,7 @@ describe("account feature catalog", () => {
     "INBOX",
   ];
   it("keeps parents before children, with only one level of nesting", () => {
-    expect(PLATFORM_FEATURES).toHaveLength(18);
+    expect(PLATFORM_FEATURES).toHaveLength(19);
     for (const [index, key] of PLATFORM_FEATURES.entries()) {
       const { parent } = FEATURE_CATALOG[key];
       if (parent) {

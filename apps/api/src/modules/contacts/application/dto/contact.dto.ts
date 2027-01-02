@@ -109,7 +109,20 @@ export const UpdateContactDTOSchema = z
   })
   .strict();
 
-export type UpdateContactDTO = z.infer<typeof UpdateContactDTOSchema>;
+/** Only the dashboard can submit the selection it started editing. */
+export const UpdateContactFormDTOSchema = UpdateContactDTOSchema.extend({
+  // A merge or a bulk action can leave more than 50 tags on a record.
+  // Editing it down to a supported selection must still be possible.
+  initialTagIds: z
+    .array(z.string().uuid())
+    .max(MAX_BULK_SELECTION)
+    .transform(unique)
+    .optional(),
+}).refine(
+  (input) => input.initialTagIds === undefined || input.tagIds !== undefined,
+  { path: ["tagIds"] },
+);
+export type UpdateContactDTO = z.infer<typeof UpdateContactFormDTOSchema>;
 
 export const ContactHistoryQuerySchema = z
   .object({

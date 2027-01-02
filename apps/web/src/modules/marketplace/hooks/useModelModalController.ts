@@ -97,7 +97,7 @@ export function useModelModalController({
   const isReady =
     choices.canApply &&
     !groupField.isCreating &&
-    (!needsGroup || (groupField.query.isSuccess && !!groupField.label));
+    (!needsGroup || groupField.ready);
 
   const submit = () => {
     if (!isReady || apply.isPending) return;

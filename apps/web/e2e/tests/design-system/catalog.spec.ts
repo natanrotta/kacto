@@ -149,6 +149,10 @@ test("uses the full guide panel with the same gutters as the toolbar", async ({
   ).toBeVisible();
   for (const width of [1793, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
+    // Read both rectangles after the sidebar has switched to its new layout.
+    const library = page.getByRole("textbox", { name: "Buscar na biblioteca" });
+    if (width === 390) await expect(library).toHaveCount(0);
+    else await expect(library).toBeVisible();
     const gutter = await page
       .getByRole("banner")
       .evaluate((header) => parseFloat(getComputedStyle(header).paddingLeft));

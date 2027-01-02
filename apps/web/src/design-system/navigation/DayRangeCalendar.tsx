@@ -53,6 +53,8 @@ export const DayRangeCalendar = memo(function DayRangeCalendar({
         colorPalette="brand"
         size="sm"
         locale={i18n.language}
+        // The picker defaults to UTC, but dayOf and the filter bounds use local time.
+        timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
         {...(!allowFuture && { max: today })}
         value={value}
         onValueChange={({ value: days }) =>

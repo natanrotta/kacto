@@ -282,3 +282,21 @@ export function createUniqueKnowledgeFile(text: string) {
     buffer: Buffer.from(text),
   };
 }
+
+/** Monday near the middle of the month. Its adjoining days are in the same
+ * month so both week and month navigation can exercise the same events. */
+let calendarMonth = 0;
+export function nextCalendarWeek() {
+  const date = new Date(Date.UTC(2050, calendarMonth++, 10));
+  date.setUTCDate(10 + ((8 - date.getUTCDay()) % 7));
+  return (offset = 0) =>
+    new Date(date.getTime() + offset * 86400000).toISOString().slice(0, 10);
+}
+
+export function createUniqueCalendarContact() {
+  const name = uniqueName("E2E Contact");
+  return {
+    name,
+    email: `e2e+calendar-${name.toLowerCase().replace(/ /g, "-")}@example.com`,
+  };
+}

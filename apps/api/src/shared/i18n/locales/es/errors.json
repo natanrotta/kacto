@@ -1,4 +1,8 @@
 {
+  "CALENDAR_OCCUPIED": "Este horario ya está ocupado.",
+  "CALENDAR_CHANGED": "El evento cambió. Actualiza la agenda e inténtalo de nuevo.",
+  "CALENDAR_INVITE_INVALID": "Esta invitación caducó o fue reemplazada.",
+  "CALENDAR_EMAIL_REQUIRED": "Elige un contacto con correo y un horario futuro.",
   "GENERIC_ERROR": "Algo salió mal. Por favor, inténtalo de nuevo",
   "USER_NOT_FOUND": "Usuario no encontrado",
   "ACCOUNT_BLOCKED": "Tu suscripción ha expirado. Elige un plan para continuar.",

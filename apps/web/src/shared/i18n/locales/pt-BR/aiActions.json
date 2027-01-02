@@ -10,6 +10,7 @@
     }
   },
   "groups": {
+    "calendar": "Agenda",
     "conversations": "Conversas",
     "contacts": "Contatos",
     "deals": "Negócios",
@@ -277,6 +278,14 @@
     "send_message": {
       "label": "Responder no chat",
       "description": "Só em chats que estão com o agente."
+    },
+    "calendar_manage": {
+      "label": "Gerenciar eventos",
+      "description": "Cria, remarca e altera a situação de eventos."
+    },
+    "calendar_invite": {
+      "label": "Enviar convite",
+      "description": "Envia um e-mail de confirmação ao contato."
     },
     "schedule_message": {
       "label": "Agendar mensagem",

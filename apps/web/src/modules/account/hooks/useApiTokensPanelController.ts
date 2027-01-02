@@ -15,6 +15,7 @@ export interface AgentRef {
 }
 
 export interface ApiTokensPanelProps {
+  section: "api" | "mcp";
   agents: AgentRef[];
   /** After a token is revoked, so nothing keeps showing its value. */
   onRevoked: (id: string) => void;

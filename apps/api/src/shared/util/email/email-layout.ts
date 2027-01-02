@@ -3,9 +3,8 @@
  * built from this one layout so the brand (logo, palette, card chrome, footer
  * tagline) never drifts between templates.
  *
- * Design language mirrors the web app (`packages/theme`): black and gray, with
- * no brand color. An e-mail client can't read the theme, so the values are
- * copied here.
+ * The header mirrors AccountMenu's reversed BrandLogo on bg.backdrop.
+ * Use a static PNG in mail clients that cannot render the SVG filters or #crm.
  *
  * The chrome (doctype, `<head>`, canvas, card, header with the Kacto CRM logo, and
  * the footer band + tagline) is owned here. Each template only produces its
@@ -44,12 +43,14 @@ export function stripHtml(value: string): string {
   return value.replace(/<[^>]+>/g, "");
 }
 
-/**
- * The Kacto CRM e-mail palette: ink on paper, like the web app. It lives here so the
- * layout and every template pull the same colors. The grays are the web theme's
- * `neutral` ramp.
- */
+/** E-mail clients need absolute URLs, even on the text-only login flow. */
+export function emailLogoUrl(frontend: string): string {
+  return new URL("/kacto-email.png", frontend).href;
+}
+
+/** Static equivalents of the app palette for clients without theme variables. */
 export const EMAIL_PALETTE = {
+  backdrop: "#060607",
   canvas: "#f5f5f5", // page background (neutral.100)
   card: "#ffffff", // card background
   footerBg: "#fafafa", // footer band (neutral.50)
@@ -59,12 +60,12 @@ export const EMAIL_PALETTE = {
   textMuted: "#6b6966", // fine print / footer (neutral.500)
   textFaint: "#6b6966", // tagline under the card (neutral.500)
   border: "#eaeaea", // dividers, card border (neutral.200)
-  brandButton: "#00CD5D",
-  buttonLabel: "#041E10",
+  brandButton: "#00843d",
+  buttonLabel: "#ffffff",
   brandLink: "#006B32",
-  codeBg: "#f5f5f5", // code box (neutral.100)
-  codeBorder: "#d4d3d1", // code box border (neutral.300)
-  codeText: "#1c1a19", // code digits (neutral.900)
+  codeBg: "#e6faef",
+  codeBorder: "#cbe8d6",
+  codeText: "#006630",
 } as const;
 
 export interface KactoEmailLayoutVars {
@@ -100,37 +101,34 @@ export function renderKactoEmailLayout(vars: KactoEmailLayoutVars): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
+    <style>
+      @media only screen and (max-width: 480px) {
+        .canvas { padding: 16px 8px !important; }
+        .content { padding-left: 18px !important; padding-right: 18px !important; }
+      }
+    </style>
     <title>${escapeHtml(vars.subject)}</title>
   </head>
   <body style="margin:0;padding:0;background-color:${p.canvas};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:${p.textStrong};">
     <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
       ${escapeHtml(vars.previewText)}
     </div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${p.canvas};padding:40px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="canvas" style="background-color:${p.canvas};padding:32px 16px;">
       <tr>
         <td align="center">
           <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background-color:${p.card};border-radius:16px;box-shadow:0 1px 3px rgba(20,20,18,0.06);border:1px solid ${p.border};overflow:hidden;">
             <tr>
-              <td style="padding:36px 40px 8px 40px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="vertical-align:middle;">
-                      <img src="${logoUrlSafe}" width="40" height="40" alt="${brandSafe}" style="display:block;width:40px;height:40px;border-radius:11px;border:0;outline:none;text-decoration:none;" />
-                    </td>
-                    <td style="vertical-align:middle;padding-left:12px;">
-                      <div style="font-size:16px;font-weight:600;color:${p.textStrong};letter-spacing:-0.01em;">${brandSafe}</div>
-                    </td>
-                  </tr>
-                </table>
+              <td class="content" bgcolor="${p.backdrop}" style="padding:24px 32px;background-color:${p.backdrop};border-radius:15px 15px 0 0;">
+                <img src="${logoUrlSafe}" width="158" height="39" alt="${brandSafe}" style="display:block;width:158px;height:39px;border:0;color:${p.card};font-size:22px;font-weight:700;" />
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 40px 36px 40px;">
+              <td class="content" style="padding:32px;overflow-wrap:anywhere;word-break:break-word;">
                 ${vars.bodyHtml}
               </td>
             </tr>
             <tr>
-              <td style="padding:24px 40px;border-top:1px solid ${p.border};background-color:${p.footerBg};">
+              <td class="content" style="padding:20px 32px;border-top:1px solid ${p.border};background-color:${p.footerBg};">
                 ${vars.footerHtml}
               </td>
             </tr>

@@ -1,4 +1,6 @@
-import { Button, Stack, Text } from "@chakra-ui/react";
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
+import { Button, Stack, Text, Skeleton } from "@chakra-ui/react";
 
 import { AppModal } from "@/design-system/overlays/AppModal";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
@@ -26,6 +28,7 @@ export function BulkTemplateModal(props: Props) {
     mutation,
     unlink,
   } = useBulkTemplateModalController(props);
+  const phase = useLoadingPhase(query.isPending);
 
   return (
     <AppModal
@@ -40,7 +43,7 @@ export function BulkTemplateModal(props: Props) {
         unlink ? "record.confirmUnlink.confirm" : "record.linkConfirm",
       )}
       primaryActionIcon={unlink ? <FiUnlink /> : <FiLink />}
-      isPrimaryDisabled={!selected}
+      isPrimaryDisabled={phase !== "ready" || !selected}
       isPrimaryLoading={mutation.isPending}
       onPrimaryAction={() => {
         if (!selected) return;
@@ -61,8 +64,14 @@ export function BulkTemplateModal(props: Props) {
           onSearchChange={setSearch}
           searchPlaceholder={t("record.search")}
         />
-        {query.isPending ? (
-          <Text>{t("bulk.loading")}</Text>
+        {phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="2">
+              <Text role="status">{t("bulk.loading")}</Text>
+              <Skeleton h="12" />
+              <Skeleton h="12" />
+            </Stack>
+          </DelayedSkeleton>
         ) : query.isError ? (
           <Button variant="outline" onClick={() => void query.refetch()}>
             {t("loadError.retry")}

@@ -46,7 +46,7 @@ export class InteractionsPage extends InboxPage {
     const panel = this.page.getByTestId("inbox-filter-panel");
     await panel.getByRole("button", { name: /^(canal|channel)/i }).click();
     await panel.getByRole("button", { name: /^Instagram$/i }).click();
-    await this.page.keyboard.press("Escape");
+    await this.applyFilters();
   }
 
   async sendReply(text: string) {

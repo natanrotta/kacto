@@ -31,7 +31,7 @@ import { RouteProgress } from "./RouteProgress";
 import { useIncomingMessageSound } from "@/modules/conversations";
 import { HistorySyncWidget, type Device } from "@/modules/devices";
 import { BulkProgress } from "@/modules/bulk-operations";
-import { ContactImportWidget } from "@/modules/contacts";
+import { ContactImportWidget, ContactImportModal } from "@/modules/contacts";
 
 import { CornerStack } from "@/app/layout/CornerStack";
 
@@ -51,6 +51,8 @@ import {
   StyleguideGallery,
   DevQuickLogin,
 } from "./developmentRoutes";
+import { CalendarPage, CalendarConfirmation } from "@/modules/calendar/routes";
+import { CalendarLauncher } from "./CalendarLauncher";
 import { PipelinePage } from "@/modules/pipeline/routes";
 import { EmailMarketingPage } from "@/modules/email-marketing/routes";
 import { DeviceSandbox } from "@/modules/messaging/routes";
@@ -97,6 +99,7 @@ function PublicLayout() {
 // here, because `shared` does not read a module. Mounted only with a session, which is
 // why the shell stays alive across navigations.
 function ShellWithInbox({ children }: PropsWithChildren) {
+  const { user } = useAuth();
   const contacts = useFeature("CONTACTS");
   const pipeline = useFeature("PIPELINE");
   const imports = useFeature("CONTACT_IMPORTS");
@@ -106,7 +109,9 @@ function ShellWithInbox({ children }: PropsWithChildren) {
   useIncomingMessageSound();
   return (
     <AppShell counts={counts}>
-      {children}
+      <CalendarLauncher key={permissionScope(user)}>
+        {children}
+      </CalendarLauncher>
       {/* The background work over every page: the imports of WhatsApp Web
           history and of contacts. */}
       <CornerStack>
@@ -114,6 +119,8 @@ function ShellWithInbox({ children }: PropsWithChildren) {
         {imports && <ContactImportWidget />}
         {qr && devices && <HistorySyncWidget />}
       </CornerStack>
+      {/* Closing the last operation must not close the file chooser it opens. */}
+      {imports && <ContactImportModal />}
     </AppShell>
   );
 }
@@ -179,6 +186,10 @@ const AppRoutes = memo(function AppRoutes({
   return (
     <Routes location={location}>
       <Route element={<PublicLayout />}>
+        <Route
+          path={ROUTE_PATHS.calendarConfirm}
+          element={<CalendarConfirmation />}
+        />
         {StyleguidePage && (
           <Route
             path={`${ROUTE_PATHS.styleguide}/*`}
@@ -252,6 +263,7 @@ const AppRoutes = memo(function AppRoutes({
 
         <Route path={ROUTE_PATHS.inbox} element={<InboxPage />} />
         <Route path={ROUTE_PATHS.contacts} element={<ContactsPage />} />
+        <Route path={ROUTE_PATHS.calendar} element={<CalendarPage />} />
         <Route path={ROUTE_PATHS.pipeline} element={<PipelinePage />} />
         <Route
           path={ROUTE_PATHS.emailMarketing}

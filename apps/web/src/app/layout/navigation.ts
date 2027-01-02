@@ -6,6 +6,7 @@ import {
 } from "@kacto/shared-types";
 import {
   FiHome,
+  FiCalendar,
   FiSettings,
   FiKanban,
   FiLayers,
@@ -23,6 +24,7 @@ export interface NavigationItem {
     | "home"
     | "inbox"
     | "contacts"
+    | "calendar"
     | "pipeline"
     | "emailMarketing"
     | "settings"
@@ -63,6 +65,12 @@ export const navigationItems: NavigationItem[] = [
     labelKey: "nav.pipeline",
     to: ROUTE_PATHS.pipelineBoard,
     icon: FiKanban,
+  },
+  {
+    id: "calendar",
+    labelKey: "nav.calendar",
+    to: ROUTE_PATHS.calendar,
+    icon: FiCalendar,
   },
   {
     id: "emailMarketing",
@@ -124,6 +132,7 @@ export function activeNavigationIndex(
 const required = {
   inbox: "INBOX",
   contacts: "CONTACTS",
+  calendar: "CALENDAR",
   pipeline: "PIPELINE",
   emailMarketing: "EMAIL_MARKETING",
   aiActions: "AI_ACTIONS",

@@ -1,3 +1,4 @@
+import { calendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import { cursorTool } from "./cursor-tool";
 import type { createScheduledTools } from "@modules/public-api/application/service/scheduled-messages-tools.service";
 import {
@@ -27,6 +28,7 @@ import {
   AI_ACTION_STATUSES,
   AI_ACTION_VALID_HOURS,
   MAX_WORK_EVENTS,
+  PLATFORM_FEATURES,
   isFeatureActive,
 } from "@kacto/shared-types";
 
@@ -360,6 +362,7 @@ export function createAgentsTools(deps: {
         const { items, nextCursor } = await deps.listAiActions().execute({
           accountId: access.accountId,
           tab: open ? "pending" : "history",
+          includeCalendar: calendarAccess(access.features ?? PLATFORM_FEATURES),
           agentIds: [id],
           ...filter,
         });
@@ -386,9 +389,12 @@ export function createAgentsTools(deps: {
       run: async (raw, { access, agent }) => {
         const { id } = agentOf(agent);
         const { actionId } = GetActionArgsSchema.parse(raw ?? {});
-        const { status } = await deps
-          .cancelAiAction()
-          .execute({ accountId: access.accountId, agentId: id, actionId });
+        const { status } = await deps.cancelAiAction().execute({
+          accountId: access.accountId,
+          agentId: id,
+          actionId,
+          includeCalendar: calendarAccess(access.features ?? PLATFORM_FEATURES),
+        });
         return plain({ actionId, status });
       },
     },
@@ -418,6 +424,7 @@ export function createAgentsTools(deps: {
           deps.listAiActions().execute({
             accountId,
             tab: "pending",
+            includeCalendar: calendarAccess(features ?? PLATFORM_FEATURES),
             agentIds: [id],
             limit: MY_WORK_LIMIT,
           }),

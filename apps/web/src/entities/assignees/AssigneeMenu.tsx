@@ -29,6 +29,7 @@ interface AssigneeMenuProps {
   agents: readonly AgentRefDTO[];
   /** The illustration of the session's user, which "you" shows: in the list
    *  and, being the newest, over the one `value` carries. */
+  sessionUserId: string | null;
   userAvatarRef?: string | null;
   /** Only told a choice other than the current one. */
   onChange: (target: AssigneeTarget) => void;
@@ -46,11 +47,16 @@ const USER = "user";
 const NONE = "none";
 const agentKey = (id: string) => `agent:${id}`;
 
-const keyOf = (assignee: AssigneeDTO | null): string =>
+const keyOf = (
+  assignee: AssigneeDTO | null,
+  sessionUserId: string | null,
+): string =>
   assignee === null
     ? NONE
     : assignee.type === "user"
-      ? USER
+      ? assignee.id === sessionUserId
+        ? USER
+        : `user:${assignee.id}`
       : agentKey(assignee.id);
 
 const ITEM = {
@@ -63,13 +69,13 @@ const ITEM = {
 
 /**
  * Who a chat or a deal is with, and the menu that hands it over: to the user
- * of the session, to one of the agents, or to nobody. The account has one
- * user, so a person here is always "you".
+ * of the session, to one of the agents, or to nobody.
  */
 export const AssigneeMenu = memo(function AssigneeMenu({
   value,
   agents,
   userAvatarRef,
+  sessionUserId,
   onChange,
   onOpenChange,
   isBusy = false,
@@ -78,7 +84,8 @@ export const AssigneeMenu = memo(function AssigneeMenu({
   dataCy = "assignee-menu",
 }: AssigneeMenuProps) {
   const { t } = useTranslation("common");
-  const current = keyOf(value);
+  const current = keyOf(value, sessionUserId);
+  const isSelf = value?.type === "user" && value.id === sessionUserId;
   // The agent it is with stays in the list even when it is no longer offered.
   const offered = useMemo(
     () =>
@@ -94,16 +101,14 @@ export const AssigneeMenu = memo(function AssigneeMenu({
   const name =
     value === null
       ? t("assignee.nobody")
-      : value.type === "user"
+      : isSelf
         ? t("assignee.you")
         : value.name;
   const shortName = value === null ? t("assignee.nobodyShort") : name;
   const isField = variant === "field";
-  // The account has one user: whoever `value` names is the session's.
   const user = {
     type: "user",
-    avatarRef:
-      userAvatarRef ?? (value?.type === "user" ? value.avatarRef : null),
+    avatarRef: userAvatarRef ?? (isSelf ? value.avatarRef : null),
   } as const;
 
   const choose = (key: string) => {
@@ -143,7 +148,7 @@ export const AssigneeMenu = memo(function AssigneeMenu({
           data-cy={dataCy}
         >
           <AssigneeAvatar
-            assignee={value?.type === "user" ? user : value}
+            assignee={isSelf ? user : value}
             size={isField ? 24 : 22}
           />
           <chakra.span

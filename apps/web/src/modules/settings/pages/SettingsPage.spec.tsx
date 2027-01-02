@@ -91,15 +91,18 @@ describe("SettingsPage", () => {
     },
   );
 
-  it("hides API e MCP and falls back to Perfil without PUBLIC_API", () => {
-    renderWithProviders(<SettingsPage />, {
-      initialEntries: ["/settings?tab=api"],
-    });
-    expect(screen.queryByRole("button", { name: /^API e MCP/ })).toBeNull();
-    expect(navItem(/^Perfil/)).toHaveAttribute("aria-current", "page");
-  });
+  it.each(["api", "mcp"])(
+    "hides the integrations group and falls back to Perfil for %s without PUBLIC_API",
+    (tab) => {
+      renderWithProviders(<SettingsPage />, {
+        initialEntries: ["/settings?tab=" + tab],
+      });
+      expect(screen.queryByRole("button", { name: /^Integrações/ })).toBeNull();
+      expect(navItem(/^Perfil/)).toHaveAttribute("aria-current", "page");
+    },
+  );
 
-  it("opens API e MCP from settings when PUBLIC_API is enabled", async () => {
+  it("opens API without exposing MCP when only PUBLIC_API is enabled", async () => {
     seat.active.features.push("PUBLIC_API");
     try {
       renderWithProviders(
@@ -109,13 +112,44 @@ describe("SettingsPage", () => {
         </>,
         { initialEntries: ["/settings"] },
       );
-      await userEvent.click(navItem(/^API e MCP/));
+      await userEvent.click(navItem(/^Integrações/));
+      expect(screen.queryByRole("button", { name: /^MCP/ })).toBeNull();
+      await userEvent.click(navItem(/^API/));
       expect(
         await screen.findByRole("button", { name: "Novo token" }),
       ).toBeVisible();
       expect(screen.getByTestId("search")).toHaveTextContent("?tab=api");
     } finally {
       seat.active.features.pop();
+    }
+  });
+
+  it("opens MCP directly, shows the integrations in order and keeps the page when collapsing", async () => {
+    const before = seat.active;
+    try {
+      seat.active = {
+        role: "ADMIN",
+        features: ["PUBLIC_API", "MCP", "DEVICE_WEBHOOKS"],
+      };
+      renderWithProviders(<SettingsPage />, {
+        initialEntries: ["/settings?tab=mcp"],
+      });
+      expect(navItem(/^Integrações/)).toHaveAttribute("aria-expanded", "true");
+      expect(navItem(/^MCP/)).toHaveAttribute("aria-current", "page");
+      expect(
+        screen.getAllByRole("listitem").map((item) => item.textContent),
+      ).toEqual([
+        "APITokens e acesso REST",
+        "MCPAgentes e aplicativos",
+        "WebhooksEventos para o seu sistema",
+      ]);
+      await userEvent.click(navItem(/^Recolher todos/));
+      expect(navItem(/^Integrações/)).toHaveAttribute("aria-expanded", "false");
+      expect(
+        await screen.findByRole("button", { name: "Novo token" }),
+      ).toBeVisible();
+    } finally {
+      seat.active = before;
     }
   });
 
@@ -172,7 +206,7 @@ describe("SettingsPage", () => {
     expect(screen.getByRole("textbox", { name: "Nome" })).toBeInTheDocument();
   });
 
-  it("opens Aprovações from its link, after Perfil, Preferências and Base de conhecimento", async () => {
+  it("reveals just the AI group for an Aprovações link and retains the account and data groups", async () => {
     aiNotices.get.mockResolvedValue(makeAiNoticeSettings());
     aiNotices.preview.mockResolvedValue({ text: "Prévia" });
     renderWithProviders(<SettingsPage />, {
@@ -185,19 +219,40 @@ describe("SettingsPage", () => {
     expect(
       within(nav)
         .getAllByRole("button")
+        .filter((item) => item.hasAttribute("aria-expanded"))
         .map((item) => item.textContent),
-    ).toEqual([
-      "PerfilNome, avatar e senha",
-      "PreferênciasTema, texto e idioma",
+    ).toEqual(["Conta e equipe", "Gestão de dados", "Inteligência artificial"]);
+    const entries = () =>
+      within(nav)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent);
+    expect(entries()).toEqual([
       "Base de conhecimentoDocumentos da conta",
       "AprovaçõesWhatsApp e mensagem",
-      "EquipePessoas e módulos",
-      "LixeiraRecuperar itens excluídos",
     ]);
     expect(navItem(/^Aprovações/)).toHaveAttribute("aria-current", "page");
     expect(
       await screen.findByRole("heading", { name: "WhatsApp de avisos" }),
     ).toBeInTheDocument();
+    await userEvent.click(navItem(/^Conta e equipe/));
+    expect(entries()).toEqual([
+      "PerfilNome, avatar e senha",
+      "PreferênciasTema, texto e idioma",
+      "EquipePessoas e módulos",
+      "Base de conhecimentoDocumentos da conta",
+      "AprovaçõesWhatsApp e mensagem",
+    ]);
+    await userEvent.click(navItem(/^Gestão de dados/));
+    expect(entries()).toHaveLength(6);
+    expect(entries()[3]).toBe("LixeiraRecuperar itens excluídos");
+    await userEvent.click(navItem(/^Conta e equipe/));
+    expect(entries()).toEqual([
+      "LixeiraRecuperar itens excluídos",
+      "Base de conhecimentoDocumentos da conta",
+      "AprovaçõesWhatsApp e mensagem",
+    ]);
+    await userEvent.click(navItem(/^Recolher todos/));
+    expect(within(nav).queryAllByRole("listitem")).toHaveLength(0);
   });
 
   it("opens Campos personalizados for who has contacts or deals only", async () => {

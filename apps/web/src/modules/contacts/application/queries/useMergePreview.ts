@@ -9,5 +9,6 @@ export const useMergePreview = (pair: ContactPairDTO, enabled: boolean) =>
     retry: false,
     refetchOnWindowFocus: false,
     gcTime: 0,
+    staleTime: 0,
     queryFn: ({ signal }) => mergeContacts.preview(pair, signal),
   });

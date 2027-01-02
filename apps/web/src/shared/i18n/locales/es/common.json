@@ -5,6 +5,7 @@
     "clear": "Limpiar selección"
   },
   "actions": {
+    "applyFilters": "Aplicar filtros",
     "save": "Guardar",
     "cancel": "Cancelar",
     "clear": "Limpiar",
@@ -32,6 +33,7 @@
     "inbox": "Conversaciones",
     "contacts": "Contactos",
     "pipeline": "Pipeline",
+    "calendar": "Agenda",
     "emailMarketing": "E-mail",
     "marketplace": "Marketplace",
     "withUnread_one": "{{label}}, {{count}} conversación sin leer",

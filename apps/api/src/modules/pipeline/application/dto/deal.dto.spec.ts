@@ -9,6 +9,7 @@ import {
 } from "@kacto/shared-types";
 import {
   CreateDealDTOSchema,
+  DealHistoryQuerySchema,
   CreateDealNoteDTOSchema,
   DealFilterDTOSchema,
   ImportDealsDTOSchema,
@@ -245,4 +246,21 @@ describe("deal DTOs", () => {
       CreateDealNoteDTOSchema.safeParse({ text: "x", author: "u2" }).success,
     ).toBe(false);
   });
+});
+
+it("accepts optional ISO date bounds and rejects invalid or inverted history requests", () => {
+  const day = "2026-01-01T00:00:00Z";
+  expect(DealHistoryQuerySchema.parse({})).toEqual({});
+  expect(
+    DealHistoryQuerySchema.safeParse({ from: day, to: day, paged: "1" })
+      .success,
+  ).toBe(true);
+  for (const q of [
+    { from: "yesterday" },
+    { to: day, from: "2026-02-01T00:00:00Z" },
+    { cursor: "x".repeat(513) },
+    { accountId: "other" },
+  ]) {
+    expect(DealHistoryQuerySchema.safeParse(q).success).toBe(false);
+  }
 });

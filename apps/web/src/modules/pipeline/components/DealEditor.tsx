@@ -1,12 +1,11 @@
-import { Box, chakra } from "@chakra-ui/react";
+import { WIDE_SHELL_QUERY } from "@/shared/constants/layout";
+import { Box, chakra, useMediaQuery } from "@chakra-ui/react";
 
 import { ContactFormFields } from "@/modules/contacts";
 import { RecordFieldsPanel } from "@/modules/custom-fields";
 
 import { DealFieldsTab } from "@/modules/pipeline/components/DealFieldsTab";
 import { DealHistoryTab } from "@/modules/pipeline/components/DealHistoryTab";
-import { DealNoteField } from "@/modules/pipeline/components/DealNoteField";
-
 import { PageTabs } from "@/design-system/navigation/PageTabs";
 
 import { useDealEditorController } from "@/modules/pipeline/hooks/useDealEditorController";
@@ -43,6 +42,9 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
     hasContactError,
   } = useDealEditorController(props);
 
+  const [wide] = useMediaQuery([WIDE_SHELL_QUERY], { ssr: false });
+  const compact = !wide || props.inChat;
+  const gutter = props.inChat ? 0 : { base: 3, md: 5 };
   return (
     <chakra.form
       id={formId}
@@ -56,10 +58,14 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
     >
       <PageTabs
         items={[
-          { value: "deal", label: t("deals.modal.tabs.deal") },
+          {
+            value: "deal",
+            label: t("deals.modal.tabs.deal"),
+          },
           {
             value: "fields",
             label: t("deals.modal.tabs.fields"),
+            ...(compact && { shortLabel: t("deals.modal.tabs.fieldsShort") }),
             hasAlert: customFields.isMissing,
             alertLabel: t("deals.modal.tabs.fieldsMissing"),
           },
@@ -73,17 +79,20 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
                   alertLabel: t("deals.modal.tabs.contactError"),
                 },
               ]),
-          { value: "history", label: t("deals.modal.tabs.history") },
+          {
+            value: "history",
+            label: t("deals.modal.tabs.history"),
+          },
         ]}
         value={tab}
         onChange={(value) => onTabChange(value as DealTab)}
         ariaLabel={t("deals.modal.tabs.label")}
-        px={props.inChat ? 0 : undefined}
+        px={compact ? 1 : gutter}
         isFill={!props.inChat}
       >
         <Box
-          p={props.inChat ? 0 : 6}
-          pt={props.inChat ? 4 : 6}
+          px={gutter}
+          py="4"
           flex="1"
           minH="0"
           overflowY={tab === "history" || tab === "fields" ? "auto" : undefined}
@@ -105,6 +114,7 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
           ) : tab === "fields" ? (
             <RecordFieldsPanel
               form={customFields}
+              searchable
               singleColumn={props.inChat}
             />
           ) : tab === "contact" ? (
@@ -117,14 +127,10 @@ export function DealEditor(props: DealEditorProps & { inChat?: boolean }) {
             <DealHistoryTab
               pipelineId={pipelineId}
               dealId={deal.id}
-              noteField={
-                <DealNoteField
-                  text={note}
-                  onTextChange={setNote}
-                  isAdding={addNote.isPending}
-                  onAdd={() => void saveNote()}
-                />
-              }
+              note={note}
+              onNoteChange={setNote}
+              isAdding={addNote.isPending}
+              onAdd={saveNote}
             />
           )}
         </Box>

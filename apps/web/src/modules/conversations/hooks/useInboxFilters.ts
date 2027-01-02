@@ -31,6 +31,18 @@ const ASSIGNEE_PARAM = "assignee";
 const PERIOD_PARAM = "period";
 const FROM_PARAM = "from";
 const TO_PARAM = "to";
+const FILTER_KEYS = [
+  DEVICE_PARAM,
+  ASSIGNEE_PARAM,
+  SECTOR_PARAM,
+  REPLY_PARAM,
+  WINDOW_PARAM,
+  SERVICE_PARAM,
+  TAB_PARAM,
+  PERIOD_PARAM,
+  FROM_PARAM,
+  TO_PARAM,
+];
 const SEARCH_DEBOUNCE_MS = 300;
 
 export function assigneeKey(owner?: InboxAssigneeFilter) {
@@ -67,6 +79,52 @@ const isInboxTab = (value: string | null): value is InboxTab =>
  */
 export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
   const [params, setParams] = useSearchParams();
+  return useFilterState(knownDeviceIds, params, setParams);
+}
+
+/** Keep the URL, the chat list and the selected chat untouched while editing. */
+export function useInboxFilterDraft(
+  knownDeviceIds: ReadonlySet<string> | null,
+  live: ReturnType<typeof useInboxFilters>,
+) {
+  const [location, commit] = useSearchParams();
+  const [params, setParams] = useState(location);
+  const [open, setOpen] = useState(false);
+  const draft = useFilterState(knownDeviceIds, params, setParams);
+  function changeOpen(next: boolean) {
+    if (next) {
+      setParams(location);
+      draft.setSearch(live.search);
+      draft.setChannel(live.filter.channel);
+    }
+    setOpen(next);
+  }
+  function apply() {
+    live.setSearch(draft.search);
+    live.setChannel(draft.filter.channel);
+    commit(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const key of FILTER_KEYS) {
+          next.delete(key);
+          for (const value of params.getAll(key)) next.append(key, value);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  }
+  return { open, changeOpen, apply, filters: open ? draft : live };
+}
+
+function useFilterState(
+  knownDeviceIds: ReadonlySet<string> | null,
+  params: URLSearchParams,
+  setParams: (
+    change: (current: URLSearchParams) => URLSearchParams,
+    options: { replace: boolean },
+  ) => void,
+) {
   const tabParam = params.get(TAB_PARAM);
   // Old links used a dedicated tab for conversations needing a reply.
   const tab: InboxTab =
@@ -198,18 +256,7 @@ export function useInboxFilters(knownDeviceIds: ReadonlySet<string> | null) {
     setChannel(null);
     setSearch("");
     update((next) => {
-      for (const key of [
-        DEVICE_PARAM,
-        ASSIGNEE_PARAM,
-        SECTOR_PARAM,
-        REPLY_PARAM,
-        WINDOW_PARAM,
-        SERVICE_PARAM,
-        TAB_PARAM,
-        PERIOD_PARAM,
-        FROM_PARAM,
-        TO_PARAM,
-      ]) {
+      for (const key of FILTER_KEYS) {
         next.delete(key);
       }
     });

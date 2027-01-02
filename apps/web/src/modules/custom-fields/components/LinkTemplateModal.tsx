@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { lazy, Suspense } from "react";
 import { Button, Flex, Skeleton, Stack, Text } from "@chakra-ui/react";
 
@@ -50,6 +52,7 @@ export function LinkTemplateModal(props: LinkTemplateModalProps) {
     empty,
     createFirst,
   } = useLinkTemplateModalController(props);
+  const phase = useLoadingPhase(isOpen && query.isPending);
 
   const selection = (
     <AppModal
@@ -78,7 +81,8 @@ export function LinkTemplateModal(props: LinkTemplateModalProps) {
         createFirst ? <FiPlus aria-hidden /> : <FiLink aria-hidden />
       }
       isPrimaryDisabled={
-        !createFirst && (!picked.length || picked.length > free)
+        phase !== "ready" ||
+        (!createFirst && (!picked.length || picked.length > free))
       }
       isPrimaryLoading={isLoading}
       onPrimaryAction={() => (createFirst ? openEditor() : onLink(picked))}
@@ -104,7 +108,7 @@ export function LinkTemplateModal(props: LinkTemplateModalProps) {
                 variant="ghost"
                 size="xs"
                 color="text.brand"
-                disabled={isFull || query.isPending}
+                disabled={isFull || phase !== "ready"}
                 onClick={openEditor}
               >
                 <FiPlus aria-hidden />
@@ -121,11 +125,13 @@ export function LinkTemplateModal(props: LinkTemplateModalProps) {
           m="-1"
           data-cy="template-choice-scroll"
         >
-          {query.isPending ? (
-            <Stack gap="2" aria-hidden>
-              <Skeleton h="14" />
-              <Skeleton h="14" />
-            </Stack>
+          {phase !== "ready" ? (
+            <DelayedSkeleton phase={phase}>
+              <Stack gap="2" aria-hidden>
+                <Skeleton h="14" />
+                <Skeleton h="14" />
+              </Stack>
+            </DelayedSkeleton>
           ) : query.isError ? (
             <Stack align="center" py="5">
               <Text fontSize="sm" color="text.secondary">

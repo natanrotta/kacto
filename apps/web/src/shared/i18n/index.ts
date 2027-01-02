@@ -20,6 +20,7 @@ import instagramPtBR from "./locales/pt-BR/instagram.json";
 import contactsPtBR from "./locales/pt-BR/contacts.json";
 import emailMarketingPtBR from "./locales/pt-BR/emailMarketing.json";
 import customFieldsPtBR from "./locales/pt-BR/customFields.json";
+import calendarPtBR from "./locales/pt-BR/calendar.json";
 import pipelinePtBR from "./locales/pt-BR/pipeline.json";
 import aiActionsPtBR from "./locales/pt-BR/aiActions.json";
 import activityPtBR from "./locales/pt-BR/activity.json";
@@ -40,6 +41,7 @@ const NAMESPACES = [
   "contacts",
   "emailMarketing",
   "customFields",
+  "calendar",
   "pipeline",
   "aiActions",
   "activity",
@@ -69,6 +71,7 @@ i18n
         contacts: contactsPtBR,
         emailMarketing: emailMarketingPtBR,
         customFields: customFieldsPtBR,
+        calendar: calendarPtBR,
         pipeline: pipelinePtBR,
         aiActions: aiActionsPtBR,
         activity: activityPtBR,
@@ -138,7 +141,8 @@ async function ensureLanguageResources(
 // before the listener below was attached, so this explicit call is required.
 function applyLanguage(language: string) {
   if (typeof document !== "undefined") {
-    document.documentElement.lang = resolveLazyLanguageBase(language) ?? "pt-BR";
+    document.documentElement.lang =
+      resolveLazyLanguageBase(language) ?? "pt-BR";
   }
   void ensureLanguageResources(language);
 }

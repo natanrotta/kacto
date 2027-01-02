@@ -114,6 +114,8 @@ export interface ContactPhoneDTO {
 }
 
 export interface ContactDTO {
+  /** Dashboard search hit only. Never an editable CRM field. */
+  matchedOfficialPhone?: string;
   id: string;
   name: string;
   email: string | null;
@@ -180,8 +182,10 @@ export interface UpdateContactRequestDTO {
   name?: string;
   email?: string | null;
   phone?: ContactPhoneInputDTO | null;
-  /** The whole set: the tags it does not name are taken off. */
+  /** Replaces the set unless the editor includes its starting selection. */
   tagIds?: string[];
+  /** When present with tagIds, only additions and removals are applied. */
+  initialTagIds?: string[];
   avatarRef?: AvatarRef;
 }
 
@@ -318,6 +322,8 @@ export interface ContactImportDTO {
   mapping: ContactImportMappingDTO;
   /** Why it failed (an `ErrorCode`), only when FAILED. */
   errorCode: string | null;
+  /** One-based record number after the header, when a data row failed. */
+  errorRow?: number | null;
   startedAt: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -389,6 +395,7 @@ export interface ContactMergeDTO {
 /** `GET /contacts/:id/identities` 200: by which ids the contact is recognized,
  *  and the contacts that joined it, both the newest first. */
 export interface ContactIdentitiesDTO {
+  review?: { pending: number; recoverable: number; remaining?: number };
   /** Since when the person takes no marketing message on the official
    *  WhatsApp; `null` when they never asked to stop, or asked for it again. */
   marketingStoppedAt: string | null;

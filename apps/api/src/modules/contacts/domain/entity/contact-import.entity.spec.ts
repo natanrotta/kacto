@@ -12,6 +12,7 @@ describe("ContactImport", () => {
       processedRows: 4,
       counters: { created: 2, updated: 1, skipped: 1, failed: 0 },
       errorCode: null,
+      errorRow: null,
       startedAt: new Date("2026-12-06T10:00:00.000Z"),
       completedAt: null,
       createdAt: new Date("2026-12-06T09:59:00.000Z"),
@@ -42,6 +43,7 @@ describe("ContactImport", () => {
       completedAt: null,
       createdAt: "2026-12-06T09:59:00.000Z",
       errorCode: null,
+      errorRow: null,
     });
     expect(json).not.toHaveProperty("accountId");
   });

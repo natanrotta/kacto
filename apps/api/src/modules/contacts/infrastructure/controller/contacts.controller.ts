@@ -36,6 +36,15 @@ function projection({ auth }: Request) {
 }
 /** The account's contacts, in the dashboard. */
 export class ContactsController {
+  async recoverMessages(req: Request, res: Response) {
+    const { id } = req.params as { id: string };
+    const data = await container
+      .resolve(MergeContactsUseCase)
+      .recover(req.auth, id);
+    return res
+      .status(200)
+      .json({ ok: true, data } satisfies ApiSuccessResponse<number>);
+  }
   async mergePreview(req: Request, res: Response) {
     const data = await container
       .resolve(MergeContactsUseCase)
@@ -50,6 +59,9 @@ export class ContactsController {
     const data = await container.resolve(ListContactsUseCase).execute({
       ...contactInput(req.body, req.auth.active),
       accountId: req.auth.accountId,
+      searchOfficialPhone:
+        !!req.auth.active?.features.includes("INBOX") &&
+        contactHistory(req.auth.active).channels.includes("WHATSAPP_OFFICIAL"),
     });
     return cursorResponse(
       req,
@@ -90,6 +102,7 @@ export class ContactsController {
       accountId: req.auth.accountId,
       contactId: id,
       channels: contactHistory(req.auth.active).channels,
+      inbox: req.auth.active?.features.includes("INBOX"),
     });
     return res.status(200).json({
       ok: true,

@@ -1,5 +1,11 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
-import { Box, chakra, Tabs, type TabsListProps } from "@chakra-ui/react";
+import {
+  Box,
+  chakra,
+  Tabs,
+  VisuallyHidden,
+  type TabsListProps,
+} from "@chakra-ui/react";
 import {
   MOTION,
   useEnterOnChange,
@@ -9,7 +15,8 @@ import {
 export interface PageTabItem {
   value: string;
   label: string;
-  icon?: ReactNode;
+  /** Optional compact caption. The full name and alert stay accessible. */
+  shortLabel?: string;
   /** The gray count after the label (`.tab .n`). */
   count?: number;
   /** A small red dot: something in this tab needs attention (a failing webhook). */
@@ -91,7 +98,6 @@ export const PageTabs = memo(function PageTabs({
         aria-label={ariaLabel}
         data-cy="page-tabs"
         position="relative"
-        {...(items.some((item) => item.icon) ? { gap: 1 } : {})}
         h="12"
         px={px}
         overflowX="auto"
@@ -122,22 +128,17 @@ export const PageTabs = memo(function PageTabs({
             key={item.value}
             value={item.value}
             disabled={item.disabled}
-            {...(item.icon
-              ? {
-                  fontSize: "md",
-                  px: { base: 1, md: 2.5 },
-                  gap: { base: 1, md: 2 },
-                }
-              : {})}
             h="full"
             flexShrink={0}
           >
-            {item.icon && (
-              <chakra.span display="inline-flex" fontSize="lg" aria-hidden>
-                {item.icon}
-              </chakra.span>
+            {item.shortLabel ? (
+              <>
+                <chakra.span aria-hidden>{item.shortLabel}</chakra.span>
+                <VisuallyHidden>{item.label}</VisuallyHidden>
+              </>
+            ) : (
+              item.label
             )}
-            {item.label}
             {item.count !== undefined ? (
               <chakra.span
                 fontSize="xs"

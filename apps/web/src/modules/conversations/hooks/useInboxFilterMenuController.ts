@@ -11,6 +11,7 @@ export type Section = "sector" | "assignee" | "period" | "channel" | "device";
 export interface InboxFilterMenuProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onApply: () => void;
   filters: ReturnType<typeof useInboxFilters>;
   activeCount: number;
   periodLabel: string | null;

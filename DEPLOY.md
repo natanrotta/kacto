@@ -478,6 +478,35 @@ Changing this flag never changes existing grants or versions. Setting it to
 true adds the key to future account snapshots. Authorization still requires
 the account grant, dependencies and the applicable membership permissions.
 
+### Calendar pilot
+
+Review the calendar migration manually before promotion. The PostgreSQL role
+needs permission to install btree_gist. Reserve a short lock window for the
+mail_outbox kind check. Its validation runs after the first transaction.
+If the second transaction fails, keep the pilot off. Inspect the failed
+Prisma record and verify the feature, tables, indexes, foreign keys, checks
+and exclusion constraint against the first transaction. Confirm the expanded
+mail_outbox_kind_check definition in pg_constraint. When only validation
+remains, repeat just the second transaction in a short lock window. Check
+convalidated for that constraint and mark 20270222000049_team_calendar applied
+with prisma migrate resolve only after confirming all changes. Never replay
+the committed DDL. If the first transaction rolled back, confirm there are
+no partial objects before resolving the failed attempt as rolled back.
+
+The following migrations invalidate invitations on contact changes and add
+a nullable event color. Apply both before running the new API. The color
+column reuses the existing tag_color enum and needs no backfill.
+
+The CALENDAR key starts inactive. Enable it through versioned account selection,
+then grant individual members access. The isolated development seed enables it
+for the local demo account. Deploy mail workers before enabling the pilot.
+Before rolling back workers, stop calendar writes and drain pending and sending
+calendar mail. Revoke the pilot with the versioned procedure above. Keep the
+additive tables, historical bookings and extension in place. Keep a compatible
+crm-trash-expiry worker or suspend membership purges before reverting the
+worker. Older code may try to delete a membership referenced by an event and
+interrupt the sweep on the foreign key.
+
 ### Local acceptance checks
 
 The B02 checks cover concurrent database windows, independent workers, Redis

@@ -32,7 +32,9 @@ export class RegisterPage {
     this.submitButton = page.getByRole("button", {
       name: /^criar conta$|^create account$/i,
     });
-    this.signInLink = page.getByRole("link", { name: /faça login|sign in/i });
+    this.signInLink = page
+      .getByRole("paragraph")
+      .getByRole("link", { name: /faça login|sign in/i });
     this.toast = page.getByTestId("toast");
   }
 

@@ -28,6 +28,14 @@ const CONTACT: Contact = {
 };
 
 describe("contactForm", () => {
+  it("allows metadata changes on an addressless profile, preserving the last address on other contacts", () => {
+    const profile = { ...CONTACT, email: null, phone: null };
+    const values = contactFormOf(profile);
+    expect(validateContactForm(values, profile)).toEqual({});
+    expect(validateContactForm(values, CONTACT).form).toBeTruthy();
+    expect(validateContactForm(values).form).toBeTruthy();
+  });
+
   it("uses the search as the matching field of a new contact", () => {
     expect(emptyContactForm(" Ana ").name).toBe("Ana");
     expect(emptyContactForm("ana@example.com")).toMatchObject({
@@ -125,6 +133,7 @@ describe("contactForm", () => {
       email: null,
       phone: { number: "(48) 99102-3381", country: "PT" },
       tagIds: ["t2"],
+      initialTagIds: ["t1"],
     });
     expect(
       toUpdateInput(initial, { ...initial, phone: " ", name: "Bia" }),

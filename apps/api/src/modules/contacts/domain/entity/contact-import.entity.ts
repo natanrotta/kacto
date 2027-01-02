@@ -16,6 +16,7 @@ export interface ContactImportProps {
   processedRows: number;
   counters: ContactImportCountersDTO;
   errorCode: string | null;
+  errorRow?: number | null;
   startedAt: Date | null;
   completedAt: Date | null;
   createdAt: Date;
@@ -71,6 +72,7 @@ export class ContactImport {
       fileName: this.props.fileName,
       mapping: { ...this.props.mapping },
       errorCode: this.props.errorCode,
+      errorRow: this.props.errorRow ?? null,
       startedAt: this.props.startedAt?.toISOString() ?? null,
       completedAt: this.props.completedAt?.toISOString() ?? null,
       createdAt: this.props.createdAt.toISOString(),

@@ -1,4 +1,4 @@
-import { Box, Flex, Skeleton, Stack } from "@chakra-ui/react";
+import { Box, Flex, SimpleGrid, Skeleton, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { matchPath, useLocation, useSearchParams } from "react-router-dom";
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
@@ -18,6 +18,7 @@ import { ROUTE_PATHS } from "./RoutePaths";
 const headings: Record<string, [string, string?]> = {
   [ROUTE_PATHS.home]: ["home:title"],
   [ROUTE_PATHS.contacts]: ["contacts:title", "contacts:description"],
+  [ROUTE_PATHS.calendar]: ["calendar:title"],
   [ROUTE_PATHS.pipelineBoard]: ["pipeline:title"],
   [ROUTE_PATHS.inbox]: ["conversations:title"],
   [ROUTE_PATHS.emailMarketing]: [
@@ -54,6 +55,19 @@ export function RouteContentSkeleton({ page }: { page?: string }) {
   const pending = useFallbackPhase(
     page === ROUTE_PATHS.settings ? section : detail ? "detail" : "primary",
   );
+  if (detail) {
+    return (
+      <>
+        <PageHeader
+          parent={{ label: t("devices:list.title"), to: ROUTE_PATHS.devices }}
+          title={t("devices:list.columns.device")}
+        />
+        <DelayedSkeleton phase={pending}>
+          <DetailPageSkeleton variant="two-column" />
+        </DelayedSkeleton>
+      </>
+    );
+  }
   const heading = page && headings[page];
   if (!heading) {
     return (
@@ -61,7 +75,7 @@ export function RouteContentSkeleton({ page }: { page?: string }) {
         <Box mb={6}>
           <FilterBarSkeleton header />
         </Box>
-        <DetailPageSkeleton variant={detail ? "two-column" : "single"} />
+        <DetailPageSkeleton variant="single" />
       </DelayedSkeleton>
     );
   }
@@ -75,6 +89,24 @@ export function RouteContentSkeleton({ page }: { page?: string }) {
   );
   const body = () => {
     switch (page) {
+      case ROUTE_PATHS.calendar:
+        return (
+          <Panel>
+            <DelayedSkeleton phase={pending}>
+              <Flex p="3" justify="space-between">
+                <Skeleton h="8" w="32" />
+                <Skeleton h="8" w="40" />
+              </Flex>
+              <SimpleGrid columns={7} gap="1px" bg="border.subtle">
+                {Array.from({ length: 35 }, (_, i) => (
+                  <Box key={i} bg="bg.surface" minH="24" p="2">
+                    <Skeleton boxSize="5" borderRadius="full" />
+                  </Box>
+                ))}
+              </SimpleGrid>
+            </DelayedSkeleton>
+          </Panel>
+        );
       case ROUTE_PATHS.home:
         return <HomeSkeleton phase={pending} />;
       case ROUTE_PATHS.pipelineBoard:

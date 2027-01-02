@@ -1,3 +1,4 @@
+import { useLoadingPhase } from "@/design-system/motion";
 import { Box, Flex, IconButton, Text } from "@chakra-ui/react";
 
 import { EMAIL_RECIPIENT_STATUSES } from "@kacto/shared-types";
@@ -8,6 +9,7 @@ import {
   FiSearch,
 } from "@/design-system/foundations/icons";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
+import { TableSkeleton } from "@/design-system/feedback/TableSkeleton";
 import { DataTable } from "@/design-system/data/DataTable";
 import { FilterBar } from "@/design-system/navigation/FilterBar";
 import { FilterMenu } from "@/design-system/navigation/FilterMenu";
@@ -51,6 +53,7 @@ export function EmailRecipientsTable(props: { campaign: EmailCampaign }) {
     events,
     columns,
   } = useEmailRecipientsTableController(props);
+  const phase = useLoadingPhase(query.isPending);
 
   // The list scrolls between the filters and the pages, which stay at the
   // bottom of the modal whatever the number of rows.
@@ -66,7 +69,7 @@ export function EmailRecipientsTable(props: { campaign: EmailCampaign }) {
           />
         </Box>
         <Text fontSize="sm" color="text.muted">
-          {t("campaigns.recipients", { count: total })}
+          {phase === "ready" && t("campaigns.recipients", { count: total })}
         </Text>
         <Box ml="auto">
           <FilterMenu<EmailRecipientFilter | typeof ALL>
@@ -97,35 +100,39 @@ export function EmailRecipientsTable(props: { campaign: EmailCampaign }) {
         <Text role="alert">{t("common:errors.loadError")}</Text>
       )}
       <Box flex="1" minH="0" overflowY="auto">
-        <DataTable
-          columns={columns}
-          rows={rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)}
-          getRowId={getRowId}
-          ariaLabel={t("recipients.title")}
-          rowHeight="60px"
-          minWidth="720px"
-          empty={
-            query.isPending ? null : query.isError ? (
-              <EmptyState
-                icon={FiSearch}
-                title={t("common:errors.somethingWentWrong")}
-                description={t("common:errors.loadError")}
-                actionLabel={t("common:actions.retry")}
-                actionDisabled={blocked || query.isFetching}
-                onAction={() => void query.refetch()}
-              />
-            ) : (
-              <EmptyState
-                icon={FiSearch}
-                title={t("recipients.none")}
-                description={t("recipients.noneDescription")}
-                size="sm"
-              />
-            )
-          }
-        />
+        {phase !== "ready" ? (
+          <TableSkeleton phase={phase} columns={columns.length} />
+        ) : (
+          <DataTable
+            columns={columns}
+            rows={rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE)}
+            getRowId={getRowId}
+            ariaLabel={t("recipients.title")}
+            rowHeight="60px"
+            minWidth="720px"
+            empty={
+              query.isError ? (
+                <EmptyState
+                  icon={FiSearch}
+                  title={t("common:errors.somethingWentWrong")}
+                  description={t("common:errors.loadError")}
+                  actionLabel={t("common:actions.retry")}
+                  actionDisabled={blocked || query.isFetching}
+                  onAction={() => void query.refetch()}
+                />
+              ) : (
+                <EmptyState
+                  icon={FiSearch}
+                  title={t("recipients.none")}
+                  description={t("recipients.noneDescription")}
+                  size="sm"
+                />
+              )
+            }
+          />
+        )}
       </Box>
-      {rows.length > 0 ? (
+      {phase === "ready" && rows.length > 0 ? (
         <Flex
           align="center"
           justify="space-between"

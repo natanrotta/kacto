@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { terminateGroup, watchHealth } from "./processes.mts";
 import { classify, closure, plan, reverseGraph } from "./impact.mjs";
@@ -408,6 +408,73 @@ esac
     assert.notEqual(rejected.status, 0);
     assert.equal(rejected.stdout, "");
   }
+});
+
+test("local services:up repairs only a verified pingo to kacto directory rename", (t) => {
+  const dir = realpathSync(temp(t));
+  const cwd = join(dir, "kacto");
+  const previous = join(dir, "pingo");
+  mkdirSync(cwd);
+  writeFileSync(join(cwd, "docker-compose.local.yml"), "");
+  writeFileSync(
+    join(dir, "docker"),
+    `#!/bin/sh
+case "$1 $2" in
+  "context inspect") echo unix:///docker.sock ;;
+  "volume ls") echo kacto_postgres_data; echo kacto_redis_data ;;
+  "volume inspect") echo "kacto/\${5#kacto_}" ;;
+  "ps -aq") echo db; echo redis ;;
+  "inspect --format") echo "$FILE" ;;
+  "inspect db") echo "$CONTAINERS" ;;
+  "compose -p")
+    if [ "$6" = config ]; then echo 'db hash-db'; echo 'redis hash-redis'
+    else echo "$*"; fi ;;
+  *) exit 1 ;;
+esac
+`,
+    { mode: 0o700 }
+  );
+  const services = ["db", "redis"].map((service) => ({
+    Name: "/kacto-" + service,
+    Config: {
+      Labels: {
+        "com.docker.compose.project.working_dir": previous,
+        "com.docker.compose.service": service,
+        "com.docker.compose.config-hash": "hash-" + service,
+      },
+    },
+    Mounts: [{ Name: service === "db" ? "kacto_postgres_data" : "kacto_redis_data" }],
+  }));
+  const run = (args = ["up", "-d", "--wait", "db", "redis"], containers = services) =>
+    spawnSync(process.execPath, [join(process.cwd(), "scripts/local-compose.mjs"), ...args], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        PATH: dir,
+        FILE: join(previous, "docker-compose.local.yml"),
+        CONTAINERS: JSON.stringify(containers),
+      },
+    });
+  const repaired = run();
+  assert.equal(repaired.status, 0, repaired.stderr);
+  assert.equal(
+    repaired.stdout.trim().split("\n").at(-1),
+    "compose -p kacto -f docker-compose.local.yml up --no-deps --pull never --force-recreate -d --wait db redis"
+  );
+  const reject = (result) => {
+    assert.notEqual(result.status, 0);
+    assert.equal(result.stdout, "");
+  };
+  reject(run(["down", "-v"]));
+  reject(run(undefined, services.slice(0, 1)));
+  const changed = structuredClone(services);
+  changed[0].Config.Labels["com.docker.compose.config-hash"] = "other";
+  reject(run(undefined, changed));
+  const foreign = structuredClone(services);
+  foreign[1].Mounts[0].Name = "foreign";
+  reject(run(undefined, foreign));
+  mkdirSync(previous);
+  reject(run());
 });
 
 test("a denied final signal preserves the primary failure and the cleanup path", async (t) => {

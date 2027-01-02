@@ -4,7 +4,15 @@
     "description": "{{name}} · Tu perfil y los recursos de la cuenta.",
     "nav": {
       "label": "Secciones de la configuración",
-      "group": "Tu cuenta",
+      "heading": "Secciones",
+      "collapse": "Contraer todos",
+      "groups": {
+        "account": "Cuenta y equipo",
+        "support": "Atención al cliente",
+        "integrations": "Integraciones",
+        "data": "Gestión de datos",
+        "ai": "Inteligencia artificial"
+      },
       "profile": {
         "label": "Perfil",
         "hint": "Nombre, avatar y contraseña",
@@ -36,9 +44,14 @@
         "description": "Configura cómo recibir y responder las solicitudes de los agentes."
       },
       "api": {
-        "label": "API y MCP",
-        "hint": "Tokens e integraciones",
+        "label": "API",
+        "hint": "Tokens y acceso REST",
         "description": "Tokens de acceso y cómo conectar tu sistema a Kacto CRM."
+      },
+      "mcp": {
+        "label": "MCP",
+        "hint": "Agentes y aplicaciones",
+        "description": "Conecta tus agentes y gestiona las aplicaciones autorizadas."
       },
       "team": {
         "label": "Equipo",
@@ -64,6 +77,11 @@
         "label": "Textos rápidos",
         "hint": "Atajos de respuesta",
         "description": "Escribe / en la conversación para insertar una respuesta guardada de la cuenta."
+      },
+      "calendar": {
+        "label": "Agenda",
+        "hint": "Horarios disponibles",
+        "description": "Configura la duración y el horario para las sugerencias."
       },
       "scheduled-messages": {
         "label": "Mensajes programados",
@@ -303,6 +321,7 @@
     "latency": "Latencia {{ms}} ms",
     "latencyHint": "Cuánto tardó la API en responder a este navegador.",
     "transport": "Streamable HTTP",
+    "copyApi": "Copiar URL de la API",
     "copyMcp": "Copiar la URL del MCP"
   },
   "apiToken": {
@@ -420,8 +439,8 @@
     "unverifiedHint": "El nombre lo informó la propia aplicación y Kacto CRM no confirma quién está detrás. Comprueba que la dirección de retorno sea la que esperas.",
     "agent": {
       "label": "Conectar como",
-      "hint": "La conexión es de un solo agente. Puedes revocarla en API y MCP.",
-      "locked": "Esta dirección de conexión es de este agente. Puedes revocarla en API y MCP.",
+      "hint": "La conexión es de un solo agente. Puedes revocarla en MCP.",
+      "locked": "Esta dirección de conexión es de este agente. Puedes revocarla en MCP.",
       "missing": "Ningún agente tiene la clave {{key}}. Crea el agente en Acciones de la IA y conecta de nuevo.",
       "none": "Aún no hay agentes. Crea uno en Acciones de la IA y conecta de nuevo.",
       "off": "Apagado"
@@ -569,6 +588,7 @@
     "TAGS": "Etiquetas",
     "PIPELINE": "Embudo de ventas",
     "PIPELINE_WEBHOOKS": "Webhooks de entrada del embudo",
+    "CALENDAR": "Agenda",
     "EMAIL_MARKETING": "Email marketing",
     "AI_ACTIONS": "Acciones de IA",
     "PUBLIC_API": "API pública",

@@ -1,3 +1,4 @@
+import { parsePhone } from "../../../domain/value-object/phone";
 import { inject, injectable } from "tsyringe";
 import type { ContactPageDTO } from "@kacto/shared-types";
 import { DI_TOKENS } from "@core/container/tokens";
@@ -12,6 +13,7 @@ import {
 
 export interface ListContactsInput extends ListContactsDTO {
   accountId: string;
+  searchOfficialPhone?: boolean;
 }
 
 /** The account's contacts that match the filter, the newest first, and how
@@ -27,13 +29,19 @@ export class ListContactsUseCase {
     accountId,
     cursor,
     search,
+    searchOfficialPhone,
     ...filter
   }: ListContactsInput): Promise<ContactPageDTO> {
     const term = search?.trim() || undefined;
+    const officialPhone =
+      searchOfficialPhone && term && /^[\d\s+().-]+$/.test(term)
+        ? (parsePhone(term) ?? parsePhone("+" + term.replace(/\D/g, "")))?.e164
+        : undefined;
     const scope = cursorScope(
       "contacts",
       accountId,
       term,
+      ...(officialPhone ? [officialPhone] : []),
       filter.email,
       filter.tagMatch,
       filter.tagIds?.slice().sort(),
@@ -49,10 +57,17 @@ export class ListContactsUseCase {
     const page = await this.contacts.list(accountId, {
       ...filter,
       search: term,
+      ...(officialPhone ? { officialPhone } : {}),
       after: cursor ? decodeCursor(position.decode(cursor)) : undefined,
     });
     return {
-      contacts: page.contacts.map((contact) => contact.toJSON()),
+      contacts: page.contacts.map((contact) => ({
+        ...contact.toJSON(),
+        ...(page.matchedOfficialPhone &&
+        contact.phone?.e164 !== page.matchedOfficialPhone
+          ? { matchedOfficialPhone: page.matchedOfficialPhone }
+          : {}),
+      })),
       nextCursor: page.next ? position.encode(encodeCursor(page.next)) : null,
       total: page.total,
     };

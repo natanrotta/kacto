@@ -24,6 +24,8 @@ export interface ContactCampaignFilter {
 }
 
 export interface ContactFilter {
+  /** A complete number from an authorized dashboard search. */
+  officialPhone?: string;
   fields?: FieldFilterDTO;
   search?: string;
   tagIds?: string[];
@@ -38,6 +40,7 @@ export interface ContactFilter {
 }
 
 export interface ContactPage {
+  matchedOfficialPhone?: string;
   contacts: Contact[];
   next: PagePosition | null;
   total?: number;
@@ -60,6 +63,12 @@ export interface CreateContactData {
 export type ImportMatch = Pick<
   Contact,
   "id" | "name" | "nameSource" | "email" | "phone"
+> & { importTagIds?: string[] };
+
+/** Already grouped and matched by the queued CSV import. */
+export type NewImportContact = Pick<
+  CreateContactData,
+  "name" | "nameSource" | "tagIds" | "email" | "phone"
 >;
 
 export interface ContactChanges {
@@ -72,6 +81,7 @@ export interface ContactChanges {
   tagIds?: string[];
   /** Added to the ones it has. */
   addTagIds?: string[];
+  removeTagIds?: string[];
   avatarRef?: AvatarRef;
 }
 
@@ -119,6 +129,7 @@ export interface IContactsRepository {
     id: string,
     channels: readonly DeviceType[],
     limit: number,
+    inbox?: boolean,
   ): Promise<ContactIdentitiesDTO>;
   /** The live contact an import line is about: the one with the e-mail, else
    *  the one with the phone. A deleted one is nobody's: the line creates a new
@@ -127,6 +138,7 @@ export interface IContactsRepository {
     accountId: string,
     emails: string[],
     phones: string[],
+    csvTagIds?: string[],
   ): Promise<ImportMatch[]>;
   findForImport(
     accountId: string,
@@ -134,6 +146,11 @@ export interface IContactsRepository {
     e164: string | null,
   ): Promise<Contact | null>;
   create(data: CreateContactData): Promise<Contact>;
+  createImportBatch(
+    accountId: string,
+    contacts: NewImportContact[],
+    origin: ChangeOrigin,
+  ): Promise<void>;
   /** null when the account has no such live contact. */
   update(
     accountId: string,

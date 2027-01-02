@@ -54,7 +54,11 @@ describe("RunContactImportUseCase", () => {
       2,
     );
     await sut.execute({ accountId: "a", id });
-    expect((await imports.findById("a", id))?.toJSON().status).toBe("FAILED");
+    expect((await imports.findById("a", id))?.toJSON()).toMatchObject({
+      status: "FAILED",
+      errorCode: ErrorCodes.CONTACT_INVALID_EMAIL,
+      errorRow: 2,
+    });
     expect(contacts.rows.size).toBe(0);
     expect(contacts.events).toEqual([]);
   });

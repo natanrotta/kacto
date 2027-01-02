@@ -2,7 +2,8 @@ import { injectable } from "tsyringe";
 import { MAX_STAGES_PER_PIPELINE } from "@kacto/shared-types";
 import { transferStageDeals } from "./transfer-stage-deals";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { bulkClient, inTransaction } from "@core/database/transaction";
+import { dealClient } from "./deal-transaction";
+import { inTransaction } from "@core/database/transaction";
 import type { pipeline_stage as PrismaPipelineStage } from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import { PipelineStage } from "@modules/pipeline/domain/entity/pipeline-stage.entity";
@@ -28,7 +29,7 @@ export const pipelineStageToEntity = (
 @injectable()
 export class PrismaPipelineStagesRepository implements IPipelineStagesRepository {
   async stagePresence(accountId: string, pipelineId: string, stageId: string) {
-    const [row] = await bulkClient().$queryRaw<
+    const [row] = await dealClient().$queryRaw<
       { pipeline: boolean; stage: boolean; cardFields: string[] }[]
     >`
  SELECT true AS pipeline, card_fields AS "cardFields",
@@ -51,7 +52,7 @@ export class PrismaPipelineStagesRepository implements IPipelineStagesRepository
     pipelineIds: string[],
   ): Promise<PipelineStage[]> {
     try {
-      const rows = await bulkClient().pipeline_stage.findMany({
+      const rows = await dealClient().pipeline_stage.findMany({
         where: {
           deleted_at: null,
           pipeline: { deleted_at: null },
@@ -72,7 +73,7 @@ export class PrismaPipelineStagesRepository implements IPipelineStagesRepository
     pipelineId: string | string[],
   ): Promise<Map<string, number>> {
     try {
-      const rows = await bulkClient().deal.groupBy({
+      const rows = await dealClient().deal.groupBy({
         by: ["stage_id"],
         where: {
           deleted_at: null,

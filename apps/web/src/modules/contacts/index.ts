@@ -29,6 +29,7 @@ export { canHaveRecipients } from "@/modules/contacts/application/utils/campaign
 export { TagColorPicker } from "@/modules/contacts/components/tags/TagColorPicker";
 export { TagDot } from "@/modules/contacts/components/tags/TagDot";
 export { tagColorToken, tagTint } from "@/modules/contacts/utils/tagColors";
+export { ContactImportModal } from "@/modules/contacts/components/imports/ContactImportModal";
 export { ContactImportWidget } from "@/modules/contacts/components/imports/ContactImportWidget";
 export { BulkActionsBar } from "./components/bulk-actions/BulkActionsBar";
 export { AvatarGalleryModal } from "./components/AvatarGalleryModal";

@@ -19,10 +19,13 @@ const operationReaders: Record<string, string> = {
   "webhooks/infrastructure/repository/prisma-account-event-relay.repository.ts":
     "operation-revision",
 };
+// Only the reviewed recovery transaction can accept a held delivery in
+// contacts. Keep other repositories outside the device writer boundary.
+const recovery = "contacts/infrastructure/repository/inbound-review.ts";
 const transactionReaders: Record<string, string[]> = {
-  "active-member": ["conversations", "pipeline", "team", "user"],
+  "active-member": ["calendar", "conversations", "pipeline", "team", "user"],
   "release-work": ["conversations", "pipeline"],
-  "chat-contact": ["instagram", "messaging", "whatsapp-official"],
+  "chat-contact": [recovery, "instagram", "messaging", "whatsapp-official"],
   // A read: who a chat is with, which an event of the account also says.
   "chat-person": [
     "activity",
@@ -42,6 +45,7 @@ const transactionReaders: Record<string, string[]> = {
     "replies",
   ],
   "append-device-event": [
+    recovery,
     "events",
     "instagram",
     "public-api",
@@ -109,7 +113,8 @@ function inspect(file: string, text: string) {
         if (
           helper !== name &&
           transactionReaders[helper] &&
-          !transactionReaders[helper].includes(owner)
+          !transactionReaders[helper].includes(owner) &&
+          !transactionReaders[helper].includes(file)
         )
           errors.push(name);
         if (!typeOnly) dependencies.push(name);
@@ -159,6 +164,15 @@ describe("module boundaries", () => {
         'import {save} from "@core/database/append-account-event"',
       ).errors,
     ).toHaveLength(1);
+  });
+  it("restricts both delivery helpers to the recovery repository in contacts", () => {
+    for (const helper of ["chat-contact", "append-device-event"]) {
+      const code = `import * as api from "@core/database/${helper}"`;
+      expect(inspect(recovery, code).errors).toEqual([]);
+      expect(
+        inspect("contacts/infrastructure/repository/other.ts", code).errors,
+      ).toHaveLength(1);
+    }
   });
   it("keeps route registrations together and rejects direct data access", () => {
     expect(

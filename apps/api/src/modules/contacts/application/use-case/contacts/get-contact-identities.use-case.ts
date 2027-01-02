@@ -19,12 +19,19 @@ export class GetContactIdentitiesUseCase {
   async execute(input: {
     accountId: string;
     contactId: string;
+    inbox?: boolean;
     /** The channels whose chats the reader may see. */
     channels: readonly DeviceType[];
   }): Promise<ContactIdentitiesDTO> {
     const { accountId, contactId, channels } = input;
     if (!(await this.contacts.findById(accountId, contactId)))
       throw contactNotFound();
-    return this.contacts.findIdentities(accountId, contactId, channels, LIMIT);
+    return this.contacts.findIdentities(
+      accountId,
+      contactId,
+      channels,
+      LIMIT,
+      input.inbox,
+    );
   }
 }

@@ -40,6 +40,18 @@ describe("ListContactsUseCase", () => {
     });
   });
 
+  it("only resolves complete phone searches against authorized channel data", async () => {
+    const list = vi.spyOn(contacts, "list");
+    const input = { ...all, search: "(48) 99102-3381" };
+    await sut.execute(input);
+    expect(list.mock.calls.at(-1)?.[1].officialPhone).toBeUndefined();
+    await sut.execute({ ...input, searchOfficialPhone: true });
+    expect(list.mock.calls.at(-1)?.[1].officialPhone).toBe("+5548991023381");
+    await sut.execute({ ...input, search: "9910", searchOfficialPhone: true });
+    expect(list.mock.calls.at(-1)?.[1].officialPhone).toBeUndefined();
+    list.mockRestore();
+  });
+
   it("pages the account's contacts, the newest first, with the total", async () => {
     const first = await sut.execute({ ...all, limit: 2 });
     expect(first.contacts.map((c) => c.name)).toEqual([

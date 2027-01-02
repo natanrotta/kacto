@@ -16,7 +16,7 @@ import {
 } from "@core/database/custom-field-tables";
 import { prisma } from "@core/database/prisma/prisma-client";
 import { mapPrismaError } from "@core/database/prisma/prisma-error-mapper";
-import { inTransaction } from "@core/database/transaction";
+import { bulkClient, inTransaction } from "@core/database/transaction";
 import { Prisma } from "@generated/prisma/client";
 import type { ChangeOrigin } from "@modules/activity/domain/value-object/actor";
 import type {
@@ -80,7 +80,7 @@ export class PrismaRecordCustomFieldsRepository implements IRecordCustomFieldsRe
   ): Promise<RecordCustomFields | null> {
     if (Array.isArray(templateId))
       return this.findTemplates(record, templateId);
-    const tables = customFieldTables(prisma, record);
+    const tables = customFieldTables(bulkClient(), record);
     try {
       const [exists, links, values] = await Promise.all([
         tables.exists(),

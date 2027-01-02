@@ -20,6 +20,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   isLoading?: boolean;
+  /** Block dismissal while an irreversible request is in flight. */
+  isLocked?: boolean;
   isDanger?: boolean;
   /** What the user must write before the button works, for what takes a lot
    *  with it and has no way back. Case and outer spaces do not matter. */
@@ -41,6 +43,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   isLoading = false,
+  isLocked = false,
   isDanger = true,
   typeToConfirm,
   finalFocusEl,
@@ -65,8 +68,10 @@ export function ConfirmDialog({
       role="alertdialog"
       open={isOpen}
       onOpenChange={({ open }) => {
-        if (!open) onClose();
+        if (!open && !isLocked) onClose();
       }}
+      closeOnEscape={!isLocked}
+      closeOnInteractOutside={!isLocked}
       placement="center"
       initialFocusEl={() =>
         document.querySelector<HTMLButtonElement>("[data-confirm-cancel]")
@@ -97,7 +102,7 @@ export function ConfirmDialog({
               mt="4"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!isLockedByText && !isLoading) onConfirm();
+                if (!isLockedByText && !isLoading && !isLocked) onConfirm();
               }}
             >
               <FormField
@@ -119,6 +124,7 @@ export function ConfirmDialog({
             data-cy="confirm-dialog-cancel"
             size="sm"
             variant="ghost"
+            disabled={isLocked}
             onClick={onClose}
           >
             {resolvedCancelLabel}
@@ -133,7 +139,7 @@ export function ConfirmDialog({
             variant={(isDanger ? "danger" : "solid") as "solid"}
             onClick={onConfirm}
             loading={isLoading}
-            disabled={isLockedByText}
+            disabled={isLockedByText || isLocked}
           >
             {resolvedConfirmLabel}
           </Button>

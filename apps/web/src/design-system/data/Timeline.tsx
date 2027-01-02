@@ -12,6 +12,8 @@ export interface TimelineItem {
   content: ReactNode;
   /** Before the time on the line under the content ("Demo User"). */
   meta?: ReactNode;
+  /** Additional content beneath the heading, spanning the action column too. */
+  detail?: ReactNode;
   /** The disc on the line: an avatar (`markerSize` wide) or, if none, a dot. */
   marker?: ReactNode;
   /** The dot's color when there is no marker. */
@@ -67,14 +69,16 @@ export const Timeline = memo(function Timeline({
     <Stack gap="5" data-cy={dataCy}>
       {groups.map((group) => (
         <Box key={group.day}>
-          <Text
-            textStyle="overline"
-            color="text.muted"
-            mb="3"
-            data-cy="timeline-day"
-          >
-            {dayLabel(group.day, group.items[0]!.at)}
-          </Text>
+          <Flex align="center" gap="3" mb="3">
+            <Text
+              textStyle="overline"
+              color="text.muted"
+              data-cy="timeline-day"
+            >
+              {dayLabel(group.day, group.items[0]!.at)}
+            </Text>
+            <Box flex="1" h="1px" bg="border.subtle" />
+          </Flex>
           <chakra.ol listStyleType="none" m="0" p="0">
             {group.items.map((item, index) => {
               const isFirst = index === 0;
@@ -118,18 +122,37 @@ export const Timeline = memo(function Timeline({
                       />
                     )}
                   </Flex>
-                  <Stack gap="0.5" flex="1" minW={0} lineHeight="1.4" pt="0.5">
-                    <Box fontSize="sm" color="text.primary">
-                      {item.content}
-                    </Box>
-                    <Text fontSize="xs" color="text.muted">
-                      {item.meta ? <>{item.meta} · </> : null}
-                      <chakra.time dateTime={item.at} textStyle="numeric">
-                        {formatTime(item.at)}
-                      </chakra.time>
-                    </Text>
+                  <Stack gap="1.5" flex="1" minW={0} overflowWrap="anywhere">
+                    <Flex align="flex-start" gap="2">
+                      <Flex
+                        direction={item.detail ? "row" : "column"}
+                        wrap="wrap"
+                        columnGap="2"
+                        rowGap="0.5"
+                        align={item.detail ? "baseline" : "start"}
+                        flex="1"
+                        minW={0}
+                        lineHeight="1.4"
+                        pt="0.5"
+                      >
+                        <Box
+                          fontSize="sm"
+                          color="text.primary"
+                          fontWeight={item.detail ? "medium" : "normal"}
+                        >
+                          {item.content}
+                        </Box>
+                        <Text fontSize="xs" color="text.muted">
+                          {item.meta ? <>{item.meta} · </> : null}
+                          <chakra.time dateTime={item.at} textStyle="numeric">
+                            {formatTime(item.at)}
+                          </chakra.time>
+                        </Text>
+                      </Flex>
+                      {item.aside}
+                    </Flex>
+                    {item.detail}
                   </Stack>
-                  {item.aside}
                 </Flex>
               );
             })}

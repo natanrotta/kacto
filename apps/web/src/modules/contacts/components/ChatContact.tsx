@@ -32,6 +32,7 @@ import {
 import { useContactModalController } from "../hooks/useContactModalController";
 import type { Contact, TagWithCount } from "../domain/entities/Contact";
 import { ContactFormFields } from "./contact-form/ContactFormFields";
+import { ContactCalendarTab } from "./ContactCalendarTab";
 import { ContactDealsTab } from "./ContactDealsTab";
 import { ContactHistoryTab } from "./ContactHistoryTab";
 import { TagChip } from "./tags/TagChip";
@@ -92,6 +93,7 @@ function ContactPanel(
     form,
     savedFields,
     canReadDeals,
+    canReadCalendar,
     tab,
     setTab,
     now,
@@ -108,7 +110,9 @@ function ContactPanel(
       setTab("contact");
     },
   });
-  const primary = ["contact", "deals", "conversation"].includes(tab);
+  const primary = ["contact", "deals", "calendar", "conversation"].includes(
+    tab,
+  );
   const edit = tab === "contact" && editing;
   const sections = [
     { key: "fields", icon: FiLayers, label: t("form.tabs.fields") },
@@ -135,6 +139,9 @@ function ContactPanel(
             { value: "contact", label: t("form.tabs.contact") },
             ...(canReadDeals
               ? [{ value: "deals", label: t("form.tabs.deals") }]
+              : []),
+            ...(canReadCalendar
+              ? [{ value: "calendar" as const, label: t("form.tabs.calendar") }]
               : []),
             { value: "conversation", label: conversationLabel },
           ]}
@@ -253,6 +260,9 @@ function ContactPanel(
               <RecordFieldsPanel form={savedFields} singleColumn />
             )}
           </chakra.form>
+        )}
+        {tab === "calendar" && canReadCalendar && (
+          <ContactCalendarTab contactId={contact.id} />
         )}
         {tab === "history" && <ContactHistoryTab contactId={contact.id} />}
         {tab === "deals" &&

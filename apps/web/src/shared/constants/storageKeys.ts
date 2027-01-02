@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   emailVerifyToken: "@kacto-web:email-verify-token",
   /** Obsolete key, removed at startup. */
   sandboxRecentRecipients: "@kacto-web:sandbox-recent-recipients",
+  calendarView: "@kacto-web:calendar-view",
   /** Device list layout (`list` | `grouped` by type). A browser preference:
    *  it survives a sign-out. */
   devicesView: "@kacto-web:devices-view",
@@ -30,5 +31,6 @@ export const STORAGE_KEY_PREFIX = "@kacto-web:";
 export const DEVICE_PREFERENCE_KEYS: readonly string[] = [
   STORAGE_KEYS.language,
   STORAGE_KEYS.devicesView,
+  STORAGE_KEYS.calendarView,
   STORAGE_KEYS.textSize,
 ];

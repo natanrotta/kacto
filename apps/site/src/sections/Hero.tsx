@@ -102,16 +102,12 @@ export function Hero({
       />
       <div className="introShade" aria-hidden />
       <div className="introCore" key={language}>
-        <span>
-          <i />
-          {c.badge}
-        </span>
         <h1>
           {c.title}
           <span>{c.end}</span>
         </h1>
         <p>{c.lede}</p>
-        <a href="#produto" className="primary">
+        <a href="#plataforma" className="primary">
           {c.demo}
           <ArrowDownRight size={20} />
         </a>

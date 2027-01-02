@@ -1,3 +1,7 @@
+import {
+  type CalendarAccess,
+  canReadAction,
+} from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import type {
   ActionEventWindow,
   HandoffTarget,
@@ -230,6 +234,7 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
         (row) =>
           !filter.agentIds?.length || filter.agentIds.includes(row.agent.id),
       )
+      .filter((row) => canReadAction(row, filter.includeCalendar))
       .filter((row) => !filter.kinds?.length || filter.kinds.includes(row.kind))
       .filter(
         (row) =>
@@ -260,9 +265,14 @@ export class InMemoryAiActionsRepository implements IAiActionsRepository {
     };
   }
 
-  async countPending(accountId: string): Promise<number> {
-    return this.of(accountId).filter((row) => PENDING.includes(row.status))
-      .length;
+  async countPending(
+    accountId: string,
+    includeCalendar: CalendarAccess = false,
+  ): Promise<number> {
+    return this.of(accountId).filter(
+      (row) =>
+        canReadAction(row, includeCalendar) && PENDING.includes(row.status),
+    ).length;
   }
 
   async statsByAgent(

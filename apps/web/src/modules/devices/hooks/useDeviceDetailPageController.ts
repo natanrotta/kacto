@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
+import { ROUTE_PATHS } from "@/app/router/RoutePaths";
 import { useParams } from "react-router-dom";
 
 import { useDeviceDetailQuery } from "@/modules/devices/application/queries/useDevices";
@@ -17,5 +18,6 @@ export function useDeviceDetailPageController({
   const { t } = useTranslation("devices");
   const { id = "" } = useParams();
   const { data: device, isLoading, error } = useDeviceDetailQuery(id);
-  return { renderSandbox, t, device, isLoading, error };
+  const inboxPath = `${ROUTE_PATHS.inbox}?${new URLSearchParams({ device: id })}`;
+  return { renderSandbox, t, device, isLoading, error, inboxPath };
 }

@@ -32,6 +32,11 @@ allow(
   ["CONTACTS"],
   "contacts_link_template contacts_set_fields contacts_get contacts_list contacts_history contacts_create contacts_delete contacts_update",
 );
+allow(
+  ["CALENDAR"],
+  "calendar_list calendar_get calendar_members calendar_availability calendar_create calendar_update calendar_reschedule calendar_status calendar_cancel",
+);
+allow(["CALENDAR", "CONTACTS"], "calendar_notify");
 allow(["CONTACT_IMPORTS"], "contacts_import");
 allow(["CONTACTS", "TAGS"], "contacts_tag contacts_untag");
 allow(["TAGS"], "tags_create tags_delete tags_update tags_list");

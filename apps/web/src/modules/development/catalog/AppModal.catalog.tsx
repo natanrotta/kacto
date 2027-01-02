@@ -102,6 +102,7 @@ const ConfirmExample = editable(ConfirmDialog, {
   confirmLabel: "text",
   isDanger: false,
   isLoading: false,
+  isLocked: false,
 });
 function OpenDialog({
   confirm = false,
@@ -236,7 +237,7 @@ export default {
   components: ["AppModal", "ConfirmDialog", "FileSelectionModal"],
   description:
     "Formulários modais, confirmação simples ou digitada e notificações.",
-  rule: "Use confirmação digitada para ações de alto impacto. O foco inicial deve favorecer o cancelamento.",
+  rule: "Use confirmação digitada para ações de alto impacto. O foco inicial deve favorecer o cancelamento. Use isLocked durante o envio de uma ação irreversível.",
   order: 130,
   Preview: OverlaySection,
 } satisfies CatalogEntry;

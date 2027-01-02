@@ -15,7 +15,16 @@ describe("GetAiSummaryUseCase", () => {
     );
     await handoff.execute(agentHandoff());
 
+    await run.execute(
+      agentCall({
+        kind: "calendar_manage",
+        describe: async () => ({ title: "Calendar" }),
+      }),
+    );
     expect(await summary.execute(ACCOUNT)).toEqual({ pending: 2 });
+    expect(
+      await summary.execute(ACCOUNT, { contacts: true, pipeline: true }),
+    ).toEqual({ pending: 3 });
     expect(await summary.execute("other")).toEqual({ pending: 0 });
   });
 });

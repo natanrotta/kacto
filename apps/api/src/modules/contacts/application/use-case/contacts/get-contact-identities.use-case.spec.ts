@@ -60,6 +60,18 @@ describe("GetContactIdentitiesUseCase", () => {
     });
   });
 
+  it("asks for held messages only with inbox access", async () => {
+    const read = vi.spyOn(contacts, "findIdentities");
+    await sut.execute({
+      accountId: "a",
+      contactId,
+      channels: ["WHATSAPP"],
+      inbox: true,
+    });
+    expect(read).toHaveBeenCalledWith("a", contactId, ["WHATSAPP"], 100, true);
+    read.mockRestore();
+  });
+
   it("is a 404 for another account", async () => {
     await expect(
       sut.execute({ accountId: "b", contactId, channels: ["WHATSAPP"] }),

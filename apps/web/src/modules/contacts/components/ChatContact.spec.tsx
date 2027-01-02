@@ -16,6 +16,7 @@ const repositories = vi.hoisted(() => ({
     bulk: vi.fn(),
   },
   tags: { list: vi.fn() },
+  calendar: { list: vi.fn() },
   pipeline: { listContactDeals: vi.fn() },
 }));
 vi.mock("@/core/di/repositories", () => ({ repositories }));
@@ -59,6 +60,23 @@ describe("ChatContact", () => {
     expect(
       within(dialog).getByRole("tab", { name: "Negócios" }),
     ).toBeInTheDocument();
+  });
+
+  it("opens events for the contact of the conversation on demand", async () => {
+    contacts.get.mockResolvedValue(makeContact({ id: "c1" }));
+    repositories.calendar.list.mockResolvedValue({
+      events: [],
+      nextCursor: null,
+    });
+    open("c1");
+    const tab = await screen.findByRole("tab", { name: "Agenda" });
+    expect(repositories.calendar.list).not.toHaveBeenCalled();
+    await userEvent.click(tab);
+    expect(await screen.findByText("Nenhum evento ainda")).toBeVisible();
+    expect(repositories.calendar.list).toHaveBeenCalledWith(
+      { contactId: "c1", cursor: undefined },
+      expect.anything(),
+    );
   });
 
   it("saves a change of the contact", async () => {

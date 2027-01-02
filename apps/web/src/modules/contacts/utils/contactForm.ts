@@ -68,12 +68,17 @@ export function contactFormOf(contact: Contact): ContactFormValues {
 
 export function validateContactForm(
   values: ContactFormValues,
+  contact?: Contact | null,
 ): ContactFormErrors {
   const errors: ContactFormErrors = {};
   const email = values.email.trim();
   if (!values.name.trim()) errors.name = "form.errors.nameRequired";
   if (email && !EMAIL.test(email)) errors.email = "form.errors.emailInvalid";
-  if (!email && !values.phone.trim()) {
+  if (
+    !email &&
+    !values.phone.trim() &&
+    (!contact || contact.email || contact.phone)
+  ) {
     errors.form = "form.errors.needsEmailOrPhone";
   }
   return errors;
@@ -114,7 +119,10 @@ export function toUpdateInput(
   } else if (initialPhone) {
     input.phone = null;
   }
-  if (!sameTagIds(initial.tagIds, values.tagIds)) input.tagIds = values.tagIds;
+  if (!sameTagIds(initial.tagIds, values.tagIds)) {
+    input.tagIds = values.tagIds;
+    input.initialTagIds = initial.tagIds;
+  }
   if (values.avatarRef && values.avatarRef !== initial.avatarRef) {
     input.avatarRef = values.avatarRef as AvatarRef;
   }

@@ -187,10 +187,19 @@ describe("agentForm", () => {
     expect(all.map(({ group }) => group)).toEqual([
       "conversations",
       "contacts",
+      "calendar",
       "deals",
       "email",
       "channels",
       "marketplace",
+    ]);
+    expect(
+      all
+        .find(({ group }) => group === "calendar")
+        ?.rows.map(({ kind }) => [kind.key, kind.defaultMode]),
+    ).toEqual([
+      ["calendar_manage", "approval"],
+      ["calendar_invite", "approval"],
     ]);
     expect(all.flatMap(({ rows }) => rows)).toHaveLength(
       AI_ACTION_KINDS.length,

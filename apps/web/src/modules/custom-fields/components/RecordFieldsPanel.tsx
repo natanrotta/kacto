@@ -1,7 +1,7 @@
 import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import { useLoadingPhase } from "@/design-system/motion";
 import { RetryNotice } from "@/design-system/feedback/RetryNotice";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Skeleton, Stack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 import { LinkTemplateButton } from "@/modules/custom-fields/components/LinkTemplateButton";
@@ -10,11 +10,14 @@ import type { RecordFieldsFormState } from "@/modules/custom-fields/hooks/useRec
 import { FiLayoutTemplate } from "@/design-system/foundations/icons";
 import { ConfirmDialog } from "@/design-system/overlays/ConfirmDialog";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
+import { FilterBar } from "@/design-system/navigation/FilterBar";
+import { normalize } from "@/modules/custom-fields/utils/templateSearch";
 import { Notice } from "@/design-system/feedback/Notice";
 
 interface RecordFieldsPanelProps {
   form: RecordFieldsFormState;
   singleColumn?: boolean;
+  searchable?: boolean;
 }
 
 /** The "Campos personalizados" tab of a contact or a deal that exists: the
@@ -22,8 +25,10 @@ interface RecordFieldsPanelProps {
 export function RecordFieldsPanel({
   form,
   singleColumn,
+  searchable = false,
 }: RecordFieldsPanelProps) {
-  const { t } = useTranslation("customFields");
+  const { t } = useTranslation(["customFields", "common"]);
+  const [search, setSearch] = useState("");
   const [upgrading, setUpgrading] = useState<{
     id: string;
     name: string;
@@ -34,6 +39,13 @@ export function RecordFieldsPanel({
     label: string;
   } | null>(null);
   const { templates } = form;
+  // Reveal validation errors and keep the field mounted through the last keystroke.
+  const invalid =
+    searchable &&
+    templates.some(({ fields }) => fields.some((field) => form.errorOf(field)));
+  useEffect(() => {
+    if (invalid) setSearch("");
+  }, [invalid]);
   const phase = useLoadingPhase(form.isLoading);
 
   if (form.isError)
@@ -55,6 +67,17 @@ export function RecordFieldsPanel({
       </DelayedSkeleton>
     );
 
+  const term = normalize(search);
+  const matches = !term
+    ? templates
+    : templates.filter(
+        ({ name, fields }) =>
+          normalize(name).includes(term) ||
+          fields.some(
+            (field) =>
+              form.errorOf(field) || normalize(field.label).includes(term),
+          ),
+      );
   const linkAction = (
     <LinkTemplateButton
       kind={form.kind}
@@ -66,8 +89,19 @@ export function RecordFieldsPanel({
   return (
     <Stack gap="4" data-cy="custom-fields-panel">
       {form.isMissing ? <Notice>{t("record.missing")}</Notice> : null}
+      {searchable && templates.length > 0 ? (
+        <FilterBar
+          size="sm"
+          searchPlaceholder={t("filter.search")}
+          searchValue={search}
+          onSearchChange={setSearch}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
+        />
+      ) : null}
       <TemplateFields
-        templates={templates}
+        templates={matches}
         singleColumn={singleColumn}
         valueOf={form.valueOf}
         errorOf={form.errorOf}
@@ -106,12 +140,21 @@ export function RecordFieldsPanel({
         isDisabled={form.isLinking}
         linkAction={linkAction}
         emptyState={
-          <EmptyState
-            size="sm"
-            icon={FiLayoutTemplate}
-            title={t("record.empty.title")}
-            description={t("record.empty.description")}
-          />
+          templates.length > 0 ? (
+            <EmptyState
+              size="sm"
+              icon={FiLayoutTemplate}
+              title={t("filter.noFields")}
+              description={t("common:filter.noResultsHint")}
+            />
+          ) : (
+            <EmptyState
+              size="sm"
+              icon={FiLayoutTemplate}
+              title={t("record.empty.title")}
+              description={t("record.empty.description")}
+            />
+          )
         }
       />
       <ConfirmDialog

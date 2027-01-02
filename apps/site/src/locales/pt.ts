@@ -2,8 +2,7 @@ export const copy = {
   hero: {
     title: "Seu negócio.",
     end: "Sua própria plataforma.",
-    badge: "CRM com inteligência artificial",
-    lede: "Seu CRM de atendimento e vendas no formato SaaS. Entregamos os servidores configurados e a plataforma pronta para você e sua equipe administrarem.",
+    lede: "Atendimento, vendas e processos internos em um ambiente só da sua empresa. A gente conecta seus canais, configura os agentes de IA com sua equipe e mantém tudo atualizado.",
     demo: "Conhecer o Kacto",
     pause: "Pausar movimento",
     resume: "Retomar movimento",
@@ -49,7 +48,7 @@ export const copy = {
     clearPhone: "Limpar telefone",
     success: "Você está na lista!",
     saved:
-      "Quando houver disponibilidade, um especialista entrará em contato para conversar sobre a mentoria e a implantação do Kacto.",
+      "Assim que houver uma vaga, vamos entrar em contato para conversar sobre a sua operação e a implantação do Kacto.",
     sending: "Enviando…",
     review: "Prévia para revisão. As inscrições ainda estão fechadas.",
     notice:
@@ -57,54 +56,73 @@ export const copy = {
     title: "Fale com um especialista",
     close: "Fechar",
     meeting: [
-      "Sua operação no Kacto.",
-      "Na primeira conversa, vamos entender sua operação e o que sua equipe precisa para assumir a gestão da plataforma.",
+      "Vamos montar a sua?",
+      "Na primeira conversa, a gente entende como sua equipe trabalha e mostra como seria a sua operação no Kacto.",
       "Mapear canais e processos",
-      "Planejar a estrutura e os servidores",
-      "Avaliar o apoio de uma mentoria",
+      "Planejar o ambiente da sua empresa",
+      "Desenhar os primeiros agentes de IA",
       "Atendemos poucas empresas por vez. Entre na lista de espera.",
     ],
   },
   implementation: [
     {
-      title: "Estrutura e implantação",
-      text: "Preparamos a infraestrutura e instalamos o Kacto nos servidores da sua empresa. Você recebe o ambiente pronto para começar a operar.",
+      title: "Diagnóstico",
+      text: "Partimos de um caso real, como um chamado que se perdeu entre duas áreas. Com a sua equipe, mapeamos os canais e descobrimos onde o atendimento parou.",
     },
     {
-      title: "Gestão pela sua equipe",
-      text: "Sua equipe cuida dos servidores e da plataforma no dia a dia. Vocês definem quem tem acesso, organizam os canais e ajustam os fluxos de atendimento e vendas.",
+      title: "Montagem",
+      text: "Preparamos o ambiente da sua empresa, instalamos o Kacto e conectamos WhatsApp, Instagram e e-mail. Juntos, definimos os acessos e as etapas de cada processo.",
     },
     {
-      title: "Análise e mentoria",
-      text: "Se quiser apoio, analisamos uma operação real com sua equipe. Juntos, desenhamos as etapas da venda, as regras de atendimento e as automações.",
+      title: "Operação com IA",
+      text: "Você decide o que os agentes podem responder sozinhos, quando devem sugerir uma resposta e quais ações precisam da sua aprovação.",
     },
     {
-      title: "Manutenção e melhorias",
-      text: "Oferecemos manutenção para corrigir falhas. O código evolui continuamente, e você pode contratar à parte as melhorias que fizerem sentido para a sua empresa.",
+      title: "Evolução",
+      text: "Nossa equipe aplica as correções e atualizações no seu ambiente. Quando lançamos um módulo, você decide se quer ativá-lo e em que momento.",
     },
   ],
   faq: [
     {
       q: "O que minha empresa recebe ao contratar o Kacto?",
-      a: "Você recebe sua própria plataforma de atendimento e vendas no formato SaaS, com a infraestrutura e os servidores configurados. A plataforma é da sua empresa. O código-fonte continua com o Kacto.",
+      a: "Uma plataforma pronta para usar, com canais, atendimento, fluxos de trabalho e agentes de IA em um ambiente dedicado à sua empresa. Os dados são seus. O código do Kacto continua com a gente.",
     },
     {
       q: "Quem mantém a plataforma no dia a dia?",
-      a: "Sua equipe administra os servidores, os dados, os acessos e os processos. Nós cuidamos do desenvolvimento do código. Se surgir um bug, oferecemos um serviço de manutenção para corrigi-lo.",
+      a: "A equipe do Kacto cuida dos servidores, do monitoramento, dos backups e das atualizações. Você define quem tem acesso e como a equipe trabalha. Não precisa ter uma equipe técnica.",
     },
     {
-      q: "Como funcionam as novas versões?",
-      a: "Continuamos aprimorando o Kacto. Você escolhe quais melhorias quer incorporar à sua operação e pode contratá-las à parte, quando fizer sentido.",
+      q: "A mensalidade aumenta quando contrato mais pessoas?",
+      a: "Não. A mensalidade do Kacto é fixa. Você pode ampliar a equipe sem comprar novas licenças por atendente. O Kacto também não cobra por mensagem. As tarifas da Meta são pagas à parte.",
     },
     {
-      q: "Como a mentoria ajuda minha equipe?",
-      a: "Partimos de um caso seu, como um pedido de orçamento que ficou sem resposta. Mapeamos onde o atendimento parou e ajudamos a equipe a configurar responsáveis, etapas e automações.",
+      q: "O que pago além da mensalidade?",
+      a: "Você paga o servidor, o uso de IA, o envio de e-mails e as tarifas da Meta diretamente aos fornecedores, sem acréscimo do Kacto. Esses custos podem variar com o consumo. A gente ajuda a configurar os serviços.",
+    },
+    {
+      q: "Como recebo as novas versões?",
+      a: "As correções e melhorias fazem parte da mensalidade. A gente atualiza o seu ambiente e avisa quando há novos módulos para você ativar.",
+    },
+    {
+      q: "Meus dados passam pelos servidores do Kacto?",
+      a: "Suas conversas e seus contatos ficam no ambiente da empresa. As mensagens do Instagram passam por um roteador do Kacto para chegar até você, sem ficar armazenadas nele. Também recebemos relatórios de erro para investigar falhas.",
     },
     {
       q: "Por que existe uma lista de espera?",
-      a: "Trabalhamos com um número limitado de empresas para acompanhar cada implantação de perto e dar à equipe autonomia para conduzir a operação.",
+      a: "Acompanhamos cada implantação de perto, desde a primeira conversa até a configuração dos fluxos com sua equipe. Por isso, atendemos poucas empresas por vez.",
     },
   ],
+  story: {
+    label: "Por que o Kacto?",
+    title: "Sua equipe cresceu. E a conta também?",
+    problem:
+      "Quando você paga por usuário, cinco contratações viram cinco licenças a mais. Em um servidor compartilhado, até a campanha de outra empresa pode atrasar seu atendimento.",
+    solution:
+      "Com o Kacto, o ambiente é só seu e a mensalidade é a mesma, com três ou oito pessoas.",
+    costs:
+      "Servidor, IA, e-mail e tarifas da Meta são pagos à parte, direto aos fornecedores.",
+    cover: ["Um ambiente só seu.", "De 3 para 8 pessoas", "Mesma mensalidade"],
+  },
   comparison: {
     question: "Cadê a proposta da Marina?",
     before:
@@ -126,7 +144,6 @@ export const copy = {
     product: "Plataforma",
     day: "Na prática",
     about: "Quem somos",
-    consult: "Como funciona",
     title: "O Kacto por dentro.",
     group: "Configurações",
     useCases: "Casos de uso",
@@ -180,6 +197,34 @@ export const copy = {
       "Seu agente de IA · Aguardando aprovação",
     ],
     dayTitle: "O turno muda. A conversa continua.",
+    dayCases: ["Vendas", "Suporte"],
+    support: [
+      [
+        "Rafa · WhatsApp",
+        "“A irrigação do jardim parou de funcionar.”",
+        "Laura abre a conversa e consulta o histórico da instalação.",
+      ],
+      [
+        "Laura · Atendimento",
+        "“O painel mostra algum aviso?”",
+        "Laura pede uma foto para entender o problema.",
+      ],
+      [
+        "Rafa · WhatsApp",
+        "“Aqui está a foto do painel.”",
+        "Laura transfere a conversa e a foto para o suporte.",
+      ],
+      [
+        "Pedro · Suporte",
+        "“O painel está em pausa. Pode tocar em Retomar?”",
+        "Pedro vê a foto no histórico e orienta Rafa sem pedir tudo de novo.",
+      ],
+      [
+        "Rafa · WhatsApp",
+        "“Voltou a funcionar. Obrigado!”",
+        "Com a confirmação do cliente, Pedro encerra o atendimento.",
+      ],
+    ],
     moments: [
       [
         "Marina · WhatsApp",
@@ -208,17 +253,17 @@ export const copy = {
       ],
     ],
     bloom:
-      "O cacto guarda água para atravessar a seca. O Kacto guarda o histórico para sua equipe retomar a conversa de onde parou.",
-    owner: "O sistema é seu. A gestão também.",
-    pain: "Entregamos os servidores configurados e o Kacto pronto para uso. A partir daí, sua equipe administra a plataforma e decide como ela deve evoluir.",
+      "O cacto guarda água para atravessar a seca. O Kacto guarda o histórico da sua empresa em um lugar que é só dela.",
+    owner: "Do primeiro papo à operação rodando.",
+    pain: "Você conhece a sua operação e define quem pode fazer o quê. A gente monta a plataforma com sua equipe e cuida dos servidores, do monitoramento e dos backups.",
     consultAction: "Conversar sobre a implantação",
     why: "Por que criei o Kacto?",
     quote:
-      "Vi empresas pagarem todos os meses por uma tecnologia sobre a qual tinham ==pouco controle==. Dependiam das prioridades do fornecedor e sofriam com ==instabilidades== causadas por outras operações na mesma infraestrutura.\n\nCriei o Kacto porque acredito que toda empresa deve ter ==autonomia== sobre a tecnologia que sustenta seu negócio.",
+      "Vi empresas pagarem todos os meses por uma tecnologia sobre a qual tinham ==pouco controle==. Dependiam das prioridades do fornecedor e sofriam com ==instabilidades== causadas por outras operações na mesma infraestrutura.\n\nCriei o Kacto para que cada empresa tenha o ==próprio ambiente==, isolado, previsível e montado para o jeito que ela trabalha.",
     who: "Fundador e CEO do Kacto",
-    bio: "Há mais de oito anos, Natan lidera equipes de engenharia e produto em plataformas de atendimento e vendas. Na mentoria, aplica sua experiência em arquitetura, infraestrutura e IA à sua operação.",
+    bio: "Há mais de oito anos, Natan lidera equipes de engenharia e produto em plataformas de atendimento e vendas. No Kacto, trabalha com as empresas para desenhar os processos e os agentes de IA de cada operação.",
     foot: "Seu negócio. Sua própria plataforma.",
-    terms: "Atendimento e vendas com IA",
+    terms: "Plataforma de operação com IA",
     menu: "Menu",
     language: "Idioma",
     close: "Fechar",

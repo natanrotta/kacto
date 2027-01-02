@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { heldMessages } from "./inbound-review";
 import { tagNotFound } from "@modules/contacts/application/service/contact-errors";
 import { correlationId } from "@core/operation-context";
 import { checkImportMatch } from "../../domain/value-object/import-match";
@@ -40,6 +42,7 @@ import type {
   ContactFilter,
   ContactPage,
   CreateContactData,
+  NewImportContact,
   IContactsRepository,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import { contactChangeFacts } from "@modules/contacts/domain/value-object/contact-facts";
@@ -201,12 +204,36 @@ export class PrismaContactsRepository implements IContactsRepository {
   }
 
   async list(accountId: string, filter: ContactFilter): Promise<ContactPage> {
-    const where = this.filterSql(accountId, filter);
-    const { after, limit } = filter;
+    const { after, limit, officialPhone } = filter;
     try {
-      const { rows, total } = await bounded(async (tx) => {
-        // One connection in a transaction. Only count when requested.
-        const rows = await tx.$queryRaw<{ id: string; created_at: Date }[]>`
+      const { rows, total, matchedOfficialPhone } = await bounded(
+        async (tx) => {
+          // A verified Cloud handover does not overwrite a manually maintained
+          // phone. Resolve exact searches against the same identity as delivery,
+          // without changing partial searches, exports or bulk audiences.
+          const owners = officialPhone
+            ? await tx.$queryRaw<{ id: string }[]>`
+          SELECT DISTINCT p.contact_id AS id FROM messaging_identity p
+          JOIN contact c ON c.id=p.contact_id AND c.account_id=p.account_id AND c.deleted_at IS NULL
+          WHERE p.account_id=${accountId} AND p.identifier_type='PHONE'
+            AND p.channel='WHATSAPP_CLOUD' AND p.scope=''
+            AND p.external_id=ANY(phone_forms(${officialPhone.slice(1)}))
+            AND EXISTS (SELECT 1 FROM messaging_identity b
+              JOIN chat h ON h.contact_id=b.contact_id AND h.account_id=b.account_id
+              JOIN device d ON d.id=h.device_id AND d.account_id=h.account_id
+              WHERE b.account_id=p.account_id AND b.contact_id=p.contact_id AND b.channel=p.channel
+                AND b.identifier_type='BSUID' AND b.scope=device_identity_scope(d.id)
+                AND h.type='WHATSAPP_OFFICIAL'
+                AND d.deleted_at IS NULL AND NOT d.is_notifier)
+          LIMIT 2`
+            : [];
+          const owner = owners.length === 1 ? owners[0] : undefined;
+          const matchedOfficialPhone = owner ? officialPhone : undefined;
+          const where = owner
+            ? Prisma.sql`${this.filterSql(accountId, { ...filter, search: undefined })} AND c.id=${owner.id}`
+            : this.filterSql(accountId, filter);
+          // One connection in a transaction. Only count when requested.
+          const rows = await tx.$queryRaw<{ id: string; created_at: Date }[]>`
             SELECT c.id, c.created_at FROM contact c
             WHERE ${where}
               ${
@@ -216,11 +243,13 @@ export class PrismaContactsRepository implements IContactsRepository {
               }
             ORDER BY c.created_at DESC, c.id DESC
             LIMIT ${limit + 1}`;
-        if (filter.includeTotal === false) return { rows, total: undefined };
-        const [{ total }] = await tx.$queryRaw<[{ total: number }]>`
+          if (filter.includeTotal === false)
+            return { rows, total: undefined, matchedOfficialPhone };
+          const [{ total }] = await tx.$queryRaw<[{ total: number }]>`
           SELECT count(*)::int AS total FROM contact c WHERE ${where}`;
-        return { rows, total };
-      });
+          return { rows, total, matchedOfficialPhone };
+        },
+      );
       const page = rows.slice(0, limit);
       const ids = page.map(({ id }) => id);
       const contacts =
@@ -236,6 +265,7 @@ export class PrismaContactsRepository implements IContactsRepository {
             });
       const last = page.at(-1);
       return {
+        ...(matchedOfficialPhone ? { matchedOfficialPhone } : {}),
         contacts: inOrderOf(ids, contacts).map((row) => this.toEntity(row)),
         next:
           rows.length > limit && last
@@ -317,6 +347,7 @@ export class PrismaContactsRepository implements IContactsRepository {
     id: string,
     deviceTypes: readonly DeviceType[],
     limit: number,
+    inbox = false,
   ): Promise<ContactIdentitiesDTO> {
     const channels = deviceTypes.map((type) => CHAT_CHANNEL[type]);
     try {
@@ -329,7 +360,7 @@ export class PrismaContactsRepository implements IContactsRepository {
           JOIN person ON c.merged_into_id = person.id
           WHERE c.account_id = ${accountId})
         SELECT id FROM person`;
-      const [identities, merges, [marketing]] = await Promise.all([
+      const [identities, merges, [marketing], reviews] = await Promise.all([
         prisma.messaging_identity.findMany({
           where: {
             account_id: accountId,
@@ -361,8 +392,20 @@ export class PrismaContactsRepository implements IContactsRepository {
               WHERE c.id = ${id} AND c.account_id = ${accountId}
                 AND c.deleted_at IS NULL`
           : [],
+        inbox ? heldMessages(prisma, accountId, [id], deviceTypes) : [],
       ]);
+      const recoverable = reviews.filter((row) => row.ready).length;
+      const remaining = (reviews[0]?.readyCount ?? 0) - recoverable;
       return {
+        ...(reviews.length
+          ? {
+              review: {
+                pending: reviews[0]?.pendingCount ?? 0,
+                recoverable,
+                ...(remaining > 0 ? { remaining } : {}),
+              },
+            }
+          : {}),
         marketingStoppedAt: marketing?.stopped_at?.toISOString() ?? null,
         identities: identities.map((row) => ({
           id: row.id,
@@ -389,44 +432,40 @@ export class PrismaContactsRepository implements IContactsRepository {
     accountId: string,
     emails: string[],
     phones: string[],
+    csvTagIds?: string[],
   ) {
     if (!emails.length && !phones.length) return [];
     try {
-      const rows = await bulkClient().contact.findMany({
-        where: {
-          account_id: accountId,
-          deleted_at: null,
-          OR: [
-            ...(emails.length ? [{ email: { in: emails } }] : []),
-            ...(phones.length
-              ? [
-                  {
-                    phone: {
-                      is: {
-                        owner_type: "CONTACT" as const,
-                        e164: { in: phones },
-                      },
-                    },
-                  },
-                ]
-              : []),
-          ],
-        },
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          name_source: true,
-          phone: { select: { e164: true } },
-        },
-        take: emails.length + phones.length,
-      });
+      // The queued CSV runs within one transaction. Hold the snapshot for
+      // rows that need only a tag or no write at all, in stable lock order.
+      const rows = await bulkClient().$queryRaw<
+        (Pick<
+          Prisma.contactGetPayload<true>,
+          "id" | "email" | "name" | "name_source"
+        > & { e164: string | null; importTagIds?: string[] })[]
+      >`
+        SELECT c.id,c.email,c.name,c.name_source,p.e164
+        ${
+          csvTagIds?.length
+            ? Prisma.sql`, ARRAY(
+          SELECT ct.tag_id FROM contact_tag ct WHERE ct.account_id=c.account_id
+            AND ct.contact_id=c.id AND ct.tag_id=ANY(${csvTagIds}::text[])
+        ) AS "importTagIds"`
+            : Prisma.empty
+        }
+        FROM contact c LEFT JOIN phone p ON p.id=c.phone_id AND p.account_id=c.account_id AND p.owner_type='CONTACT'
+        WHERE c.account_id=${accountId} AND c.deleted_at IS NULL
+          AND (c.email=ANY(${emails}::text[]) OR c.phone_id IN (
+            SELECT id FROM phone WHERE account_id=${accountId} AND owner_type='CONTACT' AND e164=ANY(${phones}::text[])))
+        ORDER BY c.id LIMIT ${emails.length + phones.length}
+        ${csvTagIds ? Prisma.sql`FOR UPDATE OF c` : Prisma.empty}`;
       return rows.map((row) => ({
         id: row.id,
         name: row.name,
         nameSource: row.name_source,
         email: row.email,
-        phone: row.phone ? phoneFromE164(row.phone.e164) : null,
+        phone: row.e164 ? phoneFromE164(row.e164) : null,
+        ...(row.importTagIds ? { importTagIds: row.importTagIds } : {}),
       }));
     } catch (error) {
       throw mapPrismaError(error);
@@ -499,6 +538,98 @@ export class PrismaContactsRepository implements IContactsRepository {
       });
     }
     return existing.id;
+  }
+
+  // The CSV worker already holds the import transaction. Avoid fetching a
+  // full contact plus its relations for each row when only counts are needed.
+  async createImportBatch(
+    accountId: string,
+    contacts: NewImportContact[],
+    origin: ChangeOrigin,
+  ): Promise<void> {
+    try {
+      await inTransaction(async (tx) => {
+        // Grouped rows can combine multiple tag lists. Bound both inserts.
+        const size = 100;
+        for (let offset = 0; offset < contacts.length; offset += size) {
+          const batch = contacts.slice(offset, offset + size);
+          const phones = batch.flatMap((item) =>
+            item.phone ? [item.phone] : [],
+          );
+          const phoneIds = new Map<string, string>();
+          if (phones.length) {
+            await tx.phone.createMany({
+              data: phones.map((phone) => ({
+                account_id: accountId,
+                owner_type: "CONTACT" as const,
+                e164: phone.e164,
+                country_code: phone.callingCode,
+                national_number: phone.nationalNumber,
+              })),
+              skipDuplicates: true,
+            });
+            const numbers = await tx.phone.findMany({
+              take: phones.length,
+              where: {
+                account_id: accountId,
+                owner_type: "CONTACT",
+                e164: { in: phones.map((p) => p.e164) },
+              },
+              select: { id: true, e164: true },
+            });
+            for (const phone of numbers) phoneIds.set(phone.e164, phone.id);
+            if (phoneIds.size !== phones.length) throw contactPhoneTaken();
+            // As in takePhone, only a retired holder gives up the number.
+            // A live or concurrent claim fails the unique contact.phone_id.
+            await tx.contact.updateMany({
+              where: {
+                account_id: accountId,
+                deleted_at: { not: null },
+                phone_id: { in: [...phoneIds.values()] },
+              },
+              data: { phone_id: null },
+            });
+          }
+          const saved = batch.map((item) => ({ ...item, id: randomUUID() }));
+          await tx.contact.createMany({
+            data: saved.map((item) => ({
+              id: item.id,
+              account_id: accountId,
+              name: item.name,
+              name_source: item.nameSource,
+              email: item.email,
+              phone_id: item.phone ? phoneIds.get(item.phone.e164)! : null,
+              source: "IMPORT" as const,
+            })),
+          });
+          const links = saved.flatMap(({ id, tagIds }) =>
+            tagIds.map((tag_id) => ({
+              account_id: accountId,
+              contact_id: id,
+              tag_id,
+            })),
+          );
+          const linkLimit = 5000;
+          for (let from = 0; from < links.length; from += linkLimit)
+            await tx.contact_tag.createMany({
+              data: links.slice(from, from + linkLimit),
+              skipDuplicates: true,
+            });
+          await appendAccountEvents(
+            tx,
+            saved.map(({ id }) => ({
+              accountId,
+              contactId: id,
+              origin,
+              type: "contact.created" as const,
+              payload: { source: "IMPORT" as const },
+            })),
+          );
+        }
+      });
+    } catch (error) {
+      throw uniqueConflict(error) ?? mapPrismaError(error);
+    }
   }
 
   async create(data: CreateContactData): Promise<Contact> {
@@ -603,16 +734,19 @@ export class PrismaContactsRepository implements IContactsRepository {
         ) {
           await tx.phone.delete({ where: { id: current.phone_id } });
         }
-        if (changes.tagIds) {
+        if (changes.tagIds || changes.removeTagIds?.length) {
           await tx.contact_tag.deleteMany({
             where: {
               account_id: accountId,
               contact_id: id,
               tag: { deleted_at: null },
-              tag_id: { notIn: changes.tagIds },
+              tag_id: changes.tagIds
+                ? { notIn: changes.tagIds }
+                : { in: changes.removeTagIds },
             },
           });
-          await this.addTags(tx, accountId, id, changes.tagIds);
+          if (changes.tagIds)
+            await this.addTags(tx, accountId, id, changes.tagIds);
         }
         await this.addTags(tx, accountId, id, changes.addTagIds ?? []);
         const after = await read();

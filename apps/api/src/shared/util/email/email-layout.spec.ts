@@ -1,5 +1,6 @@
 import {
   EMAIL_PALETTE,
+  emailLogoUrl,
   renderEmailButton,
   renderKactoEmailLayout,
   resolveEmailLocale,
@@ -41,7 +42,7 @@ describe("renderKactoEmailLayout", () => {
     previewText: "Prévia",
     brand: "Kacto CRM",
     brandTagline: "Kacto CRM",
-    logoUrl: "https://app.example.com/kacto-icon.svg",
+    logoUrl: emailLogoUrl("https://app.example.com/"),
     bodyHtml: "<p>corpo</p>",
     footerHtml: "<p>rodapé</p>",
   };
@@ -54,8 +55,10 @@ describe("renderKactoEmailLayout", () => {
 
   it("renders the Kacto CRM logo with the absolute URL and brand alt", () => {
     const html = renderKactoEmailLayout(baseVars);
-    expect(html).toContain('src="https://app.example.com/kacto-icon.svg"');
+    expect(html).toContain('src="https://app.example.com/kacto-email.png"');
     expect(html).toContain('alt="Kacto CRM"');
+    expect(html).toContain('width="158" height="39"');
+    expect(html).toContain(`bgcolor="${EMAIL_PALETTE.backdrop}"`);
   });
 
   it("injects the caller's body and footer HTML", () => {
@@ -64,7 +67,7 @@ describe("renderKactoEmailLayout", () => {
     expect(html).toContain("<p>rodapé</p>");
   });
 
-  it("paints from the ink palette, with no leftover green or blue", () => {
+  it("uses the shared canvas without legacy accents", () => {
     const html = renderKactoEmailLayout(baseVars);
     expect(html).toContain(EMAIL_PALETTE.canvas);
     expect(html).not.toContain("#059669");
@@ -84,7 +87,7 @@ describe("renderKactoEmailLayout", () => {
 });
 
 describe("renderEmailButton", () => {
-  it("renders an ink button with the escaped href and label", () => {
+  it("renders a branded button with the escaped href and label", () => {
     const html = renderEmailButton("https://app/reset?a=1&b=2", "Redefinir");
     expect(html).toContain(`background-color:${EMAIL_PALETTE.brandButton}`);
     expect(html).toContain("https://app/reset?a=1&amp;b=2");

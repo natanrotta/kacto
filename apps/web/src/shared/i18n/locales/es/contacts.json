@@ -40,6 +40,7 @@
     "loadingMore": "Cargando más contactos"
   },
   "table": {
+    "officialPhone": "WhatsApp oficial",
     "label": "Contactos",
     "selectAll": "Seleccionar todos los contactos de la lista",
     "select": "Seleccionar {{name}}",
@@ -95,7 +96,7 @@
     },
     "deleteTitle_one": "¿Eliminar {{count}} contacto?",
     "deleteTitle_other": "¿Eliminar {{count}} contactos?",
-    "deleteDescription": "Eliminar es definitivo: sus conversaciones también se eliminan, y los mensajes nuevos de estas personas se descartan. Solo una conversación que inicies crea un contacto nuevo."
+    "deleteDescription": "Puedes restaurar los contactos desde la Papelera durante 30 días. Sus conversaciones también se eliminarán. Se descartarán los mensajes nuevos mientras los contactos estén eliminados."
   },
   "form": {
     "newTitle": "Nuevo contacto",
@@ -130,11 +131,12 @@
       "label": "Contacto y negocios",
       "contact": "Contacto",
       "deals": "Negocios",
-      "emails": "Correos",
+      "fieldsShort": "Campos",
+      "calendar": "Agenda",
+      "emails": "Campañas de correo",
       "fields": "Campos personalizados",
       "fieldsMissing": "hay campos obligatorios en blanco",
-      "history": "Historial",
-      "identities": "Identificadores"
+      "history": "Historial"
     }
   },
   "source": {
@@ -147,7 +149,7 @@
   },
   "delete": {
     "title": "¿Eliminar a {{name}}?",
-    "description": "Eliminar es definitivo: sus conversaciones también se eliminan, y los mensajes nuevos de esta persona se descartan. Solo una conversación que inicies crea un contacto nuevo."
+    "description": "Puedes restaurar el contacto desde la Papelera durante 30 días. Sus conversaciones también se eliminarán. Se descartarán los mensajes nuevos mientras el contacto esté eliminado."
   },
   "tags": {
     "open": "Etiquetas",
@@ -373,7 +375,13 @@
       "cancelled": "Importación cancelada",
       "cancelling": "Cancelando...",
       "closeHint": "Puedes cerrar esta ventana: la importación sigue en segundo plano.",
+      "invalidRow": "Registro {{row}} después del encabezado. {{reason}}",
       "errors": {
+        "CONTACT_INVALID_EMAIL": "Correo electrónico inválido.",
+        "CONTACT_INVALID_PHONE": "Teléfono inválido.",
+        "CONTACT_NEEDS_EMAIL_OR_PHONE": "Indica un correo electrónico o teléfono.",
+        "CONTACT_EMAIL_TAKEN": "Este correo pertenece a otro contacto.",
+        "CONTACT_PHONE_TAKEN": "Este teléfono pertenece a otro contacto.",
         "CONTACT_IMPORT_EMPTY": "El archivo no tenía líneas para importar.",
         "default": "Algo salió mal al importar. Inténtalo de nuevo."
       }
@@ -446,6 +454,13 @@
   },
   "historyEmpty": "Lo que pase con este contacto y sus negocios aparece aquí.",
   "identities": {
+    "channels": "Datos de los canales",
+    "remaining": "Restantes después de este lote · {{total}}. Usa la misma acción para recuperarlos.",
+    "pending": "Mensajes retenidos por un conflicto de identidad · {{total}}. Revisa ambos contactos. Si son la misma persona, selecciona los dos en Contactos y elige Combinar.",
+    "available": "Mensajes disponibles tras la fusión · {{total}}. Recupéralos en la conversación original.",
+    "recover": "Recuperar mensajes",
+    "recovered": "Mensajes recuperados · {{total}}",
+    "changed": "El estado de los mensajes cambió. Revisa los identificadores.",
     "marketingStopped": "A pedido de la persona, no recibe mensajes de marketing por WhatsApp oficial desde el {{date}}.",
     "description": "Con estos datos cada canal reconoce a esta persona. Llegan con los mensajes y no se pueden editar.",
     "types": {
@@ -475,6 +490,13 @@
     }
   },
   "merge": {
+    "remaining": "Restantes después de la fusión · {{total}}. En el contacto principal, abre Historial y luego Datos de los canales para recuperarlos.",
+    "pending": "Hay envíos pendientes. Espera a que terminen o cancela los envíos programados antes de fusionar.",
+    "openChats": "Hay dos conversaciones en el mismo dispositivo. Finaliza ambas atenciones en la bandeja de entrada e inténtalo de nuevo.",
+    "differentIdentities": "Los contactos tienen identificadores incompatibles. Revisa los números y los identificadores de cada canal antes de elegir otro par.",
+    "forbidden": "No tienes permiso para fusionar todos los datos de estos contactos.",
+    "joined": "Pares de conversaciones en el mismo dispositivo · {{total}}. Se combinarán los historiales.",
+    "held": "La fusión también recupera los mensajes retenidos por conflictos de identidad · {{total}}.",
     "action": "Combinar",
     "title": "Combinar contactos",
     "primary": "Ficha principal",
@@ -484,7 +506,7 @@
     "value": "En {{name}}, reemplazar {{old}} por {{next}}",
     "prompt": "Para confirmar, escribe {{word}}.",
     "keyword": "COMBINAR",
-    "conflict": "Revisa los permisos, los envíos pendientes y las conversaciones activas en el mismo dispositivo. Vuelve a abrir la vista previa antes de confirmar.",
+    "conflict": "Es posible que los datos hayan cambiado. Vuelve a abrir la vista previa y revisa los datos antes de intentarlo de nuevo.",
     "success": "Contactos combinados"
   }
 }

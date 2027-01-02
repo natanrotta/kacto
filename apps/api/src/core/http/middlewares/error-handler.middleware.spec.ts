@@ -4,6 +4,7 @@ import express, { Request, Response, NextFunction } from "express";
 import { errorHandlerMiddleware } from "./error-handler.middleware";
 import {
   BadRequestError,
+  DatabaseUnavailableError,
   ForbiddenError,
   InternalError,
   NotFoundError,
@@ -401,4 +402,18 @@ it("keeps unavailable dependencies distinct from exhausted budgets", () => {
   );
   expect(status).toHaveBeenCalledWith(503);
   expect(res.setHeader).toHaveBeenCalledWith("Retry-After", "5");
+});
+
+it("signals temporary database pressure without exposing driver details", () => {
+  const { req, res, next, status, json } = mockReqRes();
+  res.setHeader = vi.fn();
+  errorHandlerMiddleware(
+    new DatabaseUnavailableError({ code: "P2028" }),
+    req,
+    res,
+    next,
+  );
+  expect(status).toHaveBeenCalledWith(503);
+  expect(res.setHeader).toHaveBeenCalledWith("Retry-After", "2");
+  expect(JSON.stringify(json.mock.calls)).not.toContain("P2028");
 });

@@ -32,6 +32,7 @@ import {
 } from "../../../domain/value-object/import-match";
 import type {
   IContactsRepository,
+  NewImportContact,
   ImportMatch,
 } from "@modules/contacts/domain/repository/contacts-repository.interface";
 import type { ITagsRepository } from "@modules/contacts/domain/repository/tags-repository.interface";
@@ -149,6 +150,14 @@ const merge = (into: ImportItem, line: ImportItem): void => {
   into.labels = labelsOf([...into.labels, ...line.labels]);
 };
 
+// A channel may replace a placeholder derived from an address.
+function importName(item: ImportItem) {
+  return {
+    name: item.name ?? placeholderName(item),
+    nameSource: item.name ? "USER" : "CHANNEL",
+  } as const;
+}
+
 function planImport(rows: ImportContactRowDTO[]) {
   const rejected: ImportContactRejectionDTO[] = [];
   const items = new Map<string, ImportItem>();
@@ -244,8 +253,12 @@ export class ImportContactsUseCase {
             group.flatMap((item) => (item.phone ? [item.phone.e164] : [])),
           ),
         ],
+        source === "IMPORT" ? [...tagIdOf.values()] : undefined,
       ),
     );
+    const contactsByTag = new Map<string, Set<string>>();
+    const newContacts: NewImportContact[] = [];
+    const claimed = new Set<string>();
     let created = 0;
     let updated = 0;
     for (const item of items.values()) {
@@ -254,6 +267,39 @@ export class ImportContactsUseCase {
       );
       try {
         const initial = match(item.email, item.phone?.e164 ?? null);
+        // Grouping is by email first. Different groups can still claim
+        // the same new number. Report the offending line before the batch.
+        if (source === "IMPORT" && item.phone && !initial?.phone) {
+          if (claimed.has(item.phone.e164)) throw contactPhoneTaken();
+          claimed.add(item.phone.e164);
+        }
+        if (source === "IMPORT" && !initial) {
+          newContacts.push({
+            ...importName(item),
+            email: item.email,
+            phone: item.phone,
+            tagIds,
+          });
+          report(item, []);
+          continue;
+        }
+        if (
+          source === "IMPORT" &&
+          initial &&
+          (item.name === undefined || item.name === initial.name) &&
+          (!item.email || item.email === initial.email) &&
+          (!item.phone || item.phone.e164 === initial.phone?.e164)
+        ) {
+          for (const tagId of tagIds) {
+            if (initial.importTagIds?.includes(tagId)) continue;
+            const ids = contactsByTag.get(tagId) ?? new Set<string>();
+            ids.add(initial.id);
+            contactsByTag.set(tagId, ids);
+          }
+          updated += 1;
+          report(item, []);
+          continue;
+        }
         const fields = await this.upsert(
           by,
           item,
@@ -286,6 +332,19 @@ export class ImportContactsUseCase {
       }
     }
 
+    for (const [tagId, ids] of contactsByTag) {
+      await this.contacts.bulkTag(
+        accountId,
+        [...ids],
+        "addTag",
+        tagId,
+        by.origin,
+      );
+    }
+    if (newContacts.length) {
+      await this.contacts.createImportBatch(accountId, newContacts, by.origin);
+      created += newContacts.length;
+    }
     rejected.sort((a, b) => a.index - b.index);
     return {
       created,
@@ -341,10 +400,7 @@ export class ImportContactsUseCase {
     try {
       await this.contacts.create({
         ...by,
-        // A name made up of the e-mail or the number is a placeholder: the
-        // channel may still give the real one.
-        name: item.name ?? placeholderName(item),
-        nameSource: item.name ? "USER" : "CHANNEL",
+        ...importName(item),
         email: item.email,
         phone: item.phone,
         tagIds,

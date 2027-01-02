@@ -1,3 +1,5 @@
+import { useLoadingPhase } from "@/design-system/motion";
+import { DelayedSkeleton } from "@/design-system/feedback/DelayedSkeleton";
 import {
   FiWebhook,
   FiFilter,
@@ -5,13 +7,15 @@ import {
 } from "@/design-system/foundations/icons";
 import { EventSummary } from "@/modules/webhooks/components/EventSummary";
 import { EmptyState } from "@/design-system/feedback/EmptyState";
-import { type ReactNode } from "react";
+import { FilterModal } from "@/design-system/overlays/FilterModal";
+import { type ReactNode, useId, useState } from "react";
 import {
   Box,
   Button,
   Flex,
   Input,
   SimpleGrid,
+  Skeleton,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -34,6 +38,8 @@ export function EventOperationsPanel(props: {
   account: string;
   switcher: ReactNode;
 }) {
+  const filterId = useId();
+  const [resetKey, setResetKey] = useState(0);
   const {
     switcher,
     advanced,
@@ -53,6 +59,7 @@ export function EventOperationsPanel(props: {
     last,
     show,
   } = useEventOperationsPanelController(props);
+  const phase = useLoadingPhase(query.isPending);
 
   return (
     <Stack gap="0" data-cy="event-operations">
@@ -107,20 +114,10 @@ export function EventOperationsPanel(props: {
           ))}
         </Flex>
         <form
-          key={view + JSON.stringify(filters)}
           onSubmit={(e) => {
             e.preventDefault();
             show(view, search.trim());
-            const form = new FormData(e.currentTarget);
-            const value = (name: string) => String(form.get(name) ?? "").trim();
-            setFilters({
-              ...(value("destinationId") && {
-                destinationId: value("destinationId"),
-              }),
-              ...(value("eventType") && { eventType: value("eventType") }),
-              ...(value("state") && { state: value("state") }),
-              ...(value("httpCode") && { httpCode: Number(value("httpCode")) }),
-            });
+            setFilters(filters);
           }}
         >
           <Flex gap="2" wrap="wrap">
@@ -139,8 +136,12 @@ export function EventOperationsPanel(props: {
               size="sm"
               type="button"
               variant="outline"
+              aria-haspopup="dialog"
               aria-expanded={advanced}
-              onClick={() => setAdvanced(!advanced)}
+              onClick={() => {
+                setResetKey(0);
+                setAdvanced(true);
+              }}
             >
               <FiFilter />
               {t("ops.filters")}
@@ -157,52 +158,93 @@ export function EventOperationsPanel(props: {
               </Button>
             ) : null}
           </Flex>
-          <SimpleGrid
-            columns={{ base: 1, md: 2, xl: 4 }}
-            gap="3"
-            mt="3"
-            hidden={!advanced}
-          >
-            {(["destinationId", "state", "eventType", "httpCode"] as const).map(
-              (name) =>
-                (name === "httpCode" && !["queue", "history"].includes(view)) ||
-                (name === "eventType" &&
-                  ["history", "works"].includes(view)) ? null : (
-                  <Stack
-                    as="label"
-                    key={name}
-                    gap="1"
-                    fontSize="xs"
-                    color="text.secondary"
-                  >
-                    {t(`ops.${name}`)}
-                    <Input
-                      name={name}
-                      size="sm"
-                      flex="1"
-                      minW="32"
-                      type={name === "httpCode" ? "number" : "text"}
-                      min={100}
-                      max={599}
-                      maxLength={
-                        name === "state" ? 48 : name === "eventType" ? 128 : 256
-                      }
-                      placeholder={t(`ops.${name}`)}
-                      aria-label={t(`ops.${name}`)}
-                      defaultValue={filters[name] ?? ""}
-                    />
-                  </Stack>
-                ),
-            )}
-          </SimpleGrid>
         </form>
-        {query.isError ? (
+        {advanced && (
+          <FilterModal
+            title={t("ops.filters")}
+            isOpen
+            onClose={() => setAdvanced(false)}
+            primaryActionFormId={filterId}
+            onClear={() => setResetKey((key) => key + 1)}
+          >
+            <form
+              id={filterId}
+              key={resetKey}
+              onSubmit={(e) => {
+                e.preventDefault();
+                show(view, search.trim());
+                setAdvanced(false);
+                const form = new FormData(e.currentTarget);
+                const value = (name: string) =>
+                  String(form.get(name) ?? "").trim();
+                setFilters({
+                  ...(value("destinationId") && {
+                    destinationId: value("destinationId"),
+                  }),
+                  ...(value("eventType") && { eventType: value("eventType") }),
+                  ...(value("state") && { state: value("state") }),
+                  ...(value("httpCode") && {
+                    httpCode: Number(value("httpCode")),
+                  }),
+                });
+              }}
+            >
+              <SimpleGrid columns={{ base: 1, sm: 2 }} gap="3">
+                {(
+                  ["destinationId", "state", "eventType", "httpCode"] as const
+                ).map((name) =>
+                  (name === "httpCode" &&
+                    !["queue", "history"].includes(view)) ||
+                  (name === "eventType" &&
+                    ["history", "works"].includes(view)) ? null : (
+                    <Stack
+                      as="label"
+                      key={name}
+                      gap="1"
+                      fontSize="xs"
+                      color="text.secondary"
+                    >
+                      {t(`ops.${name}`)}
+                      <Input
+                        name={name}
+                        size="sm"
+                        flex="1"
+                        minW="32"
+                        type={name === "httpCode" ? "number" : "text"}
+                        min={100}
+                        max={599}
+                        maxLength={
+                          name === "state"
+                            ? 48
+                            : name === "eventType"
+                              ? 128
+                              : 256
+                        }
+                        placeholder={t(`ops.${name}`)}
+                        aria-label={t(`ops.${name}`)}
+                        defaultValue={resetKey ? "" : (filters[name] ?? "")}
+                      />
+                    </Stack>
+                  ),
+                )}
+              </SimpleGrid>
+            </form>
+          </FilterModal>
+        )}
+        {phase === "ready" && query.isError ? (
           <Notice tone="error" title={t("ops.error")}>
             {t("ops.refresh")}
           </Notice>
         ) : null}
-        {query.isPending ? <Text role="status">{t("ops.loading")}</Text> : null}
-        {data ? (
+        {phase !== "ready" ? (
+          <DelayedSkeleton phase={phase}>
+            <Stack gap="2">
+              <Text role="status">{t("ops.loading")}</Text>
+              <Skeleton h="12" />
+              <Skeleton h="12" />
+            </Stack>
+          </DelayedSkeleton>
+        ) : data ? (
           <>
             {data.trace ? (
               <Stack gap="2">

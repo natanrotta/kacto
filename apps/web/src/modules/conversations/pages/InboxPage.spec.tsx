@@ -267,25 +267,35 @@ describe("InboxPage", () => {
     await click(/^Filtros/);
     await click(/^Responsável/);
     await click(/^Usuários$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() => expect(lastFilter().assignee).toBe("user"));
+    await click(/^Filtros/);
+    await click(/^Responsável/);
     expect(
       await screen.findByRole("button", { name: "Você" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Assistente" })).toBeNull();
     await click(/^Agentes$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() => expect(lastFilter().assignee).toBe("agent"));
+    await click(/^Filtros/);
+    await click(/^Responsável/);
     expect(screen.queryByRole("button", { name: "Você" })).toBeNull();
     expect(
       screen.getByRole("button", { name: "Assistente" }),
     ).toBeInTheDocument();
     await click(/^Ambos$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() => expect(lastFilter().assignee).toBe("both"));
+    await click(/^Filtros/);
+    await click(/^Responsável/);
     expect(lastLocation).toBe("?assignee=both");
     expect(screen.getByRole("button", { name: "Você" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Assistente" }),
     ).toBeInTheDocument();
     await click(/^Todos$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() => expect(lastFilter().assignee).toBeUndefined());
   });
 
@@ -297,13 +307,16 @@ describe("InboxPage", () => {
     await click(/^Filtros/);
     await click(/^A responder$/);
     await click(/^Dentro da janela$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() =>
       expect(lastFilter()).toMatchObject({ reply: "waiting", window: "open" }),
     );
+    await click(/^Filtros/);
     await click(/^Enviei por último$/);
     await click(/^Fora da janela$/);
     await click(/^Responsável/);
     await click(/^Assistente$/);
+    await click(/^Aplicar filtros$/);
     await waitFor(() =>
       expect(lastFilter()).toMatchObject({
         reply: "sent",
@@ -311,7 +324,6 @@ describe("InboxPage", () => {
         assignee: { agentId: "0d1e3a52-64f2-4a2c-8d0e-0f7b6a1c2d3e" },
       }),
     );
-    await click(/^Concluir$/);
     await click(/^Remover Assistente$/);
     await waitFor(() => expect(lastFilter().assignee).toBeUndefined());
     expect(lastFilter().reply).toBe("sent");
@@ -328,13 +340,17 @@ describe("InboxPage", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Instagram" }),
     );
-    await waitFor(() => expect(lastFilter().channel).toBe("INSTAGRAM"));
+    expect(lastFilter().channel).toBeNull();
     await userEvent.click(
       await screen.findByRole("button", { name: /^Dispositivo/ }),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: "Vendas" }),
     );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aplicar filtros" }),
+    );
+    await waitFor(() => expect(lastFilter().channel).toBe("INSTAGRAM"));
     await waitFor(() => expect(lastFilter().deviceIds).toEqual(["sales"]));
     expect(lastLocation).toBe("?device=sales");
 
@@ -374,6 +390,9 @@ describe("InboxPage", () => {
     const month = dayOf(today).slice(0, 8);
     await userEvent.click(dayCell(1));
     await userEvent.click(dayCell(today.getDate()));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aplicar filtros" }),
+    );
     const last = dayOf(today);
     await waitFor(() =>
       expect(lastLocation).toBe(`?period=custom&from=${month}01&to=${last}`),
@@ -406,6 +425,7 @@ describe("InboxPage", () => {
     expect(
       (await screen.findAllByText("novembro de 2026")).length,
     ).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(
       screen.getByRole("button", { name: /^Remover .+ – .+/ }),
     ).toBeInTheDocument();

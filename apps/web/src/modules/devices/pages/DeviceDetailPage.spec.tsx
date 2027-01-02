@@ -158,12 +158,34 @@ describe("a device that cannot be shown", () => {
     expect(
       await screen.findByText("Erro ao carregar dados. Tente novamente."),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Voltar" })).toBeVisible();
   });
 });
 
 describe("the header", () => {
   const header = () =>
     within(document.querySelector<HTMLElement>('[data-cy="page-header"]')!);
+
+  it("shows the way back before the device request finishes", async () => {
+    const pending = deferred<Device>();
+    devices.getById.mockReturnValueOnce(pending.promise);
+    render(makeWhatsAppDevice());
+    expect(header().getByRole("link", { name: "Voltar" })).toHaveAttribute(
+      "href",
+      "/devices",
+    );
+    expect(
+      header().getByRole("heading", { name: "Dispositivo" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    const back = header().getByRole("link", { name: "Voltar" });
+    back.focus();
+    pending.resolve(makeWhatsAppDevice());
+    expect(
+      await screen.findByRole("heading", { name: "Vendas" }),
+    ).toBeVisible();
+    expect(back).toHaveFocus();
+  });
 
   it("goes back to the devices, and opens the device's conversations", async () => {
     render(makeWhatsAppDevice());

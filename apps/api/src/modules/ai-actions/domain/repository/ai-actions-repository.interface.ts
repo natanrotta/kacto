@@ -1,3 +1,4 @@
+import { type CalendarAccess } from "@modules/ai-actions/domain/value-object/calendar-visibility";
 import type { PagePosition } from "@shared/util/page-cursor";
 export type ActionEventWindow = { take: number; after?: PagePosition };
 import type {
@@ -99,6 +100,7 @@ export interface StalledAiActions {
 }
 
 export interface AiActionListFilter {
+  includeCalendar?: CalendarAccess;
   /** What waits for the user or was just approved (`AI_ACTION_OPEN_STATUSES`),
    *  or everything else. */
   open: boolean;
@@ -153,7 +155,10 @@ export interface IAiActionsRepository {
     filter: AiActionListFilter,
   ): Promise<{ items: AiAction[]; hasMore: boolean }>;
   /** What waits for the user. */
-  countPending(accountId: string): Promise<number>;
+  countPending(
+    accountId: string,
+    includeCalendar?: CalendarAccess,
+  ): Promise<number>;
   statsByAgent(accountId: string): Promise<Map<string, AgentActionStats>>;
   /**
    * Moves an action on, only from one of `from`: null when it was not there

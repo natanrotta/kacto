@@ -86,7 +86,7 @@ beforeEach(() => {
 
 describe("ApiPage", () => {
   it("shows that the API answers, its latency and the MCP URL", async () => {
-    renderWithProviders(<ApiPage />);
+    renderWithProviders(<ApiPage section="mcp" />);
     const card = await screen.findByRole("region", { name: "Estado da API" });
     await within(card).findByText("Operacional");
     expect(within(card).getByText(/^Latência \d+ ms$/)).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe("ApiPage", () => {
         lastUsedAt: null,
       },
     ]);
-    renderWithProviders(<ApiPage />);
+    renderWithProviders(<ApiPage section="mcp" />);
     const table = await screen.findByRole("table", {
       name: "Aplicativos conectados",
     });
@@ -154,7 +154,7 @@ describe("ApiPage", () => {
       token: SECRET,
       apiToken: token({ id: "t9", name: "Integração" }),
     });
-    renderWithProviders(<ApiPage />);
+    renderWithProviders(<ApiPage section="mcp" />);
 
     await userEvent.click(
       await screen.findByRole("button", { name: "Novo token" }),
@@ -241,7 +241,7 @@ describe("ApiPage", () => {
       apiToken: token(),
     });
     account.revokeApiToken.mockResolvedValue(undefined);
-    renderWithProviders(<ApiPage />);
+    renderWithProviders(<ApiPage section="mcp" />);
     await screen.findByRole("table", { name: "Tokens de acesso" });
 
     // Its value, as if it had just been created here.
@@ -276,8 +276,8 @@ describe("ApiPage", () => {
     expect(screen.getByText("Bearer pgo_SEU_TOKEN")).toBeInTheDocument();
   });
 
-  it("explains MCP and REST with this deployment's values, naming no other tool", async () => {
-    renderWithProviders(<ApiPage />);
+  it("explains MCP with this deployment's values, naming no other tool", async () => {
+    renderWithProviders(<ApiPage section="mcp" />);
     const connect = await screen.findByRole("complementary");
     // Signing in comes first: the server's URL is all the agent needs, and
     // the account and the agent are chosen on Kacto CRM's own screen.
@@ -345,7 +345,26 @@ describe("ApiPage", () => {
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(DENY);
 
-    await userEvent.click(within(connect).getByRole("radio", { name: "REST" }));
+    expect(within(connect).queryByText(/^curl /)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Referência" })).toHaveAttribute(
+      "href",
+      "/api/reference?surface=mcp",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Baixar collection" }),
+    ).toBeNull();
+  });
+
+  it("shows just the REST instructions and endpoint in API without requesting OAuth grants", async () => {
+    renderWithProviders(<ApiPage />);
+    const connect = await screen.findByRole("complementary");
+    expect(screen.getByRole("heading", { name: "API" })).toBeVisible();
+    expect(screen.getByText(REST_URL)).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Copiar URL da API" }),
+    ).toBeVisible();
+    expect(within(connect).queryByRole("radio")).toBeNull();
+    expect(account.listOAuthGrants).not.toHaveBeenCalled();
     expect(within(connect).getByText(/^curl /)).toHaveTextContent(
       `curl ${REST_URL}/devices -H "Authorization: Bearer pgo_SEU_TOKEN"`,
     );

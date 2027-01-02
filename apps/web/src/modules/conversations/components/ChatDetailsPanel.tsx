@@ -1,3 +1,4 @@
+import { useFeature } from "@/core/access/FeatureContext";
 import type { ComponentType } from "react";
 import { Button, chakra, Flex, Icon, Stack } from "@chakra-ui/react";
 
@@ -72,6 +73,7 @@ function DetailsAction({
  * opens with no recipient filled in: a number never goes in a URL.
  */
 export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
+  const canManageDevices = useFeature("DEVICES");
   const {
     chat,
     device,
@@ -155,18 +157,22 @@ export function ChatDetailsPanel(props: ChatDetailsPanelProps) {
         divideY="1px"
         divideColor="border.subtle"
       >
-        <DetailsAction
-          icon={FiSmartphone}
-          label={t("details.openDevice")}
-          dataCy="chat-details-device"
-          onClick={() => navigate(devicePath(device.id))}
-        />
-        <DetailsAction
-          icon={FiFlask}
-          label={t("details.sandbox")}
-          dataCy="chat-details-sandbox"
-          onClick={() => navigate(`${devicePath(device.id)}?tab=sandbox`)}
-        />
+        {canManageDevices && (
+          <>
+            <DetailsAction
+              icon={FiSmartphone}
+              label={t("details.openDevice")}
+              dataCy="chat-details-device"
+              onClick={() => navigate(devicePath(device.id))}
+            />
+            <DetailsAction
+              icon={FiFlask}
+              label={t("details.sandbox")}
+              dataCy="chat-details-sandbox"
+              onClick={() => navigate(`${devicePath(device.id)}?tab=sandbox`)}
+            />
+          </>
+        )}
         {contact ? (
           <DetailsAction
             icon={FiCopy}

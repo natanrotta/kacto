@@ -8,7 +8,10 @@ export type {
 } from "@/modules/auth/domain/entities/AuthUser";
 
 export { useAuth } from "@/modules/auth/context/useAuth";
-export { useUserAvatarRef } from "@/modules/auth/hooks/useUserAvatarRef";
+export {
+  useUserAvatarRef,
+  useSessionUserId,
+} from "@/modules/auth/hooks/useUserAvatarRef";
 export {
   useChangeLanguage,
   type LanguageOption,

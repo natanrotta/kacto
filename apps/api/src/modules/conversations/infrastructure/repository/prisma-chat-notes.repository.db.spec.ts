@@ -29,6 +29,12 @@ describe.skipIf(noTestDatabase)("PrismaChatNotesRepository", () => {
       });
       const repo = new PrismaChatNotesRepository();
       const scope = { accountId, chatId: chat.id };
+      await expect(
+        repo.save({ ...scope, chatId: randomUUID() }, user.id, "no chat"),
+      ).rejects.toBeInstanceOf(NotFoundError);
+      await expect(
+        repo.save(scope, randomUUID(), "no author"),
+      ).rejects.toBeInstanceOf(NotFoundError);
       const saved = await repo.save(scope, user.id, "private");
       const { deviceId } = device;
       const list = (includeNotes = false) =>

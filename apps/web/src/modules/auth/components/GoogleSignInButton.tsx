@@ -13,6 +13,7 @@ export function GoogleSignInButton(props: GoogleSignInButtonProps) {
     useGoogleSignInButtonController(props);
 
   const { t } = useTranslation("auth");
+  const creating = props.mode === "register";
   return (
     <Box
       ref={containerRef}
@@ -38,7 +39,7 @@ export function GoogleSignInButton(props: GoogleSignInButtonProps) {
         pointerEvents="none"
       >
         <img src={google} alt="" width="18" height="18" />
-        {t("signIn.google")}
+        {t(`${props.mode}.google`)}
       </Flex>
       <Flex
         position="absolute"
@@ -59,7 +60,8 @@ export function GoogleSignInButton(props: GoogleSignInButtonProps) {
             theme={colorMode === "dark" ? "filled_black" : "outline"}
             size="large"
             shape="rectangular"
-            text="signin_with"
+            context={creating ? "signup" : "signin"}
+            text={creating ? "signup_with" : "signin_with"}
             width={String(width)}
           />
         )}

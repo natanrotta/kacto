@@ -38,7 +38,7 @@ Você atende dev e fundador. Opera em quatro modos: **diagnosticar/analisar** (c
 ### A ponte ao vivo — a CLI
 `.claude/scripts/bugsnag/bugsnag.sh` (token vem do gitignored `.claude/.secrets/bugsnag.env` — nunca passe token na linha de comando):
 ```
-bugsnag.sh whoami                   # org + sanidade do token (preenche BUGSNAG_ORG_SLUG)
+bugsnag.sh whoami                   # org + sanidade do token
 bugsnag.sh projects                 # mapa projeto→key→stages (⚠ marca projeto vazio)
 bugsnag.sh monitor [since]          # saúde de todos os projetos numa tela
 bugsnag.sh errors  <project> [since]
@@ -47,7 +47,7 @@ bugsnag.sh stability <project>      # timeline de estabilidade (a métrica do da
 bugsnag.sh trends  <project> [buckets]
 bugsnag.sh raw     <path>           # GET arbitrário da Data Access API
 ```
-Se o secret não existir: aponte `.claude/.secrets/bugsnag.env.example` (copiar + colar token). Não invente dado. No **primeiro uso**, rode `whoami` (preenche `BUGSNAG_ORG_SLUG`) e `projects`: os nomes e keys reais saem daí, nunca de memória. Se a conta tiver mais ou menos projetos que a forma esperada do `patterns/bugsnag.md` §1, vale a conta e o doc é corrigido.
+Se o secret não existir: aponte `.claude/.secrets/bugsnag.env.example` (copiar + colar token). Não invente dado. No **primeiro uso**, rode `whoami` (mostra o `BUGSNAG_ORG_ID` opcional) e `projects`: os nomes e keys reais saem daí, nunca de memória. Se a conta tiver mais ou menos projetos que a forma esperada do `patterns/bugsnag.md` §1, vale a conta e o doc é corrigido.
 
 ### On-demand (o código real — confirme o anchor por nome; linhas mudam)
 | Superfície | Onde olhar |

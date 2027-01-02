@@ -3,8 +3,7 @@ export const copy: typeof portuguese = {
   hero: {
     title: "Your business.",
     end: "Your own platform.",
-    badge: "CRM with AI",
-    lede: "A SaaS CRM for customer service and sales. We deliver the servers fully configured and the platform ready for you and your team to run.",
+    lede: "Run support, sales and internal workflows in a space dedicated to your business. We connect your channels, set up AI agents with your team and keep everything up to date.",
     demo: "Explore Kacto",
     pause: "Pause motion",
     resume: "Resume motion",
@@ -50,7 +49,7 @@ export const copy: typeof portuguese = {
     clearPhone: "Clear phone number",
     success: "You're on the waiting list!",
     saved:
-      "When a spot opens up, a specialist will reach out to discuss mentoring and Kacto implementation.",
+      "When a spot opens up, we’ll get in touch to talk about your workflows and how to set up Kacto.",
     sending: "Sending…",
     review: "Preview only. Registration is closed.",
     notice:
@@ -58,54 +57,72 @@ export const copy: typeof portuguese = {
     title: "Talk to a specialist",
     close: "Close",
     meeting: [
-      "Your team on Kacto.",
-      "In our first conversation, we’ll explore how you work and what your team needs to run the platform.",
-      "Map channels and workflows",
-      "Plan the infrastructure and servers",
-      "Discuss mentoring for your team",
-      "We work with a few companies at a time. Join the waiting list.",
+      "Ready to build yours?",
+      "We’ll start by learning how your team works and showing you what that could look like in Kacto.",
+      "Map your channels and workflows",
+      "Plan your dedicated environment",
+      "Design your first AI agents",
+      "We work with a few companies at a time. Join the waitlist.",
     ],
   },
   implementation: [
     {
-      title: "Infrastructure and setup",
-      text: "We prepare the infrastructure and install Kacto on your company’s servers. You get an environment that’s ready for your team to use.",
+      title: "Discovery",
+      text: "We start with a real example, like a support request that got lost between teams. Together, we map your channels and find out where the handoff broke down.",
     },
     {
-      title: "Day-to-day management",
-      text: "Your team manages the servers and platform. You decide who has access, organize your channels and adjust your service and sales workflows.",
+      title: "Setup",
+      text: "We prepare your environment, install Kacto and connect WhatsApp, Instagram and email. Together, we set access permissions and define each step in your workflows.",
     },
     {
-      title: "Analysis and mentoring",
-      text: "If you’d like guidance, we walk through a real case with your team. Together we map out sales stages, service rules and automations.",
+      title: "Working with AI",
+      text: "You decide what agents can answer on their own, when they should suggest a reply and which actions need your approval.",
     },
     {
-      title: "Maintenance and upgrades",
-      text: "We offer a maintenance service for bug fixes. We keep developing the software, and you can purchase the improvements that suit your business separately.",
+      title: "Updates",
+      text: "We apply fixes and updates to your environment. When we release a new module, you decide if and when to turn it on.",
     },
   ],
   faq: [
     {
       q: "What does my company get with Kacto?",
-      a: "You get your own SaaS platform for customer service and sales, with infrastructure and servers already configured. Your company owns the platform. Kacto retains the source code.",
+      a: "A ready-to-use platform with messaging channels, customer support, workflows and AI agents in a dedicated environment. You own your data. Kacto retains ownership of the source code.",
     },
     {
-      q: "Who runs the platform day to day?",
-      a: "Your team manages the servers, data, access and workflows. We develop the software and offer a maintenance service to fix bugs.",
+      q: "Who looks after the platform?",
+      a: "We manage the servers, monitoring, backups and updates. You decide who has access and how your team works. You don’t need an IT team.",
     },
     {
-      q: "How do upgrades work?",
-      a: "We keep improving Kacto. You decide which upgrades to bring into your operation and can purchase them separately when you need them.",
+      q: "Will my monthly fee go up when I hire someone?",
+      a: "No. Kacto charges a flat monthly fee. Add people without buying extra seats. Kacto doesn’t charge per message either. Meta fees are separate.",
     },
     {
-      q: "How does mentoring help my team?",
-      a: "We start with a real case, like a quote request that went unanswered. We identify where the conversation stalled and help your team set up ownership, stages and automations.",
+      q: "What do I pay for separately?",
+      a: "You pay providers directly for hosting, AI, email delivery and Meta fees. These costs can vary with usage. We help you set up each service and don’t add a markup.",
     },
     {
-      q: "Why is there a waiting list?",
-      a: "We work with a limited number of companies so we can give each deployment personal attention and help every team run its platform independently.",
+      q: "How do I get new versions?",
+      a: "Fixes and improvements are included in your monthly fee. We update your environment and let you know when new modules are available.",
+    },
+    {
+      q: "Does my data pass through Kacto’s servers?",
+      a: "Your conversations and contacts stay in your environment. Instagram messages pass through a Kacto router for delivery without being stored there. We also receive error reports to troubleshoot issues.",
+    },
+    {
+      q: "Why is there a waitlist?",
+      a: "We work closely with your team from the first conversation through setup. That’s why we bring on a few companies at a time.",
     },
   ],
+  story: {
+    label: "Why Kacto?",
+    title: "Your team grew. Did your bill grow too?",
+    problem:
+      "When you pay per seat, five new hires mean five more licenses. On a shared server, another company’s campaign can slow your team down.",
+    solution:
+      "With Kacto, your business has its own dedicated environment. The monthly fee is the same for three people or eight.",
+    costs: "You pay providers separately for hosting, AI, email and Meta fees.",
+    cover: ["A space of your own.", "From 3 to 8 people", "Same monthly fee"],
+  },
   comparison: {
     question: "Where’s Marina’s proposal?",
     before:
@@ -126,7 +143,6 @@ export const copy: typeof portuguese = {
     product: "Platform",
     day: "In practice",
     about: "About us",
-    consult: "How it works",
     title: "Inside Kacto.",
     group: "Settings",
     useCases: "Use cases",
@@ -183,6 +199,34 @@ export const copy: typeof portuguese = {
       "Your AI agent · Waiting for approval",
     ],
     dayTitle: "New shift. Same conversation.",
+    dayCases: ["Sales", "Support"],
+    support: [
+      [
+        "Rafa · WhatsApp",
+        "“The garden sprinklers stopped working.”",
+        "Laura opens the conversation and checks the installation history.",
+      ],
+      [
+        "Laura · Customer care",
+        "“Is there a warning on the control panel?”",
+        "Laura asks for a photo to help diagnose the problem.",
+      ],
+      [
+        "Rafa · WhatsApp",
+        "“Here’s a photo of the panel.”",
+        "Laura transfers the conversation and photo to support.",
+      ],
+      [
+        "Pedro · Support",
+        "“The system is paused. Can you tap Resume?”",
+        "Pedro sees the photo and helps Rafa without asking for it again.",
+      ],
+      [
+        "Rafa · WhatsApp",
+        "“It’s working again. Thanks!”",
+        "Once Rafa confirms the fix, Pedro closes the conversation.",
+      ],
+    ],
     moments: [
       [
         "Marina · WhatsApp",
@@ -211,17 +255,17 @@ export const copy: typeof portuguese = {
       ],
     ],
     bloom:
-      "A cactus stores water to survive dry spells. Kacto keeps the conversation history so your team can pick up where it left off.",
-    owner: "Your platform. Your team in charge.",
-    pain: "We configure your servers and deliver Kacto ready to use. From there, your team runs the platform and decides how it evolves.",
+      "A cactus stores water to get through a drought. Kacto keeps your company’s history in a space of its own.",
+    owner: "From our first conversation to launch.",
+    pain: "You know your business and decide who can do what. We build your workflows with you and take care of the servers, monitoring and backups.",
     consultAction: "Talk about implementation",
     why: "Why I built Kacto",
     quote:
-      "I’ve seen companies pay month after month for technology they had ==little control== over. They had to work around their provider’s priorities and deal with ==service disruptions== caused by other customers using the same infrastructure.\n\nI built Kacto because I believe every company should have ==control== over the technology its business depends on.",
+      "I’ve seen companies pay month after month for technology they had ==little control== over. They had to work around their provider’s priorities and deal with ==service disruptions== caused by other customers using the same infrastructure.\n\nI built Kacto so every business could have ==its own environment==, separate from others, predictable and tailored to how the team works.",
     who: "Founder and CEO of Kacto",
-    bio: "Natan has led engineering and product teams building customer service and sales platforms for over eight years. His mentoring combines software architecture, infrastructure and AI.",
+    bio: "Natan has led engineering and product teams building customer service and sales platforms for over eight years. At Kacto, he works with companies to design their workflows and AI agents.",
     foot: "Your business. Your own platform.",
-    terms: "Customer service and sales with AI",
+    terms: "AI-powered operations platform",
     menu: "Menu",
     language: "Language",
     close: "Close",

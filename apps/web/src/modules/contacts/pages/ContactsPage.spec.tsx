@@ -163,6 +163,12 @@ describe("ContactsPage", () => {
     );
     const bar = byCy("contacts-bulk-bar");
     expect(list).not.toContainElement(bar);
+    expect(
+      within(bar).getByRole("button", { name: "Excluir" }),
+    ).toHaveAttribute("data-destructive");
+    expect(
+      within(bar).getByRole("button", { name: "Modelos" }),
+    ).not.toHaveAttribute("data-destructive");
     await userEvent.click(within(bar).getByRole("button", { name: "Modelos" }));
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Vincular modelo" }),

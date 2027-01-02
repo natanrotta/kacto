@@ -31,7 +31,7 @@ describe.skipIf(noTestDatabase)("Login codes", () => {
       where: { account_id: accountId },
     });
     expect(grants.map((g) => g.key).sort()).toEqual(
-      [...PLATFORM_FEATURES].sort(),
+      PLATFORM_FEATURES.filter((key) => key !== "CALENDAR").sort(),
     );
   });
   it("consumes once under contention", async () => {

@@ -46,9 +46,11 @@ const modules = [
 function SidebarExample({
   heading = "Sua conta",
   marketplace = false,
+  grouped = false,
 }: {
   heading?: string;
   marketplace?: boolean;
+  grouped?: boolean;
 }) {
   const [section, setSection] = useState("profile");
   const [kind, setKind] = useState("kits");
@@ -72,6 +74,27 @@ function SidebarExample({
       label={heading}
       dataCy="example-settings"
       value={section}
+      grouping={
+        grouped
+          ? {
+              collapseLabel: "Recolher todos",
+              groups: [
+                {
+                  id: "account",
+                  label: "Conta",
+                  icon: FiSettings,
+                  values: ["profile", "preferences"],
+                },
+                {
+                  id: "people",
+                  label: "Pessoas",
+                  icon: FiUsers,
+                  values: ["team"],
+                },
+              ],
+            }
+          : undefined
+      }
       items={sections}
       onChange={setSection}
     />
@@ -85,14 +108,15 @@ export default {
   title: "Barra lateral de seções",
   group: "navegacao",
   order: 192,
-  components: ["SectionSidebar"],
+  components: ["SectionSidebar", "SectionSidebarGroups"],
   description: "Navegação das Configurações e dos módulos do Marketplace.",
-  rule: "Use um ícone e um título curto por item. Na segunda linha, descreva o conteúdo ou indique quantos modelos correspondem aos filtros. No celular, os itens ficam em uma fileira horizontal.",
+  rule: "Use um ícone e um título curto por item. Na segunda linha, descreva o conteúdo ou indique quantos modelos correspondem aos filtros. Em menus longos, use grupos com ícones. Expanda o grupo da página atual, permita manter vários abertos e ofereça Recolher todos. No celular, os grupos e os itens ficam em fileiras horizontais.",
   avoid:
-    "Evite aplicar outra cor ao item selecionado ou mover a lista de seções junto com o conteúdo.",
+    "Evite redimensionar os ícones e o texto na transição, navegar ao abrir um grupo, aplicar outra cor ao item selecionado ou mover a lista de seções junto com o conteúdo.",
   Preview: SidebarExample,
   example: sample("Configurações", () => <Example heading="Sua conta" />),
   variants: [
+    sample("Grupos recolhíveis", () => <Example heading="Seções" grouped />),
     sample("Marketplace", () => <Example heading="Módulos" marketplace />),
   ],
   states: [],

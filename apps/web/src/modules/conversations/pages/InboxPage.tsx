@@ -1,3 +1,4 @@
+import { useFeature } from "@/core/access/FeatureContext";
 import { Tooltip } from "@/design-system/primitives/tooltip";
 import {
   refreshFeedback,
@@ -50,6 +51,7 @@ const TITLE_ID = "inbox-title";
 /** The conversations of every device: the list (`.ilist`) beside the open
  *  conversation, side by side from `lg`, one at a time below it. */
 export function InboxPage() {
+  const canManageDevices = useFeature("DEVICES");
   const {
     t,
     tc,
@@ -62,6 +64,7 @@ export function InboxPage() {
     filter,
     closeChat,
     filtersOpen,
+    filterDraft,
     setFiltersOpen,
     owners,
     ownerName,
@@ -124,9 +127,13 @@ export function InboxPage() {
           size="sm"
           icon={FiInbox}
           title={t("noDevice.title")}
-          description={t("noDevice.description")}
-          actionLabel={t("noDevice.action")}
-          onAction={() => navigate(ROUTE_PATHS.devices)}
+          description={t(
+            canManageDevices ? "noDevice.description" : "noDevice.askAdmin",
+          )}
+          {...(canManageDevices && {
+            actionLabel: t("noDevice.action"),
+            onAction: () => navigate(ROUTE_PATHS.devices),
+          })}
         />
       );
     }
@@ -264,9 +271,10 @@ export function InboxPage() {
             <InboxFilterMenu
               open={filtersOpen}
               onOpenChange={setFiltersOpen}
-              filters={filters}
+              filters={filterDraft}
+              onApply={filterDraft.apply}
               activeCount={activeCount}
-              periodLabel={periodLabel}
+              periodLabel={filterDraft.periodLabel}
               owners={owners}
               sectorName={sectorName}
               devices={devices}

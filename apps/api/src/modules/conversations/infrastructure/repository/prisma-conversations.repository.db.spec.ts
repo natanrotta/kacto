@@ -1,3 +1,4 @@
+import { setService } from "./conversation-writes";
 import { ListInboxAssigneesUseCase } from "../../application/use-case/inbox/list-inbox-assignees.use-case";
 import {
   SYSTEM_ORIGIN,
@@ -76,6 +77,55 @@ describe.skipIf(noTestDatabase)(
         });
         return message;
       });
+
+    it("reopens only for a new customer message and records the transition once", async () => {
+      const { accountId } = device;
+      const chat = await addChat(device, "123@lid");
+      await add(chat, "início", 0);
+      await setService(accountId, chat.id, randomUUID(), true);
+      const now = new Date();
+      await add(chat, "atrasada", 1);
+      await add(chat, "sincronizada", 2, { occurred_at: now, read_at: now });
+      await add(chat, "reação", 3, {
+        occurred_at: now,
+        content_type: "reaction",
+      });
+      await add(chat, "nota", 4, {
+        occurred_at: now,
+        content_type: "note",
+        type: "INTERNAL",
+        source: "dashboard",
+        wa_message_id: null,
+        raw: null,
+      });
+      const list = (service: "open" | "closed") =>
+        sut.listInbox(accountId, {
+          tab: "all",
+          limit: 10,
+          service,
+          ...(service === "open" ? { reply: "waiting" as const } : {}),
+        });
+      expect((await list("closed")).chats).toHaveLength(1);
+      await add(chat, "ainda preciso de ajuda", 5, {
+        occurred_at: new Date(now.getTime() + 1000),
+      });
+      await add(chat, "oi?", 6, {
+        occurred_at: new Date(now.getTime() + 2000),
+      });
+      expect((await list("closed")).chats).toHaveLength(0);
+      expect((await list("open")).chats).toHaveLength(1);
+      expect(
+        await prisma.$queryRaw`SELECT actor_id,change FROM chat_history_pending WHERE chat_id=${chat.id} AND change->>'kind'='service' ORDER BY id`,
+      ).toEqual([
+        expect.objectContaining({
+          change: { kind: "service", from: "open", to: "closed" },
+        }),
+        {
+          actor_id: null,
+          change: { kind: "service", from: "closed", to: "open" },
+        },
+      ]);
+    });
 
     const addChat = (
       { accountId, deviceId }: SeededDevice,
@@ -1657,8 +1707,8 @@ describe.skipIf(noTestDatabase)(
         wa_message_id: `comment:${randomUUID()}`,
         content_type: "comment",
       });
-      // No activity at all: not in the inbox.
-      await addWhatsAppChat(device, "silent@lid");
+      // Even a stale unread counter cannot put a silent chat in the tab or summary.
+      await addWhatsAppChat(device, "silent@lid", { unread_count: 1 });
 
       const tab = async (name: "all" | "unread" | "waiting" | "groups") =>
         (
@@ -1675,6 +1725,7 @@ describe.skipIf(noTestDatabase)(
       expect(await tab("waiting")).toEqual(["unread@lid", "1@g.us"]);
       expect(await tab("groups")).toEqual(["1@g.us"]);
       expect(await sut.countUnreadChats(device.accountId)).toBe(2);
+      expect(await sut.countUnreadChats(device.accountId, [])).toBe(0);
 
       // The date of the last message, both ends included, with a tab.
       const inRange = async (name: "all" | "waiting", from?: Date, to?: Date) =>

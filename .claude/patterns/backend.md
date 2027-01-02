@@ -459,7 +459,7 @@ Before creating anything new, check this table.
 | `EmailWebhookEndpoint` | `IEmailWebhookEndpoint` | `modules/email-marketing/infrastructure/provider` (`PublicEmailWebhookEndpoint`, over `API_PUBLIC_URL`) | The URL MillionSend posts a connection's events to; `null` when the API has no public https URL |
 | `EmailAudience` | `IEmailAudience` | `modules/email-marketing/infrastructure/provider` (`ContactsEmailAudience`, over `IContactsRepository.findAudience`) | A campaign's contacts, by ids or the contacts list's filters, without reading the `contact` table |
 | `LoggerProvider` | `ILoggerProvider` | `core/provider/logger` (Pino) | Structured logging; every line is also a Bugsnag breadcrumb |
-| `MailProvider` | `IMailProvider` | `core/provider/mail` (Resend, or the console without `RESEND_API_KEY`) | Transactional e-mail |
+| `MailProvider` | `IMailProvider` | `core/provider/mail` (MillionSend via the Resend SDK, legacy Resend or the local console) | Transactional e-mail |
 | `SecretCipher` | `IContentCipher` | `core/provider/cipher` (AES-256-GCM) | Seals the receivers' webhook secrets, each bound to its device and hook, and fingerprints the sends (`request_hash`). Message content is **not** encrypted |
 | `DatabaseStatusProvider` / `NodeExporterMetricsProvider` | `I*Provider` | Postgres probe / node_exporter | Status data (registered, no route serves them yet) |
 | `WhatsAppGateway` | `IWhatsAppGateway` (`modules/devices/domain/provider`) | `ConnectorWhatsAppGateway` or `DisabledWhatsAppGateway` (by `WHATSAPP_ENABLED`) | What needs the live connection |

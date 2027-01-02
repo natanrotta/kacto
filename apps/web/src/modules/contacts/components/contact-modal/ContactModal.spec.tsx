@@ -18,6 +18,7 @@ const repositories = vi.hoisted(() => ({
   contacts: {
     list: vi.fn(),
     getHistory: vi.fn(),
+    getIdentities: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -25,6 +26,7 @@ const repositories = vi.hoisted(() => ({
   },
   tags: { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   pipeline: { listContactDeals: vi.fn() },
+  calendar: { list: vi.fn() },
   emailCampaigns: { listByContact: vi.fn() },
   customFields: {
     listTemplates: vi.fn(),
@@ -101,6 +103,7 @@ describe("ContactModal", () => {
       "Um nome e pelo menos um e-mail ou telefone.",
     );
     expect(await field(/^Nome/)).toBeRequired();
+    expect(screen.queryByRole("tab", { name: "Agenda" })).toBeNull();
     expect(
       within(dialog).queryByRole("button", { name: "Excluir" }),
     ).toBeNull();
@@ -291,9 +294,11 @@ describe("ContactModal", () => {
     customFields.getRecord.mockResolvedValue(record(null));
     customFields.saveValues.mockResolvedValue(record("123"));
     const { onClose } = render(makeContact({ email: null, phone: null }));
-    await userEvent.click(
-      await screen.findByRole("tab", { name: "Campos personalizados" }),
-    );
+    const fields = await screen.findByRole("tab", {
+      name: "Campos personalizados",
+    });
+    expect(customFields.getRecord).not.toHaveBeenCalled();
+    await userEvent.click(fields);
     await userEvent.type(await field("CPF"), "123");
     await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() =>
@@ -399,6 +404,7 @@ describe("ContactModal", () => {
       expect(contacts.update).toHaveBeenCalledWith("c1", {
         email: null,
         tagIds: [],
+        initialTagIds: ["t1"],
       }),
     );
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -424,6 +430,7 @@ describe("ContactModal", () => {
       expect(contacts.update).toHaveBeenCalledWith("c1", {
         name: "Bia",
         tagIds: [],
+        initialTagIds: ["t1"],
       }),
     );
   });
@@ -443,7 +450,9 @@ describe("ContactModal", () => {
     );
     const question = await screen.findByRole("alertdialog", { hidden: true });
     expect(question).toHaveTextContent("Excluir Ana Souza?");
-    expect(question).toHaveTextContent("Excluir é definitivo");
+    expect(question).toHaveTextContent(
+      "restaurar o contato na Lixeira por 30 dias",
+    );
     await clickOnceOnTop(
       within(question).getByRole("button", { name: "Excluir", hidden: true }),
     );
@@ -512,14 +521,52 @@ describe("ContactModal", () => {
     });
   });
 
+  describe("the calendar tab", () => {
+    it.each(["CONTACTS", "CALENDAR"] as const)(
+      "does not read events with only %s",
+      async (feature) => {
+        render(makeContact(), { features: [feature] });
+        await screen.findByRole("tab", { name: "Histórico" });
+        expect(screen.queryByRole("tab", { name: "Agenda" })).toBeNull();
+        expect(repositories.calendar.list).not.toHaveBeenCalled();
+      },
+    );
+
+    it("reads this contact only on demand, preserves edits and retries a failed read", async () => {
+      repositories.calendar.list
+        .mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce({ events: [], nextCursor: null });
+      render(makeContact({ id: "c1", name: "Ana" }));
+      await userEvent.type(await field(/^Nome/), " Souza");
+      expect(repositories.calendar.list).not.toHaveBeenCalled();
+      const tab = screen.getByRole("tab", { name: "Agenda" });
+      expect(tab.querySelector("svg")).toBeNull();
+      await userEvent.click(tab);
+      expect(repositories.calendar.list).toHaveBeenCalledWith(
+        { contactId: "c1", cursor: undefined },
+        expect.any(AbortSignal),
+      );
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      );
+      expect(await screen.findByText("Nenhum evento ainda")).toBeVisible();
+      await userEvent.click(screen.getByRole("tab", { name: "Contato" }));
+      expect(await field(/^Nome/)).toHaveValue("Ana Souza");
+    });
+  });
+
   describe("the e-mails tab", () => {
     const openTab = async () =>
-      userEvent.click(await screen.findByRole("tab", { name: "E-mails" }));
+      userEvent.click(
+        await screen.findByRole("tab", { name: "Campanhas de e-mail" }),
+      );
 
     it("is only for who has the contacts and the e-mail marketing", async () => {
       render(makeContact({ id: "c1" }), { features: ["EMAIL_MARKETING"] });
       await screen.findByRole("tab", { name: "Histórico" });
-      expect(screen.queryByRole("tab", { name: "E-mails" })).toBeNull();
+      expect(
+        screen.queryByRole("tab", { name: "Campanhas de e-mail" }),
+      ).toBeNull();
     });
 
     it("lists what it was sent, how many times it opened and what it clicked", async () => {
@@ -543,6 +590,8 @@ describe("ContactModal", () => {
         },
       ]);
       render(makeContact({ id: "c1" }));
+      await screen.findByRole("tab", { name: "Campanhas de e-mail" });
+      expect(repositories.emailCampaigns.listByContact).not.toHaveBeenCalled();
       await openTab();
       const row = await screen.findByRole("listitem");
       expect(row).toHaveTextContent("Dezembro");
@@ -586,6 +635,31 @@ describe("ContactModal", () => {
       expect(contacts.getHistory).not.toHaveBeenCalled();
       await userEvent.click(tab);
     };
+
+    it("loads channel data only from the history disclosure, without an identifiers tab", async () => {
+      contacts.getHistory.mockResolvedValue({ events: [] });
+      contacts.getIdentities.mockResolvedValue({
+        identities: [],
+        merges: [],
+        marketingStoppedAt: null,
+      });
+      await openHistory();
+      expect(screen.queryByRole("tab", { name: "Identificadores" })).toBeNull();
+      expect(contacts.getIdentities).not.toHaveBeenCalled();
+      const trigger = await screen.findByRole("button", {
+        name: "Dados dos canais",
+        expanded: false,
+      });
+      await userEvent.click(trigger);
+      expect(
+        await screen.findByText("Nenhum identificador ainda"),
+      ).toBeVisible();
+      expect(contacts.getIdentities).toHaveBeenCalledTimes(1);
+      await userEvent.click(trigger);
+      await waitFor(() =>
+        expect(trigger).toHaveAttribute("aria-expanded", "false"),
+      );
+    });
 
     it("tells the contact, its deals and its chats, the newest first", async () => {
       contacts.getHistory.mockResolvedValue({

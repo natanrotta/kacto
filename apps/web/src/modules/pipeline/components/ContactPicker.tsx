@@ -38,6 +38,7 @@ export function ContactPicker(props: ContactPickerProps) {
     rows,
   } = useContactPickerController(props);
 
+  const failedToLoad = contacts.isError && !contacts.data;
   return (
     <>
       <PickerField
@@ -56,7 +57,7 @@ export function ContactPicker(props: ContactPickerProps) {
         isInvalid={isInvalid}
         value={
           value ? (
-            <ContactLine contact={value} size="sm" note={false} />
+            <ContactLine contact={value} size="xs" note={false} />
           ) : (
             <Text fontSize="sm" color="text.muted">
               {t("deals.create.contactPlaceholder")}
@@ -88,6 +89,13 @@ export function ContactPicker(props: ContactPickerProps) {
             <Flex justify="center" align="center" flex="1" minH="20">
               <LoadingIndicator size="sm" muted />
             </Flex>
+          ) : failedToLoad ? (
+            <LoadMoreFooter
+              failed
+              retryAt={retryDeadline(contacts)}
+              isLoading={contacts.isFetching}
+              onLoadMore={() => void contacts.refetch()}
+            />
           ) : rows.length === 0 ? (
             <Flex justify="center" align="center" flex="1" minH="20">
               <Text fontSize="sm" color="text.muted">

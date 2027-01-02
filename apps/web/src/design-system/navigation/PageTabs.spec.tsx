@@ -33,6 +33,30 @@ function DeviceTabs() {
 }
 
 describe("PageTabs", () => {
+  it("keeps the full accessible name and the alert when the caption is shortened", () => {
+    renderWithProviders(
+      <PageTabs
+        value="fields"
+        onChange={vi.fn()}
+        ariaLabel="Negócio"
+        items={[
+          {
+            value: "fields",
+            label: "Campos personalizados",
+            shortLabel: "Campos",
+            hasAlert: true,
+            alertLabel: "Pendência",
+          },
+        ]}
+      />,
+    );
+    const tab = screen.getByRole("tab", {
+      name: /Campos personalizados.*Pendência/,
+    });
+    expect(tab.querySelector("svg")).toBeNull();
+    expect(tab).toContainElement(screen.getByText("Campos"));
+    expect(screen.getByText("Campos")).toBeVisible();
+  });
   it("is a tab list with the selected tab and its panel", () => {
     renderWithProviders(<DeviceTabs />);
 
